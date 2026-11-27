@@ -1,0 +1,209 @@
+"""Which model each connected agent uses, chosen in Steed.
+
+Codex lists its own models (model/list over its app-server, kept for a day);
+Claude Code takes an alias (Fable, Opus, Sonnet, Haiku) or any full model
+name; an ACP agent reports its models once a chat with it has started; and
+every agent accepts a model you type yourself ("Other model…"). Your choice
+per agent is remembered (config "agent_models") and used for new chats and
+for the quick helpers (Help me write, Find a page, watches).
+"""
+
+import json
+import re
+import shutil
+import tempfile
+import time
+
+from PyQt6.QtCore import QObject, QProcess, QTimer, pyqtSignal
+
+VALID = re.compile(r"[A-Za-z0-9._\[\]-]{1,100}")
+CLAUDE = (
+    ("fable", "Fable"),
+    ("opus", "Opus"),
+    ("sonnet", "Sonnet"),
+    ("haiku", "Haiku"),
+)
+LIST_AGE = 24 * 3600
+MAX_EXTRA = 8
+FETCH_MS = 20000
+
+
+def valid(model):
+    return isinstance(model, str) and VALID.fullmatch(model) is not None
+
+
+def _section(config, key):
+    found = config.get(key, {}) if config is not None else {}
+    return dict(found) if isinstance(found, dict) else {}
+
+
+def chosen(config, agent):
+    """The model you chose for this agent, or None for its own default."""
+    model = _section(config, "agent_models").get(agent)
+    return model if valid(model) else None
+
+
+def choose(config, agent, model):
+    """Remember a model for this agent ("" or None: its own default)."""
+    models = _section(config, "agent_models")
+    if model:
+        if not valid(model):
+            raise ValueError("Model names are letters, digits, dots and dashes.")
+        models[agent] = model
+    else:
+        models.pop(agent, None)
+    config.set("agent_models", models)
+
+
+def add_own(config, agent, model):
+    """A model you typed: kept in this agent's list (the last few)."""
+    if not valid(model):
+        raise ValueError("Model names are letters, digits, dots and dashes.")
+    extra = _section(config, "agent_model_extra")
+    mine = [m for m in extra.get(agent, []) if valid(m) and m != model]
+    extra[agent] = [model, *mine][:MAX_EXTRA]
+    config.set("agent_model_extra", extra)
+    choose(config, agent, model)
+
+
+def listed(config, agent):
+    """[(id, label)] an agent reported (Codex's list, an ACP agent's)."""
+    entry = _section(config, "agent_model_lists").get(agent)
+    if not isinstance(entry, dict):
+        return []
+    return [
+        (item[0], item[1])
+        for item in entry.get("models", [])
+        if isinstance(item, list) and len(item) >= 2 and valid(item[0])
+    ]
+
+
+def remember_list(config, agent, models, default=None):
+    """Keep the models an agent reported: [(id, label)], with its default."""
+    lists = _section(config, "agent_model_lists")
+    lists[agent] = {
+        "time": time.time(),
+        "default": default if valid(default) else None,
+        "models": [[m, str(label)[:80]] for m, label in models if valid(m)][:60],
+    }
+    config.set("agent_model_lists", lists)
+
+
+def list_age(config, agent):
+    entry = _section(config, "agent_model_lists").get(agent)
+    return time.time() - entry.get("time", 0) if isinstance(entry, dict) else None
+
+
+def options(config, agent, name="the agent"):
+    """[(id, label)] for an agent's model choice: its default first ("")."""
+    if agent.startswith(("model:", "web:")):
+        return []  # One model, set up as such; a chatbot website picks its own.
+    reported = listed(config, agent)
+    if agent == "claude":
+        found = [("", "Claude Code's default"), *CLAUDE]
+    else:
+        entry = _section(config, "agent_model_lists").get(agent)
+        entry = entry if isinstance(entry, dict) else {}
+        default = dict(reported).get(entry.get("default"))
+        found = [("", f"{name}'s default" + (f" ({default})" if default else ""))]
+        found += reported
+    known = {model for model, _ in found}
+    for model in _section(config, "agent_model_extra").get(agent, []):
+        if valid(model) and model not in known:
+            found.append((model, model))
+            known.add(model)
+    current = chosen(config, agent)
+    if current and current not in known:
+        found.append((current, current))
+    return found
+
+
+class CodexModelList(QObject):
+    """Asks Codex for its models (its app-server's model/list) and keeps
+    them; done() when finished, whether or not it answered."""
+
+    done = pyqtSignal()
+
+    def __init__(self, config, parent=None, *, program="codex"):
+        super().__init__(parent)
+        self.config = config
+        self.program = shutil.which(program) or ""
+        self.process = QProcess(self)
+        self.process.readyReadStandardOutput.connect(self._read)
+        self.process.started.connect(self._initialize)
+        self.process.finished.connect(lambda *_: self._finish())
+        self.timer = QTimer(self)
+        self.timer.setSingleShot(True)
+        self.timer.timeout.connect(self._finish)
+        self.buffer = b""
+        self.finished = False
+        self.folder = None
+
+    def start(self):
+        if not self.program:
+            self._finish()
+            return
+        self.folder = tempfile.TemporaryDirectory(prefix="steed-codex-models-")
+        self.process.setWorkingDirectory(self.folder.name)
+        self.process.setProgram(self.program)
+        self.process.setArguments(["--no-daemon", "app-server", "--listen", "stdio://"])
+        self.timer.start(FETCH_MS)
+        self.process.start()
+
+    def _write(self, payload):
+        self.process.write(json.dumps(payload).encode() + b"\n")
+
+    def _initialize(self):
+        self._write(
+            {
+                "id": 1,
+                "method": "initialize",
+                "params": {
+                    "clientInfo": {
+                        "name": "steed",
+                        "title": "Steed",
+                        "version": "0.1.0",
+                    },
+                    "capabilities": {"experimentalApi": True},
+                },
+            }
+        )
+
+    def _read(self):
+        self.buffer += bytes(self.process.readAllStandardOutput())
+        while b"\n" in self.buffer:
+            line, self.buffer = self.buffer.split(b"\n", 1)
+            try:
+                message = json.loads(line)
+            except ValueError:
+                continue
+            if message.get("id") == 1:
+                self._write({"method": "initialized", "params": {}})
+                self._write({"id": 2, "method": "model/list", "params": {}})
+            elif message.get("id") == 2:
+                self._listed(message.get("result") or {})
+                self._finish()
+
+    def _listed(self, result):
+        models, default = [], None
+        for item in result.get("data", []) if isinstance(result, dict) else []:
+            if not isinstance(item, dict) or item.get("hidden"):
+                continue
+            model = item.get("model") or item.get("id")
+            if not valid(model):
+                continue
+            models.append((model, item.get("displayName") or model))
+            if item.get("isDefault"):
+                default = model
+        if models:
+            remember_list(self.config, "codex", models, default)
+
+    def _finish(self):
+        if self.finished:
+            return
+        self.finished = True
+        self.timer.stop()
+        if self.process.state() != QProcess.ProcessState.NotRunning:
+            self.process.kill()
+            self.process.waitForFinished(1000)
+        self.done.emit()
