@@ -7,6 +7,17 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**Three more first-time users — November 27, 2026.** Reviewers who knew
+only that Steed is a browser (an everyday user, someone trying the AI
+features, a Firefox power user) used it in a sandbox, with Codex and Claude
+Code signed in, and rated it 3, 4 and 4 out of 10. Fixed first:
+- links open in new tabs again: middle-click, Ctrl+click, Open Link in New
+  Tab and window.open() popups had done nothing since November 19, when the
+  engine boundary let the page answer new-window requests itself;
+- a key press or side button on a panel that names its window (Reader,
+  Memory, Style and others) no longer raises in the window's event filter,
+  dictation or mouse gestures.
+
 **What a first-time user tripped over — November 27, 2026.** A reviewer who
 knew only that Steed is a browser used it for 116 actions through the screen
 alone and rated it 4/10. Fixed from what it found:
