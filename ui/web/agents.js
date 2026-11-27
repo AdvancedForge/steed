@@ -340,16 +340,20 @@ function renderAgents(next) {
   $("welcome-start").dataset.action = current ? "new_chat" : "add_assistant";
   $("welcome-agent").hidden = !current;
   visible("continue-session", agents.some(a => a.id === "claude"));
-  if (!current) return;
+  if (!current) { visible("welcome-model-row", false); return; }
   $("agent").value = current.id;
   $("welcome-agent").value = current.id;
   const modelsKey = current.id + JSON.stringify(current.models);
-  if ($("model").dataset.key !== modelsKey) {
-    $("model").replaceChildren(...current.models.map(([value, label]) => new Option(label, value)));
-    $("model").dataset.key = modelsKey;
+  // The same choice under Start and in Settings and tools.
+  for (const id of ["model", "welcome-model"]) {
+    if ($(id).dataset.key !== modelsKey) {
+      $(id).replaceChildren(...current.models.map(([value, label]) => new Option(label, value)));
+      $(id).dataset.key = modelsKey;
+    }
+    $(id).value = next.new_model || "";
   }
-  $("model").value = next.new_model || "";
   visible("model-row", current.models.length > 1);
+  visible("welcome-model-row", current.models.length > 1);
 }
 
 window.steedUI = {render(next) {
@@ -477,6 +481,7 @@ $("tasks").addEventListener("keydown", event => {
 $("more-chats").addEventListener("click", () => { showAllChats = !showAllChats; if (state) renderChats(state); });
 $("chats-toggle").addEventListener("click", () => setChatsOpen(!chatsOpen));
 $("model").addEventListener("change", () => command("model", {value: $("model").value}));
+$("welcome-model").addEventListener("change", () => command("model", {value: $("welcome-model").value}));
 for (const id of ["agent", "welcome-agent"]) $(id).addEventListener("change", () => {
   if ($(id).value === "__add") {
     $(id).value = $(id).dataset.current || "";
