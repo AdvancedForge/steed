@@ -9,12 +9,14 @@ for the quick helpers (Help me write, Find a page, watches).
 """
 
 import json
+import os
 import re
 import shutil
 import tempfile
 import time
 
-from PyQt6.QtCore import QObject, QProcess, QTimer, pyqtSignal
+from PyQt6 import sip
+from PyQt6.QtCore import QCoreApplication, QObject, QProcess, QTimer, pyqtSignal
 
 VALID = re.compile(r"[A-Za-z0-9._\[\]-]{1,100}")
 CLAUDE = (
@@ -89,6 +91,12 @@ def remember_list(config, agent, models, default=None):
     config.set("agent_model_lists", lists)
 
 
+def listing_allowed():
+    """Off while STEED_NO_MODEL_LISTING is set (the tests set it, so they
+    never start a real Codex)."""
+    return not os.environ.get("STEED_NO_MODEL_LISTING")
+
+
 def list_age(config, agent):
     entry = _section(config, "agent_model_lists").get(agent)
     return time.time() - entry.get("time", 0) if isinstance(entry, dict) else None
@@ -131,7 +139,7 @@ class CodexModelList(QObject):
         self.process = QProcess(self)
         self.process.readyReadStandardOutput.connect(self._read)
         self.process.started.connect(self._initialize)
-        self.process.finished.connect(lambda *_: self._finish())
+        self.process.finished.connect(self._ended)
         self.timer = QTimer(self)
         self.timer.setSingleShot(True)
         self.timer.timeout.connect(self._finish)
@@ -198,8 +206,11 @@ class CodexModelList(QObject):
         if models:
             remember_list(self.config, "codex", models, default)
 
+    def _ended(self, *_):
+        self._finish()
+
     def _finish(self):
-        if self.finished:
+        if sip.isdeleted(self) or self.finished:
             return
         self.finished = True
         self.timer.stop()
@@ -207,3 +218,23 @@ class CodexModelList(QObject):
             self.process.kill()
             self.process.waitForFinished(1000)
         self.done.emit()
+
+
+_running = None
+
+
+def list_codex_models(config, then):
+    """Ask Codex for its models in the background; then() when done. The
+    listing belongs to the application, not to whoever asked: a window
+    closed in the meantime just isn't told."""
+    global _running
+    if _running is not None and not sip.isdeleted(_running) and not _running.finished:
+        _running.done.connect(then)
+        return _running
+    app = QCoreApplication.instance()
+    listing = _running = CodexModelList(config, app)
+    listing.done.connect(then)
+    listing.done.connect(listing.deleteLater)
+    app.aboutToQuit.connect(listing._finish)
+    listing.start()
+    return listing

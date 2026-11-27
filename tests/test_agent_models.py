@@ -114,6 +114,39 @@ class CodexListTests(unittest.TestCase):
         )
         self.assertLess(agent_models.list_age(config, "codex"), 60)
 
+    def test_whoever_asked_may_close_before_codex_answers(self):
+        import sys
+        from unittest.mock import patch
+
+        from PyQt6.QtCore import QObject
+
+        with tempfile.TemporaryDirectory() as folder:
+            program = Path(folder) / "codex"
+            program.write_text(f"#!{sys.executable}\nimport time\ntime.sleep(30)\n")
+            program.chmod(program.stat().st_mode | stat.S_IEXEC)
+
+            class Panel(QObject):
+                told = []
+
+                def publish(self):
+                    Panel.told.append(True)
+
+            panel = Panel()
+            with (
+                patch.object(agent_models, "FETCH_MS", 300),
+                patch("shutil.which", return_value=str(program)),
+            ):
+                listing = agent_models.list_codex_models(Config(), panel.publish)
+            from PyQt6 import sip
+
+            sip.delete(panel)  # Closed before Codex answers.
+            end = time.monotonic() + 3
+            while not listing.finished and time.monotonic() < end:
+                self.app.processEvents()
+                time.sleep(0.01)
+            self.assertTrue(listing.finished)
+            self.assertEqual(Panel.told, [])
+
     def test_without_codex_it_just_finishes(self):
         config = Config()
         fetch = CodexModelList(config, program="no-such-codex-here")

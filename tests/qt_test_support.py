@@ -25,6 +25,8 @@ os.environ.setdefault("STEED_NO_TIPS", "1")
 # Nor do desktop notifications reach your desktop while tests run; tests of
 # them replace DesktopNotifier.notify and see every call.
 os.environ.setdefault("STEED_NO_DESKTOP_NOTIFICATIONS", "1")
+# Nor ask a real Codex for its models (test_agent_models uses a stand-in).
+os.environ.setdefault("STEED_NO_MODEL_LISTING", "1")
 
 
 def application():
