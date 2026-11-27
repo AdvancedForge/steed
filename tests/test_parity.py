@@ -144,6 +144,14 @@ class WindowTests(unittest.TestCase):
         self.tab.createWindow(QWebEnginePage.WebWindowType.WebBrowserBackgroundTab)
         self.assertEqual(self.window.current_tab_index, before)
         self.assertEqual(len(self.window.tabs), 2)
+        # The engine asks the page, not the view: a middle-click, Ctrl+click,
+        # "Open Link in New Tab" or window.open() lands in a new tab too.
+        page = self.tab.page()
+        opened = page.createWindow(QWebEnginePage.WebWindowType.WebBrowserTab)
+        self.assertIn(opened, [tab.page() for tab in self.window.tabs])
+        self.assertEqual(len(self.window.tabs), 3)
+        page.createWindow(QWebEnginePage.WebWindowType.WebBrowserBackgroundTab)
+        self.assertEqual(len(self.window.tabs), 4)
         self.window.quit_steed()
         self.wait(lambda: not self.windows())
 

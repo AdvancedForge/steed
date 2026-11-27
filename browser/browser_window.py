@@ -4368,7 +4368,8 @@ class BrowserWindow(QMainWindow):
             and isinstance(watched, QWidget)
             and not sip.isdeleted(self)
             and not self._closing
-            and watched.window() is self
+            # Not watched.window(): some panels keep a .window attribute.
+            and QWidget.window(watched) is self
             and self._dictation_key(event)
         ):
             return True
@@ -4379,7 +4380,7 @@ class BrowserWindow(QMainWindow):
             and isinstance(watched, QWidget)
             and not sip.isdeleted(self)
             and not self._closing
-            and watched.window() is self
+            and QWidget.window(watched) is self
         ):
             if kind == QEvent.Type.MouseButtonRelease:
                 if event.button() == Qt.MouseButton.BackButton:

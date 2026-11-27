@@ -105,8 +105,13 @@ class Page(QWebEnginePage):
 
     def new_window(self, kind):
         """A page asks for a window, tab, background_tab or dialog: return a
-        Page to load it in, or None to refuse."""
-        return None
+        Page to load it in, or None to refuse. By default its view decides
+        (View.new_window): links opened in a new tab or window, popups."""
+        view = QWebEngineView.forPage(self)
+        if not isinstance(view, View):
+            return None
+        opened = view.new_window(kind)
+        return opened.page() if opened is not None else None
 
     def javaScriptConsoleMessage(self, level, message, line, source):
         if message.startswith("\x01steedconsent "):

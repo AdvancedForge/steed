@@ -147,7 +147,10 @@ class FormAutofillTests(unittest.TestCase):
             (card["number"], card["exp_month"], card["exp_year"]),
             (CARD, "03", "2029"),
         )
-        self.assertNotIn("123", str(card))  # The security code is never kept.
+        # The security code is never kept (the id and times are random or
+        # clock numbers, which can contain "123" by chance).
+        kept = {k: v for k, v in card.items() if k not in ("id", "created", "updated")}
+        self.assertNotIn("123", str(kept))
         self.wait(lambda: self.forms.bar.isVisible())
         self.assertIn("address", self.forms.bar.label.text())
         self.forms.bar.accept.click()
