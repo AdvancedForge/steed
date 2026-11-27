@@ -32,6 +32,53 @@ class AgentSidebarTests(unittest.TestCase):
         self.app.processEvents()
         return window, window.agent_sidebar
 
+    def test_each_agents_model_is_chosen_here_and_remembered(self):
+        from unittest.mock import patch
+
+        from services import agent_models
+        from ui.agent_sidebar import OTHER_MODEL
+
+        window, sidebar = self.sidebar()
+        with patch.object(
+            sidebar,
+            "_agent_choices",
+            return_value=[("codex", "Codex"), ("claude", "Claude Code")],
+        ):
+            agent_models.remember_list(
+                window.config, "codex", [("gpt-6.2-sol", "GPT-6.2-Sol")], "gpt-6.2-sol"
+            )
+            sidebar._publish()
+            codex = next(a for a in sidebar.state["agents"] if a["id"] == "codex")
+            self.assertEqual(
+                codex["models"],
+                [
+                    ["", "Codex's default (GPT-6.2-Sol)"],
+                    ["gpt-6.2-sol", "GPT-6.2-Sol"],
+                    [OTHER_MODEL, "Other model…"],
+                ],
+            )
+            sidebar.set_model("gpt-6.2-sol")
+            self.assertEqual(sidebar._new_model, "gpt-6.2-sol")
+            self.assertEqual(agent_models.chosen(window.config, "codex"), "gpt-6.2-sol")
+            sidebar.set_model("not-in-the-list")  # Only listed ones, or typed.
+            self.assertEqual(sidebar._new_model, "gpt-6.2-sol")
+            sidebar.set_agent("claude")
+            self.assertIsNone(sidebar._new_model)
+            with patch(
+                "ui.prompts.InputDialog.getText", return_value=("claude-opus-5-5", True)
+            ):
+                sidebar.set_model(OTHER_MODEL)
+            self.assertEqual(sidebar._new_model, "claude-opus-5-5")
+            claude = next(a for a in sidebar.state["agents"] if a["id"] == "claude")
+            self.assertIn(["claude-opus-5-5", "claude-opus-5-5"], claude["models"])
+            with patch(
+                "ui.prompts.InputDialog.getText", return_value=("bad name!", True)
+            ):
+                sidebar.set_model(OTHER_MODEL)
+            self.assertIn("letters, digits", sidebar.state["error"])
+            sidebar.set_agent("codex")  # Back: its own remembered model.
+            self.assertEqual(sidebar._new_model, "gpt-6.2-sol")
+
     def connect_task(self, sidebar, objective="Synthetic external agent"):
         task = self.command("task.create", objective=objective)
         self.service.external_connection(task.task_id, True)

@@ -19,6 +19,7 @@ from ui.task_dialog import TaskDialog
 
 _ERRORS = (sqlite3.Error, OSError, RuntimeError, ValueError)
 # Model choices per native agent; None keeps the agent's own default.
+OTHER_MODEL = "__other__"
 _AGENT_MODELS = {
     "codex": (None, "gpt-5.4"),
     "claude": (None, "opus", "sonnet", "haiku"),
@@ -203,17 +204,84 @@ class AgentSidebar(QDockWidget):
             return [("codex", "Codex"), ("claude", "Claude Code")]
         return choices()
 
+    def _config(self):
+        return getattr(self.browser_window, "config", None)
+
+    def _model_options(self, agent, name):
+        """[(id, label)] for this agent's model choice, and Other model…"""
+        from services import agent_models
+
+        config = self._config()
+        if config is None:
+            return [
+                (m or "", m.title() if m else f"{name} default")
+                for m in _AGENT_MODELS.get(agent, (None,))
+            ]
+        found = agent_models.options(config, agent, name)
+        return [*found, (OTHER_MODEL, "Other model…")] if found else []
+
     def set_model(self, model):
-        if model in _AGENT_MODELS.get(self._new_agent, (None,)):
-            self._new_model = model
+        """A model for new chats with this agent, remembered for next time;
+        Other model… asks for any model name."""
+        from services import agent_models
+
+        config = self._config()
+        if config is None:
+            if model in _AGENT_MODELS.get(self._new_agent, (None,)):
+                self._new_model = model
             self._publish()
+            return
+        try:
+            if model == OTHER_MODEL:
+                from ui.prompts import InputDialog
+
+                name = dict(self._agent_choices()).get(self._new_agent, "the agent")
+                typed, ok = InputDialog.getText(
+                    self.browser_window,
+                    "Other model",
+                    f"The model {name} should use (its exact name, as {name} "
+                    "knows it):",
+                )
+                typed = typed.strip()
+                if ok and typed:
+                    agent_models.add_own(config, self._new_agent, typed)
+                    self._new_model = typed
+            elif model in {m for m, _ in agent_models.options(config, self._new_agent)}:
+                agent_models.choose(config, self._new_agent, model)
+                self._new_model = model or None
+        except ValueError as error:
+            self._error = str(error)
+        self._publish()
 
     def set_agent(self, agent):
         if agent in dict(self._agent_choices()) and agent != self._new_agent:
+            from services import agent_models
+
             self._agent_picked = True
             self._new_agent = agent
-            self._new_model = None
+            config = self._config()
+            self._new_model = (
+                agent_models.chosen(config, agent) if config is not None else None
+            )
             self._publish()
+
+    def _list_codex_models(self, choices):
+        """Ask Codex for its models (once a day, in the background)."""
+        from services import agent_models
+
+        config = self._config()
+        if (
+            config is None
+            or not agent_models.listing_allowed()
+            or "codex" not in dict(choices)
+            or getattr(self, "_codex_asked", False)
+        ):
+            return
+        self._codex_asked = True
+        age = agent_models.list_age(config, "codex")
+        if age is not None and age < agent_models.LIST_AGE:
+            return
+        agent_models.list_codex_models(config, self._publish)
 
     def _reload_context(self):
         if self._recovery_dialog is not None:
@@ -351,7 +419,24 @@ class AgentSidebar(QDockWidget):
             # Until you pick one, new chats use the first: a model you added,
             # else Codex.
             if self._new_agent != choices[0][0]:
-                self._new_agent, self._new_model = choices[0][0], None
+                from services import agent_models
+
+                config = self._config()
+                self._new_agent = choices[0][0]
+                self._new_model = (
+                    agent_models.chosen(config, self._new_agent)
+                    if config is not None
+                    else None
+                )
+        if not getattr(self, "_model_loaded", False) and choices:
+            # Your remembered model for the agent new chats start with.
+            from services import agent_models
+
+            config = self._config()
+            if config is not None:
+                self._new_model = agent_models.chosen(config, self._new_agent)
+            self._model_loaded = True
+        self._list_codex_models(choices)
         self._state.update(
             context=self._context,
             draft=self.draft,
@@ -363,8 +448,8 @@ class AgentSidebar(QDockWidget):
                     "id": key,
                     "name": name,
                     "models": [
-                        [model or "", model.title() if model else f"{name} default"]
-                        for model in _AGENT_MODELS.get(key, (None,))
+                        [model, label]
+                        for model, label in self._model_options(key, name)
                     ],
                     "where": where.get(key, "Coding agents"),
                 }

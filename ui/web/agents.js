@@ -343,9 +343,10 @@ function renderAgents(next) {
   if (!current) return;
   $("agent").value = current.id;
   $("welcome-agent").value = current.id;
-  if ($("model").dataset.agent !== current.id) {
+  const modelsKey = current.id + JSON.stringify(current.models);
+  if ($("model").dataset.key !== modelsKey) {
     $("model").replaceChildren(...current.models.map(([value, label]) => new Option(label, value)));
-    $("model").dataset.agent = current.id;
+    $("model").dataset.key = modelsKey;
   }
   $("model").value = next.new_model || "";
   visible("model-row", current.models.length > 1);
