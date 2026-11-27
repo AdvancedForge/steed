@@ -30,6 +30,8 @@ class AgentProvider(QObject):
     message = pyqtSignal(str, str, bool)
     activity = pyqtSignal(str)
     model_reported = pyqtSignal(object)
+    # [(model id, name)] the agent can use and its current one (ACP agents).
+    models_listed = pyqtSignal(object, object)
     # Tokens (and cost, when the runtime says) one turn used: see usage().
     usage_reported = pyqtSignal(object)
     turn_done = pyqtSignal()

@@ -76,7 +76,9 @@ class AcpProvider(AgentProvider):
         self.agent_name = name
         self.command = list(command or [])
         self.environment = environment
-        self.model = None  # ACP has no model choice at start.
+        # The model you chose: applied once the agent says which it has.
+        self.model = None
+        self.available_models = []  # [(id, name)] the agent reported
         self.resume = None
         self.expected_task_id = None
         self.bound_task_id = None
@@ -101,7 +103,8 @@ class AcpProvider(AgentProvider):
         self.process.finished.connect(self._finished)
         self.buffer = bytearray()
         self.next_id = 0
-        self.pending = {}  # request id -> (callback, deadline or None)
+        # request id -> (callback, deadline or None, on_error or None)
+        self.pending = {}
         self.requests = {}  # Steed request id -> (ACP request id, options)
         self.session_id = None
         self.ready_sent = False
@@ -197,6 +200,34 @@ class AcpProvider(AgentProvider):
         # Its MCP server is bound to this chat's task (by the binding file);
         # the manager waits until the gateway has that connection.
         self.bound_task_id = self.expected_task_id
+        models = result.get("models") if isinstance(result, dict) else None
+        current = None
+        if isinstance(models, dict):
+            from services.agent_models import valid
+
+            current = models.get("currentModelId")
+            self.available_models = [
+                (item["modelId"], str(item.get("name") or item["modelId"])[:80])
+                for item in models.get("availableModels") or []
+                if isinstance(item, dict) and valid(item.get("modelId"))
+            ][:60]
+            if self.available_models:
+                self.models_listed.emit(
+                    self.available_models, current if valid(current) else None
+                )
+        ids = {model for model, _ in self.available_models}
+        if self.model and self.model in ids and self.model != current:
+            self._request(
+                "session/set_model",
+                {"sessionId": session, "modelId": self.model},
+                lambda _: self._ready(),
+                timeout=SETUP_SECONDS,
+                on_error=lambda message: self._ready(),
+            )
+            return
+        self._ready()
+
+    def _ready(self):
         self.ready_sent = True
         self.ready.emit()
 
@@ -351,10 +382,11 @@ class AcpProvider(AgentProvider):
         if self.process.write(raw) < 0:
             raise RuntimeError("Provider pipe closed")
 
-    def _request(self, method, params, callback, timeout=None):
+    def _request(self, method, params, callback, timeout=None, on_error=None):
+        """on_error(message): an error answer that should not end the chat."""
         self.next_id += 1
         deadline = time.monotonic() + timeout if timeout else None
-        self.pending[self.next_id] = (callback, deadline)
+        self.pending[self.next_id] = (callback, deadline, on_error)
         self._write(
             {"jsonrpc": "2.0", "id": self.next_id, "method": method, "params": params}
         )
@@ -389,6 +421,9 @@ class AcpProvider(AgentProvider):
         if "error" in value:
             error = value["error"] if isinstance(value["error"], dict) else {}
             message = str(error.get("message", ""))[:300]
+            if entry[2] is not None:
+                entry[2](message)
+                return
             self._fail(
                 f"{self.agent_name} returned an error"
                 + (f": {message}" if message else "")
@@ -439,7 +474,7 @@ class AcpProvider(AgentProvider):
 
     def _timeouts(self):
         now = time.monotonic()
-        if any(deadline and deadline < now for _, deadline in self.pending.values()):
+        if any(deadline and deadline < now for _, deadline, _ in self.pending.values()):
             self._fail(f"{self.agent_name} did not respond in time.")
 
     def _fail(self, text):

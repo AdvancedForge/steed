@@ -385,6 +385,11 @@ class AgentProviders(QObject):
             driver.model_reported.connect(
                 lambda report: self._model_reported(task.task_id, report)
             )
+            driver.models_listed.connect(
+                lambda models, current, agent=agent: self._models_listed(
+                    agent, models, current
+                )
+            )
             driver.usage_reported.connect(
                 lambda report: self._usage(task.task_id, report)
             )
@@ -558,6 +563,16 @@ class AgentProviders(QObject):
         if spent >= limit:
             self._cost_alerted = (today, limit)
             self.cost_alert.emit(spent, limit)
+
+    def _models_listed(self, agent, models, current):
+        """Kept for the model choice of this agent's next chats."""
+        config = getattr(self.registry, "config", None)
+        if config is None or not hasattr(config, "set"):
+            return
+        from services.agent_models import remember_list
+
+        remember_list(config, agent, models, current)
+        self.changed.emit()
 
     def _model_reported(self, task_id, report):
         if task_id not in self.chats:

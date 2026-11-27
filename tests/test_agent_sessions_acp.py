@@ -332,6 +332,56 @@ class ChatTests(unittest.TestCase):
         self.assertEqual(self.replies(task, 6)[5], "fs refused: -32601")
         self.assertIn(task, self.manager.chats)  # Still going.
 
+    def test_acp_models_are_listed_and_the_chosen_one_is_used(self):
+        from services import agent_models
+
+        task = self.acp_chat("models")
+        # Reported for the next chat's choice.
+        self.assertEqual(
+            agent_models.options(self.config, "acp:Fake ACP", "Fake ACP"),
+            [("", "Fake ACP's default (Fast)"), ("fast-1", "Fast"), ("deep-2", "Deep")],
+        )
+        self.service.send_message(task, "which model")
+        self.assertEqual(
+            self.replies(task, 2)[0],
+            "Synthetic reply: model fast-1 (with Steed's note)",
+        )
+        self.service.cancel_task(task)
+        self.wait_for(lambda: task not in self.manager.chats)
+        second = self.manager.new_chat(agent="acp:Fake ACP", model="deep-2")
+        self.ready(second, "Fake ACP")
+        self.service.send_message(second, "which model")
+        self.assertEqual(
+            self.replies(second, 2)[0],
+            "Synthetic reply: model deep-2 (with Steed's note)",
+        )
+
+    def test_a_refused_model_leaves_the_chat_going(self):
+        self.acp_chat("models")  # Learns the list.
+        for task in list(self.manager.chats):
+            self.service.cancel_task(task)
+            self.wait_for(lambda task=task: task not in self.manager.chats)
+        self.config.set(
+            "acp_agents",
+            [
+                {
+                    "name": "Fake ACP",
+                    "command": [
+                        sys.executable,
+                        str(FIXTURES / "fake_acp_agent.py"),
+                        "models-refuse",
+                    ],
+                }
+            ],
+        )
+        task = self.manager.new_chat(agent="acp:Fake ACP", model="deep-2")
+        self.ready(task, "Fake ACP")
+        self.service.send_message(task, "which model")
+        self.assertEqual(
+            self.replies(task, 2)[0],
+            "Synthetic reply: model fast-1 (with Steed's note)",
+        )
+
     def test_acp_sign_in_and_version_problems_end_the_chat_clearly(self):
         failures = []
         self.manager.registry.tasks.changed.connect(lambda *_: None)

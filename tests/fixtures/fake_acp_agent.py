@@ -6,6 +6,7 @@ import socket
 import sys
 
 mode = sys.argv[1] if len(sys.argv) > 1 else "normal"
+current_model = "fast-1"
 session = "sess_fake"
 waiting = {}  # our request id -> what to do with the answer
 next_id = 100
@@ -82,7 +83,29 @@ for line in sys.stdin:
             + b"\n"
         )
         assert json.loads(pipe.readline()) == {"connected": True}
-        send({"jsonrpc": "2.0", "id": message["id"], "result": {"sessionId": session}})
+        result = {"sessionId": session}
+        if mode.startswith("models"):
+            # The models it can use, and its current one (ACP's session models).
+            result["models"] = {
+                "availableModels": [
+                    {"modelId": "fast-1", "name": "Fast"},
+                    {"modelId": "deep-2", "name": "Deep"},
+                ],
+                "currentModelId": current_model,
+            }
+        send({"jsonrpc": "2.0", "id": message["id"], "result": result})
+    elif method == "session/set_model":
+        if mode == "models-refuse":
+            send(
+                {
+                    "jsonrpc": "2.0",
+                    "id": message["id"],
+                    "error": {"code": -32602, "message": "No such model"},
+                }
+            )
+            continue
+        current_model = message["params"]["modelId"]
+        send({"jsonrpc": "2.0", "id": message["id"], "result": {}})
     elif method == "session/prompt":
         prompt = message["params"]["prompt"]
         text = prompt[-1]["text"]
@@ -142,6 +165,8 @@ for line in sys.stdin:
             }
         )
         chunk("Synthetic ")
+        if text == "which model":
+            text = f"model {current_model}"
         chunk(f"reply: {text}" + (" (with Steed's note)" if first else ""))
         update(
             {
