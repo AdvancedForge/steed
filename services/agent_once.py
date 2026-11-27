@@ -95,13 +95,26 @@ def agent_command(config):
             return chosen[0]
     commands = agent_commands()
     if choice in commands and shutil.which(commands[choice][0]):
-        return commands[choice]
+        return with_model(config, choice, commands[choice])
     if models:
         return models[0]
     for name in commands:
         if shutil.which(commands[name][0]):
-            return commands[name]
+            return with_model(config, name, commands[name])
     return None
+
+
+def with_model(config, agent, command):
+    """The command with the model you chose for this agent in Steed (its own
+    default otherwise)."""
+    from services.agent_models import chosen
+
+    model = chosen(config, agent) if config is not None else None
+    if not model:
+        return command
+    if agent == "codex":
+        return [*command[:-1], "-m", model, command[-1]]  # "-" (stdin) stays last.
+    return [*command, "--model", model]
 
 
 def helper_choices(config):

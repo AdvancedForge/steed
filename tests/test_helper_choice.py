@@ -66,10 +66,6 @@ class HelperChoiceTests(unittest.TestCase):
         self.assertFalse(none.isEnabled())
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class HelperJobsLeaveNoTraceTests(unittest.TestCase):
     def test_codex_runs_ephemeral_in_its_own_empty_folder(self):
         from unittest.mock import patch as patched
@@ -88,3 +84,27 @@ class HelperJobsLeaveNoTraceTests(unittest.TestCase):
         folder = agent_once.helper_folder()
         self.assertTrue(folder.startswith(__import__("tempfile").gettempdir()))
         self.assertEqual(__import__("os").stat(folder).st_mode & 0o777, 0o700)
+
+
+class HelperModelTests(unittest.TestCase):
+    def test_helpers_use_the_model_chosen_for_their_agent(self):
+        class Config(dict):
+            def set(self, key, value):
+                self[key] = value
+
+        config = Config(watch_agent="claude", agent_models={"claude": "sonnet"})
+        with patch("shutil.which", return_value="/usr/bin/claude"):
+            command = agent_once.agent_command(config)
+        self.assertEqual(command[-2:], ["--model", "sonnet"])
+        config = Config(watch_agent="codex", agent_models={"codex": "gpt-6.2-sol"})
+        with patch("shutil.which", return_value="/usr/bin/codex"):
+            command = agent_once.agent_command(config)
+        self.assertEqual(command[-3:], ["-m", "gpt-6.2-sol", "-"])
+        # Without a choice, each agent's own default.
+        with patch("shutil.which", return_value="/usr/bin/codex"):
+            command = agent_once.agent_command(Config(watch_agent="codex"))
+        self.assertNotIn("-m", command)
+
+
+if __name__ == "__main__":
+    unittest.main()
