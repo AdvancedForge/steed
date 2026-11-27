@@ -457,9 +457,11 @@ checks use temporary profiles and synthetic messages in
    (or the **+**).
    This explicitly enables local agent access for this browser run and starts a
    new task. No MCP client configuration or starter prompt is required.
-   Before starting a chat, **Settings and tools** contains the model selector. It can
-   use your Codex default or request GPT-5.4 for this chat
-   without changing Codex's saved configuration. Direct Steed tools were verified
+   Before starting a chat, **Settings and tools** contains the model selector:
+   your Codex default or any model Codex lists (Steed asks Codex for its models
+   about once a day), or **Other model…** to type one. The choice is remembered
+   for Codex's next chats and quick helpers, without changing Codex's saved
+   configuration (see [Choosing models](#choosing-each-agents-model)). Direct Steed tools were verified
    with GPT-5.4 and code-runtime Steed calls with GPT-6.1 Sol in offline native
    fixtures; your account must still provide the selected model.
 4. When the status says **Codex is ready**, type a message and press **Enter** or
@@ -541,12 +543,31 @@ Restart/disconnect retains Steed history but does not reconnect, retry turns,
 replay queued text or resume external writes. Start a new chat with fresh task
 permissions; historical conversation is not automatically sent to it.
 
+#### Choosing each agent's model
+
+**Settings and tools → Model** chooses the model for each connected agent's
+new chats, and Steed remembers it per agent (`agent_models` in
+`config.json`):
+
+- **Codex:** its default, or any model Codex lists (Steed asks Codex's
+  app-server `model/list` about once a day, in the background).
+- **Claude Code:** its default, Fable, Opus, Sonnet or Haiku.
+- **ACP agents:** its default, or the models the agent reported when you last
+  chatted with it; the one you choose is set with `session/set_model` when a
+  chat starts (an agent that refuses it keeps its own).
+- **Other model…** on any of them takes a model name you type (the agent must
+  know it).
+
+Models you added yourself (On this computer, With your API key) are one model
+each, chosen in Agents → Models. The quick helpers (Help me write, Find a Page
+I Saw, watches) use the same model you chose for their agent.
+
 #### Claude Code chats from Steed
 
 Install [Claude Code](https://docs.claude.com/en/docs/claude-code) and sign in by
 running `claude` once. Choose **Claude Code** next to **Start** (or in **Settings
-and tools → Agent for new chats**), optionally with Opus, Sonnet or Haiku, then
-start a chat. Steed runs `claude -p` with the stream-json protocol and adds only
+and tools → Agent for new chats**), optionally with Fable, Opus, Sonnet, Haiku
+or a model name of your own, then start a chat. Steed runs `claude -p` with the stream-json protocol and adds only
 a bound Steed MCP server; your Claude Code settings, other MCP servers, tools and
 permission rules stay in effect. Steed's own tools are pre-allowed in Claude Code
 because Steed authorizes each capability itself; starting another task and the

@@ -7,6 +7,12 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**Choose any agent's model — November 27, 2026.** Settings and tools → Model
+offers each connected agent's models: Codex's own list (asked from Codex),
+Claude Code's Fable, Opus, Sonnet and Haiku, the models an ACP agent reports
+(set when a chat starts), or a model name you type. Each agent remembers its
+choice, and the quick helpers use it too.
+
 **What a first-time user tripped over — November 27, 2026.** A reviewer who
 knew only that Steed is a browser used it for 116 actions through the screen
 alone and rated it 4/10. Fixed from what it found:
