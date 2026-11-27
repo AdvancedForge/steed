@@ -450,7 +450,7 @@ class WindowDictation(QObject):
         from browser.webengine import view_around
 
         focused = QApplication.focusWidget()
-        if focused is None or focused.window() is not self.window:
+        if focused is None or QWidget.window(focused) is not self.window:
             return ("copy", None)
         if isinstance(focused, (QLineEdit, QPlainTextEdit, QTextEdit)):
             return ("field", focused)

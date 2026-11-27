@@ -7,14 +7,15 @@ from pathlib import Path
 from unittest.mock import patch
 
 from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, QPointF, Qt, QUrl
-from PyQt6.QtGui import QMouseEvent
+from PyQt6.QtGui import QKeyEvent, QMouseEvent
 from PyQt6.QtTest import QTest
 from PyQt6.QtWebEngineCore import QWebEngineProfile, qWebEngineChromiumVersion
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QWidget
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser.browser_window import BrowserWindow
 from browser.webengine import browser_user_agent, user_agent_mismatch
+from ui.mouse_gestures import MouseGestures
 
 
 def page(title):
@@ -105,6 +106,31 @@ class NavigationAndPrivacyTests(unittest.TestCase):
         # One click goes back exactly once: "two" is still ahead.
         self.assertTrue(self.tab.history().canGoForward())
         self.assertFalse(self.tab.history().canGoBack())
+
+    def test_side_buttons_and_keys_reach_panels_that_name_their_window(self):
+        # Reader, Memory and other panels keep their browser window as
+        # .window, which hides QWidget.window(); the window's event filter
+        # once called it and raised for every key press on such a panel.
+        self.visit("one")
+        self.visit("two")
+        panel = QWidget(self.window)
+        panel.window = self.window
+        key = QKeyEvent(
+            QEvent.Type.KeyPress, Qt.Key.Key_A, Qt.KeyboardModifier.NoModifier, "a"
+        )
+        self.assertFalse(self.window.eventFilter(panel, key))
+        self.assertIsNone(MouseGestures._window_of(panel))  # Not one of its tabs.
+        release = QMouseEvent(
+            QEvent.Type.MouseButtonRelease,
+            QPointF(4, 4),
+            QPointF(panel.mapToGlobal(QPoint(4, 4))),
+            Qt.MouseButton.BackButton,
+            Qt.MouseButton.NoButton,
+            Qt.KeyboardModifier.NoModifier,
+        )
+        self.assertTrue(self.window.eventFilter(panel, release))
+        self.wait(lambda: self.tab.title() == "one")
+        panel.deleteLater()
 
     def test_session_cookies_are_kept_when_tabs_are_restored(self):
         registry = self.window.profile_manager.registry

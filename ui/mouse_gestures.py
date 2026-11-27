@@ -72,7 +72,7 @@ class MouseGestures(QObject):
         """The browser window whose tab holds widget, if gestures are on."""
         if not isinstance(widget, QWidget) or sip.isdeleted(widget):
             return None
-        window = widget.window()
+        window = QWidget.window(widget)  # Some panels keep a .window attribute.
         tabs = getattr(window, "tabs", None)
         if (
             tabs is None
