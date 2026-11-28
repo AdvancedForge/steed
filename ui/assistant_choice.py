@@ -21,9 +21,10 @@ from services import agent_once
 from ui.html_dialog import HtmlSettingsDialog
 
 QUESTION = (
-    "Help me write, Describe it instead, automations and watches each ask an "
-    "assistant one quick question. Which assistant should answer them? You can "
-    "change it in Agents → Helper Assistant."
+    "Some small jobs in Steed need an assistant for a moment: suggesting tab "
+    "groups, writing a reply for you, checking a page you watch. Which "
+    "assistant should do them? You can change it later in Agents → Helper "
+    "Assistant."
 )
 
 

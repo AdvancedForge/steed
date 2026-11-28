@@ -28,6 +28,13 @@ class HelperChoiceTests(unittest.TestCase):
         dialog = ensure(self.window, used.append)
         self.assertIsInstance(dialog, HelperDialog)
         self.assertEqual(used, [])  # Nothing is sent before you choose.
+        # It opens by saying what the helper does, in everyday words, not by
+        # naming Steed's commands.
+        from PyQt6.QtWidgets import QLabel
+
+        intro = dialog.findChildren(QLabel)[0].text()
+        self.assertTrue(intro.startswith("Some small jobs in Steed need"))
+        self.assertNotIn("Describe it instead", intro)
         dialog.list.setCurrentRow(1)
         dialog.use()
         self.assertEqual(config.get("watch_agent"), "model:Work model")
