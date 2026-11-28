@@ -7,6 +7,33 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**The rest of what the third reviews found — November 28, 2026.**
+- *Agents*: the agent for new chats and each chat's model survive a restart,
+  and the chat's model can be changed by the message box; "@" asks your agent;
+  tab control preselects asking before buttons and forms; plain messages when
+  an agent can't read Steed's own pages; Receipts in plain words; Fill a Form
+  on any page; a selection goes to a chat about its page, ready to type; the
+  chat shows what its agent reported using, and a day over $5 is reported by
+  default; the helper assistant offers your sidebar agent; agents can set
+  date and time fields; task pages identify as your tabs do.
+- *Browsing*: page full screen covers everything and Esc leaves it; long
+  addresses show their site; new windows have the keyboard; reopen a tab
+  closed in another window; tooltips and pages name your remapped shortcuts;
+  Welcome's choices aren't a reload loop; small text gets an offer to zoom,
+  not a zoom; the mini player shows only the video, with controls; the
+  download button settles to an icon; incognito keeps bookmarks in the
+  profile it came from.
+- *Settings and privacy*: new installs block third-party cookies (allowed per
+  site from the site menu) and keep each profile's sign-ins to itself; the
+  blocker says what it blocks and can't; Style applies everything at once;
+  Settings has search and a Privacy & security section; the menu starts with
+  Settings, History and Downloads; fingerprint resistance works on repeated
+  reads and no longer looks like a bot.
+- *Pages*: Watches and Downloads show their buttons; sites that refuse
+  QtWebEngine say so with Open in another browser, and sites are asked for
+  your languages; the Memory page lists the heaviest tabs and Free memory now
+  unloads them all; New Tab can show top sites, and Classic shares its look.
+
 **A code review of the two days' work — November 28, 2026.** Fifteen
 problems found and fixed: the agent's own default model can be chosen again;
 two new chats started at once each get their own; a chat you're typing in
