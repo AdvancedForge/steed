@@ -236,7 +236,10 @@ italic; hovering one says it resumes or reloads when selected. With **When the
 computer runs low on memory** set to switch, Steed checks available system
 memory every 10 seconds (Linux `/proc/meminfo`). Below 10% it follows Memory
 saver — except the interface, which is not rebuilt mid-session — and unloads
-background tabs that can safely reload; above 20% it returns to your settings.
+background tabs that can safely reload, except those you used in the last 15
+minutes (Memory saver's own timer unloads them later if memory stays low), so
+going back to a tab you just left doesn't reload it; above 20% it returns to
+your settings.
 Your saved choices are not changed, and `steed:memory` shows a notice while
 this is active.
 

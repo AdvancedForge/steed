@@ -173,6 +173,30 @@ class MemoryModeTests(unittest.TestCase):
         self.assertEqual(page.lifecycleState(), State.Active)
         self.wait(lambda: background.url().toString() == "about:blank#background")
 
+    def test_low_memory_keeps_the_tabs_you_just_used_loaded(self):
+        # Balanced (as Welcome's "Balanced" sets it): when memory runs low,
+        # a tab left a minute ago is not reloaded when you go back to it.
+        memory_modes.apply_mode(self.config, "balanced")
+        self.changed()
+        recent = self.window._new_tab(url="about:blank#recent", return_tab=True)
+        old = self.window._new_tab(url="about:blank#old", return_tab=True)
+        self.wait(lambda: old.url().toString() == "about:blank#old")
+        self.window._switch_tab(0)
+        for tab in (recent, old):
+            self.wait(lambda tab=tab: tab.page().recommendedState() != State.Active)
+        recent.last_active = time.monotonic() - 60
+        old.last_active = time.monotonic() - 20 * 60
+        low = memory_modes.monitor()
+        previous = low.low
+        self.addCleanup(setattr, low, "low", previous)
+        low.low = True
+        self.window._memory_pressure_changed(True)
+        self.wait(lambda: old.page().lifecycleState() == State.Discarded)
+        self.assertNotEqual(recent.page().lifecycleState(), State.Discarded)
+        # Free memory now still unloads it when you ask.
+        memory_modes.free_now([self.window])
+        self.wait(lambda: recent.page().lifecycleState() == State.Discarded)
+
     def test_never_settings_leave_background_tabs_running(self):
         memory_modes.apply_mode(self.config, "performance")
         self.changed()

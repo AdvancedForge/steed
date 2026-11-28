@@ -335,6 +335,8 @@ class BrowserTab(webengine.View):
         self.load_progress = 100
         self.is_loading = False
         self.load_succeeded = None
+        # When you last had it in front of you (opening counts).
+        self.last_active = monotonic()
         self.tab_id = uuid4().hex
         # A restored tab not loaded yet: its address and title until selected.
         self.pending_url = None
