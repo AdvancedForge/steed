@@ -8,7 +8,7 @@ chats, and local MCP access. [Documentation index](README.md).
 ## Every assistant in one place
 
 The **Agents** menu lists what you use every day first: the Agent Sidebar, the
-Agent Chat Tab, Watches, Agent Activity, Pause All Agents and the tour. **More
+Agents in a Tab, Watches, Agent Activity, Pause All Agents and the tour. **More
 Agent Tools** holds Skills, Automations, Data Panels, Website Chats, the Helper
 Assistant and Add an Assistant; **Agent Settings** holds Access & Permissions,
 Task Permissions, App Connections, the Agent File Library and connection setup
@@ -478,7 +478,7 @@ it: it quit, agent access was turned off, or nothing was sent in it and it made
 room for another), **Stopped after an error**,
 **Chat ended** or **Chat stopped** (you stopped it). Instead of a message box,
 the chat then offers **Continue this chat** (when its conversation was saved,
-see below), **Start a new chat** and **Hand off to another chat…**. Nothing
+see below), **Start a new chat** and **Carry on in another chat…**. Nothing
 replays a queued message or resumes a turn. When the runtime has reported
 anything, the card ends with **Last agent update HH:MM:SS**, a transport fact
 only. Messages the agent never read from a stopped chat show as **Not read by
@@ -1114,7 +1114,7 @@ why. Diagnostics contain no request values, raw exceptions or credentials.
 Uncertain input outcomes direct you to inspect the website/receipts before
 another attempt.
 
-For an interrupted or ended conversation, choose **Continue / hand off…**:
+For an interrupted or ended conversation, choose **Carry on in another chat…**:
 
 1. Write the new instruction; the original local draft is initially copied into
    the editor. **Use last unread message** is explicit and does not assume that
@@ -1142,7 +1142,7 @@ the review. An uncertain send is never retried automatically; check the recipien
 conversation and Receipts before preparing another attempt. Interrupted work may
 already have affected a website or external service.
 
-Choose **Agents → Agent Chat Tab** or **Open as tab** in the agent sidebar to move
+Choose **Agents → Agents in a Tab** or **Open as tab** in the agent sidebar to move
 the same Steed conversation into a full browser tab. The chats stay in their
 tab: asking your agent from a page, **Summarise my tabs**, a notification or
 **Add an Assistant** switch to it rather than taking them out. **Show sidebar**

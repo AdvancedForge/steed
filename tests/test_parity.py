@@ -363,7 +363,7 @@ class WindowTests(unittest.TestCase):
             labels,
             [
                 "Agent Sidebar",
-                "Agent Chat Tab",
+                "Agents in a Tab",
                 "Watches…",
                 "Agent Activity",
                 "Pause All Agents",

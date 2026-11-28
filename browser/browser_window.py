@@ -1246,7 +1246,7 @@ class BrowserWindow(QMainWindow):
         self.data_panels_action.setEnabled(not self.profile_manager.is_search_profile())
         self.data_panels_action.triggered.connect(self._toggle_data_panels)
         agents_menu.addAction(self.data_panels_action)
-        agents_tab_action = QAction("Agent Chat Tab", self)
+        agents_tab_action = QAction("Agents in a Tab", self)
         agents_tab_action.triggered.connect(lambda: self._open_agent_tab())
         agents_menu.addAction(agents_tab_action)
         web_chats_menu = agents_menu.addMenu("Website Chats")

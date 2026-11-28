@@ -390,7 +390,7 @@ The menu bar has six categories, in this order:
   Global Cookies for This Site. Clearing history affects the current profile's
   visits and address suggestions; it does not clear cookies.
 - **Agents:** Task Permissions, App Connections, Agent File Library, Enable Local
-  Agent Access, Agent Connection Setup, Agent Sidebar, Agent Chat Tab and Website
+  Agent Access, Agent Connection Setup, Agent Sidebar, Agents in a Tab and Website
   Chats. Connecting an account, enabling files and approving task actions remain
   separate controls.
 

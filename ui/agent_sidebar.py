@@ -994,7 +994,7 @@ class AgentSidebar(QDockWidget):
             ),
             "history": (
                 "Conversation ended",
-                "Saved messages and local drafts stay available. Use Continue / hand off to prepare a reviewed continuation.",
+                "Saved messages and drafts stay here. Carry on in another chat starts one with your next step.",
             ),
         }.get(
             state,

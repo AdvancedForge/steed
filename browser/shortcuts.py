@@ -52,6 +52,7 @@ def _defaults(action):
 RENAMED = {
     "Pop Out Search Profile (Incognito)": "New Incognito Window",
     "Switch to Search Profile (Incognito)": "Switch to Incognito",
+    "Agent Chat Tab": "Agents in a Tab",
 }
 
 

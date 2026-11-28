@@ -102,8 +102,11 @@
 .workspace .send.ready { background: var(--accent); color: var(--on-accent); }
 .workspace .send.ready:hover:enabled { background: var(--accent-hover); }
 .workspace .send:disabled { opacity: .5; }
-.workspace .task-actions { align-items: center; gap: 16px; margin-top: 4px; padding: 0 6px; }
-.workspace .task-actions .hint { margin-right: auto; color: var(--muted); font-size: 11px; }
+.workspace .task-actions { align-items: center; gap: 10px; margin-top: 4px; padding: 0 6px; }
+/* Readable: the hint and the chat's buttons are ordinary small text, the
+   buttons in the ink colour, so they read as things to click. */
+.workspace .task-actions .hint { margin-right: auto; color: var(--muted); font-size: 12px; }
+.workspace .task-actions .text-button { font-size: 12.5px; color: var(--ink); }
 /* One line, whichever buttons show: Give tab control appearing as a chat
    connects must not wrap the row and move the message box. */
 .workspace .task-actions .hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

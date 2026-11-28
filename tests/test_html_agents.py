@@ -526,6 +526,50 @@ class HtmlAgentTests(unittest.TestCase):
             with self.subTest(button=button):
                 self.assertIn(words, self.value(sidebar, f"$('{button}').title || ''"))
 
+    def test_the_chats_buttons_are_plain_and_readable_in_the_panels_width(self):
+        window, sidebar = self.loaded()
+        self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        sidebar.state["can_delegate"] = True  # Give tab control… shows too.
+        self.value(sidebar, f"window.steedUI.render({json.dumps(sidebar.state)}); true")
+        window.resizeDocks([sidebar], [300], Qt.Orientation.Horizontal)
+        self.wait_for(lambda: self.value(sidebar, "innerWidth <= 320"))
+        found = self.value(
+            sidebar,
+            """(() => {
+              const row = document.querySelector('#compose .task-actions');
+              const shown = [...row.children].filter(e => !e.hidden);
+              return {words: shown.map(e => e.textContent),
+                      sizes: shown.map(e => parseFloat(getComputedStyle(e).fontSize)),
+                      lines: shown.map(e => Math.round(e.getBoundingClientRect().height
+                        / parseFloat(getComputedStyle(e).lineHeight || 16))),
+                      // One row: each starts above where every other ends.
+                      row: Math.max(...shown.map(e => e.getBoundingClientRect().top))
+                        < Math.min(...shown.map(e => e.getBoundingClientRect().bottom))};
+            })()""",
+        )
+        self.assertEqual(
+            found["words"], ["@ adds a tab", "Give tab control…", "Stop chat"]
+        )
+        self.assertTrue(all(size >= 12 for size in found["sizes"]), found)
+        self.assertTrue(found["row"], found)  # One row: nothing wraps.
+        self.assertEqual(found["lines"], [1, 1, 1], found)
+        # An ended chat's way on says what it does.
+        self.assertEqual(
+            self.value(sidebar, "$('recover').textContent"), "Carry on in another chat…"
+        )
+        # The menu says what the tab is: the sidebar, in a tab.
+        labels = [a.text() for a in window._layout_menus["agents"].actions()]
+        self.assertIn("Agents in a Tab", labels)
+        self.assertNotIn("Agent Chat Tab", labels)
+        # A shortcut you gave it under its old name keeps working.
+        from browser import shortcuts
+
+        window.config.set("shortcuts", {"Agent Chat Tab": "Ctrl+Alt+J"})
+        self.assertEqual(
+            shortcuts.overrides(window.config), {"Agents in a Tab": "Ctrl+Alt+J"}
+        )
+
     def test_start_failure_keeps_existing_connection_guidance_visible(self):
         _, sidebar = self.loaded()
         with patch.object(

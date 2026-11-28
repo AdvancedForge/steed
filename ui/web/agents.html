@@ -72,13 +72,13 @@
         <ul id="mentions" class="mentions" role="listbox" aria-label="Tabs to attach" hidden></ul>
         <div id="attached" class="attached-tabs" aria-label="Attached tabs"></div>
         <div class="composer-box"><textarea id="composer" placeholder="Message your agent…" rows="1" spellcheck="true"></textarea><div class="composer-tools"><label class="sr-only" for="chat-agent">Agent for this chat</label><select id="chat-agent" class="agent-switch"></select><label class="sr-only" for="chat-model">Model for this chat</label><select id="chat-model" class="agent-switch" hidden></select><button id="send" class="send" data-action="send" aria-label="Send" title="Send (Enter)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></div>
-        <div class="task-actions"><span class="hint" title="Enter sends; Shift+Enter adds a line">@ adds a tab, / runs a skill</span><button id="delegate" class="text-button" data-action="delegate" title="Let the agent use your tab: read it, scroll and fill it in. You choose whether it may press buttons and send forms." hidden>Give tab control…</button><button id="cancel" class="text-button" data-action="cancel" hidden>Stop chat</button></div>
+        <div class="task-actions"><span class="hint" title="Enter sends; Shift+Enter starts a new line. Type @ to send one of your tabs with the message, or / at the start to use one of your skills (instructions you saved).">@ adds a tab</span><button id="delegate" class="text-button" data-action="delegate" title="Let the agent use your tab: read it, scroll and fill it in. You choose whether it may press buttons and send forms." hidden>Give tab control…</button><button id="cancel" class="text-button" data-action="cancel" hidden>Stop chat</button></div>
       </section>
       <section id="ended" class="ended" aria-label="This chat has ended" hidden>
         <button id="continue-chat" class="primary" data-action="continue_chat" hidden>Continue this chat</button>
         <button id="ended-new" data-action="new_chat">Start a new chat</button>
         <button id="switch-to" data-action="switch_to" hidden></button>
-        <button id="recover" class="text-button" data-action="recover">Hand off to another chat…</button>
+        <button id="recover" class="text-button" data-action="recover" title="Start another chat with your next step, and what this one said if you like">Carry on in another chat…</button>
       </section>
     </main>
   </div>
