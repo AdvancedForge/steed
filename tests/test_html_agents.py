@@ -86,6 +86,17 @@ class HtmlAgentTests(unittest.TestCase):
             self.click(sidebar, "library")
             self.wait_for(lambda: library.called)
 
+    def test_chat_tools_say_what_they_do_when_pointed_at(self):
+        _, sidebar = self.loaded()
+        for button, words in (
+            ("delegate", "use your tab"),
+            ("receipts", "connected apps"),
+            ("permissions", "allowed"),
+            ("files", "Files"),
+        ):
+            with self.subTest(button=button):
+                self.assertIn(words, self.value(sidebar, f"$('{button}').title || ''"))
+
     def test_start_failure_keeps_existing_connection_guidance_visible(self):
         _, sidebar = self.loaded()
         with patch.object(

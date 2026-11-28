@@ -2837,6 +2837,11 @@ class BrowserWindow(QMainWindow):
                 else "Watch This Page with Agent…",
                 menu,
             )
+            watch.setStatusTip(
+                "Steed checks "
+                + ("the part you selected" if selection else "this page")
+                + " in the background and tells you when it changes"
+            )
             watch.triggered.connect(lambda: self.watch_page(tab))
             menu.insertAction(first, watch)
 

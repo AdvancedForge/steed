@@ -216,6 +216,9 @@ class WatchTests(unittest.TestCase):
         self.window._add_ask_agent_item(menu, tab, None)
         labels = [a.text() for a in menu.actions()]
         self.assertIn("Watch This Page with Agent…", labels)
+        # Pointing at it says what it does.
+        watch = next(a for a in menu.actions() if a.text().startswith("Watch This"))
+        self.assertIn("tells you when it changes", watch.statusTip())
         with patch.object(agent_once, "agent_commands", return_value={}):
             dialog = WatchDialog(
                 self.service, self.url, "global", "Kettle", None, "Price: $59"
