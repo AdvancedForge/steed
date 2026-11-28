@@ -72,7 +72,7 @@ class TabMentionTests(unittest.TestCase):
             "[Attached tab: Kettle review — https://reviews.example/kettle]", message
         )
         self.assertIn("boils in 3 minutes", message)
-        self.assertIn("(more on the page)", message)
+        self.assertIn("(trimmed to fit; the page has more)", message)
         self.assertLessEqual(len(message.encode("utf-8")), 8192)
         # A page you asked about goes with your next message, once.
         sidebar._drafts["task"] = "What do reviewers think?"

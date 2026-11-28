@@ -67,6 +67,21 @@ class HtmlAgentTests(unittest.TestCase):
                 True,
             ],
         )
+        # A title with a dash of its own keeps it; the address is what follows
+        # the last one.
+        self.assertEqual(
+            self.value(
+                sidebar,
+                """(() => { const box = document.createElement('div');
+                  userBody(box, 'Sum up\\n\\n[Attached tab: Horse — Wikipedia — https://en.wikipedia.org/wiki/Horse]\\nHorses.');
+                  const summary = box.querySelector('summary');
+                  return [summary.textContent, summary.title]; })()""",
+            ),
+            [
+                "Horse — Wikipedia (page attached)",
+                "https://en.wikipedia.org/wiki/Horse",
+            ],
+        )
 
     def test_numbered_lists_keep_counting_across_gaps_and_nested_content(self):
         _, sidebar = self.loaded()

@@ -256,6 +256,38 @@ class CollabTests(unittest.TestCase):
         self.assertIn("Steel, $40", text)
         self.assertNotIn("Glass", text)
         self.assertTrue(message.call_args.kwargs["send"])
+        # In a chat of its own, the page as an attachment (a chip in the chat).
+        self.assertTrue(message.call_args.kwargs["new_chat"])
+        self.assertIn("\n\n[Attached tab: Kettle A — https://shop.test/a]\n", text)
+
+    def test_summarising_long_pages_fits_one_message(self):
+        long = "Kettles boil water. " * 3000
+        self.pages(
+            ("Kettle A", "https://shop.test/a", long),
+            ("Kettle B", "https://shop.test/b", "Glass, $55"),
+            ("Kettle C", "https://shop.test/c", "日本語のテキスト。" * 2000),
+        )
+        dialog = CompareDialog(self.window, summarise=True)
+        with patch.object(BrowserWindow, "agent_message", return_value="t") as message:
+            dialog.compare()
+            self.wait(lambda: message.called)
+        text = message.call_args.args[0]
+        self.assertLessEqual(len(text.encode()), 8192)
+        self.assertEqual(text.count("[Attached tab: "), 3)
+        self.assertIn("Glass, $55", text)  # A short page goes whole,
+        # and the long ones share the rest, each saying it was trimmed.
+        self.assertEqual(text.count("(trimmed to fit; the page has more)"), 2)
+        self.assertGreater(len(text), 3000)
+        # No chat could start (two already busy): the dialog says why.
+        dialog = CompareDialog(self.window, summarise=True)
+        self.window.agent_sidebar = self.sidebar
+        self.sidebar._error = "You already have two chats going."
+        with patch.object(BrowserWindow, "agent_message", return_value=None):
+            dialog.compare()
+            self.wait(lambda: dialog.go.isEnabled())
+        self.assertEqual(dialog.status.text(), "You already have two chats going.")
+        self.assertFalse(dialog.result())
+        dialog.reject()
 
 
 if __name__ == "__main__":

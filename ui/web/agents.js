@@ -254,7 +254,9 @@ function userBody(body, text) {
   marks.forEach((mark, index) => {
     const end = index + 1 < marks.length ? marks[index + 1].index : text.length;
     const sent = text.slice(mark.index + mark[0].length, end).trim();
-    const [title, address] = (mark[2] || "").split(" — ");
+    // The address comes last ("title — address"); a title may have a dash.
+    const about = mark[2] || "", dash = about.lastIndexOf(" — ");
+    const [title, address] = dash < 0 ? [about, ""] : [about.slice(0, dash), about.slice(dash + 3)];
     const chip = document.createElement("details");
     chip.className = "attachment";
     const summary = document.createElement("summary");

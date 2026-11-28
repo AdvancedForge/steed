@@ -7,11 +7,13 @@ viewer did; usually from its cache) and reads it with Qt's PDF module (pdfium).
 """
 
 import base64
+import re
 
 from PyQt6 import sip
 from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QTimer
 
 from browser import webengine
+from services.task_messages import MESSAGE_BYTES
 
 PDF_LIMIT = 40 * 1024 * 1024  # bytes
 PDF_PAGES = 400
@@ -45,6 +47,63 @@ def pdf_text(data: bytes) -> str:
     text = "\n\n".join(document.getAllText(i).text() for i in range(pages))
     document.close()
     return text
+
+
+TRIMMED = " … (trimmed to fit; the page has more)"
+
+
+def _sendable(text):
+    """Page text as lines worth sending: no blank lines, table rules or
+    control characters, and single spaces."""
+    lines = []
+    for line in str(text or "").splitlines():
+        line = " ".join("".join(c if c >= " " else " " for c in line).split())
+        if line and not re.fullmatch(r"[|:\- ]+", line):
+            lines.append(line)
+    return "\n".join(lines)
+
+
+def _cut(text, size):
+    """At most size bytes of text's UTF-8, ending on a whole character."""
+    return text.encode()[: max(0, size)].decode("utf-8", "ignore")
+
+
+def attached_pages(request, pages, limit=MESSAGE_BYTES, label="Attached tab"):
+    """One message to an agent: your request, then each page as an
+    attachment (a "[label: title — address]" line, which the chat shows as a
+    chip, and the page's text), all within limit bytes of UTF-8 so it can
+    always be sent. Pages share the room fairly: a short page sends all of
+    itself and leaves the rest to the others; a page cut short says so.
+    pages: [(title, address, text)]."""
+    head = request.strip()
+    marks, bodies = [], []
+    for title, address, text in pages:
+        title = " ".join(str(title or address or "A page").split())
+        title = title.replace("]", ")")[:120]
+        address = str(address or "").replace("]", "%5D").replace(" ", "%20")[:300]
+        marks.append(f"\n\n[{label}: {title} — {address}]\n")
+        bodies.append(_sendable(text))
+    room = limit - len(head.encode()) - sum(len(m.encode()) for m in marks)
+    shares = [0] * len(bodies)
+    left, waiting = room, len(bodies)
+    # Smallest first: what a short page does not need goes to the rest.
+    for index in sorted(range(len(bodies)), key=lambda i: len(bodies[i].encode())):
+        share = max(0, left // waiting)
+        size = len(bodies[index].encode())
+        shares[index] = size if size <= share else share - len(TRIMMED.encode())
+        left -= min(size, share)
+        waiting -= 1
+    parts = [head]
+    for mark, body, share in zip(marks, bodies, shares, strict=True):
+        if len(body.encode()) <= share:
+            parts.append(mark + body)
+            continue
+        cut = _cut(body, share)
+        # End on a word where one is near, not mid-word.
+        space = max(cut.rfind(" "), cut.rfind("\n"))
+        cut = cut[:space] if space > len(cut) - 40 else cut
+        parts.append(mark + cut.rstrip() + TRIMMED)
+    return "".join(parts)
 
 
 def read_page_text(page, config, callback):

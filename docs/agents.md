@@ -615,7 +615,9 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   when another web page is open).
 - **Type `@` in the address bar**, then a question (`@ summarize this`), and
   press Enter: it goes straight to your agent with the page's title, address
-  and up to 5,000 characters of its text.
+  and as much of its text as fits in one message (8 KiB), trimmed with a note
+  when the page has more. Tabs you attach with `@` in a message share that
+  room the same way.
 - **Desktop notifications**: when an agent finishes a reply or needs your
   approval while Steed is not in front (or that conversation is not showing),
   a notification says so; clicking it brings the conversation up. Settings →

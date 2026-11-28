@@ -1135,7 +1135,7 @@ class AgentSidebar(QDockWidget):
 
     def send_with_tabs(self, tokens):
         """Send the draft with the @-mentioned tabs' title, address and text,
-        sharing the room an 8 KiB message has."""
+        sharing the room an 8 KiB message has (ui.page_text.attached_pages)."""
 
         tabs = [
             self._tab_tokens.get(token)
@@ -1152,28 +1152,19 @@ class AgentSidebar(QDockWidget):
         texts = {}
         task_id, draft = self._task_id, self.draft
 
+        from ui.page_text import attached_pages, read_page_text
+
         def read(tab, value):
             texts[id(tab)] = value if isinstance(value, str) else ""
             if len(texts) < len(tabs) or self._task_id != task_id:
                 return
-            room = 7600 - len(draft.encode("utf-8"))
-            share = max(200, room // len(tabs) - 200)
-            parts = [draft.rstrip()]
-            for tab in tabs:
-                body = " ".join(texts[id(tab)].split())
-                clipped = body.encode("utf-8")[:share].decode("utf-8", "ignore")
-                more = " …(more on the page)" if len(clipped) < len(body) else ""
-                parts.append(
-                    f"[Attached tab: {tab.title()[:120]} — {tab.url().toString()[:300]}]\n"
-                    + clipped
-                    + more
-                )
-            self._drafts[task_id] = "\n\n".join(parts)
+            self._drafts[task_id] = attached_pages(
+                draft,
+                [(tab.title(), tab.url().toString(), texts[id(tab)]) for tab in tabs],
+            )
             self._send_now()
 
         for tab in tabs:
-            from ui.page_text import read_page_text
-
             read_page_text(
                 tab.page(),
                 getattr(self.browser_window, "config", None),

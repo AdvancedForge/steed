@@ -80,7 +80,6 @@ logger = logging.getLogger(__name__)
 # How often a profile's open windows are recorded (only when they changed).
 SESSION_SNAPSHOT_MS = 10 * 60 * 1000
 DICTATION_TIP_AFTER = 25  # web pages loaded before the dictation tip
-PAGE_TEXT_SHARED = 5000  # characters of a page sent with an @ question
 
 
 # Enough to merge a redirect chain or a SPA's boot sequence into one write.
@@ -3096,11 +3095,13 @@ class BrowserWindow(QMainWindow):
             def got(body):
                 if self._closing or tab not in self.tabs:
                     return
-                page = " ".join(str(body or "").split())[:PAGE_TEXT_SHARED]
-                block = f"[This page: {title[:160]} — {address[:400]}]\n{page}"
-                self.agent_message("\n\n".join([*parts, block]), send=True)
+                # Cut to fit one message, so it can always be sent.
+                message = attached_pages(
+                    "\n\n".join(parts), [(title, address, body)], label="This page"
+                )
+                self.agent_message(message, send=True)
 
-            from ui.page_text import read_page_text
+            from ui.page_text import attached_pages, read_page_text
 
             read_page_text(
                 tab.page(),

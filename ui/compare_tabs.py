@@ -1,6 +1,8 @@
 """Compare Tabs with Agent: the text of the tabs you tick, side by side, in a
 message to your agent that you finish with your question ("which is best for
-me?"). Only the tabs you tick are shared, and only their visible text."""
+me?"). Summarise (New Tab's errand) sends the tabs you leave ticked to a new
+chat at once, as attachments. Only the tabs you tick are shared, and only
+their visible text, cut to fit one message."""
 
 from PyQt6 import sip
 from PyQt6.QtCore import Qt, QTimer
@@ -15,24 +17,31 @@ from PyQt6.QtWidgets import (
 )
 
 from browser import webengine
+from services.task_messages import MESSAGE_BYTES
+from ui.page_text import TRIMMED, attached_pages
 
-PER_TAB = 6000
-TOTAL = 24000
 MAX_TABS = 6
+# Room a compare draft leaves for the question you add before sending.
+QUESTION_BYTES = 1024
 
 
 SUMMARISE = (
-    "Summarise each of these pages in a line or two, then say what they have in common:"
+    "Summarise each of these pages in a line or two, then say what they have in common."
 )
 
 
 def comparison(pages, heading="Compare these pages:"):
-    """pages: [(title, url, text)] → the message's body."""
-    budget = max(1500, min(PER_TAB, TOTAL // max(1, len(pages))))
+    """pages: [(title, url, text)] → a draft you finish with your question,
+    small enough to send with it: each page gets an equal share of the room."""
     parts = [heading]
-    for number, (title, url, text) in enumerate(pages, start=1):
+    for number, (title, url, _) in enumerate(pages, start=1):
+        parts.append(f"### {number}. {title or url}\n{url}\n\n")
+    room = MESSAGE_BYTES - QUESTION_BYTES - len("\n\n".join(parts).encode())
+    budget = max(0, room // max(1, len(pages)) - len(TRIMMED.encode()))
+    for number, (_, _, text) in enumerate(pages, start=1):
         body = "\n".join(line for line in (text or "").splitlines() if line.strip())
-        parts.append(f"### {number}. {title or url}\n{url}\n\n{body[:budget]}")
+        cut = body.encode()[:budget].decode("utf-8", "ignore")
+        parts[number] += cut + (TRIMMED if len(cut) < len(body) else "")
     return "\n\n".join(parts) + "\n\n"
 
 
@@ -123,10 +132,22 @@ class CompareDialog(QDialog):
                 page or (tab.title(), tab.url().toString(), "")
                 for page, tab in zip(pages, tabs, strict=True)
             ]
-            if self.summarise:
-                self.window_.agent_message(comparison(filled, SUMMARISE), send=True)
-            else:
+            if not self.summarise:
                 self.window_.agent_message(comparison(filled))
+            # A summary is a request of its own: a new chat, your words, and
+            # the pages as attachments (shown as chips), sent at once.
+            elif (
+                self.window_.agent_message(
+                    attached_pages(SUMMARISE, filled), send=True, new_chat=True
+                )
+                is None
+            ):
+                sidebar = getattr(self.window_, "agent_sidebar", None)
+                self.status.setText(
+                    getattr(sidebar, "_error", "") or "A new chat could not start."
+                )
+                self.go.setEnabled(True)
+                return
             self.accept()
 
         # A frozen or unloaded tab may not answer: it counts as empty.
