@@ -290,7 +290,9 @@ The menu bar has six categories, in this order:
   links you open in new tabs go next to their page.
 - **Bookmarks and History:** Bookmark This Page, Manage Bookmarks, Browsing
   History (with when you visited each page; right-click a page to open, copy
-  or remove it), Find a Page I Saw and Clear Browsing History.
+  or remove it), Find a Page I Saw and Clear Browsing History. History also
+  lists the pages a single-page site shows without loading a new one (a
+  YouTube search, then a video), each once, under the title it gives itself.
   **Tabs → Tab Groups** assigns/removes the current tab's group, collapses/expands
   that group, and opens Manage Tab Groups. Right-click a tab for New Tab to the
   Right, Reload, Duplicate, Pin/Unpin, Mute, Copy Link Address, Add to Group / Remove from

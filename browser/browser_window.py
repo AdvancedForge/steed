@@ -6058,6 +6058,16 @@ class BrowserWindow(QMainWindow):
             if tab.reader_panel is not None and url != tab.reader_panel.url:
                 # Reader view belongs to one article; following a link leaves it.
                 tab.reader_panel.close_reader()
+            history = tab.history()
+            position = (history.count(), history.currentItemIndex())
+            moved = position != getattr(tab, "history_position", None)
+            tab.history_position = position
+            if moved and not tab.is_loading and tab.load_succeeded:
+                # A single-page site moved on (pushState, a link within the
+                # page, Back to such a page) without loading: no load finishes
+                # to record it, so it is recorded here and its title follows.
+                # Rewriting the address in place (replaceState) is no visit.
+                self.history.record(url.toString(), tab.title())
         if not self.tabs or not (0 <= self.current_tab_index < len(self.tabs)):
             return
 
@@ -6078,6 +6088,9 @@ class BrowserWindow(QMainWindow):
     def _on_tab_title_changed(self, tab: BrowserTab, title: str):
         if getattr(tab, "agent_panel", False) or tab.workspace_name:
             return
+        if tab in self.tabs and not tab.is_loading and tab.load_succeeded:
+            # A page shown (a single-page site's new one) naming itself.
+            self.history.retitle(tab.url().toString(), title)
         if tab in self.tabs:
             idx = self.tabs.index(tab)
             if len(title) > 30:
@@ -6461,6 +6474,8 @@ class BrowserWindow(QMainWindow):
                     tab.setUrl(QUrl(target))
                     return
         tab.is_loading = False
+        history = tab.history()
+        tab.history_position = (history.count(), history.currentItemIndex())
         self.tab_bar.set_tab_state(self.tabs.index(tab), loading=False)
         waiting = getattr(tab, "reload_when_loaded", None)
         if waiting:  # A reload asked for while it loaded: now, once.
