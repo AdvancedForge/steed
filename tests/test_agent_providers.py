@@ -711,6 +711,40 @@ class AgentProviderTests(unittest.TestCase):
         self.assertEqual(self.sidebar.draft_of(unused), "")
         self.assertEqual(self.sidebar.draft_of(used), "")
 
+    def test_a_chat_typed_in_another_window_is_not_closed_to_make_room(self):
+        other = AgentSidebar(self.service, providers=self.manager)
+        try:
+            self.manager.registry.owners = [
+                SimpleNamespace(parent=lambda s=s: SimpleNamespace(agent_sidebar=s))
+                for s in (self.sidebar, other)
+            ]
+            typed = other.start_chat()  # A new chat in the other window...
+            other.set_draft("Typed over there")  # ...with something typed, unsent.
+            empty = self.manager.new_chat(model="gpt-5.4")
+            # Room for another: the chat nobody typed in closes, not that one.
+            third = self.manager.new_chat(model="gpt-5.5")
+            self.assertEqual(set(self.manager.chats), {typed, third})
+            self.assertNotIn(empty, self.manager.chats)
+            # The only one left to close has a draft elsewhere: the limit says so.
+            self.sidebar.select_task(third)
+            self.wait_for(lambda: self.manager.status(third) == "Codex ready")
+            self.send("Busy")
+            self.complete(third)
+            self.sidebar.set_model("gpt-5.4")
+            self.assertIsNone(self.sidebar.start_chat())
+            self.assertIn("two chats going", self.sidebar.state["error"])
+            self.assertIn(typed, self.manager.chats)
+            self.assertEqual(other.draft_of(typed), "Typed over there")
+            # The window that typed it may close it: its text comes along.
+            other.set_model("gpt-5.4")
+            fourth = other.start_chat()
+            self.assertNotIn(typed, self.manager.chats)
+            self.assertEqual(other.state["task_id"], fourth)
+            self.assertEqual(other.draft, "Typed over there")
+        finally:
+            other.detach()
+            other.close()
+
     def test_another_agent_for_the_open_chat_is_a_new_chat_with_the_draft(self):
         self.manager.factories["claude"] = self.manager.factories["codex"]
         first = self.chat()

@@ -313,7 +313,7 @@ class AgentSidebar(QDockWidget):
         task_id = self.start_chat()
         if task_id is None or task_id == previous:
             return
-        self.providers.close_unused(previous)
+        self.providers.close_unused(previous, self)
         if draft.strip():
             self._drafts.pop(previous, None)
             self.set_draft(draft)
@@ -1081,7 +1081,7 @@ class AgentSidebar(QDockWidget):
         try:
             if task_id is None:
                 task_id = self.providers.new_chat(
-                    model=self._new_model, agent=self._new_agent
+                    model=self._new_model, agent=self._new_agent, starter=self
                 )
             if rule == "ask":  # This workspace asks about everything.
                 self.service.mark_always_ask(task_id)

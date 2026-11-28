@@ -275,10 +275,14 @@ class AgentProviders(QObject):
             return None
         return {**found, "agent": "claude"}
 
-    def new_chat(self, model=None, agent="codex", resume=None, continues=None):
+    def new_chat(
+        self, model=None, agent="codex", resume=None, continues=None, starter=None
+    ):
         """Start a chat. resume: a Claude Code session id to continue as a
         copy; continues: a closed Steed chat whose saved conversation (Claude
-        Code session or Codex thread) carries on."""
+        Code session or Codex thread) carries on; starter: the sidebar
+        starting it, which takes along what it had typed in a chat closed to
+        make room."""
         require_owner_thread(self)
         self.service._usable()
         session = None
@@ -310,11 +314,11 @@ class AgentProviders(QObject):
             raise RuntimeError(
                 "Install requirements/mcp.txt in Steed's environment first."
             )
-        if self.full():
+        if self.full(starter):
             raise ValueError(LIMIT_MESSAGE)
         if len(self.chats) >= CHAT_LIMIT:
             # A chat nothing was sent in yet makes room for this one.
-            self.close_unused(next(t for t in self.chats if self.unused(t)))
+            self.close_unused(self.spare(starter), starter)
         self.registry.set_agent_access(True)
         if continues is not None:
             objective = self.service.store.get(continues).objective
@@ -482,9 +486,33 @@ class AgentProviders(QObject):
         chat = self.chats.get(task_id)
         return self.signed_out.get(chat["agent_key"], "") if chat else ""
 
-    def close_unused(self, task_id):
-        """Close a chat nothing was sent in (it stays listed, stopped)."""
-        if not self.unused(task_id):
+    def _typed_in(self, task_id, but=None):
+        """Whether a window's sidebar (other than but) has an unsent draft
+        for this chat: drafts are kept per window."""
+        for owner in list(getattr(self.registry, "owners", ()) or ()):
+            sidebar = getattr(owner.parent(), "agent_sidebar", None)
+            if (
+                sidebar is not None
+                and sidebar is not but
+                and sidebar.draft_of(task_id).strip()
+            ):
+                return True
+        return False
+
+    def spare(self, starter=None):
+        """The chat to close to make room for a new one: one with nothing
+        sent or typed in it (in any window) first, else one only starter (the
+        sidebar starting the new chat) has typed in, as it takes that along.
+        None when there is none: a chat typed in elsewhere stays."""
+        free = [
+            t for t in self.chats if self.unused(t) and not self._typed_in(t, starter)
+        ]
+        return next((t for t in free if not self._typed_in(t)), next(iter(free), None))
+
+    def close_unused(self, task_id, starter=None):
+        """Close a chat nothing was sent in (it stays listed, stopped), unless
+        another window than starter's has something typed in it."""
+        if not self.unused(task_id) or self._typed_in(task_id, starter):
             return
         self.states[task_id] = f"{self.chats[task_id]['agent']} chat closed unused"
         self.stopped[task_id] = "ended"
@@ -492,11 +520,10 @@ class AgentProviders(QObject):
         self._end_chat(task_id, False)
         self.changed.emit()
 
-    def full(self):
-        """No room for another chat: as many going as Steed runs, each in use."""
-        return len(self.chats) >= CHAT_LIMIT and not any(
-            self.unused(task_id) for task_id in self.chats
-        )
+    def full(self, starter=None):
+        """No room for another chat: as many going as Steed runs, each in use
+        (or typed in, in a window other than starter's)."""
+        return len(self.chats) >= CHAT_LIMIT and self.spare(starter) is None
 
     def _session_saved(self, task_id, session_id):
         chat = self.chats.get(task_id)

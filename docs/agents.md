@@ -396,7 +396,8 @@ chat says so). Steed runs two chats at once; a chat nothing was sent in yet
 does not count (one with a message waiting to go once it connects, such as a
 routine's, does): **+ New chat** with the same agent and model is that chat,
 and a chat with another agent closes it to make room, taking along anything
-you had typed in it. With two chats in use,
+you had typed in it (one with nothing typed in it closes first, and one you
+are typing in, in another window, stays open). With two chats in use,
 Steed says to stop one first (**Stop chat**), and the message goes once one
 stops.
 
