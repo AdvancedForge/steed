@@ -638,8 +638,8 @@ reopens it where it was.
 The icon at the start of the address bar opens the site's menu: whether the
 connection is secure, **Certificate…** (who it was issued to and by, when it
 expires and its SHA-256 fingerprint, fetched again from the site), this
-site's JavaScript, autoplay, pop-ups and text enlarging, its zoom, **Always
-Open in Profile**, **Forget This Site When Its Tabs Close**, **Clear Data for
+site's JavaScript, autoplay, pop-ups and text enlarging, **Allow third-party
+cookies on this site**, its zoom, **Always Open in Profile**, **Forget This Site When Its Tabs Close**, **Clear Data for
 This Site…** and **Website Permissions…**.
 
 ### Privacy on every page
@@ -1983,7 +1983,12 @@ Incognito windows do not save groups.
   sites (ads, trackers, embedded content) set or read inside a page, in every
   profile; the site you are on keeps its own. On for a new install; Steed
   from before keeps the choice it had (off unless you turned it on). A few
-  sign-ins and embeds rely on them
+  sign-ins and embeds rely on them: the site menu's **Allow third-party cookies
+  on this site** lets the content inside that site's pages (and its
+  subdomains', www. aside) keep its cookies, in this profile; the page reloads,
+  and the item is checked while it is on. Other sites stay blocked. Qt
+  WebEngine's cookie filter can't tell partitioned (CHIPS) cookies apart, so
+  the block refuses those too, which Chrome's own setting lets through
 - **Share your Global profile's sign-ins** copies the Global profile's cookies
   into your other profiles when you switch to one (or all the time), and **Also
   when Steed starts** does it as Steed opens a profile too. A new install starts

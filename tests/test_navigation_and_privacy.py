@@ -264,6 +264,83 @@ class NavigationAndPrivacyTests(unittest.TestCase):
         self.tab.setUrl(QUrl(f"http://127.0.0.1:{servers[0].server_port}/two"))
         self.wait(lambda: ("embed", "127.0.0.2") in stored)
 
+    def test_third_party_cookies_can_be_allowed_on_one_site(self):
+        servers = []
+
+        class Site(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                if self.path.startswith("/frame"):
+                    # Named after the page it is embedded in.
+                    name = "embed_" + self.path.rsplit("/", 1)[-1]
+                    self.send_header(
+                        "Set-Cookie", f"{name}=1; SameSite=None; Secure; Path=/"
+                    )
+                    body = b"<p>embedded</p>"
+                else:
+                    frame = f"http://127.0.0.2:{servers[1].server_port}/frame"
+                    body = f'<iframe src="{frame}{self.path}"></iframe>'.encode()
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args):
+                pass
+
+        for host in ("127.0.0.1", "127.0.0.2"):
+            server = ThreadingHTTPServer((host, 0), Site)
+            servers.append(server)
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            self.addCleanup(server.server_close)
+            self.addCleanup(server.shutdown)
+        stored = set()
+        store = self.window.profile_manager.current_profile.cookieStore()
+        store.cookieAdded.connect(lambda c: stored.add(bytes(c.name()).decode()))
+        top = servers[0].server_port
+
+        def settle():
+            end = time.monotonic() + 1
+            while time.monotonic() < end:
+                self.app.processEvents()
+                time.sleep(0.02)
+
+        def item():
+            self.window._show_site_menu()
+            menu = self.window.site_menu
+            self.addCleanup(menu.close)
+            return next(
+                a
+                for a in menu.actions()
+                if a.text() == "Allow third-party cookies on this site"
+            )
+
+        # Blocked by default: the embed keeps nothing.
+        self.tab.setUrl(QUrl(f"http://127.0.0.1:{top}/news"))
+        self.wait(lambda: not self.tab.page().isLoading())
+        settle()
+        self.assertNotIn("embed_news", stored)
+        allow = item()
+        self.assertTrue(allow.isEnabled())
+        self.assertFalse(allow.isChecked())
+        # Allowed on this site: the page reloads and its embed keeps its cookie.
+        allow.setChecked(True)
+        self.wait(lambda: "embed_news" in stored)
+        sites = self.window._site_settings()
+        self.assertEqual(
+            sites.changed_keys("127.0.0.1"), {"third_party_cookies": "allow"}
+        )
+        self.assertTrue(item().isChecked())
+        # Only on that site: the same embed elsewhere still keeps nothing.
+        self.tab.setUrl(QUrl(f"http://localhost:{top}/shop"))
+        self.wait(lambda: not self.tab.page().isLoading())
+        settle()
+        self.assertNotIn("embed_shop", stored)
+        # With blocking off in Settings, every site allows them: said, not
+        # offered.
+        self.window.config.set("block_third_party_cookies", False)
+        self.assertFalse(item().isEnabled())
+        self.assertTrue(item().isChecked())
+
     def test_using_global_cookies_for_a_site_asks_in_plain_words(self):
         manager = self.window.profile_manager
         manager.create_profile("work")

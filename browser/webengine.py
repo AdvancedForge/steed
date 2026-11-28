@@ -380,18 +380,46 @@ def _any_cookie(request) -> bool:
     return True
 
 
-def block_third_party_cookies(profile, block: bool) -> None:
+def _site(host: str) -> str:
+    host = host.lower()
+    return host[4:] if host.startswith("www.") else host
+
+
+def _first_party_cookie_except(allowed: frozenset):
+    """Third-party cookies only on pages of an allowed site (its host or a
+    parent domain, www. aside)."""
+
+    def allow(request) -> bool:
+        if not request.thirdParty:
+            return True
+        site = _site(request.firstPartyUrl.host())
+        return any(site == each or site.endswith("." + each) for each in allowed)
+
+    return allow
+
+
+def block_third_party_cookies(profile, block: bool, allowed=()) -> None:
     """Refuse cookies another site sets or reads inside a page (ads, trackers,
-    embeds); the page's own site keeps its cookies. Steed's own cookie writes
-    (sharing, restoring) are not filtered."""
-    if bool(profile.property("steed_third_party_blocked")) == block:
+    embeds); the page's own site keeps its cookies, and pages on a site in
+    allowed (host names, as the site menu keeps them) keep third-party ones
+    too. Steed's own cookie writes (sharing, restoring) are not filtered."""
+    allowed = frozenset(_site(host) for host in allowed) if block else frozenset()
+    state = (block, allowed)
+    if getattr(profile, "steed_third_party", (False, frozenset())) == state:
         return
+    profile.steed_third_party = state
     profile.setProperty("steed_third_party_blocked", block)
     # PyQt keeps None as a filter that fails every cookie, so a profile that
     # never blocked has no filter at all (no Python call per cookie), and one
-    # that stops blocking lets every cookie through.
+    # that stops blocking lets every cookie through. The filter only reads a
+    # frozen set, whichever thread the engine calls it on.
     store = cookie_store(profile)
-    store.setCookieFilter(_first_party_cookie if block else _any_cookie)
+    if not block:
+        store.setCookieFilter(_any_cookie)
+    elif allowed:
+        store.setCookieFilter(_first_party_cookie_except(allowed))
+    else:
+        store.setCookieFilter(_first_party_cookie)
 
 
 def devtools_of(page):

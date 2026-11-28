@@ -75,6 +75,7 @@ class ProfileRegistry(QObject):
         )
         self._private_permission_key = uuid4().hex
         self._site_settings = {}
+        self.site_settings_changed.connect(self._site_settings_applied)
         # Profiles whose cookie inspection waits until it is needed.
         self.deferred_inspection = {}
         self._user_scripts = {}
@@ -202,7 +203,9 @@ class ProfileRegistry(QObject):
             profile, bool(self.config.get("resist_fingerprinting", False))
         )
         cookie_banners.install(profile, cookie_banners.wanted(self.config))
-        webengine.block_third_party_cookies(profile, self._third_party_blocked())
+        webengine.block_third_party_cookies(
+            profile, self._third_party_blocked(), self._third_party_allowed("search")
+        )
         self.search_profile = profile
         self._spell_profile(profile)
         self.prepare_inspection("search", profile)
@@ -620,7 +623,9 @@ class ProfileRegistry(QObject):
         from browser import cookie_banners
 
         cookie_banners.install(profile, cookie_banners.wanted(self.config))
-        webengine.block_third_party_cookies(profile, self._third_party_blocked())
+        webengine.block_third_party_cookies(
+            profile, self._third_party_blocked(), self._third_party_allowed(name)
+        )
         self.user_scripts(name).install(profile)
         self.downloads.attach(profile, name)
         self.adblock.attach(profile)
@@ -759,10 +764,12 @@ class ProfileRegistry(QObject):
 
         banners = cookie_banners.wanted(self.config)
         third_party = self._third_party_blocked()
-        for profile in (*self.profiles.values(), self.search_profile):
+        for name, profile in {**self.profiles, "search": self.search_profile}.items():
             privacy.install_fingerprint_guard(profile, guard)
             cookie_banners.install(profile, banners)
-            webengine.block_third_party_cookies(profile, third_party)
+            webengine.block_third_party_cookies(
+                profile, third_party, self._third_party_allowed(name)
+            )
         override = self.config.get("user_agent_override", "").strip()
         for name, profile in {**self.profiles, "search": self.search_profile}.items():
             profile.setHttpUserAgent(override or self.defaults[name])
@@ -778,6 +785,22 @@ class ProfileRegistry(QObject):
 
     def _third_party_blocked(self):
         return bool(self.config.get("block_third_party_cookies", False))
+
+    def _third_party_allowed(self, name):
+        """Sites whose pages keep third-party cookies (site menu → Allow
+        Third-Party Cookies on This Site)."""
+        return [
+            host
+            for host, values in self.site_settings(name).sites.items()
+            if values.get("third_party_cookies") == "allow"
+        ]
+
+    def _site_settings_applied(self, name, _host):
+        profile = self.search_profile if name == "search" else self.profiles.get(name)
+        if profile is not None:
+            webengine.block_third_party_cookies(
+                profile, self._third_party_blocked(), self._third_party_allowed(name)
+            )
 
     def get_history(self, name):
         if name not in self.histories:

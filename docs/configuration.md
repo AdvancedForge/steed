@@ -257,7 +257,8 @@ this off for instant closing, at the cost of such sign-outs.
   the key is missing)
 - `block_third_party_cookies`: Refuse cookies other sites set or read inside a
   page, in every profile (Settings → Privacy & security; on for a new install, off when
-  the key is missing)
+  the key is missing). A site allowed from the site menu keeps them:
+  `"third_party_cookies": "allow"` in the profile's `site_settings.json`
 - `adblock_enabled`: Enable network blocking and cosmetic filtering
 - `adblock_exceptions`: Host names excluded from filtering
 

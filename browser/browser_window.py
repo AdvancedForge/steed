@@ -6018,6 +6018,27 @@ class BrowserWindow(QMainWindow):
                     tab, host, key, "allow" if allowed else "block"
                 )
             )
+        # Embedded sign-ins, videos and comments that need their cookies.
+        cookies = menu.addAction("Allow third-party cookies on this site")
+        cookies.setCheckable(True)
+        if self.config.get("block_third_party_cookies", False):
+            cookies.setChecked(values["third_party_cookies"] == "allow")
+            cookies.setStatusTip(
+                "Let other sites' content in this site's pages, such as a "
+                "sign-in or video, keep its cookies"
+            )
+            cookies.toggled.connect(
+                lambda allowed: self._set_site_setting(
+                    tab, host, "third_party_cookies", "allow" if allowed else "block"
+                )
+            )
+        else:
+            cookies.setChecked(True)
+            cookies.setEnabled(False)
+            cookies.setStatusTip(
+                "Allowed on every site: Block third-party cookies is off in "
+                "Settings → Privacy & security"
+            )
         zoom = round(values["zoom"] * 100)
         reset = menu.addAction(f"Reset Zoom ({zoom}%)")
         reset.setEnabled(zoom != 100)
