@@ -1536,8 +1536,9 @@ one password, nothing about deleting, changing or paying), on its own site,
 never into a form that would send it to another site or window, and only in a
 live session (sign-in pages run their own scripts) whose task may submit forms
 on that site; if a sign-in fails, it empties what it filled. Not in
-incognito, and not while your passwords are locked. A cloud agent's sign-in
-always asks.
+incognito, and not while your passwords are locked; in a private session it
+uses the logins of the window you used last, not counting incognito windows.
+A cloud agent's sign-in always asks.
 
 **Bitwarden.** General → **Bitwarden…** unlocks your Bitwarden vault for this
 run (Steed uses the Bitwarden command line, `bw`; sign in to it once in a
