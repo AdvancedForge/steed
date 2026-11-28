@@ -250,6 +250,23 @@ class BrowsingTests(unittest.TestCase):
         self.assertIsNone(window.split_pair)
         self.assertFalse(button.isVisible())
 
+    def test_a_split_side_in_the_mini_player_stays_there(self):
+        window = self.window
+        left, right = self.open("/left"), self.open("/right")
+        window._switch_tab(window.tabs.index(left))
+        window.show_beside(right)
+        player = window.open_mini_player(right)
+        window._switch_tab(window.tabs.index(left))
+        self.app.processEvents()
+        self.assertIs(right.parentWidget(), player)
+        self.assertFalse(window.split_divider.isVisible())
+        self.assertEqual(left.width(), window.tab_container.width())
+        # Selecting it brings it back, beside its pair.
+        window._switch_tab(window.tabs.index(right))
+        self.app.processEvents()
+        self.assertIs(right.parentWidget(), window.tab_container)
+        self.assertEqual([t for t in window.tabs if t.isVisible()], [left, right])
+
 
 if __name__ == "__main__":
     unittest.main()

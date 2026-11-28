@@ -7576,7 +7576,12 @@ class BrowserWindow(QMainWindow):
         They share the width as chosen (evenly at first), never by the width
         each page last had: that once squashed a side, or hid it."""
         divider = self.split_divider
-        if beside is None:
+        if beside is None or any(
+            # A side playing in the Mini Player or docked beside the agent
+            # chat stays there.
+            tab.parentWidget() is not self.tab_container
+            for tab in self.split_pair
+        ):
             if divider is not None:
                 divider.hide()
             return
@@ -7648,7 +7653,12 @@ class BrowserWindow(QMainWindow):
 
             tips.offer(self, "address", self.address_bar)
         split = getattr(self, "split_tab", None)
-        if split is not None and split in self.tabs and split.isAncestorOf(new):
+        if (
+            split is not None
+            and split in self.tabs
+            and split.parentWidget() is self.tab_container  # Not the Mini Player.
+            and split.isAncestorOf(new)
+        ):
             self._switch_tab(self.tabs.index(split))
 
     # -- profiles for sites
