@@ -30,7 +30,8 @@ class PieceTests(unittest.TestCase):
         self.assertIn("works fully without one", page)
         ready = welcome_steps("photo", glass=False, ready=["Codex"])
         self.assertIn("Already on this computer: Codex", ready)
-        self.assertEqual(page.count("steed://action/start"), 2)  # Done, or skip.
+        # Done, skip, or Start browsing at the end of the tour.
+        self.assertEqual(page.count("steed://action/start"), 3)
         self.assertIn("newtab-set?glass=1", page)  # Glass is off: turns it on.
         self.assertIn("newtab-set?glass=0", welcome_steps("photo", glass=True))
         self.assertNotIn("<script", page)
