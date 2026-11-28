@@ -135,6 +135,27 @@ class TipTests(unittest.TestCase):
         self.assertIsNotNone(tips.offer(window, "dictation"))
         self.assertIsNone(tips.offer(window, "no-such-tip"))
 
+    def test_a_tip_about_the_agent_panel_stays_inside_it(self):
+        # Wider than the panel, it spilled over the toolbar beside it and
+        # covered its buttons.
+        from PyQt6.QtCore import QRect
+
+        from ui import tips
+
+        window = self.window
+        window._new_tab(url="about:blank")  # Not Welcome, where the tour talks.
+        window.resize(1280, 800)
+        window._toggle_agent_sidebar(True)
+        panel = window.agent_sidebar
+        self.wait(lambda: panel.isVisible() and panel.width() > 0)
+        # Opening the panel offers its tip (or offer it, if it hasn't yet).
+        tip = getattr(window, "_tip", None) or tips.offer(window, "agent", panel)
+        self.assertIsNotNone(tip)
+        self.assertEqual(tip.key, "agent")
+        inside = QRect(panel.mapTo(window, panel.rect().topLeft()), panel.size())
+        self.assertTrue(inside.contains(tip.geometry()), (inside, tip.geometry()))
+        tip.dismiss()
+
     def test_a_page_tip_shows_only_on_its_page(self):
         from ui import tips
 

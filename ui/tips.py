@@ -100,8 +100,11 @@ class TipBubble(QWidget):
             and anchor.height() > window.height() // 2
         ):
             # A tall panel (the agent sidebar): near its top, clear of its
-            # message box.
-            point = anchor.mapTo(window, QPoint(16, 64))
+            # message box, and inside it (wider, it spilled over the toolbar
+            # beside the panel and covered its buttons).
+            self.setFixedWidth(max(220, min(360, anchor.width() - 24)))
+            self.adjustSize()
+            point = anchor.mapTo(window, QPoint(12, 64))
         elif anchor is not None and not sip.isdeleted(anchor) and anchor.isVisible():
             point = anchor.mapTo(window, QPoint(16, anchor.height() + 8))
         else:  # About the page: inside it, left of its ☰ button.
