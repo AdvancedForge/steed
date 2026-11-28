@@ -56,9 +56,7 @@ class AdBlockDialog(HtmlSettingsDialog):
         self.refresh()
 
     def refresh(self):
-        self.status.setText(
-            f"{self.service.status}\nBlocked requests this session: {self.service.count:,}"
-        )
+        self.status.setText(f"{self.service.status}\n{self.service.summary()}")
         self.update_button.setEnabled(
             not self.service.updating and not self.service.compiling
         )

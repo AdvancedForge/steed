@@ -236,6 +236,43 @@ class FeatureTests(unittest.TestCase):
         info.setHttpHeader.assert_not_called()
         info.block.assert_called_once_with(True)
 
+    def test_the_blocked_count_says_what_was_blocked(self):
+        from ui.adblock_dialog import AdBlockDialog
+
+        with patch("browser.ad_blocker.QNetworkAccessManager"):
+            service = AdBlocker(self.config)
+        interceptor = FilterInterceptor(service)
+        interceptor.blocked.connect(service.note_blocked)
+        page = SimpleNamespace(service=service, status=Mock(), update_button=Mock())
+
+        def shown():
+            AdBlockDialog.refresh(page)
+            return page.status.setText.call_args.args[0]
+
+        # A bare "0" read as broken: it says why nothing is counted yet.
+        self.assertIn("Nothing blocked yet", shown())
+        for address, kind in (
+            ("https://example.org/", "MainFrame"),
+            ("https://example.org/logo.png", "Image"),
+            ("https://ads.doubleclick.net/pixel.gif", "Image"),
+            ("https://securepubads.g.doubleclick.net/gpt.js", "Script"),
+            ("https://www.taboola.com/feed.js", "Script"),
+        ):
+            info = Mock()
+            info.requestUrl.return_value = QUrl(address)
+            info.firstPartyUrl.return_value = QUrl("https://example.org/")
+            info.resourceType.return_value = getattr(
+                QWebEngineUrlRequestInfo.ResourceType, "ResourceType" + kind
+            )
+            interceptor.interceptRequest(info)
+        self.assertEqual(service.count, 3)
+        self.assertIn(
+            "Blocked this session: 3 requests, most from "
+            "ads.doubleclick.net (1), securepubads.g.doubleclick.net (1), "
+            "taboola.com (1).",
+            shown(),
+        )
+
     def test_google_get_redirect_is_deferred_with_target_url(self):
         page = Mock(spec=BrowserPage)
         page.site_compatibility = SiteCompatibilityInterceptor(self.config)
