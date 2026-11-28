@@ -7,8 +7,8 @@ import time
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QDockWidget
 
-from services.agent_activity import chat_usage
-from services.agent_providers import LIMIT_MESSAGE
+from services.agent_activity import CHAT_COST_ASK, chat_cost_ask, chat_usage
+from services.agent_providers import BUSY_MESSAGE, LIMIT_MESSAGE
 from services.conversation_health import (
     connection_state,
     delivery_label,
@@ -24,6 +24,25 @@ _ERRORS = (sqlite3.Error, OSError, RuntimeError, ValueError)
 OTHER_MODEL = "__other__"
 # The agent new chats start with, as you last chose it (kept across restarts).
 NEW_CHAT_AGENT = "new_chat_agent"
+# Waiting chats offered to end for a new one (Steed runs two).
+CHATS_OFFERED = 2
+# "Ask me before a chat passes": the amounts offered (0: don't ask).
+COST_ASKS = (0.0, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0)
+
+
+def dollars(value):
+    """$1, or $0.25 for an amount with cents."""
+    return f"${value:.0f}" if float(value).is_integer() else f"${value:.2f}"
+
+
+def whose_account(agent):
+    """Whose account an agent's use comes out of, as a person would say it."""
+    return {
+        "claude": "your own Claude account",
+        "codex": "your own ChatGPT or OpenAI account",
+    }.get(agent, "your own account with its maker")
+
+
 _AGENT_MODELS = {
     "codex": (None, "gpt-5.4"),
     "claude": (None, "opus", "sonnet", "haiku"),
@@ -135,6 +154,9 @@ class AgentSidebar(QDockWidget):
         self._cursor = 0
         self._drafts = {}
         self._draft_versions = {}
+        # task -> the draft version Steed put a draft in for you to finish:
+        # until you type in it, Enter adds a line rather than sending it.
+        self._prepared = {}
         self._private = False
         self._context = 0
         self._choices = []
@@ -146,7 +168,7 @@ class AgentSidebar(QDockWidget):
         self._saved_agent = None  # The last remembered agent this sidebar took.
         self._tab_tokens = {}
         self._attached = {}  # task -> tabs to send with its next message
-        self._send_result = {"context": -1, "version": -1}
+        self._send_result = {"context": -1, "version": -1, "sent": False}
         self._error = ""
         self._load_failed = False
         self._dismissed_failures = {}
@@ -175,10 +197,11 @@ class AgentSidebar(QDockWidget):
         """The unsent draft this window keeps for a chat."""
         return self._drafts.get(task_id, "")
 
-    def set_draft_for(self, task_id, text):
-        """A chat's draft in this window, whether or not it is showing."""
+    def set_draft_for(self, task_id, text, *, prepared=False):
+        """A chat's draft in this window, whether or not it is showing.
+        prepared: Steed put it there for you to finish (set_draft)."""
         if task_id == self._task_id:
-            return self.set_draft(text)
+            return self.set_draft(text, prepared=prepared)
         if self._private or not isinstance(text, str):
             return False
         if text:
@@ -186,6 +209,8 @@ class AgentSidebar(QDockWidget):
         else:
             self._drafts.pop(task_id, None)
         self._draft_versions[task_id] = self._draft_versions.get(task_id, 0) + 1
+        if prepared:
+            self._prepared[task_id] = self._draft_versions[task_id]
         return True
 
     @property
@@ -199,7 +224,10 @@ class AgentSidebar(QDockWidget):
             if m["state"] != "cleared"
         )
 
-    def set_draft(self, text, *, version=None):
+    def set_draft(self, text, *, version=None, prepared=False):
+        """The shown chat's draft: what you typed (version from the page), or
+        prepared: a draft Steed put in for you to finish, which Enter does
+        not send until you have typed in it (you may be adding a line)."""
         if self._private or not isinstance(text, str) or len(text) > 32768:
             return False
         current = self._draft_versions.get(self._task_id, 0)
@@ -209,8 +237,16 @@ class AgentSidebar(QDockWidget):
             return False
         self._drafts[self._task_id] = text
         self._draft_versions[self._task_id] = version
+        if prepared and text.strip():
+            self._prepared[self._task_id] = version
         self._publish()
         return True
+
+    def draft_prepared(self, task_id=None):
+        """Whether the chat's draft is still one Steed put in, untouched."""
+        task_id = self._task_id if task_id is None else task_id
+        version = self._draft_versions.get(task_id)
+        return bool(self.draft_of(task_id)) and self._prepared.get(task_id) == version
 
     def select_task(self, task_id):
         if self._private or task_id not in (None, *(t["id"] for t in self._choices)):
@@ -310,11 +346,13 @@ class AgentSidebar(QDockWidget):
 
     def _chat_models(self, task_id, active):
         """The open chat's model, by the message box, and the others its
-        agent offers; none for a chat whose model can't change here."""
+        agent offers; none for a chat whose model can't change here. While
+        the chat starts they show but can't be changed yet, so the message
+        box doesn't move under your pointer once it is ready."""
         agent = self.chat_agent(task_id)
         model = getattr(self.providers, "chat_model", lambda _: None)(task_id)
-        if not active or agent is None or model is None:
-            return {}
+        if agent is None or model is None:
+            return {"chat_model": "", "chat_models": [], "chat_model_ready": False}
         name = dict(self._agent_choices()).get(agent, agent)
         found = [
             [key, label]
@@ -323,7 +361,11 @@ class AgentSidebar(QDockWidget):
         ]
         if model and model not in {key for key, _ in found}:
             found.append([model, model])
-        return {"chat_model": model, "chat_models": found if len(found) > 1 else []}
+        return {
+            "chat_model": model,
+            "chat_models": found if len(found) > 1 else [],
+            "chat_model_ready": bool(active),
+        }
 
     def set_chat_model(self, model):
         """Another model for the open chat's next replies; new chats keep
@@ -392,6 +434,7 @@ class AgentSidebar(QDockWidget):
             "switch_agent": {"value"},
             "chat_model": {"value"},
             "skill": {"value"},
+            "cost_ask": {"value"},
         }
         operations = {
             "new_chat": self.start_chat,
@@ -414,6 +457,7 @@ class AgentSidebar(QDockWidget):
             "dismiss_failure": self.dismiss_failure,
             "switch_to": self.use_other_agent,
             "dismiss_note": self.dismiss_note,
+            "keep_going": self.keep_going,
             "recover": self.recover_conversation,
             "library": self.open_library,
             "open_tab": lambda: self.change_display("_open_agent_tab"),
@@ -439,17 +483,26 @@ class AgentSidebar(QDockWidget):
         ):
             return
         if action in ("draft", "send"):
-            if self.set_draft(command["value"], version=command["version"]):
-                if action == "send":
-                    attach = command.get("attach") or []
-                    if (
-                        isinstance(attach, list)
-                        and attach
-                        and all(isinstance(t, str) for t in attach)
-                    ):
-                        self.send_with_tabs(attach[:5])
-                    else:
-                        self.send_message()
+            kept = self.set_draft(command["value"], version=command["version"])
+            if action == "send" and not kept:
+                # Not sent: the page puts the message back in the box.
+                version = command["version"]
+                self._send_result = {
+                    "context": self._context,
+                    "version": version if type(version) is int else -1,
+                    "sent": False,
+                }
+                self._publish()
+            elif action == "send":
+                attach = command.get("attach") or []
+                if (
+                    isinstance(attach, list)
+                    and attach
+                    and all(isinstance(t, str) for t in attach)
+                ):
+                    self.send_with_tabs(attach[:5])
+                else:
+                    self.send_message()
         elif action == "select" and isinstance(command["value"], str):
             self.select_task(command["value"] or None)
         elif action == "model" and isinstance(command["value"], str):
@@ -460,6 +513,8 @@ class AgentSidebar(QDockWidget):
             self.switch_agent(command["value"])
         elif action == "chat_model" and isinstance(command["value"], str):
             self.set_chat_model(command["value"])
+        elif action == "cost_ask" and isinstance(command["value"], str):
+            self.set_cost_ask(command["value"])
         elif action == "skill" and isinstance(command["value"], str):
             run = getattr(self.browser_window, "run_skill", None)
             if run is not None:
@@ -502,6 +557,10 @@ class AgentSidebar(QDockWidget):
             "activity": {"title": "", "hint": "", "model": "", "busy": False},
             # What the chat's agent reported using so far ("" if nothing).
             "usage": "",
+            # Whose account that comes out of, said plainly.
+            "billed": "",
+            # Past the amount you chose to be asked at: the chat waits for you.
+            "cost_held": None,
             "ended": False,
             "can_continue": False,
             "agent_name": "",
@@ -509,6 +568,7 @@ class AgentSidebar(QDockWidget):
             # The open chat's model and the ones it can switch to.
             "chat_model": "",
             "chat_models": [],
+            "chat_model_ready": False,
             "others_live": 0,
             "switch_to": None,
             "signin": False,
@@ -561,6 +621,7 @@ class AgentSidebar(QDockWidget):
             context=self._context,
             draft=self.draft,
             draft_version=self._draft_versions.get(self._task_id, 0),
+            draft_prepared=self.draft_prepared(),
             new_model=self._new_model,
             new_agent=self._new_agent,
             agents=[
@@ -576,6 +637,11 @@ class AgentSidebar(QDockWidget):
                 for key, name in choices
             ],
             send_result=dict(self._send_result),
+            cost_ask=chat_cost_ask(self._config()),
+            cost_asks=[
+                [f"{amount:g}", dollars(amount) if amount else "Don't ask"]
+                for amount in sorted({*COST_ASKS, chat_cost_ask(self._config())})
+            ],
             mention_tabs=[] if self._private else self._mention_tabs(),
             skills=[] if self._private else self._skill_names(),
             docked=getattr(self.browser_window, "agent_tab", None) is None,
@@ -677,7 +743,11 @@ class AgentSidebar(QDockWidget):
                 "Conversation could not be loaded. Your browsing is still available."
             )
         full = getattr(self.providers, "full", None)
-        if self._error == LIMIT_MESSAGE and full is not None and not full():
+        if (
+            self._error in (LIMIT_MESSAGE, BUSY_MESSAGE)
+            and full is not None
+            and not full()
+        ):
             self._error = ""  # A chat stopped: there is room again.
         self._publish()
 
@@ -854,7 +924,13 @@ class AgentSidebar(QDockWidget):
                 other != task_id for other in getattr(self.providers, "chats", {})
             ),
             earlier=self._earlier_messages(task_id),
-            usage=chat_usage(self.service.store, [task_id, *self._continued(task_id)]),
+            usage=chat_usage(
+                self.service.store,
+                [task_id, *self._continued(task_id)],
+                getattr(self.providers, "so_far", lambda _: None)(task_id),
+            ),
+            billed=whose_account(self.chat_agent(task_id)),
+            cost_held=self._cost_held(task_id),
         )
         self._state = state
 
@@ -954,7 +1030,7 @@ class AgentSidebar(QDockWidget):
             ),
             "history": (
                 "Conversation ended",
-                "Saved messages and local drafts stay available. Use Continue / hand off to prepare a reviewed continuation.",
+                "Saved messages and drafts stay here. Carry on in another chat starts one with your next step.",
             ),
         }.get(
             state,
@@ -1035,6 +1111,31 @@ class AgentSidebar(QDockWidget):
         found = getattr(self.providers, "signin_doubt", None)
         return found(task_id) if found is not None else ""
 
+    def _cost_held(self, task_id):
+        held = getattr(self.providers, "cost_hold", lambda _: None)(task_id)
+        if not held:
+            return None
+        spent, limit = held
+        return {"spent": dollars(spent), "limit": dollars(limit)}
+
+    def keep_going(self):
+        """The chat past your cost amount carries on (until it has spent as
+        much again)."""
+        if self._task_id is not None and self.providers is not None:
+            self.providers.keep_going(self._task_id)
+        self.refresh()
+
+    def set_cost_ask(self, value):
+        """Ask me before a chat passes: one of COST_ASKS, 0 for never."""
+        config = self._config()
+        try:
+            amount = float(value)
+        except ValueError:
+            return
+        if config is not None and amount in COST_ASKS:
+            config.set(CHAT_COST_ASK, amount)
+        self._publish()
+
     def dismiss_note(self):
         dismiss = getattr(self.providers, "dismiss_note", None)
         if dismiss is not None and self._task_id is not None:
@@ -1105,7 +1206,7 @@ class AgentSidebar(QDockWidget):
             self._publish()
             return
         agent = payload.get("agent", "Codex")
-        dialog.setWindowTitle(f"{agent} request · {task_id[:8]}")
+        dialog.setWindowTitle(f"{agent} asks")
         self._request_dialogs[(task_id, request_id)] = dialog
         dialog.finished.connect(
             lambda: self._request_dialogs.pop((task_id, request_id), None)
@@ -1153,6 +1254,8 @@ class AgentSidebar(QDockWidget):
             return None
         unused = getattr(self.providers, "unused_chat", None)
         task_id = unused(agent, model) if unused else None
+        if task_id is None and not self._make_room():
+            return None
         before = set(getattr(self.providers, "chats", None) or ())
         try:
             if task_id is None:
@@ -1177,6 +1280,46 @@ class AgentSidebar(QDockWidget):
             self._publish()
             return None
 
+    def _make_room(self):
+        """True when there is room for a new chat. With as many going as
+        Steed runs, offer to end one that is waiting for you (the one used
+        longest ago first), so what you asked for carries on; when both are
+        busy, say so."""
+        full = getattr(self.providers, "full", None)
+        if full is None or not full(self):
+            return True
+        waiting = self.providers.idle(self)
+        if not waiting:
+            self._error = BUSY_MESSAGE
+            self._publish()
+            return False
+        chosen = self._choose_chat_to_end(waiting)
+        return chosen is not None and self.providers.end_idle(chosen, self)
+
+    def _choose_chat_to_end(self, waiting):
+        """Ask which waiting chat to end for the new one: one click on the
+        one used longest ago (the default), or another; None to keep both."""
+        from ui.prompts import MessageBox
+
+        titles = {choice["id"]: choice["title"] for choice in self._choices}
+        box = MessageBox(self.browser_window or self)
+        box.setWindowTitle("End a chat to start this one?")
+        box.setText(
+            "Steed runs two chats at once, and yours are waiting for you. End "
+            "one to start this one: it stays in Chats, and Continue this chat "
+            "picks it up later."
+        )
+        buttons = {}
+        for task_id in waiting[:CHATS_OFFERED]:
+            title = titles.get(task_id) or "Untitled chat"
+            title = title if len(title) <= 40 else title[:39] + "…"
+            button = box.addButton(f"End “{title}”", MessageBox.ButtonRole.AcceptRole)
+            buttons[button] = task_id
+        box.addButton("Keep both", MessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(next(iter(buttons)))
+        box.exec()
+        return buttons.get(box.clickedButton())
+
     def continue_chat(self):
         """Carry on a closed chat whose Claude Code conversation was saved."""
         if (
@@ -1184,6 +1327,7 @@ class AgentSidebar(QDockWidget):
             or self.providers is None
             or not self.state.get("can_continue")
             or self._task_id is None
+            or not self._make_room()
         ):
             return
         try:
@@ -1361,6 +1505,7 @@ class AgentSidebar(QDockWidget):
             return
         texts = {}
         task_id, draft = self._task_id, self.draft
+        version = self._draft_versions.get(task_id, 0)
         # Kept now: a tab may close while it is read.
         about = [(tab.title(), tab.url().toString()) for tab in tabs]
 
@@ -1371,12 +1516,19 @@ class AgentSidebar(QDockWidget):
             texts[index] = value
             if len(texts) < len(tabs):
                 return
-            sent = self._task_id == task_id and self._send_now(
-                attached_pages(draft, [(*about[i], texts[i]) for i in range(len(tabs))])
+            message = attached_pages(
+                draft, [(*about[i], texts[i]) for i in range(len(tabs))]
             )
+            shown = self._task_id == task_id
+            sent = shown and self._send_now(message, version=version)
             if not sent and attached:
                 # Not sent: the page you asked about waits for the next try.
                 self._attached.setdefault(task_id, attached)
+            if not shown and self.draft_of(task_id) != draft:
+                # You went to another chat meanwhile: the message waits in
+                # its box again, before anything you typed there since.
+                typed = self.draft_of(task_id).strip()
+                self.set_draft_for(task_id, draft + (f"\n\n{typed}" if typed else ""))
 
         # A sleeping tab is woken to be read, and none holds the message up
         # for long (ui.page_text.READ_WAIT_MS).
@@ -1405,10 +1557,23 @@ class AgentSidebar(QDockWidget):
             return
         self._send_now()
 
-    def _send_now(self, text=None):
+    def _send_now(self, text=None, version=None):
         """Send the draft, or text made from it (with pages attached); True
-        once sent. A message that isn't sent leaves the draft as typed."""
-        if not self.state.get("active") or self._private or self._detached:
+        once sent. version: the draft version it was made from. The message
+        box was emptied as you sent (agents.js): once sent, the draft goes
+        unless you have typed a new one since; a message that isn't sent goes
+        back in the box (agents.js, from send_result)."""
+        if self._private or self._detached:
+            return False
+        current = self._draft_versions.get(self._task_id, 0)
+        if not self.state.get("active"):
+            # The page puts it back in the box.
+            self._send_result = {
+                "context": self._context,
+                "version": current,
+                "sent": False,
+            }
+            self._publish()
             return False
         text = self.draft if text is None else text
         sent = False
@@ -1426,12 +1591,14 @@ class AgentSidebar(QDockWidget):
             else:
                 self._error = "Message could not be queued. Your draft is kept; check conversation limits and connection details."
         else:
-            self._drafts.pop(self._task_id, None)
+            if version is None or version == current:
+                self._drafts.pop(self._task_id, None)
             self._error = ""
             sent = True
         self._send_result = {
             "context": self._context,
-            "version": self._draft_versions.get(self._task_id, 0),
+            "version": current,
+            "sent": sent,
         }
         self._publish()
         return sent

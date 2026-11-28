@@ -387,6 +387,11 @@ class AgentTourTests(unittest.TestCase):
         self.assertIn('id="tour"', html)
         for title, _ in TOUR:
             self.assertIn(title, html)
+        # The tour is the last step: it has the way out, not only Back.
+        tour = html[html.index('id="tour"') :]
+        tour = tour[: tour.index("</section>")]
+        self.assertIn('href="steed://action/start">Start browsing</a>', tour)
+        self.assertIn('href="#agent">Back</a>', tour)
         url = internal_url("steed:welcome#tour")
         self.assertEqual(url.toString(), "steed://welcome/#tour")
         self.assertIsNone(internal_url("steed:welcome#<script>"))

@@ -8,7 +8,7 @@ chats, and local MCP access. [Documentation index](README.md).
 ## Every assistant in one place
 
 The **Agents** menu lists what you use every day first: the Agent Sidebar, the
-Agent Chat Tab, Watches, Agent Activity, Pause All Agents and the tour. **More
+Agents in a Tab, Watches, Agent Activity, Pause All Agents and the tour. **More
 Agent Tools** holds Skills, Automations, Data Panels, Website Chats, the Helper
 Assistant and Add an Assistant; **Agent Settings** holds Access & Permissions,
 Task Permissions, App Connections, the Agent File Library and connection setup
@@ -409,14 +409,20 @@ does not count (one with a message waiting to go once it connects, such as a
 routine's, does): **+ New chat** with the same agent and model is that chat,
 and a chat with another agent closes it to make room, taking along anything
 you had typed in it (one with nothing typed in it closes first, and one you
-are typing in, in another window, stays open). With two chats in use,
-Steed says to stop one first (**Stop chat**), and the message goes once one
-stops.
+are typing in, in another window, stays open). With two chats in use and
+one waiting for you, Steed offers to end it (the one used longest ago first,
+or the other) and carries on with what you asked for (+ New chat, Summarise
+my tabs, Continue this chat…); the ended chat stays in the list, and
+**Continue this chat** picks it up later. A chat that is replying, asking you
+something or typed in another window is never offered; when both are busy,
+Steed says to wait or stop one (**Stop chat**).
 
 Under the message box is the open chat's agent. Choose another there to start
 a new chat with it (it also becomes the agent for new chats); your unsent
-draft comes along, and the chat you leave keeps going, or closes if nothing
-was sent in it. Beside it is the chat's model (for Codex, Claude Code and ACP
+draft comes along, even what you type while it starts, and the chat you leave
+keeps going, or closes if nothing was sent in it. The message box keeps its
+shape while the new chat starts (its model shows, to change once it is
+ready), and a click anywhere in the box types in it. Beside it is the chat's model (for Codex, Claude Code and ACP
 agents that list theirs): choose another and the chat's next replies use it,
 in the same conversation, and once the agent has taken it the chat carries on
 with it after Steed closes (one it refuses is never kept: the last one it
@@ -447,7 +453,11 @@ counting across blank lines and what is indented under an item, and one that
 resumes after a paragraph starts at its own number. They are built from
 plain text nodes, never parsed as HTML, so markup in a reply shows as text and
 links are shown, not followed. The message box grows as you type; **Enter**
-sends and **Shift+Enter** starts a new line (**Ctrl+Enter** also sends). The
+sends and **Shift+Enter** starts a new line (**Ctrl+Enter** also sends). In a
+draft Steed put there for you to finish, Enter starts a line until you have
+typed in it, so it never goes while you are adding to it. What you send leaves
+the box at once (a page sent with it may take a moment to read); what you type
+meanwhile is your next message, and a message that isn't sent comes back. The
 round Send button lights up once there is something to send. The chat follows
 new replies while you are at (or near) its end; scrolled up to read, it stays
 where you are and **New reply ↓** takes you down.
@@ -468,7 +478,7 @@ it: it quit, agent access was turned off, or nothing was sent in it and it made
 room for another), **Stopped after an error**,
 **Chat ended** or **Chat stopped** (you stopped it). Instead of a message box,
 the chat then offers **Continue this chat** (when its conversation was saved,
-see below), **Start a new chat** and **Hand off to another chat…**. Nothing
+see below), **Start a new chat** and **Carry on in another chat…**. Nothing
 replays a queued message or resumes a turn. When the runtime has reported
 anything, the card ends with **Last agent update HH:MM:SS**, a transport fact
 only. Messages the agent never read from a stopped chat show as **Not read by
@@ -657,7 +667,13 @@ conversation-reply tool are disabled. When Claude Code asks permission for one o
 its own tools (for example Bash or a file edit), Steed shows the request: **Allow
 once**, **Allow for this chat** (applies Claude Code's suggested session rule),
 **Allow all commands for this chat** (for commands: Claude Code's own session
-rule for every Bash command, until the chat ends) or **Deny**. Claude Code's
+rule for every Bash command, until the chat ends) or **Deny**. Its web search
+and page fetch are asked in plain words ("Let Claude Code search the web for
+…?", "Let Claude Code read https://…?"), with why Steed asks (they happen
+outside your browser) and the reason Claude Code gave. Steed's own request to
+open a site says the same way what it is for ("Let Claude Code open
+weather.gc.ca to read it?": a private window, no sign-ins, how long), with the
+exact terms below. Claude Code's
 questions appear as answerable prompts. Replies stream into the sidebar; text
 from subagents is not shown as the reply. A failed turn, an exit or an MCP
 connection failure stops the chat without retrying.
@@ -1104,7 +1120,7 @@ why. Diagnostics contain no request values, raw exceptions or credentials.
 Uncertain input outcomes direct you to inspect the website/receipts before
 another attempt.
 
-For an interrupted or ended conversation, choose **Continue / hand off…**:
+For an interrupted or ended conversation, choose **Carry on in another chat…**:
 
 1. Write the new instruction; the original local draft is initially copied into
    the editor. **Use last unread message** is explicit and does not assume that
@@ -1132,7 +1148,7 @@ the review. An uncertain send is never retried automatically; check the recipien
 conversation and Receipts before preparing another attempt. Interrupted work may
 already have affected a website or external service.
 
-Choose **Agents → Agent Chat Tab** or **Open as tab** in the agent sidebar to move
+Choose **Agents → Agents in a Tab** or **Open as tab** in the agent sidebar to move
 the same Steed conversation into a full browser tab. The chats stay in their
 tab: asking your agent from a page, **Summarise my tabs**, a notification or
 **Add an Assistant** switch to it rather than taking them out. **Show sidebar**
@@ -1361,8 +1377,21 @@ the assistants report count, so Codex and models Steed runs itself never
 trigger it.
 
 In the chat itself, the status card at the top says what its agent reported
-using so far ("Used so far: 58k tokens, $0.16", counting the chat it carries
-on), updated after each reply; an agent that reports nothing shows nothing.
+using so far and whose account it comes out of ("Used so far: 58k tokens,
+$0.16, on your own Claude account": your plan's limits, or your bill if you
+pay as you go; Steed charges nothing), counting the chat it carries on. The
+tokens grow while a reply is under way (Claude Code and Codex say what each
+model call used); the cost comes when the reply ends. An agent that reports
+nothing shows nothing.
+
+**Ask me before a chat passes** (Settings and tools in the agent panel: Don't
+ask, the default, or $0.25 to $10; config `agent_chat_cost_ask`) holds a chat
+once its reported cost passes that amount: the chat says so, with **Keep
+going** and **Stop chat**, a notification says it waits for you, and what you
+send it meanwhile waits ("Waits for you to keep going"). Keep going lets it
+carry on until it has used as much again. It is checked when the agent reports
+a cost, at the end of each reply, so a reply under way finishes first (Steed
+doesn't estimate costs); Codex reports no cost, so it never holds a Codex chat.
 
 ### Your customizations, open to your agent
 

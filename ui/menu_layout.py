@@ -60,7 +60,7 @@ GROUPS = {
     ),
     # What people use every day; the rest is in two sub-menus below.
     "agents": (
-        ("Agent Sidebar", "Agent Chat Tab", "Watches…", "Agent Activity"),
+        ("Agent Sidebar", "Agents in a Tab", "Watches…", "Agent Activity"),
         ("Pause All Agents", "What Can My Assistant Do?"),
     ),
 }
@@ -147,7 +147,7 @@ SUBMENUS = {
 # What an item does, shown when you point at it (and in the status bar).
 TIPS = {
     "Agent Sidebar": "Open or close the chat with your assistant beside the page",
-    "Agent Chat Tab": "Open the chat with your assistant in a tab of its own",
+    "Agents in a Tab": "The agent sidebar, with your chats, in a tab of its own",
     "Watches…": "Pages Steed checks for you, and what it last found",
     "Agent Activity": "What your agents did each day: pages, actions, "
     "permissions and usage",
@@ -223,7 +223,7 @@ ICONS = {
     "Page Style…": "brush",
     "Developer Tools": "code",
     "Agent Sidebar": "spark",
-    "Agent Chat Tab": "chat",
+    "Agents in a Tab": "chat",
     "Watches…": "eye",
     "Routines…": "clock",
     "Website Chats": "chat",

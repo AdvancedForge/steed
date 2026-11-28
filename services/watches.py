@@ -98,7 +98,7 @@ Now:
 Does this change match what they asked about? Answer with exactly one line:
 NOTIFY: <one short sentence for a desktop notification, saying what happened>
 or
-QUIET
+QUIET: <one short sentence saying what changed, with the value before and now (for a price, the price before and now)>
 """
 
 
@@ -435,7 +435,10 @@ class WatchService(QObject):
             elif verdict:
                 self._fire(watch, verdict)
             else:
-                self._done(watch, "Changed, but not in the way you asked about")
+                # Not news, but the Watches page says what it found (the
+                # price now and before), in the agent's words or the change.
+                found = quiet_note(reply) or change_summary(before, after)
+                self._done(watch, f"Changed, not the way you asked about: {found}")
 
         judge.answered.connect(finished)
         judge.failed.connect(lambda _why: finished(""))
@@ -464,6 +467,16 @@ def verdict_of(reply):
         if re.match(r"(?i)^quiet\b", line):
             return ""
     return None
+
+
+def quiet_note(reply):
+    """What changed, from a QUIET answer ("QUIET: $59 is now $55."), or ""."""
+    for line in reply.splitlines():
+        line = line.strip().strip("*").strip()
+        match = re.match(r"(?i)^quiet\s*:\s*(.+)$", line)
+        if match:
+            return match.group(1).strip()[:160]
+    return ""
 
 
 def then_prompt(watch, summary):

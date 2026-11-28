@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent
+from PyQt6.QtWidgets import QLabel
 from qt_test_support import application
 
 from services.approval_rules import ApprovalRule
@@ -347,6 +348,30 @@ class ApprovalRuleTests(unittest.TestCase):
         self.assertTrue(panel.forget_rule_button.isEnabled())
         panel.forget_rule()
         self.assertEqual(panel.saved_rules.rowCount(), 0)
+
+    def test_a_request_to_browse_a_site_is_asked_in_plain_words(self):
+        task = self.service._create("Claude Code conversation")
+        grant = self.service._request_grant(
+            task.task_id,
+            {
+                "origins": ["https://weather.gc.ca"],
+                "actions": ["attach", "inspect", "live", "navigate", "read"],
+            },
+        )
+        popup = TaskApprovalDialog(self.service, task, grant)
+        self.dialogs.append(popup)
+        self.assertEqual(
+            popup.windowTitle(), "Let Claude Code open weather.gc.ca to read it?"
+        )
+        first = popup.findChildren(QLabel)[0].text()
+        self.assertIn("in a private window, with none of your sign-ins", first)
+        self.assertIn("for 10 minutes", first)
+        self.assertIn("The site's own scripts run", first)
+        # Anything else (files, apps, code) keeps its exact terms only.
+        task, grant = self.request(origins=[], actions=["artifact"])
+        popup = TaskApprovalDialog(self.service, task, grant)
+        self.dialogs.append(popup)
+        self.assertEqual(popup.windowTitle(), "Allow access?")
 
     def test_private_popup_disables_profile_choice_but_allows_global(self):
         task, grant = self.request()

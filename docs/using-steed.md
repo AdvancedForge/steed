@@ -402,7 +402,7 @@ The menu bar has six categories, in this order:
   Global Cookies for This Site. Clearing history affects the current profile's
   visits and address suggestions; it does not clear cookies.
 - **Agents:** Task Permissions, App Connections, Agent File Library, Enable Local
-  Agent Access, Agent Connection Setup, Agent Sidebar, Agent Chat Tab and Website
+  Agent Access, Agent Connection Setup, Agent Sidebar, Agents in a Tab and Website
   Chats. Connecting an account, enabling files and approving task actions remain
   separate controls.
 
@@ -521,7 +521,11 @@ opening one closes the other. In the panel you can choose:
   assistant. **Watch a price** asks which page has the price (one of your
   tabs, the last one you used first, or an address you paste), then opens the
   same Watch with Agent dialog as the page menu, for what to tell you about
-  and how often. **Fill a form from my notes** asks which page has the form
+  and how often. A pasted address that doesn't open (a page the site no
+  longer has) is said in the dialog, with the address to fix.
+  **Fill a form from my notes** asks which page has the form
+  (only tabs with a form to fill are offered, not a PDF or a page with just a
+  search box; with none, it asks for the page's address)
   and for your notes, then sends both to your assistant, which fills the form
   in without sending it; **Summarise my tabs** opens
   the Compare dialog with your web tabs ticked (up to six; untick any you'd
@@ -755,8 +759,10 @@ Agents replying or needing you, watches, routines, automations and your own
 pages can notify you. Settings → General → **Notifications** chooses where:
 **On my desktop** (the default), **Only inside Steed** (a note in the
 top-right corner of the window you used last, not counting incognito ones;
-it waits until you've had the window in front for ten seconds, and clicking
-it opens what it is about), or **None**. **How often**: **Every time**, **At most one every 15 minutes** or
+it goes after ten seconds of you using Steed (not while you are in another
+app, nor while the pointer is on it), except one that needs you, such as an
+approval, which stays until you click it or close it; clicking it opens what
+it is about), or **None**. **How often**: **Every time**, **At most one every 15 minutes** or
 **At most one an hour** (what comes in between is gathered into one: "3
 updates from Steed"), or **Only when something needs me**. Something that
 needs you (an approval, a page an agent handed you, a watch or routine that
@@ -1429,10 +1435,18 @@ and run in Steed's script world; their article becomes the same plain text
 blocks, and when one finds no article Steed's own has its turn. On 18 live
 pages Steed's own picked the wrong part of 5 (a photo caption on the BBC,
 Wikipedia's reference list, a two-line epigraph on an old-style essay site)
-where Defuddle found the article. The same choice serves Read Aloud and the
-reading list. **When an agent reads a page** sends it the article (as Markdown
+where Defuddle found the article. When the article holds less than a third
+of the page's prose (Tom's Hardware's buying guides mark their picks hidden
+while a sign-up wall decides, and every extractor dropped them), Reader View
+shows the page's main content instead (the visible part holding most of its
+prose, without menus) and says so under the title. The same choice serves
+Read Aloud and the reading list. **When an agent reads a page** sends it the article (as Markdown
 with headings and lists, link addresses left out so the text fits) or
-everything on the page; pages with no article always send everything. This
+everything on the page; pages with no article always send everything, and so
+do pages whose article holds less than a third of their prose (an extractor
+can drop a buying guide's picks as clutter). A page that gives no text, or
+doesn't answer in time, goes with a note saying so and what to do (select the
+words and Ask Agent About Selection), which the chat shows you too. This
 covers `@` questions, tabs attached in the chat, skills that use the page,
 `browser.read_tab` and Compare Tabs.
 A PDF counts too: Chromium's PDF viewer gives page scripts no text, so Steed
@@ -1810,7 +1824,8 @@ the page. Saving a watch says so in a note at the top right of the window
 (click it to see your watches). **Watches** (Agents → Watches…, or
 `steed:watches`) lists them: what you asked about, how often, whether each is
 on or paused, when Steed last looked and what it found ("No change", what
-changed, "Couldn't read the page"). **Look now** looks straight away, even at a
+changed, "Couldn't read the page"; a change that isn't what you asked about
+says what it was, such as the price before and now). **Look now** looks straight away, even at a
 paused watch, says it is looking and then what it found; **Edit…** changes what
 to tell you about, how often and what happens then; **Pause**/**Resume** and
 **Remove** do what they say. A page that

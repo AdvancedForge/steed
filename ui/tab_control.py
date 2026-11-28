@@ -72,12 +72,13 @@ def plain_summary(agent, views, send_forms):
 
 def details(profile, views, send_forms):
     """The exact permission, for anyone who wants it."""
+    from services.start_pages import profile_title
     from ui.task_approval import ACTION_LABELS
 
     actions = sorted(LIVE_ACTIONS | (SEND_ACTIONS if send_forms else set()))
     origins = sorted({_origin(view) for view in views})
     lines = [
-        f"Profile: {profile}",
+        f"Profile: {profile_title(profile)}",
         "Sites: " + ", ".join(origins),
         "What it may do:",
         *("• " + ACTION_LABELS[action] for action in actions),

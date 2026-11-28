@@ -167,18 +167,42 @@ class InSteedTests(unittest.TestCase):
         newest = self.window._toasts[-1]
         self.assertLess(newest.y(), self.window._toasts[0].y())  # Newest on top.
 
-    def test_notes_wait_until_you_are_back(self):
-        from ui.notifications import Toast
+    def test_notes_wait_until_you_are_back_then_go_unless_they_need_you(self):
+        from PyQt6 import sip
 
-        toast = Toast(self.window, "Hi", "", None)
-        self.addCleanup(toast.deleteLater)
-        with patch.object(self.window, "isActiveWindow", return_value=False):
+        from ui.notifications import TOAST_SECONDS, Toast
+
+        toast = Toast(self.window, "Claude Code replied", "", None)
+        self.addCleanup(lambda: sip.isdeleted(toast) or toast.deleteLater())
+        state = "PyQt6.QtGui.QGuiApplication.applicationState"
+        away = Qt.ApplicationState.ApplicationInactive
+        with patch(state, return_value=away):  # You are in another app.
             for _ in range(20):
                 toast._tick()
-        self.assertEqual(toast.left, 10)
-        with patch.object(self.window, "isActiveWindow", return_value=True):
+        self.assertEqual(toast.left, TOAST_SECONDS)
+        with patch.object(toast, "underMouse", return_value=True):  # Reading it.
             toast._tick()
-        self.assertEqual(toast.left, 9)
+        self.assertEqual(toast.left, TOAST_SECONDS)
+        # Back in Steed, even with another of its windows (a dialog) in front.
+        back = Qt.ApplicationState.ApplicationActive
+        with (
+            patch(state, return_value=back),
+            patch.object(self.window, "isActiveWindow", return_value=False),
+        ):
+            for _ in range(TOAST_SECONDS):
+                toast._tick()
+        self.assertFalse(toast.isVisible())
+        # One that needs you stays until you see to it.
+        registry = self.window.profile_manager.registry
+        self.window.config.set("notifications_where", "steed")
+        notifications_for(registry).notify(
+            "Claude Code needs you", "Allow it to read the page?", kind="needs_me"
+        )
+        (waiting,) = self.window._toasts
+        with patch(state, return_value=back):
+            for _ in range(TOAST_SECONDS * 3):
+                waiting._tick()
+        self.assertTrue(waiting.isVisible())
 
     def test_settings_are_checked(self):
         from ui.settings_dialog import DEFAULTS, SettingsDialog

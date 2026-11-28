@@ -13,6 +13,25 @@ from PyQt6.QtGui import QPageSize, QPainter, QPdfWriter
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 WORDS = "Quarterly report: revenue rose eleven percent."
+# A buying guide laid out as Tom's Hardware's are: an intro, then each pick
+# in a box an article extractor drops as clutter.
+PICK = (
+    "The {} is nicely priced for a full-sized keyboard with business-friendly "
+    "looks and your choice of switches, and it types quietly all day long. "
+)
+GUIDE = (
+    "<title>Best budget keyboards</title><header><nav>Home News</nav></header>"
+    "<main><article><h1>Best budget keyboards</h1><p>"
+    + "Like most tech, the best keyboards don't come cheap. " * 10
+    + "</p>"
+    + "".join(
+        f'<aside class="product-container"><h3>{n}. Board {n}</h3><p>'
+        + PICK.format(f"Board {n}") * 2
+        + "</p></aside>"
+        for n in range(1, 9)
+    )
+    + "</article></main>"
+).encode()
 
 
 def pdf_bytes():
@@ -34,6 +53,10 @@ class Site(BaseHTTPRequestHandler):
     def do_GET(self):
         pdf = self.path.endswith(".pdf")
         body = self.PDF if pdf else b"<title>Plain</title><p>Plain page words.</p>"
+        if self.path == "/guide":
+            body = GUIDE
+        elif self.path == "/blank":
+            body = b"<title>Drawn</title><canvas></canvas>"
         self.send_response(200)
         self.send_header("Content-Type", "application/pdf" if pdf else "text/html")
         self.send_header("Content-Length", str(len(body)))
@@ -102,6 +125,28 @@ class PageTextTests(unittest.TestCase):
 
     def test_a_web_page_gives_its_text(self):
         self.assertIn("Plain page words.", self.read("/plain"))
+
+    def test_an_article_that_misses_most_of_the_page_gives_the_whole_page(self):
+        # The article extractors keep the intro and drop every pick; the
+        # agent gets the whole page instead, picks and all.
+        for engine in ("defuddle", "readability"):
+            with self.subTest(engine=engine):
+                self.window.config.set("reader_engine", engine)
+                text = self.read("/guide")
+                self.assertIn("the best keyboards don't come cheap", text)
+                for n in range(1, 9):
+                    self.assertIn(f"The Board {n} is nicely priced", text)
+
+    def test_a_page_with_no_text_says_so_and_what_to_do(self):
+        from ui.page_text import NO_TEXT, attached_pages
+
+        text = self.read("/blank")
+        self.assertEqual(text.strip(), "")
+        message = attached_pages(
+            "What does it say?", [("Drawn", self.origin + "/blank", text)]
+        )
+        self.assertTrue(message.endswith(NO_TEXT))
+        self.assertIn("select the words you mean", NO_TEXT)
 
     def background(self, path, defer=False):
         """A web page in a tab behind the one you are on."""

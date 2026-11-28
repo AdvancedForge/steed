@@ -8,6 +8,10 @@ let bridge = null, state = null, context = null, draftVersion = 0, messagesKey =
 let activityOpen = null, showAllChats = false, chatsOpen = false;
 // After New chat, typing goes to the new chat's message box.
 let focusComposer = false;
+// Another agent for the chat starts a new chat with it: what you typed comes
+// along, even what you typed while it started (carry: that agent, then the
+// text, until the new chat has it).
+let carryTo = null, carryText = null;
 const composer = $("composer");
 
 function command(action, values = {}) {
@@ -17,13 +21,18 @@ function command(action, values = {}) {
 
 function send() {
   if (!state?.active || composer.disabled || pendingSend || !composer.value.trim()) return;
-  pendingSend = {context, version: ++draftVersion};
+  pendingSend = {context, version: ++draftVersion, text: composer.value};
   toEnd();  // You see what you sent, and the reply to it.
   $("send").disabled = true;
   const values = {value: composer.value, version: draftVersion};
   if (attached.length) values.attach = attached.map(tab => tab.id);
   command("send", values);
   attached = []; renderAttached();
+  // What you sent leaves the box at once (a page sent with it may take a
+  // moment to read); anything you type now is your next message. If it
+  // isn't sent, it comes back (render, from send_result).
+  composer.value = ""; fitComposer();
+  command("draft", {value: "", version: ++draftVersion});
 }
 
 // @ in the message lists your open tabs; a picked tab goes with the message
@@ -261,9 +270,13 @@ function userBody(body, text) {
     const [title, address] = dash < 0 ? [about, ""] : [about.slice(0, dash), about.slice(dash + 3)];
     const chip = document.createElement("details");
     chip.className = "attachment";
+    // A page Steed couldn't read says so, open, with why and what to do
+    // (ui/page_text.py UNREAD and NO_TEXT), not only to the agent.
+    const unread = sent.startsWith("(Steed couldn't read this page");
+    if (unread) { chip.open = true; chip.classList.add("unread"); }
     const summary = document.createElement("summary");
     summary.textContent = mark[1] === "From the automation" ? "From the automation"
-      : `${title || "A page"} (${mark[1] === "Read by the skill's steps" ? "read by the skill" : "page attached"})`;
+      : `${title || "A page"} (${unread ? "couldn't be read" : mark[1] === "Read by the skill's steps" ? "read by the skill" : "page attached"})`;
     if (address) summary.title = address;
     const shown = document.createElement("div");
     shown.className = "attachment-text"; shown.textContent = sent;
@@ -435,6 +448,8 @@ function renderAgents(next) {
     $("chat-model").value = next.chat_model || "";
     showChosen("chat-model", "This chat's model: ");
     $("chat-model").title += ". Choose another for its next replies.";
+    // Shown while the chat starts (the box keeps its shape), chosen once ready.
+    $("chat-model").disabled = !next.chat_model_ready;
   }
   // No assistant yet: the button adds one rather than starting a chat that
   // cannot run.
@@ -470,7 +485,16 @@ window.steedUI = {focus() {
   const switched = context !== next.context;
   state = next;
   if (switched) { context = next.context; draftVersion = next.draft_version; messagesKey = null; activityOpen = null; }
-  if (switched || !next.active || (next.send_result.context === context && next.send_result.version >= pendingSend?.version)) pendingSend = null;
+  const answered = !switched && pendingSend && next.send_result.context === context && next.send_result.version >= pendingSend.version;
+  // The chat went away before it was sent: it can't go now either.
+  const dropped = !switched && pendingSend && !answered && !next.active;
+  if ((answered && !next.send_result.sent) || dropped) {
+    // Not sent: your message goes back in the box, before anything typed since.
+    const typed = composer.value.trim();
+    composer.value = pendingSend.text + (typed ? "\n\n" + typed : "");
+    command("draft", {value: composer.value, version: ++draftVersion});
+  }
+  if (switched || !next.active || answered) pendingSend = null;
   document.documentElement.dataset.theme = next.dark ? "dark" : "light";
   visible("unsafe", next.yolo);
   visible("paused", next.paused);
@@ -491,8 +515,20 @@ window.steedUI = {focus() {
   text("activity-title", next.activity.title);
   text("activity-hint", next.activity.hint);
   text("running-model", next.activity.model);
-  // What the agent reported using so far, where it reports it.
-  text("usage", next.usage ? `Used so far: ${next.usage}` : ""); visible("usage", !!next.usage);
+  // What the agent reported using so far (growing as it replies), and
+  // whose money it is.
+  text("usage", next.usage ? `Used so far: ${next.usage}, on ${next.billed}` : ""); visible("usage", !!next.usage);
+  $("usage").title = next.usage ? `What ${next.agent_name || "the agent"} reported this chat used so far. It comes out of ${next.billed} (your plan's limits, or your bill if you pay as you go), not from Steed, which doesn't estimate it. Settings and tools can ask you before a chat passes an amount.` : "";
+  // Past the amount you chose: the chat waits for your word.
+  visible("cost-held", !!next.cost_held);
+  text("cost-held-title", next.cost_held ? `This chat has used ${next.cost_held.spent}` : "");
+  text("cost-held-text", next.cost_held ? `That's past the ${next.cost_held.limit} you chose to be asked at. Your next message waits until you say.` : "");
+  const asks = JSON.stringify(next.cost_asks || []);
+  if ($("cost-ask").dataset.known !== asks) {
+    $("cost-ask").replaceChildren(...(next.cost_asks || []).map(([value, label]) => option(label, value)));
+    $("cost-ask").dataset.known = asks;
+  }
+  $("cost-ask").value = String(next.cost_ask || 0);
   // A closed chat already says so in its title.
   text("connection", next.ended ? "" : next.connection.label); $("connection").dataset.tone = next.connection.tone;
   visible("connection", !next.ended && !!next.connection.label);
@@ -530,7 +566,19 @@ window.steedUI = {focus() {
   // A new chat says where the one you left went.
   text("empty-chat", "What would you like to work on?" + (next.others_live
     ? `\n${next.others_live === 1 ? "Your other chat keeps" : "Your other chats keep"} going in the chat list.` : ""));
-  if (switched || next.draft_version >= draftVersion) {
+  if (next.error && !switched) carryTo = null;  // No new chat came of it.
+  if (switched && carryTo) {
+    // The new chat with the agent you chose: your text comes along.
+    if (next.chat_agent === carryTo && composer.value.trim()) carryText = composer.value;
+    carryTo = null;
+  }
+  if (next.draft === carryText) carryText = null;
+  if (carryText !== null && carryText.startsWith(next.draft)) {
+    // It has what you typed before the switch, not since: keep it all.
+    draftVersion = Math.max(draftVersion, next.draft_version);
+    command("draft", {value: carryText, version: ++draftVersion});
+  } else if (switched || next.draft_version >= draftVersion) {
+    carryText = null;
     if (composer.value !== next.draft) composer.value = next.draft;
     draftVersion = next.draft_version;
   }
@@ -580,6 +628,7 @@ function setChatsOpen(open) {
 
 function choose(row) {
   if (!row) return;
+  carryTo = carryText = null;
   command("select", {value: row.dataset.id});
   setChatsOpen(false);
 }
@@ -599,7 +648,7 @@ $("activity-toggle").addEventListener("click", () => {
   activityOpen = $("activity-toggle").getAttribute("aria-expanded") !== "true";
   renderActivityDetails();
 });
-composer.addEventListener("input", () => { fitComposer(); renderSend(); renderMentions(); command("draft", {value: composer.value, version: ++draftVersion}); });
+composer.addEventListener("input", () => { carryText = null; fitComposer(); renderSend(); renderMentions(); command("draft", {value: composer.value, version: ++draftVersion}); });
 composer.addEventListener("keydown", event => {
   const choices = $("mentions").hidden ? [] : mentionChoices();
   if (choices.length && ["ArrowDown", "ArrowUp"].includes(event.key)) {
@@ -609,6 +658,9 @@ composer.addEventListener("keydown", event => {
   }
   if (choices.length && (event.key === "Enter" || event.key === "Tab")) { event.preventDefault(); pickMention(choices[mentionIndex]); return; }
   if (choices.length && event.key === "Escape") { event.preventDefault(); visible("mentions", false); return; }
+  // A draft Steed put in for you to finish: until you type in it, Enter
+  // adds a line (you are adding to it), not sends it.
+  if (event.key === "Enter" && !event.ctrlKey && state?.draft_prepared && composer.value === state.draft) return;
   // Enter sends; Shift+Enter adds a line (Ctrl+Enter also sends).
   if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); send(); }
 });
@@ -621,19 +673,29 @@ $("more-chats").addEventListener("click", () => { showAllChats = !showAllChats; 
 $("chats-toggle").addEventListener("click", () => setChatsOpen(!chatsOpen));
 $("model").addEventListener("change", () => command("model", {value: $("model").value}));
 $("chat-model").addEventListener("change", () => command("chat_model", {value: $("chat-model").value}));
+$("cost-ask").addEventListener("change", () => command("cost_ask", {value: $("cost-ask").value}));
 $("welcome-model").addEventListener("change", () => command("model", {value: $("welcome-model").value}));
 for (const id of ["agent", "welcome-agent", "chat-agent"]) $(id).addEventListener("change", () => {
   if ($(id).value === "__add") {
     $(id).value = $(id).dataset.current || "";
     command("add_assistant");
-  } else command(id === "chat-agent" ? "switch_agent" : "agent", {value: $(id).value});
+  } else {
+    if (id === "chat-agent") carryTo = $(id).value;
+    command(id === "chat-agent" ? "switch_agent" : "agent", {value: $(id).value});
+  }
+});
+// A click anywhere in the message box, not on its lists or Send, types in it.
+document.querySelector(".composer-box").addEventListener("click", event => {
+  if (event.target.closest("select, button, textarea") || composer.disabled) return;
+  composer.focus();
+  composer.setSelectionRange(composer.value.length, composer.value.length);
 });
 document.addEventListener("click", event => {
   const button = event.target.closest("button[data-action]");
   if (!button || button.disabled) return;
   if (button.dataset.action === "send") send();
   else {
-    if (button.dataset.action === "new_chat") { setChatsOpen(false); focusComposer = true; }
+    if (button.dataset.action === "new_chat") { setChatsOpen(false); focusComposer = true; carryTo = carryText = null; }
     command(button.dataset.action);
   }
 });

@@ -1290,7 +1290,7 @@ class BrowserWindow(QMainWindow):
         self.data_panels_action.setEnabled(not self.profile_manager.is_search_profile())
         self.data_panels_action.triggered.connect(self._toggle_data_panels)
         agents_menu.addAction(self.data_panels_action)
-        agents_tab_action = QAction("Agent Chat Tab", self)
+        agents_tab_action = QAction("Agents in a Tab", self)
         agents_tab_action.triggered.connect(lambda: self._open_agent_tab())
         agents_menu.addAction(agents_tab_action)
         web_chats_menu = agents_menu.addMenu("Website Chats")
@@ -2704,13 +2704,15 @@ class BrowserWindow(QMainWindow):
             about = (tab.title(), tab.url().toString())
 
             def read(text):
-                # None: the tab did not answer in time, and the ask says so.
+                # None: the tab did not answer in time, and the ask says so
+                # (as it does when the page gave no text).
                 body = UNREAD if text is None else " ".join(text.split())[:5000]
+                body = body or NO_TEXT
                 state["page"] = (*about, body)
                 state["waiting"] -= 1
                 deliver()
 
-            from ui.page_text import UNREAD, read_tab_text
+            from ui.page_text import NO_TEXT, UNREAD, read_tab_text
 
             read_tab_text(tab, self.config, read)
         if skill.get("steps"):
@@ -3400,7 +3402,9 @@ class BrowserWindow(QMainWindow):
             return None
         elif web:
             parts.append(f"About “{title}” (page attached)" if title else source)
-        else:
+        elif not (question and send and tab.url().scheme() in ("steed", "about", "")):
+            # A question typed with "@" on New Tab (or another of Steed's
+            # pages) isn't about that page: it goes as you wrote it.
             parts.append(source)
         text = "\n\n".join(parts) + ("" if send else "\n\n")
         task = self.agent_message(text, send=send, agent=agent, about=about)
@@ -3454,10 +3458,11 @@ class BrowserWindow(QMainWindow):
             # What you had typed in an empty chat it replaced came along: it
             # stays yours, after this text or back once this text is sent.
             carried = getattr(sidebar, "draft", "")
+            # A draft for you to finish: Enter adds to it until you type.
             if send or not carried.strip():
-                sidebar.set_draft(text)
+                sidebar.set_draft(text, prepared=not send)
             else:
-                sidebar.set_draft(f"{text.rstrip()}\n\n{carried}")
+                sidebar.set_draft(f"{text.rstrip()}\n\n{carried}", prepared=True)
             self._chat_now_about(task, about)
             if send:
                 # Taken from now on: no other new chat reuses it meanwhile.
@@ -3474,7 +3479,7 @@ class BrowserWindow(QMainWindow):
                 return task
             except (ValueError, OSError, RuntimeError) as error:
                 self.status_bar.showMessage(str(error), 5000)
-        sidebar.set_draft(text)
+        sidebar.set_draft(text, prepared=True)
         self._type_in_chat(sidebar)
         return task
 
@@ -3506,10 +3511,15 @@ class BrowserWindow(QMainWindow):
     def _send_when_ready(self, task, text, waited=0, keep=""):
         """Send text to a chat that is still connecting (up to a minute);
         if it never connects, the text stays in the chat as a draft. Once
-        sent, the chat's draft is keep (what you had typed there)."""
+        sent, the chat's draft is keep (what you had typed there). A draft
+        you changed meanwhile is yours: it waits for you to send it, so
+        nothing goes twice or before you are done."""
         if self._closing:
             return
         service = self.profile_manager.registry.tasks
+        sidebar = self.agent_sidebar
+        if sidebar is not None and sidebar.draft_of(task) != text:
+            return
         if task not in service.external_tasks:
             if waited < AGENT_CONNECT_MS:
                 QTimer.singleShot(
@@ -3523,9 +3533,8 @@ class BrowserWindow(QMainWindow):
             self.status_bar.showMessage(str(error), 5000)
             return
         # Sent: the text it was held as goes from the chat's draft, shown or
-        # not (unless you have changed it meanwhile).
-        sidebar = self.agent_sidebar
-        if sidebar is not None and sidebar.draft_of(task) == text:
+        # not.
+        if sidebar is not None:
             sidebar.set_draft_for(task, keep)
 
     def _agent_alerts(self):
@@ -3610,6 +3619,19 @@ class BrowserWindow(QMainWindow):
                     )
 
         providers.cost_alert.connect(over_budget)
+
+        def cost_held(task, spent, limit):
+            # It waits for your word: always said, whatever is in front.
+            name = providers.agent_label_for(task)
+            notifier.notify(
+                f"Your {name} chat waits for you",
+                f"It has used ${spent:.2f}, past the ${limit:g} you chose to be "
+                "asked at. Open it to keep going or stop it.",
+                on_click=lambda: bring_up(task),
+                kind="needs_me",
+            )
+
+        providers.cost_held.connect(cost_held)
 
     def _show_agent_panel(self):
         """Bring your agent chats up where you keep them: their tab when

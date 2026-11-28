@@ -117,6 +117,7 @@ class ClaudeCodeProvider(AgentProvider):
         self.blocks = {}
         self.streamed = set()
         self.steed_calls = set()  # This turn's calls to Steed's tools.
+        self.turn_calls = {}  # This turn's model calls: id -> (input, output, cached).
         self.ready_sent = False
         self.turn_active = False
         self.signin_error = False
@@ -325,6 +326,7 @@ class ClaudeCodeProvider(AgentProvider):
         self.blocks.clear()
         self.streamed.clear()
         self.steed_calls.clear()
+        self.turn_calls.clear()
         # Claude Code queues stdin turns in order; a written turn is accepted.
         QTimer.singleShot(0, lambda: self.stopped or self.accepted.emit(message_id))
 
@@ -372,6 +374,7 @@ class ClaudeCodeProvider(AgentProvider):
                 return
             for block in message.get("content", []):
                 self._tool_call(block)
+            self._progress(message)
             if message["id"] in self.streamed:
                 return
             # Without partial events, the complete message still becomes text.
@@ -414,6 +417,26 @@ class ClaudeCodeProvider(AgentProvider):
             if report is not None:
                 self.usage_reported.emit(report)
             self.turn_done.emit()
+
+    def _progress(self, message):
+        """The turn's tokens so far: each model call says what it used (one
+        call can come as several messages with the same id)."""
+        spent = message.get("usage")
+        if not isinstance(spent, dict) or not isinstance(message.get("id"), str):
+            return
+        cached = count(spent.get("cache_read_input_tokens"))
+        self.turn_calls[message["id"]] = (
+            count(spent.get("input_tokens"))
+            + count(spent.get("cache_creation_input_tokens"))
+            + cached,
+            count(spent.get("output_tokens")),
+            cached,
+        )
+        so_far = usage(
+            *(sum(call[i] for call in self.turn_calls.values()) for i in range(3))
+        )
+        if so_far is not None:
+            self.usage_progress.emit(so_far)
 
     def _tool_call(self, block):
         """Remember a call to Steed's own tools, to notice if it fails."""

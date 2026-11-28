@@ -82,6 +82,22 @@ class HtmlAgentTests(unittest.TestCase):
                 "https://en.wikipedia.org/wiki/Horse",
             ],
         )
+        # A page Steed couldn't read says so to you too, open, with why and
+        # what to do: not only to the agent.
+        from ui.page_text import NO_TEXT
+
+        message = "Sum up\n\n[Attached tab: Drawn — https://draw.example/]\n" + NO_TEXT
+        self.assertEqual(
+            self.value(
+                sidebar,
+                f"""(() => {{ const box = document.createElement('div');
+                  userBody(box, {json.dumps(message)});
+                  const chip = box.querySelector('details.attachment');
+                  return [chip.querySelector('summary').textContent, chip.open,
+                          chip.querySelector('.attachment-text').textContent]; }})()""",
+            ),
+            ["Drawn (couldn't be read)", True, NO_TEXT],
+        )
 
     def test_numbered_lists_keep_counting_across_gaps_and_nested_content(self):
         _, sidebar = self.loaded()
@@ -248,8 +264,76 @@ class HtmlAgentTests(unittest.TestCase):
         )
         self.assertTrue(sidebar.surface.view.hasFocus())
 
+    def test_a_draft_put_in_for_you_is_never_sent_while_you_add_to_it(self):
+        window, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        tab = window.tabs[window.current_tab_index]
+        tab.setHtml(
+            "<title>Pizza</title><form><input name=n></form>",
+            QUrl("https://pizza.example/order"),
+        )
+        self.wait_for(lambda: tab.title() == "Pizza")
+        # Ask Agent To → Fill This Form: a draft to finish, the page with it.
+        draft = "Fill in the form on this page.\n\nAbout “Pizza” (page attached)\n\n"
+        sidebar.set_draft(draft, prepared=True)
+        sidebar.attach_tab(task, tab)
+        self.wait_for(lambda: self.value(sidebar, "state.draft_prepared"))
+        sidebar.focus_composer()
+        self.wait_for(
+            lambda: self.value(sidebar, "document.activeElement === composer")
+        )
+        messages = lambda: self.service.messages.read(task)["messages"]  # noqa: E731
+        # Enter in it, as you start a line of your own: a line, not a send.
+        QTest.keyClick(sidebar.surface.view.focusProxy(), Qt.Key.Key_Return)
+        self.wait_for(lambda: sidebar.draft == draft + "\n")
+        self.assertFalse(sidebar.state["draft_prepared"])
+        self.assertEqual(messages(), [])
+        # Reading the page takes a moment: what you sent leaves the box at
+        # once, and what you type meanwhile is your next message.
+        reads = []
+        with patch(
+            "ui.page_text.read_tab_text",
+            side_effect=lambda tab, config, callback, wait_ms=None: reads.append(
+                callback
+            ),
+        ):
+            self.input(sidebar, draft + "Use: Test Person.")
+            QTest.keyClick(sidebar.surface.view.focusProxy(), Qt.Key.Key_Return)
+            self.wait_for(lambda: reads)
+        self.wait_for(lambda: self.value(sidebar, "composer.value === ''"))
+        self.input(sidebar, "And large, please.")
+        reads[0]("Customer name")
+        self.wait_for(lambda: len(messages()) == 1)
+        self.assertTrue(messages()[0]["text"].startswith(draft + "Use: Test Person."))
+        self.wait_for(lambda: self.value(sidebar, "!pendingSend"))
+        self.assertEqual(self.value(sidebar, "composer.value"), "And large, please.")
+        self.assertEqual(sidebar.draft, "And large, please.")
+        # Not sent (too long for one message): it comes back in the box,
+        # before what you typed since.
+        self.input(sidebar, "é" * 4097)
+        self.click(sidebar, "send")
+        self.wait_for(lambda: self.value(sidebar, "!pendingSend"))
+        self.wait_for(lambda: sidebar.draft == "é" * 4097)
+        self.assertEqual(self.value(sidebar, "composer.value"), "é" * 4097)
+        self.assertEqual(len(messages()), 1)
+        # The chat goes away as you send (before Steed has it): nothing is
+        # lost, it comes back.
+        self.input(sidebar, "")
+        self.value(
+            sidebar,
+            "pendingSend = {context, version: draftVersion + 1, text: 'Hold this'};"
+            " const gone = structuredClone(state); gone.active = false;"
+            " window.steedUI.render(gone); true",
+        )
+        self.assertEqual(
+            self.value(sidebar, "[composer.value, !pendingSend]"), ["Hold this", True]
+        )
+        self.wait_for(lambda: sidebar.draft == "Hold this")
+        self.assertEqual(len(messages()), 1)
+
     def test_the_chat_shows_what_its_agent_reported_using(self):
-        _, sidebar = self.loaded()
+        window, sidebar = self.loaded()
         task = self.connect_task(sidebar)
         self.wait_for(lambda: self.value(sidebar, "state.active"))
         self.assertTrue(self.value(sidebar, "document.getElementById('usage').hidden"))
@@ -267,8 +351,37 @@ class HtmlAgentTests(unittest.TestCase):
                     "!document.getElementById('usage').hidden &&"
                     " document.getElementById('usage').textContent",
                 )
-                == "Used so far: 58k tokens, $0.16"
+                == "Used so far: 58k tokens, $0.16, on your own account with its maker"
             )
+        )
+        self.assertIn("not from Steed", self.value(sidebar, "$('usage').title"))
+        # Ask me before a chat passes $N: off until you choose an amount.
+        self.assertEqual(self.value(sidebar, "$('cost-ask').value"), "0")
+        self.assertIn("$1", self.value(sidebar, "$('cost-ask').textContent"))
+        self.value(
+            sidebar,
+            "$('cost-ask').value = '1'; $('cost-ask').dispatchEvent(new Event('change')); true",
+        )
+        self.wait_for(lambda: window.config.get("agent_chat_cost_ask") == 1.0)
+        # Past it, the chat says so, with a way on.
+        with patch.object(
+            window.profile_manager.registry.agent_providers,
+            "cost_hold",
+            return_value=(1.12, 1.0),
+            create=True,
+        ):
+            sidebar.refresh()
+            self.wait_for(lambda: self.value(sidebar, "!$('cost-held').hidden"))
+        self.assertEqual(
+            self.value(sidebar, "$('cost-held-title').textContent"),
+            "This chat has used $1.12",
+        )
+        self.assertEqual(
+            self.value(
+                sidebar,
+                "[...$('cost-held').querySelectorAll('button')].map(b => b.textContent)",
+            ),
+            ["Keep going", "Stop chat"],
         )
 
     def test_the_message_box_grows_only_with_its_text(self):
@@ -311,6 +424,53 @@ class HtmlAgentTests(unittest.TestCase):
             )
             self.wait_for(lambda: change.called)
         change.assert_called_once_with(sidebar.state["task_id"], "haiku")
+
+    def test_the_message_box_stays_put_and_keeps_your_text_as_a_chat_starts(self):
+        window, sidebar = self.loaded()
+        providers = window.profile_manager.registry.agent_providers
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        top = "Math.round(composer.getBoundingClientRect().top)"
+        with (
+            patch.object(sidebar, "chat_agent", return_value="claude"),
+            patch.object(providers, "chat_model", return_value="sonnet", create=True),
+        ):
+            # Starting: the chat's model is shown already (not yet to change),
+            # so the box doesn't jump up under your pointer when it is ready.
+            self.service.external_connection(task, False)
+            sidebar.refresh()
+            self.wait_for(lambda: self.value(sidebar, "!state.active"))
+            pick = "document.getElementById('chat-model')"
+            self.assertEqual(
+                self.value(sidebar, f"[{pick}.hidden, {pick}.disabled]"), [False, True]
+            )
+            starting = self.value(sidebar, top)
+            self.service.external_connection(task, True)
+            sidebar.refresh()
+            self.wait_for(lambda: self.value(sidebar, "state.active"))
+            self.assertFalse(self.value(sidebar, f"{pick}.disabled"))
+            self.assertEqual(self.value(sidebar, top), starting)
+        # A click in the box, beside its lists, types in it.
+        window.tabs[window.current_tab_index].setFocus()
+        self.value(
+            sidebar,
+            "document.querySelector('.composer-box').dispatchEvent("
+            "new MouseEvent('click', {bubbles: true})); true",
+        )
+        self.assertTrue(self.value(sidebar, "document.activeElement === composer"))
+        # Another agent for the chat: a new chat, and what you typed while it
+        # started comes along with what it had before.
+        self.input(sidebar, "Plan my trip")
+        self.value(
+            sidebar,
+            "carryTo = 'claude'; composer.value = 'Plan my trip to Oslo';"
+            " const next = structuredClone(state); next.context += 1;"
+            " next.chat_agent = 'claude'; next.draft = ''; next.draft_version = 0;"
+            " window.steedUI.render(next);"
+            " const later = structuredClone(next); later.draft = 'Plan my trip';"
+            " later.draft_version = 1; window.steedUI.render(later); true",
+        )
+        self.assertEqual(self.value(sidebar, "composer.value"), "Plan my trip to Oslo")
 
     def test_the_chats_agent_and_model_are_shown_whole_by_the_message_box(self):
         # In the panel's own width: "Co…" and "Codex's default (G…" before.
@@ -408,6 +568,50 @@ class HtmlAgentTests(unittest.TestCase):
         ):
             with self.subTest(button=button):
                 self.assertIn(words, self.value(sidebar, f"$('{button}').title || ''"))
+
+    def test_the_chats_buttons_are_plain_and_readable_in_the_panels_width(self):
+        window, sidebar = self.loaded()
+        self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        sidebar.state["can_delegate"] = True  # Give tab control… shows too.
+        self.value(sidebar, f"window.steedUI.render({json.dumps(sidebar.state)}); true")
+        window.resizeDocks([sidebar], [300], Qt.Orientation.Horizontal)
+        self.wait_for(lambda: self.value(sidebar, "innerWidth <= 320"))
+        found = self.value(
+            sidebar,
+            """(() => {
+              const row = document.querySelector('#compose .task-actions');
+              const shown = [...row.children].filter(e => !e.hidden);
+              return {words: shown.map(e => e.textContent),
+                      sizes: shown.map(e => parseFloat(getComputedStyle(e).fontSize)),
+                      lines: shown.map(e => Math.round(e.getBoundingClientRect().height
+                        / parseFloat(getComputedStyle(e).lineHeight || 16))),
+                      // One row: each starts above where every other ends.
+                      row: Math.max(...shown.map(e => e.getBoundingClientRect().top))
+                        < Math.min(...shown.map(e => e.getBoundingClientRect().bottom))};
+            })()""",
+        )
+        self.assertEqual(
+            found["words"], ["@ adds a tab", "Give tab control…", "Stop chat"]
+        )
+        self.assertTrue(all(size >= 12 for size in found["sizes"]), found)
+        self.assertTrue(found["row"], found)  # One row: nothing wraps.
+        self.assertEqual(found["lines"], [1, 1, 1], found)
+        # An ended chat's way on says what it does.
+        self.assertEqual(
+            self.value(sidebar, "$('recover').textContent"), "Carry on in another chat…"
+        )
+        # The menu says what the tab is: the sidebar, in a tab.
+        labels = [a.text() for a in window._layout_menus["agents"].actions()]
+        self.assertIn("Agents in a Tab", labels)
+        self.assertNotIn("Agent Chat Tab", labels)
+        # A shortcut you gave it under its old name keeps working.
+        from browser import shortcuts
+
+        window.config.set("shortcuts", {"Agent Chat Tab": "Ctrl+Alt+J"})
+        self.assertEqual(
+            shortcuts.overrides(window.config), {"Agents in a Tab": "Ctrl+Alt+J"}
+        )
 
     def test_start_failure_keeps_existing_connection_guidance_visible(self):
         _, sidebar = self.loaded()

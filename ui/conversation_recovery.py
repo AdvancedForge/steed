@@ -70,7 +70,7 @@ class ConversationRecoveryDialog(HtmlSettingsDialog):
         self._feedback = ""
         self._profile_manager = getattr(sidebar.browser_window, "profile_manager", None)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        self.setWindowTitle("Continue or hand off this conversation")
+        self.setWindowTitle("Carry on in another chat")
         self.resize(720, 720)
         layout = QVBoxLayout(self)
         layout.addWidget(

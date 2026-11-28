@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import test_task_services as fixtures
 from PyQt6.QtCore import QProcess
+from PyQt6.QtWidgets import QLabel
 
 from services.agent_gateway import AgentGateway
 from services.agent_providers import AgentProviders
@@ -457,6 +458,47 @@ class AgentProviderTests(unittest.TestCase):
         self.assertEqual(self.service.store.grants(task), [])
         self.assertEqual(self.manager.chats[task]["requests"], {})
 
+    def test_an_agents_own_web_search_is_asked_in_plain_words(self):
+        from ui.agent_request import AgentRequestDialog
+
+        answered = []
+        payload = {
+            "agent": "Claude Code",
+            "method": "item/permissions/requestApproval",
+            "params": {
+                "permissions": {
+                    "tool": "WebSearch",
+                    "input": {"query": "Toronto weather this weekend"},
+                },
+                "reason": "The forecast isn't in the chat.",
+            },
+        }
+        dialog = AgentRequestDialog(payload, answered.append)
+        texts = [label.text() for label in dialog.findChildren(QLabel)]
+        self.assertEqual(
+            texts[0],
+            "Let Claude Code search the web for “Toronto weather this weekend”?",
+        )
+        self.assertIn("outside your browser, so Steed asks first", texts[1])
+        self.assertIn("Claude Code says: The forecast isn't in the chat.", texts[1])
+        self.assertNotIn('"tool"', " ".join(texts))  # No JSON to read.
+        self.assertEqual(dialog.windowTitle(), "Claude Code asks")
+        dialog.session.click()  # Allow for this chat.
+        self.assertEqual(answered[0]["scope"], "session")
+        fetch = {
+            **payload,
+            "params": {
+                "permissions": {
+                    "tool": "WebFetch",
+                    "input": {"url": "https://weather.gc.ca/", "prompt": "Forecast"},
+                }
+            },
+        }
+        dialog = AgentRequestDialog(fetch, answered.append)
+        label = dialog.findChildren(QLabel)[0].text()
+        self.assertEqual(label, "Let Claude Code read https://weather.gc.ca/?")
+        dialog.reject()  # Deny: it closes.
+
     def test_native_question_returns_answer_without_storing_it_in_chat(self):
         task = self.chat("question")
         self.send("Ask me")
@@ -694,14 +736,66 @@ class AgentProviderTests(unittest.TestCase):
         self.wait_for(lambda: self.manager.status(third) == "Codex ready")
         self.send("Busy too")
         self.complete(third)
-        # Both in use: the limit says what to do, plainly, until there is room.
-        self.assertIsNone(self.sidebar.start_chat())
-        self.assertIn("two chats going", self.sidebar.state["error"])
-        self.assertIn("Stop chat", self.sidebar.state["error"])
-        self.assertEqual(self.sidebar.state["task_id"], third)
-        self.service.cancel_task(used)  # Stopped elsewhere: room again.
-        self.wait_for(lambda: used not in self.manager.chats)
+        # Both in use: you are offered to end one waiting for you; keeping
+        # both starts nothing and is no error.
+        with patch.object(
+            self.sidebar, "_choose_chat_to_end", return_value=None
+        ) as asked:
+            self.assertIsNone(self.sidebar.start_chat())
+        asked.assert_called_once()
         self.assertEqual(self.sidebar.state["error"], "")
+        self.assertEqual(self.sidebar.state["task_id"], third)
+        self.assertEqual(set(self.manager.chats), {used, third})
+
+    def test_two_chats_waiting_one_ends_in_one_click_for_the_new_one(self):
+        from ui.prompts import MessageBox
+
+        first = self.chat()
+        self.send("Plan a trip")
+        self.complete(first)
+        second = self.chat()
+        self.send("Find a kettle")
+        self.complete(second)
+        # Summarise my tabs, New chat…: the chat you used longest ago is the
+        # one offered first, and one click ends it and carries on.
+        shown = []
+
+        def click_first(box):
+            shown.append((box.text(), [b.text() for b in box.buttons()]))
+            box.defaultButton().click()
+            return 0
+
+        with patch.object(MessageBox, "exec", click_first):
+            third = self.sidebar.start_chat()
+        self.assertNotIn(third, (None, first, second))
+        self.assertEqual(self.sidebar.state["task_id"], third)
+        self.assertEqual(set(self.manager.chats), {second, third})
+        text, buttons = shown[0]
+        self.assertIn("waiting for you", text)
+        self.assertIn("Continue this chat", text)
+        self.assertEqual(
+            sorted(buttons),
+            sorted(["End “Plan a trip”", "End “Find a kettle”", "Keep both"]),
+        )
+        # Ended by Steed, not stopped by you: it says so in the list.
+        self.assertEqual(self.service.store.get(first).status, "interrupted")
+        self.sidebar.select_task(first)
+        self.assertEqual(self.sidebar.state["activity"]["title"], "Chat closed")
+
+    def test_two_busy_chats_are_never_ended_for_a_new_one(self):
+        first = self.chat("hang")
+        self.send("Still thinking")
+        second = self.chat("hang")
+        self.send("Also thinking")
+        self.wait_for(
+            lambda: all(self.manager.chats[t]["current"] for t in (first, second))
+        )
+        with patch.object(self.sidebar, "_choose_chat_to_end") as asked:
+            self.assertIsNone(self.sidebar.start_chat())
+        asked.assert_not_called()
+        self.assertIn("both are busy", self.sidebar.state["error"])
+        self.assertIn("Stop chat", self.sidebar.state["error"])
+        self.assertEqual(set(self.manager.chats), {first, second})
 
     def test_timeout_stops_without_acknowledging_or_retrying(self):
         task = self.chat("hang")
@@ -784,8 +878,12 @@ class AgentProviderTests(unittest.TestCase):
             self.send("Busy")
             self.complete(third)
             self.sidebar.set_model("gpt-5.4")
-            self.assertIsNone(self.sidebar.start_chat())
-            self.assertIn("two chats going", self.sidebar.state["error"])
+            # Of the two, only the one nobody is typing in is offered to end.
+            with patch.object(
+                self.sidebar, "_choose_chat_to_end", return_value=None
+            ) as asked:
+                self.assertIsNone(self.sidebar.start_chat())
+            asked.assert_called_once_with([third])
             self.assertIn(typed, self.manager.chats)
             self.assertEqual(other.draft_of(typed), "Typed over there")
             # The window that typed it may close it: its text comes along.
@@ -807,12 +905,17 @@ class AgentProviderTests(unittest.TestCase):
         second = self.sidebar.state["task_id"]
         self.assertNotEqual(second, first)
         self.assertEqual(self.sidebar.state["chat_agent"], "claude")
+        # Its model is shown while it starts (the message box keeps its
+        # shape), and can be changed once it is ready.
+        self.assertTrue(self.sidebar.state["chat_models"])
+        self.assertFalse(self.sidebar.state["chat_model_ready"])
         self.assertEqual(self.sidebar._new_agent, "claude")  # New chats too.
         self.assertEqual(self.sidebar.draft, "Plan my trip")  # It came along.
         # Nothing was sent in the first: it closed rather than lingering.
         self.assertNotIn(first, self.manager.chats)
         self.assertEqual(self.sidebar.state["others_live"], 0)
         self.wait_for(lambda: self.manager.status(second) == "Claude Code ready")
+        self.wait_for(lambda: self.sidebar.state["chat_model_ready"])
         self.send("Hello")
         self.complete(second)
         # A chat in use keeps going in the list while you start another.

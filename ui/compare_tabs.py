@@ -17,7 +17,7 @@ from PyQt6.QtWidgets import (
 )
 
 from services.task_messages import MESSAGE_BYTES
-from ui.page_text import TRIMMED, UNREAD, attached_pages, read_tab_text
+from ui.page_text import NO_TEXT, TRIMMED, UNREAD, attached_pages, read_tab_text
 
 MAX_TABS = 6
 # Room a compare draft leaves for the question you add before sending.
@@ -42,6 +42,9 @@ def comparison(pages, heading="Compare these pages:"):
             parts[number] += UNREAD
             continue
         body = "\n".join(line for line in text.splitlines() if line.strip())
+        if not body:  # The page gave no text.
+            parts[number] += NO_TEXT
+            continue
         cut = body.encode()[:budget].decode("utf-8", "ignore")
         parts[number] += cut + (TRIMMED if len(cut) < len(body) else "")
     return "\n\n".join(parts) + "\n\n"

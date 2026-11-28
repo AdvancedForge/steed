@@ -2,8 +2,10 @@
 desktop notifications when it replies or needs you."""
 
 import tempfile
+import threading
 import time
 import unittest
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
@@ -25,15 +27,16 @@ class FakeSidebar:
     def select_task(self, task):
         self._task_id = task
 
-    def set_draft(self, text, version=None):
+    def set_draft(self, text, version=None, prepared=False):
         self.drafts.append(text)
+        self.prepared = prepared
         return True
 
     def draft_of(self, task):
         return self.drafts[-1] if self.drafts else ""
 
-    def set_draft_for(self, task, text):
-        return self.set_draft(text)
+    def set_draft_for(self, task, text, prepared=False):
+        return self.set_draft(text, prepared=prepared)
 
     def start_chat(self, agent=None):
         self.started += 1
@@ -51,6 +54,24 @@ class FakeSidebar:
 
     def attach_tab(self, task_id, tab):
         self.attached.append((task_id, tab))
+
+
+class Shop(BaseHTTPRequestHandler):
+    """A product page, and an address that no longer exists (a 404 with the
+    site's own "not found" page, as Best Buy answers)."""
+
+    def do_GET(self):
+        gone = self.path == "/gone"
+        title = "Shop - Page not found" if gone else "Kettle"
+        body = f"<title>{title}</title><p>{title}.</p>".encode()
+        self.send_response(404 if gone else 200)
+        self.send_header("Content-Type", "text/html")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
 
 
 class Request:
@@ -256,16 +277,75 @@ class AskAgentTests(unittest.TestCase):
         price.go.click()
         self.assertEqual(price.error.text(), "Enter the address of a web page.")
         price.reject()
-        # Fill a form: which page and your notes, then your assistant.
+        # Fill a form: only a tab with a form to fill is offered. This one
+        # has none (a search box doesn't count): the address is asked for.
+        self.tab.setHtml(
+            "<title>Tide pools</title><form role=search><input name=q>"
+            "<input name=near></form><p>Anemones and crabs.</p>",
+            QUrl("https://example.org/tides"),
+        )
+        self.wait(lambda: not self.tab.is_loading)
         form = self.window.start_errand("form")
+        self.wait(lambda: form.go.isEnabled())
+        self.assertEqual(form.page.count(), 1)
+        self.assertEqual(form.page.currentData(), ANOTHER)
+        self.assertIn("None of your tabs has a form", form.error.text())
+        self.assertFalse(form.address.isHidden())
+        form.reject()
+        orders = self.window._new_tab(url="about:blank", return_tab=True)
+        orders.setHtml(
+            "<title>Pizza order</title><form><input name=name>"
+            "<input name=email type=email><textarea name=notes></textarea></form>",
+            QUrl("https://pizza.example/order"),
+        )
+        self.wait(lambda: orders.title() == "Pizza order" and not orders.is_loading)
+        self.window._switch_tab(self.window.tabs.index(self.tab))
+        form = self.window.start_errand("form")
+        self.wait(lambda: form.go.isEnabled())
+        self.assertEqual(
+            [form.page.itemText(i) for i in range(form.page.count())],
+            ["Pizza order (pizza.example)", "Another page: I'll paste its address"],
+        )
+        self.assertEqual(form.error.text(), "")
+        # Which page and your notes, then your assistant.
         form.notes.setPlainText("Name: Sam Lee")
         with patch.object(self.window, "ask_agent") as ask:
             form.go.click()
         (tab,), options = ask.call_args
-        self.assertIs(tab, self.tab)
+        self.assertIs(tab, orders)
         self.assertTrue(options["question"].startswith("Fill in the form"))
         self.assertTrue(options["question"].endswith("My notes:\nName: Sam Lee"))
         self.assertTrue(options["send"])
+
+    def test_an_errand_address_that_does_not_open_says_so(self):
+        from ui.errands import ANOTHER
+
+        server = HTTPServer(("127.0.0.1", 0), Shop)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        origin = f"http://127.0.0.1:{server.server_port}"
+        price = self.window.start_errand("price")
+        price.page.setCurrentIndex(price.page.findData(ANOTHER))
+        price.address.setText(origin + "/gone")
+        with patch.object(self.window, "watch_page") as watch:
+            price.go.click()
+            # It waits for the page, then says why it didn't open: it doesn't
+            # close without a word.
+            self.wait(lambda: "didn't open" in price.error.text())
+            self.assertIn("“Shop - Page not found”", price.error.text())
+            self.assertTrue(price.isVisible())
+            self.assertTrue(price.go.isEnabled())
+            watch.assert_not_called()
+            # The address fixed: the same tab opens it and the watch form follows.
+            tabs = len(self.window.tabs)
+            price.address.setText(origin + "/kettle")
+            price.go.click()
+            self.wait(lambda: watch.called)
+        (tab,) = watch.call_args.args
+        self.assertEqual(tab.title(), "Kettle")
+        self.assertEqual(len(self.window.tabs), tabs)
+        self.assertFalse(price.isVisible())
 
     def test_at_in_the_address_bar_sends_the_question_with_the_page(self):
         self.service.external_tasks.add("connected-task")
@@ -280,6 +360,17 @@ class AskAgentTests(unittest.TestCase):
         )
         self.assertEqual(self.tab.url().toString(), "https://example.org/tides")
         self.assertEqual(self.sidebar.drafts, [])
+        # Asked on New Tab, the question isn't about New Tab: it goes as typed.
+        newtab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.wait(lambda: newtab.url().scheme() == "steed")
+        with patch.object(self.service, "send_message") as send:
+            self.window._navigate_tab_to_url(
+                newtab, "@ weather in Toronto this weekend?"
+            )
+            self.wait(lambda: send.called)
+        send.assert_called_once_with(
+            "connected-task", "weather in Toronto this weekend?"
+        )
         self.service.external_tasks.discard("connected-task")
         # Incognito has no agents.
         with patch.object(

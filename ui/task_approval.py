@@ -43,6 +43,53 @@ ACTION_LABELS = {
 }
 
 
+# Asking for these only is asking to browse sites: said in one sentence.
+BROWSING = {"read", "navigate", "inspect", "attach", "scroll", "live", "edit", "submit"}
+
+
+def plain_ask(objective, scope):
+    """A request to browse sites, as one plain question and why Steed asks,
+    or None for anything else (files, apps, code)."""
+    actions = set(scope["actions"])
+    origins = scope["origins"]
+    if not origins or not actions <= BROWSING or "read" not in actions:
+        return None
+    agent, _, rest = " ".join(objective.split()).partition(": ")
+    agent = agent if rest else agent.removesuffix(" conversation")
+    agent = agent if agent and len(agent) <= 40 else "The agent"
+    hosts = [origin.split("://", 1)[-1] for origin in origins]
+    sites = ", ".join(hosts[:3]) + (
+        f" and {len(hosts) - 3} more" if len(hosts) > 3 else ""
+    )
+    private = scope["profile"] == "private"
+    seconds = scope["duration_seconds"]
+    minutes = f"{seconds // 60} minutes" if seconds >= 120 else f"{seconds} seconds"
+    where = (
+        "in a private window, with none of your sign-ins"
+        if private
+        else "with your sign-ins in your "
+        + scope["profile"].removeprefix("existing:")
+        + " profile"
+    )
+    can = "read its pages and follow links there"
+    if "submit" in actions:
+        can += ", fill in forms and send them"
+    elif "edit" in actions:
+        can += " and fill in forms (not send them)"
+    return (
+        f"Let {agent} open {sites} to read {'it' if len(hosts) == 1 else 'them'}?",
+        f"{agent} asks to use Steed to open {sites} {where}. It can {can}, "
+        f"for {minutes}. "
+        + (
+            "The site's own scripts run, as in any browser. "
+            if "live" in actions
+            else ""
+        )
+        + "Steed asks before an agent opens any site in your browser; your own "
+        "tabs stay yours.",
+    )
+
+
 def app_description(service, permission):
     try:
         definition = service.connectors.get(permission["connector"], permission["tool"])
@@ -69,11 +116,23 @@ class TaskApprovalDialog(HtmlSettingsDialog):
             task.task_id,
             grant.grant_id,
         )
-        self.setWindowTitle("Allow task access?")
+        self.setWindowTitle("Allow access?")
         self.request_key = grant.grant_id
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.resize(500, 560)
         outer = QVBoxLayout(self)
+        # Browsing a site: one plain question first, the exact terms below.
+        plain = plain_ask(task.objective, grant.scope)
+        if plain is not None:
+            asked, why = plain
+            self.setWindowTitle(asked)
+            question = WrappedLabel(why)
+            question.setTextFormat(Qt.TextFormat.PlainText)
+            question.setWordWrap(True)
+            question.setSizePolicy(
+                QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum
+            )
+            outer.addWidget(question)
         objective = WrappedLabel("Task: " + task.objective[:256])
         objective.setTextFormat(Qt.TextFormat.PlainText)
         objective.setWordWrap(True)

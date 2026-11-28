@@ -50,8 +50,25 @@ def pdf_text(data: bytes) -> str:
 
 
 TRIMMED = " … (trimmed to fit; the page has more)"
+# What to do when a page can't be read: said to the agent, which passes it
+# on, and shown in the chat with the message (agents.js: "couldn't be read").
+READ_FIX = (
+    "To ask about it, select the words you mean and choose Ask Agent About "
+    "Selection, or paste them in the chat."
+)
 # Sent instead of a page's text when the tab did not answer in time.
-UNREAD = "(Steed couldn't read this page in time; only its title and address are here.)"
+UNREAD = (
+    "(Steed couldn't read this page in time, so only its title and address "
+    "are here. " + READ_FIX + ")"
+)
+# Sent instead of a page's text when it has none to give: its words are
+# pictures or drawn on a canvas, or it is still loading.
+NO_TEXT = (
+    "(Steed couldn't read this page: it gave no text, so only its title and "
+    "address are here. Its words may be pictures, or it may still be loading. "
+    + READ_FIX
+    + ")"
+)
 # How long a tab sent with a message may take to give its text, waking
 # included (an unloaded tab loads again first).
 READ_WAIT_MS = 8000
@@ -82,7 +99,7 @@ def attached_pages(request, pages, limit=MESSAGE_BYTES, label="Attached tab"):
     one with no room for any text goes as its line alone. When even the
     lines do not fit, the last pages stay behind; the request is never cut.
     pages: [(title, address, text)], text None for a page that could not be
-    read (read_tab_text), which says so instead."""
+    read (read_tab_text) or gave no text, which says so instead."""
     head = request.strip()
     marks, bodies = [], []
     for title, address, text in pages:
@@ -90,7 +107,8 @@ def attached_pages(request, pages, limit=MESSAGE_BYTES, label="Attached tab"):
         title = title.replace("]", ")")[:120]
         address = str(address or "").replace("]", "%5D").replace(" ", "%20")[:300]
         marks.append(f"\n\n[{label}: {title} — {address}]\n")
-        bodies.append(UNREAD if text is None else _sendable(text))
+        body = UNREAD if text is None else _sendable(text)
+        bodies.append(body or NO_TEXT)
     room = limit - len(head.encode()) - sum(len(m.encode()) for m in marks)
     while marks and room < 0:
         room += len(marks.pop().encode())

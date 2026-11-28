@@ -8,6 +8,7 @@ body { margin: 0; background: var(--reader-bg); color: var(--reader-ink); }
 .reader-bar .themes { display: inline-flex; gap: 4px; margin: 0 8px; } .reader-bar .close { margin-left: 8px; }
 .reader { max-width: 68ch; margin: 0 auto; padding: 36px 24px 120px; font: var(--reader-size)/1.65 Georgia, "Iowan Old Style", "Noto Serif", serif; }
 .reader .site { color: var(--reader-muted); font: 600 13px system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; margin: 0; }
+.reader .meta.whole { margin-top: -1.5em; }
 .reader h1 { font-size: 1.75em; line-height: 1.2; margin: .3em 0; } .reader .meta { color: var(--reader-muted); font-size: .8em; margin: 0 0 2em; font-family: system-ui, sans-serif; }
 .reader h2 { font-size: 1.3em; line-height: 1.3; margin: 1.6em 0 .5em; } .reader h3 { font-size: 1.1em; margin: 1.4em 0 .4em; }
 .reader p { margin: 0 0 1em; } .reader ul { padding-left: 1.4em; margin: 0 0 1em; } .reader li { margin: .3em 0; }

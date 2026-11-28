@@ -144,7 +144,16 @@ class TabReading:
                 entry["state"] = "unavailable"
                 entry["note"] = (
                     "Steed couldn't read this page in time. Ask the person to "
-                    "open it, then ask again."
+                    "open it, then ask again, or to select the words they mean "
+                    "and choose Ask Agent About Selection."
+                )
+            elif not text.strip():
+                entry["state"] = "unavailable"
+                entry["note"] = (
+                    "Steed couldn't read this page: it gave no text (its words "
+                    "may be pictures, or it may still be loading). Ask the "
+                    "person to select the words they mean and choose Ask Agent "
+                    "About Selection, or to paste them in the chat."
                 )
             else:
                 entry["text"] = " ".join(text.split())[:TEXT_LIMIT]

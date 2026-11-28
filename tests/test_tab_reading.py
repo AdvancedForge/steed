@@ -135,6 +135,17 @@ class TabReadingTests(unittest.TestCase):
             self.wait(lambda: status("r2")["state"] == "unavailable")
         self.assertIn("couldn't read this page in time", status("r2")["note"])
         self.assertNotIn("text", status("r2"))
+        # A page that gives no text: said so, with what the person can do,
+        # not an empty answer the agent takes for the page.
+        with patch(
+            "ui.page_text.read_page_text",
+            side_effect=lambda page, config, callback: callback("  \n "),
+        ):
+            ask_then_freeze("r3")
+            self.wait(lambda: status("r3")["state"] == "unavailable")
+        self.assertIn("it gave no text", status("r3")["note"])
+        self.assertIn("Ask Agent About Selection", status("r3")["note"])
+        self.assertNotIn("text", status("r3"))
 
     def test_deny_never_and_pages_that_are_not_websites(self):
         task, client = self.open_page()

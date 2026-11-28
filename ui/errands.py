@@ -2,10 +2,12 @@
 
 Watch a price asks which page has the price, then opens the watch dialog for
 it (what to tell you about, how often). Fill a form asks which page has the
-form and what your notes say, then hands both to your assistant.
+form (only tabs with one are offered) and what your notes say, then hands
+both to your assistant.
 """
 
-from PyQt6.QtCore import QUrl
+from PyQt6 import sip
+from PyQt6.QtCore import QTimer, QUrl
 from PyQt6.QtWidgets import (
     QComboBox,
     QHBoxLayout,
@@ -19,6 +21,21 @@ from PyQt6.QtWidgets import (
 from ui.html_dialog import HtmlSettingsDialog
 
 ANOTHER = "__address__"
+# How many fields a page has to fill in: visible text boxes, lists, choices,
+# not a search box (most sites have one) and not a PDF (no form at all).
+FIELDS = """(() => {
+  if (document.contentType === 'application/pdf') return 0;
+  const skip = ['hidden', 'submit', 'button', 'image', 'reset', 'search', 'file'];
+  return [...document.querySelectorAll('input, textarea, select')].filter(field =>
+    !skip.includes((field.type || '').toLowerCase()) && !field.disabled
+    && field.getClientRects().length
+    && !field.closest('[role=search], form[action*=search i]')
+    && !/^(q|query|search)$/i.test(field.name || '')).length;
+})()"""
+# A page with fewer is no form to fill from your notes (a newsletter box).
+FORM_FIELDS = 2
+# Tabs that don't answer by then (asleep) aren't offered.
+FORM_CHECK_MS = 1500
 QUESTIONS = {
     "price": ("Watch a price", "Which page has the price?", "Next"),
     "form": (
@@ -48,11 +65,13 @@ class ErrandDialog(HtmlSettingsDialog):
             self.page.addItem(f"{name} ({tab.url().host()})", id(tab))
         self.page.addItem("Another page: I'll paste its address", ANOTHER)
         layout.addWidget(self.page)
+        self.checking = None
         self.address = QLineEdit()
         self.address.setPlaceholderText("The page's address, e.g. shop.example/kettle")
         self.address.setMaxLength(2000)
         layout.addWidget(self.address)
         self.notes = None
+        self.opened = None  # The tab a pasted address opened in.
         if kind == "form":
             layout.addWidget(
                 QLabel("Your notes: your name, email, what you want, and so on")
@@ -87,6 +106,59 @@ class ErrandDialog(HtmlSettingsDialog):
         layout.addLayout(buttons)
         self.page.currentIndexChanged.connect(lambda _: self._address_shown())
         self._address_shown()
+        if kind == "form":
+            self._find_forms()
+
+    def _find_forms(self):
+        """Only tabs with a form to fill are offered (a PDF has none): each
+        is asked how many fields it has, and those that don't answer soon
+        are left out. With none, the address of the page is asked for."""
+        from browser import webengine
+
+        self.checking = {id(tab): None for tab in self.tabs}
+        self.go.setEnabled(False)
+        self.say("Looking for forms in your tabs…")
+
+        def answered(tab, count):
+            if sip.isdeleted(self) or self.checking is None:
+                return
+            self.checking[id(tab)] = count if isinstance(count, (int, float)) else 0
+            if all(value is not None for value in self.checking.values()):
+                self._forms_found()
+
+        for tab in self.tabs:
+            webengine.run_script(
+                tab.page(),
+                FIELDS,
+                lambda count, tab=tab: answered(tab, count),
+                world=webengine.STEED_WORLD,
+            )
+        QTimer.singleShot(
+            FORM_CHECK_MS, lambda: None if sip.isdeleted(self) else self._forms_found()
+        )
+        if not self.tabs:
+            self._forms_found()
+
+    def _forms_found(self):
+        if self.checking is None:
+            return
+        found = {
+            key for key, count in self.checking.items() if (count or 0) >= FORM_FIELDS
+        }
+        self.checking = None
+        for index in reversed(range(self.page.count())):
+            if self.page.itemData(index) not in (ANOTHER, *found):
+                self.page.removeItem(index)
+        self.tabs = [tab for tab in self.tabs if id(tab) in found]
+        self.go.setEnabled(True)
+        self.say(
+            ""
+            if self.tabs
+            else "None of your tabs has a form to fill. Paste the address of "
+            "the page with the form."
+        )
+        self.page.setCurrentIndex(0)
+        self._address_shown()
 
     def _address_shown(self):
         self.address.setVisible(self.page.currentData() == ANOTHER)
@@ -119,19 +191,47 @@ class ErrandDialog(HtmlSettingsDialog):
             return
         url = QUrl.fromUserInput(self.address.text().strip())
         if url.scheme() not in ("http", "https") or not url.host():
-            self.error.setText("Enter the address of a web page.")
-            host = self.presentation_host()
-            if host is not None:
-                host.publish()
+            self.say("Enter the address of a web page.")
             return
-        tab = window._new_tab(url=url.toString(), return_tab=True)
-        self.accept()
+        # A page that didn't open is tried again in its tab, not a new one.
+        tab = self.opened if self.opened in window.tabs else None
+        if tab is not None:
+            tab.setUrl(url)
+        else:
+            tab = self.opened = window._new_tab(url=url.toString(), return_tab=True)
         if tab is None:
+            self.accept()
             return
+        # The dialog waits for the page: the next step once it is there, or
+        # why it isn't, here, with the address to fix.
+        self.go.setEnabled(False)
+        self.say("Opening the page…")
 
         def loaded(ok, tab=tab):
             tab.loadFinished.disconnect(loaded)
-            if ok and tab in window.tabs and not window._closing:
-                carry_on(tab)  # The next step, once the page is there.
+            if sip.isdeleted(self) or not self.isVisible() or window._closing:
+                return  # You closed the dialog meanwhile.
+            self.go.setEnabled(True)
+            if tab not in window.tabs:
+                self.say("The page was closed. Enter its address again.")
+            elif ok:
+                self.accept()
+                carry_on(tab)
+            else:
+                # An address that doesn't exist (a 404) loads its site's own
+                # "not found" page: its title says why.
+                said = " ".join(tab.title().split())[:80]
+                shown = said and said not in (url.toString(), url.host())
+                self.say(
+                    "That page didn't open"
+                    + (f" (it says “{said}”)" if shown else "")
+                    + ". Check the address, or choose one of your tabs."
+                )
 
         tab.loadFinished.connect(loaded)
+
+    def say(self, text):
+        self.error.setText(text)
+        host = self.presentation_host()
+        if host is not None:
+            host.publish()
