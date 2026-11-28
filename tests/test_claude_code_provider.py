@@ -243,6 +243,7 @@ class ClaudeCodeProviderTests(unittest.TestCase):
                 activity["hint"],
             )
             self.assertNotIn("Receipts", activity["hint"])
+            self.assertTrue(self.sidebar.state["signin"])  # Shown, not folded.
             self.assertEqual(
                 self.sidebar.state["switch_to"], {"id": "codex", "name": "Codex"}
             )

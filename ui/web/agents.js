@@ -539,8 +539,9 @@ function fitComposer() {
 
 function renderActivityDetails() {
   const details = [next => next.activity.model, next => next.activity.hint, next => next.delivery].some(f => f(state));
-  // A closed chat's bar below already says what can happen next.
-  const open = details && (activityOpen ?? (!state.ended && (state.messages.length === 0 || state.connection.tone === "warning")));
+  // A closed chat's bar below already says what can happen next, but how to
+  // sign in stays in view.
+  const open = details && (activityOpen ?? (state.signin || (!state.ended && (state.messages.length === 0 || state.connection.tone === "warning"))));
   visible("activity-details", open);
   $("activity-toggle").setAttribute("aria-expanded", String(open));
   $("activity-toggle").disabled = !details;

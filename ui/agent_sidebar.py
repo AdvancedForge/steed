@@ -446,6 +446,7 @@ class AgentSidebar(QDockWidget):
             "chat_agent": "",
             "others_live": 0,
             "switch_to": None,
+            "signin": False,
             "note": "",
             "earlier": [],
         }
@@ -766,6 +767,7 @@ class AgentSidebar(QDockWidget):
             # Shown by the message box: this chat's agent, to switch to another.
             chat_agent=self.chat_agent(task_id) or "",
             switch_to=switch_to,
+            signin=bool(failed_agent),
             note=getattr(self.providers, "note", lambda _: "")(task_id),
             others_live=sum(
                 other != task_id for other in getattr(self.providers, "chats", {})
