@@ -74,7 +74,15 @@ class NativeTabStrip(TabStrip):
         self.new_button.setAccessibleName("New tab")
         self.new_button.setAutoRaise(True)
         self.new_button.clicked.connect(self.new_tab_requested.emit)
+        # Tabs that do not fit scroll (the bar's arrows); this lists them all.
+        self.list_button = QToolButton(holder)
+        self.list_button.setText("▾")
+        self.list_button.setToolTip("List all tabs (Ctrl+Shift+E)")
+        self.list_button.setAccessibleName("List all tabs")
+        self.list_button.setAutoRaise(True)
+        self.list_button.clicked.connect(self.list_requested.emit)
         row.addWidget(self.bar, 1)
+        row.addWidget(self.list_button)
         row.addWidget(self.new_button)
         self.holder = holder
         return holder

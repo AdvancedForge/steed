@@ -307,7 +307,11 @@ The menu bar has six categories, in this order:
   Tab, group and page right-click menus use Steed's own menu style.
   Middle-click closes a tab, double-clicking empty strip space opens one, tabs
   drag to reorder, and the strip is keyboard navigable (arrow keys, Enter,
-  Delete, Shift+F10). Pinned tabs show only their site icon, stay together at
+  Delete, Shift+F10). With more tabs than fit, tabs stop shrinking while their
+  titles can still be read and the row scrolls (mouse wheel, or the arrows at
+  either end); the ⌄ button at the end lists every tab to search and pick from
+  (as `Ctrl+Shift+E` does), and **View → Tabs on the Side** shows them as a
+  vertical list. Pinned tabs show only their site icon, stay together at
   the start of the strip (a row at the top of side tabs), never join a group,
   and are saved with the session; new tabs never open inside the pinned block.
   **Windows:** each window's tabs are saved separately, and reopening Steed

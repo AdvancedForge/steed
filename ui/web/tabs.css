@@ -1,5 +1,5 @@
 /* Tab strip: overrides the shared screen theme for a single dense row or column. */
-:root { --tab-accent: var(--accent); --row: 36px; --toolbar: var(--surface); --tab-max: 220px; --tab-min: 44px;
+:root { --tab-accent: var(--accent); --row: 36px; --toolbar: var(--surface); --tab-max: 220px; --tab-min: 120px;
   --strip-bg: color-mix(in srgb, var(--toolbar) 90%, #000); }
 :root.native-dark { --strip-bg: color-mix(in srgb, var(--toolbar) 72%, #000); }
 .size-compact { --tab-max: 170px; }
@@ -21,6 +21,15 @@ button:hover:enabled { background: none; border-color: transparent; }
 /* Rows flow downward so overflow stays measurable; Python sizes the strip to fit. */
 .overflow-wrap.horizontal .tabs { flex-wrap: wrap; overflow-y: auto; align-content: flex-start; row-gap: 3px; max-height: 100%; align-self: stretch; }
 .tail { display: flex; align-items: center; gap: 6px; flex: none; height: var(--row); }
+/* More tabs than fit: arrows either side scroll them, and a button lists them
+   all; the + moves out of the scrolled row so it stays in reach. */
+.scroll, .all-tabs { flex: none; width: 24px; height: 28px; margin-bottom: 4px; display: grid; place-items: center; color: var(--muted); border-radius: 8px; }
+.pos-bottom .scroll { margin: 4px 0 0; }
+.all-tabs { margin: 0; }
+.scroll svg, .all-tabs svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.scroll:hover:enabled, .all-tabs:hover:enabled { background: var(--soft); color: var(--ink); }
+.scroll:disabled { opacity: .35; }
+.overflowing #new-inline { visibility: hidden; }
 .vertical .tail { justify-content: space-between; height: auto; }
 .count { color: var(--muted); font-size: 11px; white-space: nowrap; padding: 0 4px; }
 
@@ -138,7 +147,7 @@ button:hover:enabled { background: none; border-color: transparent; }
 .horizontal .tab.drop-after::before { right: -2px; top: 4px; bottom: 4px; width: 3px; border: 0; height: auto; }
 .vertical .tab.drop-before::before { top: -2px; left: 4px; right: 4px; height: 3px; }
 .vertical .tab.drop-after::before { bottom: -2px; left: 4px; right: 4px; height: 3px; }
-.density-compact { --tab-min: 38px; }
+.density-compact { --tab-min: 104px; }
 .density-compact .strip { padding-top: 3px; }
 @media (prefers-reduced-motion: reduce) { body, .tab { transition: none; } .favicon.loading { animation-duration: 2s; } }
 

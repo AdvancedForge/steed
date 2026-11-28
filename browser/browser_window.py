@@ -1409,6 +1409,8 @@ class BrowserWindow(QMainWindow):
             strip = NativeTabStrip
         self.tab_bar = strip(self.chrome_column)
         self.tab_bar.new_tab_requested.connect(self.new_tab_from_you)
+        # List all tabs: the tab search (Ctrl+Shift+E).
+        self.tab_bar.list_requested.connect(lambda: self._open_palette("@"))
         self.tab_bar.tab_changed.connect(self._switch_tab)
         self.tab_bar.tab_close_requested.connect(self._close_tab)
         self.tab_bar.tab_moved.connect(self._on_tab_moved)

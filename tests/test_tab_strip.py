@@ -151,6 +151,48 @@ class TabStripTests(unittest.TestCase):
         self.assertEqual(shown.pixelColor(1, 16).alpha(), 0)
         native.deleteLater()
 
+    def test_many_tabs_keep_a_readable_width_scroll_and_can_be_listed(self):
+        from ui.native_tab_strip import NativeTabStrip
+
+        def shown(name, prop="hidden"):
+            return self.js(f"document.getElementById('{name}').{prop}")
+
+        for number in range(16):
+            self.strip.insert_tab(self.strip.count(), f"Hacker News {number}")
+        self.wait(lambda: shown("all-tabs") is False)
+        # Tabs stop shrinking while their titles can still be read.
+        narrowest = (
+            "Math.min(...[...document.querySelectorAll('.tab:not(.pinned)')]"
+            ".map(t => t.offsetWidth))"
+        )
+        self.assertGreaterEqual(self.js(narrowest), 100)
+        # Arrows either side scroll the row; the + stays in reach.
+        self.assertFalse(shown("scroll-forward"))
+        self.wait(lambda: shown("scroll-back", "disabled") is True)
+        self.assertFalse(shown("new-end"))
+        self.js("document.getElementById('scroll-forward').click()")
+        self.wait(lambda: shown("tabs", "scrollLeft") > 0)
+        self.wait(lambda: shown("scroll-back", "disabled") is False)
+        # List all tabs opens the tab search (Ctrl+Shift+E).
+        with patch.object(self.window, "_open_palette") as palette:
+            self.js("document.getElementById('all-tabs').click()")
+            self.wait(lambda: palette.called)
+        palette.assert_called_with("@")
+        # Once they fit again, all of it goes away.
+        while self.strip.count() > len(self.window.tabs):
+            self.strip.remove_tab(self.strip.count() - 1)
+        self.wait(lambda: shown("all-tabs") is True)
+        self.assertTrue(shown("scroll-forward"))
+        self.assertTrue(shown("new-end"))
+        # The lighter native strip scrolls with its own arrows and lists too.
+        native = NativeTabStrip()
+        listed = []
+        native.list_requested.connect(lambda: listed.append(True))
+        native.list_button.click()
+        self.assertEqual(listed, [True])
+        self.assertTrue(native.bar.usesScrollButtons())
+        native.deleteLater()
+
     def test_every_appearance_renders(self):
         for key, (choices, _) in CHOICES.items():
             for choice in choices:

@@ -325,8 +325,9 @@ return to today's defaults. The first milestone covers manual editing:
   left or right (160–480 px wide; drag the inner edge to resize, saved for every
   window). Choose a style (Rounded, Pills, Underline,
   Boxed or Minimal), tab size, an accent colour, when close buttons show, where
-  the new-tab button sits, and whether tabs that don't fit shrink, scroll or wrap
-  onto more rows (up to four). Grouping shows your tab groups as coloured chips
+  the new-tab button sits, and whether tabs that don't fit shrink (to a readable
+  width, then scroll), scroll or wrap onto more rows (up to four). A row that
+  overflows gets scroll arrows, and a list-all-tabs button opens the tab search. Grouping shows your tab groups as coloured chips
   (click to collapse, right-click for Rename, Ungroup, New Tab in Group and Close
   Group), colour-codes tabs by website (vertical tabs list each site as a
   section), or turns grouping off. Site icons and a tab count are optional;

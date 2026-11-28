@@ -153,6 +153,8 @@ class TabStrip(QWidget):
     drag_started = pyqtSignal(str, int)
     tab_received = pyqtSignal(str, int)
     detach_requested = pyqtSignal(int)
+    # The list-all-tabs button (shown when more tabs are open than fit).
+    list_requested = pyqtSignal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -474,6 +476,8 @@ class TabStrip(QWidget):
             self.tab_close_requested.emit(index)
         elif action == "new":
             self.new_tab_requested.emit()
+        elif action == "list":
+            self.list_requested.emit()
         elif action == "move" and index >= 0:
             target = command.get("to")
             if type(target) is int and 0 <= target < len(self.records):

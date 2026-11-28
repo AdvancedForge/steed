@@ -258,10 +258,10 @@ function render(next) {
   list.replaceChildren(...nodes);
   if (lumen) list.append(lit);
   list.setAttribute("aria-orientation", vertical() ? "vertical" : "horizontal");
-  $("new-end").hidden = look.new_tab_button !== "end";
   $("count").hidden = !look.tab_count;
   $("count").textContent = `${next.tabs.length} tab${next.tabs.length === 1 ? "" : "s"}`;
   if (vertical()) list.scrollTop = scroll; else list.scrollLeft = scroll;
+  overflow();
   placeGap();
   const active = list.querySelector(".tab.active");
   if (active && !dragged) active.scrollIntoView({block: "nearest", inline: "nearest"});
@@ -315,6 +315,39 @@ function reportHeight() {
   const height = Math.ceil(rows + parseFloat(strip.paddingTop) + parseFloat(strip.paddingBottom));
   if (Math.abs(height - state.content_height) > 1) command("size", {height});
 }
+
+// More tabs than fit (each at its narrowest): the list-all button, a +
+// outside the scrolled row, and arrows to scroll a horizontal row.
+function overflow() {
+  if (!state) return;
+  const list = $("tabs"), strip = $("strip");
+  const over = vertical() ? list.scrollHeight > list.clientHeight + 1 : list.scrollWidth > list.clientWidth + 1;
+  strip.classList.toggle("overflowing", over);
+  $("all-tabs").hidden = !over;
+  if (over && state.appearance.new_tab_button === "after_tabs") $("new-end").hidden = false;
+  else $("new-end").hidden = state.appearance.new_tab_button !== "end";
+  const arrows = over && !vertical() && state.appearance.overflow !== "wrap";
+  $("scroll-back").hidden = $("scroll-forward").hidden = !arrows;
+  if (arrows) {
+    // At the start when the first tab shows whole (glass pads the row).
+    const first = list.firstElementChild;
+    $("scroll-back").disabled = !first || first.offsetLeft >= list.scrollLeft - 1;
+    $("scroll-forward").disabled = list.scrollLeft + list.clientWidth >= list.scrollWidth - 1;
+  }
+}
+
+function scrollTabs(direction) {
+  const list = $("tabs");
+  const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  list.scrollBy({left: direction * Math.max(120, list.clientWidth * 0.6), behavior: smooth ? "smooth" : "auto"});
+}
+$("scroll-back").addEventListener("click", () => scrollTabs(-1));
+$("scroll-forward").addEventListener("click", () => scrollTabs(1));
+$("all-tabs").addEventListener("click", () => command("list"));
+$("tabs").addEventListener("scroll", overflow);
+addEventListener("resize", overflow);
+// New tabs grow in (Lumen): measure again once they have.
+$("tabs").addEventListener("animationend", overflow);
 
 function tabOf(event) { return event.target.closest(".tab"); }
 
@@ -462,7 +495,7 @@ document.addEventListener("dragend", event => {
   document.querySelectorAll(".dragging, .drop-before, .drop-after").forEach(n => n.classList.remove("dragging", "drop-before", "drop-after"));
 });
 
-new ResizeObserver(reportHeight).observe($("tabs"));
+new ResizeObserver(() => { reportHeight(); overflow(); }).observe($("tabs"));
 
 window.steedUI = {render(next) {
   // The surface can publish before the strip's first state arrives.
