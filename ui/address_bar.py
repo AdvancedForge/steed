@@ -219,10 +219,18 @@ class AddressInput(QLineEdit):
     def keyPressEvent(self, event):
         # Enter itself clears this again (AddressBar._on_return_pressed).
         self.touched = True
-        if event.key() == Qt.Key.Key_Escape and self.editing():
-            self.setText(self.page_url)
-            self.selectAll()
-            return
+        if event.key() == Qt.Key.Key_Escape:
+            # Escape closes the suggestions and puts the page's address back.
+            popup = self.completer().popup() if self.completer() else None
+            open_list = popup is not None and popup.isVisible()
+            if open_list:
+                popup.hide()
+            if self.editing():
+                self.setText(self.page_url)
+                self.selectAll()
+                return
+            if open_list:
+                return
         super().keyPressEvent(event)
 
     def focusInEvent(self, event):
@@ -593,22 +601,22 @@ class AddressBar(QWidget):
     def _on_return_pressed(self) -> None:
         """Handle return key press."""
         text = self.address_input.text().strip()
-        self._close_suggestions()
+        self.close_suggestions()
         if text:
             # The edit is committed; later page URLs may replace it again.
             self.address_input.committed = True
             self.address_input.touched = False
             self.url_changed.emit(text)
 
-    def _close_suggestions(self) -> None:
-        """Gone once you go: and search suggestions still on their way
-        must not open the list again over the page."""
+    def close_suggestions(self) -> None:
+        """Gone once you go (or switch tabs): and search suggestions still on
+        their way must not open the list again over the page."""
         self.completer.popup().hide()
         if hasattr(self, "remote"):
             self.remote.cancel()
 
     def _on_suggestion(self, index) -> None:
-        self._close_suggestions()
+        self.close_suggestions()
         self.address_input.committed = True
         self.address_input.touched = False
         kind = index.data(KIND_ROLE)

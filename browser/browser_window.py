@@ -4714,6 +4714,9 @@ class BrowserWindow(QMainWindow):
         ):
             self._leave_fullscreen()
         self.current_tab_index = index
+        # What was typed for the tab being left: its suggestions go with it.
+        if previous is not self.tabs[index]:
+            self.address_bar.close_suggestions()
 
         for touched in (previous, self.tabs[index]):
             if touched is not None:
