@@ -241,6 +241,34 @@ class SimpleNewTabTests(unittest.TestCase):
         for other in ("Your space.", "<header>", "<footer>"):
             self.assertNotIn(other, classic)
 
+    def test_the_photo_credit_stays_off_the_cards_in_a_narrow_window(self):
+        settings = self.pages.state("global")["settings"]
+        self.pages.configure("global", {**settings, "layout": "classic"})
+        for number in range(12):  # A Bookmarks card reaching the bottom.
+            self.pages.add_bookmark(
+                "global", f"https://site{number}.example/", f"Site {number}"
+            )
+        # As with the agent panel open beside the page.
+        self.window.resize(940, 820)
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.wait(lambda: self.pages.photos.current() is not None)
+        self.loaded(tab)
+        self.wait(lambda: self.js(tab, "!!document.querySelector('.credit')"))
+        self.assertTrue(self.js(tab, "document.querySelectorAll('.card').length > 0"))
+        # Wherever the page is scrolled, the credit is never on a card.
+        overlaps = (
+            "(() => { const hits = [];"
+            " for (let y = 0; y <= document.documentElement.scrollHeight; y += 40) {"
+            " scrollTo(0, y); const c = document.querySelector('.credit')"
+            ".getBoundingClientRect();"
+            " if ([...document.querySelectorAll('.card')].some(card => {"
+            " const b = card.getBoundingClientRect();"
+            " return c.left < b.right && b.left < c.right"
+            " && c.top < b.bottom && b.top < c.bottom; })) hits.push(y); }"
+            " scrollTo(0, 0); return hits; })()"
+        )
+        self.assertEqual(self.js(tab, overlaps), [])
+
     def test_bars_hidden_by_default_and_the_tab_card(self):
         window = self.window
         self.assertTrue(window.menuBar().isHidden())

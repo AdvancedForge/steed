@@ -2031,6 +2031,12 @@ SEARCH_FORM = (
 SECTIONS_CSS = """
 html:has(main.with-sections), body:has(main.with-sections) { height: auto; min-height: 100%; }
 main.simple.with-sections { margin: 12vh auto 64px; width: min(760px, 100% - 48px); padding-bottom: 0; }
+/* Too narrow for the photo's credit beside the cards (a sidebar open): it
+   goes under them instead of over them. */
+@media (max-width: 1240px) {
+  body:has(main.with-sections) #steed-credit { display: block; margin: -40px 24px 0; padding-bottom: 14px; text-align: center; }
+  body:has(main.with-sections) .credit { position: static; }
+}
 .sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px;
   margin-top: 34px; text-align: left; }
 .sections .card { padding: 18px 20px; border-radius: 20px; color: var(--ink);
