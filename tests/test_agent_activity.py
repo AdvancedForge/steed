@@ -169,6 +169,37 @@ class ActivityTests(unittest.TestCase):
         self.assertEqual(activity.cost_alert({"agent_cost_alert": 20.0}), 20.0)
         self.assertEqual(activity.cost_alert(None), 0.0)
 
+    def test_the_alert_shows_the_limit_saved_even_off_the_list(self):
+        from PyQt6.QtCore import QObject, pyqtSignal
+        from qt_test_support import application
+
+        from ui.activity_page import ActivityDialog
+
+        application()
+
+        class Service(QObject):
+            changed = pyqtSignal()
+
+        service = Service()
+        service.store = self.store
+
+        class Config(dict):
+            def set(self, key, value):
+                self[key] = value
+
+        for saved, shown in (
+            ({}, "$5"),  # Not chosen yet.
+            ({"agent_cost_alert": 0.0}, "Never"),
+            ({"agent_cost_alert": 7.5}, "$7.50 (yours)"),
+            ({"agent_cost_alert": 3.0}, "$3 (yours)"),
+        ):
+            config = Config(saved)
+            dialog = ActivityDialog(service, config=config)
+            self.assertEqual(dialog.alert.currentText(), shown)
+            dialog.alert.setCurrentIndex(dialog.alert.findText("$10"))
+            self.assertEqual(config["agent_cost_alert"], 10.0)
+            dialog.deleteLater()
+
     def test_bounds_cover_the_local_day_in_utc(self):
         start, end = activity.day_bounds(date(2026, 11, 22))
         self.assertLess(start, end)

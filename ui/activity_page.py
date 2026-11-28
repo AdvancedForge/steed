@@ -47,6 +47,11 @@ def local_time(stamp, *, with_day=False):
 ALERTS = (0.0, 1.0, 2.0, 5.0, 10.0, 20.0)
 
 
+def dollars(value):
+    """$5, or $7.50 for an amount with cents."""
+    return f"${value:.0f}" if float(value).is_integer() else f"${value:.2f}"
+
+
 class ActivityDialog(HtmlSettingsDialog):
     def __init__(self, service, parent=None, *, today=None, config=None):
         super().__init__(parent)
@@ -106,10 +111,14 @@ class ActivityDialog(HtmlSettingsDialog):
         alert.addWidget(QLabel("Tell me when a day's reported cost passes"))
         self.alert = QComboBox()
         self.alert.setAccessibleName("Cost alert")
-        self.alert.addItems(["Never"] + [f"${value:.0f}" for value in ALERTS[1:]])
-        # Until you choose, when a day passes $5 (COST_ALERT).
+        for value in ALERTS:
+            self.alert.addItem(dollars(value) if value else "Never", value)
+        # Until you choose, when a day passes $5 (COST_ALERT). A limit set
+        # some other way (config.json, an agent's proposal) is shown as it is.
         current = cost_alert(config)
-        self.alert.setCurrentIndex(ALERTS.index(current) if current in ALERTS else 0)
+        if current not in ALERTS:
+            self.alert.addItem(f"{dollars(current)} (yours)", current)
+        self.alert.setCurrentIndex(self.alert.findData(current))
         self.alert.currentIndexChanged.connect(self._alert_changed)
         alert.addWidget(self.alert)
         alert.addStretch()
@@ -126,7 +135,7 @@ class ActivityDialog(HtmlSettingsDialog):
 
     def _alert_changed(self, index):
         if self.config is not None:
-            self.config.set("agent_cost_alert", ALERTS[index])
+            self.config.set("agent_cost_alert", self.alert.itemData(index))
 
     def _span_changed(self, index):
         self.week = index == 1
