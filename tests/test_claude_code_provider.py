@@ -143,6 +143,71 @@ class ClaudeCodeProviderTests(unittest.TestCase):
             )
         self.assertEqual(alerts, [0.01])  # Past the limit twice; told once.
 
+    def test_the_chat_says_whose_account_and_its_total_grows_as_it_replies(self):
+        task = self.chat()
+        self.service.send_message(task, "Count me")
+        self.agent_texts(task)
+        self.wait_for(
+            lambda: self.service.store.recent_events(task, kinds=("agent.usage",))
+        )
+        self.sidebar.refresh()
+        before = self.sidebar.state["usage"]
+        self.assertIn("$0.01", before)
+        # Whose money it is, said plainly.
+        self.assertEqual(self.sidebar.state["billed"], "your own Claude account")
+        # A reply under way: each model call's tokens count in as they come
+        # (one call can come as several messages), its cost when it ends.
+        driver = self.drivers[-1]
+        call = {"input_tokens": 4000, "cache_read_input_tokens": 1000}
+        for message in (
+            {"id": "msg_a", "usage": {**call, "output_tokens": 10}},
+            {"id": "msg_a", "usage": {**call, "output_tokens": 200}},
+            {"id": "msg_b", "usage": {**call, "output_tokens": 300}},
+        ):
+            driver._progress(message)
+        self.assertEqual(
+            self.manager.so_far(task),
+            {"input_tokens": 10000, "output_tokens": 500, "cached_tokens": 2000},
+        )
+        self.sidebar.refresh()
+        self.assertEqual(self.sidebar.state["usage"], "11k tokens, $0.01")
+        self.assertNotEqual(self.sidebar.state["usage"], before)
+        # The turn's own report replaces what it said along the way.
+        self.service.send_message(task, "Again")
+        self.agent_texts(task, 2)
+        self.wait_for(lambda: self.manager.so_far(task) is None)
+
+    def test_a_chat_past_the_amount_you_chose_waits_for_you(self):
+        held = []
+        self.manager.cost_held.connect(lambda task, spent, limit: held.append(limit))
+        config = {"agent_chat_cost_ask": 0.01}
+        with patch.object(self.manager.registry, "config", config, create=True):
+            task = self.chat()
+            self.service.send_message(task, "One")  # Reported $0.0123.
+            self.agent_texts(task)
+            self.wait_for(lambda: self.manager.cost_hold(task))
+            self.assertEqual(held, [0.01])
+            self.sidebar.refresh()
+            self.assertEqual(
+                self.sidebar.state["cost_held"], {"spent": "$0.01", "limit": "$0.01"}
+            )
+            # What you send meanwhile waits, and says so.
+            self.service.send_message(task, "Two")
+            for _ in range(50):
+                self.app.processEvents()
+            self.assertEqual(len(self.agent_texts(task)), 1)
+            (_, waiting) = self.service.messages.read(task)["messages"][-2:]
+            self.assertEqual(
+                self.manager.delivery(task, waiting["message_id"]),
+                "Waits for you to keep going",
+            )
+            # Keep going: it carries on, until it has used as much again.
+            self.sidebar.keep_going()
+            self.assertIsNone(self.manager.cost_hold(task))
+            self.agent_texts(task, 2)
+            self.wait_for(lambda: self.manager.cost_hold(task))
+        self.assertEqual(held, [0.01, 0.01])
+
     def test_the_chats_model_is_by_the_message_box_and_can_change(self):
         task = self.chat(model="sonnet")
         self.sidebar.refresh()

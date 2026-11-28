@@ -401,6 +401,13 @@ class CodexProvider(AgentProvider):
                     value = last.get(name)
                     if isinstance(value, int) and value > 0:
                         self.turn_usage[name] = self.turn_usage.get(name, 0) + value
+                so_far = usage(
+                    self.turn_usage.get("inputTokens"),
+                    self.turn_usage.get("outputTokens"),
+                    self.turn_usage.get("cachedInputTokens"),
+                )
+                if so_far is not None:
+                    self.usage_progress.emit(so_far)
             return
         if method == "item/started" and params.get("threadId") == self.thread_id:
             item = params.get("item", {})

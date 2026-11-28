@@ -73,6 +73,28 @@ def cost_alert(config):
         return COST_ALERT
 
 
+# Ask before one chat's reported cost passes this, in US dollars: off (0)
+# until you choose an amount in Agent activity.
+CHAT_COST_ASK = "agent_chat_cost_ask"
+
+
+def chat_cost_ask(config):
+    """The amount a chat may reach before Steed holds it and asks, or 0."""
+    value = config.get(CHAT_COST_ASK, 0) if config is not None else 0
+    try:
+        return max(0.0, float(value or 0.0))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def chat_cost(store, task_id):
+    """What the agent reported this chat cost so far, in US dollars."""
+    total = TaskDay("", "")
+    for event in store.recent_events(task_id, limit=1000, kinds=("agent.usage",)):
+        add_usage(total, event.payload)
+    return total.cost_usd
+
+
 def cost_on(store, day: date):
     """What assistants reported spending on a local day, in US dollars."""
     start, end = day_bounds(day)
@@ -105,13 +127,19 @@ def add_usage(day_, payload):
         day_.turns_with_cost += 1
 
 
-def chat_usage(store, task_ids):
+def chat_usage(store, task_ids, so_far=None):
     """What the agent reported these chats (one, and those it carries on)
-    used so far, as "58k tokens, $0.16"; "" when it reported nothing."""
+    used so far, as "58k tokens, $0.16"; "" when it reported nothing.
+    so_far: the tokens of a reply still under way, counted in as it goes."""
     total = TaskDay("", "")
     for task_id in task_ids:
         for event in store.recent_events(task_id, limit=1000, kinds=("agent.usage",)):
             add_usage(total, event.payload)
+    if so_far:
+        turns, priced = total.turns, total.turns_with_cost
+        add_usage(total, so_far)
+        # Its cost comes when it ends: not a turn without one.
+        total.turns, total.turns_with_cost = turns or 1, priced
     return usage_line(total)
 
 

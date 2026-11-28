@@ -7,7 +7,7 @@ import time
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QDockWidget
 
-from services.agent_activity import chat_usage
+from services.agent_activity import CHAT_COST_ASK, chat_cost_ask, chat_usage
 from services.agent_providers import BUSY_MESSAGE, LIMIT_MESSAGE
 from services.conversation_health import (
     connection_state,
@@ -26,6 +26,23 @@ OTHER_MODEL = "__other__"
 NEW_CHAT_AGENT = "new_chat_agent"
 # Waiting chats offered to end for a new one (Steed runs two).
 CHATS_OFFERED = 2
+# "Ask me before a chat passes": the amounts offered (0: don't ask).
+COST_ASKS = (0.0, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0)
+
+
+def dollars(value):
+    """$1, or $0.25 for an amount with cents."""
+    return f"${value:.0f}" if float(value).is_integer() else f"${value:.2f}"
+
+
+def whose_account(agent):
+    """Whose account an agent's use comes out of, as a person would say it."""
+    return {
+        "claude": "your own Claude account",
+        "codex": "your own ChatGPT or OpenAI account",
+    }.get(agent, "your own account with its maker")
+
+
 _AGENT_MODELS = {
     "codex": (None, "gpt-5.4"),
     "claude": (None, "opus", "sonnet", "haiku"),
@@ -417,6 +434,7 @@ class AgentSidebar(QDockWidget):
             "switch_agent": {"value"},
             "chat_model": {"value"},
             "skill": {"value"},
+            "cost_ask": {"value"},
         }
         operations = {
             "new_chat": self.start_chat,
@@ -439,6 +457,7 @@ class AgentSidebar(QDockWidget):
             "dismiss_failure": self.dismiss_failure,
             "switch_to": self.use_other_agent,
             "dismiss_note": self.dismiss_note,
+            "keep_going": self.keep_going,
             "recover": self.recover_conversation,
             "library": self.open_library,
             "open_tab": lambda: self.change_display("_open_agent_tab"),
@@ -494,6 +513,8 @@ class AgentSidebar(QDockWidget):
             self.switch_agent(command["value"])
         elif action == "chat_model" and isinstance(command["value"], str):
             self.set_chat_model(command["value"])
+        elif action == "cost_ask" and isinstance(command["value"], str):
+            self.set_cost_ask(command["value"])
         elif action == "skill" and isinstance(command["value"], str):
             run = getattr(self.browser_window, "run_skill", None)
             if run is not None:
@@ -536,6 +557,10 @@ class AgentSidebar(QDockWidget):
             "activity": {"title": "", "hint": "", "model": "", "busy": False},
             # What the chat's agent reported using so far ("" if nothing).
             "usage": "",
+            # Whose account that comes out of, said plainly.
+            "billed": "",
+            # Past the amount you chose to be asked at: the chat waits for you.
+            "cost_held": None,
             "ended": False,
             "can_continue": False,
             "agent_name": "",
@@ -612,6 +637,11 @@ class AgentSidebar(QDockWidget):
                 for key, name in choices
             ],
             send_result=dict(self._send_result),
+            cost_ask=chat_cost_ask(self._config()),
+            cost_asks=[
+                [f"{amount:g}", dollars(amount) if amount else "Don't ask"]
+                for amount in sorted({*COST_ASKS, chat_cost_ask(self._config())})
+            ],
             mention_tabs=[] if self._private else self._mention_tabs(),
             skills=[] if self._private else self._skill_names(),
             docked=getattr(self.browser_window, "agent_tab", None) is None,
@@ -894,7 +924,13 @@ class AgentSidebar(QDockWidget):
                 other != task_id for other in getattr(self.providers, "chats", {})
             ),
             earlier=self._earlier_messages(task_id),
-            usage=chat_usage(self.service.store, [task_id, *self._continued(task_id)]),
+            usage=chat_usage(
+                self.service.store,
+                [task_id, *self._continued(task_id)],
+                getattr(self.providers, "so_far", lambda _: None)(task_id),
+            ),
+            billed=whose_account(self.chat_agent(task_id)),
+            cost_held=self._cost_held(task_id),
         )
         self._state = state
 
@@ -1074,6 +1110,31 @@ class AgentSidebar(QDockWidget):
     def _signin_doubt(self, task_id):
         found = getattr(self.providers, "signin_doubt", None)
         return found(task_id) if found is not None else ""
+
+    def _cost_held(self, task_id):
+        held = getattr(self.providers, "cost_hold", lambda _: None)(task_id)
+        if not held:
+            return None
+        spent, limit = held
+        return {"spent": dollars(spent), "limit": dollars(limit)}
+
+    def keep_going(self):
+        """The chat past your cost amount carries on (until it has spent as
+        much again)."""
+        if self._task_id is not None and self.providers is not None:
+            self.providers.keep_going(self._task_id)
+        self.refresh()
+
+    def set_cost_ask(self, value):
+        """Ask me before a chat passes: one of COST_ASKS, 0 for never."""
+        config = self._config()
+        try:
+            amount = float(value)
+        except ValueError:
+            return
+        if config is not None and amount in COST_ASKS:
+            config.set(CHAT_COST_ASK, amount)
+        self._publish()
 
     def dismiss_note(self):
         dismiss = getattr(self.providers, "dismiss_note", None)

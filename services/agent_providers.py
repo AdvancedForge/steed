@@ -88,6 +88,9 @@ class AgentProviders(QObject):
     replied = pyqtSignal(str)  # task id: its agent finished a reply
     # Today's reported cost passed the limit in Agent activity (cost, limit).
     cost_alert = pyqtSignal(float, float)
+    # A chat passed the amount you asked to be asked at: it waits for you
+    # (task id, its cost, the amount).
+    cost_held = pyqtSignal(str, float, float)
 
     def __init__(self, registry, parent=None, *, factory=CodexProvider, factories=None):
         super().__init__(parent)
@@ -107,6 +110,8 @@ class AgentProviders(QObject):
         self.signed_out = {}
         # The latest note for a chat (its Steed tools failing to start).
         self.notes = {}
+        # The tokens a reply under way has used so far (task -> usage report).
+        self.spent_so_far = {}
         self.service.user_message_sent.connect(self._send)
         self.service.conversation_cleared.connect(self._clear)
         self.service.changed.connect(self._check_tasks)
@@ -438,6 +443,9 @@ class AgentProviders(QObject):
             driver.usage_reported.connect(
                 lambda report: self._usage(task.task_id, report)
             )
+            driver.usage_progress.connect(
+                lambda report: self._progress(task.task_id, report)
+            )
             driver.turn_done.connect(lambda: self._done(task.task_id))
             driver.noted.connect(lambda text: self._noted(task.task_id, text))
             driver.failed.connect(lambda error: self._failed(task.task_id, error))
@@ -754,11 +762,27 @@ class AgentProviders(QObject):
         if current is not None and current["message_id"] == message_id:
             return "Awaiting acceptance"
         if any(message["message_id"] == message_id for message in chat["queue"]):
-            return "Queued for agent"
+            # Past the cost you chose to be asked at, it waits for you.
+            return (
+                "Waits for you to keep going"
+                if chat.get("cost_held")
+                else ("Queued for agent")
+            )
         return None
+
+    def _progress(self, task_id, report):
+        """A reply under way used more: the chat's total grows as it works."""
+        if task_id in self.chats and isinstance(report, dict):
+            self.spent_so_far[task_id] = report
+            self.changed.emit()
+
+    def so_far(self, task_id):
+        """The tokens the reply under way has used so far, or None."""
+        return self.spent_so_far.get(task_id)
 
     def _usage(self, task_id, report):
         """Keep what a turn used in the task's journal (for Agent activity)."""
+        self.spent_so_far.pop(task_id, None)
         chat = self.chats.get(task_id)
         if chat is None or self.service._closed or self.service.failure:
             return
@@ -778,6 +802,43 @@ class AgentProviders(QObject):
             return
         if "cost_usd" in report:
             self._check_cost()
+            self._check_chat_cost(task_id)
+
+    def _check_chat_cost(self, task_id):
+        """Past the amount you asked to be asked at (Agent activity): the
+        chat waits, whatever you send it, until you say to keep going."""
+        from services.agent_activity import chat_cost, chat_cost_ask
+
+        chat = self.chats.get(task_id)
+        limit = chat_cost_ask(getattr(self.registry, "config", None))
+        if chat is None or limit <= 0:
+            return
+        try:
+            spent = chat_cost(self.service.store, task_id)
+        except (sqlite3.Error, RuntimeError):
+            return
+        if spent >= max(limit, chat.get("cost_allowed", 0.0)):
+            chat["cost_held"] = (spent, limit)
+            self.changed.emit()
+            self.cost_held.emit(task_id, spent, limit)
+
+    def cost_hold(self, task_id):
+        """(cost, amount) while a chat waits for you over its cost, or None."""
+        return (self.chats.get(task_id) or {}).get("cost_held")
+
+    def keep_going(self, task_id):
+        """Trusted UI only: the chat may carry on, until it has spent as much
+        again (the amount you chose) and asks once more."""
+        require_owner_thread(self)
+        chat = self.chats.get(task_id)
+        held = chat and chat.get("cost_held")
+        if not held:
+            return
+        spent, limit = held
+        chat["cost_allowed"] = spent + limit
+        chat["cost_held"] = None
+        self.changed.emit()
+        self._next(task_id)
 
     def _check_cost(self):
         """Once a day: say so when today's reported cost passes the limit."""
@@ -873,7 +934,13 @@ class AgentProviders(QObject):
     @provider_callback
     def _next(self, task_id):
         chat = self.chats.get(task_id)
-        if chat is None or not chat["ready"] or chat["current"] or not chat["queue"]:
+        if (
+            chat is None
+            or not chat["ready"]
+            or chat["current"]
+            or not chat["queue"]
+            or chat.get("cost_held")
+        ):
             return
         message = chat["queue"].popleft()
         # Clearing a queued message removes it from future model input as well.

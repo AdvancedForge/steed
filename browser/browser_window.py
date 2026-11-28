@@ -3574,6 +3574,19 @@ class BrowserWindow(QMainWindow):
 
         providers.cost_alert.connect(over_budget)
 
+        def cost_held(task, spent, limit):
+            # It waits for your word: always said, whatever is in front.
+            name = providers.agent_label_for(task)
+            notifier.notify(
+                f"Your {name} chat waits for you",
+                f"It has used ${spent:.2f}, past the ${limit:g} you chose to be "
+                "asked at. Open it to keep going or stop it.",
+                on_click=lambda: bring_up(task),
+                kind="needs_me",
+            )
+
+        providers.cost_held.connect(cost_held)
+
     def _show_agent_panel(self):
         """Bring your agent chats up where you keep them: their tab when
         they are open in one (it is not closed for the sidebar), else the

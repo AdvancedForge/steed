@@ -1371,8 +1371,21 @@ the assistants report count, so Codex and models Steed runs itself never
 trigger it.
 
 In the chat itself, the status card at the top says what its agent reported
-using so far ("Used so far: 58k tokens, $0.16", counting the chat it carries
-on), updated after each reply; an agent that reports nothing shows nothing.
+using so far and whose account it comes out of ("Used so far: 58k tokens,
+$0.16, on your own Claude account": your plan's limits, or your bill if you
+pay as you go; Steed charges nothing), counting the chat it carries on. The
+tokens grow while a reply is under way (Claude Code and Codex say what each
+model call used); the cost comes when the reply ends. An agent that reports
+nothing shows nothing.
+
+**Ask me before a chat passes** (Settings and tools in the agent panel: Don't
+ask, the default, or $0.25 to $10; config `agent_chat_cost_ask`) holds a chat
+once its reported cost passes that amount: the chat says so, with **Keep
+going** and **Stop chat**, a notification says it waits for you, and what you
+send it meanwhile waits ("Waits for you to keep going"). Keep going lets it
+carry on until it has used as much again. It is checked when the agent reports
+a cost, at the end of each reply, so a reply under way finishes first (Steed
+doesn't estimate costs); Codex reports no cost, so it never holds a Codex chat.
 
 ### Your customizations, open to your agent
 

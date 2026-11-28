@@ -75,6 +75,9 @@ class AgentProvider(QObject):
     models_listed = pyqtSignal(object, object)
     # Tokens (and cost, when the runtime says) one turn used: see usage().
     usage_reported = pyqtSignal(object)
+    # The tokens the turn under way has used so far (no cost: runtimes say
+    # that at the end), so the chat's total grows as it works.
+    usage_progress = pyqtSignal(object)
     turn_done = pyqtSignal()
     failed = pyqtSignal(str)
     # A short note for the chat about something the agent ran into that Steed

@@ -319,7 +319,7 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertEqual(len(messages()), 1)
 
     def test_the_chat_shows_what_its_agent_reported_using(self):
-        _, sidebar = self.loaded()
+        window, sidebar = self.loaded()
         task = self.connect_task(sidebar)
         self.wait_for(lambda: self.value(sidebar, "state.active"))
         self.assertTrue(self.value(sidebar, "document.getElementById('usage').hidden"))
@@ -337,8 +337,37 @@ class HtmlAgentTests(unittest.TestCase):
                     "!document.getElementById('usage').hidden &&"
                     " document.getElementById('usage').textContent",
                 )
-                == "Used so far: 58k tokens, $0.16"
+                == "Used so far: 58k tokens, $0.16, on your own account with its maker"
             )
+        )
+        self.assertIn("not from Steed", self.value(sidebar, "$('usage').title"))
+        # Ask me before a chat passes $N: off until you choose an amount.
+        self.assertEqual(self.value(sidebar, "$('cost-ask').value"), "0")
+        self.assertIn("$1", self.value(sidebar, "$('cost-ask').textContent"))
+        self.value(
+            sidebar,
+            "$('cost-ask').value = '1'; $('cost-ask').dispatchEvent(new Event('change')); true",
+        )
+        self.wait_for(lambda: window.config.get("agent_chat_cost_ask") == 1.0)
+        # Past it, the chat says so, with a way on.
+        with patch.object(
+            window.profile_manager.registry.agent_providers,
+            "cost_hold",
+            return_value=(1.12, 1.0),
+            create=True,
+        ):
+            sidebar.refresh()
+            self.wait_for(lambda: self.value(sidebar, "!$('cost-held').hidden"))
+        self.assertEqual(
+            self.value(sidebar, "$('cost-held-title').textContent"),
+            "This chat has used $1.12",
+        )
+        self.assertEqual(
+            self.value(
+                sidebar,
+                "[...$('cost-held').querySelectorAll('button')].map(b => b.textContent)",
+            ),
+            ["Keep going", "Stop chat"],
         )
 
     def test_the_message_box_grows_only_with_its_text(self):

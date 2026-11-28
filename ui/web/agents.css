@@ -43,6 +43,7 @@
 .workspace .options-content { padding: 0 10px 10px; max-height: none; min-height: 0; }
 .workspace #model-control select { margin-bottom: 8px; }
 .workspace #model-control .link-button { margin-bottom: 4px; }
+.workspace .cost-ask select { margin-bottom: 8px; }
 
 /* The conversation column. */
 .workspace .chat { display: flex; flex-direction: column; min-height: 0; min-width: 0; }

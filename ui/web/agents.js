@@ -513,8 +513,20 @@ window.steedUI = {focus() {
   text("activity-title", next.activity.title);
   text("activity-hint", next.activity.hint);
   text("running-model", next.activity.model);
-  // What the agent reported using so far, where it reports it.
-  text("usage", next.usage ? `Used so far: ${next.usage}` : ""); visible("usage", !!next.usage);
+  // What the agent reported using so far (growing as it replies), and
+  // whose money it is.
+  text("usage", next.usage ? `Used so far: ${next.usage}, on ${next.billed}` : ""); visible("usage", !!next.usage);
+  $("usage").title = next.usage ? `What ${next.agent_name || "the agent"} reported this chat used so far. It comes out of ${next.billed} (your plan's limits, or your bill if you pay as you go), not from Steed, which doesn't estimate it. Settings and tools can ask you before a chat passes an amount.` : "";
+  // Past the amount you chose: the chat waits for your word.
+  visible("cost-held", !!next.cost_held);
+  text("cost-held-title", next.cost_held ? `This chat has used ${next.cost_held.spent}` : "");
+  text("cost-held-text", next.cost_held ? `That's past the ${next.cost_held.limit} you chose to be asked at. Your next message waits until you say.` : "");
+  const asks = JSON.stringify(next.cost_asks || []);
+  if ($("cost-ask").dataset.known !== asks) {
+    $("cost-ask").replaceChildren(...(next.cost_asks || []).map(([value, label]) => option(label, value)));
+    $("cost-ask").dataset.known = asks;
+  }
+  $("cost-ask").value = String(next.cost_ask || 0);
   // A closed chat already says so in its title.
   text("connection", next.ended ? "" : next.connection.label); $("connection").dataset.tone = next.connection.tone;
   visible("connection", !next.ended && !!next.connection.label);
@@ -659,6 +671,7 @@ $("more-chats").addEventListener("click", () => { showAllChats = !showAllChats; 
 $("chats-toggle").addEventListener("click", () => setChatsOpen(!chatsOpen));
 $("model").addEventListener("change", () => command("model", {value: $("model").value}));
 $("chat-model").addEventListener("change", () => command("chat_model", {value: $("chat-model").value}));
+$("cost-ask").addEventListener("change", () => command("cost_ask", {value: $("cost-ask").value}));
 $("welcome-model").addEventListener("change", () => command("model", {value: $("welcome-model").value}));
 for (const id of ["agent", "welcome-agent", "chat-agent"]) $(id).addEventListener("change", () => {
   if ($(id).value === "__add") {
