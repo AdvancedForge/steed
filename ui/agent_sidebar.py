@@ -522,6 +522,10 @@ class AgentSidebar(QDockWidget):
             mention_tabs=[] if self._private else self._mention_tabs(),
             skills=[] if self._private else self._skill_names(),
             docked=getattr(self.browser_window, "agent_tab", None) is None,
+            # The Agent Sidebar command's shortcut now, for the close button.
+            close_key=getattr(self.browser_window, "shortcut_keys", {}).get(
+                "agents", ""
+            ),
             error=self._error,
             dark=bool(
                 getattr(

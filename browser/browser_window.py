@@ -1418,6 +1418,7 @@ class BrowserWindow(QMainWindow):
             "downloads": downloads_action,
             "search_tabs": search_tabs_action,
             "reader": self.reader_action,
+            "agents": self.agent_sidebar_action,
         }
         self.shortcut_keys = {}
         self._native_layout_actions = {
@@ -4221,6 +4222,8 @@ class BrowserWindow(QMainWindow):
         for tab in getattr(self, "tabs", []):
             if getattr(tab, "reader_panel", None) is not None:
                 tab.reader_panel.publish()
+        if getattr(self, "agent_sidebar", None) is not None:
+            self.agent_sidebar._publish()  # Its close button's tip.
 
     def edit_shortcuts(self):
         from ui.shortcuts_dialog import ShortcutsDialog
