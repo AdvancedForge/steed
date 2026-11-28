@@ -249,13 +249,15 @@ class HtmlSurface(QWidget):
             manager = owner.profile_manager
             style = manager.registry.page_style
             profile = manager.current_profile_name
-            state["root_css"] = style.css(profile)
             from ui.lumen import level
 
             state["effects"] = level(getattr(owner, "config", None) or Config())
             # Settings may preview its unsaved global dark-mode preference.
             if style.get(profile)["theme"] != "system" or "dark" not in state:
                 state["dark"] = style.dark(profile)
+            # The page's colours follow the same theme as its text, so a
+            # preview switches the whole page together.
+            state["root_css"] = style.css(profile, dark=bool(state["dark"]))
         self._state = state
         if not self.ready or self.disposed:
             return

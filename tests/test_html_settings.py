@@ -248,6 +248,36 @@ class HtmlSettingsTests(unittest.TestCase):
         )
         self.assertEqual(dialog.state["preferences"]["dark_mode"], before)
 
+    def shades(self, dialog):
+        """(page background, View heading) brightness, 0-255."""
+        return self.value(
+            dialog,
+            "(() => { const l = c => c.match(/[\\d.]+/g).slice(0, 3).map(Number)"
+            ".reduce((a, b) => a + b) / 3; return [l(getComputedStyle("
+            "document.querySelector('.settings-card')).backgroundColor), l("
+            "getComputedStyle(document.querySelector('[data-panel=view] h2'))"
+            ".color)]; })()",
+        )
+
+    def test_dark_preview_switches_photo_colours_with_the_text(self):
+        # A New Tab photo tints Steed's pages; the preview must tint them
+        # dark too, not leave light cards under light text.
+        with patch.object(
+            type(self.registry.start_pages), "theme_tint", return_value="#7d9bb8"
+        ):
+            _, dialog = self.loaded(section="view")
+            background, heading = self.shades(dialog)
+            self.assertGreater(background, 180)
+            self.assertLess(heading, 100)
+            self.click(dialog, "dark_mode")
+            self.wait_for(
+                lambda: self.value(
+                    dialog, "document.documentElement.dataset.theme === 'dark'"
+                )
+            )
+            self.wait_for(lambda: self.shades(dialog)[0] < 80)
+            self.assertGreater(self.shades(dialog)[1], 180)
+
     def test_create_switch_once_preserves_settings_draft_without_saving_it(self):
         window, dialog = self.loaded(section="profile")
         dialog.set_preference("home_page", "https://not-saved.example.test/")

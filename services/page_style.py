@@ -349,7 +349,9 @@ class PageStyle(QObject):
         theme = self.get(profile)["theme"]
         return self.config.dark_mode if theme == "system" else theme == "dark"
 
-    def css(self, profile):
+    def css(self, profile, *, dark=None):
+        """The profile's page tokens; dark: the theme to colour them for
+        (Settings' unsaved preview), else the saved one."""
         from ui.contrast import text_on
 
         value = self.get(profile)
@@ -369,12 +371,12 @@ class PageStyle(QObject):
         return (
             (accent if value["accent"] != DEFAULTS["accent"] else "")
             + lumen_css(value)
-            + self._photo_css(profile, value)
+            + self._photo_css(profile, value, dark)
             + (':root, :root[data-theme="dark"] {' + colors + "}\n" if colors else "")
             + value["css"]
         )
 
-    def _photo_css(self, profile, value):
+    def _photo_css(self, profile, value, dark=None):
         """The browser's colours for Steed's pages (the New Tab photo's, or
         the toolbar and accent fixed in Style), unless turned off; page
         colours chosen by hand still win (they come after)."""
@@ -388,7 +390,8 @@ class PageStyle(QObject):
         from ui.chrome_style import page_colors
         from ui.contrast import text_on
 
-        dark = self.dark(profile)
+        if dark is None:
+            dark = self.dark(profile)
         photo = pages.theme_tint(profile)
         tint = photo or value["chrome"].get("toolbar")
         chosen = value["chrome"].get("accent")
