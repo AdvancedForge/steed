@@ -1,4 +1,4 @@
-"""General → Extensions → Manage Extensions…: add, switch on or off, remove."""
+"""Tools → Extensions → Manage Extensions…: add, switch on or off, remove."""
 
 import time
 
@@ -36,7 +36,8 @@ class ExtensionsDialog(HtmlSettingsDialog):
             "Password managers: Bitwarden's extension installs and runs here, but "
             "filling logins with it has not been checked yet. 1Password's has not "
             "been tried. Steed's own Passwords can import from either, and "
-            "General → Bitwarden… fills logins straight from your Bitwarden vault."
+            "Tools → More Tools → Bitwarden… fills logins straight from your Bitwarden "
+            "vault."
         )
         managers.setWordWrap(True)
         layout.addWidget(managers)

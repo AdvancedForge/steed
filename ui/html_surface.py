@@ -75,7 +75,7 @@ class HtmlSurface(QWidget):
         self.command_limit = command_limit
         self.ready = False
         self.disposed = False
-        self.transparent = False
+        self._transparent = False
         self._painted = None  # The page's own background, once it has drawn.
         self.generation = ""
         self._state = {}
@@ -84,6 +84,12 @@ class HtmlSurface(QWidget):
         self._focus_pending = None
         self.stack = QStackedLayout(self)
         self.stack.setContentsMargins(0, 0, 0, 0)
+        # The page stays shown under its "Loading…" placeholder, so it lays
+        # out and draws at its real size before it is revealed. Kept hidden
+        # until then, it first showed a patch of Qt's default 100×30 size
+        # (the page squeezed into it, in fragments) on a blank page while
+        # the engine caught up: seconds, on a slow computer.
+        self.stack.setStackingMode(QStackedLayout.StackingMode.StackAll)
         self.fallback = QWidget(self)
         layout = QVBoxLayout(self.fallback)
         layout.addStretch()
@@ -102,6 +108,8 @@ class HtmlSurface(QWidget):
         self.view.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
         self.view.setAccessibleName(f"Steed {label} interface")
         self.stack.addWidget(self.view)
+        self.stack.setCurrentWidget(self.fallback)
+        self.fallback.raise_()
         # Whatever resizes the page behind the surface's back, it fills it.
         self.view.installEventFilter(self)
         self.profile = webengine.private_profile(self)
@@ -149,6 +157,43 @@ class HtmlSurface(QWidget):
         self.timeout.timeout.connect(self._failed)
         self.reload()
 
+    @property
+    def transparent(self):
+        """A see-through page (glass), drawn over what is behind it."""
+        return self._transparent
+
+    @transparent.setter
+    def transparent(self, value):
+        self._transparent = bool(value)
+        # A see-through page waits hidden: under its see-through placeholder,
+        # the engine's first white would show through.
+        self.stack.setStackingMode(
+            QStackedLayout.StackingMode.StackOne
+            if self._transparent
+            else QStackedLayout.StackingMode.StackAll
+        )
+
+    def _appearance(self, state):
+        """state with the window's effects, light or dark and colours."""
+        state = dict(state)
+        owner = self.parentWidget()
+        while owner is not None and not hasattr(owner, "profile_manager"):
+            owner = owner.parentWidget()
+        if owner is not None:
+            manager = owner.profile_manager
+            style = manager.registry.page_style
+            profile = manager.current_profile_name
+            from ui.lumen import level
+
+            state["effects"] = level(getattr(owner, "config", None) or Config())
+            # Settings may preview its unsaved global dark-mode preference.
+            if style.get(profile)["theme"] != "system" or "dark" not in state:
+                state["dark"] = style.dark(profile)
+            # The page's colours follow the same theme as its text, so a
+            # preview switches the whole page together.
+            state["root_css"] = style.css(profile, dark=bool(state["dark"]))
+        return state
+
     def reload(self):
         if self.disposed:
             return
@@ -188,16 +233,32 @@ class HtmlSurface(QWidget):
             # and the shared pointer light.
             from ui.lumen import level
 
+            # The page draws in its light or dark and colours from its
+            # first frame (it is shown, under "Loading…", from the start).
+            look = self._appearance(self._state)
+            theme = (
+                f' data-theme="{"dark" if look["dark"] else "light"}"'
+                if "dark" in look
+                else ""
+            )
+            colours = look.get("root_css", "").replace("</", "<\\/")
             html = (
                 html.replace(
                     '<html lang="en"',
-                    f'<html lang="en" data-effects="{level(Config())}"',
+                    f'<html lang="en" data-effects="{level(Config())}"{theme}',
                     1,
                 )
                 .replace(
                     # After the page's own styles, so Lumen's rules win ties.
                     "</style>",
                     (assets / "lumen.css").read_text(encoding="utf-8") + "</style>",
+                    1,
+                )
+                .replace(
+                    "</head>",
+                    '<style id="steed-root-overrides" nonce="{{NONCE}}">'
+                    + colours
+                    + "</style></head>",
                     1,
                 )
                 .replace(
@@ -245,23 +306,7 @@ class HtmlSurface(QWidget):
         self.command.emit(command)
 
     def publish(self, state, *, force=False):
-        state = dict(state)
-        owner = self.parentWidget()
-        while owner is not None and not hasattr(owner, "profile_manager"):
-            owner = owner.parentWidget()
-        if owner is not None:
-            manager = owner.profile_manager
-            style = manager.registry.page_style
-            profile = manager.current_profile_name
-            from ui.lumen import level
-
-            state["effects"] = level(getattr(owner, "config", None) or Config())
-            # Settings may preview its unsaved global dark-mode preference.
-            if style.get(profile)["theme"] != "system" or "dark" not in state:
-                state["dark"] = style.dark(profile)
-            # The page's colours follow the same theme as its text, so a
-            # preview switches the whole page together.
-            state["root_css"] = style.css(profile, dark=bool(state["dark"]))
+        state = self._appearance(state)
         self._state = state
         if not self.ready or self.disposed:
             return
@@ -293,6 +338,7 @@ class HtmlSurface(QWidget):
                 if ok:
                     first = self.stack.currentWidget() is not self.view
                     self.stack.setCurrentWidget(self.view)
+                    self.fallback.hide()  # Not left under the page.
                     if first:
                         self.drawn.emit()
                     wanted, self._focus_pending = self._focus_pending, None

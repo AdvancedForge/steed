@@ -425,6 +425,48 @@ class TabStripTests(unittest.TestCase):
         self.window.apply_layout(preferences)
         self.assertEqual(self.strip.width(), 300)
 
+    def test_the_current_tab_shows_its_groups_colour_in_every_look(self):
+        window = self.window
+        window._new_tab(url="about:blank")
+        window._new_tab(url="about:blank")
+        window._set_tab_group_existing(1, "News")
+        window._set_tab_group_existing(2, "News")
+        window._switch_tab(1)
+        self.wait(lambda: self.js("!!document.querySelector('.tab.active.grouped')"))
+        # Whether the current tab's first shadow is its group's colour (with
+        # transitions off, so no half-way value is read).
+        marked = """(looks => {
+          if (!document.getElementById('still')) {
+            const s = document.createElement('style'); s.id = 'still';
+            s.nonce = document.querySelector('style[nonce]').nonce;
+            s.textContent = '* { transition: none !important; }';
+            document.head.append(s);
+          }
+          for (const look of ['glass', 'frost', 'lumen'])
+            document.documentElement.classList.toggle(look, looks.includes(look));
+          const tab = document.querySelector('.tab.active.grouped');
+          const probe = document.createElement('i');
+          probe.style.color = tab.style.getPropertyValue('--group');
+          document.body.append(probe);
+          const colour = getComputedStyle(probe).color;
+          probe.remove();
+          return getComputedStyle(tab).boxShadow.startsWith(colour);
+        })(%s)"""
+        for position in ("top", "left", "bottom"):
+            for style in ("rounded", "pill"):
+                preferences = LayoutPreferences()
+                preferences.set_tabs({"position": position, "style": style})
+                self.window.apply_layout(preferences)
+                self.wait(
+                    lambda style=style: (
+                        f"style-{style}"
+                        in self.js("document.getElementById('strip').className")
+                    )
+                )
+                for looks in ([], ["lumen"], ["glass", "lumen"], ["glass", "frost"]):
+                    with self.subTest(position=position, style=style, looks=looks):
+                        self.assertTrue(self.js(marked % json.dumps(looks)))
+
     def test_pinned_tabs_stay_first_render_compact_and_persist(self):
         window = self.window
         window._new_tab(url="about:blank", title="Second")

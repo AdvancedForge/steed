@@ -38,20 +38,24 @@ from ui.layout_panel_editor import PanelEditor
 from ui.prompts import InputDialog as QInputDialog
 from ui.prompts import MessageBox as QMessageBox
 
+# Every address bar button by what it shows, written one way.
 TOOLBAR_LABELS = {
     "back": "Back",
     "forward": "Forward",
     "reload": "Reload",
     "home": "Home",
-    "zoom": "Reset zoom",
-    "passwords": "Passwords",
+    "zoom": "Zoom level (when not 100%)",
+    "passwords": "Passwords for this site",
+    "downloads": "Downloads",
+    "media": "Media controls (while something plays)",
+    "extensions": "Extensions",
     "profile": "Profile (with more than one)",
     "address": "Address and search (always visible)",
     "menu": "Browser menu (always visible)",
 }
 
 MENU_LABELS = {
-    "general": "General",
+    "general": "Tools",
     "profile": "Profile",
     "tabs": "Tabs",
     "view": "View",
@@ -113,11 +117,23 @@ class LayoutDialog(HtmlSettingsDialog):
         controls = QWidget()
         body = QVBoxLayout(controls)
         moved = QLabel(
-            "Tab position and style, control spacing and browser text are also on "
-            "the steed:style page, with the rest of Steed's styling."
+            "Appearance is on three pages: this one; Style, for light or dark, "
+            "tab position and style, liquid glass, compact mode and colours; and "
+            "Settings → View, for dark appearance and animations."
         )
         moved.setWordWrap(True)
         body.addWidget(moved)
+        owner = parent if hasattr(parent, "_open_page_style") else None
+        if owner is not None:
+            related = QHBoxLayout()
+            style = QPushButton("Open Style")
+            style.clicked.connect(owner._open_page_style)
+            view = QPushButton("Open Settings → View")
+            view.clicked.connect(lambda: owner._open_settings("view"))
+            related.addWidget(style)
+            related.addWidget(view)
+            related.addStretch(1)
+            body.addLayout(related)
         body.addWidget(self._build_toolbar_group())
         body.addWidget(self._build_menu_group())
         body.addWidget(self._build_sidebar_group())

@@ -104,6 +104,21 @@ class HtmlPageTests(unittest.TestCase):
             ".bottom - innerHeight) < 2"
         )
         self.wait_for(lambda: self.value(controller, bottom))
+        # It has a place of its own: the page scrolls above it, so a field
+        # scrolled to the bottom of the window is above the bar, not under it.
+        self.wait_for(
+            lambda: self.value(controller, "!!document.getElementById('tab-size')")
+        )
+        covered = (
+            "(() => { const bar = document.querySelector('footer')"
+            ".getBoundingClientRect().top; const field = $('tab-size');"
+            " field.scrollIntoView({block: 'end'});"
+            " const scroller = document.getElementById('style-scroll')"
+            ".getBoundingClientRect();"
+            " return [field.getBoundingClientRect().bottom <= bar + 1,"
+            " scroller.bottom <= bar + 1]; })()"
+        )
+        self.assertEqual(self.value(controller, covered), [True, True])
 
     def test_style_advanced_headers_read_as_sections_and_all_profiles_says_what(
         self,
@@ -194,7 +209,7 @@ class HtmlPageTests(unittest.TestCase):
         )
         self.assertEqual(
             [a.text() for a in window.browser_menu.actions() if a.menu()],
-            ["General", "Profile", "Tabs", "View", "Bookmarks and History", "Agents"],
+            ["Tools", "Profile", "Tabs", "View", "Bookmarks and History", "Agents"],
         )
 
     def test_css_applies_across_pages_and_custom_html_can_override(self):
@@ -371,6 +386,85 @@ class HtmlPageTests(unittest.TestCase):
         self.wait_for(lambda: controller.base["theme"] == "dark")
         self.wait_for(lambda: self.value(controller, "$('theme').value") == "dark")
 
+    def test_light_or_dark_is_one_setting_on_style_and_in_settings(self):
+        window, tab, controller = self.loaded()
+        styles = controller.styles
+        self.assertEqual(
+            self.value(controller, "[...$('theme').options].map(o => o.value)"),
+            ["light", "dark"],
+        )
+        # A light of the profile's own, from before, shows as what you see.
+        window.config.set("dark_mode", True)
+        styles.save("global", {**DEFAULTS, "theme": "light"})
+        self.wait_for(lambda: self.value(controller, "$('theme').value") == "light")
+        dialog = window._open_settings("view")
+        self.wait_for(lambda: dialog.surface.ready)
+        window._switch_tab(window.tabs.index(tab))
+        # Dark on the Style page is Dark appearance in Settings, for every
+        # profile, and Settings shows it.
+        self.value(
+            controller,
+            "$('theme').value = 'dark'; $('theme').dispatchEvent(new Event('change'));"
+            " true",
+        )
+        self.wait_for(lambda: styles.get("global")["theme"] == "system")
+        self.assertTrue(window.config.dark_mode)
+        self.wait_for(lambda: dialog.state["preferences"]["dark_mode"] is True)
+        self.assertFalse(dialog.state["external_changes"])
+        # And the other way: Settings' switch, saved, is the Style page's Theme.
+        dialog.set_preference("dark_mode", False)
+        dialog.apply()
+        self.assertFalse(window.config.dark_mode)
+        self.wait_for(lambda: self.value(controller, "$('theme').value") == "light")
+        # The three appearance pages link to each other.
+        self.value(
+            controller, "document.querySelector('[data-open=layout]').click(); true"
+        )
+        self.wait_for(
+            lambda: window.tabs[window.current_tab_index].workspace_name == "layout"
+        )
+
+    def test_a_page_is_drawn_at_its_size_before_it_is_shown(self):
+        from PyQt6.QtWidgets import QStackedLayout
+
+        window = BrowserWindow()
+        self.windows.append(window)
+        window.resize(1000, 700)
+        window.show()
+        tab = window._new_tab(url="steed:style", return_tab=True)
+        surface = tab.workspace_controller.surface
+        loaded = []
+
+        def ready(_generation):
+            drawing = surface.view.focusProxy()
+            loaded.append(
+                (
+                    surface.stack.currentWidget() is surface.fallback,
+                    surface.view.isVisible(),
+                    drawing.size() == surface.view.size(),
+                )
+            )
+
+        surface.bridge.ready_received.connect(ready)
+        # While "Loading…" still shows, the page is already shown under it,
+        # drawing at its size. Kept hidden, the engine's drawing widget was
+        # Qt's default 100×30 when the page was revealed: the page showed
+        # squeezed into that corner, in fragments, before it drew whole.
+        self.wait_for(lambda: loaded)
+        self.assertEqual(loaded[0], (True, True, True))
+        self.wait_for(lambda: surface.stack.currentWidget() is surface.view)
+        self.assertTrue(surface.fallback.isHidden())
+        # A see-through page (a glass menu) still waits hidden: under its
+        # see-through placeholder the engine's first white would show.
+        surface.transparent = True
+        self.assertEqual(
+            surface.stack.stackingMode(), QStackedLayout.StackingMode.StackOne
+        )
+        surface.transparent = False
+        self.assertEqual(
+            surface.stack.stackingMode(), QStackedLayout.StackingMode.StackAll
+        )
+
     def test_old_document_commands_and_duplicate_saves_are_rejected(self):
         window, _, controller = self.loaded()
         command = {
@@ -415,7 +509,7 @@ class HtmlPageTests(unittest.TestCase):
 
     def test_root_style_tab_restores_and_reloads_without_replaying_save(self):
         window, tab, controller = self.loaded()
-        self.value(controller, "$('theme').value = 'dark'; true")
+        self.value(controller, "$('loading_height').value = '6'; true")
         self.click(controller, "save")
         self.wait_for(lambda: bool(controller.notice))
         revision = window.config.revision
@@ -428,7 +522,7 @@ class HtmlPageTests(unittest.TestCase):
             )
         )
         self.assertEqual(window.config.revision, revision)
-        self.assertEqual(self.value(controller, "$('theme').value"), "dark")
+        self.assertEqual(self.value(controller, "$('loading_height').value"), "6")
         window.config.set("restore_tabs_on_startup", True)
         window._save_current_tabs()
         # Restore on a fresh start; a second window of an open profile starts empty.

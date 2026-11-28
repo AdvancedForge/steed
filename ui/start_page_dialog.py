@@ -199,7 +199,7 @@ class StartPageDialog(HtmlSettingsDialog):
         self.use_custom.setChecked(bool(state["html"]))
         html_layout.addWidget(self.use_custom)
         help_label = QLabel(
-            "Edit or import a self-contained page (up to 256 KB). Inline HTML, CSS and JavaScript work; external resources and native Steed actions are unavailable. Use General → Customize New Tab to edit again. Uncheck above to restore built-in sections."
+            "Edit or import a self-contained page (up to 256 KB). Inline HTML, CSS and JavaScript work; external resources and native Steed actions are unavailable. Use Tools → Customize New Tab to edit again. Uncheck above to restore built-in sections."
         )
         help_label.setWordWrap(True)
         html_layout.addWidget(help_label)

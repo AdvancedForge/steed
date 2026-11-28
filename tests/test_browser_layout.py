@@ -15,8 +15,13 @@ import test_task_profiles as profiles
 from PyQt6.QtCore import Qt
 
 from browser.browser_window import BrowserWindow
-from browser.layout_preferences import MENU_ITEMS, TOOLBAR_ITEMS, LayoutPreferences
-from ui.layout_dialog import MENU_LABELS
+from browser.layout_preferences import (
+    MENU_ITEMS,
+    TOOLBAR_ITEMS,
+    TOOLBAR_ORDER,
+    LayoutPreferences,
+)
+from ui.layout_dialog import MENU_LABELS, TOOLBAR_LABELS
 
 
 class BrowserLayoutTests(unittest.TestCase):
@@ -32,6 +37,15 @@ class BrowserLayoutTests(unittest.TestCase):
 
     def _menu_titles(self, window):
         return [action.text() for action in window.menuBar().actions()]
+
+    def test_every_address_bar_button_is_listed_by_a_written_name(self):
+        # Not "downloads" or "media" beside "Reset zoom": each button by what
+        # it shows, in sentence case.
+        for name in TOOLBAR_ORDER:
+            with self.subTest(name=name):
+                label = TOOLBAR_LABELS[name]
+                self.assertNotEqual(label, name)
+                self.assertTrue(label[0].isupper())
 
     def test_a_new_window_starts_on_todays_defaults(self):
         window = self.window()
@@ -53,7 +67,7 @@ class BrowserLayoutTests(unittest.TestCase):
         window = self.window()
         self.assertEqual(
             self._menu_titles(window),
-            ["Agents", "Tabs", "General", "Profile", "View", "Bookmarks and History"],
+            ["Agents", "Tabs", "Tools", "Profile", "View", "Bookmarks and History"],
         )
         self.assertEqual(window.address_bar.hidden_toolbar, ["passwords", "zoom"])
         self.assertEqual(window.address_bar.density, "compact")
@@ -61,10 +75,19 @@ class BrowserLayoutTests(unittest.TestCase):
 
     def test_menus_keep_everyday_items_and_tuck_the_rest_away(self):
         window = self.window()
-        for name, most in (("general", 14), ("view", 24), ("tabs", 18)):
+        for name, most in (("general", 17), ("view", 24), ("tabs", 18)):
             menu = window._layout_menus[name]
             items = [a for a in menu.actions() if not a.isSeparator() and a.isVisible()]
             self.assertLessEqual(len(items), most, name)
+        # Tools (not "General", the name of a Settings page too) has what
+        # power users reach for directly, two levels from ☰, not three.
+        tools = window._layout_menus["general"]
+        self.assertEqual(tools.title(), "Tools")
+        from ui.menu_layout import label
+
+        texts = [label(a) for a in tools.actions()]
+        for item in ("User Scripts & Styles…", "Ad Blocking…", "Website Permissions…"):
+            self.assertIn(item, texts)
         view = {a.text(): a for a in window._layout_menus["view"].actions()}
         advanced = view["Advanced"].menu()
         source = next(a for a in advanced.actions() if a.text() == "View Page Source")

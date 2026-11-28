@@ -86,7 +86,7 @@ class CookieDialog(HtmlSettingsDialog):
         self.delete_site_btn.clicked.connect(self.delete_sites)
 
         self.close_btn = QPushButton("Close")
-        self.close_btn.clicked.connect(self.accept)
+        self.close_btn.clicked.connect(self.reject)
 
         button_layout.addWidget(self.delete_btn)
         button_layout.addWidget(self.delete_site_btn)

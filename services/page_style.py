@@ -368,8 +368,41 @@ class PageStyle(QObject):
         self.changed.emit()
 
     def dark(self, profile):
+        """Whether the profile's windows are dark: Settings → View → Dark
+        appearance (shown on the Style page too), unless the profile kept a
+        light or dark of its own from before they were one setting (or is
+        incognito, always dark)."""
         theme = self.get(profile)["theme"]
         return self.config.dark_mode if theme == "system" else theme == "dark"
+
+    def themes_cleared(self):
+        """The saved styles with any light or dark of a profile's own given
+        back to the one setting, or None when none has one."""
+        raw = self.config.get("page_style")
+        if not isinstance(raw, dict):
+            return None
+        document = self._document()
+        profiles = document.get("profiles")
+        styles = [
+            document.get("default"),
+            *(profiles.values() if isinstance(profiles, dict) else ()),
+        ]
+        changed = False
+        for value in styles:
+            if isinstance(value, dict) and value.get("theme") in ("light", "dark"):
+                value["theme"] = "system"
+                changed = True
+        return document if changed else None
+
+    def set_dark(self, dark):
+        """Light or dark for every window and profile: the one setting that
+        Settings → View → Dark appearance and Style's Theme both show."""
+        values = {"dark_mode": bool(dark)}
+        cleared = self.themes_cleared()
+        if cleared is not None:
+            values["page_style"] = cleared
+        self.config.update(values)
+        self.changed.emit()
 
     def css(self, profile, *, dark=None):
         """The profile's page tokens; dark: the theme to colour them for

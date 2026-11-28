@@ -826,7 +826,7 @@ class BrowserWindow(QMainWindow):
         menubar = self.menuBar()
         # Stable identifiers let a saved layout reorder the menu bar.
         self._layout_menus = {
-            "general": menubar.addMenu("General"),
+            "general": menubar.addMenu("Tools"),
             "profile": menubar.addMenu("Profile"),
             "tabs": menubar.addMenu("Tabs"),
             "view": menubar.addMenu("View"),
@@ -4497,7 +4497,7 @@ class BrowserWindow(QMainWindow):
             self.removeAction(action)
             action.deleteLater()
         self.profile_shortcuts_menu.clear()
-        profiles = self.profile_manager.list_profiles()
+        profiles = self.profile_manager.quick_switch_profiles()
         current = self.profile_manager.current_profile_name
         for i, name in enumerate(profiles[:9]):
             action = QAction(profile_title(name), self)
@@ -8552,11 +8552,27 @@ class BrowserWindow(QMainWindow):
         if 0 <= tab_index < len(self.tabs):
             group = self.tab_manager.ensure_group(group_name)
             group.collapsed = False
-            self.tabs[tab_index].group = group.name
-            self.tabs[tab_index].group_id = group.group_id
+            tab = self.tabs[tab_index]
+            tab.group = group.name
+            tab.group_id = group.group_id
             self.tab_manager.save_groups()
+            self._join_group(tab)
             self._sync_tab_group_labels()
             self._save_current_tabs()
+
+    def _join_group(self, tab):
+        """A tab put in a group goes beside the group's other tabs, as in other
+        browsers, so the group stays one run of tabs under one name."""
+        members = [
+            i
+            for i, other in enumerate(self.tabs)
+            if other.group_id == tab.group_id and other is not tab
+        ]
+        index = self.tabs.index(tab)
+        if not members or index - 1 in members or index + 1 in members:
+            return
+        last = members[-1]
+        self.tab_bar.move_tab(index, last if index < last else last + 1)
 
     def _clear_tab_group(self, tab_index: int):
         if not 0 <= tab_index < len(self.tabs):
@@ -9823,19 +9839,40 @@ class BrowserWindow(QMainWindow):
         # The normal tab disposal detaches it after saving that snapshot.
         if self._closing:
             return
+        from ui.management_pages import SAVE_STAYS
+
         for tab in self.tabs:
             if tab.workspace_controller is controller:
-                return_to = (
-                    tab.agent_source
-                    if tab.workspace_name == "passwords"
-                    and controller.source.result() == QDialog.DialogCode.Accepted
-                    else None
+                name = tab.workspace_name
+                # Settings' own controller is the dialog: it has no source.
+                source = getattr(controller, "source", None)
+                saved = (
+                    source is not None
+                    and source.result() == QDialog.DialogCode.Accepted
                 )
+                return_to = tab.agent_source if name == "passwords" and saved else None
                 self._detach_workspace(tab)
                 if return_to in self.tabs:
                     self._switch_tab(self.tabs.index(return_to))
                 token = uuid4().hex
                 tab.workspace_exit_token = token
+                if saved and name != "passwords":
+                    # Save, or an action that opened nothing here (running a
+                    # skill…), keeps the page, showing it as it is now; only
+                    # Cancel and Close leave it.
+                    def stay(tab=tab, token=token, name=name):
+                        if (
+                            not self._closing
+                            and tab in self.tabs
+                            and getattr(tab, "workspace_exit_token", None) == token
+                        ):
+                            tab.workspace_exit_token = None
+                            self._embed_workspace(tab, name)
+                            if name in SAVE_STAYS:
+                                self.status_bar.showMessage("Saved.", 4000)
+
+                    QTimer.singleShot(0, stay)
+                    return
 
                 def leave(tab=tab, token=token):
                     if (

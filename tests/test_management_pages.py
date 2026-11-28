@@ -9,8 +9,10 @@ import test_task_profiles as task_fixtures
 from PyQt6.QtCore import QTimer, QUrl
 from PyQt6.QtGui import QImage, QPixmap
 from PyQt6.QtWidgets import (
+    QApplication,
     QDialog,
     QLabel,
+    QPushButton,
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
@@ -316,9 +318,11 @@ class ManagementPageTests(unittest.TestCase):
         )
         self.wait_for(lambda: source.items.rowCount() == 1)
         source.items.selectRow(0)
-        with patch.object(window, "_new_tab") as opened:
+        with patch.object(window, "_navigate_tab_to_url") as opened:
             source.open_selected()
-            opened.assert_called_once_with(url="https://history.example.test/report")
+            # That tab goes there, as in other browsers' History.
+            self.wait_for(lambda: opened.called)
+            opened.assert_called_once_with(tab, "https://history.example.test/report")
         self.assertEqual(len(window.history.entries()), 2)
 
     def test_a_second_profile_names_the_profile_a_page_belongs_to(self):
@@ -361,6 +365,88 @@ class ManagementPageTests(unittest.TestCase):
         self.assertFalse(window._layout_editing)
         self.assertEqual(window.layout_preferences.density, before)
         self.assertTrue(host.closed)
+
+    def test_save_keeps_a_page_open_in_its_tab(self):
+        from ui.management_pages import SAVE_STAYS
+
+        for name in sorted(SAVE_STAYS):
+            with self.subTest(page=name):
+                window, tab, host = self.opened(name)
+                count = len(window.tabs)
+                host.source.accept()  # What the page's Save does once saved.
+                self.wait_for(
+                    lambda tab=tab, host=host: (
+                        tab.workspace_controller is not None
+                        and tab.workspace_controller is not host
+                    )
+                )
+                for _ in range(20):  # A page that leaves does so on a later turn.
+                    QApplication.processEvents()
+                self.assertTrue(host.closed)
+                self.assertEqual(tab.workspace_name, name)
+                self.assertEqual(len(window.tabs), count)
+                self.ready(tab.workspace_controller)
+                self.assertEqual(
+                    window.address_bar.address_input.text(), "steed:" + name
+                )
+        # Cancel (and Close) still leave the page.
+        window, tab, host = self.opened("layout")
+        host.source.reject()
+        self.wait_for(lambda: tab.workspace_name is None)
+
+    def test_opening_from_history_or_bookmarks_goes_there_in_that_tab(self):
+        window, tab, host = self.opened("history")
+        page = self.origin + "/from-history"
+        window.history.record(page, "From history")
+        history = host.source
+        history.refresh()
+        history.items.selectRow(0)
+        count = len(window.tabs)
+        history.open_selected()
+        # As other browsers' History: that tab goes there, no tab is added.
+        self.wait_for(lambda: tab.workspace_name is None)
+        self.wait_for(lambda: tab.url().toString() == page)
+        self.assertEqual(len(window.tabs), count)
+        profile = window.profile_manager.current_profile_name
+        window.profile_manager.registry.start_pages.add_bookmark(
+            profile, self.origin + "/from-bookmarks", "From bookmarks"
+        )
+        tab = window._new_tab(url="steed:bookmarks", return_tab=True)
+        host = tab.workspace_controller
+        self.ready(host)
+        bookmarks = host.source
+        bookmarks.refresh()
+        bookmarks.items.setCurrentRow(0)
+        count = len(window.tabs)
+        # Open in New Tab when that is what you ask for: the list stays.
+        bookmarks.open_selected(new_tab=True)
+        self.wait_for(lambda: len(window.tabs) == count + 1)
+        self.assertEqual(tab.workspace_name, "bookmarks")
+        bookmarks.open_selected()
+        self.wait_for(lambda: tab.workspace_name is None)
+        self.wait_for(lambda: tab.url().toString() == self.origin + "/from-bookmarks")
+        self.assertEqual(len(window.tabs), count + 1)
+
+    def test_an_action_that_opens_nothing_keeps_the_page_and_close_leaves(self):
+        window, tab, host = self.opened("tab-groups")
+        host.source.accept()  # As an action that ends the page's form does.
+        self.wait_for(
+            lambda: (
+                tab.workspace_controller is not None
+                and tab.workspace_controller is not host
+            )
+        )
+        self.assertEqual(tab.workspace_name, "tab-groups")
+        self.ready(tab.workspace_controller)
+        # Close leaves the page.
+        host = tab.workspace_controller
+        close = next(
+            button
+            for button in host.source.findChildren(QPushButton)
+            if button.text() == "Close"
+        )
+        close.click()
+        self.wait_for(lambda: tab.workspace_name is None)
 
     def test_password_menu_opens_the_built_in_password_page(self):
         window = self.window()
@@ -446,7 +532,7 @@ class ManagementPageTests(unittest.TestCase):
         )
         self.assertEqual(observed, [InputDialog, MessageBox])
 
-    def test_bookmark_search_enter_opens_a_tab_and_keeps_manager_available(self):
+    def test_bookmark_search_enter_opens_the_first_match_in_that_tab(self):
         window = self.window()
         window.profile_manager.registry.start_pages.add_bookmark(
             "global", "https://bookmark.example.test/", "Report"
@@ -461,14 +547,13 @@ class ManagementPageTests(unittest.TestCase):
             f'const field=document.querySelector({selector}); field.value="Report"; field.dispatchEvent(new Event("input")); true',
         )
         self.wait_for(lambda: host.source.items.count() == 1)
-        with patch.object(window, "_new_tab") as opened:
+        with patch.object(window, "_navigate_tab_to_url") as opened:
             self.value(
                 host,
                 f'document.querySelector({selector}).dispatchEvent(new KeyboardEvent("keydown", {{key:"Enter"}})); true',
             )
             self.wait_for(lambda: opened.called)
-            opened.assert_called_once_with(url="https://bookmark.example.test/")
-        self.assertFalse(host.closed)
+            opened.assert_called_once_with(tab, "https://bookmark.example.test/")
 
     def test_a_bookmark_row_menu_opens_where_it_was_right_clicked(self):
         from PyQt6.QtCore import QPoint

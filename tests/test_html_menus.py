@@ -349,11 +349,11 @@ class HtmlMenuTests(unittest.TestCase):
         )
         self.assertEqual(
             [a.text() for a in actions if a.menu()],
-            ["General", "Profile", "Tabs", "View", "Bookmarks and History", "Agents"],
+            ["Tools", "Profile", "Tabs", "View", "Bookmarks and History", "Agents"],
         )
         settings = next(a for a in actions if a.text() == "Settings…")
         self.assertEqual(settings.shortcut().toString(), "Ctrl+,")
-        # The same item as in General, so it opens Settings the same way.
+        # The same item as in Tools, so it opens Settings the same way.
         self.assertIn(settings, window._layout_menus["general"].actions())
 
     def test_top_menus_stay_small_and_scroll(self):
@@ -384,7 +384,7 @@ class HtmlMenuTests(unittest.TestCase):
         self.wait_for(lambda: window._html_menu is not None)
         menu = window._html_menu
         self.ready(menu)
-        self.assertEqual(self.value(menu, "state.title"), "General")
+        self.assertEqual(self.value(menu, "state.title"), "Tools")
         point = tab.mapToGlobal(QPoint(int(rect[0]), int(rect[1])))
         self.assertLess((menu.anchor - point).manhattanLength(), 8)
         self.assertTrue(window.screen().availableGeometry().contains(menu.geometry()))
@@ -419,7 +419,7 @@ class HtmlMenuTests(unittest.TestCase):
         move(".browser-menu a")
         self.wait_for(lambda: window._html_menu is not None)
         self.ready(window._html_menu)
-        self.assertEqual(self.value(window._html_menu, "state.title"), "General")
+        self.assertEqual(self.value(window._html_menu, "state.title"), "Tools")
         menu = window._html_menu
         self.value(
             menu,

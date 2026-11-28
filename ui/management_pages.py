@@ -1,6 +1,6 @@
 """Internal management pages backed by the existing owner-side controllers."""
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtWidgets import (
     QApplication,
     QHBoxLayout,
@@ -56,6 +56,11 @@ def page_title(name):
     """The name of one of Steed's own pages, as its tab shows it."""
     return PAGES.get(name) or TITLES.get(name) or name.replace("-", " ").capitalize()
 
+
+# Pages whose Save closes their form: in a tab, Save keeps the page open,
+# showing what was saved, as Settings does. Any other action that closes a
+# page's form (running a skill…) keeps it too; Cancel and Close leave it.
+SAVE_STAYS = frozenset(("layout", "newtab-settings", "adblock"))
 
 SHARED_PAGES = frozenset(
     (
@@ -408,6 +413,36 @@ def controller(window, name, source_tab=None):
             raise ValueError("The display profile changed. Reopen this page.")
         window._new_tab(url=url)
 
+    def opener(page):
+        """Open a page from History or Bookmarks as other browsers do: the
+        tab showing the list goes to it (a new tab when asked, or when the
+        list is not in a tab)."""
+
+        def open_(url, new_tab=False):
+            def showing(tab):
+                return getattr(tab.workspace_controller, "source", None) is page
+
+            tab = next((t for t in window.tabs if showing(t)), None)
+            if tab is None or new_tab:
+                open_url(url)
+                return
+            if (
+                window._closing
+                or window.profile_manager.current_profile_name != profile
+            ):
+                raise ValueError("The display profile changed. Reopen this page.")
+            # After this click's turn: going there closes this page.
+            QTimer.singleShot(
+                0,
+                lambda: (
+                    showing(tab)
+                    and tab in window.tabs
+                    and window._navigate_tab_to_url(tab, url)
+                ),
+            )
+
+        return open_
+
     if profile == "search" and name in (
         "library",
         "newtab-settings",
@@ -428,7 +463,9 @@ def controller(window, name, source_tab=None):
 
         return DataPanelController(registry.tasks, window)
     if name == "history":
-        return HistoryDialog(window.history, window, open_url)
+        page = HistoryDialog(window.history, window, None)
+        page.open_url = opener(page)
+        return page
     if name == "watches":
         return WatchesDialog(registry.watches, window, open_url)
     if name == "cookies":
@@ -454,13 +491,15 @@ def controller(window, name, source_tab=None):
     if name == "bookmarks":
         from ui.bookmarks_dialog import BookmarksDialog
 
-        return BookmarksDialog(
+        page = BookmarksDialog(
             registry.start_pages,
             profile,
             window,
             open_url=open_url,
             close_on_open=False,
         )
+        page.open_url = opener(page)
+        return page
     if name == "library":
         from ui.file_library import FileLibraryDialog
 

@@ -197,6 +197,9 @@ class SettingsDialog(QDialog):
     def open_section(self, section="general", *, intent=""):
         section = RENAMED.get(section, section)
         if section in SECTIONS:
+            # "Saved." belongs to the section it was said in: kept on
+            # another, it read as that section saving on its own.
+            self._notice = ""
             self._section = section
             self._intent = intent
             self._intent_revision += 1
@@ -263,6 +266,16 @@ class SettingsDialog(QDialog):
     def refresh(self):
         if self._closed:
             return
+        # Light or dark chosen on the Style page shows here too, unless you
+        # are changing it here.
+        saved = self.config.get("dark_mode", DEFAULTS["dark_mode"])
+        if (
+            type(saved) is bool
+            and saved != self._base["dark_mode"]
+            and self._draft["dark_mode"] == self._base["dark_mode"]
+        ):
+            self._base["dark_mode"] = self._draft["dark_mode"] = saved
+            self._version += 1
         try:
             self._refresh_profiles()
         except (OSError, ValueError, RuntimeError, sqlite3.Error):
@@ -391,8 +404,16 @@ class SettingsDialog(QDialog):
                 raise ValueError(
                     "The startup profile changed. Choose it again before saving."
                 )
+        styles = self.manager.registry.page_style if self.manager else None
+        if "dark_mode" in changed and styles is not None:
+            # One setting with Style's Theme: no profile keeps its own.
+            cleared = styles.themes_cleared()
+            if cleared is not None:
+                changed["page_style"] = cleared
         if changed:
             self.config.update(changed)
+        if "dark_mode" in changed and styles is not None:
+            styles.changed.emit()  # The Style page shows it too.
         self._base = self._read_preferences()
         self._draft = dict(self._base)
         self._pin_default()
@@ -490,9 +511,6 @@ class SettingsDialog(QDialog):
         self._error = ""
         try:
             if action == "navigate":
-                # "Saved." belongs to the section it was said in: kept on
-                # another, it read as that section saving on its own.
-                self._notice = ""
                 self.open_section(command["section"])
             elif action == "edit":
                 self.set_preference(
@@ -533,8 +551,10 @@ class SettingsDialog(QDialog):
                     raise ValueError(
                         "That profile name already exists or is unavailable."
                     )
-                self.window._switch_to_profile(name)
-                self._notice = f"Created and opened {name}."
+                # A new profile opens in a window of its own, as other
+                # browsers' profiles do: this window keeps its tabs.
+                self.window._pop_out_profile_named(name)
+                self._notice = f"Created {name} and opened it in a new window."
             elif action in ("switch", "open_window"):
                 name = self._target(command["profile"])
                 if action == "switch":
@@ -575,6 +595,7 @@ class SettingsDialog(QDialog):
                         "agents": "_open_agent_tab",
                         "style": "_open_page_style",
                         "clear_data": "_open_clear_data",
+                        "import": "_open_import",
                     }.get(command["destination"])
                     if isinstance(command["destination"], str)
                     else None
@@ -586,6 +607,13 @@ class SettingsDialog(QDialog):
                     ):
                         raise ValueError(
                             "Switch to a regular profile to customize its New Tab page."
+                        )
+                    if (
+                        command["destination"] == "import"
+                        and self.manager.is_search_profile()
+                    ):
+                        raise ValueError(
+                            "Switch to a regular profile to import into it."
                         )
                     host = getattr(self, "_html_host", None)
                     previous = self.window._menu_anchor

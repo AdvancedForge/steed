@@ -1,4 +1,4 @@
-"""General → Sync…: a folder shared between computers, and the passphrase."""
+"""Tools → More Tools → Sync…: a folder shared between computers, and the passphrase."""
 
 from PyQt6.QtWidgets import (
     QFileDialog,

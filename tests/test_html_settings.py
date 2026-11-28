@@ -314,6 +314,51 @@ class HtmlSettingsTests(unittest.TestCase):
             lambda: self.value(dialog, "document.getElementById('notice').hidden")
         )
 
+    def test_opening_a_section_ends_a_search_and_saved_stays_out_of_the_way(self):
+        window, dialog = self.loaded(section="view")
+        box = "document.getElementById('settings-search')"
+        shown = (
+            "[...document.querySelectorAll('[data-panel]')]"
+            ".filter(p => !p.hidden).map(p => p.dataset.panel)"
+        )
+        self.click(dialog, "dark_mode")
+        self.wait_for(lambda: dialog.state["dirty"])
+        self.click(dialog, "save")
+        self.wait_for(lambda: dialog.state["notice"] == "Saved.")
+        # "Saved." is said in the bar beside Save, never over the page.
+        self.wait_for(
+            lambda: self.value(dialog, "!document.getElementById('notice').hidden")
+        )
+        self.assertTrue(
+            self.value(
+                dialog,
+                "!!document.getElementById('notice').closest('.settings-footer')",
+            )
+        )
+        self.assertTrue(
+            self.value(
+                dialog,
+                "getComputedStyle(document.querySelector('.settings-footer'))"
+                ".display !== 'none'",
+            )
+        )
+        self.value(
+            dialog,
+            f"{box}.value = 'memory'; {box}.dispatchEvent(new Event('input')); true",
+        )
+        self.assertNotEqual(self.value(dialog, shown), ["profile"])
+        # New Profile… shows the profile form, not the earlier search.
+        window._create_profile()
+        self.wait_for(lambda: dialog.state["section"] == "profile")
+        self.wait_for(lambda: self.value(dialog, box + ".value") == "")
+        self.assertEqual(self.value(dialog, shown), ["profile"])
+        self.assertEqual(dialog.state["notice"], "")
+        self.wait_for(
+            lambda: (
+                self.value(dialog, "document.activeElement.id") == "new-profile-name"
+            )
+        )
+
     def test_cookies_section_in_plain_words_with_blocking_and_the_list(self):
         window, dialog = self.loaded(section="cookies")
         # Cookies is part of Privacy & security now; its old name opens it.
@@ -432,6 +477,13 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertEqual(self.value(dialog, shown), ["privacy"])
         # Words a setting goes by, as well as its own.
         self.assertIn("view", search("dark mode"))
+        # Style's and Layout's options lead to their pages: the look the tour
+        # names (liquid glass), side tabs, the address bar's buttons.
+        for words in ("glass", "liquid glass", "vertical tabs", "compact mode"):
+            with self.subTest(words=words):
+                self.assertIn("view", search(words))
+        self.assertIn("view", search("address bar buttons"))
+        self.assertIn("everything", search("glass"))
         self.assertEqual(search("zzqx nothing"), [])
         self.assertFalse(
             self.value(dialog, "document.getElementById('search-none').hidden")
@@ -455,6 +507,35 @@ class HtmlSettingsTests(unittest.TestCase):
         )
         self.wait_for(lambda: dialog.state["section"] == "general")
 
+    def test_importing_has_a_home_in_settings(self):
+        window, dialog = self.loaded()
+        box = "document.getElementById('settings-search')"
+        shown = (
+            "[...document.querySelectorAll('[data-panel]')]"
+            ".filter(p => !p.hidden).map(p => p.dataset.panel)"
+        )
+        for words in ("import", "chrome", "firefox bookmarks", "passwords csv"):
+            with self.subTest(words=words):
+                found = self.value(
+                    dialog,
+                    f"(() => {{ {box}.value = {json.dumps(words)}; "
+                    f"{box}.dispatchEvent(new Event('input')); return {shown}; }})()",
+                )
+                self.assertIn("general", found)
+        self.assertTrue(
+            self.value(
+                dialog, "document.getElementById('import-card').offsetParent !== null"
+            )
+        )
+        # Its button opens the importer: browsers found here, a bookmarks
+        # file, and the way to passwords.
+        with patch.object(window, "_open_import") as opened:
+            self.value(
+                dialog,
+                "document.querySelector('#import-card button').click(); true",
+            )
+            self.wait_for(lambda: opened.called)
+
     def test_a_new_install_shares_no_sign_ins_until_you_choose(self):
         window, dialog = self.loaded(section="privacy")
         mode = "document.getElementById('global_cookie_sharing_mode')"
@@ -477,8 +558,10 @@ class HtmlSettingsTests(unittest.TestCase):
         )
         self.assertFalse(self.value(dialog, startup))
 
-    def test_create_switch_once_preserves_settings_draft_without_saving_it(self):
+    def test_create_opens_a_new_window_once_and_keeps_this_windows_tabs(self):
         window, dialog = self.loaded(section="profile")
+        before = window.profile_manager.current_profile_name
+        tabs = list(window.tabs)
         dialog.set_preference("home_page", "https://not-saved.example.test/")
         self.value(
             dialog,
@@ -493,10 +576,17 @@ class HtmlSettingsTests(unittest.TestCase):
                 dialog,
                 "document.getElementById('create-profile').click(); document.getElementById('create-profile').click(); true",
             )
-            self.wait_for(
-                lambda: window.profile_manager.current_profile_name == "Research"
-            )
+            self.wait_for(lambda: bool(window._child_windows))
         create.assert_called_once_with("Research")
+        child = window._child_windows[-1]
+        self.windows.append(child)
+        self.assertEqual(child.profile_manager.current_profile_name, "Research")
+        # This window is as it was: its profile and its tabs.
+        self.assertEqual(window.profile_manager.current_profile_name, before)
+        self.assertEqual(window.tabs, tabs)
+        self.assertEqual(
+            dialog.state["notice"], "Created Research and opened it in a new window."
+        )
         self.assertIn("Research", window.profile_manager.list_profiles())
         self.assertEqual(
             dialog.state["preferences"]["home_page"], "https://not-saved.example.test/"
