@@ -16,7 +16,6 @@ import time
 from PyQt6 import sip
 from PyQt6.QtCore import QEvent, QObject, Qt, QTimer
 from PyQt6.QtWidgets import (
-    QApplication,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -140,24 +139,9 @@ class Notifications(QObject):
         return self.desktop.notify(summary, body, on_click=on_click, replaces=replaces)
 
     def _window(self):
-        from browser.browser_window import BrowserWindow
+        from browser.browser_window import last_used_window
 
-        owner = getattr(self.registry, "last_active_owner", None)
-        window = owner.parent() if owner is not None else None
-        if (
-            isinstance(window, BrowserWindow)
-            and not sip.isdeleted(window)
-            and not window._closing
-        ):
-            return window
-        for widget in QApplication.topLevelWidgets():
-            if (
-                isinstance(widget, BrowserWindow)
-                and not widget._closing
-                and widget.isVisible()
-            ):
-                return widget
-        return None
+        return last_used_window(self.registry)
 
     def _front(self):
         window = self._window()

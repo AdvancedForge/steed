@@ -708,9 +708,9 @@ moves to another site, along with everything else it stores.
 Agents replying or needing you, watches, routines, automations and your own
 pages can notify you. Settings → General → **Notifications** chooses where:
 **On my desktop** (the default), **Only inside Steed** (a note in the
-top-right corner of the window you used last; it waits until you've had the
-window in front for ten seconds, and clicking it opens what it is about), or
-**None**. **How often**: **Every time**, **At most one every 15 minutes** or
+top-right corner of the window you used last, not counting incognito ones;
+it waits until you've had the window in front for ten seconds, and clicking
+it opens what it is about), or **None**. **How often**: **Every time**, **At most one every 15 minutes** or
 **At most one an hour** (what comes in between is gathered into one: "3
 updates from Steed"), or **Only when something needs me**. Something that
 needs you (an approval, a page an agent handed you, a watch or routine that

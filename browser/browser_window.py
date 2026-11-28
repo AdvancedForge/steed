@@ -537,6 +537,27 @@ def history_position(tab):
     )
 
 
+def last_used_window(registry):
+    """The window you used last of this Steed's windows, else another open
+    one; never an incognito window, where agents, watches and their notes
+    are off."""
+    owner = getattr(registry, "last_active_owner", None)
+    managers = [owner] if owner is not None else []
+    managers += list(getattr(registry, "owners", ()))
+    return next(
+        (
+            window
+            for window in (manager.parent() for manager in managers)
+            if isinstance(window, BrowserWindow)
+            and not sip.isdeleted(window)
+            and not window._closing
+            and window.isVisible()
+            and not window.profile_manager.is_search_profile()
+        ),
+        None,
+    )
+
+
 class BrowserWindow(QMainWindow):
     """Main browser window."""
 
@@ -3005,11 +3026,7 @@ class BrowserWindow(QMainWindow):
         notifier = registry._watch_notifier = notifications_for(registry)
 
         def window_for(watch):
-            owner = registry.last_active_owner or next(iter(registry.owners), None)
-            window = owner.parent() if owner is not None else None
-            if window is None or sip.isdeleted(window) or window._closing:
-                return None
-            return window
+            return last_used_window(registry)
 
         def act(watch, summary):
             from services.watches import then_prompt
@@ -3330,22 +3347,7 @@ class BrowserWindow(QMainWindow):
             return False
 
         def bring_up(task):
-            # The window you used last, of this set of windows (its chats);
-            # not an incognito one, where agents are off.
-            owner = registry.last_active_owner
-            managers = ([owner] if owner is not None else []) + list(registry.owners)
-            window = next(
-                (
-                    w
-                    for w in (manager.parent() for manager in managers)
-                    if isinstance(w, BrowserWindow)
-                    and not sip.isdeleted(w)
-                    and not w._closing
-                    and w.isVisible()
-                    and not w.profile_manager.is_search_profile()
-                ),
-                None,
-            )
+            window = last_used_window(registry)
             if window is None:
                 return
             window.showNormal()

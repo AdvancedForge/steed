@@ -332,6 +332,39 @@ class AskAgentTests(unittest.TestCase):
         self.assertEqual(self.sidebar._task_id, "t1")
         self.assertIsNone(incognito.agent_sidebar)
 
+    def test_notes_and_watches_skip_an_incognito_window_used_last(self):
+        from ui.desktop_notify import DesktopNotifier
+        from ui.notifications import notifications_for
+
+        incognito = self.window._open_window("search")
+        self.addCleanup(incognito.close)
+        self.registry.last_active_owner = incognito.profile_manager
+        # A note shown inside Steed shows in the window you used last that
+        # isn't incognito…
+        self.window.config.set("notifications_where", "steed")
+        notifications_for(self.registry).notify("Kettle", "It is $44.")
+        toasts = getattr(self.window, "_toasts", [])
+        self.assertEqual([t.title.text() for t in toasts], ["Kettle"])
+        self.assertFalse(getattr(incognito, "_toasts", []))
+        # …and a watch's page opens there.
+        self.window.config.set("notifications_where", "desktop")
+        clicks = []
+
+        def notify(notifier, summary, body="", on_click=None, replaces=0):
+            clicks.append(on_click)
+            return 1
+
+        self.window._watch_alerts()
+        with patch.object(DesktopNotifier, "notify", notify):
+            self.registry.watches.fired.emit(
+                {"id": "w", "title": "Kettle", "url": "about:blank#kettle"},
+                "It is $44.",
+            )
+        opened = len(self.window.tabs)
+        clicks[-1]()
+        self.assertEqual(len(self.window.tabs), opened + 1)
+        self.assertEqual(len(incognito.tabs), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
