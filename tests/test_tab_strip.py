@@ -319,6 +319,32 @@ class TabStripTests(unittest.TestCase):
         self.assertTrue(native.bar.usesScrollButtons())
         native.deleteLater()
 
+    def test_a_new_window_shows_its_tabs_while_the_strip_loads(self):
+        from PyQt6.QtGui import QColor
+
+        # A new window's strip page takes a moment to load: meanwhile its
+        # tabs are drawn plainly, never an empty band.
+        window = BrowserWindow()
+        self.addCleanup(window.close)
+        window.resize(1000, 700)
+        window.show()
+        strip = window.tab_bar
+        self.assertFalse(strip.surface.ready)
+        self.assertIs(strip.surface.stack.currentWidget(), strip.surface.fallback)
+        strip.set_chrome("#334455", True)
+        strip._publish()
+        self.assertTrue(strip.stand_in.isVisible())
+        places = strip.stand_in.places()
+        self.assertEqual(len(places), len(window.tabs))
+        record, place = places[window.current_tab_index]
+        self.assertTrue(place.width() >= 48 and place.height() > 0)
+        drawn = strip.stand_in.grab().toImage()
+        # The current tab joins the toolbar, in its colour.
+        inside = drawn.pixelColor(place.left() + 4, place.center().y())
+        self.assertEqual(inside.name(), QColor("#334455").name())
+        # Once the page has drawn, it shows instead.
+        self.wait(lambda: strip.surface.stack.currentWidget() is strip.surface.view)
+
     def test_a_middle_click_closes_the_tab_it_was_pressed_on(self):
         from PyQt6.QtCore import QPoint, Qt
         from PyQt6.QtTest import QTest
