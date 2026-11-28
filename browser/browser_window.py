@@ -2467,19 +2467,18 @@ class BrowserWindow(QMainWindow):
         ):
             state["waiting"] += 1
 
+            about = (tab.title(), tab.url().toString())
+
             def read(text):
-                body = " ".join(str(text or "").split())[:5000]
-                state["page"] = (tab.title(), tab.url().toString(), body)
+                # None: the tab did not answer in time, and the ask says so.
+                body = UNREAD if text is None else " ".join(text.split())[:5000]
+                state["page"] = (*about, body)
                 state["waiting"] -= 1
                 deliver()
 
-            from ui.page_text import read_page_text
+            from ui.page_text import UNREAD, read_tab_text
 
-            read_page_text(
-                tab.page(),
-                self.config,
-                read,
-            )
+            read_tab_text(tab, self.config, read)
         if skill.get("steps"):
             from services.routine_steps import StepRunner
 

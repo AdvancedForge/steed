@@ -223,7 +223,11 @@ says the agent gets its text once and can't click, type, navigate or see other
 tabs; **Read and browse pages** in Access & Permissions decides (Never refuses,
 Always answers at once for public websites, Ask shows the popup). The call waits
 for the answer and returns the title, address and text, or check
-`steed_browser_read_tab_status`. No grant or tab control is created.
+`steed_browser_read_tab_status`. No grant or tab control is created. A tab
+that went to sleep before you allowed it is woken to be read; if it still
+gives no text within eight seconds, the state is `unavailable` with a note
+saying so, never an endless wait. Skills that use the page read it the same
+way.
 
 To act in the user's current tab, call `steed_browser_request_control` with a
 stable `request_id` and `selection="current_tab"` (or `profile_tabs`, up to ten
