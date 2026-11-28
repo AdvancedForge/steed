@@ -8,7 +8,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
-from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
+from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, Qt, QUrl
+from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QWidget
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
@@ -171,6 +172,44 @@ class BrowsingTests(unittest.TestCase):
         self.assertEqual(shown(), [right])
         window._switch_tab(window.tabs.index(other))
         self.assertEqual(shown(), [other])
+
+    def test_split_sides_share_the_width_and_the_divider_moves_it(self):
+        window = self.window
+        # A tab opened while the window was narrow once got only part of the
+        # width beside one opened while it was wide.
+        window.resize(700, 700)
+        narrow = self.open("/narrow")
+        window.resize(1300, 700)
+        self.wait(lambda: window.tab_container.width() > 1100)
+        wide = self.open("/wide")
+        window.show_beside(narrow)
+        self.app.processEvents()
+        divider = window.split_divider
+        self.assertTrue(divider.isVisible())
+        # The current tab on the left, the one put beside it on the right,
+        # the divider between them and the width shared evenly.
+        self.assertLess(wide.geometry().right(), divider.geometry().left())
+        self.assertLess(divider.geometry().right(), narrow.geometry().left())
+        self.assertLessEqual(abs(wide.width() - narrow.width()), 1)
+        # Each page lays out to its side's width.
+        for tab in (wide, narrow):
+            width = []
+            tab.page().runJavaScript("innerWidth", width.append)
+            self.wait(lambda width=width: width)
+            self.assertEqual(width[0], tab.width())
+        # Dragging the divider gives one side more room…
+        middle = divider.rect().center()
+        QTest.mousePress(divider, Qt.MouseButton.LeftButton, pos=middle)
+        QTest.mouseMove(divider, middle - QPoint(200, 0))
+        QTest.mouseRelease(divider, Qt.MouseButton.LeftButton, pos=middle)
+        self.app.processEvents()
+        self.assertLess(wide.width(), narrow.width() - 300)
+        # …and a double-click shares it evenly again.
+        QTest.mouseDClick(divider, Qt.MouseButton.LeftButton)
+        self.app.processEvents()
+        self.assertLessEqual(abs(wide.width() - narrow.width()), 1)
+        window.close_split_view()
+        self.assertFalse(divider.isVisible())
 
 
 if __name__ == "__main__":

@@ -1499,6 +1499,9 @@ class BrowserWindow(QMainWindow):
         # Split view: the two tabs shown side by side, [left, right]. They
         # show together whenever either is selected; any other tab shows alone.
         self.split_pair = None
+        # The left side's share of the width (the divider moves it).
+        self.split_share = 0.5
+        self.split_divider = None
         QApplication.instance().focusChanged.connect(self._focus_changed)
         # Pages share a splitter with docked Developer Tools.
         from ui.password_assistant import PasswordAssistant
@@ -1734,8 +1737,6 @@ class BrowserWindow(QMainWindow):
         margin = style.get("card_margin", lumen.CARD_MARGIN) if shown else 0
         self._card_margin = margin
         self.content_area.setContentsMargins(margin, 0, margin, margin)
-        # Split view: each side its own card.
-        self.tab_layout.setSpacing(max(margin, 2) if self.split_tab is not None else 0)
         # Docked panels (the agent sidebar…) are cards in the light too.
         for dock in self.findChildren(QDockWidget):
             self._card_dock(dock, shown)
@@ -4298,9 +4299,7 @@ class BrowserWindow(QMainWindow):
         beside = self.split_tab
         if beside is not None and not beside.load_pending():
             webengine.wake(beside.page())
-        self.tab_layout.setSpacing(
-            max(getattr(self, "_card_margin", 0), 2) if beside is not None else 0
-        )
+        self._arrange_split(beside)
         for i, t in enumerate(self.tabs):
             if getattr(t, "mini_player", None) is not None:
                 continue
@@ -7496,7 +7495,49 @@ class BrowserWindow(QMainWindow):
         if tab not in self.tabs or tab is current:
             return
         self.split_pair = [current, tab]
+        self.split_share = 0.5  # A new split starts even.
         self._switch_tab(self.current_tab_index)
+
+    def _arrange_split(self, beside):
+        """The pair side by side, as paired, with the divider between them.
+        They share the width as chosen (evenly at first), never by the width
+        each page last had: that once squashed a side, or hid it."""
+        divider = self.split_divider
+        if beside is None:
+            if divider is not None:
+                divider.hide()
+            return
+        if divider is None:
+            from ui.split_view import SplitDivider
+
+            divider = self.split_divider = SplitDivider(self)
+        layout = self.tab_layout
+        for position, widget in enumerate(
+            (self.split_pair[0], divider, self.split_pair[1])
+        ):
+            if layout.indexOf(widget) != position:
+                layout.removeWidget(widget)
+                layout.insertWidget(position, widget)
+            policy = widget.sizePolicy()
+            if widget is not divider and policy.horizontalPolicy() != (
+                QSizePolicy.Policy.Ignored
+            ):
+                policy.setHorizontalPolicy(QSizePolicy.Policy.Ignored)
+                widget.setSizePolicy(policy)
+        divider.apply_style(getattr(self, "_shown_colors", None) or {})
+        divider.show()
+        self._apply_split_share()
+
+    def set_split_share(self, share):
+        """The left side's share of the width (0.5: even)."""
+        self.split_share = max(0.0, min(1.0, float(share)))
+        self._apply_split_share()
+
+    def _apply_split_share(self):
+        if self.split_pair:
+            left = round(1000 * self.split_share)
+            self.tab_layout.setStretchFactor(self.split_pair[0], left)
+            self.tab_layout.setStretchFactor(self.split_pair[1], 1000 - left)
 
     @property
     def split_tab(self):
