@@ -407,7 +407,7 @@ class TaskDialog(HtmlSettingsDialog):
             button.clicked.connect(lambda checked=False, op=operation: self.perform(op))
             buttons.addWidget(button)
         close = QPushButton("Close")
-        close.clicked.connect(self.accept)
+        close.clicked.connect(self.reject)
         buttons.addWidget(close)
         layout.addLayout(buttons)
         service.changed.connect(self.refresh)

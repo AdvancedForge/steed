@@ -41,7 +41,7 @@ class GroupDialog(HtmlSettingsDialog):
                 chosen.append(button)
         layout.addLayout(buttons)
         close = QPushButton("Close")
-        close.clicked.connect(self.accept)
+        close.clicked.connect(self.reject)
         layout.addWidget(close)
         self.refresh()
         needs_selection(self.list, chosen)

@@ -9793,8 +9793,10 @@ class BrowserWindow(QMainWindow):
                     self._switch_tab(self.tabs.index(return_to))
                 token = uuid4().hex
                 tab.workspace_exit_token = token
-                if saved and name in SAVE_STAYS:
-                    # Save keeps the page, showing what was saved.
+                if saved and name != "passwords":
+                    # Save, or an action that opened nothing here (running a
+                    # skill…), keeps the page, showing it as it is now; only
+                    # Cancel and Close leave it.
                     def stay(tab=tab, token=token, name=name):
                         if (
                             not self._closing
@@ -9803,7 +9805,8 @@ class BrowserWindow(QMainWindow):
                         ):
                             tab.workspace_exit_token = None
                             self._embed_workspace(tab, name)
-                            self.status_bar.showMessage("Saved.", 4000)
+                            if name in SAVE_STAYS:
+                                self.status_bar.showMessage("Saved.", 4000)
 
                     QTimer.singleShot(0, stay)
                     return

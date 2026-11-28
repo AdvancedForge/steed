@@ -146,8 +146,10 @@ Type in its search field and press **Enter** to open the first matching bookmark
 the current folder filter applies. If nothing matches, the manager stays open.
 To choose a different match, focus the results list, select it with the arrow
 keys, and press **Enter** (keypad Enter also works) to open the selected bookmark.
-Select a bookmark and click **Open**, or double-click it, to open a new tab in
-the current profile. Use **Edit…** to change its details. If the profile has
+Select a bookmark and click **Open**, or double-click it: as in other
+browsers, the Bookmarks tab goes to it (right-click → **Open in New Tab** keeps
+the list; in the Bookmarks window it opens a new tab). History's pages open the
+same way. Use **Edit…** to change its details. If the profile has
 changed while the manager was open, reopen the manager before opening a link.
 
 **Import HTML…** merges a UTF-8 browser bookmark export (up to 8 MiB and 10,000

@@ -112,9 +112,7 @@ class BookmarksDialog(HtmlSettingsDialog):
         self.search.setPlaceholderText("Search names, addresses and folders")
         self.search.setAccessibleName("Search bookmarks")
         self.search.setClearButtonEnabled(True)
-        self.search.setToolTip(
-            "Press Enter to open the first matching bookmark in a new tab."
-        )
+        self.search.setToolTip("Press Enter to open the first matching bookmark.")
         self.folder = QComboBox()
         self.folder.setAccessibleName("Bookmark folder")
         filters.addWidget(self.search, 1)
@@ -239,6 +237,7 @@ class BookmarksDialog(HtmlSettingsDialog):
         menu = QMenu(self)
         if self.open_url is not None:
             menu.addAction("Open", self.open_selected)
+            menu.addAction("Open in New Tab", lambda: self.open_selected(new_tab=True))
         menu.addAction("Edit…", self.edit)
         menu.addAction(
             "Copy Address", lambda: QApplication.clipboard().setText(bookmark["url"])
@@ -277,13 +276,16 @@ class BookmarksDialog(HtmlSettingsDialog):
             self.items.setCurrentRow(0)
             self.open_selected()
 
-    def open_selected(self):
+    def open_selected(self, new_tab=False):
         item = self.selected()
         if item is None or self.open_url is None:
             return
         try:
             check_profile(self.pages, self.profile, self.profile_identity)
-            self.open_url(item["url"])
+            if new_tab:
+                self.open_url(item["url"], new_tab=True)
+            else:
+                self.open_url(item["url"])
         except (OSError, ValueError):
             self.status.setText(
                 "Could not open this bookmark; reopen Bookmarks in the current profile."

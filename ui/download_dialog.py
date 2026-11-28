@@ -155,7 +155,7 @@ class DownloadDialog(HtmlSettingsDialog):
             self.action_buttons[action] = button
         close = QPushButton("Close")
         close.setAutoDefault(False)
-        close.clicked.connect(self.accept)
+        close.clicked.connect(self.reject)
         buttons.addWidget(close)
         layout.addLayout(buttons)
         manager.changed.connect(self.refresh)
