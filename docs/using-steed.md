@@ -1397,8 +1397,12 @@ and run in Steed's script world; their article becomes the same plain text
 blocks, and when one finds no article Steed's own has its turn. On 18 live
 pages Steed's own picked the wrong part of 5 (a photo caption on the BBC,
 Wikipedia's reference list, a two-line epigraph on an old-style essay site)
-where Defuddle found the article. The same choice serves Read Aloud and the
-reading list. **When an agent reads a page** sends it the article (as Markdown
+where Defuddle found the article. When the article holds less than a third
+of the page's prose (Tom's Hardware's buying guides mark their picks hidden
+while a sign-up wall decides, and every extractor dropped them), Reader View
+shows the page's main content instead (the visible part holding most of its
+prose, without menus) and says so under the title. The same choice serves
+Read Aloud and the reading list. **When an agent reads a page** sends it the article (as Markdown
 with headings and lists, link addresses left out so the text fits) or
 everything on the page; pages with no article always send everything, and so
 do pages whose article holds less than a third of their prose (an extractor

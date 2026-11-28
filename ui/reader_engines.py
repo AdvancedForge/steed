@@ -107,10 +107,8 @@ def _engine_call(engine, *, markdown=False):
     )
 
 
-def extract_script(config=None):
-    """What Reader View, Read Aloud and the reading list run on a page; its
-    answer has the same shape as reader_view.EXTRACT's."""
-    engine = engine_of(config)
+def _engine_article(engine):
+    """JS for the chosen engine's article, as reader_view.EXTRACT answers."""
     if engine == "steed":
         return EXTRACT
     return (
@@ -128,6 +126,85 @@ def extract_script(config=None):
 return """
         + EXTRACT
         + "; })()"
+    )
+
+
+# The page's main content as reader blocks: the innermost element holding
+# two thirds of the page's prose (a buying guide's picks and all), its
+# headings, paragraphs, lists and pictures you can see, without menus.
+MAIN_CONTENT = r"""
+  const mainBlocks = () => {
+    const shown = node => node.getClientRects().length > 0;
+    const paragraphs = [...document.body.querySelectorAll('p, li, blockquote, pre, dd')]
+      .filter(node => shown(node) && (node.innerText || '').trim().length >= PROSE_LINE);
+    const weight = new Map();
+    let total = 0;
+    for (const node of paragraphs) {
+      const length = node.innerText.trim().length;
+      total += length;
+      for (let up = node.parentElement; up; up = up.parentElement)
+        weight.set(up, (weight.get(up) || 0) + length);
+    }
+    if (!total) return [];
+    let best = document.body;
+    for (const [node, held] of weight)
+      if (held * 3 >= total * 2 && best.contains(node)) best = node;
+    const kinds = {H1: 'h2', H2: 'h2', H3: 'h3', H4: 'h3', H5: 'h3', H6: 'h3', P: 'p', LI: 'li',
+      BLOCKQUOTE: 'quote', PRE: 'pre', FIGCAPTION: 'caption', IMG: 'img'};
+    const selector = Object.keys(kinds).join(',');
+    const blocks = []; let chars = 0, images = 0;
+    for (const node of best.querySelectorAll(selector)) {
+      if (blocks.length >= 600 || chars >= 250000) break;
+      const outer = node.parentElement && node.parentElement.closest(selector);
+      // What you see counts, even marked aria-hidden: Tom's Hardware marks
+      // its picks so while a sign-up wall decides, and every extractor
+      // dropped them.
+      if ((outer && best.contains(outer)) || !shown(node) || node.closest('nav, [hidden]'))
+        continue;
+      const kind = kinds[node.tagName];
+      if (kind === 'img') {
+        const box = node.getBoundingClientRect(), source = node.currentSrc || node.src || '';
+        if (images < 30 && box.width >= 120 && box.height >= 60 && /^https?:/.test(source)) {
+          blocks.push({type: 'img', text: (node.alt || '').trim().slice(0, 300) || ' ', src: source.slice(0, 2000)});
+          images++;
+        }
+        continue;
+      }
+      const value = kind === 'pre' ? node.innerText.replace(/\s+$/, '')
+        : (node.innerText || '').replace(/\s+/g, ' ').trim();
+      if (!value) continue;
+      // Link lists (more stories, menus) are not the page's content.
+      let links = 0;
+      node.querySelectorAll('a').forEach(a => { links += (a.innerText || '').length; });
+      if (kind !== 'pre' && kind[0] !== 'h' && value.length < 40 && links / value.length > 0.5) continue;
+      blocks.push({type: kind, text: value.slice(0, 20000)});
+      chars += value.length;
+    }
+    return blocks;
+  };
+""".replace("PROSE_LINE", "80")
+
+
+def extract_script(config=None):
+    """What Reader View, Read Aloud and the reading list run on a page; its
+    answer has the same shape as reader_view.EXTRACT's. When the article
+    holds less than a third of the page's prose (COVERS_PAGE), the page's
+    main content is shown instead, marked whole: an extractor can drop a
+    buying guide's picks as clutter, keeping its intro and comments."""
+    return (
+        "(() => { const raw = "
+        + _engine_article(engine_of(config))
+        + ";\ntry {"
+        + COVERS_PAGE
+        + MAIN_CONTENT
+        + """
+  const data = JSON.parse(raw);
+  if (data.ok && !covers(data.blocks.map(block => block.text).join('\\n'))) {
+    const whole = mainBlocks();
+    if (whole.length) return JSON.stringify({...data, blocks: whole, whole: true});
+  }
+} catch (e) {}
+return raw; })()"""
     )
 
 

@@ -184,6 +184,9 @@ def article(raw) -> dict | None:
         "site": short("site", 200),
         "minutes": max(1, round(words / 230)),
         "blocks": blocks,
+        # The article view left out most of the page: this is its main
+        # content (reader_engines.extract_script), and the reader says so.
+        "whole": data.get("whole") is True,
     }
 
 

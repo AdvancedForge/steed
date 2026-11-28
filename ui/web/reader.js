@@ -8,6 +8,8 @@ function render(article) {
   $('site').textContent = article.site;
   $('title').textContent = article.title;
   $('meta').textContent = [article.byline, article.minutes + ' min read'].filter(Boolean).join(' · ');
+  // Not the article alone: said, so you know why it is longer.
+  $('whole').hidden = !article.whole;
   const body = $('body'); body.replaceChildren();
   let list = null, titled = false;
   const plain = text => String(text || '').replace(/\s+/g, ' ').trim().toLowerCase();

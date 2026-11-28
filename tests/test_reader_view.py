@@ -35,6 +35,26 @@ ARTICLE = f"""<!doctype html><title>Story</title>
 <div class="comments"><p>A comment that should not appear in the reader at all, really.</p></div>
 </article>""".encode()
 SHORT = b"<title>Short</title><p>Hello.</p><a href='/x'>Link</a>"
+# A buying guide laid out as Tom's Hardware's is: an intro, then each pick in
+# a box marked aria-hidden while a sign-up wall decides, though you see it;
+# every article extractor drops the picks.
+PICK = (
+    "The {} is nicely priced for a full-sized keyboard with business-friendly "
+    "looks and your choice of switches, and it types quietly all day long. "
+)
+GUIDE = (
+    "<title>Best budget keyboards</title><header><nav>"
+    + " ".join(f"<a href='/{n}'>Section {n}</a>" for n in range(6))
+    + "</nav></header><main><article><h1>Best budget keyboards</h1><p>"
+    + "Like most tech, the best keyboards don't come cheap. " * 10
+    + "</p>"
+    + "".join(
+        f'<div class="product-container" aria-hidden="true"><h3>{n}. Board {n}</h3>'
+        f"<p>{PICK.format(f'Board {n}') * 2}</p></div>"
+        for n in range(1, 9)
+    )
+    + "</article></main>"
+).encode()
 # An essay laid out the old way: text in <font> with <br>s, and the only <p>
 # a short epigraph (where Steed's own extractor picks the epigraph).
 ESSAY_TEXT = " ".join(
@@ -98,6 +118,8 @@ class Pages(BaseHTTPRequestHandler):
             if self.path == "/essay"
             else FOOTNOTED
             if self.path == "/footnotes"
+            else GUIDE
+            if self.path == "/guide"
             else IMAGES.get(self.path, ARTICLE)
         )
         self.send_response(200)
@@ -407,6 +429,35 @@ class ReaderTests(unittest.TestCase):
                 self.assertIn("Second point.", text)
                 for absent in ("Sports", "Related:", "A comment that should not"):
                     self.assertNotIn(absent, text)
+
+    def test_an_article_view_that_leaves_out_most_of_a_page_shows_it_all(self):
+        for engine in ("defuddle", "readability", "steed"):
+            with self.subTest(engine=engine):
+                found = self.read_with(engine, "/guide")
+                text = " ".join(b["text"] for b in found["blocks"])
+                self.assertTrue(found["whole"])
+                self.assertIn("the best keyboards don't come cheap", text)
+                for n in range(1, 9):
+                    self.assertIn(f"The Board {n} is nicely priced", text)
+                self.assertNotIn("Section 3", text)  # The menu stays out.
+        # An article that is the page stays the article.
+        self.assertFalse(self.read_with("defuddle", "/story")["whole"])
+        # The reader says why it shows more than an article.
+        self.window.config.set("reader_engine", "defuddle")
+        panel = self.reader(self.open("/guide"))
+        page = panel.surface.page
+        self.assertFalse(self.js(page, "document.getElementById('whole').hidden"))
+        self.assertIn(
+            "left out most of this page", self.js(page, "document.body.innerText")
+        )
+        self.assertIn(
+            "The Board 8 is nicely priced", self.js(page, "document.body.innerText")
+        )
+        self.window._toggle_reader()
+        panel = self.reader(self.open("/story"))
+        self.assertTrue(
+            self.js(panel.surface.page, "document.getElementById('whole').hidden")
+        )
 
     def test_footnote_markers_never_run_into_the_words(self):
         for engine in ("defuddle", "readability", "steed"):
