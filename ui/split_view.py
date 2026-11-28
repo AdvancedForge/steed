@@ -19,7 +19,6 @@ class SplitDivider(QWidget):
         super().__init__(window.tab_container)
         self.window_ = window
         self.setObjectName("SteedSplitDivider")
-        self.setFixedWidth(8)
         self.setCursor(Qt.CursorShape.SplitHCursor)
         self.setToolTip("Drag to resize · Double-click to share evenly")
         self.setAccessibleName("Split view divider")

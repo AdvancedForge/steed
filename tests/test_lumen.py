@@ -378,6 +378,17 @@ class WindowTests(unittest.TestCase):
         left, right = window._cards()
         self.assertGreaterEqual(right.left() - left.right(), lumen.CARD_MARGIN)
         self.assertEqual(sum(c.isVisible() for c in window._card_corners), 8)
+        # The gap between the two cards is as wide as the space around them.
+        styles = window.profile_manager.registry.page_style
+        profile = window.profile_manager.current_profile_name
+        styles.save(profile, {**styles.get(profile), "lumen": {"card_margin": 20}})
+        window.apply_dark_mode()
+        self.wait(lambda: window._cards()[1].left() - window._cards()[0].right() > 20)
+        self.assertEqual(window.split_divider.width(), 20)
+        styles.save(profile, {**styles.get(profile), "lumen": {}})
+        window.apply_dark_mode()
+        self.wait(lambda: window.split_divider.width() == 8)
+        left, right = window._cards()
         # The side you are on is lit; switching sides moves the light.
         self.assertEqual(window._focused_card().toRect(), left)
         window._switch_tab(window.tabs.index(second))

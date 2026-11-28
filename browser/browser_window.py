@@ -1741,6 +1741,10 @@ class BrowserWindow(QMainWindow):
         margin = style.get("card_margin", lumen.CARD_MARGIN) if shown else 0
         self._card_margin = margin
         self.content_area.setContentsMargins(margin, 0, margin, margin)
+        # Split view: the gap between its sides is as wide.
+        divider = getattr(self, "split_divider", None)
+        if divider is not None:
+            divider.setFixedWidth(max(8, margin))
         # Docked panels (the agent sidebar…) are cards in the light too.
         for dock in self.findChildren(QDockWidget):
             self._card_dock(dock, shown)
@@ -7603,6 +7607,9 @@ class BrowserWindow(QMainWindow):
                 policy.setHorizontalPolicy(QSizePolicy.Policy.Ignored)
                 widget.setSizePolicy(policy)
         divider.apply_style(getattr(self, "_shown_colors", None) or {})
+        # As wide as the space around the page card (Style → Lumen), so each
+        # side is a card of its own, and never too thin to grab.
+        divider.setFixedWidth(max(8, getattr(self, "_card_margin", 0)))
         divider.show()
         self._apply_split_share()
 
