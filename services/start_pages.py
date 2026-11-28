@@ -111,6 +111,18 @@ def profile_title(name):
     return {"global": "Global", "search": "Incognito"}.get(name, name)
 
 
+def look(settings):
+    """The settings New Tab is drawn with: on Classic, a Background image
+    section (with an image chosen) is the background, as Your image is."""
+    if (
+        settings["layout"] == "classic"
+        and "image" in settings["modules"]
+        and settings["image"]
+    ):
+        return {**settings, "background": "image"}
+    return settings
+
+
 def profile_note(profile, profiles):
     """What New Tab says about its profile, and its tooltip: nothing while
     there is only one profile to mean; "Profile: Work" once there are more."""
@@ -866,69 +878,29 @@ class StartPages(QObject):
         )
         if name == "welcome" and profile == "global":
             profile_label = ""  # A new person has one profile; no need to name it.
-        if name == "newtab" and state["settings"]["layout"] == "simple":
-            return self.render_simple(profile, state["settings"], root_css)
-        if name == "welcome":
-            from services.welcome_questions import answers
-
-            body = welcome_steps(
-                state["settings"]["background"],
-                styles.get(profile)["glass"],
-                installed_assistants(),
-                answers(self.registry.config),
+        if name == "newtab":
+            # Classic is the same page with your sections under the search
+            # box: one look for both layouts.
+            classic = state["settings"]["layout"] == "classic"
+            return self.render_simple(
+                profile,
+                state["settings"],
+                root_css,
+                sections=self.sections(profile, state) if classic else None,
             )
-        else:
-            settings = state["settings"]
-            body = '<section class="hero"><h1>Your space.</h1><p>Pick up where you left off, or start somewhere new.</p></section>'
-            for module in settings["modules"]:
-                if module == "search":
-                    body += '<form class="search" action="steed://action/search" method="get"><label class="sr-only" for="query">Search or enter a web address</label><input id="query" name="q" placeholder="Search or enter a web address" autocomplete="off" maxlength="4096" autofocus required><button type="submit">Go</button></form>'
-                    body += errand_links(settings, private, self.assistant_ready())
-                elif module == "image":
-                    # The selected image fills the viewport behind the content.
-                    pass
-                elif module == "bookmarks":
-                    body += section(
-                        "Bookmarks",
-                        [(b["title"], b["url"]) for b in state["bookmarks"][:24]],
-                        "Save a page with Ctrl+D.",
-                        ' <a href="steed://action/bookmark">Add</a> · <a href="steed://action/bookmarks">Manage all</a>',
-                    )
-                elif module == "recent":
-                    entries = self.registry.closed_tabs.entries(profile)[:10]
-                    body += section(
-                        "Recently closed",
-                        [
-                            (
-                                c.state.title or c.state.url,
-                                "steed://action/reopen?"
-                                + urlencode({"id": c.state.tab_id}),
-                            )
-                            for c in entries
-                        ],
-                        "Tabs you close will appear here during this session.",
-                    )
-                elif module == "history":
-                    entries = self.registry.get_history(profile).entries()[:10]
-                    body += section(
-                        "Recent visits",
-                        [(e.title, e.url) for e in entries],
-                        "Your recent visits will appear here.",
-                    )
-                elif module == "news":
-                    body += self.news_section(profile)
+        from services.welcome_questions import answers
+
+        body = welcome_steps(
+            state["settings"]["background"],
+            styles.get(profile)["glass"],
+            installed_assistants(),
+            answers(self.registry.config),
+        )
         css = (
             Path(__file__).resolve().parents[1] / "ui" / "assets" / "start_page.css"
         ).read_text(encoding="utf-8")
-        css += root_css + PAGES_CSS + (ONBOARD_CSS if name == "welcome" else "")
-        background = ""
-        if name == "newtab" and "image" in state["settings"]["modules"]:
-            image = state["settings"]["image"]
-            if image:
-                css += 'body { --newtab-image: url("' + image + '"); }'
-                background = " has-background"
+        css += root_css + PAGES_CSS + ONBOARD_CSS
         theme = "dark" if styles.dark(profile) else "light"
-        title = "Welcome to Steed" if name == "welcome" else "New Tab"
         private_note = " · Temporary; nothing is saved" if private else ""
         if private:
             profile_help = ""  # Said in full beside it.
@@ -945,33 +917,83 @@ class StartPages(QObject):
         return template.substitute(
             theme=theme,
             effects=level(self.registry.config),
-            title=title,
+            title="Welcome to Steed",
             css=css,
             body=body,
             menu=newtab_menu() if styles.get(profile)["newtab_menu"] else "",
             profile=escape(profile_label + private_note),
             profile_help=escape(profile_help),
-            body_class=(
-                "minimal"
-                if name == "newtab" and state["settings"]["minimal"]
-                else "onboarding"
-                if name == "welcome"
-                else ""
-            )
-            + background,
+            body_class="onboarding",
         ).encode()
 
-    def render_simple(self, profile, settings, root_css):
+    def sections(self, profile, state):
+        """Classic New Tab's sections, in your order, as cards."""
+        cards = []
+        for module in state["settings"]["modules"]:
+            if module == "bookmarks":
+                cards.append(
+                    section(
+                        "Bookmarks",
+                        [(b["title"], b["url"]) for b in state["bookmarks"][:24]],
+                        "Save a page with Ctrl+D.",
+                        ' <a href="steed://action/bookmark">Add</a> · <a href="steed://action/bookmarks">Manage all</a>',
+                    )
+                )
+            elif module == "recent":
+                entries = self.registry.closed_tabs.entries(profile)[:10]
+                cards.append(
+                    section(
+                        "Recently closed",
+                        [
+                            (
+                                c.state.title or c.state.url,
+                                "steed://action/reopen?"
+                                + urlencode({"id": c.state.tab_id}),
+                            )
+                            for c in entries
+                        ],
+                        "Tabs you close will appear here during this session.",
+                    )
+                )
+            elif module == "history":
+                entries = self.registry.get_history(profile).entries()[:10]
+                cards.append(
+                    section(
+                        "Recent visits",
+                        [(e.title, e.url) for e in entries],
+                        "Your recent visits will appear here.",
+                    )
+                )
+            elif module == "news":
+                cards.append(self.news_section(profile))
+            # "search" is the box under the name; "image", the background.
+        return "".join(cards)
+
+    def render_simple(self, profile, settings, root_css, sections=None):
         """The name, an empty search box, and a background: a photo that
-        changes now and then, a colour, or your own image."""
+        changes now and then, a colour, or your own image. sections: Classic's
+        cards, under the search box."""
         styles = self.registry.page_style
         dark = styles.dark(profile)
         menu = newtab_menu() if styles.get(profile)["newtab_menu"] else ""
         private = profile == "search"
         glass = styles.get(profile)["glass"]
+        classic = sections is not None
         from ui.lumen import level
 
-        css = SIMPLE_CSS + root_css + (GLASS_CSS if glass else "") + LUMEN_CSS
+        css = (
+            SIMPLE_CSS
+            + root_css
+            + (GLASS_CSS if glass else "")
+            + LUMEN_CSS
+            + (SECTIONS_CSS if classic else "")
+        )
+        label, help_text = profile_note(profile, len(self.registry.profile_names()))
+        note = (
+            f'<p class="profile-note" title="{escape(help_text)}">{escape(label)}</p>'
+            if label and not private
+            else ""
+        )
         live, credit, scrim = self.live_parts(profile, settings)
         has_menu = bool(menu)
         in_menu = has_menu and settings["gear_in_menu"]
@@ -991,6 +1013,15 @@ class StartPages(QObject):
             Template(SIMPLE_PAGE)
             .substitute(
                 panel=panel,
+                note=note,
+                main="simple with-sections" if classic else "simple",
+                wordmark=""
+                if classic and settings["minimal"]
+                else '<h1 class="wordmark">Steed</h1>',
+                search=""
+                if classic and "search" not in settings["modules"]
+                else SEARCH_FORM,
+                sections=f'<div class="sections">{sections}</div>' if sections else "",
                 theme="dark" if dark else "light",
                 effects=level(self.registry.config),
                 css=css,
@@ -1016,8 +1047,7 @@ class StartPages(QObject):
     def live_parts(self, profile, settings=None):
         """What changes on an open New Tab without reloading it: the picture,
         its credit, and the colours taken from it. (css, credit HTML, scrim)"""
-        if settings is None:
-            settings = self.state(profile)["settings"]
+        settings = look(settings or self.state(profile)["settings"])
         styles = self.registry.page_style
         dark = styles.dark(profile)
         glass = styles.get(profile)["glass"]
@@ -1070,10 +1100,10 @@ class StartPages(QObject):
         """The colour the browser takes from this profile's new tab background
         (a photo or your own image), or None."""
         try:
-            settings = self.state(profile)["settings"]
+            settings = look(self.state(profile)["settings"])
         except (ValueError, OSError):
             return None
-        if settings["layout"] != "simple" or not settings["match_theme"]:
+        if not settings["match_theme"]:
             return None
         from PyQt6.QtGui import QImage
 
@@ -1098,10 +1128,10 @@ class StartPages(QObject):
         """(key, QImage) of the picture behind this profile's new tab (the
         photo or your own image) when the browser follows it, or None."""
         try:
-            settings = self.state(profile)["settings"]
+            settings = look(self.state(profile)["settings"])
         except (ValueError, OSError):
             return None
-        if settings["layout"] != "simple" or not settings["match_theme"]:
+        if not settings["match_theme"]:
             return None
         from PyQt6.QtGui import QImage
 
@@ -1710,6 +1740,9 @@ body.glass .browser-menu .customize summary.row { color: inherit; }
 .swatch.theme { background: linear-gradient(135deg, #dfe9ff, #f3e3f7); }
 .more { display: block; margin-top: 14px; font-size: 13px; color: var(--accent); }
 .photo-tools { margin-top: 8px; } .corner > .customize > .panel { max-height: calc(100vh - 120px); overflow-y: auto; } .panel .folder { width: 100%; margin: 2px 0 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+/* Which profile, once there are several (top left, opposite the corner). */
+.profile-note { position: fixed; top: 18px; left: 20px; margin: 0; padding: 5px 12px; border-radius: 999px; z-index: 5;
+  font-size: 13px; font-weight: 550; background: color-mix(in srgb, var(--surface) 45%, transparent); backdrop-filter: blur(6px); }
 /* Your most visited sites: a letter tile each, removable with its ×. */
 .top-sites { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 8px; list-style: none;
   margin: 26px auto 0; padding: 0; max-width: 640px; }
@@ -1971,13 +2004,41 @@ SIMPLE_PAGE = (
     " object-src 'none'\">"
     '<title>New Tab</title><style>$css</style><style id="steed-live">$live</style>'
     '</head><body class="$scrim">$svg'
-    '<div class="corner">$panel$menu</div>'
-    '<main class="simple"><h1 class="wordmark">Steed</h1>'
+    '<div class="corner">$panel$menu</div>$note'
+    '<main class="$main">$wordmark$search$errands$sections</main>'
+    '<span id="steed-credit">$credit</span></body></html>'
+)
+SEARCH_FORM = (
     '<form class="search" action="steed://action/search" method="get">'
     '<label class="sr-only" for="query">Search or enter a web address</label>'
     '<input id="query" name="q" autocomplete="off" maxlength="4096" autofocus required>'
-    '</form>$errands</main><span id="steed-credit">$credit</span></body></html>'
+    "</form>"
 )
+# Classic's sections: cards under the search box, in the same look.
+SECTIONS_CSS = """
+html:has(main.with-sections), body:has(main.with-sections) { height: auto; min-height: 100%; }
+main.simple.with-sections { margin: 12vh auto 64px; width: min(760px, 100% - 48px); padding-bottom: 0; }
+.sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px;
+  margin-top: 34px; text-align: left; }
+.sections .card { padding: 18px 20px; border-radius: 20px; color: var(--ink);
+  background: color-mix(in srgb, var(--surface) 86%, transparent); border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  backdrop-filter: blur(22px) saturate(1.4); box-shadow: 0 18px 50px -24px #0008; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.section-head h2 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
+.section-actions { font-size: 13px; color: var(--muted); } .section-actions a { color: var(--accent); }
+.card .links { list-style: none; margin: 10px -8px 0; padding: 0; }
+.card .links a { display: flex; justify-content: space-between; gap: 12px; padding: 7px 8px; border-radius: 10px;
+  color: var(--ink); text-decoration: none; font-size: 14px; }
+.card .links a span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card .links a:hover { background: var(--soft); }
+.card .arrow { color: var(--muted); flex: none; }
+.card p { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+body.glass .sections .card { color: inherit; background: var(--glass-panel); border-color: var(--glass-edge);
+  backdrop-filter: blur(30px) saturate(200%); box-shadow: inset 0 1px 0 var(--glass-shine), 0 12px 36px #00000033; }
+body.glass.scrim .sections .card { background: #14182466; }
+body.glass .card .links a, body.glass .section-actions a { color: inherit; }
+body.glass .card p, body.glass .card .arrow, body.glass .section-actions { color: inherit; opacity: .8; }
+"""
 
 
 INCOGNITO_NOTE = (

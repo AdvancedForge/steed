@@ -183,7 +183,9 @@ class HtmlPageTests(unittest.TestCase):
 
         probe = Probe()
         self.wait_for(
-            lambda: self.value(probe, "!!document.querySelector('.has-background')")
+            lambda: self.value(
+                probe, "getComputedStyle(document.body, '::before').backgroundImage"
+            ).startswith('url("data:image/png;base64,')
         )
         self.assertEqual(
             self.value(

@@ -483,8 +483,13 @@ opening one closes the other. In the panel you can choose:
   strip, toolbar and highlights with the photo's (or your image's) main
   colour, in light and dark mode; *Theme colours* keeps Steed's usual ones.
   Custom colours set in Style always win.
-- **Layout**: Simple (above) or Classic (the sections: search, bookmarks,
-  recently closed, history, news).
+- **Layout**: Simple (above) or Classic: the same page (the name, the
+  search box, the background and its colours, the corner buttons) with your
+  sections under the search box as cards, in your order: bookmarks, recently
+  closed, recent visits, news. A Background image section makes your image
+  the background; a minimal Classic page leaves out the name. Once you have
+  more than one profile, both layouts say which one the window uses
+  (**Profile: Work**, top left; its tooltip says what that means).
 - **Errands under the search box** (shown): three one-click starts for your
   assistant. **Watch a price** asks which page has the price (one of your
   tabs, the last one you used first, or an address you paste), then opens the

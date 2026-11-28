@@ -165,7 +165,7 @@ class StartPageDialog(HtmlSettingsDialog):
                 Qt.CheckState.Checked if module in enabled else Qt.CheckState.Unchecked
             )
         form.addWidget(self.modules)
-        self.minimal = QCheckBox("Minimal page — hide the heading, header and footer")
+        self.minimal = QCheckBox("Minimal Classic page: no name above the search box")
         self.minimal.setChecked(state["settings"]["minimal"])
         form.addWidget(self.minimal)
         images = QHBoxLayout()

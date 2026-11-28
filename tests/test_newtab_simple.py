@@ -216,8 +216,30 @@ class SimpleNewTabTests(unittest.TestCase):
         self.assertIn('<body class="">', self.pages.render("global", "newtab").decode())
         with self.assertRaises(ValueError):
             self.pages.configure("global", {**settings, "color": "red"})
-        self.pages.configure("global", {**settings, "layout": "classic"})
-        self.assertIn("Your space.", self.pages.render("global", "newtab").decode())
+        # Classic is the same page (the name, the search box, the corner
+        # buttons, the background) with your sections under the search box.
+        self.pages.configure(
+            "global",
+            {
+                **settings,
+                "layout": "classic",
+                "background": "color",
+                "color": "#112233",
+            },
+        )
+        classic = self.pages.render("global", "newtab").decode()
+        for shared in (
+            '<h1 class="wordmark">Steed</h1>',
+            'class="search"',
+            'class="customize"',
+            "--newtab-color: #112233",
+            'class="scrim"',
+        ):
+            self.assertIn(shared, classic)
+        self.assertIn('<main class="simple with-sections">', classic)
+        self.assertIn("<h2>Bookmarks</h2>", classic)
+        for other in ("Your space.", "<header>", "<footer>"):
+            self.assertNotIn(other, classic)
 
     def test_bars_hidden_by_default_and_the_tab_card(self):
         window = self.window

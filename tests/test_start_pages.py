@@ -92,18 +92,19 @@ class StartPageTests(unittest.TestCase):
         page = self.pages.render("global", "newtab").decode()
         # "Global" alone, beside the name, meant nothing: with one profile
         # New Tab says nothing about it.
-        self.assertIn('<span class="profile" title=""></span>', page)
+        self.assertNotIn('class="profile-note"', page)
+        self.assertNotIn("Global", page)
         self.assertTrue(self.window.profile_manager.create_profile("work"))
-        page = self.pages.render("global", "newtab").decode()
-        self.assertIn(">Profile: Global</span>", page)
-        self.assertIn('title="This window uses your Global profile', page)
-        settings = self.pages.state("search")["settings"]
-        self.pages.configure("search", {**settings, "layout": "classic"})
+        for layout in ("classic", "simple"):
+            settings = self.pages.state("global")["settings"]
+            self.pages.configure("global", {**settings, "layout": layout})
+            page = self.pages.render("global", "newtab").decode()
+            self.assertIn(">Profile: Global</p>", page)
+            self.assertIn('title="This window uses your Global profile', page)
+        # Incognito says what it is under the search box instead.
         page = self.pages.render("search", "newtab").decode()
-        self.assertIn(
-            '<span class="profile" title="">Incognito · Temporary; nothing is saved',
-            page,
-        )
+        self.assertNotIn('class="profile-note"', page)
+        self.assertIn("You’re incognito", page)
 
     def test_fresh_global_welcome_newtab_and_separate_home(self):
         self.assertEqual(self.window.profile_manager.current_profile_name, "global")
@@ -230,7 +231,6 @@ class StartPageTests(unittest.TestCase):
         self.pages.configure("global", settings)
         data = self.pages.render("global", "newtab").decode()
         self.assertIn("data:image/png;base64,", data)
-        self.assertIn("has-background", data)
         self.assertIn("--newtab-image: url(", data)
         self.assertNotIn('<figure class="picture">', data)
         self.assertIn("Recent visits", data)
@@ -296,14 +296,9 @@ class StartPageTests(unittest.TestCase):
         )
         tab = self.window._new_tab(return_tab=True)
         self.loaded(tab)
-        self.assertEqual(
-            self.js("getComputedStyle(document.querySelector('header')).display", tab),
-            "none",
-        )
-        self.assertEqual(
-            self.js("getComputedStyle(document.querySelector('.hero')).display", tab),
-            "none",
-        )
+        # Minimal: the search box alone, without the name above it.
+        self.assertIsNone(self.js("document.querySelector('.wordmark')", tab))
+        self.assertTrue(self.js("!!document.querySelector('#query')", tab))
         with patch.object(self.pages.news, "fetch") as fetch:
             self.pages.news.snapshot("global", "https://feed.example.org/rss")
             self.pages.news.forget("global")
