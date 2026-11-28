@@ -685,7 +685,8 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   starts with it. `@codex` alone opens a draft about the page.
 - **Desktop notifications**: when an agent finishes a reply or needs your
   approval while Steed is not in front (or that conversation is not showing),
-  a notification says so; clicking it brings the conversation up. Settings →
+  a notification says so; clicking it brings the conversation up in the window
+  you used last (not an incognito one, where agents are off). Settings →
   General → **Notifications** chooses where (your desktop, only inside Steed,
   or none) and how often (see [Notifications](using-steed.md#notifications));
   `"agent_notifications": false` in `~/.custom_browser/config.json` still turns

@@ -3317,7 +3317,8 @@ class BrowserWindow(QMainWindow):
             return False
 
         def bring_up(task):
-            # The window you used last, of this set of windows (its chats).
+            # The window you used last, of this set of windows (its chats);
+            # not an incognito one, where agents are off.
             owner = registry.last_active_owner
             managers = ([owner] if owner is not None else []) + list(registry.owners)
             window = next(
@@ -3328,6 +3329,7 @@ class BrowserWindow(QMainWindow):
                     and not sip.isdeleted(w)
                     and not w._closing
                     and w.isVisible()
+                    and not w.profile_manager.is_search_profile()
                 ),
                 None,
             )

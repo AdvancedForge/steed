@@ -309,6 +309,29 @@ class AskAgentTests(unittest.TestCase):
         providers.requested.emit("t1", "r2", {"agent": "Claude Code"})
         self.assertEqual(len(shown), count)
 
+    def test_a_notification_click_skips_an_incognito_window_used_last(self):
+        from ui.desktop_notify import DesktopNotifier
+
+        clicks = []
+
+        def notify(notifier, summary, body="", on_click=None, replaces=0):
+            clicks.append(on_click)
+            return 1
+
+        delivered = patch.object(DesktopNotifier, "notify", notify)
+        delivered.start()
+        self.addCleanup(delivered.stop)
+        self.window._agent_alerts()
+        incognito = self.window._open_window("search")
+        self.addCleanup(incognito.close)
+        # You browsed in incognito last, where agents are off: the chat comes
+        # up in the window that has them.
+        self.registry.last_active_owner = incognito.profile_manager
+        self.registry.agent_providers.requested.emit("t1", "r1", {"agent": "Codex"})
+        clicks[-1]()
+        self.assertEqual(self.sidebar._task_id, "t1")
+        self.assertIsNone(incognito.agent_sidebar)
+
 
 if __name__ == "__main__":
     unittest.main()
