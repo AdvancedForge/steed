@@ -7,6 +7,13 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**The same three users again — November 28, 2026.** On this round's
+fixes they rated Steed 5, 4 and 5 out of 10 (from 3, 4 and 4). All three
+crashes they hit were one regression from this round, fixed at once: saving
+the session asked every tab for its icon, and the engine crashes when asked
+for the icon of a page that was ever unloaded to save memory; such a tab now
+answers with the last icon its page reported.
+
 **Everything else those three users found — November 28, 2026.** Fixed
 in five areas, each fix with its own test:
 - *Tabs and keyboard*: the keyboard follows to the page a shortcut opens
