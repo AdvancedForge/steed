@@ -207,8 +207,8 @@ class HtmlAgentTests(unittest.TestCase):
               const c = document.createElement('canvas').getContext('2d'); c.font = st.font;
               return c.measureText(s.selectedOptions[0].text).width
                 + parseFloat(st.paddingLeft) + parseFloat(st.paddingRight) <= s.clientWidth + 1; })"""
-            self.assertTrue(self.value(sidebar, f"{fits}('welcome-agent')"))
-            self.assertTrue(self.value(sidebar, f"{fits}('welcome-model')"))
+            self.wait_for(lambda: self.value(sidebar, f"{fits}('welcome-agent')"))
+            self.wait_for(lambda: self.value(sidebar, f"{fits}('welcome-model')"))
             # And on hover, whatever the width: the select and each option.
             self.assertEqual(
                 self.value(
