@@ -2151,7 +2151,7 @@ def newtab_menu(extra="", open_=False):
     links = "".join(
         f'<a href="steed://action/menu?name={name}">{label}</a>'
         for name, label in (
-            ("general", "General"),
+            ("general", "Tools"),
             ("profile", "Profile"),
             ("tabs", "Tabs"),
             ("view", "View"),

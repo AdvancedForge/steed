@@ -105,7 +105,7 @@ class WebSpeech(QObject):
         if chosen is None:
             self.window.status_bar.showMessage(
                 f"{url.host()} wants to use speech recognition. "
-                f"{self.window.dictation.problem} (General → Dictation)",
+                f"{self.window.dictation.problem} (Tools → More Tools → Dictation)",
                 10000,
             )
             self._refuse(

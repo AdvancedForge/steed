@@ -178,7 +178,7 @@ class BrowserTests(unittest.TestCase):
         }
         self.assertEqual(
             list(menus),
-            ["General", "Profile", "Tabs", "View", "Bookmarks and History", "Agents"],
+            ["Tools", "Profile", "Tabs", "View", "Bookmarks and History", "Agents"],
         )
         texts = [a.text() for a in menus["Bookmarks and History"].actions()]
         self.assertIn("Bookmark This Page…", texts)

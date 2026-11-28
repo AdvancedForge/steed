@@ -1,4 +1,4 @@
-"""General → Clear Browsing Data…: what to clear, from when; and on exit."""
+"""Tools → Clear Browsing Data…: what to clear, from when; and on exit."""
 
 import time
 

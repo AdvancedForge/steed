@@ -14,6 +14,8 @@ GROUPS = {
         ("Settings…", "Customize New Tab…", "Layout Settings…", "Keyboard Shortcuts…"),
         ("Passwords…", "Downloads…", "Extensions"),
         ("Import from Another Browser…", "Clear Browsing Data…"),
+        # What power users reach for, a level up from More Tools.
+        ("User Scripts & Styles…", "Ad Blocking…", "Website Permissions…"),
     ),
     "tabs": (
         (
@@ -71,8 +73,7 @@ SUBMENUS = {
             "More Tools",
             (
                 ("Bitwarden…", "Fill Login", "Dictation"),
-                ("Sync…", "Search Keywords…", "User Scripts & Styles…"),
-                ("Ad Blocking…", "Website Permissions…"),
+                ("Sync…", "Search Keywords…"),
             ),
         ),
         ("Help", (("Welcome to Steed", "Crash Log…"),)),

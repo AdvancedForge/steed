@@ -782,7 +782,7 @@ class BrowserWindow(QMainWindow):
         menubar = self.menuBar()
         # Stable identifiers let a saved layout reorder the menu bar.
         self._layout_menus = {
-            "general": menubar.addMenu("General"),
+            "general": menubar.addMenu("Tools"),
             "profile": menubar.addMenu("Profile"),
             "tabs": menubar.addMenu("Tabs"),
             "view": menubar.addMenu("View"),

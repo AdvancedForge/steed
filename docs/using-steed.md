@@ -41,7 +41,7 @@ Steed teaches as you go: the first time you reach the address bar, a website,
 a New Tab or the agent sidebar, a small tip says one useful thing, once
 ("Got it", or it fades after a while; never twice, never over the tour).
 
-Steed starts calm: in the New Tab's ☰ menu, pointing at a section (General,
+Steed starts calm: in the New Tab's ☰ menu, pointing at a section (Tools,
 Tabs…) opens its panel, while pages (Settings, Style, Customize) wait for a
 click; Customize New Tab shows the background as three pictures (photo, colour,
 your image) and what goes with the one chosen, with the rest under *More
@@ -52,11 +52,11 @@ Save bar only when something changed. **Settings → Everything** lists every
 Steed page, grouped (browsing, privacy and security, look, agents, more),
 each a click away.
 `steed:newtab` is both the initial Home and New Tab address. Change them separately
-in **General → Settings**; Home uses the first setting, while Ctrl+T uses the
+in **Tools → Settings**; Home uses the first setting, while Ctrl+T uses the
 second. Saved sessions continue to restore normally. The earlier double-colon
 spellings are accepted as aliases; the address bar shows one colon.
 
-Open **General → Customize New Tab**, or click Customize on a built-in page:
+Open **Tools → Customize New Tab**, or click Customize on a built-in page:
 
 - Check and drag sections to choose their presence and order: search, local
   background image, bookmarks, recently closed tabs, recent visits and news.
@@ -75,7 +75,7 @@ Open **General → Customize New Tab**, or click Customize on a built-in page:
   page. Both pages save together. The copied source is limited to 256 KB.
   Inline CSS/JavaScript and embedded data/blob images work. External resources
   cannot be loaded directly; ordinary links and HTTP(S) search-form navigation
-  still work. General → Customize New Tab remains available even when your
+  still work. Tools → Customize New Tab remains available even when your
   replacement has no Customize link.
 - For dashboards, a custom page can ask Steed for data with `fetch()`:
   `steed://newtab/api/fetch?url=<encoded https address>` (web data, no cookies,
@@ -254,7 +254,7 @@ There is no general-purpose HTML app capability bridge in this milestone.
 - `Ctrl+Shift+U`: Read the selection or the article aloud (again: stop)
 - `Ctrl+Shift+F`: Search what you've read
 
-Every shortcut can be changed: **General → Keyboard Shortcuts…** lists every
+Every shortcut can be changed: **Tools → Keyboard Shortcuts…** lists every
 command with its shortcut; **Change…** (press the new keys), **No shortcut**,
 **Steed's own** and **Reset all**. Keys another command already has are taken
 from it only if you say so: Steed asks first ("Ctrl+T is used by “New Tab”. Use
@@ -295,8 +295,10 @@ shortcut, and Reader View's Exit button, show the one the command has now.
 
 The menu bar has six categories, in this order:
 
-- **General:** Passwords, Fill Login, Downloads, Ad Blocking, Website Permissions,
-  Settings and Exit.
+- **Tools:** Settings, Keyboard Shortcuts, Passwords, Downloads, Extensions,
+  importing from another browser, clearing browsing data, User Scripts & Styles,
+  Ad Blocking and Website Permissions; More Tools (Bitwarden, Fill Login,
+  Dictation, Sync, Search Keywords), Help and Quit.
 - **Profile:** Create, switch, manage, rename or delete profiles, open private
   browsing and use Quick Switch shortcuts. **Manage Profiles…** shows them all
   in Settings → Profile. **Open Profile in New Window** opens any profile in a
@@ -396,7 +398,7 @@ The menu bar has six categories, in this order:
 
 Existing keyboard shortcuts continue to work regardless of the menu location.
 
-Dark mode is available in **General → Settings**.
+Dark mode is available in **Tools → Settings**.
 
 ### Website permissions
 
@@ -416,7 +418,7 @@ These choices remain in memory for the shared Search profile's lifetime and
 disappear when Steed closes. Private browsing never inherits regular approvals.
 Screen sharing still requires choosing a screen or window each time.
 
-Use **General → More Tools → Website Permissions** to forget a choice and make future requests
+Use **Tools → Website Permissions** to forget a choice and make future requests
 ask again. Forgetting does not promise to terminate an existing capture; close
 the tab using your camera, microphone or screen to stop it. Website approvals
 never authorize agents: task pages continue to deny engine permissions.
@@ -428,7 +430,7 @@ write failures deny access rather than granting an unsaved remembered permission
 
 ### User scripts and styles (`steed:userscripts`)
 
-**General → More Tools → User Scripts & Styles…** or `steed:userscripts` keeps your own CSS
+**Tools → User Scripts & Styles…** or `steed:userscripts` keeps your own CSS
 and JavaScript for chosen sites in this profile (`<profile>/user_scripts.json`,
 up to 50 entries). Each has a name, its sites (one per line or comma separated,
 such as `example.org`; a site includes its subdomains, `*.example.org` means
@@ -519,7 +521,7 @@ opening one closes the other. In the panel you can choose:
   Customize New Tab is the first row of the menu and opens the same panel in
   place (the gear stays when the New Tab ☰ menu is turned off in Style).
 
-**More options…** (also General → Customize New Tab…) opens the full dialog
+**More options…** (also Tools → Customize New Tab…) opens the full dialog
 with the classic sections, a feed, a custom colour and your own HTML.
 
 ### Your own steed: pages
@@ -743,7 +745,7 @@ needs you to sign in, agents past their cost limit) always comes at once.
 
 ### Clearing browsing data
 
-**General → Clear Browsing Data…** (Ctrl+Shift+Delete) clears, for a time range
+**Tools → Clear Browsing Data…** (Ctrl+Shift+Delete) clears, for a time range
 (last hour, 24 hours, 7 days, 4 weeks or all time) and the current profile:
 browsing history, the download list (not the files), cookies and site data,
 cached images and files, recently closed tabs and the crash log. Cookies and
@@ -824,7 +826,7 @@ read in the window you used last, not counting incognito windows.
 
 ### Saving pages
 
-**General → Print…** (Ctrl+P) opens the system print dialog (printers, page
+**Tools → Print…** (Ctrl+P) opens the system print dialog (printers, page
 range, and Print to File for a PDF); a page's own Print button opens the same
 dialog. Right-click a selection → **Search … for "…"** searches it with your
 search engine in a tab beside the page; **Open Link in New Window** opens a real
@@ -838,7 +840,7 @@ of its files, or as PDF. Screenshots are under View → Take Screenshot.
 
 When a page's process ends unexpectedly (a crash, or the system stopping it,
 for example when memory runs out), its tab shows **This tab crashed** with
-**Reload** and **Crash Log…**. **General → Help → Crash Log…** lists the last 200
+**Reload** and **Crash Log…**. **Tools → Help → Crash Log…** lists the last 200
 crashes: when, which site (only the host; "incognito" for private windows) and
 why, with no page content; **Clear** empties it.
 
@@ -1036,8 +1038,8 @@ every tab card** off makes each as wide as its title.
 Type a keyword, a space and your search in the address bar: `w steed browser`
 searches Wikipedia, and the suggestion list leads with that search. Built in:
 `w` Wikipedia, `gh` GitHub, `yt` YouTube, `r` Reddit, `so` Stack Overflow,
-`maps` OpenStreetMap, `ddg` DuckDuckGo, `g` Google, `pypi` PyPI. **General →
-Search Keywords…** adds your own (a keyword of 1–12 letters or digits, a name,
+`maps` OpenStreetMap, `ddg` DuckDuckGo, `g` Google, `pypi` PyPI. **Tools →
+More Tools → Search Keywords…** adds your own (a keyword of 1–12 letters or digits, a name,
 and an `https://` address with `{q}` where the search text goes; up to 50),
 which can also replace a built-in keyword.
 
@@ -1049,7 +1051,7 @@ space). **Complete addresses as you type** in Settings turns it off.
 
 ### Importing from another browser
 
-**General → Import from Another Browser…** lists the Chrome, Chromium, Brave,
+**Tools → Import from Another Browser…** lists the Chrome, Chromium, Brave,
 Edge, Vivaldi and Firefox profiles on this computer (including Snap and Flatpak
 installs, by each browser's own profile names) and imports into the current
 profile: **bookmarks** (top folders become labels; existing addresses are
@@ -1068,7 +1070,7 @@ export every browser makes, a Chrome-family `Bookmarks` file, or Firefox's
 ### Extensions
 
 Steed runs Chrome extensions (Manifest V3). The puzzle button in the toolbar
-(also **General → Extensions**) lists the switched-on extensions with their
+(also **Tools → Extensions**) lists the switched-on extensions with their
 icons; choosing one opens its popup under the button, at the size its page
 asks for (up to 800 × 600, as in Chrome; Escape or clicking elsewhere closes
 it). It also offers **Manage Extensions…**, **Browse Chrome
@@ -1097,7 +1099,7 @@ filling a login with it has not been checked on a real desktop yet. 1Password's
 extension has not been tried (it also needs the 1Password app or account to
 pair with). Manage Extensions says the same. Without either extension you can
 import their exports into Steed's Passwords, or unlock your Bitwarden vault
-with General → **Bitwarden…** so Steed fills its logins (see Passwords).
+with Tools → More Tools → **Bitwarden…** so Steed fills its logins (see Passwords).
 
 **What works.** Qt WebEngine 6.11 runs content scripts, popups and background
 service workers, but gives extensions only part of Chrome's APIs (`alarms`,
@@ -1231,7 +1233,7 @@ every start, and Steed switches back on the ones you left on
 (`extensions.json`). Incognito windows have none, and no puzzle button.
 
 **Sync.** Extensions from the Chrome Web Store sync with your other computers
-(General → More Tools → Sync…): each computer downloads and installs the ones another
+(Tools → More Tools → Sync…): each computer downloads and installs the ones another
 added, removes the ones another removed and follows switching on and off,
 without asking again. A download that fails is tried again at the next sync or
 start. Extensions added from a folder or file stay on their computer.
@@ -1244,7 +1246,7 @@ does not expose the builder's constructor, so `browser/webengine.py` calls Qt's 
 
 ### Sync between computers
 
-**General → More Tools → Sync…** keeps your computers in step through a folder you choose
+**Tools → More Tools → Sync…** keeps your computers in step through a folder you choose
 that reaches all of them: one kept in step by Syncthing, Nextcloud or Dropbox,
 or a USB stick. Nothing goes to a Steed server. It syncs **bookmarks**, **saved
 groups**, the **reading list** (with its offline articles) and your **search
@@ -1522,7 +1524,7 @@ memory. Incognito never saves or fills passwords.
   from the clipboard after 30 seconds.
 - **Web components:** sign-in forms built inside web components (open shadow
   roots) are saved and filled like any other.
-- **steed:passwords** (General → Passwords…): search; show a password (hidden
+- **steed:passwords** (Tools → Passwords…): search; show a password (hidden
   again after 30 seconds); copy username, password or code; edit, add and delete
   logins; add a one-time-code secret (`otpauth://` link or base32); the
   never-save list; and the two settings above (offer to save, fill
@@ -1583,7 +1585,7 @@ incognito, and not while your passwords are locked; in a private session it
 uses the logins of the window you used last, not counting incognito windows.
 A cloud agent's sign-in always asks.
 
-**Bitwarden.** General → **Bitwarden…** unlocks your Bitwarden vault for this
+**Bitwarden.** Tools → More Tools → **Bitwarden…** unlocks your Bitwarden vault for this
 run (Steed uses the Bitwarden command line, `bw`; sign in to it once in a
 terminal with `bw login`). Its logins for a site then work like Steed's own
 saved logins, for agents' sign-ins and for routines, filled by Steed so no
@@ -1616,7 +1618,7 @@ for a passkey (WebAuthn "conditional" requests, which Chrome answers from the
 username field's autofill), Steed shows a bar, **Sign in to example.com with a
 saved passkey?**; **Choose…** lists your accounts, and the bar goes when you
 switch tabs, the page moves on or the site cancels. Passkeys sync with your
-other computers along with passwords (General → More Tools → Sync…, with the sync
+other computers along with passwords (Tools → More Tools → Sync…, with the sync
 passphrase), sealed in the sync folder. Not possible here: using a passkey from
 a phone by QR code (that needs Bluetooth and Google's relay).
 
@@ -1824,7 +1826,7 @@ Only the tabs you tick are shared, and nothing is sent until you send it.
 ### Dictation
 
 Speak instead of typing, anywhere in Steed. Press `Ctrl+Shift+Space` (or
-**General → More Tools → Dictation → Dictate**) and talk; press it again to finish, or hold
+**Tools → More Tools → Dictation → Dictate**) and talk; press it again to finish, or hold
 it while you talk and let go. A pill at the bottom of the window shows the
 microphone level and, on this computer, the words as they are recognized;
 `Escape` cancels. The text goes where the cursor was:
@@ -2038,7 +2040,7 @@ Existing profiles are migrated conservatively: pre-existing cookies remain local
 
 ## Downloads and ad blocking
 
-Open **General → Downloads** (`Ctrl+J`) for progress, cancellation, supported pause/resume, file opening, and history. Incognito downloads are excluded from disk history.
+Open **Tools → Downloads** (`Ctrl+J`) for progress, cancellation, supported pause/resume, file opening, and history. Incognito downloads are excluded from disk history.
 
 Files that run programs when opened (`.AppImage`, `.sh`, `.deb`, `.rpm`, `.run`,
 `.desktop`, `.jar`, `.exe` and others) are saved only after you choose **Save**
@@ -2087,4 +2089,4 @@ chooses the first download still shown. Select a row and use **Copy path** to co
 its full destination path,
 including when the file is still downloading or is no longer available.
 
-Open **General → More Tools → Ad Blocking** to download/update EasyList and EasyPrivacy, toggle filtering, add host-name exceptions, or write **your own rules**, one per line in the same syntax as the lists: `||ads.example.com^` blocks a site's requests, `example.com##.cookie-banner` hides an element there, and `@@||example.com^` lets a site through (up to 1,000 rules, kept in `adblock_rules` in `config.json`). Your rules are compiled with the lists and survive list updates. Blocking is on from the start, with a short starter list of ad and tracker networks that ships with the browser; download the full lists for broader coverage. The page says whether blocking is on and what it uses, and shows how many requests were blocked since Steed started and the sites most of them came from; pages without ads or trackers on the lists have nothing to block, and new lists apply to pages you open or reload after the download. Rule compilation runs off the GUI thread, and a failed update keeps the last working rules. Network blocking applies immediately, while cosmetic (CSS) hiding is re-applied on page load — reload pages after changing exceptions. Same-origin frames, including nested frames and `srcdoc`, receive their own CSS rules; each pass covers up to 32 documents and eight frame levels. Cross-origin frames cannot be inspected. Scriptlets and resource redirects are not enabled, and unsupported filters are not presented as full uBlock compatibility: the page says plainly that ads a site plays from its own servers, such as YouTube's video ads, still show.
+Open **Tools → Ad Blocking** to download/update EasyList and EasyPrivacy, toggle filtering, add host-name exceptions, or write **your own rules**, one per line in the same syntax as the lists: `||ads.example.com^` blocks a site's requests, `example.com##.cookie-banner` hides an element there, and `@@||example.com^` lets a site through (up to 1,000 rules, kept in `adblock_rules` in `config.json`). Your rules are compiled with the lists and survive list updates. Blocking is on from the start, with a short starter list of ad and tracker networks that ships with the browser; download the full lists for broader coverage. The page says whether blocking is on and what it uses, and shows how many requests were blocked since Steed started and the sites most of them came from; pages without ads or trackers on the lists have nothing to block, and new lists apply to pages you open or reload after the download. Rule compilation runs off the GUI thread, and a failed update keeps the last working rules. Network blocking applies immediately, while cosmetic (CSS) hiding is re-applied on page load — reload pages after changing exceptions. Same-origin frames, including nested frames and `srcdoc`, receive their own CSS rules; each pass covers up to 32 documents and eight frame levels. Cross-origin frames cannot be inspected. Scriptlets and resource redirects are not enabled, and unsupported filters are not presented as full uBlock compatibility: the page says plainly that ads a site plays from its own servers, such as YouTube's video ads, still show.

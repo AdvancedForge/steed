@@ -55,7 +55,7 @@ TOOLBAR_LABELS = {
 }
 
 MENU_LABELS = {
-    "general": "General",
+    "general": "Tools",
     "profile": "Profile",
     "tabs": "Tabs",
     "view": "View",

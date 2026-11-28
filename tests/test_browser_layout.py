@@ -67,7 +67,7 @@ class BrowserLayoutTests(unittest.TestCase):
         window = self.window()
         self.assertEqual(
             self._menu_titles(window),
-            ["Agents", "Tabs", "General", "Profile", "View", "Bookmarks and History"],
+            ["Agents", "Tabs", "Tools", "Profile", "View", "Bookmarks and History"],
         )
         self.assertEqual(window.address_bar.hidden_toolbar, ["passwords", "zoom"])
         self.assertEqual(window.address_bar.density, "compact")
@@ -75,10 +75,19 @@ class BrowserLayoutTests(unittest.TestCase):
 
     def test_menus_keep_everyday_items_and_tuck_the_rest_away(self):
         window = self.window()
-        for name, most in (("general", 14), ("view", 24), ("tabs", 18)):
+        for name, most in (("general", 17), ("view", 24), ("tabs", 18)):
             menu = window._layout_menus[name]
             items = [a for a in menu.actions() if not a.isSeparator() and a.isVisible()]
             self.assertLessEqual(len(items), most, name)
+        # Tools (not "General", the name of a Settings page too) has what
+        # power users reach for directly, two levels from ☰, not three.
+        tools = window._layout_menus["general"]
+        self.assertEqual(tools.title(), "Tools")
+        from ui.menu_layout import label
+
+        texts = [label(a) for a in tools.actions()]
+        for item in ("User Scripts & Styles…", "Ad Blocking…", "Website Permissions…"):
+            self.assertIn(item, texts)
         view = {a.text(): a for a in window._layout_menus["view"].actions()}
         advanced = view["Advanced"].menu()
         source = next(a for a in advanced.actions() if a.text() == "View Page Source")

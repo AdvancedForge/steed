@@ -1,4 +1,4 @@
-"""A short log of tabs whose page crashed (General → Crash Log…).
+"""A short log of tabs whose page crashed (Tools → Help → Crash Log…).
 
 Each entry keeps the time, the site (host only; "incognito" for private
 windows), why the page process ended and its exit code. Nothing about the

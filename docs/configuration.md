@@ -8,7 +8,7 @@ Configuration is stored in `~/.custom_browser/config.json`. You can edit this fi
 
 ### Settings workspace
 
-**☰ → Settings…** (Ctrl+,; also in General) opens `steed:settings` in a browser tab, with **General**, **Profile**,
+**☰ → Settings…** (Ctrl+,; also in Tools) opens `steed:settings` in a browser tab, with **General**, **Profile**,
 **Tabs**, **View**, **Privacy & security** and **Agents** sections. Browser preferences apply
 across profiles, including when settings is opened from private browsing.
 Home/search and website compatibility are in General; new-tab address and session
@@ -164,7 +164,7 @@ menu and address-bar menu retain their native behavior. Custom HTML remains isol
 actions; agents can continue to propose/edit authored pages through existing
 reviewed start-page tools. Home and New Tab addresses remain independently editable.
 
-The toolbar's **☰** button starts at the left edge. Open **General → Layout Settings**
+The toolbar's **☰** button starts at the left edge. Open **Tools → Layout Settings**
 to move it, the navigation buttons, Passwords, zoom or the address field. The menu
 button and address field cannot be hidden. Layout Settings also controls menu
 order, sidebar side/width, section order and supported quick-action panel placement;

@@ -334,14 +334,15 @@ future work. Implementation order and status live in [ROADMAP.md](../ROADMAP.md)
 ### Configurable browser layout — implemented (first milestone)
 
 Layout settings change the presentation of the browser chrome and nothing else.
-Open **General → Layout Settings…** to edit them, or **View → Reset Layout** to
+Open **Tools → Layout Settings…** to edit them, or **View → Reset Layout** to
 return to today's defaults. The first milestone covers manual editing:
 
 - Show, hide and reorder the address bar buttons (Back, Forward, Reload, Home,
   Reset zoom, Passwords, Profile). Each button has a stable identifier, so a saved layout
   does not depend on widget names. The address/search field can move within the
   order and is always visible. Defaults keep it between Home and Reset zoom.
-- Reorder the menu bar between General, Profile, Tabs, View, Cookies and Agents.
+- Reorder the menu bar between Tools, Profile, Tabs, View, Bookmarks and History
+  and Agents.
   Today's order is the default.
 - Place the agent sidebar on the left or right and remember its width.
 - Choose compact or comfortable control spacing.
@@ -370,7 +371,7 @@ Sidebar width is saved through Layout Settings; dragging the dock only resizes
 it for that window and session.
 
 Settings stay reachable when controls are hidden. Menus cannot be hidden at all,
-`Layout Settings…` sits beside `Settings…` in General, `Reset Layout` stays in
+`Layout Settings…` sits beside `Settings…` in Tools, `Reset Layout` stays in
 View, and `Home` was added to the Tabs menu so hiding the Home button does not
 remove the only route to it. Reload, Reset zoom, Passwords and the address bar
 keep their existing menu entries and keyboard shortcuts.
@@ -432,7 +433,7 @@ both disk and in-memory settings on failure.
 
 ### Native quick-action panels and browser text — implemented
 
-Open **General → Layout Settings…**, scroll to **Quick-action panels**, and click
+Open **Tools → Layout Settings…**, scroll to **Quick-action panels**, and click
 **Add panel**. Set a title, top/bottom placement and neutral/accent appearance;
 choose one to eight actions and use Move action up/down to arrange them. Add up
 to two panels. Changes preview in this window; Save commits to all windows,

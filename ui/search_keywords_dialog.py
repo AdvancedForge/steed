@@ -1,4 +1,4 @@
-"""General → Search Keywords…: built-in and your own address bar keywords."""
+"""Tools → More Tools → Search Keywords…: built-in and your own address bar keywords."""
 
 from PyQt6.QtWidgets import (
     QHBoxLayout,
