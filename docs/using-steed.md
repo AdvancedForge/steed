@@ -996,8 +996,9 @@ export every browser makes, a Chrome-family `Bookmarks` file, or Firefox's
 
 Steed runs Chrome extensions (Manifest V3). The puzzle button in the toolbar
 (also **General → Extensions**) lists the switched-on extensions with their
-icons; choosing one opens its popup under the button (Escape or clicking
-elsewhere closes it). It also offers **Manage Extensions…**, **Browse Chrome
+icons; choosing one opens its popup under the button, at the size its page
+asks for (up to 800 × 600, as in Chrome; Escape or clicking elsewhere closes
+it). It also offers **Manage Extensions…**, **Browse Chrome
 Web Store** and **Add from Chrome Web Store Link…**.
 
 **Finding and adding.** Browse the Chrome Web Store in a tab: on an
@@ -1127,7 +1128,8 @@ apart; before a page has finished loading it falls back to address and
 title.
 
 Tested with real store extensions: Dark Reader darkens pages; uBlock Origin
-Lite starts and its popup works. Qt WebEngine does not apply
+Lite starts and its popup works (the site, its filtering-mode control and its
+tools, in its own words). Qt WebEngine does not apply
 `declarativeNetRequest` rules, so Steed applies them itself (above); blocking
 with uBlock Origin Lite on a real site still needs a desktop check. A test checks the engine's API list, so it is updated when Qt changes.
 

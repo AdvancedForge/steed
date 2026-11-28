@@ -793,6 +793,27 @@ class StandInTests(WindowBase):
         self.assertEqual(popup.page.title(), "words:Steed Test Extension|")
         popup.close()
 
+    def test_a_popup_takes_its_pages_size(self):
+        folder = write_extension(
+            self.root / "small",
+            background={"service_worker": "bg.js"},
+            action={"default_popup": "p.html"},
+        )
+        (folder / "bg.js").write_text("")
+        (folder / "p.html").write_text(
+            '<title>Small</title><body style="margin: 0; width: 200px">'
+            '<div style="height: 150px">A small popup</div>'
+        )
+        entry = self.add(folder)
+        self.wait(lambda: not self.extensions.unsettled())
+        popup = self.window.open_extension_popup(entry)
+        right = popup.x() + popup.width()
+        # Not a big grey box around it: the page's own size, still hanging
+        # from the button's right edge.
+        self.wait(lambda: popup.view.width() == 200 and popup.view.height() == 150)
+        self.assertEqual(popup.x() + popup.width(), right)
+        popup.close()
+
     def test_site_access_narrows_and_keeps_the_extensions_data(self):
         folder = write_extension(
             self.root / "sites",
