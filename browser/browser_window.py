@@ -7067,6 +7067,8 @@ class BrowserWindow(QMainWindow):
                 f"{label[:40]} ({len(other.tabs)} tabs)",
                 lambda other=other: self._move_tab(tab, other),
             )
+        if self.split_pair and tab in self.split_pair:
+            menu.addAction("Close Split View", self.close_split_view)
         menu.addSeparator()
         single = len(self.tabs) <= 1
         menu.addAction(

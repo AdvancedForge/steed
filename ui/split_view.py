@@ -1,12 +1,15 @@
 """Split view's divider: drag it to give one side more room, double-click it
-to share the width evenly again."""
+to share the width evenly again; its button closes the split."""
 
-from PyQt6.QtCore import QRectF, Qt
+from PyQt6.QtCore import QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QPainter
-from PyQt6.QtWidgets import QWidget
+from PyQt6.QtWidgets import QToolButton, QWidget
+
+from ui.chrome_style import icon
 
 # The narrowest a side may be dragged to, in pixels.
 MIN_SIDE = 240
+BUTTON = 26
 
 
 class SplitDivider(QWidget):
@@ -24,12 +27,52 @@ class SplitDivider(QWidget):
         self.dragging = False
         self.hovered = False
         self.colors = {}
+        # Leaving the split is one click away, on the split itself.
+        self.close_button = QToolButton(window.tab_container)
+        self.close_button.setObjectName("SteedSplitClose")
+        self.close_button.setToolTip("Close split view")
+        self.close_button.setAccessibleName("Close split view")
+        self.close_button.setCursor(Qt.CursorShape.ArrowCursor)
+        self.close_button.setFixedSize(BUTTON, BUTTON)
+        self.close_button.setIconSize(QSize(14, 14))
+        self.close_button.clicked.connect(window.close_split_view)
+        self.close_button.hide()
         self.hide()
 
     def apply_style(self, colors):
-        if colors != self.colors:
-            self.colors = dict(colors)
-            self.update()
+        if colors == self.colors or not colors:
+            return
+        self.colors = dict(colors)
+        self.close_button.setIcon(icon("close", colors["ink"], 14))
+        self.close_button.setStyleSheet(
+            "QToolButton#SteedSplitClose {"
+            f" background: {colors['toolbar']}; border: 1px solid {colors['border']};"
+            f" border-radius: {BUTTON // 2}px; padding: 0; }}"
+            "QToolButton#SteedSplitClose:hover {"
+            f" background: {colors['hover']}; border-color: {colors['accent']}; }}"
+        )
+        self.update()
+
+    # The button rides on the divider, at the top of the split.
+    def place_button(self):
+        if not self.isVisible():
+            self.close_button.hide()
+            return
+        self.close_button.move(self.x() + self.width() // 2 - BUTTON // 2, 8)
+        self.close_button.show()
+        self.close_button.raise_()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.place_button()
+
+    def hideEvent(self, event):
+        super().hideEvent(event)
+        self.close_button.hide()
+
+    def moveEvent(self, event):
+        super().moveEvent(event)
+        self.place_button()
 
     # Dragging shares the width; the window keeps the share.
     def mousePressEvent(self, event):

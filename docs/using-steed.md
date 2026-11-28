@@ -588,10 +588,11 @@ right-click menu, puts a tab beside the current one. The two stay paired:
 selecting another tab shows that tab alone, and selecting either tab of the
 pair shows both again. They share the width evenly; drag the divider between
 them to give one more room, or double-click it to share evenly again. Clicking
-into either side makes it the current tab, and
-**View → Close Split View** (or closing either tab) ends it. The tab beside
-stays running whatever the memory mode. The site menu's **Always Open in Profile** sends a site (and
-its subdomains) to a profile: following a link to it or typing its address
+into either side makes it the current tab. The × button at the top of the
+divider ends the split, as do **Close Split View** in either tab's right-click
+menu or the View menu, and closing either tab. The tab beside stays running
+whatever the memory mode. The site menu's **Always Open in Profile** sends a
+site (and its subdomains) to a profile: following a link to it or typing its address
 opens it in that profile's window instead (a new or blank tab that was opened
 only for it closes). Incognito windows never send pages elsewhere. Tab search
 (Ctrl+K, or `@` for tabs) also lists recently closed tabs; choosing one

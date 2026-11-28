@@ -211,6 +211,45 @@ class BrowsingTests(unittest.TestCase):
         window.close_split_view()
         self.assertFalse(divider.isVisible())
 
+    def test_split_view_closes_from_its_button_or_the_tab_menu(self):
+        window = self.window
+        left, right = self.open("/left"), self.open("/right")
+        window._switch_tab(window.tabs.index(left))
+        window.show_beside(right)
+        self.app.processEvents()
+        divider = window.split_divider
+        button = divider.close_button
+        # A button on the divider, over the top of the split.
+        self.assertTrue(button.isVisible())
+        self.assertLessEqual(
+            abs(button.geometry().center().x() - divider.geometry().center().x()), 1
+        )
+        self.assertLess(button.geometry().top(), 20)
+
+        def tab_menu(tab):
+            with patch.object(window, "_show_html_menu") as shown:
+                window._show_tab_menu(window.tabs.index(tab), QPoint(10, 10))
+            menu = shown.call_args.args[0]
+            return {a.text(): a for a in menu.actions() if not a.isSeparator()}
+
+        items = tab_menu(right)
+        self.assertIn("Close Split View", items)
+        self.assertLessEqual(len(items), 16)  # Close Tab stays in reach.
+        other = self.open("/other")
+        self.assertNotIn("Close Split View", tab_menu(other))
+        window._switch_tab(window.tabs.index(left))
+        tab_menu(left)["Close Split View"].trigger()
+        self.assertIsNone(window.split_pair)
+        self.assertEqual([t for t in window.tabs if t.isVisible()], [left])
+        self.assertFalse(button.isVisible())
+        # The button ends it too.
+        window.show_beside(right)
+        self.app.processEvents()
+        self.assertTrue(button.isVisible())
+        button.click()
+        self.assertIsNone(window.split_pair)
+        self.assertFalse(button.isVisible())
+
 
 if __name__ == "__main__":
     unittest.main()
