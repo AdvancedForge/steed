@@ -104,6 +104,21 @@ class HtmlPageTests(unittest.TestCase):
             ".bottom - innerHeight) < 2"
         )
         self.wait_for(lambda: self.value(controller, bottom))
+        # It has a place of its own: the page scrolls above it, so a field
+        # scrolled to the bottom of the window is above the bar, not under it.
+        self.wait_for(
+            lambda: self.value(controller, "!!document.getElementById('tab-size')")
+        )
+        covered = (
+            "(() => { const bar = document.querySelector('footer')"
+            ".getBoundingClientRect().top; const field = $('tab-size');"
+            " field.scrollIntoView({block: 'end'});"
+            " const scroller = document.getElementById('style-scroll')"
+            ".getBoundingClientRect();"
+            " return [field.getBoundingClientRect().bottom <= bar + 1,"
+            " scroller.bottom <= bar + 1]; })()"
+        )
+        self.assertEqual(self.value(controller, covered), [True, True])
 
     def test_style_advanced_headers_read_as_sections_and_all_profiles_says_what(
         self,
