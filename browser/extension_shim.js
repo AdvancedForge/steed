@@ -14,6 +14,8 @@
 // - permissions: answered from the extension's own manifest.
 // - notifications: the web Notification API.
 // - menus, scripting, side panel, badges: succeed without effect.
+// - bookmarks, history, sessions: answer that there are none; search fails.
+// - webNavigation: events from Steed; each tab's top frame for getAllFrames.
 // - offscreen: Qt WebEngine's own offscreen documents end the whole browser
 //   (6.11), so Steed opens the document itself, as a hidden page of the
 //   extension. Pages' calls are made by the background.
@@ -348,6 +350,11 @@
     if (chrome.dom === undefined) {
       chrome.dom = { openOrClosedShadowRoot: (element) => element.openOrClosedShadowRoot?.() ?? element.shadowRoot };
     }
+    // Chrome gives content scripts chrome.extension too; Qt does not (Vimium
+    // reads inIncognitoContext there). Extensions never run in incognito.
+    if (chrome.extension === undefined) {
+      chrome.extension = { inIncognitoContext: false, getURL: (path) => chrome.runtime.getURL(path) };
+    }
     const info = () => ({
       id,
       url: location.href,
@@ -517,6 +524,28 @@
     onCreatedNavigationTarget: event(),
     onTabReplaced: event(),
   });
+  // Steed does not give extensions your bookmarks, history, recently closed
+  // tabs or search engine (yet): they find none instead of stopping, so
+  // Vimium's Vomnibar still offers your tabs and searches.
+  const none = (...args) => answer([], last(args));
+  add("bookmarks", {
+    getTree: (...args) => answer([{ id: "0", title: "", children: [] }], last(args)),
+    getChildren: none, getRecent: none, getSubTree: none, search: none, get: none,
+    create: unavailable("bookmarks.create"), update: unavailable("bookmarks.update"),
+    move: unavailable("bookmarks.move"), remove: unavailable("bookmarks.remove"),
+    removeTree: unavailable("bookmarks.removeTree"),
+    onCreated: event(), onRemoved: event(), onChanged: event(), onMoved: event(),
+    onChildrenReordered: event(), onImportBegan: event(), onImportEnded: event(),
+  });
+  add("history", {
+    search: none, getVisits: none, addUrl: quiet(undefined), deleteUrl: quiet(undefined),
+    deleteRange: quiet(undefined), deleteAll: quiet(undefined), onVisited: event(), onVisitRemoved: event(),
+  });
+  add("sessions", {
+    MAX_SESSION_RESULTS: 25, getRecentlyClosed: none, getDevices: none,
+    restore: unavailable("sessions.restore"), onChanged: event(),
+  });
+  add("search", { query: unavailable("search.query") });
   add("sidePanel", {
     setOptions: quiet(undefined),
     getOptions: quiet({}),
@@ -960,6 +989,20 @@
         settle(args, ([filter]) => askSteed({ type: "register", op: "remove", ids: filter && filter.ids })),
       getRegisteredContentScripts: (...args) =>
         settle(args, ([filter]) => askSteed({ type: "register", op: "list", ids: filter && filter.ids })),
+    });
+    // A tab's frames, as far as the stand-ins know: its top frame (frames
+    // cannot learn their tab). Vimium's link hints ask for the frames to put
+    // hints in, and got none.
+    const topFrame = (tabId) => {
+      const known = tabs.get(tabId);
+      return known
+        ? { frameId: 0, parentFrameId: -1, url: known.tab.url, errorOccurred: false, processId: -1,
+            frameType: "outermost_frame", documentLifecycle: "active" }
+        : null;
+    };
+    own("webNavigation", {
+      getAllFrames: (...args) => settle(args, ([details = {}]) => [topFrame(details.tabId)].filter(Boolean)),
+      getFrame: (...args) => settle(args, ([details = {}]) => ((details.frameId ?? 0) === 0 ? topFrame(details.tabId) : null)),
     });
 
     const fromSteed = (message) => {

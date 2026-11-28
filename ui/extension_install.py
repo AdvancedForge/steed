@@ -3,7 +3,7 @@
 from PyQt6.QtCore import QObject, Qt, QUrl
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMessageBox, QPushButton
 
-from browser.extensions import icon_from, inspect, store_id
+from browser.extensions import icon_from, inspect, missing_words, store_id
 
 
 def confirm(window, details) -> bool:
@@ -17,9 +17,9 @@ def confirm(window, details) -> bool:
         + "It can:\n"
         + "\n".join(f"• {line}" for line in lines)
         + (
-            "\n\nSteed's engine lacks Chrome features it uses ("
-            + ", ".join(details["unsupported"])
-            + "), so it may not work."
+            f"\n\nSteed doesn't give extensions {missing_words(details['unsupported'])}"
+            f" yet. {details['name']} will install, but what it does with "
+            f"{'them' if len(details['unsupported']) > 1 else 'it'} won't work."
             if details["unsupported"]
             else ""
         )
@@ -28,7 +28,10 @@ def confirm(window, details) -> bool:
     icon = icon_from(details["icon"])
     if not icon.isNull():
         box.setIconPixmap(icon.pixmap(48, 48))
-    add = box.addButton("Add Extension", QMessageBox.ButtonRole.AcceptRole)
+    add = box.addButton(
+        "Add Anyway" if details["unsupported"] else "Add Extension",
+        QMessageBox.ButtonRole.AcceptRole,
+    )
     box.addButton(QMessageBox.StandardButton.Cancel)
     box.exec()
     return box.clickedButton() is add

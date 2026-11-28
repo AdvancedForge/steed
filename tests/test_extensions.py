@@ -145,6 +145,40 @@ class InspectTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 crx_zip(bad)
 
+    def test_before_adding_it_says_plainly_what_will_not_work(self):
+        from PyQt6.QtWidgets import QMessageBox
+
+        from ui.extension_install import confirm
+
+        application()
+        shown = []
+
+        def look(box):
+            shown.append((box.informativeText(), [b.text() for b in box.buttons()]))
+            return 0
+
+        details = {
+            "name": "Vimium",
+            "version": "2.4.2",
+            "description": "",
+            "permissions": ["Read and change everything on all websites"],
+            "unsupported": ["bookmarks", "history", "sessions", "search"],
+            "icon": None,
+        }
+        with patch.object(QMessageBox, "exec", look):
+            confirm(None, details)
+            confirm(None, {**details, "unsupported": []})
+        text, buttons = shown[0]
+        self.assertIn(
+            "Steed doesn't give extensions your bookmarks, your history, recently "
+            "closed tabs or your search engine yet. Vimium will install, but what it "
+            "does with them won't work.",
+            text,
+        )
+        self.assertIn("Add Anyway", buttons)
+        self.assertNotIn("doesn't give", shown[1][0])
+        self.assertIn("Add Extension", shown[1][1])
+
     def test_store_addresses(self):
         for text in (
             STORE_ID,
@@ -187,8 +221,23 @@ class InspectTests(unittest.TestCase):
                 inspect(everything)["permissions"][0],
                 "Read and change everything on all websites",
             )
+            # Page menus and scripts in pages Steed carries out itself.
+            self.assertEqual(inspect(everything)["unsupported"], [])
+            # Vimium's: what Steed doesn't give extensions, said in words.
+            vimium = write_extension(
+                root / "vimium",
+                permissions=[
+                    "tabs", "bookmarks", "history", "storage", "sessions",
+                    "notifications", "scripting", "favicon", "webNavigation",
+                    "search",
+                ],
+            )  # fmt: skip
+            missing = inspect(vimium)["unsupported"]
+            self.assertEqual(missing, ["bookmarks", "history", "sessions", "search"])
             self.assertEqual(
-                inspect(everything)["unsupported"], ["contextMenus", "scripting"]
+                ext.missing_words(missing),
+                "your bookmarks, your history, recently closed tabs or your search "
+                "engine",
             )
             old = write_extension(root / "old", manifest_version=2)
             with self.assertRaisesRegex(ValueError, "Manifest V2"):
@@ -673,8 +722,13 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       if (!listed) await wait(50);
     }
     const pong = await chrome.tabs.sendMessage(sender.tab.id, "ping");
+    // Vimium's link hints go to the frames getAllFrames names.
+    const frames = await chrome.webNavigation.getAllFrames({ tabId: sender.tab.id });
     respond({
       frame: sender.frameId,
+      frames: frames.map((frame) => frame.frameId),
+      // Missing APIs answer that there is nothing, rather than stopping.
+      history: (await chrome.history.search({ text: "" })).length,
       sync: synced.a,
       leaked: Object.keys(local),
       listed,
@@ -691,6 +745,8 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (message === "ping") respond("pong");
 });
 chrome.runtime.sendMessage("hello").then((reply) => {
+  // Chrome gives content scripts chrome.extension too (Vimium reads it).
+  reply.incognito = chrome.extension.inIncognitoContext;
   document.documentElement.dataset.shim = JSON.stringify(reply);
 });
 """
@@ -743,6 +799,9 @@ class StandInTests(WindowBase):
             json.loads(found[0]),
             {
                 "frame": 0,
+                "frames": [0],
+                "history": 0,
+                "incognito": False,
                 "sync": 1,
                 "leaked": [],
                 "listed": True,

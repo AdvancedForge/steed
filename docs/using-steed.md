@@ -1086,8 +1086,11 @@ extension's page a bar offers **Add to Steed** (the store's own "Add to
 Chrome" button needs Chrome). Steed downloads the extension from the address
 Chrome itself uses, then shows what it is and asks: its name, version and icon,
 what it can do in plain words ("Read and change everything on all websites",
-"See the addresses and titles of your tabs"…) and which Chrome features it
-uses that Steed's engine lacks. You can also paste a store address, or add an
+"See the addresses and titles of your tabs"…) and, plainly, what Steed
+doesn't give extensions that it asks for ("Steed doesn't give extensions your
+bookmarks, your history, recently closed tabs or your search engine yet.
+Vimium will install, but what it does with them won't work"), with **Add
+Anyway** and Cancel. You can also paste a store address, or add an
 unpacked folder, a `.zip` or a `.crx` file in Manage Extensions. Manifest V2
 extensions are refused (current Chrome no longer runs them either). The store's
 signature on a `.crx` is not checked.
@@ -1174,8 +1177,11 @@ content scripts:
 - **commands**: an extension's suggested shortcuts work in Steed's windows
   (unless Steed already uses the keys), reaching `commands.onCommand`;
   `_execute_action` opens its popup. Pinned buttons also have Alt+Shift+1–9.
-- **userScripts, sidePanel, webNavigation, windows**: calls succeed without
-  effect, so an extension using them still starts.
+- **userScripts, sidePanel, windows**: calls succeed without effect, so an
+  extension using them still starts.
+- **bookmarks, history, sessions**: Steed doesn't give extensions these yet;
+  they answer that there is nothing (no bookmarks, no history), so an
+  extension using them still works otherwise. **search** fails.
 
 Scripts Steed injects for an extension (`executeScript` and registered
 content scripts, outside `world: "MAIN"`) get a small `chrome` object:
@@ -1194,7 +1200,8 @@ extension.
   extension's options page in a tab.
 - **webNavigation**: before-navigate, committed, DOM-content-loaded,
   completed, history-state and error events for the top frame of Steed's tabs,
-  for extensions that ask for the permission.
+  for extensions that ask for the permission; `getAllFrames` and `getFrame`
+  give each tab's top frame (so Vimium's link hints appear there).
 - Errors: uncaught errors and `console.error` in the background, and errors in
   its pages, are kept (the latest 50); Manage Extensions shows them under
   **Errors…**.
