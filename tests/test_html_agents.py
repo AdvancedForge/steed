@@ -312,6 +312,34 @@ class HtmlAgentTests(unittest.TestCase):
             self.wait_for(lambda: change.called)
         change.assert_called_once_with(sidebar.state["task_id"], "haiku")
 
+    def test_the_chats_agent_and_model_are_shown_whole_by_the_message_box(self):
+        # In the panel's own width: "Co…" and "Codex's default (G…" before.
+        window, sidebar = self.loaded()
+        providers = window.profile_manager.registry.agent_providers
+        self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        with (
+            patch.object(sidebar, "chat_agent", return_value="codex"),
+            patch.object(providers, "chat_model", return_value="", create=True),
+            patch.object(
+                sidebar,
+                "_model_options",
+                return_value=[
+                    ("", "Codex's default (GPT-6.1 Terra)"),
+                    ("gpt-6.2-sol", "GPT-6.2-Sol"),
+                ],
+            ),
+        ):
+            sidebar.refresh()
+            pick = "document.getElementById('chat-model')"
+            self.wait_for(lambda: self.value(sidebar, f"!{pick}.hidden"))
+            fits = """(id => { const s = document.getElementById(id), st = getComputedStyle(s);
+              const c = document.createElement('canvas').getContext('2d'); c.font = st.font;
+              return c.measureText(s.selectedOptions[0].text).width
+                + parseFloat(st.paddingLeft) + parseFloat(st.paddingRight) <= s.clientWidth + 1; })"""
+            self.wait_for(lambda: self.value(sidebar, f"{fits}('chat-agent')"))
+            self.wait_for(lambda: self.value(sidebar, f"{fits}('chat-model')"))
+
     def test_long_agent_and_model_names_are_shown_whole(self):
         window, sidebar = self.loaded()
         agents = [("codex", "Codex"), ("acp:gemini", "Gemini CLI on this computer")]
