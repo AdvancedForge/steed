@@ -59,6 +59,20 @@ def day_bounds(day: date, days=1):
     )
 
 
+# Tell me when a day's reported cost passes this, in US dollars, until you
+# choose otherwise in Agent activity (0: never).
+COST_ALERT = 5.0
+
+
+def cost_alert(config):
+    """The day's cost to tell you about: your choice, else COST_ALERT."""
+    value = config.get("agent_cost_alert", COST_ALERT) if config is not None else 0
+    try:
+        return max(0.0, float(value or 0.0))
+    except (TypeError, ValueError):
+        return COST_ALERT
+
+
 def cost_on(store, day: date):
     """What assistants reported spending on a local day, in US dollars."""
     start, end = day_bounds(day)

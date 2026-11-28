@@ -162,6 +162,13 @@ class ActivityTests(unittest.TestCase):
             activity.chat_usage(self.store, [later, first]), "58k tokens, $0.16"
         )
 
+    def test_a_new_install_is_told_when_a_day_passes_five_dollars(self):
+        self.assertEqual(activity.cost_alert({}), 5.0)
+        # A choice you made stays yours, Never included.
+        self.assertEqual(activity.cost_alert({"agent_cost_alert": 0.0}), 0.0)
+        self.assertEqual(activity.cost_alert({"agent_cost_alert": 20.0}), 20.0)
+        self.assertEqual(activity.cost_alert(None), 0.0)
+
     def test_bounds_cover_the_local_day_in_utc(self):
         start, end = activity.day_bounds(date(2026, 11, 22))
         self.assertLess(start, end)

@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
 
 from services.agent_activity import (
     agents_line,
+    cost_alert,
     permissions_line,
     summarize,
     task_line,
@@ -106,7 +107,8 @@ class ActivityDialog(HtmlSettingsDialog):
         self.alert = QComboBox()
         self.alert.setAccessibleName("Cost alert")
         self.alert.addItems(["Never"] + [f"${value:.0f}" for value in ALERTS[1:]])
-        current = float(config.get("agent_cost_alert", 0.0)) if config else 0.0
+        # Until you choose, when a day passes $5 (COST_ALERT).
+        current = cost_alert(config)
         self.alert.setCurrentIndex(ALERTS.index(current) if current in ALERTS else 0)
         self.alert.currentIndexChanged.connect(self._alert_changed)
         alert.addWidget(self.alert)

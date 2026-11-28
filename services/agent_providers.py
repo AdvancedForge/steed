@@ -683,10 +683,9 @@ class AgentProviders(QObject):
         """Once a day: say so when today's reported cost passes the limit."""
         from datetime import date
 
-        from services.agent_activity import cost_on
+        from services.agent_activity import cost_alert, cost_on
 
-        config = getattr(self.registry, "config", None)
-        limit = float(config.get("agent_cost_alert", 0.0) or 0.0) if config else 0.0
+        limit = cost_alert(getattr(self.registry, "config", None))
         today = date.today()
         if limit <= 0 or getattr(self, "_cost_alerted", None) == (today, limit):
             return

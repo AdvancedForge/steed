@@ -1345,10 +1345,11 @@ which keeps sites (not page text), so the page shows no page content.
 **One day** or **A week** switches between a day and the seven days to it; a
 line under the totals adds usage up per assistant ("Claude Code 43k tokens,
 $0.50; Codex 16k tokens"). **Tell me when a day's reported cost passes** ($1 to
-$20, or Never) sends a desktop notification and a status-bar note the first
-time a day's reported cost goes over the limit. Agents keep working: Pause
-All Agents stops them. Only costs the assistants report count, so Codex and
-models Steed runs itself never trigger it.
+$20, or Never; $5 until you choose, config `agent_cost_alert`) sends a desktop
+notification and a status-bar note the first time a day's reported cost goes
+over the limit. Agents keep working: Pause All Agents stops them. Only costs
+the assistants report count, so Codex and models Steed runs itself never
+trigger it.
 
 In the chat itself, the status card at the top says what its agent reported
 using so far ("Used so far: 58k tokens, $0.16", counting the chat it carries
