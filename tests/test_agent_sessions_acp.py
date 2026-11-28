@@ -448,6 +448,35 @@ class ChatTests(unittest.TestCase):
         for expected, status in failures:
             self.assertIn(expected, status)
 
+    def test_an_error_that_only_mentions_authentication_is_not_a_sign_in(self):
+        from services.agent_provider import signin_problem
+
+        task = self.acp_chat("prompt-error")
+        self.service.send_message(task, "Hello")
+        self.wait_for(lambda: task not in self.manager.chats)
+        self.assertEqual(
+            self.manager.status(task),
+            "Fake ACP returned an error: MCP server linear needs authentication; "
+            "it answered 401.",
+        )
+        self.assertIsNone(self.manager.signin_needed(task))
+        self.assertEqual(self.manager.signed_out, {})
+        # What agents do say when they aren't signed in.
+        for said in (
+            "Not logged in · Please run /login",
+            "Invalid API key · Please run /login",
+            'Failed to authenticate. API Error: 401 {"type":"error","error":'
+            '{"type":"authentication_error","message":"invalid x-api-key"}}',
+            "unexpected status 401 Unauthorized",
+            "OAuth token has expired. Please obtain a new token.",
+        ):
+            self.assertTrue(signin_problem(said), said)
+        for said in (
+            "MCP server github: authentication with its token failed",
+            "Read 401 lines of src/authentication.py",
+        ):
+            self.assertFalse(signin_problem(said), said)
+
 
 if __name__ == "__main__":
     unittest.main()

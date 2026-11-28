@@ -109,6 +109,19 @@ for line in sys.stdin:
         current_model = message["params"]["modelId"]
         send({"jsonrpc": "2.0", "id": message["id"], "result": {}})
     elif method == "session/prompt":
+        if mode == "prompt-error":
+            send(
+                {
+                    "jsonrpc": "2.0",
+                    "id": message["id"],
+                    "error": {
+                        "code": -32603,
+                        "message": "MCP server linear needs authentication; "
+                        "it answered 401",
+                    },
+                }
+            )
+            continue
         prompt = message["params"]["prompt"]
         text = prompt[-1]["text"]
         first = len(prompt) > 1 and prompt[0]["text"].startswith("[Steed]")

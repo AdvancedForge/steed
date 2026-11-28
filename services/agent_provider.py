@@ -5,12 +5,15 @@ import re
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
-# How agents word a sign-in failure: Claude Code's "Not logged in · Please
-# run /login" or "Invalid API key", an HTTP 401, an expired token.
+# How agents word a sign-in failure, where they give no structured sign:
+# Claude Code's "Not logged in · Please run /login" or "Invalid API key", its
+# model API's 401 ("API Error: 401 … authentication_error"), Codex's "401
+# Unauthorized", an expired token. Merely mentioning authentication or 401
+# is not one: a tool or MCP server can fail to sign in while the agent is.
 SIGNIN_WORDS = re.compile(
     r"not logged in|please run /login|log ?in again|invalid api key|"
-    r"\bunauthori[sz]ed\b|\b401\b|authenticat|token (?:has )?expired|"
-    r"not signed in|sign in again",
+    r"\bunauthori[sz]ed\b|\bapi error: ?401\b|authentication_error|"
+    r"token (?:has )?expired|not signed in|sign in again",
     re.IGNORECASE,
 )
 
