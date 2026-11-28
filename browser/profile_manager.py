@@ -195,8 +195,12 @@ class ProfileRegistry(QObject):
         configure_web_settings(profile.settings())
         self.downloads.attach(profile, "search")
         self.adblock.attach(profile)
-        from browser import cookie_banners
+        from browser import cookie_banners, privacy
 
+        # Every new incognito session, not only the one Steed started with.
+        privacy.install_fingerprint_guard(
+            profile, bool(self.config.get("resist_fingerprinting", False))
+        )
         cookie_banners.install(profile, cookie_banners.wanted(self.config))
         webengine.block_third_party_cookies(profile, self._third_party_blocked())
         self.search_profile = profile

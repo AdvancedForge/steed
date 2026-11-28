@@ -171,6 +171,16 @@ class WindowTests(unittest.TestCase):
         self.window.config.set("resist_fingerprinting", False)
         self.window.profile_manager.refresh_settings()
 
+    def test_a_new_incognito_session_resists_fingerprinting_too(self):
+        # Closing the last incognito window starts a fresh incognito profile;
+        # it used to come without the guard until settings were saved again.
+        self.window.config.set("resist_fingerprinting", True)
+        self.window.profile_manager.refresh_settings()
+        registry = self.window.profile_manager.registry
+        self.assertTrue(registry.reset_search_profile())
+        names = [script.name() for script in registry.search_profile.scripts().toList()]
+        self.assertIn("steed-fingerprint", names)
+
 
 if __name__ == "__main__":
     unittest.main()
