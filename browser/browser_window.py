@@ -4550,6 +4550,9 @@ class BrowserWindow(QMainWindow):
             who = "An agent is using this tab" + (
                 f" for “{objective[:80]}”" if objective else ""
             )
+        live = service._grants.get(task_id)
+        if live is not None and "submit" not in live[1].scope.actions:
+            who += " (you press its buttons and send its forms)"
         return who + ". You can keep browsing; Take Back stops it."
 
     def _take_back_tab(self, tab):
@@ -4562,7 +4565,7 @@ class BrowserWindow(QMainWindow):
             self._take_back_tab(tab)
             tab.setFocus()
 
-    def delegate_tabs(self, task_id, *, whole_profile=False):
+    def delegate_tabs(self, task_id, *, whole_profile=False, send_forms=True):
         if self.workspace_agents() == "never":
             raise ValueError("Agents are not allowed in this workspace.")
         service = self.profile_manager.registry.tasks
@@ -4579,7 +4582,7 @@ class BrowserWindow(QMainWindow):
                 if source not in self.tabs:
                     raise ValueError("Select a browsing tab before delegating it")
                 tabs = [source]
-        return service.live_tabs.request(task_id, tabs)
+        return service.live_tabs.request(task_id, tabs, send_forms=send_forms)
 
     def _navigate_to_url(self, url_text: str):
         tip = getattr(self, "_tip", None)

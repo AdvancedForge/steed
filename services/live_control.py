@@ -166,7 +166,7 @@ def request(service, task_id, request_id, selection="current_tab"):
     return record.payload()
 
 
-def resolve(service, record, *, approve=False):
+def resolve(service, record, *, approve=False, send_forms=True):
     service._active(record.task_id)
     if record.state != "requested":
         return record.payload()
@@ -201,7 +201,9 @@ def resolve(service, record, *, approve=False):
             for grant in service.store.grants(record.task_id):
                 if grant.status == "requested":
                     service.deny_grant(record.task_id, grant.grant_id)
-            grant = service.live_tabs.request(record.task_id, views)
+            grant = service.live_tabs.request(
+                record.task_id, views, send_forms=send_forms
+            )
             if grant.status == "requested":
                 grant = service.approve_grant(record.task_id, grant.grant_id)
             record.grant_id = grant.grant_id

@@ -227,12 +227,14 @@ for the answer and returns the title, address and text, or check
 
 To act in the user's current tab, call `steed_browser_request_control` with a
 stable `request_id` and `selection="current_tab"` (or `profile_tabs`, up to ten
-website tabs). One popup shows the task, profile, selected tabs and sites. Poll
+website tabs). One popup, "Let Codex use your tabs?", names the tabs, says in
+plain words what the agent may do and offers the same **Buttons and forms**
+choice as Give tab control (details on request). Poll
 `steed_browser_control_status`, then use `steed_browser_tabs` and
 `steed_session_adopt` after approval. The selected profile/sites are pinned;
 changed previews become `stale`. Take Back returns tabs immediately. Status becomes
 `returned` after all selected tabs are returned, and repeating an old request ID
-never retakes them. The sidebar's **Give agent tab control…** remains available.
+never retakes them. The sidebar's **Give tab control…** remains available.
 Tabs the person already handed to the task count as given: `steed_browser_context`
 reports them as `controlled_tabs`, and a control request for them is approved at
 once with the existing grant, without a second popup.
@@ -529,8 +531,8 @@ library** or connect the service in **App Connections**; discovery itself does
 not connect accounts or expose disabled folders. Enabled library folders already
 permit file access without repeated task grants.
 
-`steed_browser_tabs` has a different requirement: use **Give agent tab control…** and
-approve live/read access first. Rejection of that call does not disable library,
+`steed_browser_tabs` has a different requirement: the person uses **Give tab control…**
+(or approves `steed_browser_request_control`) first. Rejection of that call does not disable library,
 connector or capability discovery. Other browser/connector access uses
 `steed_grant_request` with the exact scope, then `steed_grant_list` to check approval.
 Failures report a known tool name and code where available; journal diagnostics
@@ -757,17 +759,34 @@ preserves that task page.
 #### Delegate normal live tabs
 
 1. Open the agent sidebar and select a connected task.
-2. Click **Give agent tab control…**. Choose the current tab or all currently open
-   tabs on this named profile, across its windows (maximum ten).
-3. Review the popup's profile, sites, selected tabs and actions, then approve.
-   Existing task authority is replaced by a fresh reviewed scope; prior task
-   pages close. Resolve any pending permission request first.
+2. Click **Give tab control…**. In "Let Codex use your tabs?" choose this tab or
+   all currently open website tabs on this named profile, across its windows
+   (maximum ten), and under **Buttons and forms** either **Let it press buttons
+   and send forms** or **Ask me to press buttons and send forms** (your last
+   choice is offered first). The dialog says in plain words what the agent may
+   do; **Show details** lists the profile, sites and exact actions.
+3. **Give control** is the approval; no second permission screen follows.
+   Existing task authority is replaced by a fresh scope; prior task pages
+   close. Resolve any pending permission request first. Giving a tab the task
+   already has, with the same choice, changes nothing.
+
+With **Ask me to press buttons and send forms**, the agent can read, scroll,
+follow links and fill in fields, but not press buttons, send forms or use
+screenshot clicks and key presses (`submit` and `computer` are left out of the
+grant). Steed cannot hold one particular submission for approval: on a live
+page the site's own scripts decide what any button does, so it cannot tell a
+harmless button from one that sends something, and withholds them together.
+`steed_browser_tabs` reports `may_press_buttons: false` for such tabs; the
+agent fills the form in and calls `steed_browser_ask_person` with reason
+`confirm` and the button as its target, so you check the form and press it
+yourself, then hand the page back. The banner above the tab says so too.
 4. The agent calls `steed_browser_tabs` to discover only those shared tabs and
    `steed_session_adopt` to obtain/reuse their session IDs. The selected tabs are
    also adopted automatically on approval. It uses the normal inspection/action
    tools on the same page, with the existing login, document state, JavaScript,
    cookies and ordinary background network activity.
-5. A bar above the page identifies the controlling task. **Take Back** removes
+5. A bar above the page names the agent using it ("Codex is using this tab").
+   **Take Back** removes
    that tab's authority immediately, including during pending input or loading.
    The agent cannot re-adopt it without a new explicit handoff. Address-bar
    navigation, Back, Forward and Reload also take the tab back first.

@@ -210,10 +210,78 @@ class LiveTabsTests(unittest.TestCase):
         self.assertIsNotNone(dialog.presentation_host())
         self.assertEqual(dialog.windowTitle(), "Let Codex use your tabs?")
         self.assertEqual(dialog.which.itemText(0), "This tab: Live fixture")
+        # Plain words first; the exact permission is a click away.
+        summary = dialog.summary.text()
+        self.assertIn("Codex can read this page", summary)
+        self.assertIn("127.0.0.1", summary)
+        for jargon in ("Profile:", "handlers", "hidden", "private network"):
+            self.assertNotIn(jargon, summary)
+        self.assertTrue(dialog.details.isHidden())
+        dialog.more.click()
+        self.assertFalse(dialog.details.isHidden())
+        self.assertIn("Profile: work", dialog.details.text())
+        # Giving control here is the approval: no second screen.
         dialog.give_button.click()
         self.assertEqual(dialog.result(), QDialog.DialogCode.Accepted)
         self.assertEqual(
-            [g.status for g in self.service.store.grants(task)], ["requested"]
+            [g.status for g in self.service.store.grants(task)], ["approved"]
+        )
+        self.assertIsNotNone(self.service.backend.live_session(view))
+        self.app.processEvents()
+        self.assertIsNone(self.registry.task_approvals.dialog)
+
+    def test_you_can_keep_pressing_buttons_and_sending_forms_for_yourself(self):
+        from ui.tab_control import TabControlDialog
+
+        window, view = self.window()
+        task = self.task()
+        dialog = TabControlDialog(window, task, "Codex")
+        dialog.sending.setCurrentIndex(dialog.sending.findData("ask"))
+        self.assertIn("can't press buttons or send forms", dialog.summary.text())
+        self.assertNotIn("Submit forms", dialog.details.text())
+        dialog.give_button.click()
+        self.assertEqual(window.config.get("agent_tab_buttons"), "ask")
+        session = self.service.backend.live_session(view)
+        (grant,) = self.service.store.grants(task)
+        self.assertNotIn("submit", grant.scope["actions"])
+        self.assertNotIn("computer", grant.scope["actions"])
+        self.assertIn("edit", grant.scope["actions"])
+        self.assertIn("you press its buttons", window.live_label.text())
+        (tab,) = self.command("browser.tabs", task_id=task)["tabs"]
+        self.assertFalse(tab["may_press_buttons"])
+        # It fills in the form…
+        snapshot = self.inspect(task, session)
+        field = next(t for t in snapshot.frames[0].targets if t.label == "Message")
+        self.act(task, session, snapshot, field, operation="enter", text="Hello")
+        self.wait_for(
+            lambda: (
+                self.value(view.page(), "document.querySelector('#field').value")
+                == "Hello"
+            )
+        )
+        # …but pressing a button or sending the form is left to you.
+        snapshot = self.inspect(task, session)
+        for label in ("Run action", "Send"):
+            target = next(t for t in snapshot.frames[0].targets if t.label == label)
+            with self.assertRaises(TaskPermissionError) as refused:
+                self.act(task, session, snapshot, target)
+            self.assertEqual(refused.exception.code, "action_out_of_scope")
+        self.assertEqual(self.value(view.page(), "window.clicked + window.sent"), 0)
+        # It can hand the button to you instead.
+        receipt = self.command(
+            "browser.ask_person",
+            task_id=task,
+            session_id=session,
+            request_id="send-it",
+            reason="confirm",
+            message="Check the order and press Send",
+            snapshot_id=snapshot.snapshot_id,
+            target_id=target.target_id,
+        )
+        self.assertEqual(receipt["state"], "waiting_for_person")
+        # The next dialog offers your choice first.
+        self.assertEqual(
+            TabControlDialog(window, task, "Codex").sending.currentData(), "ask"
         )
 
     def test_the_banner_names_the_agent_not_a_task_id(self):
