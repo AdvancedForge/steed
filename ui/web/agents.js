@@ -6,6 +6,8 @@ const RECENT_CHATS = 5;
 let bridge = null, state = null, context = null, draftVersion = 0, messagesKey = null, pendingSend = null;
 // null follows the default: details open until the first message or while something needs a look.
 let activityOpen = null, showAllChats = false, chatsOpen = false;
+// After New chat, typing goes to the new chat's message box.
+let focusComposer = false;
 const composer = $("composer");
 
 function command(action, values = {}) {
@@ -401,7 +403,7 @@ function showChosen(id, prefix = "") {
 function renderAgents(next) {
   const agents = next.agents || [];
   const known = JSON.stringify(agents.map(a => [a.id, a.name, a.where]));
-  for (const id of ["agent", "welcome-agent"]) {
+  for (const id of ["agent", "welcome-agent", "chat-agent"]) {
     if ($(id).dataset.known !== known) {
       $(id).replaceChildren(...agentOptions(agents));
       $(id).dataset.known = known;
@@ -409,6 +411,18 @@ function renderAgents(next) {
   }
   const current = agents.find(a => a.id === next.new_agent) || agents[0];
   $("agent").dataset.current = $("welcome-agent").dataset.current = current ? current.id : "";
+  // + is a new chat, with the agent new chats use; the others keep going.
+  $("new-chat").title = current ? `Start a new chat with ${current.name}. Your other chats keep going.` : "Add an assistant";
+  $("new-chat").setAttribute("aria-label", current ? `New chat with ${current.name}` : "Add an assistant");
+  // By the message box: the open chat's agent; choosing another starts a
+  // new chat with it.
+  const mine = agents.find(a => a.id === next.chat_agent);
+  visible("chat-agent", !!mine);
+  if (mine) {
+    $("chat-agent").value = $("chat-agent").dataset.current = mine.id;
+    showChosen("chat-agent", "This chat's agent: ");
+    $("chat-agent").title += ". Choose another to start a new chat with it.";
+  }
   // No assistant yet: the button adds one rather than starting a chat that
   // cannot run.
   $("welcome-start").textContent = current ? "Start" : "Add an assistant";
@@ -483,11 +497,16 @@ window.steedUI = {render(next) {
   $("ended-new").classList.toggle("primary", !next.can_continue);
   renderMessages(next, switched);
   visible("empty-chat", next.messages.length === 0 && !(next.earlier || []).length);
+  // A new chat says where the one you left went.
+  text("empty-chat", "What would you like to work on?" + (next.others_live
+    ? `\n${next.others_live === 1 ? "Your other chat keeps" : "Your other chats keep"} going in the chat list.` : ""));
   if (switched || next.draft_version >= draftVersion) {
     if (composer.value !== next.draft) composer.value = next.draft;
     draftVersion = next.draft_version;
   }
   composer.disabled = !next.can_draft;
+  if (next.error) focusComposer = false;  // No new chat came of it.
+  if (focusComposer && next.usable && !next.ended && !composer.disabled) { focusComposer = false; composer.focus(); }
   composer.placeholder = next.active ? `Message ${next.agent_name || "your agent"}…` : "Write a draft while the agent is away…";
   fitComposer();
   renderSend();
@@ -568,17 +587,20 @@ $("more-chats").addEventListener("click", () => { showAllChats = !showAllChats; 
 $("chats-toggle").addEventListener("click", () => setChatsOpen(!chatsOpen));
 $("model").addEventListener("change", () => command("model", {value: $("model").value}));
 $("welcome-model").addEventListener("change", () => command("model", {value: $("welcome-model").value}));
-for (const id of ["agent", "welcome-agent"]) $(id).addEventListener("change", () => {
+for (const id of ["agent", "welcome-agent", "chat-agent"]) $(id).addEventListener("change", () => {
   if ($(id).value === "__add") {
     $(id).value = $(id).dataset.current || "";
     command("add_assistant");
-  } else command("agent", {value: $(id).value});
+  } else command(id === "chat-agent" ? "switch_agent" : "agent", {value: $(id).value});
 });
 document.addEventListener("click", event => {
   const button = event.target.closest("button[data-action]");
   if (!button || button.disabled) return;
   if (button.dataset.action === "send") send();
-  else { if (button.dataset.action === "new_chat") setChatsOpen(false); command(button.dataset.action); }
+  else {
+    if (button.dataset.action === "new_chat") { setChatsOpen(false); focusComposer = true; }
+    command(button.dataset.action);
+  }
 });
 // The relative times in the chat list stay current.
 setInterval(() => { if (state) renderChats(state); }, 60000);

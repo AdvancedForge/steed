@@ -185,6 +185,52 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(lambda: self.value(sidebar, at_end))
         self.assertFalse(self.value(sidebar, pill))
 
+    def test_new_chat_is_labelled_and_the_chats_agent_is_by_the_message_box(self):
+        _, sidebar = self.loaded()
+        agents = [("codex", "Codex"), ("claude", "Claude Code")]
+        with patch.object(sidebar, "_agent_choices", return_value=agents):
+            sidebar.set_agent("claude")
+            self.wait_for(lambda: self.value(sidebar, "state.new_agent === 'claude'"))
+            self.assertEqual(
+                self.value(
+                    sidebar,
+                    "[document.getElementById('new-chat').textContent,"
+                    " document.getElementById('new-chat').title]",
+                ),
+                [
+                    "New chat",
+                    "Start a new chat with Claude Code. Your other chats keep going.",
+                ],
+            )
+            task = self.connect_task(sidebar)
+            # A chat Steed does not run has no agent to switch.
+            self.wait_for(lambda: self.value(sidebar, "state.active"))
+            self.assertTrue(
+                self.value(sidebar, "document.getElementById('chat-agent').hidden")
+            )
+            with (
+                patch.object(sidebar, "chat_agent", return_value="codex"),
+                patch.object(sidebar, "switch_agent") as switch,
+            ):
+                sidebar.refresh()
+                self.wait_for(
+                    lambda: self.value(sidebar, "state.chat_agent === 'codex'")
+                )
+                pick = "document.getElementById('chat-agent')"
+                self.assertEqual(
+                    self.value(sidebar, f"[{pick}.hidden, {pick}.value]"),
+                    [False, "codex"],
+                )
+                self.assertIn("Codex", self.value(sidebar, f"{pick}.title"))
+                self.value(
+                    sidebar,
+                    f"{pick}.value = 'claude';"
+                    f" {pick}.dispatchEvent(new Event('change')); true",
+                )
+                self.wait_for(lambda: switch.called)
+                switch.assert_called_once_with("claude")
+        self.assertEqual(sidebar.state["task_id"], task)
+
     def test_long_agent_and_model_names_are_shown_whole(self):
         window, sidebar = self.loaded()
         agents = [("codex", "Codex"), ("acp:gemini", "Gemini CLI on this computer")]

@@ -308,11 +308,7 @@ class AgentProviders(QObject):
             raise ValueError(LIMIT_MESSAGE)
         if len(self.chats) >= CHAT_LIMIT:
             # A chat nothing was sent in yet makes room for this one.
-            spare = next(t for t in self.chats if self.unused(t))
-            self.states[spare] = f"{self.chats[spare]['agent']} chat closed unused"
-            self.stopped[spare] = "ended"
-            self._stop(spare)
-            self._end_chat(spare, False)
+            self.close_unused(next(t for t in self.chats if self.unused(t)))
         self.registry.set_agent_access(True)
         if continues is not None:
             objective = self.service.store.get(continues).objective
@@ -444,6 +440,16 @@ class AgentProviders(QObject):
             ),
             None,
         )
+
+    def close_unused(self, task_id):
+        """Close a chat nothing was sent in (it stays listed, stopped)."""
+        if not self.unused(task_id):
+            return
+        self.states[task_id] = f"{self.chats[task_id]['agent']} chat closed unused"
+        self.stopped[task_id] = "ended"
+        self._stop(task_id)
+        self._end_chat(task_id, False)
+        self.changed.emit()
 
     def full(self):
         """No room for another chat: as many going as Steed runs, each in use."""

@@ -662,6 +662,34 @@ class AgentProviderTests(unittest.TestCase):
                 self.manager.new_chat()
         self.assertEqual(self.service.store.list_tasks(), [])
 
+    def test_another_agent_for_the_open_chat_is_a_new_chat_with_the_draft(self):
+        self.manager.factories["claude"] = self.manager.factories["codex"]
+        first = self.chat()
+        self.assertEqual(self.sidebar.state["chat_agent"], "codex")
+        self.sidebar.set_draft("Plan my trip")
+        self.sidebar.switch_agent("claude")
+        second = self.sidebar.state["task_id"]
+        self.assertNotEqual(second, first)
+        self.assertEqual(self.sidebar.state["chat_agent"], "claude")
+        self.assertEqual(self.sidebar._new_agent, "claude")  # New chats too.
+        self.assertEqual(self.sidebar.draft, "Plan my trip")  # It came along.
+        # Nothing was sent in the first: it closed rather than lingering.
+        self.assertNotIn(first, self.manager.chats)
+        self.assertEqual(self.sidebar.state["others_live"], 0)
+        self.wait_for(lambda: self.manager.status(second) == "Claude Code ready")
+        self.send("Hello")
+        self.complete(second)
+        # A chat in use keeps going in the list while you start another.
+        self.sidebar.switch_agent("codex")
+        third = self.sidebar.state["task_id"]
+        self.assertNotIn(third, (first, second))
+        self.assertIn(second, self.manager.chats)
+        self.assertEqual(self.sidebar.state["others_live"], 1)
+        self.assertEqual(self.sidebar.draft, "")
+        # The same agent, or a chat Steed does not run, changes nothing.
+        self.sidebar.switch_agent("codex")
+        self.assertEqual(self.sidebar.state["task_id"], third)
+
     def test_trusted_model_choice_is_scoped_to_this_chat(self):
         self.sidebar.set_model("gpt-5.4")
         self.sidebar.start_chat()

@@ -372,7 +372,18 @@ apps; in a narrow sidebar they fold behind **Chats** at the top. The list shows
 your five most recent chats, newest first, each with what it was about (its
 first message, or its saved title), the agent and when it was last used; the
 rest are behind **N more**. A chat that was continued is listed once, as the
-chat that carries it on. **+** starts a new chat.
+chat that carries it on. **+ New chat** starts a new chat with the agent for
+new chats and opens it; your other chats keep going in the list (the new
+chat says so). Steed runs two chats at once; a chat nothing was sent in yet
+does not count: **+ New chat** with the same agent and model is that chat,
+and a chat with another agent closes it to make room. With two chats in use,
+Steed says to stop one first (**Stop chat**), and the message goes once one
+stops.
+
+Under the message box is the open chat's agent. Choose another there to start
+a new chat with it (it also becomes the agent for new chats); your unsent
+draft comes along, and the chat you leave keeps going, or closes if nothing
+was sent in it.
 
 With nothing open, the page offers **Start** with the agent to use (Codex,
 Claude Code or an ACP agent you added), **Continue a Claude Code session** and

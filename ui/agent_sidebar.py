@@ -266,6 +266,33 @@ class AgentSidebar(QDockWidget):
             )
             self._publish()
 
+    def chat_agent(self, task_id=None):
+        """The agent (its key) of a live chat Steed runs, or None."""
+        task_id = self._task_id if task_id is None else task_id
+        chats = getattr(self.providers, "chats", None) or {}
+        return (chats.get(task_id) or {}).get("agent_key")
+
+    def switch_agent(self, agent):
+        """Another agent for the open chat: a new chat with it (also the
+        agent for new chats), taking your unsent draft along. The chat you
+        were in keeps going in the chat list, or closes if nothing was sent
+        in it."""
+        previous = self._task_id
+        if agent not in dict(self._agent_choices()) or self.chat_agent(previous) in (
+            None,
+            agent,
+        ):
+            return
+        draft = self.draft
+        self.set_agent(agent)
+        task_id = self.start_chat()
+        if task_id is None or task_id == previous:
+            return
+        self.providers.close_unused(previous)
+        if draft.strip():
+            self._drafts.pop(previous, None)
+            self.set_draft(draft)
+
     def _list_codex_models(self, choices):
         """Ask Codex for its models (once a day, in the background)."""
         from services import agent_models
@@ -299,6 +326,7 @@ class AgentSidebar(QDockWidget):
             "select": {"value"},
             "model": {"value"},
             "agent": {"value"},
+            "switch_agent": {"value"},
             "skill": {"value"},
         }
         operations = {
@@ -362,6 +390,8 @@ class AgentSidebar(QDockWidget):
             self.set_model(command["value"] or None)
         elif action == "agent" and isinstance(command["value"], str):
             self.set_agent(command["value"])
+        elif action == "switch_agent" and isinstance(command["value"], str):
+            self.switch_agent(command["value"])
         elif action == "skill" and isinstance(command["value"], str):
             run = getattr(self.browser_window, "run_skill", None)
             if run is not None:
@@ -405,6 +435,8 @@ class AgentSidebar(QDockWidget):
             "ended": False,
             "can_continue": False,
             "agent_name": "",
+            "chat_agent": "",
+            "others_live": 0,
             "earlier": [],
         }
 
@@ -704,6 +736,11 @@ class AgentSidebar(QDockWidget):
             or chat_choice(task, False)["agent"]
             or "Agent",
             can_continue=ended.get("can_continue", False),
+            # Shown by the message box: this chat's agent, to switch to another.
+            chat_agent=self.chat_agent(task_id) or "",
+            others_live=sum(
+                other != task_id for other in getattr(self.providers, "chats", {})
+            ),
             earlier=self._earlier_messages(task_id),
         )
         self._state = state
