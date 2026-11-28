@@ -3,11 +3,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-{{NONCE}}'; style-src 'nonce-{{NONCE}}'; connect-src 'none'; img-src 'none'; font-src 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Steed · Style</title><style nonce="{{NONCE}}">{{STYLE}}{{EXTRA_STYLE}}</style></head>
 <body><main class="style-shell">
-<header><h1>Your browser, your style</h1><p>Shared styling for Steed pages. Individual pages can add their own CSS.</p></header>
+<header><h1>Your browser, your style</h1><p>Shared styling for Steed pages. Individual pages can add their own CSS.</p>
+<p class="related">Appearance is on three pages: this one; <button type="button" class="link" data-open="settings_view">Settings → View</button> for dark appearance and animations; and <button type="button" class="link" data-open="layout">Layout</button> for the address bar's buttons, menu order and the agent sidebar.</p></header>
 <p id="profile" class="scope"></p>
 <div id="error" role="alert" hidden></div><div id="notice" role="status" hidden></div>
 <p id="conflict" hidden>Appearance changed in another window. Reload saved settings before applying.</p>
-<section><h2>Light or dark</h2><div class="grid"><div><label for="theme">Theme</label><select id="theme"><option value="system">Follow my system</option><option value="light">Light</option><option value="dark">Dark</option></select></div><input id="accent" type="hidden"></div><p class="hint">Applies at once, to the browser and Steed's pages.</p>
+<section><h2>Light or dark</h2><div class="grid"><div><label for="theme">Theme</label><select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></div><input id="accent" type="hidden"></div><p class="hint" id="theme-hint">Applies at once, to every window and Steed's pages. It is the same setting as Dark appearance in Settings → View.</p>
 <label class="check"><input id="pages_match_browser" type="checkbox">Steed's pages match the browser's colours (the New Tab photo's, or the browser colours set here)</label></section>
 <section><details id="advanced-colours"><summary>Your own colours and CSS (advanced)</summary><h3>Theme colors</h3><p class="hint">Choose your own background, text, cards and feedback colors. Custom CSS takes precedence.</p><div id="palette-fields" class="palette-grid"></div><button id="reset-palette">Restore base palette colors</button>
 <label for="css">Root CSS · applies to New Tab, Welcome, Settings, Agents and Style (up to 16,000 characters)</label>

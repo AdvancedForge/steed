@@ -117,11 +117,23 @@ class LayoutDialog(HtmlSettingsDialog):
         controls = QWidget()
         body = QVBoxLayout(controls)
         moved = QLabel(
-            "Tab position and style, control spacing and browser text are also on "
-            "the steed:style page, with the rest of Steed's styling."
+            "Appearance is on three pages: this one; Style, for light or dark, "
+            "tab position and style, liquid glass, compact mode and colours; and "
+            "Settings → View, for dark appearance and animations."
         )
         moved.setWordWrap(True)
         body.addWidget(moved)
+        owner = parent if hasattr(parent, "_open_page_style") else None
+        if owner is not None:
+            related = QHBoxLayout()
+            style = QPushButton("Open Style")
+            style.clicked.connect(owner._open_page_style)
+            view = QPushButton("Open Settings → View")
+            view.clicked.connect(lambda: owner._open_settings("view"))
+            related.addWidget(style)
+            related.addWidget(view)
+            related.addStretch(1)
+            body.addLayout(related)
         body.addWidget(self._build_toolbar_group())
         body.addWidget(self._build_menu_group())
         body.addWidget(self._build_sidebar_group())

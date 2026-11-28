@@ -16,7 +16,7 @@ function chromeFields() {
   }
 }
 function paletteFields() {
-  const base = {...state.palettes[$('theme').value === 'system' ? (state.dark ? 'dark' : 'light') : $('theme').value]};
+  const base = {...state.palettes[$('theme').value]};
   if ($('accent').value !== state.defaults.accent) { base.accent = $('accent').value; base['accent-hover'] = $('accent').value; }
   const grid = $('palette-fields'); grid.replaceChildren();
   for (const [token, label] of Object.entries(state.guide.colors)) {
@@ -60,7 +60,8 @@ function collectLumen() {
 function fill(values) {
   colors = {...values.colors}; chrome = {...(values.chrome || {})};
   for (const [key, value] of Object.entries(values)) {
-    if (key === 'colors' || key === 'chrome') continue;
+    // Light or dark is Steed's one setting (state.dark), not part of the form.
+    if (key === 'colors' || key === 'chrome' || key === 'theme') continue;
     if (key === 'lumen') { fillLumen(value); continue; }
     const node = $(key); if (typeof value === 'boolean') node.checked = value; else node.value = value;
   }
@@ -124,6 +125,10 @@ function showKeys(keys) {
 window.steedUI = {render(next) {
   showKeys(next.keys);
   state = next;
+  $('theme').value = next.dark ? 'dark' : 'light';
+  // Incognito windows are always dark.
+  $('theme').disabled = next.private;
+  $('theme-hint').textContent = next.private ? 'Incognito windows are always dark.' : "Applies at once, to every window and Steed's pages. It is the same setting as Dark appearance in Settings → View.";
   if (context !== next.context) { context = next.context; sequence = 0; fill(next.values); $('all_profiles').checked = false; }
   guide(); chromeFields(); document.documentElement.dataset.theme = next.dark ? 'dark' : 'light';
   // Show newly saved values unless the user is in the middle of editing them.
@@ -138,7 +143,7 @@ window.steedUI = {render(next) {
 }};
 $('save').onclick = () => {
   const values = {};
-  for (const [key, value] of Object.entries(state.defaults)) values[key] = key === 'colors' ? {...colors} : key === 'chrome' ? {...chrome} : key === 'lumen' ? collectLumen() : typeof value === 'boolean' ? $(key).checked : typeof value === 'number' ? Number($(key).value) : $(key).value;
+  for (const [key, value] of Object.entries(state.defaults)) values[key] = key === 'colors' ? {...colors} : key === 'chrome' ? {...chrome} : key === 'lumen' ? collectLumen() : key === 'theme' ? state.values.theme : typeof value === 'boolean' ? $(key).checked : typeof value === 'number' ? Number($(key).value) : $(key).value;
   // One Apply for the whole page, Tabs & toolbar included.
   // Saved values show again once they differ from what the fields show.
   const layout = collectLayout();
@@ -150,8 +155,10 @@ $('reset').onclick = () => {
   layoutFields(state.layout, state.layout.defaults);
   layoutDirty = true;
 };
-// Light, dark or the system's applies at once (the rest waits for Apply).
+// Light or dark applies at once (the rest waits for Apply).
 $('theme').onchange = () => { paletteFields(); command('theme', {value: $('theme').value}); };
+// The other appearance pages, Settings → View and Layout.
+for (const link of document.querySelectorAll('[data-open]')) link.onclick = () => command('open', {destination: link.dataset.open});
 $('reset-palette').onclick = () => { colors = {}; $('accent').value = state.defaults.accent; paletteFields(); };
 $('reload').onclick = () => { layoutDirty = false; layoutShown = null; command('reload'); };
 $('chrome-keep').onclick = () => { chrome = {...state.chrome_auto, ...chrome}; chromeFields(); };

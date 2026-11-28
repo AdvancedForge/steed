@@ -371,6 +371,44 @@ class HtmlPageTests(unittest.TestCase):
         self.wait_for(lambda: controller.base["theme"] == "dark")
         self.wait_for(lambda: self.value(controller, "$('theme').value") == "dark")
 
+    def test_light_or_dark_is_one_setting_on_style_and_in_settings(self):
+        window, tab, controller = self.loaded()
+        styles = controller.styles
+        self.assertEqual(
+            self.value(controller, "[...$('theme').options].map(o => o.value)"),
+            ["light", "dark"],
+        )
+        # A light of the profile's own, from before, shows as what you see.
+        window.config.set("dark_mode", True)
+        styles.save("global", {**DEFAULTS, "theme": "light"})
+        self.wait_for(lambda: self.value(controller, "$('theme').value") == "light")
+        dialog = window._open_settings("view")
+        self.wait_for(lambda: dialog.surface.ready)
+        window._switch_tab(window.tabs.index(tab))
+        # Dark on the Style page is Dark appearance in Settings, for every
+        # profile, and Settings shows it.
+        self.value(
+            controller,
+            "$('theme').value = 'dark'; $('theme').dispatchEvent(new Event('change'));"
+            " true",
+        )
+        self.wait_for(lambda: styles.get("global")["theme"] == "system")
+        self.assertTrue(window.config.dark_mode)
+        self.wait_for(lambda: dialog.state["preferences"]["dark_mode"] is True)
+        self.assertFalse(dialog.state["external_changes"])
+        # And the other way: Settings' switch, saved, is the Style page's Theme.
+        dialog.set_preference("dark_mode", False)
+        dialog.apply()
+        self.assertFalse(window.config.dark_mode)
+        self.wait_for(lambda: self.value(controller, "$('theme').value") == "light")
+        # The three appearance pages link to each other.
+        self.value(
+            controller, "document.querySelector('[data-open=layout]').click(); true"
+        )
+        self.wait_for(
+            lambda: window.tabs[window.current_tab_index].workspace_name == "layout"
+        )
+
     def test_old_document_commands_and_duplicate_saves_are_rejected(self):
         window, _, controller = self.loaded()
         command = {
@@ -415,7 +453,7 @@ class HtmlPageTests(unittest.TestCase):
 
     def test_root_style_tab_restores_and_reloads_without_replaying_save(self):
         window, tab, controller = self.loaded()
-        self.value(controller, "$('theme').value = 'dark'; true")
+        self.value(controller, "$('loading_height').value = '6'; true")
         self.click(controller, "save")
         self.wait_for(lambda: bool(controller.notice))
         revision = window.config.revision
@@ -428,7 +466,7 @@ class HtmlPageTests(unittest.TestCase):
             )
         )
         self.assertEqual(window.config.revision, revision)
-        self.assertEqual(self.value(controller, "$('theme').value"), "dark")
+        self.assertEqual(self.value(controller, "$('loading_height').value"), "6")
         window.config.set("restore_tabs_on_startup", True)
         window._save_current_tabs()
         # Restore on a fresh start; a second window of an open profile starts empty.

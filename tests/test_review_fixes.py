@@ -111,9 +111,11 @@ class WindowTests(unittest.TestCase):
                 "value": "dark",
             }
         )
-        self.assertEqual(styles.get(profile)["theme"], "dark")
+        # Settings → View → Dark appearance: the one setting both pages show.
+        self.assertTrue(self.window.config.dark_mode)
+        self.assertEqual(styles.get(profile)["theme"], "system")
         self.assertTrue(styles.dark(profile))
-        self.assertEqual(page.notice, "Steed is dark.")
+        self.assertEqual(page.notice, "Steed is dark, in every window.")
         page.command(
             {
                 "context": page.context,
@@ -123,7 +125,7 @@ class WindowTests(unittest.TestCase):
             }
         )
         self.assertTrue(page.error)
-        self.assertEqual(styles.get(profile)["theme"], "dark")
+        self.assertTrue(styles.dark(profile))
 
     def test_start_without_an_assistant_offers_to_add_one(self):
         self.window._toggle_agent_sidebar(True)

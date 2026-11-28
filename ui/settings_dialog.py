@@ -266,6 +266,16 @@ class SettingsDialog(QDialog):
     def refresh(self):
         if self._closed:
             return
+        # Light or dark chosen on the Style page shows here too, unless you
+        # are changing it here.
+        saved = self.config.get("dark_mode", DEFAULTS["dark_mode"])
+        if (
+            type(saved) is bool
+            and saved != self._base["dark_mode"]
+            and self._draft["dark_mode"] == self._base["dark_mode"]
+        ):
+            self._base["dark_mode"] = self._draft["dark_mode"] = saved
+            self._version += 1
         try:
             self._refresh_profiles()
         except (OSError, ValueError, RuntimeError, sqlite3.Error):
@@ -394,8 +404,16 @@ class SettingsDialog(QDialog):
                 raise ValueError(
                     "The startup profile changed. Choose it again before saving."
                 )
+        styles = self.manager.registry.page_style if self.manager else None
+        if "dark_mode" in changed and styles is not None:
+            # One setting with Style's Theme: no profile keeps its own.
+            cleared = styles.themes_cleared()
+            if cleared is not None:
+                changed["page_style"] = cleared
         if changed:
             self.config.update(changed)
+        if "dark_mode" in changed and styles is not None:
+            styles.changed.emit()  # The Style page shows it too.
         self._base = self._read_preferences()
         self._draft = dict(self._base)
         self._pin_default()

@@ -151,6 +151,23 @@ class StylePage(QWidget):
                 self._save_theme(command)
                 self.publish()
                 return
+            if action == "open":
+                # The other appearance pages: Settings → View and Layout.
+                opener = {
+                    "settings_view": lambda: self.window._open_settings("view"),
+                    "layout": self.window._open_layout_settings,
+                }.get(command.get("destination"))
+                if opener is None or set(command) != {
+                    "context",
+                    "sequence",
+                    "action",
+                    "destination",
+                }:
+                    raise ValueError("Unsupported appearance request.")
+                # After this command's turn: opening a page can replace this one.
+                QTimer.singleShot(0, opener)
+                self.publish()
+                return
             fields = {"context", "sequence", "action", "values", "all_profiles"}
             if action != "save" or set(command) - {"layout"} != fields:
                 raise ValueError("Unsupported appearance request.")
@@ -181,24 +198,21 @@ class StylePage(QWidget):
         self.publish()
 
     def _save_theme(self, command):
-        """Light, dark or the system's: applied at once, like other browsers'
-        theme switches, without the rest of the form."""
+        """Light or dark, applied at once like other browsers' theme
+        switches: the same setting as Settings → View → Dark appearance."""
         value = command.get("value")
         if set(command) != {"context", "sequence", "action", "value"} or value not in (
-            "system",
             "light",
             "dark",
         ):
-            raise ValueError("Choose light, dark or the system's theme.")
-        profile = self.manager.current_profile_name
-        saved = self.styles.get(profile)
-        saved["theme"] = value
-        self.styles.save(profile, saved, expected=self.base)
-        self.base = self.styles.get(profile)
+            raise ValueError("Choose light or dark.")
+        if self.manager.current_profile_name == "search":
+            raise ValueError("Incognito windows are always dark.")
+        self.styles.set_dark(value == "dark")
+        self.base = self.styles.get(self.manager.current_profile_name)
         self.notice = {
-            "system": "Steed follows your system's light or dark setting.",
-            "light": "Steed is light.",
-            "dark": "Steed is dark.",
+            "light": "Steed is light, in every window.",
+            "dark": "Steed is dark, in every window.",
         }[value]
 
     def _edited_layout(self, values):
