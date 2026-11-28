@@ -349,6 +349,16 @@ class WindowImportTests(unittest.TestCase):
         # Imported in the bookmarks manager: the bar shows them, as in Chrome.
         manager = BookmarksDialog(pages, profile, self.window)
         self.addCleanup(manager.deleteLater)
+        # Its Import… is the full importer (another browser, or a file), the
+        # one Settings → General opens, not only an HTML file.
+        from PyQt6.QtWidgets import QPushButton
+
+        (button,) = [
+            b for b in manager.findChildren(QPushButton) if b.text() == "Import…"
+        ]
+        with patch.object(self.window, "_open_import") as importer:
+            button.click()
+        importer.assert_called_once_with()
         chooser = "ui.bookmarks_dialog.QFileDialog.getOpenFileName"
         with patch(chooser, return_value=(str(exported), "")):
             manager.import_html()

@@ -135,7 +135,7 @@ bookmarks under the toolbar in every window, in the order you keep them; a
 folder is one button that opens its bookmarks, and what does not fit goes
 under **»**. Click opens in the current tab, middle-click or `Ctrl`+click in a
 new one. Off until you turn it on, or until an import brings bookmarks in
-(from another browser, a bookmarks file or the manager's Import HTML…), as in
+(from another browser, a bookmarks file or the manager's Import…), as in
 Chrome; once you have turned it off yourself, imports leave it off.
 Incognito windows show the bookmarks of the profile they were opened from, to
 open there, and a bookmark you add in incognito (Ctrl+D or the star) is saved
@@ -152,7 +152,9 @@ the list; in the Bookmarks window it opens a new tab). History's pages open the
 same way. Use **Edit…** to change its details. If the profile has
 changed while the manager was open, reopen the manager before opening a link.
 
-**Import HTML…** merges a UTF-8 browser bookmark export (up to 8 MiB and 10,000
+**Import…** opens the importer Settings → General → Import from another browser
+opens: bookmarks (and history) from another browser on this computer, or a
+bookmarks file. A bookmarks HTML file merges a UTF-8 browser export (up to 8 MiB and 10,000
 entries per profile). Existing links keep their names/folders; duplicate and invalid
 links are counted. Only HTTP(S) addresses without embedded credentials are accepted.
 HTML is parsed as inert data; scripts and external entities are never executed or
