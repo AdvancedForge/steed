@@ -25,6 +25,9 @@ class TabState:
     scroll: list[float] | None = None
     # The tab that was selected: selected again when the session returns.
     active: bool = field(default=False, compare=False)
+    # The site's icon (a small PNG data URL), shown on a tab restored
+    # without loading it.
+    icon: str = field(default="", compare=False, repr=False)
 
 
 # A group's own colour; "" uses the next automatic colour.
@@ -41,6 +44,7 @@ GROUP_COLORS = {
 }
 MAX_SAVED_GROUPS = 50
 MAX_SAVED_TABS = 200
+MAX_SAVED_ICON = 8 * 1024
 
 
 @dataclass
@@ -135,6 +139,16 @@ def _scroll(value) -> list[float] | None:
     return None
 
 
+def _icon(value) -> str:
+    if (
+        isinstance(value, str)
+        and value.startswith("data:image/png;base64,")
+        and len(value) <= MAX_SAVED_ICON
+    ):
+        return value
+    return ""
+
+
 def _parse_states(raw) -> list[TabState]:
     states: list[TabState] = []
     for item in raw if isinstance(raw, list) else []:
@@ -151,6 +165,7 @@ def _parse_states(raw) -> list[TabState]:
                 keep_loaded=item.get("keep_loaded") is True,
                 scroll=_scroll(item.get("scroll")),
                 active=item.get("active") is True,
+                icon=_icon(item.get("icon")),
             )
         )
     return states

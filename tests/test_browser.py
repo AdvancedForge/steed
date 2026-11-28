@@ -217,10 +217,29 @@ class BrowserTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = application()
         cls.directories = []
+        # A site icon: a red square.
+        from PyQt6.QtCore import QBuffer, QIODevice
+        from PyQt6.QtGui import QColor, QImage
+
+        image = QImage(16, 16, QImage.Format.Format_ARGB32)
+        image.fill(QColor("#e5484d"))
+        buffer = QBuffer()
+        buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+        image.save(buffer, "PNG")
+        icon_png = bytes(buffer.data())
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):
-                if self.path == "/file":
+                if self.path == "/icon.png":
+                    payload = icon_png
+                    content_type = "image/png"
+                elif self.path == "/with-icon":
+                    payload = (
+                        b'<html><head><title>With icon</title><link rel="icon"'
+                        b' href="/icon.png"></head><body>Icon</body></html>'
+                    )
+                    content_type = "text/html"
+                elif self.path == "/file":
                     payload = b"verified-download\n" * 4096
                     content_type = "application/octet-stream"
                 elif self.path == "/advert.js":
@@ -956,6 +975,27 @@ class BrowserTests(unittest.TestCase):
         saved = window.tab_manager.get_saved_tabs()
         self.assertEqual([s.active for s in saved].count(True), 1)
         self.assertTrue(saved[selected].active)
+
+    def test_tabs_restored_without_loading_show_their_site_icons(self):
+        window = self.window
+        window.config.set("restore_tabs_lazily", True)
+        tab = window._new_tab(self.origin + "/with-icon", return_tab=True)
+        self.wait_for(lambda: not tab.icon().isNull(), 30)
+        window._switch_tab(0)  # The tab with the icon is not the selected one.
+        window.profile_manager.create_profile("work")
+        window._switch_to_profile("work")
+        window._switch_to_profile("default")
+        index = next(
+            i for i, t in enumerate(window.tabs) if t.url().path() == "/with-icon"
+        )
+        restored = window.tabs[index]
+        self.assertIsNotNone(restored.pending_url, "restored without loading")
+        self.assertTrue(
+            window.tab_bar.records[index]["icon"].startswith("data:image/png")
+        )
+        # Saved again while still not loaded, it keeps the icon.
+        window._save_current_tabs()
+        self.assertTrue(window.tab_manager.get_saved_tabs()[index].icon)
 
     def test_incognito_does_not_save_tabs(self):
         self.window._switch_to_profile("search")

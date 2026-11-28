@@ -73,6 +73,19 @@ def icon_data(icon, size=32):
     return "data:image/png;base64," + base64.b64encode(bytes(raw)).decode()
 
 
+def icon_from_data(data):
+    """The QIcon of a PNG data URL (icon_data's), or a null icon."""
+    from PyQt6.QtGui import QIcon, QPixmap
+
+    pixmap = QPixmap()
+    if isinstance(data, str) and data.startswith("data:image/png;base64,"):
+        try:
+            pixmap.loadFromData(base64.b64decode(data.split(",", 1)[1]), "PNG")
+        except ValueError:
+            pass
+    return QIcon(pixmap) if not pixmap.isNull() else QIcon()
+
+
 class ResizeGrip(QWidget):
     """Drag the inner edge of side tabs to change their width."""
 

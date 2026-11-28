@@ -307,7 +307,8 @@ The menu bar has six categories, in this order:
   and are saved with the session; new tabs never open inside the pinned block.
   **Windows:** each window's tabs are saved separately, and reopening Steed
   (or switching back to a profile) restores every window with the tab you were
-  on selected. A second window of a profile that is already open starts
+  on selected; tabs that load only when selected show their site's icon
+  meanwhile. A second window of a profile that is already open starts
   with a new tab instead of copying the session. Closing one window while another
   of the same profile stays open forgets that window's tabs (they remain in
   Reopen Closed Tab only when closed individually); quitting keeps all windows.

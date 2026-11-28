@@ -6589,10 +6589,30 @@ class BrowserWindow(QMainWindow):
                     keep_loaded=getattr(tab, "keep_loaded", False),
                     scroll=self._tab_scroll(tab),
                     active=index == self.current_tab_index,
+                    icon=self._saved_icon(tab),
                 )
             )
 
         self.tab_manager.save_tabs(states)
+
+    @staticmethod
+    def _saved_icon(tab):
+        """The tab's site icon as a small PNG to save with the session, so the
+        tab shows it when restored without loading; "" when it has none."""
+        if tab.pending_url is not None:
+            return getattr(tab, "pending_icon", "")
+        icon = tab.icon()
+        if icon.isNull():
+            return ""
+        cached = getattr(tab, "_saved_icon_data", None)
+        if cached is None or cached[0] != icon.cacheKey():
+            from browser.tab_manager import MAX_SAVED_ICON
+            from ui.tab_strip import icon_data
+
+            data = icon_data(icon)
+            cached = (icon.cacheKey(), data if len(data) <= MAX_SAVED_ICON else "")
+            tab._saved_icon_data = cached
+        return cached[1]
 
     @staticmethod
     def _tab_scroll(tab):
@@ -6674,6 +6694,15 @@ class BrowserWindow(QMainWindow):
                         self._set_keep_loaded(self.tabs[-1], True)
                     if state.active:
                         selected = self.tabs[-1]
+                    if state.icon and self.tabs[-1].pending_url is not None:
+                        # Not loaded yet: the site's icon from last time, not
+                        # a blank globe.
+                        from ui.tab_strip import icon_from_data
+
+                        self.tabs[-1].pending_icon = state.icon
+                        self.tab_bar.set_tab_icon(
+                            len(self.tabs) - 1, icon_from_data(state.icon)
+                        )
             else:
                 self._new_tab(url=self._startup_page(), index=len(self.tabs))
         finally:
