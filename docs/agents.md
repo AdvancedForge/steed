@@ -409,9 +409,13 @@ does not count (one with a message waiting to go once it connects, such as a
 routine's, does): **+ New chat** with the same agent and model is that chat,
 and a chat with another agent closes it to make room, taking along anything
 you had typed in it (one with nothing typed in it closes first, and one you
-are typing in, in another window, stays open). With two chats in use,
-Steed says to stop one first (**Stop chat**), and the message goes once one
-stops.
+are typing in, in another window, stays open). With two chats in use and
+one waiting for you, Steed offers to end it (the one used longest ago first,
+or the other) and carries on with what you asked for (+ New chat, Summarise
+my tabs, Continue this chat…); the ended chat stays in the list, and
+**Continue this chat** picks it up later. A chat that is replying, asking you
+something or typed in another window is never offered; when both are busy,
+Steed says to wait or stop one (**Stop chat**).
 
 Under the message box is the open chat's agent. Choose another there to start
 a new chat with it (it also becomes the agent for new chats); your unsent

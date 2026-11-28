@@ -30,6 +30,13 @@ LIMIT_MESSAGE = (
     "You already have two chats going, the most Steed runs at once. Open one "
     "from Chats and choose Stop chat, then start the new one."
 )
+# Both chats are busy, so none can be ended for you (AgentSidebar.start_chat
+# offers to end one that is waiting).
+BUSY_MESSAGE = (
+    "You already have two chats going and both are busy, the most Steed runs "
+    "at once. Wait for one to finish, or open it from Chats and choose Stop "
+    "chat."
+)
 
 
 def provider_callback(method):
@@ -594,6 +601,43 @@ class AgentProviders(QObject):
         """No room for another chat: as many going as Steed runs, each in use
         (or typed in, in a window other than starter's)."""
         return len(self.chats) >= CHAT_LIMIT and self.spare(starter) is None
+
+    def idle(self, starter=None):
+        """Chats waiting for you, the one used longest ago first: connected,
+        no reply under way, nothing queued or asked, and nothing typed in
+        them in a window other than starter's. One can end to make room for
+        a new chat (end_idle)."""
+
+        def used(task_id):
+            try:
+                return self.service.store.get(task_id).updated_at
+            except (sqlite3.Error, KeyError, ValueError):
+                return ""
+
+        waiting = [
+            task_id
+            for task_id, chat in self.chats.items()
+            if chat["ready"]
+            and chat["current"] is None
+            and not chat["queue"]
+            and not chat["requests"]
+            and not self._typed_in(task_id, starter)
+        ]
+        return sorted(waiting, key=used)
+
+    def end_idle(self, task_id, starter=None):
+        """End a chat that is waiting for you, to make room for a new one. It
+        stays in the chat list, closed, and can carry on later where its
+        agent saved it. True once ended."""
+        require_owner_thread(self)
+        if task_id not in self.idle(starter):
+            return False
+        self.states[task_id] = f"{self.chats[task_id]['agent']} chat closed for room"
+        self.stopped[task_id] = "closed"
+        self._stop(task_id)
+        self._end_chat(task_id, False, "closed")
+        self.changed.emit()
+        return True
 
     def _session_saved(self, task_id, session_id):
         chat = self.chats.get(task_id)

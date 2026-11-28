@@ -8,7 +8,7 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QDockWidget
 
 from services.agent_activity import chat_usage
-from services.agent_providers import LIMIT_MESSAGE
+from services.agent_providers import BUSY_MESSAGE, LIMIT_MESSAGE
 from services.conversation_health import (
     connection_state,
     delivery_label,
@@ -24,6 +24,8 @@ _ERRORS = (sqlite3.Error, OSError, RuntimeError, ValueError)
 OTHER_MODEL = "__other__"
 # The agent new chats start with, as you last chose it (kept across restarts).
 NEW_CHAT_AGENT = "new_chat_agent"
+# Waiting chats offered to end for a new one (Steed runs two).
+CHATS_OFFERED = 2
 _AGENT_MODELS = {
     "codex": (None, "gpt-5.4"),
     "claude": (None, "opus", "sonnet", "haiku"),
@@ -711,7 +713,11 @@ class AgentSidebar(QDockWidget):
                 "Conversation could not be loaded. Your browsing is still available."
             )
         full = getattr(self.providers, "full", None)
-        if self._error == LIMIT_MESSAGE and full is not None and not full():
+        if (
+            self._error in (LIMIT_MESSAGE, BUSY_MESSAGE)
+            and full is not None
+            and not full()
+        ):
             self._error = ""  # A chat stopped: there is room again.
         self._publish()
 
@@ -1187,6 +1193,8 @@ class AgentSidebar(QDockWidget):
             return None
         unused = getattr(self.providers, "unused_chat", None)
         task_id = unused(agent, model) if unused else None
+        if task_id is None and not self._make_room():
+            return None
         before = set(getattr(self.providers, "chats", None) or ())
         try:
             if task_id is None:
@@ -1211,6 +1219,46 @@ class AgentSidebar(QDockWidget):
             self._publish()
             return None
 
+    def _make_room(self):
+        """True when there is room for a new chat. With as many going as
+        Steed runs, offer to end one that is waiting for you (the one used
+        longest ago first), so what you asked for carries on; when both are
+        busy, say so."""
+        full = getattr(self.providers, "full", None)
+        if full is None or not full(self):
+            return True
+        waiting = self.providers.idle(self)
+        if not waiting:
+            self._error = BUSY_MESSAGE
+            self._publish()
+            return False
+        chosen = self._choose_chat_to_end(waiting)
+        return chosen is not None and self.providers.end_idle(chosen, self)
+
+    def _choose_chat_to_end(self, waiting):
+        """Ask which waiting chat to end for the new one: one click on the
+        one used longest ago (the default), or another; None to keep both."""
+        from ui.prompts import MessageBox
+
+        titles = {choice["id"]: choice["title"] for choice in self._choices}
+        box = MessageBox(self.browser_window or self)
+        box.setWindowTitle("End a chat to start this one?")
+        box.setText(
+            "Steed runs two chats at once, and yours are waiting for you. End "
+            "one to start this one: it stays in Chats, and Continue this chat "
+            "picks it up later."
+        )
+        buttons = {}
+        for task_id in waiting[:CHATS_OFFERED]:
+            title = titles.get(task_id) or "Untitled chat"
+            title = title if len(title) <= 40 else title[:39] + "…"
+            button = box.addButton(f"End “{title}”", MessageBox.ButtonRole.AcceptRole)
+            buttons[button] = task_id
+        box.addButton("Keep both", MessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(next(iter(buttons)))
+        box.exec()
+        return buttons.get(box.clickedButton())
+
     def continue_chat(self):
         """Carry on a closed chat whose Claude Code conversation was saved."""
         if (
@@ -1218,6 +1266,7 @@ class AgentSidebar(QDockWidget):
             or self.providers is None
             or not self.state.get("can_continue")
             or self._task_id is None
+            or not self._make_room()
         ):
             return
         try:
