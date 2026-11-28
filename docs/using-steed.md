@@ -1841,6 +1841,13 @@ window incognito with **Profile → Switch to Incognito** (`Ctrl+Shift+0`). In
 incognito the same item reads **Leave Incognito** and takes the window back to
 the profile it was using.
 
+An incognito window looks like no other: dark and purple whatever your
+profiles' style, with the same purple light whatever the site, and an
+**Incognito** badge at the right of the toolbar for as long as it is incognito.
+Its New Tab has its own colour instead of your profiles' photo and says what
+incognito keeps. A style you save in Style while incognito replaces this until
+the incognito session ends.
+
 **Profile → Quick Switch** lists existing profiles immediately at startup,
 with a check beside the one this window shows. The numbered shortcuts work
 before the menu is opened. Ordinary profiles are listed alphabetically,

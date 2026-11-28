@@ -368,10 +368,38 @@ class SimpleNewTabTests(unittest.TestCase):
             self.window._start_page_action(tab, QUrl("steed://action/errand?name=x"))
         compare.assert_called_once_with(summarise=True)
 
-    def test_incognito_note_sits_clear_of_the_photo_credit(self):
-        css = self.pages.render("search", "newtab").decode()
-        self.assertIn("Incognito", css)
-        self.assertIn(".note { left: auto; right: 16px; }", css)
+    def test_incognito_windows_are_purple_without_the_profiles_photo(self):
+        from services.page_style import INCOGNITO_ACCENT, INCOGNITO_TOOLBAR
+
+        window = self.window
+        window._new_tab(url="steed:newtab")  # Asks for a photo.
+        self.wait(lambda: self.pages.photos.current() is not None)
+        self.assertIsNotNone(self.pages.theme_tint("global"))
+        self.assertIn(
+            "--newtab-image: url(", self.pages.render("global", "newtab").decode()
+        )
+        # Incognito's New Tab: its own colour, no photo, no photo credit, and
+        # what incognito means under the search box.
+        html = self.pages.render("search", "newtab").decode()
+        self.assertNotIn("--newtab-image: url(", html)
+        self.assertNotIn("Photo:", html)
+        self.assertIn("--newtab-color: #1d1630", html)
+        self.assertIn("You’re incognito", html)
+        self.assertIsNone(self.pages.theme_tint("search"))
+        # The window: dark and purple, not the photo's colours; others keep theirs.
+        private = window._open_window("search")
+        try:
+            colors = private.address_bar.colors
+            self.assertEqual(colors["toolbar"], INCOGNITO_TOOLBAR)
+            self.assertEqual(colors["accent"], INCOGNITO_ACCENT)
+            self.assertTrue(colors["dark"])
+            self.assertFalse(colors["glass"])
+            self.assertNotEqual(window.address_bar.colors["toolbar"], INCOGNITO_TOOLBAR)
+            styles = window.profile_manager.registry.page_style
+            self.assertFalse(styles.get("search")["lumen"]["follow_site"])
+            self.assertEqual(styles.get("global")["chrome"], {})
+        finally:
+            private.close()
 
     def test_liquid_glass_mode(self):
         window, pages = self.window, self.pages

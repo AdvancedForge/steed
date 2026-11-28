@@ -51,6 +51,8 @@ DEFAULT_SETTINGS = {
     # A few errands to start with your assistant, under the search box.
     "errands": True,
 }
+# Incognito's New Tab: its own dark purple, not a profile's photo.
+INCOGNITO_SETTINGS = {**DEFAULT_SETTINGS, "background": "color", "color": "#1d1630"}
 LAYOUTS = ("simple", "classic")
 BACKGROUNDS = ("photo", "color", "image")
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
@@ -472,10 +474,11 @@ class StartPages(QObject):
             path = self.path(profile)
             raw = load_json(path, {}) if path is not None else {}
             raw = raw if isinstance(raw, dict) else {}
+            defaults = INCOGNITO_SETTINGS if profile == "search" else DEFAULT_SETTINGS
             try:
-                settings = clean_settings(raw.get("settings", DEFAULT_SETTINGS))
+                settings = clean_settings(raw.get("settings", defaults))
             except ValueError:
-                settings = deepcopy(DEFAULT_SETTINGS)
+                settings = deepcopy(defaults)
             bookmarks, seen = [], set()
             items = raw.get("bookmarks", [])
             for item in items[:MAX_BOOKMARKS] if isinstance(items, list) else []:
@@ -960,10 +963,11 @@ class StartPages(QObject):
                 ),
                 svg=REFRACT_SVG if glass else "",
                 menu=menu,
-                note='<span class="note">Incognito · nothing is saved</span>'
+                # Incognito says what it means under the search box (it has
+                # no errands: agents are not available there).
+                errands=INCOGNITO_NOTE
                 if private
-                else "",
-                errands=errand_links(settings, private, self.assistant_ready()),
+                else errand_links(settings, private, self.assistant_ready()),
                 credit=credit,
             )
             .encode()
@@ -1583,9 +1587,9 @@ body.scrim .wordmark { text-shadow: 0 2px 24px #0006; }
 .errands a { padding: 6px 13px; border-radius: 999px; font-size: 13.5px; color: inherit; text-decoration: none;
   background: color-mix(in srgb, var(--surface) 45%, transparent); backdrop-filter: blur(6px); opacity: .9; }
 .errands a:hover { background: color-mix(in srgb, var(--surface) 80%, transparent); opacity: 1; }
-.credit, .note { position: fixed; left: 16px; bottom: 12px; font-size: 12px; color: inherit; opacity: .8; text-decoration: none; }
-/* Incognito's note sits on the right, clear of a photo's credit on the left. */
-.note { left: auto; right: 16px; }
+.credit { position: fixed; left: 16px; bottom: 12px; font-size: 12px; color: inherit; opacity: .8; text-decoration: none; }
+.incognito-note { margin: 18px auto 0; max-width: 520px; font-size: 14px; line-height: 1.5; opacity: .85; }
+.incognito-note strong { display: block; font-size: 16px; }
 .credit:hover { opacity: 1; text-decoration: underline; }
 .browser-menu { position: relative; font-size: 14px; }
 .browser-menu > summary { list-style: none; cursor: pointer; font-size: 0; display: grid; place-items: center;
@@ -1877,9 +1881,15 @@ SIMPLE_PAGE = (
     '<form class="search" action="steed://action/search" method="get">'
     '<label class="sr-only" for="query">Search or enter a web address</label>'
     '<input id="query" name="q" autocomplete="off" maxlength="4096" autofocus required>'
-    '</form>$errands</main><span id="steed-credit">$credit</span>$note</body></html>'
+    '</form>$errands</main><span id="steed-credit">$credit</span></body></html>'
 )
 
+
+INCOGNITO_NOTE = (
+    '<p class="incognito-note"><strong>You’re incognito</strong>'
+    "Steed keeps no history of what you open here, and forgets its cookies"
+    " and site data when you close your last incognito window.</p>"
+)
 
 # One-click starts for your assistant (steed://action/errand?name=…).
 ERRANDS = (

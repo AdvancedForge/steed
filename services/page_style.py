@@ -79,6 +79,27 @@ LUMEN_RANGES = {
 }
 LUMEN_CHOICES = {"font": ("mona", "system"), "titles": ("expanded", "semi", "normal")}
 LIGHT_COLORS = ("base", "left", "right", "below")
+# Incognito windows look like no other window: dark and purple, with no photo
+# and the same light whatever the site. A style saved while incognito replaces
+# this for the session.
+INCOGNITO_TOOLBAR = "#2a2040"
+INCOGNITO_ACCENT = "#b69cff"
+
+
+def incognito_style(value):
+    """The profiles' style as an incognito window wears it."""
+    value = deepcopy(value) if isinstance(value, dict) else deepcopy(DEFAULTS)
+    lumen = value.get("lumen")
+    value.update(
+        theme="dark",
+        glass=False,
+        accent=INCOGNITO_ACCENT,
+        loading_color=INCOGNITO_ACCENT,
+        colors={},
+        chrome={"toolbar": INCOGNITO_TOOLBAR, "accent": INCOGNITO_ACCENT},
+        lumen={**(lumen if isinstance(lumen, dict) else {}), "follow_site": False},
+    )
+    return value
 
 
 def lumen_settings(value):
@@ -303,7 +324,7 @@ class PageStyle(QObject):
         value = document.get("default", DEFAULTS)
         overrides = document.get("profiles", {})
         if profile == "search":
-            value = self.private if self.private is not None else value
+            value = self.private if self.private is not None else incognito_style(value)
         elif isinstance(overrides, dict):
             value = overrides.get(self._key(profile), value)
         if isinstance(value, dict):
