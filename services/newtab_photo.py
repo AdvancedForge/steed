@@ -411,10 +411,12 @@ class NewTabPhotos(QObject):
         self._get(chosen["image"], lambda image: self._saved(image, chosen))
 
     def _saved(self, image, chosen, keep=True):
-        self.fetching = False
         if not image.startswith(b"\xff\xd8"):
-            self._failed()  # Not a JPEG.
+            # Not a JPEG: the next source is asked, still as this fetch (so
+            # no second one starts meanwhile).
+            self._failed()
             return
+        self.fetching = False
         self.asked = False
         first = self.current() is None
         from PyQt6.QtGui import QImage
