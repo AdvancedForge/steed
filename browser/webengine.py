@@ -503,8 +503,14 @@ def crash_reason(status) -> str:
 # with: it resets the page's HTTP/2 stream (ERR_HTTP2_PROTOCOL_ERROR).
 HTTP2_RESET = -337
 # Akamai's other answer: a 403 page titled Access Denied, with its reference.
-ACCESS_DENIED = r"""(() => document.title.trim() === "Access Denied"
-    && /errors\.edgesuite\.net|Reference #\d/.test(document.body?.innerText || ""))()"""
+# A 403 page that turns the browser away: Akamai's "Access Denied" (with its
+# reference), or Reddit's "You've been blocked by network security".
+ACCESS_DENIED = r"""(() => {
+  const text = document.body?.innerText || "";
+  return (document.title.trim() === "Access Denied"
+      && /errors\.edgesuite\.net|Reference #\d/.test(text))
+    || /been blocked by network security/i.test(text);
+})()"""
 
 
 def on_load_failed(page, callback) -> None:

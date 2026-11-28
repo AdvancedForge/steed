@@ -862,8 +862,10 @@ Some shops and banks sit behind bot checks (Akamai's, for example) that let in
 only the browsers they recognise. Best Buy, for one, answers Steed (and other
 Qt WebEngine and Chromium-based browsers it doesn't know) with **Access Denied**
 or a reset connection (`ERR_HTTP2_PROTOCOL_ERROR`) whatever Steed sends: the
-same pages open in Firefox from the same computer. Rather than leave that bare
-error, the tab shows **This site refused Steed** with **Open in …** (your
+same pages open in Firefox from the same computer. Reddit sometimes asks to
+"Prove your humanity" (a challenge you can complete) and, after a challenge it
+didn't accept, answers "You've been blocked by network security". Rather than
+leave that bare error, the tab shows **This site refused Steed** with **Open in …** (your
 desktop's default browser if it isn't Steed, otherwise another browser
 installed here), **Try again** and **Copy address**. A site's ordinary
 "Forbidden" page (a page you may not see) is left as the site sent it.
