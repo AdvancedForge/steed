@@ -19,7 +19,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from PyQt6 import sip
-from PyQt6.QtCore import QCoreApplication, Qt, QUrl, qVersion
+from PyQt6.QtCore import QCoreApplication, Qt, QTimer, QUrl, qVersion
 from PyQt6.QtWidgets import QApplication
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -218,6 +218,24 @@ def smoke_test():
         finally:
             if window is not None:
                 window.close()
+            # Shut down as Steed does: let the window finish closing (pages
+            # go before their profiles), quit through the event loop and
+            # release what's left (browser/qt_cleanup.py). Deleting the
+            # application straight after close() crashed now and then.
+            deadline = time.monotonic() + 10
+            while (
+                window is not None
+                and not sip.isdeleted(window)
+                and window.isVisible()
+                and time.monotonic() < deadline
+            ):
+                app.processEvents()
+                time.sleep(0.01)
+            QTimer.singleShot(0, app.quit)
+            app.exec()
+            from browser.qt_cleanup import release_leftovers
+
+            release_leftovers(app)  # As main() does before the app goes.
             sip.delete(app)
             server.shutdown()
             server.server_close()

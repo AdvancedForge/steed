@@ -165,7 +165,11 @@ def audit(*, prepare_task=None, report_label="baseline"):
             case.wait_for(lambda: bool(values))
             return values[0]
 
-        def run(label, page, load, scripts):
+        def run(label, page, load, scripts, runs=None):
+            # runs: whether page script can run at all. Task pages carry the
+            # redirect guard's CSP (script-src 'none'), so even scripts forced
+            # on in the engine never run there.
+            runs = scripts if runs is None else runs
             case.requests.clear()
             packets.clear()
             connections.clear()
@@ -173,7 +177,7 @@ def audit(*, prepare_task=None, report_label="baseline"):
                 QWebEngineSettings.WebAttribute.JavascriptEnabled, scripts
             )
             load()
-            if scripts:
+            if runs:
                 case.wait_for(lambda: evaluate(page, "Boolean(window.audit?.done)"))
             else:
                 # Give any unexpected background activity an observation window.
@@ -223,7 +227,7 @@ def audit(*, prepare_task=None, report_label="baseline"):
 
             run(profile + "_scriptless", page, load, False)
             # Synthetic experiment ONLY. There is no scripts action in TaskScope.
-            run(profile + "_forced_scripts", page, load, True)
+            run(profile + "_forced_scripts", page, load, True, runs=False)
             if profile == "existing:work":
                 type(case).page_fixtures["/audit"] = fixture(
                     case.origin,
@@ -232,7 +236,7 @@ def audit(*, prepare_task=None, report_label="baseline"):
                     tcp_port=tcp.server_address[1],
                     csp=True,
                 )
-                run(profile + "_csp_probe", page, load, True)
+                run(profile + "_csp_probe", page, load, True, runs=False)
                 type(case).page_fixtures["/audit"] = fixture(
                     case.origin,
                     denied,
@@ -266,7 +270,10 @@ def audit(*, prepare_task=None, report_label="baseline"):
                 control["turn_tcp_connections"], 0, "TURN/TCP control unavailable"
             )
         for label, result in report["cases"].items():
-            if label.endswith("_scriptless"):
+            # Scriptless task pages, and task pages with scripts forced on in
+            # the engine (the redirect guard's CSP still stops them), reach
+            # nothing.
+            if label.endswith(("_scriptless", "_forced_scripts", "_csp_probe")):
                 case.assertEqual(result["requests"], [])
                 case.assertEqual(result["stun_packets"], 0)
                 case.assertEqual(result["turn_tcp_connections"], 0)
