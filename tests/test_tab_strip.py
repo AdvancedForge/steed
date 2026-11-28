@@ -244,11 +244,12 @@ class TabStripTests(unittest.TestCase):
             "Math.min(...[...document.querySelectorAll('.tab:not(.pinned)')]"
             ".map(t => t.offsetWidth))"
         )
-        self.assertGreaterEqual(self.js(narrowest), 100)
+        # (New tabs grow in from nothing: wait out that animation.)
+        self.wait(lambda: self.js(narrowest) >= 100)
         # Arrows either side scroll the row; the + stays in reach.
-        self.assertFalse(shown("scroll-forward"))
+        self.wait(lambda: shown("scroll-forward") is False)
         self.wait(lambda: shown("scroll-back", "disabled") is True)
-        self.assertFalse(shown("new-end"))
+        self.wait(lambda: shown("new-end") is False)
         self.js("document.getElementById('scroll-forward').click()")
         self.wait(lambda: shown("tabs", "scrollLeft") > 0)
         self.wait(lambda: shown("scroll-back", "disabled") is False)
