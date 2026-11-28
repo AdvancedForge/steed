@@ -51,7 +51,7 @@ def check():
         assert "SEND:" in dialog.workspace_preview.toPlainText()
         assert "execution permission required" in dialog.workspace_preview.toPlainText()
         for index in range(dialog.panels.count()):
-            if dialog.panels.tabText(index) == "Workspace":
+            if dialog.panels.tabText(index) == "Files":
                 dialog.panels.setCurrentIndex(index)
         case.app.processEvents()
         assert dialog.grab().save("/tmp/steed-task-workspace.png")

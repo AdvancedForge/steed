@@ -294,6 +294,7 @@ class HtmlDialog(QDialog):
                 selected=widget.currentIndex(),
                 labels=[widget.tabText(i) for i in range(widget.count())],
                 tab_enabled=[widget.isTabEnabled(i) for i in range(widget.count())],
+                tab_visible=[widget.isTabVisible(i) for i in range(widget.count())],
                 children=self.children(current.layout()) if current is not None else [],
             )
         elif webengine.is_view(widget):
@@ -651,6 +652,7 @@ class HtmlDialog(QDialog):
                     isinstance(obj, QTabWidget)
                     and 0 <= value < obj.count()
                     and obj.isTabEnabled(value)
+                    and obj.isTabVisible(value)
                 ):
                     obj.setCurrentIndex(value)
                 elif isinstance(obj, QComboBox) and 0 <= value < obj.count():

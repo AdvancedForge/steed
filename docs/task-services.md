@@ -40,7 +40,7 @@ If an automatic approval fails, for example because the profile cannot be
 reserved, the request stays pending for review and the journal records
 `permission.auto_approval_failed`; other tasks keep running.
 
-Manage rules in **Agents → Task Permissions → Saved Approvals**. **Forget and Revoke
+Manage rules in **Agents → Task Permissions → Saved approvals**. **Forget and Revoke
 Access** removes the rule and revokes all active tasks approved through it.
 Revoking one task leaves its saved rule intact. Disconnecting an app account
 removes matching rules and revokes matching grants; reconnecting creates a new
@@ -697,7 +697,7 @@ and its metadata receipt commit together. Titles/body stay out of journal events
 Content is retained as local plaintext in owner-only `tasks.sqlite`, not encrypted
 or automatically sent to any provider, app or website.
 
-In **Agents → Task Permissions → Artifacts**, choose a draft to review it as plain
+In **Agents → Task Permissions → Notes and drafts**, choose a draft to review it as plain
 text. Markdown/HTML do not run scripts, load images or follow links. Completed and
 interrupted tasks retain drafts for user review after restart. **Delete Selected
 Draft** asks for confirmation and removes the stored draft with a content-free
@@ -801,7 +801,7 @@ Steed stores and exports those bytes. Agents can supply bytes they already gener
 or build a [local Python worker](#running-an-agent-built-local-worker) to create a
 missing generator or integration using supported app tools.
 
-For users, open **Agents → Task Permissions → Workspace**, then select the task:
+For users, open **Agents → Task Permissions → Files**, then select the task:
 
 1. **Share File With Task…** selects one regular local file. Its snapshot becomes
    readable by the connected agent while that task has approved `workspace`
@@ -892,7 +892,7 @@ no page, reads no task/user files and grants no execution or account access.
 Concurrent callers share the cached check; agents cannot force repeats or supply
 probe code. Actual package runs independently recheck setup and permissions.
 
-Users can click **Agents → Task Permissions → Workers → Check Worker Setup** to
+Users can click **Agents → Task Permissions → Programs → Check Worker Setup** to
 retry after installing dependencies or correcting machine policy. The UI stays
 responsive, reports readiness or setup guidance, and never exposes exception
 details. Restart resets the support snapshot; shutdown ends a pending check.
@@ -921,7 +921,7 @@ deployment option.
    runtime, Python or bundle bytes need fresh approval. Decisions end on restart.
 5. Poll `steed_worker_status`, then read/export the generated Workspace files.
    Users can review receipts, reopen pending reviews and cancel runs under
-   **Agents → Task Permissions → Workers**. Closing the popup leaves review pending.
+   **Agents → Task Permissions → Programs**. Closing the popup leaves review pending.
 
 `steed_worker_list` returns owned receipts; `steed_worker_cancel` stops an owned run.
 States are `awaiting_approval`, `running`, `cancelling`, `succeeded`, `failed`,
@@ -1004,7 +1004,7 @@ There are no host package imports, setup hooks or source builds. For offline set
 add `--wheel-directory /path/to/exact/wheels`. `--destination` is for packaging/tests;
 Steed itself always discovers its repository's `.worker-bundles` directory.
 
-Restart Steed or click **Task Permissions → Workers → Check Worker Setup**.
+Restart Steed or click **Task Permissions → Programs → Check Worker Setup**.
 An agent calls `steed_worker_capabilities`, checks the `documents` entry's
 `available` flag, then uses `runtime: "documents"` with `steed_worker_run`.
 For example, a reviewed package can save a PDF with:
@@ -1084,7 +1084,7 @@ To add a service:
    Check the actual service, declared effects and payload bindings against its API documentation;
    a method or declared effect is not proof of what that service does. Click **Add Connection Recipe** or **Deny**.
    Closing leaves an agent proposal pending. Reopen it in
-   **Task Permissions → Connector Recipes → Review Connection Recipe…**.
+   **Task Permissions → App connections → Review Connection Recipe…**.
 3. Select the installed service in **App Connections**, choose its tools, and click
    **Connect**. For bearer recipes, enter that service's API token in the password
    field. For OAuth recipes, import a native client JSON once under **Set Up App
@@ -1872,7 +1872,7 @@ writes disable access. Restart marks unresolved dispatched writes/reconciliation
 uncertain and queued requests cancelled; it neither replays calls nor restores
 grants. Recovery stays observable even if a provider acknowledgement was lost.
 
-In **Agents → Task Permissions → Apps**, review owned destinations, states, request
+In **Agents → Task Permissions → Receipts**, review owned destinations, states, request
 IDs, references and result text, cancel a running operation, or reconcile an
 uncertain result while its original task/grant remains active. Finished/interrupted
 receipts remain readable by the user. Shared archived receipts can also be checked
@@ -1883,7 +1883,7 @@ A client cannot adopt another task's ledger.
 
 ### Clearing saved app results
 
-Open **Agents → Task Permissions → Apps** and select a receipt. **Clear Saved Result**
+Open **Agents → Task Permissions → Receipts** and select a receipt. **Clear Saved Result**
 removes its saved provider text and link after confirmation. A **Previous** row
 clears the original receipt and its shared recovery summaries. **Clear This Task’s
 Results** clears the selected task's own receipts (up to fifty); Previous rows
@@ -1985,7 +1985,7 @@ To configure Google:
 6. Enable the account access switches you want to reuse. Matching bounded app-only
    tasks proceed without a popup. Otherwise, approve the task popup only for the
    account, tool and destination you intend.
-   Review results in **Agents → Task Permissions → Apps** and drafts in **Artifacts**.
+   Review results in **Agents → Task Permissions → Receipts** and drafts in **Notes and drafts**.
    **Disconnect Account** disables the connection, denies pending
    requests and revokes active grants using it before attempting keyring deletion.
    If the keyring is locked, unlock it and retry removal; the connection stays disabled.
@@ -2054,7 +2054,7 @@ For collaborative document updates:
    result; `truncated` reports shortening and `incomplete` reports omitted tables,
    non-text elements or inline suggested edits. Provider JSON responses have a
    separate 128 KiB limit. These are saved app results and can be cleared in
-   **Task Permissions → Apps**.
+   **Task Permissions → Receipts**.
 3. To add content, request `append_document` with `write` access to that exact
    tab plus `artifact` permission. Store the intended body as an immutable draft
    and call the tool with its ID. Inspection does not grant `read_document` or
@@ -2105,7 +2105,7 @@ body and revision in a worker. Its receipt stays `requested` with reason
 `awaiting_review`; no mutation has been sent. A popup shows the account,
 destination, a diff and separate current/proposed text views. **Deny** is the
 default. **Apply This Change** authorizes that captured draft and revision only.
-Closing/Escape defers the popup; reopen it through **Task Permissions → Apps →
+Closing/Escape defers the popup; reopen it through **Task Permissions → Receipts →
 Review Proposed Change**. Cancel the app operation to discard the proposal.
 The management window and automatic approval queue share the same user-only
 decision method; no agent command can approve a content review.

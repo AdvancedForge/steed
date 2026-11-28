@@ -213,7 +213,7 @@ class WorkerDiagnosticsTests(unittest.TestCase):
             next(
                 i
                 for i in range(panel.panels.count())
-                if panel.panels.tabText(i) == "Workers"
+                if panel.panels.tabText(i) == "Programs"
             )
         )
         panel.worker_setup_button.click()

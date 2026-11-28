@@ -463,7 +463,7 @@ class AgentSidebarTests(unittest.TestCase):
         _, sidebar = self.sidebar()
         self.connect_task(sidebar, "First")
         task = self.connect_task(sidebar, "Second")
-        for panel in ("Permissions", "Workspace", "Apps"):
+        for panel in ("Permissions", "Files", "Receipts"):
             sidebar.open_details(panel)
             dialog = sidebar.findChildren(TaskDialog)[-1]
             self.assertEqual(dialog.selection()[0].task_id, task)
@@ -471,6 +471,33 @@ class AgentSidebarTests(unittest.TestCase):
             self.assertEqual(dialog.windowModality(), Qt.WindowModality.NonModal)
             dialog.close()
             self.app.processEvents()
+
+    def test_task_details_name_their_sections_plainly_and_skip_empty_ones(self):
+        _, sidebar = self.sidebar()
+        self.connect_task(sidebar, "Fill in the pizza form")
+        sidebar.open_details("Receipts")
+        dialog = sidebar.findChildren(TaskDialog)[-1]
+        shown = [
+            dialog.panels.tabText(i)
+            for i in range(dialog.panels.count())
+            if dialog.panels.isTabVisible(i)
+        ]
+        # Nothing made or done in apps yet: only what always applies, and
+        # Receipts, which you asked for.
+        self.assertEqual(shown, ["Permissions", "Activity", "Steps", "Receipts"])
+        every = [dialog.panels.tabText(i) for i in range(dialog.panels.count())]
+        for jargon in ("Artifacts", "Workspace", "Connector Recipes", "Data Panels"):
+            self.assertNotIn(jargon, every)
+        # States in words, not the journal's.
+        self.assertEqual(
+            [dialog.table.item(0, c).text() for c in (1, 2)], ["Open", "None asked"]
+        )
+        # Steed's own presentation leaves the hidden sections out too.
+        node = dialog.presentation_host().node(dialog.panels)
+        labels = zip(node["labels"], node["tab_visible"], strict=True)
+        self.assertEqual([label for label, seen in labels if seen], shown)
+        dialog.close()
+        self.app.processEvents()
 
     def test_disconnected_or_oversized_send_preserves_composer(self):
         _, sidebar = self.sidebar()

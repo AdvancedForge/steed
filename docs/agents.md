@@ -164,6 +164,15 @@ offer no tools.
 
 ## Replaying what an agent did
 
+**Agents → Task Permissions…** lists your chats and tasks with their state in
+plain words (Open, Done, Stopped when Steed closed…) and what access they have.
+Below, **Permissions**, **Activity** and **Steps** are always there; the other
+sections (Notes and drafts, Files, App connections, Suggested layouts, Panels,
+Page suggestions, Programs, Downloads, Receipts, Saved approvals, Follow-up)
+show only once the selected task has something in them or may use them, and
+**Check Receipts** or **Task files** in the sidebar opens on that section even
+while it is empty.
+
 **Agents → Task Permissions… → Steps** lists every step of the selected task
 in plain words: opened a page, typed into a field, clicked, sent a form, was
 refused, signed in with your saved login. The journal never holds page text,
@@ -1473,7 +1482,7 @@ This is a bounded check for identical app requests, not general provider
 idempotency: changed bodies, different connectors/destinations, independent tasks
 and website form effects cannot be identified as the same intent. No historical
 action is automatically replayed. Review uncertain outcomes in the original
-**Apps** panel or provider UI. Shared archived receipts support the read-only
+**Receipts** section or provider UI. Shared archived receipts support the read-only
 checks below; deliberate repeat-write overrides are not implemented. Gmail remains
 send-only with manual verification. Historical text and provider results remain untrusted.
 
@@ -1507,7 +1516,7 @@ is running stays uncertain until that worker ends. Late older workers cannot era
 independently confirmed evidence. Restart retains source mappings without replaying provider
 requests. Google Drive's absent search result never proves `not_applied`.
 
-**Agents → Task Permissions → Apps** shows shared receipts as **Previous** rows.
+**Agents → Task Permissions → Receipts** shows shared receipts as **Previous** rows.
 Select an uncertain row and use **Reconcile Uncertain Result** after fresh read
 approval. The new check appears as a separate READ receipt. Archived receipts of
 checks themselves are not original provider operations: choose the original task

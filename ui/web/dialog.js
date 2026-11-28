@@ -89,7 +89,9 @@ function update(entry, node) {
     children(entry.body, node.children || []);
   }
   else if (node.kind === 'tabs') {
-    const key = JSON.stringify([node.labels, node.selected, node.tab_enabled]);
+    const key = JSON.stringify([node.labels, node.selected, node.tab_enabled, node.tab_visible]);
+    // Hidden sections (nothing in them yet) are left out, keyboard included.
+    const shown = index => node.tab_enabled[index] && (!node.tab_visible || node.tab_visible[index]);
     if (entry.tabs !== key) {
       const restoreFocus = entry.nav.contains(document.activeElement);
       entry.nav.replaceChildren();
@@ -97,6 +99,7 @@ function update(entry, node) {
       node.labels.forEach((name, index) => {
         const button = document.createElement('button'); button.textContent = name;
         button.disabled = !node.tab_enabled[index]; button.setAttribute('role', 'tab');
+        button.hidden = !!node.tab_visible && !node.tab_visible[index];
         button.id = 'tab-' + node.id + '-' + index;
         button.tabIndex = index === node.selected ? 0 : -1;
         button.setAttribute('aria-controls', 'panel-' + node.id);
@@ -105,7 +108,7 @@ function update(entry, node) {
         button.onkeydown = event => {
           if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
           event.preventDefault();
-          const enabled = node.labels.map((_, i) => i).filter(i => node.tab_enabled[i]);
+          const enabled = node.labels.map((_, i) => i).filter(shown);
           const target = event.key === 'Home' ? enabled[0] : event.key === 'End' ? enabled[enabled.length - 1] : enabled[(enabled.indexOf(index) + (event.key === 'ArrowRight' ? 1 : enabled.length - 1)) % enabled.length];
           if (target !== undefined) command('choose', node.id, target);
         };

@@ -29,6 +29,27 @@ from ui.prompts import MessageBox as QMessageBox
 from ui.task_approval import ACTION_LABELS, app_description
 from ui.task_recovery import TaskRecoveryDialog
 
+# What a chat or task's state is, in words a person uses.
+TASK_STATES = {
+    "created": "Open",
+    "running": "Open",
+    "completed": "Done",
+    "cancelled": "Stopped",
+    "interrupted": "Stopped when Steed closed",
+    "failed": "Stopped by an error",
+}
+ACCESS_STATES = {
+    "requested": "Waiting for you",
+    "approved": "Allowed",
+    "denied": "Refused",
+    "revoked": "Taken back",
+    "expired": "Expired",
+    "exhausted": "Used up",
+    "ended": "Ended",
+}
+# Shown whether or not there is anything in them yet.
+ALWAYS_SHOWN = ("Permissions", "Activity", "Steps")
+
 
 class TaskDialog(HtmlSettingsDialog):
     def __init__(self, service, parent=None):
@@ -44,7 +65,7 @@ class TaskDialog(HtmlSettingsDialog):
         self.table.setProperty(
             "empty", "No agent tasks yet. Start a chat in the agent sidebar."
         )
-        self.table.setHorizontalHeaderLabels(["Task", "Task status", "Permission"])
+        self.table.setHorizontalHeaderLabels(["Chat or task", "Status", "Access"])
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
@@ -81,7 +102,7 @@ class TaskDialog(HtmlSettingsDialog):
         self.delete_artifact_button = QPushButton("Delete Selected Draft")
         self.delete_artifact_button.clicked.connect(self.delete_artifact)
         artifact_layout.addWidget(self.delete_artifact_button)
-        self.panels.addTab(artifacts, "Artifacts")
+        self.panels.addTab(artifacts, "Notes and drafts")
         workspace = QWidget()
         workspace_layout = QVBoxLayout(workspace)
         workspace_notice = QLabel(
@@ -109,7 +130,7 @@ class TaskDialog(HtmlSettingsDialog):
         ):
             workspace_buttons.addWidget(button)
         workspace_layout.addLayout(workspace_buttons)
-        self.panels.addTab(workspace, "Workspace")
+        self.panels.addTab(workspace, "Files")
         recipes = QWidget()
         recipe_layout = QVBoxLayout(recipes)
         recipe_layout.addWidget(
@@ -135,11 +156,12 @@ class TaskDialog(HtmlSettingsDialog):
         recipe_layout.addWidget(self.review_recipe_button)
         self._recipe_rows = []
         self.recipe_requests.itemSelectionChanged.connect(self.update_recipe_actions)
-        self.panels.addTab(recipes, "Connector Recipes")
+        self.panels.addTab(recipes, "App connections")
         layouts = QWidget()
         layout_body = QVBoxLayout(layouts)
         layout_notice = QLabel(
-            "Browser layouts your agent designed. Applying one changes only how Steed looks."
+            "Layouts for Steed your agent suggested. Applying one changes only "
+            "how Steed looks."
         )
         layout_notice.setWordWrap(True)
         layout_body.addWidget(layout_notice)
@@ -161,12 +183,14 @@ class TaskDialog(HtmlSettingsDialog):
         self.layout_requests.itemSelectionChanged.connect(self.update_layout_actions)
         layout_body.addWidget(self.review_layout_button)
         self._layout_rows = []
-        self.panels.addTab(layouts, "Layouts")
+        self.panels.addTab(layouts, "Suggested layouts")
         data_panels = QWidget()
         data_body = QVBoxLayout(data_panels)
         data_body.addWidget(
             QLabel(
-                "Panels that show your agent's saved drafts, in a profile you choose. Approving one lets the same task update it; it gets no access to your data."
+                "Small panels your agent made to show its notes beside your pages, "
+                "in a profile you choose. Approving one lets this chat keep it up "
+                "to date; it gets no access to your data."
             )
         )
         self.data_panel_requests = QTableWidget(0, 4)
@@ -198,7 +222,7 @@ class TaskDialog(HtmlSettingsDialog):
         self.data_panel_requests.itemSelectionChanged.connect(
             self.update_data_panel_actions
         )
-        self.panels.addTab(data_panels, "Data Panels")
+        self.panels.addTab(data_panels, "Panels")
         pages = QWidget()
         pages_body = QVBoxLayout(pages)
         pages_body.addWidget(
@@ -224,11 +248,13 @@ class TaskDialog(HtmlSettingsDialog):
         pages_body.addWidget(self.review_page_button)
         self._page_rows = []
         self.page_requests.itemSelectionChanged.connect(self.update_page_actions)
-        self.panels.addTab(pages, "Pages & Scripts")
+        self.panels.addTab(pages, "Page suggestions")
         workers = QWidget()
         worker_layout = QVBoxLayout(workers)
         worker_notice = QLabel(
-            "Custom packages run in a separate, isolated worker, only after you approve them. What they did in your apps shows under Apps."
+            "Programs your agent wrote run walled off from the rest of your "
+            "computer, and only after you approve them. What they did in your "
+            "apps shows under Receipts."
         )
         worker_notice.setWordWrap(True)
         worker_layout.addWidget(worker_notice)
@@ -262,7 +288,7 @@ class TaskDialog(HtmlSettingsDialog):
         worker_layout.addLayout(worker_buttons)
         self.worker_runs.itemSelectionChanged.connect(self.update_worker_actions)
         self._worker_rows = []
-        self.panels.addTab(workers, "Workers")
+        self.panels.addTab(workers, "Programs")
         self.downloads = QTableWidget(0, 4)
         self.downloads.setHorizontalHeaderLabels(["File", "State", "Bytes", "Result"])
         self.downloads.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
@@ -319,7 +345,7 @@ class TaskDialog(HtmlSettingsDialog):
         result_buttons.addWidget(self.clear_app_result_button)
         result_buttons.addWidget(self.clear_task_results_button)
         app_layout.addLayout(result_buttons)
-        self.panels.addTab(apps, "Apps")
+        self.panels.addTab(apps, "Receipts")
         saved = QWidget()
         saved_layout = QVBoxLayout(saved)
         saved_notice = QLabel(
@@ -343,7 +369,7 @@ class TaskDialog(HtmlSettingsDialog):
         self.forget_rule_button.clicked.connect(self.forget_rule)
         self.saved_rules.itemSelectionChanged.connect(self.show_saved_rule)
         saved_layout.addWidget(self.forget_rule_button)
-        self.panels.addTab(saved, "Saved Approvals")
+        self.panels.addTab(saved, "Saved approvals")
         recovery = QWidget()
         recovery_layout = QVBoxLayout(recovery)
         self.recovery_details = QPlainTextEdit()
@@ -352,8 +378,9 @@ class TaskDialog(HtmlSettingsDialog):
         self.recovery_button = QPushButton("Choose Recovery Material…")
         self.recovery_button.clicked.connect(self.choose_recovery)
         recovery_layout.addWidget(self.recovery_button)
-        self.panels.addTab(recovery, "Recovery")
+        self.panels.addTab(recovery, "Follow-up")
         self._saved_rows = []
+        self._follow_up = False
         layout.addWidget(self.panels)
         self.cancel_download_button = QPushButton("Cancel Selected Download")
         self.cancel_download_button.clicked.connect(self.cancel_download)
@@ -427,8 +454,10 @@ class TaskDialog(HtmlSettingsDialog):
                 for column, text in enumerate(
                     (
                         " ".join(task.objective.split())[:120],
-                        task.status,
-                        grant.status if grant else "Not requested",
+                        TASK_STATES.get(task.status, task.status),
+                        ACCESS_STATES.get(grant.status, grant.status)
+                        if grant
+                        else "None asked",
                     )
                 ):
                     self.table.setItem(row, column, QTableWidgetItem(text))
@@ -553,6 +582,7 @@ class TaskDialog(HtmlSettingsDialog):
             if available and task is not None
             else {"status": "none"}
         )
+        self._follow_up = recovery["status"] != "none"
         self.recovery_button.setEnabled(
             bool(active and recovery["status"] == "requested")
         )
@@ -796,6 +826,45 @@ class TaskDialog(HtmlSettingsDialog):
             self.refresh_apps(task.task_id)
         except (sqlite3.Error, OSError, ValueError, KeyError):
             self.service._fatal()
+        self._fit_tabs()
+
+    def _fit_tabs(self):
+        """Only the sections with something in them for this task (and the
+        one you are on): no row of empty tabs."""
+        selected = self.selection()
+        grant = selected[1] if selected else None
+        # What the task may do counts too: its section is where you see it.
+        allowed = set(grant.scope["actions"]) if grant is not None else set()
+        filled = {
+            "Notes and drafts": self.artifacts.count() > 0,
+            "Files": self.workspace_files.count() > 0
+            or self.share_workspace_button.isEnabled(),
+            "App connections": bool(self._recipe_rows) or "connector" in allowed,
+            "Suggested layouts": bool(self._layout_rows),
+            "Panels": bool(self._data_panel_rows),
+            "Page suggestions": bool(self._page_rows),
+            "Programs": bool(self._worker_rows) or "worker" in allowed,
+            "Downloads": bool(self._download_rows),
+            "Receipts": bool(self._app_rows) or "app" in allowed,
+            "Saved approvals": bool(self._saved_rows),
+            "Follow-up": self._follow_up,
+        }
+        current = self.panels.currentIndex()
+        for index in range(self.panels.count()):
+            name = self.panels.tabText(index)
+            self.panels.setTabVisible(
+                index,
+                name in ALWAYS_SHOWN or filled.get(name, True) or index == current,
+            )
+
+    def show_panel(self, name):
+        """Open on one section by its name, shown even while it is empty."""
+        for index in range(self.panels.count()):
+            if self.panels.tabText(index) == name:
+                self.panels.setTabVisible(index, True)
+                self.panels.setCurrentIndex(index)
+                break
+        self._fit_tabs()
 
     def refresh_workspace(self):
         selected = self.selection()

@@ -195,7 +195,7 @@ class PageProposalTests(unittest.TestCase):
             ]
             self.assertEqual(defaults, ["Decline"])
             self.assertIn(
-                "Pages & Scripts",
+                "Page suggestions",
                 [manager.panels.tabText(i) for i in range(manager.panels.count())],
             )
             dialog.profile.setCurrentText("work")

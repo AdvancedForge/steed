@@ -377,8 +377,8 @@ class AgentSidebar(QDockWidget):
             "setup": self.setup_requested.emit,
             "requests": self.show_requests,
             "permissions": lambda: self.open_details("Permissions"),
-            "files": lambda: self.open_details("Workspace"),
-            "receipts": lambda: self.open_details("Apps"),
+            "files": lambda: self.open_details("Files"),
+            "receipts": lambda: self.open_details("Receipts"),
             "delegate": self.delegate_tabs,
             "cancel": self.cancel_task,
             "clear": self.clear_messages,
@@ -1413,10 +1413,7 @@ class AgentSidebar(QDockWidget):
             if task.task_id == self._task_id:
                 dialog.table.selectRow(row)
                 break
-        for index in range(dialog.panels.count()):
-            if dialog.panels.tabText(index) == panel:
-                dialog.panels.setCurrentIndex(index)
-                break
+        dialog.show_panel(panel)
         dialog.setModal(False)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.show()

@@ -308,7 +308,7 @@ def check():
                 next(
                     i
                     for i in range(panel.panels.count())
-                    if panel.panels.tabText(i) == "Apps"
+                    if panel.panels.tabText(i) == "Receipts"
                 )
             )
             panel.show()

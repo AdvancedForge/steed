@@ -180,7 +180,7 @@ the default. Every edit requires Apply; request IDs pin exact bytes and identica
 retries return the original receipt. Changed pages/profile identities invalidate
 a preview. Applied pages survive task completion; pending proposals are cancelled
 or interrupted rather than replayed. Deferred reviews remain in **Task Permissions
-→ Pages & Scripts**. Database schema 21 migrates existing journals in place.
+→ Page suggestions**. Database schema 21 migrates existing journals in place.
 
 Agents can also propose a **user script** (CSS and JavaScript for listed sites,
 as on `steed:userscripts`) or a **panel app** (one HTML page for the App Panel,
@@ -228,7 +228,7 @@ about, how often and the Then… action, pick the profile whose sign-ins it uses
 and choose **Add watch**, **Decline** or **Later**. Only you can let a Then…
 action start without asking (automatic mode adds watches that ask first).
 Nothing is watched before you add it, and a proposal reads nothing from the
-browser. Pending suggestions are in **Task Permissions → Pages & Scripts**.
+browser. Pending suggestions are in **Task Permissions → Page suggestions**.
 
 Steed registers a host-based local URL scheme before application startup, following
 the [Qt URL-scheme documentation](https://doc.qt.io/qt-6/qwebengineurlscheme.html).
@@ -1630,7 +1630,7 @@ weekday morning, tell me what's on my calendar"): `steed_routine_capabilities`,
 every 1–12 hours, up to five pages) and `steed_routine_status`. A review popup
 shows it in the routine editor, where you can change anything, then **Add
 routine**, **Decline** or **Later**; nothing runs before you add it. Pending
-suggestions are in Task Permissions → Pages & Scripts.
+suggestions are in Task Permissions → Page suggestions.
 
 **Saved steps: routines that need no model.** A routine can carry up to 20
 steps that Steed does itself, in the routine's profile, before reading: open a

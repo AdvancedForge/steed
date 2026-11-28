@@ -197,7 +197,7 @@ class WorkerManagerTests(unittest.TestCase):
             next(
                 i
                 for i in range(panel.panels.count())
-                if panel.panels.tabText(i) == "Workers"
+                if panel.panels.tabText(i) == "Programs"
             )
         )
         panel.show()
