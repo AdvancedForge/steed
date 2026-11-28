@@ -572,13 +572,49 @@ class AgentProviderTests(unittest.TestCase):
 
     def test_two_tasks_are_isolated_and_limit_is_enforced(self):
         first, second = self.chat(), self.chat()
-        with self.assertRaises(ValueError):
-            self.manager.new_chat()
         self.send("Second only")
         self.complete(second)
         self.assertEqual(self.messages(first), [])
+        self.sidebar.select_task(first)
+        self.send("First too")
+        self.complete(first)
+        self.assertEqual(len(self.messages(first)), 2)
+        with self.assertRaises(ValueError) as raised:
+            self.manager.new_chat()
+        self.assertIn("Stop chat", str(raised.exception))
         self.manager.close()
         self.assertEqual(self.manager.chats, {})
+
+    def test_a_chat_nothing_was_sent_in_does_not_count_toward_the_limit(self):
+        used = self.chat()
+        self.send("Hello")
+        self.complete(used)
+        # + on a new chat nothing was sent in is that same chat.
+        self.sidebar.start_chat()
+        unused = self.sidebar.state["task_id"]
+        self.assertNotEqual(unused, used)
+        self.wait_for(lambda: self.manager.status(unused) == "Codex ready")
+        self.assertEqual(self.sidebar.start_chat(), unused)
+        self.assertEqual(len(self.manager.chats), 2)
+        # Another agent (or model) needs a chat of its own: the unused one
+        # makes room instead of the limit stopping it.
+        self.sidebar.set_model("gpt-5.4")
+        third = self.sidebar.start_chat()
+        self.assertNotIn(third, (used, unused))
+        self.assertEqual(set(self.manager.chats), {used, third})
+        self.assertEqual(self.service.store.get(unused).status, "cancelled")
+        self.assertIn(used, self.manager.chats)  # The chat in use carries on.
+        self.wait_for(lambda: self.manager.status(third) == "Codex ready")
+        self.send("Busy too")
+        self.complete(third)
+        # Both in use: the limit says what to do, plainly, until there is room.
+        self.assertIsNone(self.sidebar.start_chat())
+        self.assertIn("two chats going", self.sidebar.state["error"])
+        self.assertIn("Stop chat", self.sidebar.state["error"])
+        self.assertEqual(self.sidebar.state["task_id"], third)
+        self.service.cancel_task(used)  # Stopped elsewhere: room again.
+        self.wait_for(lambda: used not in self.manager.chats)
+        self.assertEqual(self.sidebar.state["error"], "")
 
     def test_timeout_stops_without_acknowledging_or_retrying(self):
         task = self.chat("hang")

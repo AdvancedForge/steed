@@ -31,6 +31,7 @@ class FakeSidebar:
     def start_chat(self):
         self.started += 1
         self._task_id = "new-task"
+        return self._task_id
 
     def isVisible(self):
         return True

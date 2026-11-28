@@ -7,6 +7,7 @@ import time
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QDockWidget
 
+from services.agent_providers import LIMIT_MESSAGE
 from services.conversation_health import (
     connection_state,
     delivery_label,
@@ -552,6 +553,9 @@ class AgentSidebar(QDockWidget):
             self._error = (
                 "Conversation could not be loaded. Your browsing is still available."
             )
+        full = getattr(self.providers, "full", None)
+        if self._error == LIMIT_MESSAGE and full is not None and not full():
+            self._error = ""  # A chat stopped: there is room again.
         self._publish()
 
     def _refresh_conversation(self):
@@ -925,13 +929,16 @@ class AgentSidebar(QDockWidget):
         dialog.show()
 
     def start_chat(self):
+        """A new chat with the agent for new chats, shown and selected; the
+        chat's task, or None when none could start. An open chat with that
+        agent and model that nothing was sent in yet is that new chat."""
         if self._private or self.providers is None or not self.state.get("available"):
-            return
+            return None
         if not self._agent_choices():
             # Nothing set up yet (no model, no Codex or Claude Code installed):
             # choosing one comes first, not a chat that fails.
             self.add_assistant()
-            return
+            return None
         rule = getattr(self.browser_window, "workspace_agents", lambda: "allowed")()
         if rule == "never":
             self._error = (
@@ -939,7 +946,7 @@ class AgentSidebar(QDockWidget):
                 "Agents in This Workspace)."
             )
             self._publish()
-            return
+            return None
         if self._new_agent.startswith("web:"):
             site = next(
                 (
@@ -951,18 +958,24 @@ class AgentSidebar(QDockWidget):
             )
             if site is not None:
                 self.browser_window._open_website_assistant(site["url"])
-            return
+            return None
+        unused = getattr(self.providers, "unused_chat", None)
+        task_id = unused(self._new_agent, self._new_model) if unused else None
         try:
-            task_id = self.providers.new_chat(
-                model=self._new_model, agent=self._new_agent
-            )
+            if task_id is None:
+                task_id = self.providers.new_chat(
+                    model=self._new_model, agent=self._new_agent
+                )
             if rule == "ask":  # This workspace asks about everything.
                 self.service.mark_always_ask(task_id)
+            self._error = ""
             self.refresh()
             self.select_task(task_id)
+            return task_id
         except _ERRORS as error:
             self._error = str(error)
             self._publish()
+            return None
 
     def continue_chat(self):
         """Carry on a closed chat whose Claude Code conversation was saved."""

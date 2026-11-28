@@ -265,7 +265,7 @@ class ConversationRecoveryDialog(HtmlSettingsDialog):
         self._feedback = ""
         target, text = self.recipient.currentData(), self.preview.toPlainText()
         if target == "new_codex":
-            if len(self.providers.chats) >= 2:
+            if self.providers.full():
                 self.feedback(
                     "Two agent chats are already running. Choose a connected recipient or stop an existing chat before starting another."
                 )

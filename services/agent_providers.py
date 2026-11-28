@@ -24,6 +24,12 @@ from services.task_store import ACTIVE_STATUSES
 
 # Retained per conversation so the UI can say when the agent last reported.
 REPORTED_LIMIT = 256
+# Chats Steed runs at once. One nothing was sent in yet does not hold a place.
+CHAT_LIMIT = 2
+LIMIT_MESSAGE = (
+    "You already have two chats going, the most Steed runs at once. Open one "
+    "from Chats and choose Stop chat, then start the new one."
+)
 
 
 def provider_callback(method):
@@ -298,10 +304,15 @@ class AgentProviders(QObject):
             raise RuntimeError(
                 "Install requirements/mcp.txt in Steed's environment first."
             )
-        if len(self.chats) >= 2:
-            raise ValueError(
-                "Cancel an existing agent chat before starting another (limit: two)."
-            )
+        if self.full():
+            raise ValueError(LIMIT_MESSAGE)
+        if len(self.chats) >= CHAT_LIMIT:
+            # A chat nothing was sent in yet makes room for this one.
+            spare = next(t for t in self.chats if self.unused(t))
+            self.states[spare] = f"{self.chats[spare]['agent']} chat closed unused"
+            self.stopped[spare] = "ended"
+            self._stop(spare)
+            self._end_chat(spare, False)
         self.registry.set_agent_access(True)
         if continues is not None:
             objective = self.service.store.get(continues).objective
@@ -364,6 +375,8 @@ class AgentProviders(QObject):
                 "activity": "connecting",
                 "agent": name,
                 "agent_key": agent,
+                # A new conversation, not one carried on from before.
+                "fresh": session is None,
             }
             self.chats[task.task_id] = chat
             self.agent_names[task.task_id] = name
@@ -407,6 +420,36 @@ class AgentProviders(QObject):
                 self.service.cancel_task(task.task_id)
             raise
         return task.task_id
+
+    def unused(self, task_id):
+        """A live new chat nothing was sent in yet."""
+        chat = self.chats.get(task_id)
+        return bool(
+            chat is not None
+            and chat.get("fresh")
+            and not chat["seen"]
+            and not chat["requests"]
+        )
+
+    def unused_chat(self, agent, model=None):
+        """A live unused chat with this agent and model, to use for a new
+        chat rather than starting another."""
+        return next(
+            (
+                task_id
+                for task_id, chat in self.chats.items()
+                if self.unused(task_id)
+                and chat["agent_key"] == agent
+                and getattr(chat["driver"], "model", None) == model
+            ),
+            None,
+        )
+
+    def full(self):
+        """No room for another chat: as many going as Steed runs, each in use."""
+        return len(self.chats) >= CHAT_LIMIT and not any(
+            self.unused(task_id) for task_id in self.chats
+        )
 
     def _session_saved(self, task_id, session_id):
         chat = self.chats.get(task_id)

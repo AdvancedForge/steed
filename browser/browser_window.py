@@ -3139,10 +3139,8 @@ class BrowserWindow(QMainWindow):
                 (t for t in providers.chats if t in service.external_tasks), None
             )
         if task is None:
-            before = sidebar._task_id
-            sidebar.start_chat()
-            task = sidebar._task_id
-            if task is None or (new_chat and task == before):
+            task = sidebar.start_chat()
+            if task is None:
                 return None  # No agent could start a chat.
             sidebar.set_draft(text)
             if send:
