@@ -266,6 +266,7 @@ class AddressBar(QWidget):
     home_requested = pyqtSignal()
     passwords_requested = pyqtSignal()
     reset_zoom_requested = pyqtSignal()
+    zoom_offer_accepted = pyqtSignal()
     site_menu_requested = pyqtSignal()
     bookmark_requested = pyqtSignal()
     downloads_requested = pyqtSignal()
@@ -351,8 +352,10 @@ class AddressBar(QWidget):
         self.zoom_btn = QPushButton("100%")
         self.zoom_btn.setObjectName("TextButton")
         self.zoom_btn.setToolTip("Reset page zoom")
-        self.zoom_btn.clicked.connect(self.reset_zoom_requested.emit)
+        self.zoom_btn.clicked.connect(self._zoom_clicked)
         self.zoom_shown = False  # Only when a page is zoomed in or out.
+        # Or offering a zoom (percent) for a page whose text is small.
+        self.zoom_offer = 0
         # Appears only while something downloads, and briefly afterwards.
         self.downloads_btn = QPushButton()
         self.downloads_btn.setObjectName("TextButton")
@@ -454,11 +457,28 @@ class AddressBar(QWidget):
             ):
                 layout.addWidget(self.buttons[name])
 
-    def show_zoom(self, percent: int) -> None:
-        """The zoom level beside the address, only when it is not 100%."""
-        self.zoom_shown = percent != 100
-        self.zoom_btn.setText(f"{percent}%")
+    def show_zoom(self, percent: int, offer: int = 0) -> None:
+        """The zoom level beside the address, only when it is not 100%; at
+        100%, offer: a zoom to offer for a page whose text is small."""
+        self.zoom_offer = offer if percent == 100 else 0
+        self.zoom_shown = percent != 100 or bool(self.zoom_offer)
+        if self.zoom_offer:
+            self.zoom_btn.setText(f"Zoom to {offer}%")
+            self.zoom_btn.setToolTip(
+                f"This page's text is small: zoom to {offer}% to read it more easily"
+            )
+        else:
+            self.zoom_btn.setText(f"{percent}%")
+            self.zoom_btn.setToolTip(
+                with_keys("Reset page zoom", self.keys.get("zoom_reset", ""))
+            )
         self.zoom_btn.setVisible(self.zoom_shown and "zoom" not in self.hidden_toolbar)
+
+    def _zoom_clicked(self) -> None:
+        if self.zoom_offer:
+            self.zoom_offer_accepted.emit()
+        else:
+            self.reset_zoom_requested.emit()
 
     def show_workspace(self, name: str | None) -> None:
         """Show the workspace's name, or hide the switcher with only one."""
@@ -624,9 +644,10 @@ class AddressBar(QWidget):
         self.passwords_btn.setToolTip(
             "Passwords for this site" + (f" ({fill} to fill)" if fill else "")
         )
-        self.zoom_btn.setToolTip(
-            with_keys("Reset page zoom", keys.get("zoom_reset", ""))
-        )
+        if not self.zoom_offer:
+            self.zoom_btn.setToolTip(
+                with_keys("Reset page zoom", keys.get("zoom_reset", ""))
+            )
         self.workspace_btn.setToolTip(
             with_keys("Switch workspace", keys.get("workspace", ""))
         )

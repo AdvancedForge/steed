@@ -34,7 +34,7 @@ LABELS = {
     "javascript": "JavaScript",
     "autoplay": "Autoplay with sound",
     "popups": "Pop-ups and new windows",
-    "auto_zoom": "Enlarging small text",
+    "auto_zoom": "Offers to enlarge small text",
 }
 MAX_SITES = 2000
 MAX_BYTES = 1 << 20

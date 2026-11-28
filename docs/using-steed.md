@@ -1387,11 +1387,12 @@ current site's menu:
   still open).
 - **Reset zoom** — zoom (Ctrl+= / Ctrl+- / Ctrl+0) is remembered for each site
   and applies to every tab on it.
-- **Allow enlarging small text** — when a page's typical text (the median size
-  of its paragraphs, list items and table cells) is under 13 px and the site
-  has no zoom of its own, Steed zooms in, up to 150%, so text is about 15 px,
-  and says so in the status bar. Ctrl+0 on such a page turns it off for the
-  site, as does this switch; **Enlarge small text** in Settings turns it off
+- **Allow offers to enlarge small text** — when a page's typical text (the
+  median size of its paragraphs, list items and table cells) is under 13 px
+  and the site has no zoom of its own, the toolbar offers **Zoom to 150%** (up
+  to 150%, so text is about 15 px). Nothing moves until you click it; then the
+  site keeps that zoom. Ctrl+0 afterwards stops the offers for the site, as
+  does this switch; **Offer to enlarge small text** in Settings turns them off
   everywhere.
 - **Clear settings for this site** and **Website permissions…** (camera,
   notifications and the like stay on `steed:permissions`).

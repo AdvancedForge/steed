@@ -1,4 +1,4 @@
-"""Tab hover previews and enlarging pages whose text is small."""
+"""Tab hover previews and offering to enlarge pages whose text is small."""
 
 import tempfile
 import threading
@@ -143,27 +143,42 @@ class Tests(unittest.TestCase):
         strip._hover_shown()
         self.assertEqual(got, [1])
 
-    def test_small_text_is_enlarged_until_reset_for_the_site(self):
+    def test_small_text_is_offered_a_zoom_until_reset_for_the_site(self):
+        button = self.window.address_bar.zoom_btn
         normal = self.open("/normal")
         self.settle()
         self.assertAlmostEqual(normal.zoomFactor(), 1.0)
+        self.assertFalse(button.isVisible())
         small = self.open("/small")
-        self.wait(lambda: small.zoomFactor() > 1.0)
+        # Offered, not done: the page stays as it is until you take it.
+        self.wait(lambda: button.isVisible())
+        self.assertEqual(button.text(), "Zoom to 150%")
+        self.assertIn("text is small", button.toolTip())
+        self.settle()
+        self.assertAlmostEqual(small.zoomFactor(), 1.0)
+        # Another tab has no offer; back on this one it is still there.
+        self.window._switch_tab(self.window.tabs.index(normal))
+        self.assertFalse(button.isVisible())
+        self.window._switch_tab(self.window.tabs.index(small))
+        self.assertEqual(button.text(), "Zoom to 150%")
+        button.click()
         self.assertAlmostEqual(small.zoomFactor(), 1.5)
-        self.assertIn("text is small", self.window.status_bar.currentMessage())
+        self.assertEqual(button.text(), "150%")
+        store = self.window._site_settings()
+        self.assertAlmostEqual(store.get("127.0.0.1")["zoom"], 1.5)
+        # Ctrl+0 undoes it and stops the offers for the site.
         self.window._zoom(0)
         self.assertAlmostEqual(small.zoomFactor(), 1.0)
-        store = self.window._site_settings()
         self.assertEqual(store.get("127.0.0.1")["auto_zoom"], "block")
         small.reload()
         self.wait(lambda: not small.page().isLoading())
         self.settle()
-        self.assertAlmostEqual(small.zoomFactor(), 1.0)
+        self.assertFalse(button.isVisible())
         store.clear("127.0.0.1")
         self.window.config.set("auto_zoom_small_text", False)
-        other = self.open("/small-again")
+        self.open("/small-again")
         self.settle()
-        self.assertAlmostEqual(other.zoomFactor(), 1.0)
+        self.assertFalse(button.isVisible())
 
 
 if __name__ == "__main__":

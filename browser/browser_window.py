@@ -1516,6 +1516,7 @@ class BrowserWindow(QMainWindow):
             lambda: self.password_assistant.show_menu()
         )
         self.address_bar.reset_zoom_requested.connect(lambda: self._zoom())
+        self.address_bar.zoom_offer_accepted.connect(self._accept_zoom_offer)
         self.address_bar.site_menu_requested.connect(self._show_site_menu)
         self.address_bar.bookmark_requested.connect(self._bookmark_current)
         self.address_bar.downloads_requested.connect(
@@ -5113,6 +5114,7 @@ class BrowserWindow(QMainWindow):
     def _zoom(self, direction=0):
         if not self._closing and self.tabs:
             tab = self.tabs[self.current_tab_index]
+            tab.zoom_offer = None  # Your own zoom answers the offer.
             factor = self.navigation.zoom(self._visible_page(tab), direction)
             host = site_key(tab.url())
             if host and not tab.workspace_name:
@@ -5150,7 +5152,7 @@ class BrowserWindow(QMainWindow):
         if host is None or tab.workspace_name or getattr(tab, "zoom_host", "") == host:
             return
         tab.zoom_host = host
-        tab.auto_zoomed = None
+        tab.auto_zoomed = tab.zoom_offer = None
         tab.setZoomFactor(self._site_settings().get(host)["zoom"])
         if self.tabs and tab is self.tabs[self.current_tab_index]:
             self._update_zoom()
@@ -6213,11 +6215,17 @@ class BrowserWindow(QMainWindow):
     })()"""
 
     def _auto_zoom_small_text(self, tab):
-        """Enlarge a page whose typical text is tiny, unless the site has a zoom."""
+        """Offer to enlarge a page whose typical text is tiny, unless the site
+        has a zoom: the toolbar's zoom button offers it, and nothing moves
+        until you take it."""
         from services.navigation_service import ZOOM_LEVELS
 
         url = tab.url()
         host = site_key(url)
+        had_offer = getattr(tab, "zoom_offer", None)
+        tab.zoom_offer = None  # Each page is measured for itself.
+        if had_offer and tab is self.tabs[self.current_tab_index]:
+            self._update_zoom()
         if (
             host is None
             or tab.workspace_name
@@ -6242,15 +6250,9 @@ class BrowserWindow(QMainWindow):
             zoom = min(zoom, self.MAX_AUTO_ZOOM)
             if zoom <= tab.zoomFactor() + 0.001:
                 return
-            tab.setZoomFactor(zoom)
-            tab.auto_zoomed = zoom
+            tab.zoom_offer = zoom
             if tab is self.tabs[self.current_tab_index]:
                 self._update_zoom()
-                self.status_bar.showMessage(
-                    f"Zoomed to {round(zoom * 100)}% because this page's text is "
-                    "small. Ctrl+0 turns this off for the site.",
-                    6000,
-                )
 
         webengine.run_script(
             tab.page(), self.TEXT_SIZE, measured, world=webengine.STEED_WORLD
@@ -6264,12 +6266,26 @@ class BrowserWindow(QMainWindow):
                 self._apply_site_zoom(tab)
                 self._apply_site_settings(tab.page(), tab.url())
 
+    def _accept_zoom_offer(self):
+        """The toolbar's offer taken: the page zooms in, and the site keeps
+        the zoom (Ctrl+0 then stops the offers for the site)."""
+        if self._closing or not self.tabs:
+            return
+        tab = self.tabs[self.current_tab_index]
+        zoom, tab.zoom_offer = getattr(tab, "zoom_offer", None), None
+        host = site_key(tab.url())
+        if zoom and host and not tab.workspace_name:
+            self._site_settings().set(host, "zoom", zoom)  # Its tabs follow.
+            tab.setZoomFactor(zoom)
+            tab.auto_zoomed = zoom
+        self._update_zoom()
+
     def _update_zoom(self):
         if not self._closing and self.tabs:
-            percent = round(
-                self._visible_page(self.tabs[self.current_tab_index]).zoomFactor() * 100
-            )
-            self.address_bar.show_zoom(percent)
+            tab = self.tabs[self.current_tab_index]
+            percent = round(self._visible_page(tab).zoomFactor() * 100)
+            offer = getattr(tab, "zoom_offer", None)
+            self.address_bar.show_zoom(percent, round(offer * 100) if offer else 0)
             self.zoom_reset_action.setText(f"Reset Zoom ({percent}%)")
 
     def _refresh_address_history(self):
