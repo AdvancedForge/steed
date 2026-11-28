@@ -1967,8 +1967,10 @@ the incognito session ends.
 
 **Profile → Quick Switch** lists existing profiles immediately at startup,
 with a check beside the one this window shows. The numbered shortcuts work
-before the menu is opened. Ordinary profiles are listed alphabetically,
-including `default` and `global`.
+before the menu is opened. Profiles are listed in the order they were made
+(profiles from before keep the alphabetical order they had), so a new profile
+takes the next number and never moves another's shortcut; a renamed profile
+keeps its own.
 
 ## Tabs and groups
 
