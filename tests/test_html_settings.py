@@ -1,6 +1,7 @@
 """Preferences/profile workflows through the real maintained HTML bridge."""
 
 import json
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -135,7 +136,7 @@ class HtmlSettingsTests(unittest.TestCase):
             self.config, "save_config", wraps=self.config.save_config
         ) as save:
             self.click(dialog, "save")
-            self.wait_for(lambda: window.settings_dialog is None)
+            self.wait_for(lambda: dialog.state["notice"] == "Saved.")
         save.assert_called_once()
         for key, value in changes.items():
             self.assertEqual(self.config.get(key), value)
@@ -180,7 +181,7 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertEqual(self.config.get("search_engine"), DEFAULT_SEARCH_ENGINE)
         dialog.set_preference("search_engine", " ")
         self.click(dialog, "save")
-        self.wait_for(lambda: window.settings_dialog is None)
+        self.wait_for(lambda: dialog.state["notice"] == "Saved.")
         self.assertEqual(self.config.get("search_engine"), DEFAULT_SEARCH_ENGINE)
 
     def test_developer_tools_dock_side_is_a_saved_preference(self):
@@ -189,7 +190,7 @@ class HtmlSettingsTests(unittest.TestCase):
             dialog.set_preference("devtools_side", "floating")
         dialog.set_preference("devtools_side", "bottom")
         self.click(dialog, "save")
-        self.wait_for(lambda: window.settings_dialog is None)
+        self.wait_for(lambda: dialog.state["notice"] == "Saved.")
         self.assertEqual(self.config.get("devtools_side"), "bottom")
         self.wait_for(lambda: window.devtools.side == "bottom")
 
@@ -277,6 +278,24 @@ class HtmlSettingsTests(unittest.TestCase):
             )
             self.wait_for(lambda: self.shades(dialog)[0] < 80)
             self.assertGreater(self.shades(dialog)[1], 180)
+
+    def test_save_keeps_the_settings_tab_open(self):
+        window, dialog = self.loaded(section="view")
+        tab = window.tabs[window.current_tab_index]
+        self.click(dialog, "dark_mode")
+        self.wait_for(lambda: dialog.state["dirty"])
+        self.click(dialog, "save")
+        self.wait_for(lambda: self.config.dark_mode)
+        self.wait_for(lambda: dialog.state["notice"] == "Saved.")
+        for _ in range(20):  # A closing workspace leaves on the next turn.
+            self.app.processEvents()
+            time.sleep(0.01)
+        self.assertIs(window.settings_dialog, dialog)
+        self.assertFalse(dialog._closed)
+        self.assertIs(tab.workspace_controller, dialog)
+        self.assertEqual(dialog.state["section"], "view")
+        self.assertFalse(dialog.state["dirty"])
+        self.assertTrue(self.value(dialog, "!document.getElementById('notice').hidden"))
 
     def test_create_switch_once_preserves_settings_draft_without_saving_it(self):
         window, dialog = self.loaded(section="profile")

@@ -488,7 +488,11 @@ class SettingsDialog(QDialog):
                 self._draft = dict(command["values"])
                 self._version = version
                 self.apply()
-                self.accept()
+                if getattr(self.window, "settings_dialog", None) is self:
+                    # The Settings tab stays where you were.
+                    self._notice = "Saved."
+                else:
+                    self.accept()
             elif action == "cancel":
                 self.reject()
             elif action == "reset":

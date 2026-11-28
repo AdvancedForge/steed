@@ -17,7 +17,9 @@ existing profile/isolation rules. Agents links open the existing conversation or
 connection setup; opening them does not grant browser access.
 
 Choose **Save changes** to apply the preference draft, or **Cancel** to discard it.
-Dark appearance previews inside settings first; Save updates open browser windows.
+Saving keeps you on the same Settings section. Dark appearance previews inside
+settings first (the whole page, in the colours of your New Tab photo if pages
+match it); Save updates open browser windows.
 **Dark websites** (Settings → View) shows websites dark even when they have no
 dark look of their own (Chromium's automatic dark mode); open tabs change when
 you save.
