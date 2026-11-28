@@ -270,7 +270,9 @@ class AgentSidebar(QDockWidget):
                 if ok and typed:
                     agent_models.add_own(config, self._new_agent, typed)
                     self._new_model = typed
-            elif model in {m for m, _ in agent_models.options(config, self._new_agent)}:
+            elif (model or "") in {
+                m for m, _ in agent_models.options(config, self._new_agent)
+            }:
                 agent_models.choose(config, self._new_agent, model)
                 self._new_model = model or None
         except ValueError as error:

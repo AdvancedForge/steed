@@ -111,6 +111,13 @@ class AgentSidebarTests(unittest.TestCase):
             self.assertEqual(agent_models.chosen(window.config, "codex"), "gpt-6.2-sol")
             sidebar.set_model("not-in-the-list")  # Only listed ones, or typed.
             self.assertEqual(sidebar._new_model, "gpt-6.2-sol")
+            # Back to the agent's own default, as the Model list sends it.
+            sidebar._on_command(
+                {"action": "model", "context": sidebar._context, "value": ""}
+            )
+            self.assertIsNone(sidebar._new_model)
+            self.assertIsNone(agent_models.chosen(window.config, "codex"))
+            sidebar.set_model("gpt-6.2-sol")
             sidebar.set_agent("claude")
             self.assertIsNone(sidebar._new_model)
             with patch(
