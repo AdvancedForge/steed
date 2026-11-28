@@ -4053,24 +4053,38 @@ class BrowserWindow(QMainWindow):
             "#BookmarksBar QToolButton::menu-indicator { image: none; width: 0; }"
         )
 
+    def _bookmarks_profile(self):
+        """Whose bookmarks the bookmarks bar shows: this profile's, and in
+        incognito those of the profile it was opened from (to open, not to
+        add to: what you bookmark in incognito is not kept)."""
+        name = self.profile_manager.current_profile_name
+        if name != "search":
+            return name
+        profiles = self.profile_manager.list_profiles()
+        back = getattr(self, "_before_incognito", None)
+        if back in profiles:
+            return back
+        return "global" if "global" in profiles else (profiles or [None])[0]
+
     def _refresh_bookmarks_bar(self):
         self._style_bookmarks_bar()
         bar = getattr(self, "bookmarks_bar", None)
-        if (
-            bar is None
-            or not bar.isVisible()
-            or self.profile_manager.is_search_profile()
-        ):
-            if bar is not None and self.profile_manager.is_search_profile():
-                bar.set_bookmarks([])
+        # Off, that is (not merely in a window that is not shown yet).
+        if bar is None or bar.isHidden():
             return
+        source = self._bookmarks_profile()
         try:
-            bookmarks = self.profile_manager.registry.start_pages.state(
-                self.profile_manager.current_profile_name
-            ).get("bookmarks", [])
+            bookmarks = (
+                self.profile_manager.registry.start_pages.state(source).get(
+                    "bookmarks", []
+                )
+                if source
+                else []
+            )
         except (OSError, ValueError, KeyError, TypeError):
             bookmarks = []
-        bar.set_bookmarks(bookmarks)
+        # Incognito's Ctrl+D does not add to these: no "Bookmarks you add" hint.
+        bar.set_bookmarks(bookmarks, hint=not self.profile_manager.is_search_profile())
 
     def _open_bookmark(self, url, new_tab):
         if new_tab or not self.tabs:
@@ -4282,6 +4296,14 @@ class BrowserWindow(QMainWindow):
             profile_name=profile, restore_states=states, app_url=app_url
         )
         win._opener = self
+        if profile == "search":
+            # Incognito from here: its bookmarks bar shows this profile's, and
+            # Leave Incognito comes back to it.
+            here = self.profile_manager.current_profile_name
+            win._before_incognito = (
+                here if here != "search" else getattr(self, "_before_incognito", None)
+            )
+            win._refresh_bookmarks_bar()
         # Free a closed pop-out now instead of when its opener closes.
         win.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         # The size of the window it came from, as in other browsers: opened at
@@ -9844,7 +9866,11 @@ class BrowserWindow(QMainWindow):
         )
 
     def _start_page_changed(self, profile):
-        if self._closing or profile != self.profile_manager.current_profile_name:
+        if self._closing:
+            return
+        if profile != self.profile_manager.current_profile_name:
+            if profile == self._bookmarks_profile():
+                self._refresh_bookmarks_bar()  # Incognito shows its bookmarks.
             return
         self._refresh_address_sources()
         self._refresh_bookmarks_bar()

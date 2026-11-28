@@ -94,7 +94,9 @@ class BookmarksBar(QWidget):
             with_keys("Bookmarks you add", keys.get("bookmark", "")) + " appear here"
         )
 
-    def set_bookmarks(self, bookmarks):
+    def set_bookmarks(self, bookmarks, hint=True):
+        """hint: with no bookmarks, say where they come from (not in
+        incognito, where bookmarks you add are not kept)."""
         self.items = items_of(bookmarks)
         for button in self.buttons:
             button.deleteLater()
@@ -115,7 +117,7 @@ class BookmarksBar(QWidget):
         self.row.addWidget(self.empty)
         self.row.addStretch(1)
         self.row.addWidget(self.more)
-        self.empty.setVisible(not self.items)
+        self.empty.setVisible(hint and not self.items)
         self._fit()
 
     def _menu(self, links, parent):

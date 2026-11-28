@@ -277,6 +277,25 @@ class WindowTests(unittest.TestCase):
         self.window.bookmarks_bar_action.trigger()
         self.assertFalse(bar.isVisible())
 
+    def test_incognito_shows_the_bookmarks_of_the_profile_it_came_from(self):
+        pages = self.window.profile_manager.registry.start_pages
+        name = self.window.profile_manager.current_profile_name
+        self.window.bookmarks_bar_action.trigger()  # The bar on, everywhere.
+        incognito = self.window._open_window("search")  # Ctrl+Shift+N
+        bar = incognito.bookmarks_bar
+        self.assertTrue(bar.isVisible())
+        # No bookmarks yet: no "Bookmarks you add (Ctrl+D)" hint, since what
+        # is bookmarked in incognito is not kept.
+        self.assertFalse(bar.empty.isVisible())
+        pages.add_bookmark(name, "https://a.test/", "A")
+        self.wait(lambda: [b.text() for b in bar.buttons] == ["A"])
+        self.assertFalse(bar.empty.isVisible())
+        # They open in the incognito window.
+        before = len(incognito.tabs)
+        bar.opened.emit("https://a.test/", True)
+        self.assertEqual(len(incognito.tabs), before + 1)
+        incognito.close()
+
     def test_spell_check_follows_the_setting(self):
         from services import spellcheck
 

@@ -137,7 +137,9 @@ under **»**. Click opens in the current tab, middle-click or `Ctrl`+click in a
 new one. Off until you turn it on, or until an import brings bookmarks in
 (from another browser, a bookmarks file or the manager's Import HTML…), as in
 Chrome; once you have turned it off yourself, imports leave it off.
-Incognito windows show none.
+Incognito windows show the bookmarks of the profile they were opened from, to
+open there (what you bookmark in incognito is not kept, so they never say
+"Bookmarks you add appear here").
 Press **Ctrl+Shift+O** to open the manager directly.
 Type in its search field and press **Enter** to open the first matching bookmark;
 the current folder filter applies. If nothing matches, the manager stays open.
