@@ -170,6 +170,33 @@ class WindowTests(unittest.TestCase):
         self.window._show_site_menu()
         self.assertIsNone(self.window.site_menu)
 
+    def test_no_item_of_the_site_menu_is_cut_off(self):
+        from ui.interface_mode import native
+
+        if native():
+            self.skipTest("plain menus size to their items")
+        tab = self.open()
+        self.window._switch_tab(self.window.tabs.index(tab))
+        self.window._show_site_menu()
+        popup = self.window._html_menu
+        self.wait(lambda: popup.surface.ready)
+        found = []
+
+        def labels():
+            found.clear()
+            popup.surface.page.runJavaScript(
+                "[...document.querySelectorAll('.label')]"
+                ".map(l => [l.textContent, l.scrollWidth - l.clientWidth])",
+                found.append,
+            )
+            self.wait(lambda: found)
+            return found[0] or []
+
+        self.wait(lambda: len(labels()) > 5)
+        self.assertEqual([text for text, over in labels() if over > 0], [])
+        self.assertIn("Forget Site When Tabs Close", [text for text, _ in labels()])
+        popup.close()
+
     def test_permissions_page_lists_and_resets_sites(self):
         from ui.site_permissions import SitePermissionsDialog, describe_site_settings
 

@@ -6154,7 +6154,11 @@ class BrowserWindow(QMainWindow):
             action.triggered.connect(
                 lambda _=False, name_=name_: self.set_site_profile(host, name_)
             )
-        forget = menu.addAction("Forget This Site When Its Tabs Close")
+        # Short enough for the menu's width (the longer name was cut off).
+        forget = menu.addAction("Forget Site When Tabs Close")
+        forget.setStatusTip(
+            "Delete this site's cookies and site data when its last tab closes"
+        )
         forget.setCheckable(True)
         forget.setChecked(values["forget"] == "forget")
         forget.toggled.connect(
