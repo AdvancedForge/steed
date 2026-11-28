@@ -6,8 +6,7 @@ body { background: var(--bg); --line: color-mix(in srgb, var(--border) 80%, tran
 
 /* ---- Header ---- */
 .dialog-header { position: sticky; top: 0; z-index: 3; display: flex; align-items: flex-end; justify-content: space-between;
-  gap: 20px; padding: 16px 22px 12px; background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+  gap: 20px; padding: 16px 22px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
 .dialog-header h1 { font-size: 20px; font-weight: 680; letter-spacing: -.4px; line-height: 1.2; }
 #scope { color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; margin: 0 0 4px; }
 #close { flex: none; display: grid; place-items: center; width: 34px; height: 34px; min-height: 34px; padding: 0; border-radius: 50%;

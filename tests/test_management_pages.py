@@ -67,6 +67,28 @@ class ManagementPageTests(unittest.TestCase):
         )
         self.assertIn(tab, window.tabs)
 
+    def test_a_scrolled_dialog_never_shows_through_its_title(self):
+        from ui.html_dialog import HtmlSettingsDialog
+
+        window = self.window()
+        source = HtmlSettingsDialog(window)
+        source.setWindowTitle("Allow task access?")
+        layout = QVBoxLayout(source)
+        for number in range(60):
+            layout.addWidget(QLabel(f"Line {number} of a long request"))
+        source.show()
+        host = source.presentation_host()
+        self.ready(host)
+        # Opaque: the computed colour has no alpha part.
+        self.assertTrue(
+            self.value(
+                host,
+                "/^rgb\\(/.test(getComputedStyle("
+                "document.querySelector('.dialog-header')).backgroundColor)",
+            )
+        )
+        source.reject()
+
     def test_keyboard_tabs_skip_disabled_sections_and_keep_visible_focus(self):
         from ui.html_dialog import HtmlSettingsDialog
 
