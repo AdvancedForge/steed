@@ -611,7 +611,8 @@ new chats, and Steed remembers it per agent (`agent_models` in
 - **Claude Code:** its default, Fable, Opus, Sonnet or Haiku.
 - **ACP agents:** its default, or the models the agent reported when you last
   chatted with it; the one you choose is set with `session/set_model` when a
-  chat starts (an agent that refuses it keeps its own).
+  chat starts (an agent that refuses it, or doesn't answer within a minute,
+  keeps its own).
 - **Other model…** on any of them takes a model name you type (the agent must
   know it).
 

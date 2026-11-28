@@ -406,7 +406,8 @@ class AcpProvider(AgentProvider):
             raise RuntimeError("Provider pipe closed")
 
     def _request(self, method, params, callback, timeout=None, on_error=None):
-        """on_error(message): an error answer that should not end the chat."""
+        """on_error(message): an error answer, or none in time, that should
+        not end the chat."""
         self.next_id += 1
         deadline = time.monotonic() + timeout if timeout else None
         self.pending[self.next_id] = (callback, deadline, on_error)
@@ -503,8 +504,16 @@ class AcpProvider(AgentProvider):
 
     def _timeouts(self):
         now = time.monotonic()
-        if any(deadline and deadline < now for _, deadline, _ in self.pending.values()):
-            self._fail(f"{self.agent_name} did not respond in time.")
+        for request_id, (_, deadline, on_error) in list(self.pending.items()):
+            if not deadline or deadline >= now:
+                continue
+            if on_error is None:
+                self._fail(f"{self.agent_name} did not respond in time.")
+                return
+            # Not worth ending the chat over: go on without the answer, and
+            # let a late one pass unremarked.
+            self.pending[request_id] = (lambda _: None, None, lambda _: None)
+            on_error("")
 
     def _fail(self, text):
         if not self.stopped:

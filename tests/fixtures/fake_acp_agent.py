@@ -95,6 +95,8 @@ for line in sys.stdin:
             }
         send({"jsonrpc": "2.0", "id": message["id"], "result": result})
     elif method == "session/set_model":
+        if mode == "models-hang":
+            continue  # Never answers.
         if mode == "models-refuse":
             send(
                 {

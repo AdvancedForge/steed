@@ -392,6 +392,41 @@ class ChatTests(unittest.TestCase):
             "Synthetic reply: model fast-1 (with Steed's note)",
         )
 
+    def test_a_model_change_never_answered_leaves_the_chat_going(self):
+        self.acp_chat("models")  # Learns the list.
+        for task in list(self.manager.chats):
+            self.service.cancel_task(task)
+            self.wait_for(lambda task=task: task not in self.manager.chats)
+        self.config.set(
+            "acp_agents",
+            [
+                {
+                    "name": "Fake ACP",
+                    "command": [
+                        sys.executable,
+                        str(FIXTURES / "fake_acp_agent.py"),
+                        "models-hang",
+                    ],
+                }
+            ],
+        )
+        task = self.manager.new_chat(agent="acp:Fake ACP", model="deep-2")
+        driver = self.manager.chats[task]["driver"]
+        self.wait_for(lambda: driver.session_id and driver.pending)
+        (asked,) = driver.pending
+        callback, _, on_error = driver.pending[asked]
+        driver.pending[asked] = (callback, time.monotonic() - 1, on_error)
+        driver._timeouts()  # Its time is up.
+        self.ready(task, "Fake ACP")
+        self.assertIn(task, self.manager.chats)
+        # A late answer changes nothing.
+        driver._handle({"jsonrpc": "2.0", "id": asked, "result": {}})
+        self.service.send_message(task, "which model")
+        self.assertEqual(
+            self.replies(task, 2)[0],
+            "Synthetic reply: model fast-1 (with Steed's note)",
+        )
+
     def test_acp_sign_in_and_version_problems_end_the_chat_clearly(self):
         failures = []
         self.manager.registry.tasks.changed.connect(lambda *_: None)
