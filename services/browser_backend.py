@@ -318,6 +318,16 @@ class QtBrowserBackend(QObject):
         owns_profile = profile == "private"
         if owns_profile:
             profile = webengine.private_profile(self)
+            # Sites see the same browser as in your tabs: the engine's user
+            # agent without its QtWebEngine token, or your own override.
+            override = (
+                self.browser_config.get("user_agent_override", "")
+                if self.browser_config is not None
+                else ""
+            ).strip()
+            profile.setHttpUserAgent(
+                override or webengine.browser_user_agent(profile.httpUserAgent())
+            )
             if mode == "live":
                 from browser.webengine import configure_web_settings
 
@@ -331,12 +341,6 @@ class QtBrowserBackend(QObject):
                     world=webengine.PAGE_WORLD,
                     when="start",
                 )
-                if self.browser_config is not None:
-                    override = self.browser_config.get(
-                        "user_agent_override", ""
-                    ).strip()
-                    if override:
-                        profile.setHttpUserAgent(override)
         elif self.profile_provider is not None:
             profile = self.profile_provider(task_id, profile)
         else:

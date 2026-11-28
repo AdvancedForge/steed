@@ -213,8 +213,9 @@ override. A complete backup retains this configuration and the profile identity.
 - `user_agent_override`: Replacement user agent; empty restores the engine default.
   The default is the engine's own Chrome user agent without the `QtWebEngine/…`
   token, so its Chrome version matches the client-hint headers the engine also
-  sends. Settings warns when an override claims a different Chrome version:
-  sites that compare the two (such as Discord and Google) may keep signing you out.
+  sends. Agents' own task pages send the same as your tabs. Settings warns when
+  an override claims a different Chrome version: sites that compare the two
+  (such as Discord and Google) may keep signing you out.
 
 Regular profiles keep cookies, local storage, IndexedDB, service workers and
 cache on disk, separately per profile, and switching profiles does not clear
