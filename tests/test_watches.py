@@ -234,6 +234,29 @@ class WatchTests(unittest.TestCase):
         self.assertEqual(page.items.item(0, 1).text(), "when it's back in stock")
         page.deleteLater()
 
+    def test_the_watches_page_shows_a_watchs_buttons_at_once(self):
+        from PyQt6.QtWidgets import QLabel, QPushButton
+
+        from ui.management_pages import controller
+
+        self.service.add(self.url, "global", "Kettle", "", "#price", "Price: $59")
+        self.service.add(self.url, "global", "Kettle 2", "", "#price", "Price: $59")
+        page = controller(self.window, "watches")
+        # The first watch is chosen: Open, Look now… are there without a
+        # click (the page hides buttons that can't do anything yet).
+        self.assertEqual(page.items.currentRow(), 0)
+        buttons = {b.text(): b for b in page.findChildren(QPushButton)}
+        for name in ("Open", "Look now", "Edit…", "Pause", "Remove"):
+            self.assertTrue(buttons[name].isEnabled(), name)
+        # Choosing another keeps it through a refresh.
+        page.items.selectRow(1)
+        page.refresh()
+        self.assertEqual(page.items.currentRow(), 1)
+        # It says plainly that nothing is watched while Steed is closed.
+        words = " ".join(label.text() for label in page.findChildren(QLabel))
+        self.assertIn("only while it is open", words)
+        page.deleteLater()
+
     def test_look_now_shows_progress_and_what_it_found(self):
         from ui.management_pages import controller
 
