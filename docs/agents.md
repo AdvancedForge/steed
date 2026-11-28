@@ -667,7 +667,13 @@ conversation-reply tool are disabled. When Claude Code asks permission for one o
 its own tools (for example Bash or a file edit), Steed shows the request: **Allow
 once**, **Allow for this chat** (applies Claude Code's suggested session rule),
 **Allow all commands for this chat** (for commands: Claude Code's own session
-rule for every Bash command, until the chat ends) or **Deny**. Claude Code's
+rule for every Bash command, until the chat ends) or **Deny**. Its web search
+and page fetch are asked in plain words ("Let Claude Code search the web for
+…?", "Let Claude Code read https://…?"), with why Steed asks (they happen
+outside your browser) and the reason Claude Code gave. Steed's own request to
+open a site says the same way what it is for ("Let Claude Code open
+weather.gc.ca to read it?": a private window, no sign-ins, how long), with the
+exact terms below. Claude Code's
 questions appear as answerable prompts. Replies stream into the sidebar; text
 from subagents is not shown as the reply. A failed turn, an exit or an MCP
 connection failure stops the chat without retrying.

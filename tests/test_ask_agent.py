@@ -360,6 +360,17 @@ class AskAgentTests(unittest.TestCase):
         )
         self.assertEqual(self.tab.url().toString(), "https://example.org/tides")
         self.assertEqual(self.sidebar.drafts, [])
+        # Asked on New Tab, the question isn't about New Tab: it goes as typed.
+        newtab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.wait(lambda: newtab.url().scheme() == "steed")
+        with patch.object(self.service, "send_message") as send:
+            self.window._navigate_tab_to_url(
+                newtab, "@ weather in Toronto this weekend?"
+            )
+            self.wait(lambda: send.called)
+        send.assert_called_once_with(
+            "connected-task", "weather in Toronto this weekend?"
+        )
         self.service.external_tasks.discard("connected-task")
         # Incognito has no agents.
         with patch.object(

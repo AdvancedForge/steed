@@ -3358,7 +3358,9 @@ class BrowserWindow(QMainWindow):
             return None
         elif web:
             parts.append(f"About “{title}” (page attached)" if title else source)
-        else:
+        elif not (question and send and tab.url().scheme() in ("steed", "about", "")):
+            # A question typed with "@" on New Tab (or another of Steed's
+            # pages) isn't about that page: it goes as you wrote it.
             parts.append(source)
         text = "\n\n".join(parts) + ("" if send else "\n\n")
         task = self.agent_message(text, send=send, agent=agent, about=about)

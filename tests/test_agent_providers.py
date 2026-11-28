@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import test_task_services as fixtures
 from PyQt6.QtCore import QProcess
+from PyQt6.QtWidgets import QLabel
 
 from services.agent_gateway import AgentGateway
 from services.agent_providers import AgentProviders
@@ -456,6 +457,47 @@ class AgentProviderTests(unittest.TestCase):
         self.complete(task)
         self.assertEqual(self.service.store.grants(task), [])
         self.assertEqual(self.manager.chats[task]["requests"], {})
+
+    def test_an_agents_own_web_search_is_asked_in_plain_words(self):
+        from ui.agent_request import AgentRequestDialog
+
+        answered = []
+        payload = {
+            "agent": "Claude Code",
+            "method": "item/permissions/requestApproval",
+            "params": {
+                "permissions": {
+                    "tool": "WebSearch",
+                    "input": {"query": "Toronto weather this weekend"},
+                },
+                "reason": "The forecast isn't in the chat.",
+            },
+        }
+        dialog = AgentRequestDialog(payload, answered.append)
+        texts = [label.text() for label in dialog.findChildren(QLabel)]
+        self.assertEqual(
+            texts[0],
+            "Let Claude Code search the web for “Toronto weather this weekend”?",
+        )
+        self.assertIn("outside your browser, so Steed asks first", texts[1])
+        self.assertIn("Claude Code says: The forecast isn't in the chat.", texts[1])
+        self.assertNotIn('"tool"', " ".join(texts))  # No JSON to read.
+        self.assertEqual(dialog.windowTitle(), "Claude Code asks")
+        dialog.session.click()  # Allow for this chat.
+        self.assertEqual(answered[0]["scope"], "session")
+        fetch = {
+            **payload,
+            "params": {
+                "permissions": {
+                    "tool": "WebFetch",
+                    "input": {"url": "https://weather.gc.ca/", "prompt": "Forecast"},
+                }
+            },
+        }
+        dialog = AgentRequestDialog(fetch, answered.append)
+        label = dialog.findChildren(QLabel)[0].text()
+        self.assertEqual(label, "Let Claude Code read https://weather.gc.ca/?")
+        dialog.reject()  # Deny: it closes.
 
     def test_native_question_returns_answer_without_storing_it_in_chat(self):
         task = self.chat("question")

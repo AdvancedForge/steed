@@ -1206,7 +1206,7 @@ class AgentSidebar(QDockWidget):
             self._publish()
             return
         agent = payload.get("agent", "Codex")
-        dialog.setWindowTitle(f"{agent} request · {task_id[:8]}")
+        dialog.setWindowTitle(f"{agent} asks")
         self._request_dialogs[(task_id, request_id)] = dialog
         dialog.finished.connect(
             lambda: self._request_dialogs.pop((task_id, request_id), None)

@@ -16,12 +16,35 @@ from PyQt6.QtWidgets import (
 from ui.html_dialog import HtmlSettingsDialog
 
 
+def plain_request(agent, permissions):
+    """An agent's own web tools (Claude Code's search and fetch) in plain
+    words: what it wants, and why Steed asks (it happens outside your
+    browser, where Steed can't see or limit it). None for anything else."""
+    tool = permissions.get("tool") if isinstance(permissions, dict) else None
+    data = permissions.get("input") if isinstance(permissions, dict) else None
+    data = data if isinstance(data, dict) else {}
+    if tool == "WebSearch" and isinstance(data.get("query"), str):
+        return (
+            f"Let {agent} search the web for “{data['query'][:200]}”?",
+            f"It uses {agent}'s own web search, outside your browser, so Steed "
+            "asks first. Nothing from your tabs or sign-ins goes with it. "
+            "Allow for this chat and it won't ask again for searches.",
+        )
+    if tool == "WebFetch" and isinstance(data.get("url"), str):
+        return (
+            f"Let {agent} read {data['url'][:300]}?",
+            f"{agent} fetches the page itself, outside your browser, so Steed "
+            "asks first. None of your sign-ins or cookies go with it.",
+        )
+    return None
+
+
 class AgentRequestDialog(HtmlSettingsDialog):
     def __init__(self, payload, respond, parent=None):
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         agent = payload.get("agent", "Codex")
-        self.setWindowTitle(f"{agent} request")
+        self.setWindowTitle(f"{agent} asks")
         self.resize(620, 430)
         self.respond = respond
         self.method, self.params = payload["method"], payload["params"]
@@ -37,6 +60,21 @@ class AgentRequestDialog(HtmlSettingsDialog):
         )
         title.setWordWrap(True)
         layout.addWidget(title)
+        plain = (
+            plain_request(agent, self.params.get("permissions"))
+            if self.method == "item/permissions/requestApproval"
+            else None
+        )
+        if plain is not None:
+            asked, why = plain
+            title.setText(asked)
+            title.setTextFormat(Qt.TextFormat.PlainText)
+            if self.params.get("reason"):
+                why = f"{agent} says: {self.params['reason'][:300]}\n\n{why}"
+            reason = QLabel(why)
+            reason.setTextFormat(Qt.TextFormat.PlainText)
+            reason.setWordWrap(True)
+            layout.addWidget(reason)
         if self.method in ("tool/requestUserInput", "item/tool/requestUserInput"):
             questions = self.params.get("questions", [])
             if not 1 <= len(questions) <= 3:
@@ -67,7 +105,7 @@ class AgentRequestDialog(HtmlSettingsDialog):
                     answer.setEchoMode(QLineEdit.EchoMode.Password)
                 layout.addWidget(answer)
                 self.answers[question["id"]] = (choices, answer)
-        else:
+        elif plain is None:
             details = QPlainTextEdit()
             details.setReadOnly(True)
             if self.method == "item/commandExecution/requestApproval":
