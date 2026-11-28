@@ -27,6 +27,7 @@ ICONS = {
     "tab": '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M8 6v4"/>',
     "puzzle": '<path d="M5 8h3.5a2 2 0 1 1 4 0H16v3.5a2 2 0 1 1 0 4V19H5z"/>',
     "go": '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    "download": '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
     "close": '<path d="M7 7l10 10M17 7L7 17"/>',
     "incognito": '<path d="M3 11h18M6 11l2-6h8l2 6"/><circle cx="7.5" cy="16" r="2.5"/>'
     '<circle cx="16.5" cy="16" r="2.5"/><path d="M10 16h4"/>',

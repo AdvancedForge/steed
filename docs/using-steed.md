@@ -1993,8 +1993,8 @@ in a warning; downloads from sites on the dangerous-site lists are refused.
 
 While anything downloads, a **↓ 42%** button in the address bar shows overall
 progress (or **↓ …** while sizes are unknown) and opens Downloads; it reads
-**↓ Done** for 30 seconds after the last one finishes, and the status bar names
-the file. The button is a toolbar component (`downloads`) that a layout can
+**↓ Done** for a few seconds after the last one finishes, then settles to the
+downloads icon alone for an hour, and the status bar names the file. The button is a toolbar component (`downloads`) that a layout can
 move or hide.
 
 Chromium already retries a dropped connection a few times on its own. A

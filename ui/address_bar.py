@@ -1,7 +1,7 @@
 """Address bar widget."""
 
 from PyQt6.QtCore import QModelIndex, QRect, QSize, Qt, QUrl, pyqtSignal
-from PyQt6.QtGui import QColor, QStandardItem, QStandardItemModel
+from PyQt6.QtGui import QColor, QIcon, QStandardItem, QStandardItemModel
 from PyQt6.QtWidgets import (
     QCompleter,
     QHBoxLayout,
@@ -512,7 +512,12 @@ class AddressBar(QWidget):
         self._apply_toolbar()
 
     def show_downloads(self, text: str, tooltip: str) -> None:
+        """Progress ("↓ 40%"), "↓ Done", or with no text the downloads icon
+        alone, where the button settles after a download."""
         self.downloads_btn.setText(text)
+        self.downloads_btn.setIcon(
+            QIcon() if text else icon("download", self.colors["ink"], 18)
+        )
         self.downloads_btn.setToolTip(tooltip)
         self.downloads_shown = True
         self.downloads_btn.setVisible("downloads" not in self.hidden_toolbar)
@@ -786,6 +791,8 @@ class AddressBar(QWidget):
                     )
                 )
                 button.setIconSize(QSize(18, 18))
+        if not self.downloads_btn.text() and self.downloads_shown:
+            self.downloads_btn.setIcon(icon("download", colors["ink"], 18))
         self._update_site_icon()
         self._update_star()
 

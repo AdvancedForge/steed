@@ -559,6 +559,11 @@ def last_used_window(registry):
     )
 
 
+# How long "↓ Done" shows after a download, and the downloads icon after it.
+DOWNLOAD_DONE_MS = 5000
+DOWNLOADS_ICON_MS = 60 * 60 * 1000
+
+
 class BrowserWindow(QMainWindow):
     """Main browser window."""
 
@@ -1530,10 +1535,16 @@ class BrowserWindow(QMainWindow):
         self.profile_manager.registry.extensions.bridges.badges_changed.connect(
             self._extensions_changed
         )
+        # After a download: "↓ Done" for a moment, then the downloads icon
+        # alone for an hour (as in Chrome), then nothing.
         self._downloads_recent = QTimer(self)
         self._downloads_recent.setSingleShot(True)
-        self._downloads_recent.setInterval(30000)
+        self._downloads_recent.setInterval(DOWNLOADS_ICON_MS)
         self._downloads_recent.timeout.connect(self._downloads_changed)
+        self._downloads_settle = QTimer(self)
+        self._downloads_settle.setSingleShot(True)
+        self._downloads_settle.setInterval(DOWNLOAD_DONE_MS)
+        self._downloads_settle.timeout.connect(self._downloads_settled)
         self.download_manager.changed.connect(self._downloads_changed)
         self.download_manager.finished.connect(self._download_finished)
         self.browser_menu = QMenu(self)
@@ -6020,6 +6031,7 @@ class BrowserWindow(QMainWindow):
         count, fraction = self.download_manager.progress()
         if count:
             self._downloads_recent.stop()
+            self._downloads_settle.stop()
             self.address_bar.show_downloads(
                 f"↓ {round(fraction * 100)}%" if fraction is not None else "↓ …",
                 with_keys(
@@ -6044,6 +6056,14 @@ class BrowserWindow(QMainWindow):
                 ),
             )
             self._downloads_recent.start()
+            self._downloads_settle.start()
+
+    def _downloads_settled(self):
+        """ "↓ Done" has been seen: the downloads icon stays on its own."""
+        if not self._closing and self._downloads_recent.isActive():
+            self.address_bar.show_downloads(
+                "", self.address_bar.downloads_btn.toolTip()
+            )
 
     def _show_site_menu(self):
         """The site icon's menu: this site's zoom, JavaScript, autoplay, pop-ups."""

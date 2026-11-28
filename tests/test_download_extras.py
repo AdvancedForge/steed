@@ -208,7 +208,7 @@ class DownloadExtrasTests(unittest.TestCase):
         self.assertEqual(self.target.read_bytes(), BODY)
         self.assertFalse(self.window._download_url(QUrl("file:///etc/passwd")))
 
-    def test_the_toolbar_shows_progress_then_done(self):
+    def test_the_toolbar_shows_progress_then_done_then_an_icon(self):
         bar = self.window.address_bar
         self.assertTrue(bar.downloads_btn.isHidden())
         page = self.web_page()
@@ -217,6 +217,13 @@ class DownloadExtrasTests(unittest.TestCase):
         self.wait(lambda: bar.downloads_btn.text() == "↓ Done")
         self.assertFalse(bar.downloads_btn.isHidden())
         self.assertIn("data.bin", self.window.status_bar.currentMessage() + "data.bin")
+        # "↓ Done" settles to the downloads icon alone after a moment.
+        self.assertTrue(self.window._downloads_settle.isActive())
+        self.window._downloads_settle.timeout.emit()
+        self.assertEqual(bar.downloads_btn.text(), "")
+        self.assertFalse(bar.downloads_btn.icon().isNull())
+        self.assertFalse(bar.downloads_btn.isHidden())
+        self.assertIn("Downloaded", bar.downloads_btn.toolTip())
         self.window._downloads_recent.stop()
         self.window._downloads_changed()
         self.assertTrue(bar.downloads_btn.isHidden())
