@@ -138,6 +138,40 @@ class BrowsingTests(unittest.TestCase):
         window.set_site_profile("127.0.0.1", None)
         self.assertIsNone(window.site_profile("127.0.0.1"))
 
+    def test_split_view_pairs_two_tabs_until_either_closes(self):
+        window = self.window
+        left, right, other = self.open("/left"), self.open("/right"), self.open("/x")
+        window._switch_tab(window.tabs.index(left))
+        window.show_beside(right)
+
+        def shown():
+            return [t for t in window.tabs if t.isVisible()]
+
+        self.assertEqual(shown(), [left, right])
+        # Another tab shows alone; the pair is not re-made with it.
+        window._switch_tab(window.tabs.index(other))
+        self.assertEqual(shown(), [other])
+        self.assertIsNone(window.split_tab)
+        # Selecting either tab of the pair shows the pair again.
+        window._switch_tab(window.tabs.index(right))
+        self.assertEqual(shown(), [left, right])
+        self.assertIs(window.split_tab, left)
+        # A page opened from the split (History here) shows alone, at full
+        # width, not hidden behind the other side.
+        history = window._new_tab(url="steed:history", return_tab=True)
+        self.app.processEvents()
+        self.assertEqual(shown(), [history])
+        self.assertEqual(history.width(), window.tab_container.width())
+        window._switch_tab(window.tabs.index(left))
+        self.assertEqual(shown(), [left, right])
+        # Closing either side ends the split: the other shows alone.
+        window._close_tab(window.tabs.index(left))
+        self.assertIsNone(window.split_pair)
+        window._switch_tab(window.tabs.index(right))
+        self.assertEqual(shown(), [right])
+        window._switch_tab(window.tabs.index(other))
+        self.assertEqual(shown(), [other])
+
 
 if __name__ == "__main__":
     unittest.main()

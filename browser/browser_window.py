@@ -1496,7 +1496,9 @@ class BrowserWindow(QMainWindow):
         self.tab_layout = QHBoxLayout(self.tab_container)
         self.tab_layout.setContentsMargins(0, 0, 0, 0)
         self.tab_layout.setSpacing(0)
-        self.split_tab = None
+        # Split view: the two tabs shown side by side, [left, right]. They
+        # show together whenever either is selected; any other tab shows alone.
+        self.split_pair = None
         QApplication.instance().focusChanged.connect(self._focus_changed)
         # Pages share a splitter with docked Developer Tools.
         from ui.password_assistant import PasswordAssistant
@@ -4154,8 +4156,8 @@ class BrowserWindow(QMainWindow):
         memory_trim.schedule()
         active = self.tabs[self.current_tab_index]
         tab = self.tabs.pop(index)
-        if tab is self.split_tab:
-            self.split_tab = None
+        if self.split_pair and tab in self.split_pair:
+            self.split_pair = None  # Closing either side ends the split.
         left = tab.url().host()
         QTimer.singleShot(0, lambda: self._site_left(left))
         state = TabState(
@@ -4290,23 +4292,21 @@ class BrowserWindow(QMainWindow):
         mini = getattr(self.tabs[index], "mini_player", None)
         if mini is not None and not sip.isdeleted(mini):
             mini.close()
-        # Show the chosen tab (and the one beside it in split view).
-        if self.split_tab is self.tabs[index]:
-            # Its side became the current one: the other side stays beside it.
-            self.split_tab = previous if previous is not self.tabs[index] else None
-        if self.split_tab is not None and self.split_tab not in self.tabs:
-            self.split_tab = None
+        # Show the chosen tab, and in split view the other tab of its pair.
+        if self.split_pair and any(t not in self.tabs for t in self.split_pair):
+            self.split_pair = None
+        beside = self.split_tab
+        if beside is not None and not beside.load_pending():
+            webengine.wake(beside.page())
         self.tab_layout.setSpacing(
-            max(getattr(self, "_card_margin", 0), 2)
-            if self.split_tab is not None
-            else 0
+            max(getattr(self, "_card_margin", 0), 2) if beside is not None else 0
         )
         for i, t in enumerate(self.tabs):
             if getattr(t, "mini_player", None) is not None:
                 continue
             t.setVisible(
                 i == index
-                or t is self.split_tab
+                or t is beside
                 or bool(self.web_chat_dock and self.web_chat_dock.view is t)
             )
         # Update address bar and navigation buttons
@@ -7277,12 +7277,18 @@ class BrowserWindow(QMainWindow):
         self.tabs.pop(index)
         self.tab_bar.remove_tab(index)
         self.tab_layout.removeWidget(tab)
+        split_ended = bool(self.split_pair and tab in self.split_pair)
+        if split_ended:
+            self.split_pair = None
         if active is tab:
             self.current_tab_index = min(index, len(self.tabs) - 1)
             self._switch_tab(self.current_tab_index)
         else:
             self.current_tab_index = self.tabs.index(active)
-            self.tab_bar.set_current_tab(self.current_tab_index)
+            if split_ended:  # The side left behind shows alone.
+                self._switch_tab(self.current_tab_index)
+            else:
+                self.tab_bar.set_current_tab(self.current_tab_index)
         self._sync_tab_group_labels()
         self._save_current_tabs()
 
@@ -7484,17 +7490,31 @@ class BrowserWindow(QMainWindow):
         self.show_beside(other)
 
     def show_beside(self, tab):
-        """Split view: this tab beside the current one."""
-        if tab not in self.tabs or tab is self.tabs[self.current_tab_index]:
+        """Split view: this tab beside the current one. The two stay paired:
+        selecting either shows both, selecting another tab shows it alone."""
+        current = self.tabs[self.current_tab_index] if self.tabs else None
+        if tab not in self.tabs or tab is current:
             return
-        self.split_tab = tab
-        if not tab.load_pending():
-            webengine.wake(tab.page())
+        self.split_pair = [current, tab]
         self._switch_tab(self.current_tab_index)
 
+    @property
+    def split_tab(self):
+        """The tab shown beside the current one, or None when the current tab
+        is not in the split (it shows alone)."""
+        pair = getattr(self, "split_pair", None)
+        tabs = getattr(self, "tabs", None)
+        if not pair or not tabs or not 0 <= self.current_tab_index < len(tabs):
+            return None
+        current = tabs[self.current_tab_index]
+        if current not in pair:
+            return None
+        other = pair[1] if current is pair[0] else pair[0]
+        return other if other in tabs else None
+
     def close_split_view(self):
-        if self.split_tab is not None:
-            self.split_tab = None
+        if self.split_pair:
+            self.split_pair = None
             self._switch_tab(self.current_tab_index)
 
     def _focus_changed(self, old, new):

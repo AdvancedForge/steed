@@ -584,10 +584,11 @@ real pages, a small model (bge-small) put the page someone described first
 ### Split view and sites in a profile
 
 **View → Split View with Next Tab**, or **Show Beside Current Tab** in a tab's
-right-click menu, puts a tab beside the current one;
-clicking into either side makes it the current tab, and **View → Close Split
-View** (or closing either tab) ends it. The tab beside stays running whatever
-the memory mode. The site menu's **Always Open in Profile** sends a site (and
+right-click menu, puts a tab beside the current one. The two stay paired:
+selecting another tab shows that tab alone, and selecting either tab of the
+pair shows both again. Clicking into either side makes it the current tab, and
+**View → Close Split View** (or closing either tab) ends it. The tab beside
+stays running whatever the memory mode. The site menu's **Always Open in Profile** sends a site (and
 its subdomains) to a profile: following a link to it or typing its address
 opens it in that profile's window instead (a new or blank tab that was opened
 only for it closes). Incognito windows never send pages elsewhere. Tab search
