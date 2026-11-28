@@ -4054,9 +4054,9 @@ class BrowserWindow(QMainWindow):
         )
 
     def _bookmarks_profile(self):
-        """Whose bookmarks the bookmarks bar shows: this profile's, and in
-        incognito those of the profile it was opened from (to open, not to
-        add to: what you bookmark in incognito is not kept)."""
+        """Whose bookmarks the bookmarks bar shows and Ctrl+D saves to: this
+        profile's, and in incognito those of the profile it was opened from
+        (incognito's own would not be kept)."""
         name = self.profile_manager.current_profile_name
         if name != "search":
             return name
@@ -4083,8 +4083,7 @@ class BrowserWindow(QMainWindow):
             )
         except (OSError, ValueError, KeyError, TypeError):
             bookmarks = []
-        # Incognito's Ctrl+D does not add to these: no "Bookmarks you add" hint.
-        bar.set_bookmarks(bookmarks, hint=not self.profile_manager.is_search_profile())
+        bar.set_bookmarks(bookmarks)
 
     def _open_bookmark(self, url, new_tab):
         if new_tab or not self.tabs:
@@ -6371,11 +6370,11 @@ class BrowserWindow(QMainWindow):
         self._refresh_address_sources()
 
     def _refresh_address_sources(self):
-        """Bookmarks and the search engine's name for address suggestions."""
+        """Bookmarks (in incognito, those it shows and saves to) and the search
+        engine's name for address suggestions and the star."""
+        source = self._bookmarks_profile()
         try:
-            state = self.profile_manager.registry.start_pages.state(
-                self.profile_manager.current_profile_name
-            )
+            state = self.profile_manager.registry.start_pages.state(source)
             bookmarks = [(b["title"], b["url"]) for b in state.get("bookmarks", [])]
         except (OSError, ValueError, KeyError, TypeError):
             bookmarks = []
@@ -9870,7 +9869,9 @@ class BrowserWindow(QMainWindow):
             return
         if profile != self.profile_manager.current_profile_name:
             if profile == self._bookmarks_profile():
-                self._refresh_bookmarks_bar()  # Incognito shows its bookmarks.
+                # Incognito shows and saves to its bookmarks: the bar and star.
+                self._refresh_bookmarks_bar()
+                self._refresh_address_sources()
             return
         self._refresh_address_sources()
         self._refresh_bookmarks_bar()
@@ -10109,16 +10110,23 @@ class BrowserWindow(QMainWindow):
     def _edit_bookmark(self, url="", title=""):
         from ui.bookmarks_dialog import BookmarkDialog
 
+        # In incognito, to the profile it came from (its bookmarks bar shows
+        # them): incognito's own are never kept. Firefox keeps bookmarks made
+        # in private windows too.
+        profile = self._bookmarks_profile()
+        if profile is None:
+            return
         dialog = BookmarkDialog(
-            self.profile_manager.registry.start_pages,
-            self.profile_manager.current_profile_name,
-            self,
-            url,
-            title,
+            self.profile_manager.registry.start_pages, profile, self, url, title
         )
         if dialog.exec() == QDialog.DialogCode.Accepted and not self._closing:
             # Saved: the star fills (bookmarks changed) and this says so.
-            self.status_bar.showMessage("Saved to your bookmarks.", 3000)
+            where = (
+                f"{profile_title(profile)}'s bookmarks"
+                if self.profile_manager.is_search_profile()
+                else "your bookmarks"
+            )
+            self.status_bar.showMessage(f"Saved to {where}.", 3000)
 
     def _manage_bookmarks(self):
         return self._open_management("bookmarks")

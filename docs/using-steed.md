@@ -138,8 +138,9 @@ new one. Off until you turn it on, or until an import brings bookmarks in
 (from another browser, a bookmarks file or the manager's Import HTML…), as in
 Chrome; once you have turned it off yourself, imports leave it off.
 Incognito windows show the bookmarks of the profile they were opened from, to
-open there (what you bookmark in incognito is not kept, so they never say
-"Bookmarks you add appear here").
+open there, and a bookmark you add in incognito (Ctrl+D or the star) is saved
+to that profile ("Saved to Global's bookmarks"), as Firefox keeps bookmarks
+made in private windows; incognito keeps none of its own.
 Press **Ctrl+Shift+O** to open the manager directly.
 Type in its search field and press **Enter** to open the first matching bookmark;
 the current folder filter applies. If nothing matches, the manager stays open.
