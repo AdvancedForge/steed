@@ -477,6 +477,13 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertEqual(self.value(dialog, shown), ["privacy"])
         # Words a setting goes by, as well as its own.
         self.assertIn("view", search("dark mode"))
+        # Style's and Layout's options lead to their pages: the look the tour
+        # names (liquid glass), side tabs, the address bar's buttons.
+        for words in ("glass", "liquid glass", "vertical tabs", "compact mode"):
+            with self.subTest(words=words):
+                self.assertIn("view", search(words))
+        self.assertIn("view", search("address bar buttons"))
+        self.assertIn("everything", search("glass"))
         self.assertEqual(search("zzqx nothing"), [])
         self.assertFalse(
             self.value(dialog, "document.getElementById('search-none').hidden")
