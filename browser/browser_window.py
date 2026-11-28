@@ -355,6 +355,13 @@ class BrowserTab(webengine.View):
             self.setUrl(initial_qurl)
 
     def url(self) -> QUrl:
+        # Steed's own pages (History, Settings…) and the agents panel are
+        # drawn over an empty view: their steed: address, not "about:blank",
+        # wherever a tab's address is shown or passed on.
+        if getattr(self, "agent_panel", False):
+            return QUrl("steed:agents")
+        if getattr(self, "workspace_name", None):
+            return QUrl("steed:" + self.workspace_name)
         return self.pending_url if self.pending_url is not None else super().url()
 
     def title(self) -> str:
@@ -1397,6 +1404,9 @@ class BrowserWindow(QMainWindow):
             strip = NativeTabStrip
         self.tab_bar = strip(self.chrome_column)
         self.tab_bar.new_tab_requested.connect(self.new_tab_from_you)
+        # List all tabs: the tab search (Ctrl+Shift+E).
+        self.tab_bar.list_requested.connect(lambda: self._open_palette("@"))
+        self.tab_bar.page_focus_requested.connect(self._focus_clicked_tab)
         self.tab_bar.tab_changed.connect(self._switch_tab)
         self.tab_bar.tab_close_requested.connect(self._close_tab)
         self.tab_bar.tab_moved.connect(self._on_tab_moved)
@@ -4198,6 +4208,7 @@ class BrowserWindow(QMainWindow):
             )
             if existing is not None:
                 self._switch_tab(self.tabs.index(existing))
+                self._focus_tab_content(existing, field=True)
                 return existing if return_tab else None
         source_tab = self.tabs[self.current_tab_index] if self.tabs else None
         if source_tab is not None and (
@@ -4244,6 +4255,10 @@ class BrowserWindow(QMainWindow):
             self._embed_agent_sidebar(tab)
         elif workspace:
             self._embed_workspace(tab, workspace)
+            if not self._restoring_tabs:
+                # Opened (Ctrl+H, a menu…): typing goes to the page at once,
+                # on its search box when it has one.
+                self._focus_tab_content(tab, field=True)
 
         if not self._restoring_tabs:
             self._save_current_tabs()
@@ -4282,9 +4297,19 @@ class BrowserWindow(QMainWindow):
             tab.pinned,
             getattr(tab, "keep_loaded", False),
         )
+        held = self.focusWidget()
+        had_keyboard = held is not None and tab.isAncestorOf(held)
         profile_name = self.profile_manager.current_profile_name
         if remember:
-            self.closed_tabs.push(profile_name, state, index)
+            # Its Back and Forward come back with it (Ctrl+Shift+T).
+            pages = (
+                b""
+                if tab.workspace_name
+                or getattr(tab, "agent_panel", False)
+                or tab.pending_url is not None
+                else self._saved_history(tab)
+            )
+            self.closed_tabs.push(profile_name, state, index, pages)
             if self._closed_tabs_shown(profile_name):
                 self._start_page_changed(profile_name)
         self.tab_bar.remove_tab(index)
@@ -4293,6 +4318,8 @@ class BrowserWindow(QMainWindow):
             self.tabs.index(active) if active in self.tabs else max(0, index - 1)
         )
         self._switch_tab(self.current_tab_index)
+        if had_keyboard:  # Ctrl+W: typing goes on in the tab now shown.
+            self._focus_tab_content(self.tabs[self.current_tab_index])
         self._save_current_tabs()
         self._sync_tab_group_labels()
         self.restore_tab_action.setEnabled(self.closed_tabs.available(profile_name))
@@ -4310,8 +4337,13 @@ class BrowserWindow(QMainWindow):
         if closed is not None:
             state = closed.state
             tab = self._new_tab(
-                url=state.url, title=state.title, index=closed.index, return_tab=True
+                url="about:blank" if closed.history else state.url,
+                title=state.title,
+                index=closed.index,
+                return_tab=True,
             )
+            if closed.history:
+                self._load_history(tab, closed.history)
             tab.group = state.group
             tab.group_id = state.group_id
             tab.tab_id = state.tab_id
@@ -4345,6 +4377,16 @@ class BrowserWindow(QMainWindow):
             self.tabs[self.current_tab_index]
             if 0 <= self.current_tab_index < len(self.tabs)
             else None
+        )
+        # The keyboard was in the tab being left (Ctrl+Tab, Ctrl+H from a
+        # page…): it goes to the one shown, not to whatever Qt picks next
+        # once that tab hides (the tab strip).
+        held = self.focusWidget()
+        follow = (
+            previous is not None
+            and previous is not self.tabs[index]
+            and held is not None
+            and previous.isAncestorOf(held)
         )
         if (
             getattr(self.tabs[index], "agent_panel", False)
@@ -4430,6 +4472,8 @@ class BrowserWindow(QMainWindow):
         )
         self._update_history_buttons()
         self._update_window_title(cur.url())
+        if follow:
+            self._focus_tab_content(cur)
         self.status_bar.showMessage(f"Tab {index + 1} of {len(self.tabs)}")
         self._refresh_live_control()
         self._update_loading_indicator()
@@ -4696,7 +4740,28 @@ class BrowserWindow(QMainWindow):
             tip.dismiss()  # You typed and went: the address bar tip is done.
         if not self.tabs:
             return
-        self._navigate_tab_to_url(self.tabs[self.current_tab_index], url_text)
+        tab = self.tabs[self.current_tab_index]
+        # Typed and gone: the keyboard moves to the page once it commits.
+        tab.focus_on_commit = not url_text.startswith("@")
+        self._navigate_tab_to_url(tab, url_text)
+
+    def _focus_committed(self, tab):
+        """The page entered in the address bar committed: the keyboard goes to
+        it (Space and the arrow keys scroll it, its own field takes typing),
+        unless you went on in the address bar meanwhile (a correction,
+        Escape) or clicked elsewhere."""
+        if not getattr(tab, "focus_on_commit", False):
+            return
+        tab.focus_on_commit = False
+        field = self.address_bar.address_input
+        if (
+            not self._closing
+            and tab in self.tabs
+            and tab is self.tabs[self.current_tab_index]
+            and field.hasFocus()
+            and not field.touched
+        ):
+            self._focus_tab_content(tab)
 
     def _navigate_tab_to_url(self, tab: BrowserTab, url_text: str):
         if tab not in self.tabs or self._closing:
@@ -4841,11 +4906,40 @@ class BrowserWindow(QMainWindow):
 
     def _focus_page(self):
         if not self._closing and self.tabs:
-            tab = self.tabs[self.current_tab_index]
-            if tab.workspace_name:
-                tab.workspace_controller.surface.view.setFocus()
-            else:
-                tab.setFocus()
+            self._focus_tab_content(self.tabs[self.current_tab_index])
+
+    def _focus_clicked_tab(self, index):
+        """A tab clicked with the mouse: the keyboard goes to its page, as in
+        other browsers (choosing a tab from the keyboard keeps it in the
+        strip). After the click has been handled, once the tab is shown."""
+        if not 0 <= index < len(self.tabs):
+            return
+        tab = self.tabs[index]
+        QTimer.singleShot(
+            0,
+            lambda: (
+                not self._closing
+                and tab in self.tabs
+                and tab is self.tabs[self.current_tab_index]
+                and self._focus_tab_content(tab)
+            ),
+        )
+
+    def _focus_tab_content(self, tab, field=False):
+        """Give the keyboard to what the tab shows: Steed's page (with field,
+        on the field it opens on, such as History's search box), a reader or
+        agents panel, or the website."""
+        if self._closing or tab not in self.tabs:
+            return
+        if tab.workspace_name:
+            surface = tab.workspace_controller.surface
+        else:
+            panel = tab.native_panel or tab.reader_panel
+            surface = getattr(panel, "surface", None)
+        if hasattr(surface, "focus_content"):
+            surface.focus_content(field)
+        else:
+            tab.setFocus()
 
     def _zoom(self, direction=0):
         if not self._closing and self.tabs:
@@ -6059,7 +6153,7 @@ class BrowserWindow(QMainWindow):
                     window._switch_tab(index)
                     window.raise_()
                     window.activateWindow()
-                    tab.setFocus()
+                    window._focus_tab_content(tab)
                     return
 
     def _clear_browsing_history(self):
@@ -6220,6 +6314,16 @@ class BrowserWindow(QMainWindow):
             if tab.reader_panel is not None and url != tab.reader_panel.url:
                 # Reader view belongs to one article; following a link leaves it.
                 tab.reader_panel.close_reader()
+            history = tab.history()
+            position = (history.count(), history.currentItemIndex())
+            moved = position != getattr(tab, "history_position", None)
+            tab.history_position = position
+            if moved and not tab.is_loading and tab.load_succeeded:
+                # A single-page site moved on (pushState, a link within the
+                # page, Back to such a page) without loading: no load finishes
+                # to record it, so it is recorded here and its title follows.
+                # Rewriting the address in place (replaceState) is no visit.
+                self.history.record(url.toString(), tab.title())
         if not self.tabs or not (0 <= self.current_tab_index < len(self.tabs)):
             return
 
@@ -6240,6 +6344,9 @@ class BrowserWindow(QMainWindow):
     def _on_tab_title_changed(self, tab: BrowserTab, title: str):
         if getattr(tab, "agent_panel", False) or tab.workspace_name:
             return
+        if tab in self.tabs and not tab.is_loading and tab.load_succeeded:
+            # A page shown (a single-page site's new one) naming itself.
+            self.history.retitle(tab.url().toString(), title)
         if tab in self.tabs:
             idx = self.tabs.index(tab)
             if len(title) > 30:
@@ -6623,6 +6730,12 @@ class BrowserWindow(QMainWindow):
                     tab.setUrl(QUrl(target))
                     return
         tab.is_loading = False
+        if ok:
+            self._focus_committed(tab)  # No title came: it committed by now.
+        else:
+            tab.focus_on_commit = False  # Still in the address bar to correct.
+        history = tab.history()
+        tab.history_position = (history.count(), history.currentItemIndex())
         self.tab_bar.set_tab_state(self.tabs.index(tab), loading=False)
         waiting = getattr(tab, "reload_when_loaded", None)
         if waiting:  # A reload asked for while it loaded: now, once.
@@ -6746,11 +6859,10 @@ class BrowserWindow(QMainWindow):
                 url = "steed:" + tab.workspace_name
             if not url:
                 url = self.config.get("new_tab_page", NEW_TAB) or NEW_TAB
+            # A Steed page's title is its name ("Tab groups"): BrowserTab.title.
             title = tab.title() or "New Tab"
             if getattr(tab, "agent_panel", False):
                 title = "Agents"
-            elif tab.workspace_name:
-                title = tab.workspace_name.title()
             if not title or title == "about:blank":
                 title = "New Tab"
 
@@ -7243,7 +7355,7 @@ class BrowserWindow(QMainWindow):
             "Copy Link Address",
             lambda: QApplication.clipboard().setText(tab.url().toString()),
         )
-        copy.setEnabled(not tab.workspace_name and not tab.url().isEmpty())
+        copy.setEnabled(not tab.url().isEmpty())
         menu.addSeparator()
         groups = menu.addMenu("Add Tab to Group")
         groups.setEnabled(not tab.pinned)
@@ -7441,6 +7553,11 @@ class BrowserWindow(QMainWindow):
         self._connect_page_signals(tab.page())
         tab.urlChanged.connect(lambda u: self._on_tab_url_changed(tab, u))
         tab.titleChanged.connect(lambda t: self._on_tab_title_changed(tab, t))
+        # A new document names itself (its address, until its title) as it
+        # commits: the moment a page entered in the address bar takes over.
+        tab.titleChanged.connect(
+            lambda _: tab.is_loading and self._focus_committed(tab)
+        )
         tab.loadProgress.connect(lambda p: self._on_load_progress(tab, p))
         tab.loadStarted.connect(lambda: self._on_load_started(tab))
         tab.loadFinished.connect(lambda ok: self._on_load_finished(tab, ok))
@@ -7663,14 +7780,28 @@ class BrowserWindow(QMainWindow):
         self.status_bar.showMessage(f"Copied {link}", 4000)
         return link
 
-    def duplicate_with_history(self, tab):
-        """A copy of the tab whose Back and Forward lead where the original's do."""
+    @staticmethod
+    def _saved_history(tab) -> bytes:
+        """The tab's Back and Forward pages, for _load_history."""
         from PyQt6.QtCore import QByteArray, QDataStream, QIODevice
 
-        if tab not in self.tabs or tab.workspace_name:
-            return None
         data = QByteArray()
         QDataStream(data, QIODevice.OpenModeFlag.WriteOnly) << tab.history()
+        return bytes(data)
+
+    @staticmethod
+    def _load_history(tab, pages: bytes) -> None:
+        """Give the tab saved Back and Forward pages; it shows the current one."""
+        from PyQt6.QtCore import QByteArray, QDataStream, QIODevice
+
+        data = QByteArray(pages)
+        QDataStream(data, QIODevice.OpenModeFlag.ReadOnly) >> tab.history()
+
+    def duplicate_with_history(self, tab):
+        """A copy of the tab whose Back and Forward lead where the original's do."""
+        if tab not in self.tabs or tab.workspace_name:
+            return None
+        pages = self._saved_history(tab)
         copy = self._new_tab(
             url="about:blank",
             title=tab.title(),
@@ -7679,7 +7810,7 @@ class BrowserWindow(QMainWindow):
         )
         if copy is None:
             return None
-        QDataStream(data, QIODevice.OpenModeFlag.ReadOnly) >> copy.history()
+        self._load_history(copy, pages)
         if tab.group and copy in self.tabs:
             self._set_tab_group_existing(self.tabs.index(copy), tab.group)
         return copy

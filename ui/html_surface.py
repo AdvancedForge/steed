@@ -80,6 +80,8 @@ class HtmlSurface(QWidget):
         self.generation = ""
         self._state = {}
         self._last_payload = None
+        # Keyboard focus asked for before the page showed: "page" or "field".
+        self._focus_pending = None
         self.stack = QStackedLayout(self)
         self.stack.setContentsMargins(0, 0, 0, 0)
         self.fallback = QWidget(self)
@@ -293,6 +295,11 @@ class HtmlSurface(QWidget):
                     self.stack.setCurrentWidget(self.view)
                     if first:
                         self.drawn.emit()
+                    wanted, self._focus_pending = self._focus_pending, None
+                    held = self.window().focusWidget()
+                    # Still here (nobody clicked elsewhere meanwhile).
+                    if wanted and (held is None or self.isAncestorOf(held)):
+                        self._take_focus(wanted == "field")
                     if not self.transparent:
                         # Match the colour the page actually paints (styles
                         # set it, not only dark mode): a resize then never
@@ -318,6 +325,27 @@ class HtmlSurface(QWidget):
         webengine.run_in(
             self.page, f"window.steedUI && window.steedUI.render({payload})", rendered
         )
+
+    def focus_content(self, field=False):
+        """Give the page the keyboard, now or as soon as it shows. field: on
+        the field the page opens on (its steedUI.focus), such as History's
+        search box."""
+        if self.disposed:
+            return
+        if self.ready and self.stack.currentWidget() is self.view:
+            self._take_focus(field)
+            return
+        # Still loading: the keyboard waits here, not in what was left.
+        if field or self._focus_pending is None:
+            self._focus_pending = "field" if field else "page"
+        self.setFocus()
+
+    def _take_focus(self, field):
+        self.view.setFocus()
+        if field:
+            webengine.run_in(
+                self.page, "window.steedUI && steedUI.focus && steedUI.focus()"
+            )
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

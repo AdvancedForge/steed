@@ -107,6 +107,59 @@ class TabStripTests(unittest.TestCase):
         self.js("document.querySelector('.new-tab').click()")
         self.wait(lambda: len(self.window.tabs) == count)
 
+    def test_a_clicked_tab_gives_its_page_the_keyboard_enter_keeps_the_strip(self):
+        from PyQt6.QtCore import QUrl
+        from PyQt6.QtWidgets import QApplication
+
+        from ui.native_tab_strip import NativeTabStrip
+
+        self.window.activateWindow()
+        first = self.window.tabs[0]
+        second = self.window._new_tab(url="about:blank", return_tab=True)
+        for tab, name in ((first, "one"), (second, "two")):
+            tab.setUrl(QUrl(f"data:text/html,<title>{name}</title>{name}"))
+            self.wait(lambda tab=tab, name=name: tab.title() == name)
+        self.settle(2)
+        ids = [record["id"] for record in self.rendered()]
+        view = self.strip.surface.view
+
+        def keyboard_in(widget):
+            return widget.isAncestorOf(QApplication.focusWidget())
+
+        # A mouse click on a tab: the strip had the keyboard (the click gave
+        # it), and the page shown takes it.
+        view.setFocus()
+        self.wait(lambda: keyboard_in(view))
+        self.js(
+            f"document.querySelector('[data-id=\"{ids[0]}\"]').dispatchEvent("
+            "new MouseEvent('click', {bubbles: true, detail: 1}))"
+        )
+        self.wait(lambda: self.window.current_tab_index == 0)
+        self.wait(lambda: keyboard_in(first))
+        # Enter on a tab focused in the strip: the keyboard stays there.
+        view.setFocus()
+        self.wait(lambda: keyboard_in(view))
+        self.js(
+            f"const tab = document.querySelector('[data-id=\"{ids[1]}\"]');"
+            " tab.focus(); tab.dispatchEvent(new KeyboardEvent('keydown',"
+            " {key: 'Enter', bubbles: true}))"
+        )
+        self.wait(lambda: self.window.current_tab_index == 1)
+        self.app.processEvents()
+        self.assertTrue(keyboard_in(view))
+        self.assertFalse(keyboard_in(second))
+        # The lighter native strip tells a click apart the same way.
+        native = NativeTabStrip()
+        clicked = []
+        native.page_focus_requested.connect(clicked.append)
+        native.insert_tab(0, "One")
+        native.insert_tab(1, "Two")
+        native._publish()
+        native.bar.setCurrentIndex(1)  # From the keyboard: no request.
+        native.bar.tabBarClicked.emit(0)
+        self.assertEqual(clicked, [0])
+        native.deleteLater()
+
     def test_drag_reorder_moves_the_window_tab(self):
         self.window._new_tab(url="about:blank", title="Second")
         self.window._new_tab(url="about:blank", title="Third")
@@ -126,6 +179,98 @@ class TabStripTests(unittest.TestCase):
         self.assertEqual(self.js("document.querySelectorAll('.tab[title]').length"), 0)
         described = "[...document.querySelectorAll('.tab')].map(n => n.getAttribute('aria-description')).join()"
         self.assertIn("<img", self.js(described))
+
+    def test_one_tone_icons_get_a_backing_on_a_strip_of_their_tone(self):
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
+
+        from ui.native_tab_strip import NativeTabStrip
+        from ui.tab_strip import icon_tone
+
+        def drawn(*colors):
+            # A round logo on a clear background, in bands of these colours.
+            pixmap = QPixmap(32, 32)
+            pixmap.fill(Qt.GlobalColor.transparent)
+            painter = QPainter(pixmap)
+            for index, color in enumerate(colors):
+                painter.setBrush(QColor(color))
+                painter.setPen(Qt.PenStyle.NoPen)
+                painter.drawEllipse(2 + index * 6, 2, 28 - index * 12, 28)
+            painter.end()
+            return QIcon(pixmap)
+
+        github = drawn("#000000")
+        self.assertEqual(icon_tone(github), "dark")
+        self.assertEqual(icon_tone(drawn("#ffffff")), "light")
+        self.assertEqual(icon_tone(drawn("#000000", "#e5484d")), "")
+        self.assertEqual(icon_tone(QIcon()), "")
+        # A strip-only tab: no page load can later replace its icon.
+        self.strip.insert_tab(self.strip.count(), "GitHub")
+        self.strip.set_tab_icon(self.strip.count() - 1, github)
+        backed = (
+            "[...document.querySelectorAll('.tab .favicon')].pop()"
+            ".classList.contains('backed')"
+        )
+        dark = {"ink": "#e8edf6"}
+        self.strip.set_chrome("#1e1e1e", True, palette=dark)
+        self.wait(lambda: self.js(backed) is True)
+        self.strip.set_chrome("#eef1f6", False, palette={"ink": "#202b40"})
+        self.wait(lambda: self.js(backed) is False)
+        # The lighter native strip does the same.
+        native = NativeTabStrip()
+        native.insert_tab(0, "GitHub")
+        native.set_tab_icon(0, github)
+        native.set_chrome("#1e1e1e", True, palette=dark)
+        native._publish()
+        shown = native.bar.tabIcon(0).pixmap(32, 32).toImage()
+        self.assertEqual(shown.pixelColor(1, 16).name(), "#e8edf6")
+        native.set_chrome("#eef1f6", False, palette={"ink": "#202b40"})
+        native._publish()
+        shown = native.bar.tabIcon(0).pixmap(32, 32).toImage()
+        self.assertEqual(shown.pixelColor(1, 16).alpha(), 0)
+        native.deleteLater()
+
+    def test_many_tabs_keep_a_readable_width_scroll_and_can_be_listed(self):
+        from ui.native_tab_strip import NativeTabStrip
+
+        def shown(name, prop="hidden"):
+            return self.js(f"document.getElementById('{name}').{prop}")
+
+        for number in range(16):
+            self.strip.insert_tab(self.strip.count(), f"Hacker News {number}")
+        self.wait(lambda: shown("all-tabs") is False)
+        # Tabs stop shrinking while their titles can still be read.
+        narrowest = (
+            "Math.min(...[...document.querySelectorAll('.tab:not(.pinned)')]"
+            ".map(t => t.offsetWidth))"
+        )
+        self.assertGreaterEqual(self.js(narrowest), 100)
+        # Arrows either side scroll the row; the + stays in reach.
+        self.assertFalse(shown("scroll-forward"))
+        self.wait(lambda: shown("scroll-back", "disabled") is True)
+        self.assertFalse(shown("new-end"))
+        self.js("document.getElementById('scroll-forward').click()")
+        self.wait(lambda: shown("tabs", "scrollLeft") > 0)
+        self.wait(lambda: shown("scroll-back", "disabled") is False)
+        # List all tabs opens the tab search (Ctrl+Shift+E).
+        with patch.object(self.window, "_open_palette") as palette:
+            self.js("document.getElementById('all-tabs').click()")
+            self.wait(lambda: palette.called)
+        palette.assert_called_with("@")
+        # Once they fit again, all of it goes away.
+        while self.strip.count() > len(self.window.tabs):
+            self.strip.remove_tab(self.strip.count() - 1)
+        self.wait(lambda: shown("all-tabs") is True)
+        self.assertTrue(shown("scroll-forward"))
+        self.assertTrue(shown("new-end"))
+        # The lighter native strip scrolls with its own arrows and lists too.
+        native = NativeTabStrip()
+        listed = []
+        native.list_requested.connect(lambda: listed.append(True))
+        native.list_button.click()
+        self.assertEqual(listed, [True])
+        self.assertTrue(native.bar.usesScrollButtons())
+        native.deleteLater()
 
     def test_every_appearance_renders(self):
         for key, (choices, _) in CHOICES.items():

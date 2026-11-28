@@ -1,10 +1,18 @@
-"""History persistence, URL eligibility, and private-session regressions."""
+"""History persistence, URL eligibility, private sessions and single-page sites."""
 
 import tempfile
+import threading
+import time
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
+from PyQt6.QtCore import QCoreApplication, QEvent
+from qt_test_support import WAIT_SECONDS, application, keep_directory
+
+from browser import webengine
+from browser.browser_window import BrowserWindow
 from browser.browsing_history import BrowsingHistory
 from browser.utils import save_json
 
@@ -53,6 +61,21 @@ class HistoryTests(unittest.TestCase):
             history.close()
         save.assert_not_called()
 
+    def test_a_newer_title_replaces_the_old_one_in_place(self):
+        history = self.history(None)
+        history.record("https://video.example/results?q=a", "Video site")
+        history.record("https://video.example/", "Home")
+        history.retitle("https://video.example/results?q=a", "a - Results")
+        history.retitle("https://video.example/results?q=a", "  ")
+        history.retitle("https://video.example/never-visited", "Not recorded")
+        self.assertEqual(
+            [(entry.url, entry.title) for entry in history.entries()],
+            [
+                ("https://video.example/", "Home"),
+                ("https://video.example/results?q=a", "a - Results"),
+            ],
+        )
+
     def test_malformed_entries_and_non_web_or_credential_urls_are_skipped(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "history.json"
@@ -73,6 +96,93 @@ class HistoryTests(unittest.TestCase):
             history.record("about:blank")
             history.record("https://name:secret@example.org/")
             self.assertEqual(len(history.entries()), 1)
+
+
+class App(BaseHTTPRequestHandler):
+    def do_GET(self):
+        body = b"<title>Video site</title><h1>Home</h1>"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+class SinglePageSiteTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = application()
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), App)
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.origin = f"http://127.0.0.1:{cls.server.server_port}"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        keep_directory(self.directory)
+        self.home = patch("pathlib.Path.home", return_value=Path(self.directory.name))
+        self.home.start()
+        self.window = BrowserWindow()
+        self.window.show()
+
+    def tearDown(self):
+        self.window.close()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self.home.stop()
+
+    def wait(self, predicate):
+        end = time.monotonic() + WAIT_SECONDS
+        while time.monotonic() < end:
+            self.app.processEvents()
+            if predicate():
+                return
+            time.sleep(0.01)
+        self.fail("Timed out")
+
+    def visits(self):
+        return [
+            (entry.url.removeprefix(self.origin), entry.title)
+            for entry in self.window.history.entries()
+        ]
+
+    def test_pages_a_single_page_site_shows_are_recorded_with_their_titles(self):
+        tab = self.window._new_tab(url=self.origin + "/", return_tab=True)
+        self.wait(lambda: self.visits() == [("/", "Video site")])
+        # The site shows a search, then a video, without loading a page; each
+        # names itself a moment after its address changes.
+        for path, title in (
+            ("/results?q=sony", "sony - Results"),
+            ("/watch?v=1", "Video"),
+        ):
+            webengine.run_in(
+                tab.page(),
+                f"history.pushState({{}}, '', '{path}');"
+                f" setTimeout(() => document.title = '{title}', 30)",
+            )
+            self.wait(lambda title=title: tab.title() == title)
+        # Rewriting the address in place is not another visit.
+        webengine.run_in(tab.page(), "history.replaceState({}, '', '/watch?v=1&t=5')")
+        self.wait(lambda: tab.url().toString().endswith("&t=5"))
+        # The site's own Back to the search: recorded again, not twice.
+        webengine.run_in(tab.page(), "history.back()")
+        self.wait(lambda: tab.url().toString().endswith("q=sony"))
+        self.wait(
+            lambda: (
+                self.visits()
+                == [
+                    ("/results?q=sony", "sony - Results"),
+                    ("/watch?v=1", "Video"),
+                    ("/", "Video site"),
+                ]
+            )
+        )
 
 
 if __name__ == "__main__":

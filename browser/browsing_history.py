@@ -90,6 +90,18 @@ class BrowsingHistory(QObject):
             del self._entries[next(iter(self._entries))]
         self._changed()
 
+    def retitle(self, url: str, title: str) -> None:
+        """A visited page's newer title, in place: single-page sites set it
+        after changing the address."""
+        if self._closed or not isinstance(title, str) or not title.strip():
+            return
+        entry = self._entry(url, title)
+        old = self._entries.get(entry.url) if entry is not None else None
+        if old is None or old.title == entry.title:
+            return
+        self._entries[entry.url] = HistoryEntry(entry.url, entry.title, old.time)
+        self._changed()
+
     def clear(self) -> None:
         if self._closed:
             return

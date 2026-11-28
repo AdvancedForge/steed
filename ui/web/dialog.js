@@ -212,6 +212,10 @@ window.steedUI = {render(next) {
     if (Math.abs(height - (window.steedFitted || 0)) > 12) { window.steedFitted = height; command('fit', null, height); }
   });
   return true;
+}, focus() {
+  // The field the page opens on, such as History's search box.
+  const field = state?.focus && nodes.get(state.focus)?.element;
+  if (field) { field.focus(); field.select?.(); }
 }};
 $('close').onclick = () => command('close');
 $('workspace-picker').onchange = event => command('workspace', null, event.target.value);

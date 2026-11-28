@@ -24,6 +24,29 @@ def page(title):
     return QUrl(f"data:text/html,<title>{title}</title><h1>{title}</h1>")
 
 
+class SlowPages(BaseHTTPRequestHandler):
+    """Answers after a pause, so a test can act before the page commits."""
+
+    def do_GET(self):
+        if self.path == "/favicon.ico":
+            self.send_error(404)
+            return
+        time.sleep(0.6)
+        name = self.path.strip("/")
+        body = f"<title>{name}</title><p style=height:3000px>{name}</p>".encode()
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # The test moved on (or ended) before the answer.
+
+    def log_message(self, *args):
+        pass
+
+
 class NavigationAndPrivacyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -76,6 +99,51 @@ class NavigationAndPrivacyTests(unittest.TestCase):
         self.wait(lambda: self.buttons() == (True, False))
         # Shortcuts stay enabled so an early key press is never swallowed.
         self.assertTrue(self.window.forward_action.isEnabled())
+
+    def test_the_keyboard_moves_to_the_page_typed_in_once_it_commits(self):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), SlowPages)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        origin = f"http://127.0.0.1:{server.server_port}"
+        self.window.activateWindow()
+        field = self.window.address_bar.address_input
+
+        def enter(name):
+            self.window.address_bar.focus_address()
+            self.wait(field.hasFocus)
+            # Set, not typed: the offscreen platform leaves the suggestion
+            # list's window active after it closes, which no desktop does.
+            field.setText(f"{origin}/{name}")
+            QTest.keyClick(field, Qt.Key.Key_Return)
+
+        def in_page():
+            return self.tab.isAncestorOf(QApplication.focusWidget())
+
+        enter("first")
+        # Until the page commits, Escape or a correction still reach the field.
+        end = time.monotonic() + 0.3
+        while time.monotonic() < end:
+            self.app.processEvents()
+        self.assertTrue(field.hasFocus())
+        self.wait(in_page)
+        self.assertTrue(self.tab.is_loading or self.tab.title() == "first")
+        # Space now scrolls the page that was typed in.
+        self.wait(lambda: self.tab.title() == "first" and not self.tab.is_loading)
+        QTest.keyClick(QApplication.focusWidget(), Qt.Key.Key_Space)
+        scrolled = []
+        self.wait(
+            lambda: (
+                self.tab.page().runJavaScript("scrollY", scrolled.append)
+                or (scrolled and scrolled[-1] > 0)
+            )
+        )
+        # Pressing a key in the address bar before it commits keeps it there.
+        enter("second")
+        QTest.keyClick(field, Qt.Key.Key_Escape)
+        self.wait(lambda: self.tab.title() == "second" and not self.tab.is_loading)
+        self.assertTrue(field.hasFocus())
+        self.assertFalse(in_page())
 
     def test_keyboard_and_mouse_side_buttons_navigate_from_the_page(self):
         self.visit("one")

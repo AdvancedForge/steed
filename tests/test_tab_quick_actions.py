@@ -114,6 +114,27 @@ class QuickActionTests(unittest.TestCase):
         self.wait(lambda: copy.title() == "two")
         self.assertEqual(tab.title(), "three")
 
+    def test_reopened_tab_keeps_back_and_forward(self):
+        tab = self.window._new_tab(url=self.origin + "/one", return_tab=True)
+        self.wait(lambda: tab.title() == "one")
+        self.visit(tab, "two")
+        self.visit(tab, "three")
+        tab.back()
+        self.wait(lambda: tab.title() == "two" and not tab.page().isLoading())
+        index = self.window.tabs.index(tab)
+        self.window._close_tab(index)
+        self.window._restore_closed_tab()  # Ctrl+Shift+T
+        reopened = self.window.tabs[index]
+        self.wait(lambda: reopened.title() == "two" and not reopened.page().isLoading())
+        self.assertEqual(reopened.history().count(), 3)
+        self.assertTrue(self.window.address_bar.back_btn.isEnabled())
+        reopened.back()
+        self.wait(lambda: reopened.title() == "one")
+        reopened.forward()
+        self.wait(lambda: reopened.title() == "two")
+        reopened.forward()
+        self.wait(lambda: reopened.title() == "three")
+
     def test_send_tab_to_another_profile_and_to_incognito(self):
         self.window.profile_manager.create_profile("work")
         tab = self.window._new_tab(url=self.origin + "/report", return_tab=True)

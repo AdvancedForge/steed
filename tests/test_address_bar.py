@@ -3,7 +3,7 @@
 import time
 import unittest
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QPoint, Qt
 from PyQt6.QtTest import QTest
 from qt_test_support import WAIT_SECONDS, application
 
@@ -75,6 +75,28 @@ class AddressBarEditingTests(unittest.TestCase):
         self.assertEqual(emitted, ["example.com"])
         self.bar.set_url("https://example.com/")
         self.assertEqual(self.field.text(), "https://example.com/")
+
+    def test_first_click_selects_the_address_later_clicks_place_the_cursor(self):
+        # Something else has the keyboard, as when the page was clicked last.
+        elsewhere = self.bar.buttons["home"]
+        elsewhere.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        elsewhere.setFocus()
+        self.assertFalse(self.field.hasFocus())
+        middle = QPoint(self.field.width() // 2, self.field.height() // 2)
+        QTest.mouseClick(self.field, Qt.MouseButton.LeftButton, pos=middle)
+        self.assertTrue(self.field.hasFocus())
+        self.assertEqual(self.field.selectedText(), "https://example.org/start")
+        # Typing replaces the address instead of adding to its end.
+        QTest.keyClicks(self.field, "news")
+        self.assertEqual(self.field.text(), "news")
+        self.field.setText("https://example.org/start")
+        # Once the field has the keyboard, a click places the cursor.
+        QTest.mouseClick(self.field, Qt.MouseButton.LeftButton, pos=middle)
+        self.assertFalse(self.field.hasSelectedText())
+        # A double-click selects one word, not the whole address.
+        QTest.mouseDClick(self.field, Qt.MouseButton.LeftButton, pos=middle)
+        self.assertTrue(self.field.hasSelectedText())
+        self.assertNotEqual(self.field.selectedText(), "https://example.org/start")
 
 
 class ToolbarStyleTests(unittest.TestCase):

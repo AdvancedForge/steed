@@ -523,6 +523,14 @@ class HtmlDialog(QDialog):
             if key in self.active_tokens
         }
         self.tokens = {id(obj): key for key, obj in self.objects.items()}
+        # The field the controller gave focus (History's search…), where the
+        # keyboard goes when the page is opened.
+        start = self.source.focusWidget()
+        start = (
+            self.tokens.get(id(start))
+            if isinstance(start, (QLineEdit, QPlainTextEdit, QTextEdit))
+            else None
+        )
         from ui.management_pages import SHARED_PAGES
 
         self.surface.publish(
@@ -531,6 +539,7 @@ class HtmlDialog(QDialog):
                 "ack": self.sequence,
                 "title": self.source.windowTitle(),
                 "children": tree,
+                "focus": start,
                 "error": self.error,
                 "workspace": self.workspace,
                 "compact": self.compact,

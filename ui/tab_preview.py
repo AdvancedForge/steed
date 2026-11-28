@@ -6,8 +6,6 @@ shown when you hover the tab for a moment; the tab you are on is snapshotted
 live. With Liquid Glass the card is frosted over what is behind it.
 """
 
-from urllib.parse import urlsplit
-
 from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, Qt
 from PyQt6.QtGui import QColor, QPixmap
 from PyQt6.QtWidgets import QFrame, QLabel, QVBoxLayout
@@ -119,9 +117,16 @@ class TabPreview(QFrame):
             )
         )
         url = tab.url()
-        host = urlsplit(url.toString()).hostname or url.toString()
-        self.site.setText(host.removeprefix("www."))
-        self.site.setVisible(bool(host))
+        if url.scheme() in ("http", "https") and url.host():
+            site = url.host().removeprefix("www.")
+        else:
+            from services.start_pages import display_url
+
+            # Steed's own pages and the rest: the address bar's way, so New
+            # Tab is steed:newtab, not "newtab".
+            site = display_url(url)
+        self.site.setText(site)
+        self.site.setVisible(bool(site))
         self.notes.setText("\n".join(notes))
         self.notes.setVisible(bool(notes))
         self.card.adjustSize()

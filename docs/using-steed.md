@@ -162,8 +162,8 @@ renamed/deleted/recreated profile; reopen the manager after a profile change.
 Bookmarks, sections, images and HTML belong to each profile
 in `start_page.json`; incognito keeps them only in memory. Recently closed tabs
 are bounded to 50 and shared by windows on that profile for the current browser
-run. Reopening a listed tab preserves its group and saved identity. Internal
-pages do not enter browsing history.
+run. Reopening a listed tab preserves its group, saved identity and Back and
+Forward pages. Internal pages do not enter browsing history.
 
 **External agents and website chats:** Share source with an agent previews a
 `steed_page_source` message and lets you choose one connected task before Send.
@@ -259,7 +259,8 @@ window and are kept in `config.json` (`shortcuts`).
 - `Ctrl+W`: Close current tab; closing a window's last tab closes the window (and
   quits Steed if it was the last one, keeping its tabs for next start)
 - `Alt+Left` / `Alt+Right`, or the mouse's back/forward side buttons: Back / Forward
-- `Ctrl+Shift+T`: Restore the most recently closed tab for this profile
+- `Ctrl+Shift+T`: Restore the most recently closed tab for this profile, with
+  its Back and Forward pages
 - `Ctrl+Shift+N`: Open search profile in a separate window (incognito)
 - `Ctrl+Alt+N`: Make a new profile and open it in a separate window
 - `Ctrl+Shift+0`: Switch the current window to search profile
@@ -268,7 +269,9 @@ window and are kept in `config.json` (`shortcuts`).
 - `Ctrl+D`: Bookmark the current page
 - `Ctrl+Shift+O`: Manage bookmarks
 - `Ctrl+R` or `F5`: Reload the current tab
-- `Ctrl+L`: Focus and select the address bar
+- `Ctrl+L`: Focus and select the address bar; once the page you enter there
+  starts showing, the keyboard moves to it (Space and the arrow keys scroll
+  it), unless you pressed a key in the address bar meanwhile
 - `Ctrl+F`: Open find in page and select the current query
 - `Enter`, `F3`, or `Ctrl+G`: Next match (`Enter` while the find input is focused)
 - `Shift+Enter`, `Shift+F3`, or `Ctrl+Shift+G`: Previous match
@@ -295,10 +298,14 @@ The menu bar has six categories, in this order:
   Profile in New Window…** (`Ctrl+Alt+N`) makes a profile and opens it there.
 - **Tabs:** New Tab, Restore Closed Tab, Close Tab and Reload. New Tab (`Ctrl+T`
   or **+**) opens at the end of the strip with the cursor in the address bar;
-  links you open in new tabs go next to their page.
+  links you open in new tabs go next to their page. Steed's own pages (History,
+  Bookmarks, Downloads, Passwords…) open with the cursor in their search box,
+  and switching or closing tabs from the keyboard leaves it in the page shown.
 - **Bookmarks and History:** Bookmark This Page, Manage Bookmarks, Browsing
   History (with when you visited each page; right-click a page to open, copy
-  or remove it), Find a Page I Saw and Clear Browsing History.
+  or remove it), Find a Page I Saw and Clear Browsing History. History also
+  lists the pages a single-page site shows without loading a new one (a
+  YouTube search, then a video), each once, under the title it gives itself.
   **Tabs → Tab Groups** assigns/removes the current tab's group, collapses/expands
   that group, and opens Manage Tab Groups. Right-click a tab for New Tab to the
   Right, Reload, Duplicate, Pin/Unpin, Mute, Copy Link Address, Add to Group / Remove from
@@ -311,7 +318,12 @@ The menu bar has six categories, in this order:
   Tab, group and page right-click menus use Steed's own menu style.
   Middle-click closes a tab, double-clicking empty strip space opens one, tabs
   drag to reorder, and the strip is keyboard navigable (arrow keys, Enter,
-  Delete, Shift+F10). Pinned tabs show only their site icon, stay together at
+  Delete, Shift+F10). Clicking a tab gives its page the keyboard; choosing one
+  with Enter keeps the keyboard in the strip. With more tabs than fit, tabs stop shrinking while their
+  titles can still be read and the row scrolls (mouse wheel, or the arrows at
+  either end); the ⌄ button at the end lists every tab to search and pick from
+  (as `Ctrl+Shift+E` does), and **View → Tabs on the Side** shows them as a
+  vertical list. Pinned tabs show only their site icon, stay together at
   the start of the strip (a row at the top of side tabs), never join a group,
   and are saved with the session; new tabs never open inside the pinned block.
   **Windows:** each window's tabs are saved separately, and reopening Steed
@@ -453,8 +465,8 @@ tab never waits. The first is fetched as soon as you choose Photo (on Welcome
 or in Customize); until it arrives, or offline, the page shows the dusk colours
 of Welcome's Photo tile under light text, never Colour's pale wash.
 Picsum is only contacted while a profile uses the photo background. The gear
-at the top right opens a panel on the page itself, and ☰ opens Steed's menus.
-In the panel you can choose:
+at the top right opens a panel on the page itself, and ☰ opens Steed's menus;
+opening one closes the other. In the panel you can choose:
 
 - **Background**: a photo, a plain colour (swatches, or the theme's gradient),
   or your own image.

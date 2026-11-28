@@ -73,6 +73,15 @@ function glyph(name) {
   return svg;
 }
 
+// "dark" when the strip is dark: its text colour (the user's own colours
+// included) is light.
+function stripTone() {
+  const ink = state.chrome?.palette?.ink;
+  if (!/^#[0-9a-fA-F]{6}$/.test(ink || "")) return state.chrome?.dark ? "dark" : "light";
+  const n = parseInt(ink.slice(1), 16);
+  return 0.2126 * (n >> 16 & 255) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255) > 128 ? "dark" : "light";
+}
+
 function favicon(tab) {
   const holder = element("span", "favicon");
   if (tab.loading) { holder.classList.add("loading"); return holder; }
@@ -80,6 +89,9 @@ function favicon(tab) {
     const image = element("img");
     image.src = tab.icon; image.alt = "";
     holder.append(image);
+    // A black logo on dark tabs (or a white one on light tabs) sits on a
+    // backing of the text colour so it stays visible.
+    if (tab.icon_tone && tab.icon_tone === stripTone()) holder.classList.add("backed");
   } else if (state.appearance.favicons) {
     // No icon: Steed's pages get their own, other sites a quiet globe.
     const steed = !!tab.page;
@@ -248,10 +260,10 @@ function render(next) {
   list.replaceChildren(...nodes);
   if (lumen) list.append(lit);
   list.setAttribute("aria-orientation", vertical() ? "vertical" : "horizontal");
-  $("new-end").hidden = look.new_tab_button !== "end";
   $("count").hidden = !look.tab_count;
   $("count").textContent = `${next.tabs.length} tab${next.tabs.length === 1 ? "" : "s"}`;
   if (vertical()) list.scrollTop = scroll; else list.scrollLeft = scroll;
+  overflow();
   placeGap();
   const active = list.querySelector(".tab.active");
   if (active && !dragged) active.scrollIntoView({block: "nearest", inline: "nearest"});
@@ -306,6 +318,39 @@ function reportHeight() {
   if (Math.abs(height - state.content_height) > 1) command("size", {height});
 }
 
+// More tabs than fit (each at its narrowest): the list-all button, a +
+// outside the scrolled row, and arrows to scroll a horizontal row.
+function overflow() {
+  if (!state) return;
+  const list = $("tabs"), strip = $("strip");
+  const over = vertical() ? list.scrollHeight > list.clientHeight + 1 : list.scrollWidth > list.clientWidth + 1;
+  strip.classList.toggle("overflowing", over);
+  $("all-tabs").hidden = !over;
+  if (over && state.appearance.new_tab_button === "after_tabs") $("new-end").hidden = false;
+  else $("new-end").hidden = state.appearance.new_tab_button !== "end";
+  const arrows = over && !vertical() && state.appearance.overflow !== "wrap";
+  $("scroll-back").hidden = $("scroll-forward").hidden = !arrows;
+  if (arrows) {
+    // At the start when the first tab shows whole (glass pads the row).
+    const first = list.firstElementChild;
+    $("scroll-back").disabled = !first || first.offsetLeft >= list.scrollLeft - 1;
+    $("scroll-forward").disabled = list.scrollLeft + list.clientWidth >= list.scrollWidth - 1;
+  }
+}
+
+function scrollTabs(direction) {
+  const list = $("tabs");
+  const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  list.scrollBy({left: direction * Math.max(120, list.clientWidth * 0.6), behavior: smooth ? "smooth" : "auto"});
+}
+$("scroll-back").addEventListener("click", () => scrollTabs(-1));
+$("scroll-forward").addEventListener("click", () => scrollTabs(1));
+$("all-tabs").addEventListener("click", () => command("list"));
+$("tabs").addEventListener("scroll", overflow);
+addEventListener("resize", overflow);
+// New tabs grow in (Lumen): measure again once they have.
+$("tabs").addEventListener("animationend", overflow);
+
 function tabOf(event) { return event.target.closest(".tab"); }
 
 // Hovering a tab for a moment asks Steed for its preview.
@@ -342,7 +387,9 @@ document.addEventListener("click", event => {
   const action = event.target.closest("[data-action]")?.dataset.action;
   if (action === "close") command("close", {id: tab.dataset.id});
   else if (action === "mute") command("mute", {id: tab.dataset.id});
-  else command("select", {id: tab.dataset.id});
+  // A mouse click (detail counts clicks; 0 from the keyboard) sends the
+  // keyboard on to the page; Enter on a focused tab keeps it in the strip.
+  else command("select", {id: tab.dataset.id, pointer: event.detail > 0});
 });
 
 document.addEventListener("auxclick", event => {
@@ -452,7 +499,7 @@ document.addEventListener("dragend", event => {
   document.querySelectorAll(".dragging, .drop-before, .drop-after").forEach(n => n.classList.remove("dragging", "drop-before", "drop-after"));
 });
 
-new ResizeObserver(reportHeight).observe($("tabs"));
+new ResizeObserver(() => { reportHeight(); overflow(); }).observe($("tabs"));
 
 window.steedUI = {render(next) {
   // The surface can publish before the strip's first state arrives.

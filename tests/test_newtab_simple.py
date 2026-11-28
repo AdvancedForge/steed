@@ -254,7 +254,7 @@ class SimpleNewTabTests(unittest.TestCase):
     def test_the_corner_panel_changes_the_page_and_stays_open(self):
         pages, window = self.pages, self.window
         html = pages.render("global", "newtab").decode()
-        self.assertIn('<details class="customize">', html)
+        self.assertIn('<details class="customize" name="newtab-menus">', html)
         self.assertIn("steed://action/newtab-set?background=color", html)
         self.assertIn("steed://action/newtab-photo", html)
         self.assertIn("steed://action/customize", html)
@@ -270,15 +270,16 @@ class SimpleNewTabTests(unittest.TestCase):
         # The page that comes back after a choice keeps the panel open, also
         # when it renders twice in quick succession; later, it starts closed.
         html = pages.render("global", "newtab").decode()
-        self.assertIn('<details class="customize" open>', html)
+        self.assertIn('<details class="customize" name="newtab-menus" open>', html)
         self.assertIn('class="swatch on" style="background:#1f3a5f"', html)
         self.assertIn(
-            '<details class="customize" open>',
+            '<details class="customize" name="newtab-menus" open>',
             pages.render("global", "newtab").decode(),
         )
         pages.keep_open.marked["global"] -= pages.keep_open.seconds
         self.assertIn(
-            '<details class="customize">', pages.render("global", "newtab").decode()
+            '<details class="customize" name="newtab-menus">',
+            pages.render("global", "newtab").decode(),
         )
         # Anything the panel does not offer is refused and changes nothing.
         for bad in (
@@ -496,6 +497,19 @@ class SimpleNewTabTests(unittest.TestCase):
             )
         )
 
+    def test_opening_one_corner_menu_closes_the_other(self):
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        state = (
+            "[document.querySelector('.customize').open,"
+            " document.querySelector('.browser-menu').open]"
+        )
+        gear = "document.querySelector('.customize > summary').click();"
+        menu = "document.querySelector('.browser-menu > summary').click();"
+        self.assertEqual(self.js(tab, gear + state), [True, False])
+        self.assertEqual(self.js(tab, menu + state), [False, True])
+        self.assertEqual(self.js(tab, gear + state), [True, False])
+
     def test_customize_can_live_inside_the_menu(self):
         pages = self.pages
         html = pages.render("global", "newtab").decode()
@@ -504,7 +518,9 @@ class SimpleNewTabTests(unittest.TestCase):
         pages.set_from_page("global", [("gear_in_menu", "1")])
         self.assertTrue(pages.state("global")["settings"]["gear_in_menu"])
         html = pages.render("global", "newtab").decode()  # Opened by the choice.
-        menu = html.split('<details class="browser-menu" open>', 1)[1]
+        menu = html.split('<details class="browser-menu" name="newtab-menus" open>', 1)[
+            1
+        ]
         self.assertTrue(menu.startswith("<summary>☰ Browser menu</summary><div>"))
         self.assertIn('<details class="customize" open><summary class="row">', menu)
         self.assertNotIn('class="icon" title="Customize New Tab"', html)
