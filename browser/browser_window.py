@@ -3127,7 +3127,7 @@ class BrowserWindow(QMainWindow):
         if self._closing or self.profile_manager.current_profile_name == "search":
             self.status_bar.showMessage("Agents are not available in incognito.", 5000)
             return None
-        self._toggle_agent_sidebar(True)
+        self._show_agent_panel()
         sidebar = self.agent_sidebar
         if sidebar is None:
             return None
@@ -3213,7 +3213,7 @@ class BrowserWindow(QMainWindow):
             window.showNormal()
             window.raise_()
             window.activateWindow()
-            window._toggle_agent_sidebar(True)
+            window._show_agent_panel()
             if window.agent_sidebar is not None:
                 window.agent_sidebar.refresh()
                 window.agent_sidebar.select_task(task)
@@ -3265,6 +3265,15 @@ class BrowserWindow(QMainWindow):
 
         providers.cost_alert.connect(over_budget)
 
+    def _show_agent_panel(self):
+        """Bring your agent chats up where you keep them: their tab when
+        they are open in one (it is not closed for the sidebar), else the
+        sidebar."""
+        if self.agent_tab in self.tabs:
+            self._switch_tab(self.tabs.index(self.agent_tab))
+            return
+        self._toggle_agent_sidebar(True)
+
     def _toggle_agent_sidebar(self, visible):
         if visible:
             from ui import tips
@@ -3277,10 +3286,14 @@ class BrowserWindow(QMainWindow):
                 ),
             )
         if self.agent_tab is not None and visible:
+            # Asked for the sidebar: the chats leave their tab for it.
             tab = self.agent_tab
             self._return_agent_sidebar(tab)
             if len(self.tabs) > 1:
                 self._close_tab(self.tabs.index(tab))
+            self.status_bar.showMessage(
+                "Your agent chats moved from their tab to the sidebar.", 5000
+            )
         if self.agent_sidebar is None and visible:
             from ui.agent_sidebar import AgentSidebar
 
@@ -3454,7 +3467,7 @@ class BrowserWindow(QMainWindow):
         if self.profile_manager.current_profile_name == "search":
             self.status_bar.showMessage("Agents are not available in incognito.", 5000)
             return
-        self._toggle_agent_sidebar(True)
+        self._show_agent_panel()
         if self.agent_sidebar is not None:
             self.agent_sidebar.add_assistant()
 
@@ -9428,7 +9441,7 @@ class BrowserWindow(QMainWindow):
             and params[0][1] in ("local", "key", "coding", "website", "cloud")
         ):
             # Welcome → Bring an assistant: straight into that setup.
-            self._toggle_agent_sidebar(True)
+            self._show_agent_panel()
             if self.agent_sidebar is not None:
                 self.agent_sidebar._assistant_chosen(params[0][1], None)
         elif (
@@ -9465,7 +9478,7 @@ class BrowserWindow(QMainWindow):
             elif action == "bookmarks":
                 self._manage_bookmarks()
             elif action == "agents":
-                self._toggle_agent_sidebar(True)
+                self._show_agent_panel()
             elif action == "library":
                 self._open_file_library()
             elif action == "import":

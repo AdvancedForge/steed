@@ -495,8 +495,21 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(lambda: window.agent_tab is not None)
         self.assertIs(sidebar.surface.page, page)
         self.assertTrue(self.value(sidebar, "document.getElementById('options').open"))
+        # Asking the agent from elsewhere keeps the chats in their tab and
+        # goes there; the tab is not closed for the sidebar.
+        tab = window.agent_tab
+        window._switch_tab(0)
+        self.assertIsNot(window.tabs[window.current_tab_index], tab)
+        self.assertEqual(window.agent_message("About this page"), task)
+        self.assertIs(window.agent_tab, tab)
+        self.assertIs(window.tabs[window.current_tab_index], tab)
+        self.assertFalse(sidebar.isFloating())
+        self.assertEqual(sidebar.draft, "About this page")
+        self.input(sidebar, "Keep this draft")
+        # Asking for the sidebar moves them there, and says so.
         self.click(sidebar, "show-sidebar")
         self.wait_for(lambda: window.agent_tab is None)
+        self.assertIn("moved from their tab", window.status_bar.currentMessage())
         self.assertIs(sidebar.surface.page, page)
         self.assertEqual(sidebar.draft, "Keep this draft")
         self.assertEqual(sidebar.state["task_id"], task)
