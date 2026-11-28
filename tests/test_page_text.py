@@ -103,6 +103,52 @@ class PageTextTests(unittest.TestCase):
     def test_a_web_page_gives_its_text(self):
         self.assertIn("Plain page words.", self.read("/plain"))
 
+    def background(self, path, defer=False):
+        """A web page in a tab behind the one you are on."""
+        tab = self.window._new_tab(url=self.origin + path, return_tab=True, defer=defer)
+        if not defer:
+            self.wait(lambda: tab.title() == "Plain" and not tab.is_loading)
+        self.window._switch_tab(0)
+        self.app.processEvents()
+        return tab
+
+    def read_tab(self, tab, wait_ms=None):
+        from ui.page_text import read_tab_text
+
+        got = []
+        read_tab_text(tab, self.window.config, got.append, wait_ms)
+        self.wait(lambda: got)
+        self.app.processEvents()
+        self.assertEqual(len(got), 1)  # Once, whatever happens later.
+        return got[0]
+
+    def test_a_sleeping_tab_is_woken_to_be_read(self):
+        from browser import webengine
+
+        tab = self.background("/plain")
+        for state in (webengine.FROZEN, webengine.UNLOADED):
+            with self.subTest(state=state):
+                webengine.set_tab_state(tab.page(), state)
+                self.wait(lambda state=state: webengine.tab_state(tab.page()) == state)
+                self.assertIn("Plain page words.", self.read_tab(tab))
+                self.assertEqual(webengine.tab_state(tab.page()), webengine.ACTIVE)
+        # A tab restored without loading loads to be read.
+        waiting = self.background("/plain", defer=True)
+        self.assertIsNotNone(waiting.pending_url)
+        self.assertIn("Plain page words.", self.read_tab(waiting))
+        self.assertIsNone(waiting.pending_url)
+
+    def test_a_tab_that_does_not_answer_in_time_goes_without_its_text(self):
+        from browser import webengine
+
+        tab = self.background("/plain")
+        webengine.set_tab_state(tab.page(), webengine.FROZEN)
+        self.wait(lambda: webengine.tab_state(tab.page()) == webengine.FROZEN)
+        started = time.monotonic()
+        with patch.object(webengine, "wake"):  # It stays asleep.
+            self.assertIsNone(self.read_tab(tab, wait_ms=300))
+        self.assertLess(time.monotonic() - started, 5)
+
     def test_unreadable_pdf_bytes_give_nothing(self):
         from ui.page_text import pdf_text
 

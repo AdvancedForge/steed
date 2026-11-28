@@ -650,7 +650,10 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   press Enter: it goes straight to your agent with the page's title, address
   and as much of its text as fits in one message (8 KiB), trimmed with a note
   when the page has more. Tabs you attach with `@` in a message share that
-  room the same way.
+  room the same way. A sleeping tab is woken to be read (an unloaded one loads
+  again); one that has not answered after eight seconds goes with its title
+  and address and a note that it couldn't be read, so a message never waits
+  longer than that.
 - **Desktop notifications**: when an agent finishes a reply or needs your
   approval while Steed is not in front (or that conversation is not showing),
   a notification says so; clicking it brings the conversation up. Settings →

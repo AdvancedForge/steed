@@ -278,6 +278,25 @@ class CollabTests(unittest.TestCase):
         # and the long ones share the rest, each saying it was trimmed.
         self.assertEqual(text.count("(trimmed to fit; the page has more)"), 2)
         self.assertGreater(len(text), 3000)
+        # A tab that does not answer in time goes with a note, not silence.
+        from browser import webengine
+        from ui.page_text import UNREAD
+
+        frozen = self.window.tabs[1]
+        self.window._switch_tab(0)
+        webengine.set_tab_state(frozen.page(), webengine.FROZEN)
+        self.wait(lambda: webengine.tab_state(frozen.page()) == webengine.FROZEN)
+        dialog = CompareDialog(self.window, summarise=True)
+        with (
+            patch.object(BrowserWindow, "agent_message", return_value="t") as message,
+            patch.object(webengine, "wake"),
+            patch("ui.page_text.READ_WAIT_MS", 300),
+        ):
+            dialog.compare()
+            self.wait(lambda: message.called)
+        text = message.call_args.args[0]
+        self.assertIn("[Attached tab: Kettle B — https://shop.test/b]\n" + UNREAD, text)
+        self.assertIn("Kettles boil water.", text)
         # No chat could start (two already busy): the dialog says why.
         dialog = CompareDialog(self.window, summarise=True)
         self.window.agent_sidebar = self.sidebar

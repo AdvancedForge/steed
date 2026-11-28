@@ -3093,21 +3093,18 @@ class BrowserWindow(QMainWindow):
         elif web and send:
             # A typed "@" question: send it with the page's text at once.
             def got(body):
-                if self._closing or tab not in self.tabs:
+                if self._closing:
                     return
-                # Cut to fit one message, so it can always be sent.
+                # Cut to fit one message, so it can always be sent; a page
+                # that could not be read in time goes with a note (body None).
                 message = attached_pages(
                     "\n\n".join(parts), [(title, address, body)], label="This page"
                 )
                 self.agent_message(message, send=True)
 
-            from ui.page_text import attached_pages, read_page_text
+            from ui.page_text import attached_pages, read_tab_text
 
-            read_page_text(
-                tab.page(),
-                self.config,
-                got,
-            )
+            read_tab_text(tab, self.config, got)
             return None
         elif web:
             parts.append(f"About “{title}” (page attached)" if title else source)

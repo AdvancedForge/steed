@@ -50,6 +50,11 @@ def pdf_text(data: bytes) -> str:
 
 
 TRIMMED = " … (trimmed to fit; the page has more)"
+# Sent instead of a page's text when the tab did not answer in time.
+UNREAD = "(Steed couldn't read this page in time; only its title and address are here.)"
+# How long a tab sent with a message may take to give its text, waking
+# included (an unloaded tab loads again first).
+READ_WAIT_MS = 8000
 
 
 def _sendable(text):
@@ -74,7 +79,8 @@ def attached_pages(request, pages, limit=MESSAGE_BYTES, label="Attached tab"):
     chip, and the page's text), all within limit bytes of UTF-8 so it can
     always be sent. Pages share the room fairly: a short page sends all of
     itself and leaves the rest to the others; a page cut short says so.
-    pages: [(title, address, text)]."""
+    pages: [(title, address, text)], text None for a page that could not be
+    read (read_tab_text), which says so instead."""
     head = request.strip()
     marks, bodies = [], []
     for title, address, text in pages:
@@ -82,7 +88,7 @@ def attached_pages(request, pages, limit=MESSAGE_BYTES, label="Attached tab"):
         title = title.replace("]", ")")[:120]
         address = str(address or "").replace("]", "%5D").replace(" ", "%20")[:300]
         marks.append(f"\n\n[{label}: {title} — {address}]\n")
-        bodies.append(_sendable(text))
+        bodies.append(UNREAD if text is None else _sendable(text))
     room = limit - len(head.encode()) - sum(len(m.encode()) for m in marks)
     shares = [0] * len(bodies)
     left, waiting = room, len(bodies)
@@ -104,6 +110,43 @@ def attached_pages(request, pages, limit=MESSAGE_BYTES, label="Attached tab"):
         cut = cut[:space] if space > len(cut) - 40 else cut
         parts.append(mark + cut.rstrip() + TRIMMED)
     return "".join(parts)
+
+
+def read_tab_text(tab, config, callback, wait_ms=None):
+    """Call callback once with a tab's text, or None when it could not be read
+    within wait_ms. A sleeping tab is woken first, as switching to it would:
+    a frozen page resumes, and an unloaded or not yet loaded one loads again
+    and is read once it has. Nothing waits longer than wait_ms."""
+    done, waiting = [], []
+
+    def finish(text):
+        if done:
+            return
+        done.append(True)
+        for loaded in waiting:
+            if not sip.isdeleted(tab):
+                tab.loadFinished.disconnect(loaded)
+        callback(text if isinstance(text, str) else None)
+
+    QTimer.singleShot(wait_ms or READ_WAIT_MS, lambda: finish(None))
+    if sip.isdeleted(tab):
+        finish(None)
+        return
+    reload = webengine.tab_state(tab.page()) == webengine.UNLOADED
+    load_pending = getattr(tab, "load_pending", None)
+    if load_pending is not None and load_pending():
+        reload = True  # A tab restored without loading: it loads now.
+    webengine.wake(tab.page())
+    if not reload:
+        read_page_text(tab.page(), config, finish)
+        return
+
+    def loaded(_ok):
+        if not done and not sip.isdeleted(tab):
+            read_page_text(tab.page(), config, finish)
+
+    waiting.append(loaded)
+    tab.loadFinished.connect(loaded)
 
 
 def read_page_text(page, config, callback):

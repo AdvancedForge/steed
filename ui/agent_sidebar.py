@@ -1248,24 +1248,29 @@ class AgentSidebar(QDockWidget):
             return
         texts = {}
         task_id, draft = self._task_id, self.draft
+        # Kept now: a tab may close while it is read.
+        about = [(tab.title(), tab.url().toString()) for tab in tabs]
 
-        from ui.page_text import attached_pages, read_page_text
+        from ui.page_text import attached_pages, read_tab_text
 
-        def read(tab, value):
-            texts[id(tab)] = value if isinstance(value, str) else ""
+        def read(index, value):
+            # None: the tab did not answer in time; the message says so.
+            texts[index] = value
             if len(texts) < len(tabs) or self._task_id != task_id:
                 return
             self._drafts[task_id] = attached_pages(
                 draft,
-                [(tab.title(), tab.url().toString(), texts[id(tab)]) for tab in tabs],
+                [(*about[i], texts[i]) for i in range(len(tabs))],
             )
             self._send_now()
 
-        for tab in tabs:
-            read_page_text(
-                tab.page(),
+        # A sleeping tab is woken to be read, and none holds the message up
+        # for long (ui.page_text.READ_WAIT_MS).
+        for index, tab in enumerate(tabs):
+            read_tab_text(
+                tab,
                 getattr(self.browser_window, "config", None),
-                lambda value, tab=tab: read(tab, value),
+                lambda value, index=index: read(index, value),
             )
 
     def attach_tab(self, task_id, tab):
