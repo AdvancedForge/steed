@@ -229,6 +229,53 @@ class WindowTests(unittest.TestCase):
     def margins(self):
         return self.window.content_area.contentsMargins().left()
 
+    def test_the_lit_capsule_sits_behind_the_current_tab_once_tabs_grow_in(self):
+        # Measured while new tabs were still growing in (as on a restart),
+        # the capsule stayed between two tabs.
+        window = self.window
+        strip = window.tab_bar
+        self.wait(lambda: strip.surface.ready)
+
+        def js(code):
+            results = []
+            strip.surface.page.runJavaScript(code, results.append)
+            self.wait(lambda: bool(results))
+            return results[0]
+
+        for _ in range(3):
+            window._new_tab(url="about:blank")
+        # Settled: every tab drawn and grown in.
+        self.wait(
+            lambda: js(
+                "document.querySelectorAll('.tab').length === "
+                f"{len(window.tabs)} && document.getAnimations().length === 0"
+            )
+        )
+        # Measured mid-growth (narrow), as on a restart; then the growth ends
+        # and nothing draws the strip again.
+        js(
+            "(() => { const a = document.querySelector('.tab.active');"
+            " window.steedUI.render = () => {};"  # Nothing draws it again.
+            " a.style.maxWidth = '12px'; placeLit(a); a.style.maxWidth = '';"
+            " document.getElementById('tabs').dispatchEvent("
+            "new AnimationEvent('animationend', {bubbles: true})); return true; })()"
+        )
+        behind = (
+            "(() => { const l = document.getElementById('lit'),"
+            " a = document.querySelector('.tab.active');"
+            " return !!(l && a && !l.hidden"
+            " && Math.abs(l.offsetLeft - a.offsetLeft) < 1"
+            " && Math.abs(l.offsetWidth - a.offsetWidth) < 1); })()"
+        )
+        self.wait(lambda: js(behind))
+        # And when the strip gets its size after being drawn without one.
+        js(
+            "(() => { const a = document.querySelector('.tab.active');"
+            " a.style.maxWidth = '12px'; placeLit(a); a.style.maxWidth = '';"
+            " dispatchEvent(new Event('resize')); return true; })()"
+        )
+        self.wait(lambda: js(behind))
+
     def test_the_page_floats_as_a_card_in_the_light(self):
         window = self.window
         self.assertTrue(window._lumen)

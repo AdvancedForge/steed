@@ -355,9 +355,19 @@ $("scroll-back").addEventListener("click", () => scrollTabs(-1));
 $("scroll-forward").addEventListener("click", () => scrollTabs(1));
 $("all-tabs").addEventListener("click", () => command("list"));
 $("tabs").addEventListener("scroll", overflow);
-addEventListener("resize", overflow);
-// New tabs grow in (Lumen): measure again once they have.
-$("tabs").addEventListener("animationend", overflow);
+// When the strip gets its size (it is first drawn before it has one, as on
+// a restart) and once new tabs have grown in (Lumen): measure again, the lit
+// capsule too, which otherwise stayed where it was first measured, between
+// two tabs.
+function measureAgain() {
+  overflow();
+  if (document.documentElement.classList.contains("lumen")) {
+    litFrom = null;  // Where it should be, without gliding there.
+    placeLit($("tabs").querySelector(".tab.active"));
+  }
+}
+addEventListener("resize", measureAgain);
+$("tabs").addEventListener("animationend", measureAgain);
 
 function tabOf(event) { return event.target.closest(".tab"); }
 
