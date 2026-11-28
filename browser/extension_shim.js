@@ -8,7 +8,9 @@
 //   to the background, which keeps the list of tabs from them: query, get,
 //   sendMessage (delivered to the content script's runtime.onMessage), update
 //   and the tab events work for pages the extension runs in. Extension pages
-//   (popups) ask the background.
+//   (popups) ask the background. Before a popup opens or the button is
+//   clicked, Steed tells the background which tab the window shows, so an
+//   extension with no content script there still finds the active tab.
 // - permissions: answered from the extension's own manifest.
 // - notifications: the web Notification API.
 // - menus, scripting, side panel, badges: succeed without effect.
@@ -635,10 +637,31 @@
       );
     const control = (id, message) => {
       try {
-        tabs.get(id)?.port.postMessage(message);
+        tabs.get(id)?.port?.postMessage(message);
       } catch (error) {
         // The tab went away meanwhile.
       }
+    };
+    // The tab a window shows, as Steed tells it (before the extension's popup
+    // or button acts on "the active tab"): an extension with no content
+    // script there knows of no tab at all otherwise, and uBlock Origin Lite's
+    // popup stayed empty. Kept without a port, and only the latest one.
+    const showing = (info) => {
+      if (!info || typeof info.url !== "string") return;
+      let id = null;
+      for (const [other, known] of tabs) {
+        const same = info.started ? known.tab.started === info.started : known.tab.url === info.url;
+        if (same && id === null) id = other;
+        else if (!known.port) tabs.delete(other);
+      }
+      if (id === null) {
+        id = Math.floor(Math.random() * 2 ** 30) + 1;
+        tabs.set(id, { port: null, tab: { ...info, id } });
+      } else if (!tabs.get(id).port) {
+        tabs.get(id).tab = { ...info, id };
+      }
+      focused = id;
+      listTabs();
     };
     const methods = {
       query: ([q]) => query(q),
@@ -651,7 +674,7 @@
       // there: the first answer from a listener wins, as in Chrome.
       sendMessage: ([id, message]) =>
         new Promise((resolve, reject) => {
-          const known = tabs.get(id);
+          const known = tabs.get(id)?.port ? tabs.get(id) : undefined;
           const nowhere = () => new Error("Could not establish connection. Receiving end does not exist.");
           let left = (known ? 1 : 0) + (bridge ? 1 : 0);
           if (!left) {
@@ -735,6 +758,13 @@
         const tab = message.tab;
         const before = tabs.get(tab.id)?.tab;
         id = tab.id;
+        for (const [other, known] of tabs) {
+          // The same document as one Steed told about: this one stands for it.
+          if (!known.port && known.tab.started === tab.started) {
+            tabs.delete(other);
+            if (focused === other) focused = id;
+          }
+        }
         tabs.set(id, { port, tab });
         if (!before) tabEvents.onCreated.dispatch(tabOf(id));
         if (tab.visible && (tab.focused || focused === null) && focused !== id) {
@@ -940,12 +970,14 @@
         const tab = tabFor(message.tabId);
         onclicks.get(message.info.menuItemId)?.(message.info, tab);
         chrome.contextMenus.onClicked.dispatch(message.info, tab);
+      } else if (message.type === "showing") {
+        showing(message.tab);
       } else if (message.type === "command") {
-        chrome.commands.onCommand.dispatch(message.name, tabFor(message.tabId));
+        chrome.commands.onCommand.dispatch(message.name, tabFor(message.tabId ?? focused));
       } else if (message.type === "navigation") {
         chrome.webNavigation?.[message.event]?.dispatch(message.details);
       } else if (message.type === "actionClicked") {
-        chrome.action.onClicked.dispatch(tabFor(message.tabId));
+        chrome.action.onClicked.dispatch(tabFor(message.tabId ?? focused));
       } else if (message.type === "worldReply") {
         answers.get(message.ask)?.(message.response, Boolean(message.handled));
       } else if (message.type === "worldMessage") {

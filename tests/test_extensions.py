@@ -739,6 +739,33 @@ class StandInTests(WindowBase):
         self.assertIn(self.url, popup.page.title())
         popup.close()
 
+    def test_a_popup_finds_its_tab_without_content_scripts(self):
+        # uBlock Origin Lite has no content script of its own: its popup asks
+        # for the active tab, and found none, so it stayed empty.
+        folder = write_extension(
+            self.root / "no-content",
+            background={"service_worker": "bg.js"},
+            action={"default_popup": "p.html"},
+        )
+        manifest = json.loads((folder / "manifest.json").read_text())
+        del manifest["content_scripts"]
+        (folder / "manifest.json").write_text(json.dumps(manifest))
+        (folder / "bg.js").write_text("chrome.action.onClicked.addListener(() => {});")
+        (folder / "p.html").write_text('<script src="p.js"></script>')
+        (folder / "p.js").write_text(
+            "chrome.tabs.query({active: true, currentWindow: true}).then((tabs) => {"
+            " document.title = 'active:' + (tabs[0] ? tabs[0].url + ' '"
+            " + tabs[0].title : 'none'); });"
+        )
+        entry = self.add(folder)
+        self.wait(lambda: not self.extensions.unsettled())
+        tab = self.open(self.url)
+        self.wait(lambda: tab.title())
+        popup = self.window.open_extension_popup(entry)
+        self.wait(lambda: popup.page.title().startswith("active:"))
+        self.assertEqual(popup.page.title(), f"active:{self.url} {tab.title()}")
+        popup.close()
+
     def test_site_access_narrows_and_keeps_the_extensions_data(self):
         folder = write_extension(
             self.root / "sites",

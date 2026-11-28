@@ -1037,7 +1037,10 @@ content scripts:
   `tabs.sendMessage` (to the content script's `runtime.onMessage`),
   `tabs.update` (to navigate) and the tab events work for those tabs. Messages
   and ports from content scripts carry `sender.tab` and `sender.frameId`,
-  which Qt leaves out. Popups ask the background. Tab ids last one page load.
+  which Qt leaves out. Popups ask the background. Before a popup opens or the
+  toolbar button is clicked, Steed tells the background which tab the window
+  shows, so an extension with no content script there (uBlock Origin Lite)
+  still finds the active tab. Tab ids last one page load.
 - **offscreen**: Qt's own offscreen documents end the whole browser (a crash
   in Qt WebEngine 6.11), so Steed opens the document itself as a hidden page
   of the extension: `offscreen.createDocument`, `closeDocument`,

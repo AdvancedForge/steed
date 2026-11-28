@@ -5543,12 +5543,12 @@ class BrowserWindow(QMainWindow):
         """The extension's popup, or (without one) a click on its button."""
         from ui.extension_popup import ExtensionPopup
 
+        bridges = self.profile_manager.registry.extensions.bridges
+        profile = self.profile_manager.current_profile_name
+        bridges.show_tab(profile, entry["id"], self._current_browser_tab())
         if not entry["popup"]:
-            self.profile_manager.registry.extensions.bridges.command(
-                self.profile_manager.current_profile_name,
-                entry["id"],
-                "_execute_action",
-                self._current_browser_tab(),
+            bridges.command(
+                profile, entry["id"], "_execute_action", self._current_browser_tab()
             )
             return None
 
