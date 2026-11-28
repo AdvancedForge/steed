@@ -21,6 +21,7 @@
 //   end the browser), so Steed keeps and applies them (extension_rules.py).
 // - i18n.getMessage in the background: Qt's ends the worker; answered from
 //   the extension's messages (steed-messages.js, written when installing).
+//   In pages Qt's answers "" for every message; ours answers then.
 // Existing APIs are never replaced.
 (() => {
   const chrome = globalThis.chrome;
@@ -1052,6 +1053,20 @@
     screen(chrome.runtime.onConnect, unwrapPort(senderTab));
     const messageListeners = screen(chrome.runtime.onMessage, unwrapMessage(senderTab));
   } else if (page) {
+    // Qt's chrome.i18n.getMessage answers "" in extension pages, so a popup
+    // showed "_" for its labels: the extension's own messages answer then.
+    if (chrome.i18n && typeof chrome.i18n.getMessage === "function") {
+      const native = chrome.i18n.getMessage.bind(chrome.i18n);
+      replace(chrome.i18n, "getMessage", (name, substitutions) => {
+        let found = "";
+        try {
+          found = native(name, substitutions);
+        } catch (error) {
+          // Qt's failed: ours answers.
+        }
+        return found || getMessage(name, substitutions);
+      });
+    }
     const ask = (method, args) =>
       settle(args, (rest) =>
         chrome.runtime.sendMessage({ __steed: "tabs", method, args: rest }).then((reply) => {

@@ -308,7 +308,12 @@ class BuildTests(unittest.TestCase):
         )
         self.assertEqual(built["content_scripts"][0]["js"][0], eb.SHIM_NAME)
         page = (self.root / "built" / "p.html").read_text()
-        self.assertTrue(page.startswith(f'<html><head><script src="/{eb.SHIM_NAME}">'))
+        self.assertTrue(
+            page.startswith(
+                f'<html><head><script src="/{eb.MESSAGES_NAME}"></script>'
+                f'<script src="/{eb.SHIM_NAME}">'
+            )
+        )
         self.assertTrue((self.root / "built" / eb.SHIM_NAME).is_file())
         for kind, expected in (
             (
@@ -764,6 +769,28 @@ class StandInTests(WindowBase):
         popup = self.window.open_extension_popup(entry)
         self.wait(lambda: popup.page.title().startswith("active:"))
         self.assertEqual(popup.page.title(), f"active:{self.url} {tab.title()}")
+        popup.close()
+
+    def test_a_popup_shows_its_own_words(self):
+        # Qt's chrome.i18n.getMessage answers "" in extension pages, so
+        # uBlock Origin Lite's popup showed "_" for every label.
+        folder = write_extension(
+            self.root / "words",
+            background={"service_worker": "bg.js"},
+            action={"default_popup": "p.html"},
+        )
+        (folder / "bg.js").write_text("")
+        (folder / "p.html").write_text('<script src="p.js"></script>')
+        (folder / "p.js").write_text(
+            "document.title = 'words:' + chrome.i18n.getMessage('appName')"
+            " + '|' + chrome.i18n.getMessage('missing');"
+        )
+        entry = self.add(folder)
+        self.wait(lambda: not self.extensions.unsettled())
+        self.open(self.url)
+        popup = self.window.open_extension_popup(entry)
+        self.wait(lambda: popup.page.title().startswith("words:"))
+        self.assertEqual(popup.page.title(), "words:Steed Test Extension|")
         popup.close()
 
     def test_site_access_narrows_and_keeps_the_extensions_data(self):

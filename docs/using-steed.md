@@ -1066,7 +1066,8 @@ content scripts:
   `steed_rules.json` in the profile's extension folder until the extension
   removes them or is uninstalled (ruleset choices in `steed_rulesets.json`);
   session rules last until Steed quits or the extension is switched off.
-- **i18n.getMessage in the background**: Qt's ends the background worker;
+- **i18n.getMessage**: in the background Qt's ends the worker, and in the
+  extension's pages (its popup, options) it answers "" for every message;
   Steed answers it from the extension's own `_locales` (the default locale,
   then the language, then the exact locale), with placeholders and `$1`–`$9`.
 - **Older installs**: when Steed's stand-ins change, extensions installed with
