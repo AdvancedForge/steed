@@ -317,6 +317,20 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(lambda: sidebar.draft == "é" * 4097)
         self.assertEqual(self.value(sidebar, "composer.value"), "é" * 4097)
         self.assertEqual(len(messages()), 1)
+        # The chat goes away as you send (before Steed has it): nothing is
+        # lost, it comes back.
+        self.input(sidebar, "")
+        self.value(
+            sidebar,
+            "pendingSend = {context, version: draftVersion + 1, text: 'Hold this'};"
+            " const gone = structuredClone(state); gone.active = false;"
+            " window.steedUI.render(gone); true",
+        )
+        self.assertEqual(
+            self.value(sidebar, "[composer.value, !pendingSend]"), ["Hold this", True]
+        )
+        self.wait_for(lambda: sidebar.draft == "Hold this")
+        self.assertEqual(len(messages()), 1)
 
     def test_the_chat_shows_what_its_agent_reported_using(self):
         window, sidebar = self.loaded()

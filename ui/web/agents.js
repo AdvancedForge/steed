@@ -486,7 +486,9 @@ window.steedUI = {focus() {
   state = next;
   if (switched) { context = next.context; draftVersion = next.draft_version; messagesKey = null; activityOpen = null; }
   const answered = !switched && pendingSend && next.send_result.context === context && next.send_result.version >= pendingSend.version;
-  if (answered && !next.send_result.sent) {
+  // The chat went away before it was sent: it can't go now either.
+  const dropped = !switched && pendingSend && !answered && !next.active;
+  if ((answered && !next.send_result.sent) || dropped) {
     // Not sent: your message goes back in the box, before anything typed since.
     const typed = composer.value.trim();
     composer.value = pendingSend.text + (typed ? "\n\n" + typed : "");

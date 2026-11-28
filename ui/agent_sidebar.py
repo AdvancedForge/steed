@@ -1563,10 +1563,19 @@ class AgentSidebar(QDockWidget):
         box was emptied as you sent (agents.js): once sent, the draft goes
         unless you have typed a new one since; a message that isn't sent goes
         back in the box (agents.js, from send_result)."""
-        if not self.state.get("active") or self._private or self._detached:
+        if self._private or self._detached:
+            return False
+        current = self._draft_versions.get(self._task_id, 0)
+        if not self.state.get("active"):
+            # The page puts it back in the box.
+            self._send_result = {
+                "context": self._context,
+                "version": current,
+                "sent": False,
+            }
+            self._publish()
             return False
         text = self.draft if text is None else text
-        current = self._draft_versions.get(self._task_id, 0)
         sent = False
         try:
             self.service.send_message(self._task_id, text)
