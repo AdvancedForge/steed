@@ -244,9 +244,15 @@ class HtmlPageTests(unittest.TestCase):
             surface = type("Surface", (), {"page": tab.page()})()
 
         probe = Probe()
+        # Before the page has a body there is nothing to ask (None): keep waiting.
         self.wait_for(
-            lambda: self.value(
-                probe, "getComputedStyle(document.body, '::before').backgroundImage"
+            lambda: (
+                self.value(
+                    probe,
+                    "document.body &&"
+                    " getComputedStyle(document.body, '::before').backgroundImage",
+                )
+                or ""
             ).startswith('url("data:image/png;base64,')
         )
         self.assertEqual(
