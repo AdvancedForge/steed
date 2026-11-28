@@ -978,6 +978,40 @@ class BrowserTests(unittest.TestCase):
         window._switch_to_profile("default")
         self.assertEqual(checked(), ["default"])
 
+    def test_a_new_profile_never_takes_another_profiles_quick_switch_key(self):
+        window = self.window
+        manager = window.profile_manager
+
+        def keys():
+            return {
+                a.text(): a.shortcut().toString()
+                for a in window.profile_shortcuts_menu.actions()
+            }
+
+        self.assertEqual(keys(), {"default": "Ctrl+Shift+1", "Global": "Ctrl+Shift+2"})
+        # "Work" sorts before both by name; it takes the next key instead of
+        # moving them.
+        manager.create_profile("Work")
+        self.assertEqual(
+            keys(),
+            {
+                "default": "Ctrl+Shift+1",
+                "Global": "Ctrl+Shift+2",
+                "Work": "Ctrl+Shift+3",
+            },
+        )
+        # A renamed profile keeps its key, and a new window has the same keys.
+        self.assertTrue(manager.rename_profile("Work", "Archive"))
+        self.assertEqual(keys()["Archive"], "Ctrl+Shift+3")
+        second = BrowserWindow()
+        try:
+            self.assertEqual(
+                [a.text() for a in second.profile_shortcuts_menu.actions()],
+                ["default", "Global", "Archive"],
+            )
+        finally:
+            second.close()
+
     def test_the_toolbar_names_the_profile_and_marks_incognito(self):
         window = self.window
         bar = window.address_bar

@@ -4453,7 +4453,7 @@ class BrowserWindow(QMainWindow):
             self.removeAction(action)
             action.deleteLater()
         self.profile_shortcuts_menu.clear()
-        profiles = self.profile_manager.list_profiles()
+        profiles = self.profile_manager.quick_switch_profiles()
         current = self.profile_manager.current_profile_name
         for i, name in enumerate(profiles[:9]):
             action = QAction(profile_title(name), self)

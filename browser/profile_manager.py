@@ -1007,6 +1007,23 @@ class ProfileManager(QObject):
     def list_profiles(self):
         return self.registry.profile_names()
 
+    def quick_switch_profiles(self):
+        """The profiles in their quick-switch order (Ctrl+Shift+1, 2…): the
+        order you made them in, kept in config.json ("profile_order"), so a
+        new profile takes the next key and never another profile's."""
+        names = self.list_profiles()
+        saved = self.config.get("profile_order", [])
+        order = [
+            name
+            for name in dict.fromkeys(saved if isinstance(saved, list) else [])
+            if isinstance(name, str) and name in names
+        ]
+        # Profiles from before there was an order keep the keys they had.
+        order += [name for name in names if name not in order]
+        if order != saved:
+            self.config.set("profile_order", order)
+        return order
+
     def _available_for_mutation(self, name):
         if name in self.registry.task_profiles:
             return False
@@ -1075,6 +1092,12 @@ class ProfileManager(QObject):
         except OSError:
             logger.exception("Could not rename profile %s", old)
             return False
+        order = self.config.get("profile_order", [])
+        if isinstance(order, list) and old in order:
+            # A renamed profile keeps its quick-switch key.
+            self.config.set(
+                "profile_order", [new if name == old else name for name in order]
+            )
         self.registry.profiles_updated.emit()
         return True
 
