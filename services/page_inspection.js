@@ -50,6 +50,8 @@
         "switch", "checkbox", "radio", "option", "treeitem", "combobox"];
     // Custom controls moved by arrow keys while focused.
     const ADJUST_ROLES = ["slider", "spinbutton"];
+    // Pickers whose value enter sets in the HTML format (constraint html_<type>_value).
+    const DATE_TIME_TYPES = ["date", "time", "datetime-local", "month", "week"];
     // Roles that are observed and described but have no supported action.
     const OBSERVED_ROLES = ["textbox", "searchbox", "listbox", "gridcell", ...ADJUST_ROLES];
     const ariaValue = node => String(node.getAttribute("aria-valuetext") || node.getAttribute("aria-valuenow") || "").slice(0, 64);
@@ -354,6 +356,23 @@
                 if (request.operation === "enter") {
                     const editor = state.live && win === window && node.isContentEditable && node.hasAttribute("contenteditable") &&
                         !["INPUT", "TEXTAREA", "SELECT", "OPTION"].includes(node.tagName) && node.getRootNode() === doc;
+                    if (tag === "input" && DATE_TIME_TYPES.includes(type)) {
+                        // A picker has no text to type into: its value is set in
+                        // the HTML format, refused before anything changes when
+                        // the field wouldn't take it, then announced as typing is.
+                        const check = doc.createElement("input");
+                        check.type = type; check.value = request.text;
+                        if (check.value !== request.text) return fail("value_format");
+                        const before = node.value;
+                        node.focus({preventScroll: true});
+                        if (focused(doc) !== node) return fail("focus_unavailable");
+                        Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, "value").set.call(node, request.text);
+                        node.dispatchEvent(new win.Event("input", {bubbles: true, composed: true}));
+                        node.dispatchEvent(new win.Event("change", {bubbles: true}));
+                        const changed = node.value !== before, matches = node.value === request.text;
+                        return JSON.stringify({status: matches ? (changed ? "applied" : "no_change") : "constrained",
+                            changed, input_semantics: "value_with_input_events", text_matches: matches});
+                    }
                     if (!(editor || tag === "textarea" || (tag === "input" && ["text", "search", "email", "url", "tel"].includes(type))))
                         return fail("control_unsupported");
                     const before = editor ? node.innerText : node.value;
@@ -726,7 +745,9 @@
                             }
                             else { operations = []; constraints.push(info.error); }
                         }
-                        if (kind === "input" && !["text", "search", "email", "url", "tel", "password", "file"].includes(node.type))
+                        if (kind === "input" && DATE_TIME_TYPES.includes(node.type))
+                            constraints.push("html_" + node.type.replace("-", "_") + "_value");
+                        else if (kind === "input" && !["text", "search", "email", "url", "tel", "password", "file"].includes(node.type))
                             constraints.push("control_unsupported");
                         if (kind === "select" && node.multiple) constraints.push("multiple_selection_unsupported");
                         if (node.getRootNode() !== doc) {

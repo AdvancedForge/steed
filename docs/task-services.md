@@ -460,6 +460,7 @@ authority before dispatch and receipt. Supported operations:
 | Operation | Supported controls and input | Semantics |
 | --- | --- | --- |
 | `enter` | Text, search, email, URL, telephone inputs and textareas; `text` only, up to 4,096 UTF-16 units | Focus/select the resolved control, then Chromium's editing command; trusted input events, undo, and field length limits are verified on Qt 6.11.2 |
+| `enter` | Date, time, datetime-local, month and week pickers (constraint `html_<type>_value`); `text` in the HTML format (`2026-12-24`, `19:30`, `2026-12-24T19:30`, `2026-12`, `2026-W52`) | A value the picker would not take is refused with `value_format` before anything changes; otherwise the control is focused, its value set and `input` and `change` events fired (`input_semantics="value_with_input_events"`, not trusted events) |
 | `activate` | Checkbox/radio inputs; no additional input | Focus the resolved control and send native Space down/up; browser-generated keyboard/click/input/change events are trusted |
 | `select` | Single-selection native selects; `index` from 0 to 999 | Native Home/ArrowDown keys skip unavailable choices; observe the actual index; absent/disabled/hidden options and multiple selection fail |
 

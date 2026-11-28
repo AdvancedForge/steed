@@ -180,6 +180,7 @@ AGENT_RECOVERS = frozenset(
         "control_unsupported",
         "target_not_editable",
         "focus_unavailable",
+        "value_format",
     }
 )
 

@@ -139,6 +139,44 @@ class PageActionTests(unittest.TestCase):
             self.act(task_id, session_id, "Text", "enter", text="").text_matches
         )
 
+    def test_date_and_time_fields_take_their_value_in_the_html_format(self):
+        task_id, _, session_id, page = self.opened()
+        self.script(
+            page,
+            """document.body.insertAdjacentHTML('afterbegin',
+              '<label>Delivery time <input id="when" type="time"></label>' +
+              '<label>Delivery day <input id="day" type="date"></label>');
+            window.heard = [];
+            for (const kind of ['input', 'change'])
+              document.getElementById('when').addEventListener(kind, e => heard.push(e.type));
+            true""",
+        )
+        snapshot = self.inspect(task_id, session_id)
+        time_field = next(
+            t for t in snapshot.frames[0].targets if t.label == "Delivery time"
+        )
+        self.assertIn("enter", time_field.operations)
+        self.assertIn("html_time_value", time_field.constraints)
+        self.assertNotIn("control_unsupported", time_field.constraints)
+        outcome = self.act(task_id, session_id, "Delivery time", "enter", text="19:30")
+        self.assertEqual(outcome.status, "applied")
+        self.assertTrue(outcome.text_matches)
+        self.assertEqual(
+            self.evaluate(page, "document.getElementById('when').value"), "19:30"
+        )
+        # The site hears it as it would hear you.
+        self.assertEqual(self.evaluate(page, "heard"), ["input", "change"])
+        day = self.act(task_id, session_id, "Delivery day", "enter", text="2026-12-24")
+        self.assertTrue(day.text_matches)
+        # A value the picker wouldn't take is refused and changes nothing.
+        with self.assertRaises(PageInspectionError) as refused:
+            self.act(task_id, session_id, "Delivery time", "enter", text="7:30 pm")
+        self.assertEqual(refused.exception.code, "value_format")
+        self.assertEqual(
+            self.evaluate(page, "document.getElementById('when').value"), "19:30"
+        )
+        self.assertNotIn("19:30", repr(self.service.store.events(task_id)))
+
     def test_checkbox_radio_and_selection_report_observed_state(self):
         task_id, _, session_id, _ = self.opened()
         self.assertTrue(self.act(task_id, session_id, "Check", "activate").checked)
