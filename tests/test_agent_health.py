@@ -133,6 +133,49 @@ class AgentHealthTests(unittest.TestCase):
         self.service.changed.emit()
         self.assertIsNone(sidebar.state["failure"])
 
+    def test_a_refusal_with_nothing_to_check_says_so_plainly(self):
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar, "What does this page say?")
+        sidebar.select_task(task)
+        # The agent tried to read one of Steed's own pages.
+        self.service.store.record_event(
+            task,
+            "client.rejected",
+            {"command": "browser.read_tab", "code": "steed_page"},
+        )
+        self.service.changed.emit()
+        failure = sidebar.state["failure"]
+        self.assertEqual(failure["title"], "Agents can't read Steed's own pages")
+        self.assertIn("Nothing was changed", failure["guidance"])
+        self.assertIsNone(failure["action"])
+        # Nothing to check: Dismiss only.
+        self.wait_for(
+            lambda: self.value(
+                sidebar,
+                "!document.getElementById('tool-failure').hidden"
+                " && document.getElementById('failure-details').hidden",
+            )
+        )
+        # A refusal Steed has no words for reads calmly, and only says what
+        # is known.
+        self.service.store.record_event(
+            task,
+            "client.rejected",
+            {"command": "browser.read_tab", "code": "something_new"},
+        )
+        self.service.changed.emit()
+        failure = sidebar.state["failure"]
+        self.assertEqual(
+            failure["title"], "Steed couldn't do one thing the agent asked"
+        )
+        self.assertNotIn("verification", failure["guidance"])
+        self.assertNotIn("failed", failure["title"])
+        self.wait_for(
+            lambda: self.value(
+                sidebar, "!document.getElementById('failure-details').hidden"
+            )
+        )
+
 
 class GatewayHealthTests(unittest.TestCase):
     setUpClass = classmethod(gateway.AgentGatewayTests.setUpClass.__func__)

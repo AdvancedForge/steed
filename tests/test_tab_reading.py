@@ -14,6 +14,7 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import access_levels
 from browser.browser_window import BrowserWindow
+from services.agent_errors import AgentRequestError
 from services.task_policy import TaskPermissionError
 from ui.tab_read_review import TabReadReviewDialog
 
@@ -153,8 +154,14 @@ class TabReadingTests(unittest.TestCase):
             self.command("browser.read_tab", client=client, request_id="r3")
         access_levels.set_policy(self.window.config, "agents", "browse", "ask")
         self.window._new_tab(url="steed:newtab")
-        with self.assertRaises(ValueError):
+        with self.assertRaises(AgentRequestError) as refused:
             self.command("browser.read_tab", client=client, request_id="r4")
+        # Said as what it is: one of Steed's own pages.
+        self.assertEqual(refused.exception.code, "steed_page")
+        self.window._new_tab(url="about:blank")
+        with self.assertRaises(AgentRequestError) as refused:
+            self.command("browser.read_tab", client=client, request_id="r5")
+        self.assertEqual(refused.exception.code, "no_web_page")
 
     def test_the_tool_is_offered_to_agents(self):
         from services.agent_tools import TOOLS

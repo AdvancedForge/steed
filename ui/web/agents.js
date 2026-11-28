@@ -487,6 +487,8 @@ window.steedUI = {render(next) {
   // The operation and its code are for whoever looks closer (and Receipts).
   $("failure-title").title = next.failure ? `${next.failure.command} (${next.failure.code})` : "";
   text("failure-guidance", next.failure?.guidance);
+  // A refusal with nothing to check has only Dismiss.
+  visible("failure-details", !!next.failure?.action);
   $("failure-details").dataset.action = next.failure?.action || "receipts";
   $("failure-details").textContent = next.failure?.action === "permissions" ? "Check Permissions" : "Check Receipts";
   visible("attention", next.usable && (next.pending > 0 || next.requests > 0));

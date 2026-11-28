@@ -1070,11 +1070,16 @@ that all other agent work has stopped. Disconnected and ended conversations keep
 an editable local draft; Send stays disabled until a connected task is available.
 Reloading the interface or reconnecting never resends messages automatically.
 
-The **Last tool failure** card names the failed operation and a maintained cause
-with a concrete next step. **Check Permissions** and **Check Receipts** open the
-selected task's details; Dismiss hides that event locally until another failure.
-Diagnostics contain no request values, raw exceptions or credentials. Uncertain
-input outcomes direct you to inspect the website/receipts before another attempt.
+The **Last tool failure** card says in plain words what Steed refused or could
+not do and the next step. **Check Permissions** and **Check Receipts** open the
+selected task's details; a refusal with nothing to check (an agent trying to
+read one of Steed's own pages, a tab that isn't a website, an incognito tab, or
+anything while agents are paused) says so and offers only Dismiss, which hides
+that event locally until another failure. A refusal Steed has no words for says
+that Steed couldn't do one thing the agent asked and that the agent was told
+why. Diagnostics contain no request values, raw exceptions or credentials.
+Uncertain input outcomes direct you to inspect the website/receipts before
+another attempt.
 
 For an interrupted or ended conversation, choose **Continue / hand off…**:
 

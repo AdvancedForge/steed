@@ -65,6 +65,12 @@ class TabReading:
         view = window.tabs[window.current_tab_index]
         if getattr(view, "agent_panel", False):
             view = getattr(view, "agent_source", None)
+        if view is not None and view.url().scheme() == "steed":
+            raise AgentRequestError(
+                "steed_page",
+                "The tab in front is one of Steed's own pages, which agents "
+                "can't read; ask the person to switch to the website they mean.",
+            )
         if (
             view is None
             or getattr(view, "workspace_name", None)

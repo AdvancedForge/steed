@@ -135,7 +135,37 @@ _GUIDANCE = {
         "The agent must use the published tool schema. Task identity is supplied by its connection.",
         "permissions",
     ),
+    # Nothing happened and nothing needs checking: no button but Dismiss.
+    "steed_page": (
+        "Agents can't read Steed's own pages",
+        "Switch to the website you want it to read, then ask again. Nothing "
+        "was changed.",
+        None,
+    ),
+    "no_web_page": (
+        "Agents can only read websites",
+        "This tab isn't a web page. Switch to the one you want it to read, then "
+        "ask again. Nothing was changed.",
+        None,
+    ),
+    "private_tab_not_shareable": (
+        "Incognito tabs stay private",
+        "Agents can't read or use incognito tabs. Nothing was changed.",
+        None,
+    ),
+    "agents_paused": (
+        "Agents are paused",
+        "Nothing an agent asks Steed to do runs until you resume agents.",
+        None,
+    ),
 }
+# Any other refusal: what is known for sure, calmly.
+_UNKNOWN = (
+    "Steed couldn't do one thing the agent asked",
+    "The agent was told why and can try another way. If it was changing "
+    "something in one of your apps, Receipts shows what came of it.",
+    "receipts",
+)
 
 
 # Refusals the agent recovers from by itself (it looks at the page again or
@@ -174,14 +204,7 @@ def latest_failure(store, task_id, dismissed=0):
         return None
     if code in AGENT_RECOVERS:
         return None
-    title, guidance, action = _GUIDANCE.get(
-        code,
-        (
-            "Tool operation failed",
-            "Check Permissions and Receipts before continuing. The operation's effects may need verification.",
-            "receipts",
-        ),
-    )
+    title, guidance, action = _GUIDANCE.get(code, _UNKNOWN)
     return {
         "sequence": row["sequence"],
         "code": code if code in _GUIDANCE else "operation_failed",
