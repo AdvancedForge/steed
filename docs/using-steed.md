@@ -460,8 +460,12 @@ In the panel you can choose:
 - **Layout**: Simple (above) or Classic (the sections: search, bookmarks,
   recently closed, history, news).
 - **Errands under the search box** (shown): three one-click starts for your
-  assistant. **Watch a price** and **Fill a form from my notes** open the
-  sidebar with a draft that says what to fill in; **Summarise my tabs** opens
+  assistant. **Watch a price** asks which page has the price (one of your
+  tabs, the last one you used first, or an address you paste), then opens the
+  same Watch with Agent dialog as the page menu, for what to tell you about
+  and how often. **Fill a form from my notes** asks which page has the form
+  and for your notes, then sends both to your assistant, which fills the form
+  in without sending it; **Summarise my tabs** opens
   the Compare dialog with your web tabs ticked (up to six; untick any you'd
   rather keep) and sends their text with a request to summarise each. Not in
   incognito.
