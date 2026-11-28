@@ -193,7 +193,7 @@ if ($('global_cookie_sharing_mode')) {
 const searchBox = $('settings-search');
 let query = '', found = null;
 const opened = new Set();  // Advanced sections opened to show a match.
-const plain = text => text.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '');
+const plain = text => text.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
 function says(node, terms) {
   const extra = [node, ...node.querySelectorAll('[data-keywords], [placeholder]')]
     .map(n => (n.dataset?.keywords || '') + ' ' + (n.placeholder || '')).join(' ');
