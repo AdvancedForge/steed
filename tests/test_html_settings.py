@@ -1,6 +1,7 @@
 """Preferences/profile workflows through the real maintained HTML bridge."""
 
 import json
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -135,7 +136,7 @@ class HtmlSettingsTests(unittest.TestCase):
             self.config, "save_config", wraps=self.config.save_config
         ) as save:
             self.click(dialog, "save")
-            self.wait_for(lambda: window.settings_dialog is None)
+            self.wait_for(lambda: dialog.state["notice"] == "Saved.")
         save.assert_called_once()
         for key, value in changes.items():
             self.assertEqual(self.config.get(key), value)
@@ -180,7 +181,7 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertEqual(self.config.get("search_engine"), DEFAULT_SEARCH_ENGINE)
         dialog.set_preference("search_engine", " ")
         self.click(dialog, "save")
-        self.wait_for(lambda: window.settings_dialog is None)
+        self.wait_for(lambda: dialog.state["notice"] == "Saved.")
         self.assertEqual(self.config.get("search_engine"), DEFAULT_SEARCH_ENGINE)
 
     def test_developer_tools_dock_side_is_a_saved_preference(self):
@@ -189,7 +190,7 @@ class HtmlSettingsTests(unittest.TestCase):
             dialog.set_preference("devtools_side", "floating")
         dialog.set_preference("devtools_side", "bottom")
         self.click(dialog, "save")
-        self.wait_for(lambda: window.settings_dialog is None)
+        self.wait_for(lambda: dialog.state["notice"] == "Saved.")
         self.assertEqual(self.config.get("devtools_side"), "bottom")
         self.wait_for(lambda: window.devtools.side == "bottom")
 
@@ -247,6 +248,77 @@ class HtmlSettingsTests(unittest.TestCase):
             )
         )
         self.assertEqual(dialog.state["preferences"]["dark_mode"], before)
+
+    def shades(self, dialog):
+        """(page background, View heading) brightness, 0-255."""
+        return self.value(
+            dialog,
+            "(() => { const l = c => c.match(/[\\d.]+/g).slice(0, 3).map(Number)"
+            ".reduce((a, b) => a + b) / 3; return [l(getComputedStyle("
+            "document.querySelector('.settings-card')).backgroundColor), l("
+            "getComputedStyle(document.querySelector('[data-panel=view] h2'))"
+            ".color)]; })()",
+        )
+
+    def test_dark_preview_switches_photo_colours_with_the_text(self):
+        # A New Tab photo tints Steed's pages; the preview must tint them
+        # dark too, not leave light cards under light text.
+        with patch.object(
+            type(self.registry.start_pages), "theme_tint", return_value="#7d9bb8"
+        ):
+            _, dialog = self.loaded(section="view")
+            background, heading = self.shades(dialog)
+            self.assertGreater(background, 180)
+            self.assertLess(heading, 100)
+            self.click(dialog, "dark_mode")
+            self.wait_for(
+                lambda: self.value(
+                    dialog, "document.documentElement.dataset.theme === 'dark'"
+                )
+            )
+            self.wait_for(lambda: self.shades(dialog)[0] < 80)
+            self.assertGreater(self.shades(dialog)[1], 180)
+
+    def test_save_keeps_the_settings_tab_open(self):
+        window, dialog = self.loaded(section="view")
+        tab = window.tabs[window.current_tab_index]
+        self.click(dialog, "dark_mode")
+        self.wait_for(lambda: dialog.state["dirty"])
+        self.click(dialog, "save")
+        self.wait_for(lambda: self.config.dark_mode)
+        self.wait_for(lambda: dialog.state["notice"] == "Saved.")
+        for _ in range(20):  # A closing workspace leaves on the next turn.
+            self.app.processEvents()
+            time.sleep(0.01)
+        self.assertIs(window.settings_dialog, dialog)
+        self.assertFalse(dialog._closed)
+        self.assertIs(tab.workspace_controller, dialog)
+        self.assertEqual(dialog.state["section"], "view")
+        self.assertFalse(dialog.state["dirty"])
+        self.assertTrue(self.value(dialog, "!document.getElementById('notice').hidden"))
+
+    def test_cookies_section_in_plain_words_with_blocking_and_the_list(self):
+        window, dialog = self.loaded(section="cookies")
+        text = self.value(
+            dialog, "document.querySelector('[data-panel=cookies]').innerText"
+        )
+        for jargon in ("baseline", "Reconcile", "Global cookie sharing", "global-"):
+            self.assertNotIn(jargon, text)
+        self.assertIn("Block third-party cookies", text)
+        self.assertIn("sign-ins", text)
+        self.click(dialog, "block_third_party_cookies")
+        self.wait_for(lambda: dialog.state["preferences"]["block_third_party_cookies"])
+        self.click(dialog, "save")
+        self.wait_for(lambda: self.config.get("block_third_party_cookies") is True)
+        # The cookies sites keep are one click away, site by site.
+        with patch.object(window, "_new_tab") as opened:
+            self.value(
+                dialog,
+                "document.querySelector('[data-panel=cookies] "
+                "[data-page=cookies]').click(); true",
+            )
+            self.wait_for(lambda: opened.called)
+        opened.assert_called_once_with(url="steed:cookies")
 
     def test_create_switch_once_preserves_settings_draft_without_saving_it(self):
         window, dialog = self.loaded(section="profile")

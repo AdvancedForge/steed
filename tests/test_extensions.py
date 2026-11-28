@@ -308,7 +308,12 @@ class BuildTests(unittest.TestCase):
         )
         self.assertEqual(built["content_scripts"][0]["js"][0], eb.SHIM_NAME)
         page = (self.root / "built" / "p.html").read_text()
-        self.assertTrue(page.startswith(f'<html><head><script src="/{eb.SHIM_NAME}">'))
+        self.assertTrue(
+            page.startswith(
+                f'<html><head><script src="/{eb.MESSAGES_NAME}"></script>'
+                f'<script src="/{eb.SHIM_NAME}">'
+            )
+        )
         self.assertTrue((self.root / "built" / eb.SHIM_NAME).is_file())
         for kind, expected in (
             (
@@ -395,6 +400,9 @@ class RestartTests(Waiting, unittest.TestCase):
         self.wait(lambda: len(extensions.installed("p")) == 2)
         states = {e["name"]: e["enabled"] for e in extensions.installed("p")}
         self.assertEqual(states, {"First": True, "Second": False})
+        # As Steed's own closing does: the new background finishes starting
+        # before its profile goes (cut off, it fails to register).
+        self.wait(lambda: not extensions.unsettled(), seconds=ext.SETTLE_LIMIT)
         sip.delete(extensions)
         sip.delete(profile)
         profile, extensions, fetched = start()
@@ -507,7 +515,16 @@ class WindowBase(Waiting, unittest.TestCase):
         self.extensions = self.window.profile_manager.registry.extensions
 
     def tearDown(self):
+        # As when you close Steed: an extension still starting (one just
+        # installed or updated) is waited for, and the window closes by itself
+        # once it has. Ending at once cut its background off halfway ("Service
+        # worker registration failed", "importScripts … steed-messages.js
+        # failed to load") and left the window running into the next test.
         self.window.close()
+        self.wait(
+            lambda: sip.isdeleted(self.window) or not self.window.isVisible(),
+            seconds=ext.SETTLE_LIMIT,
+        )
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
         self.confirm.stop()
         self.updates.stop()
@@ -739,6 +756,76 @@ class StandInTests(WindowBase):
         self.assertIn(self.url, popup.page.title())
         popup.close()
 
+    def test_a_popup_finds_its_tab_without_content_scripts(self):
+        # uBlock Origin Lite has no content script of its own: its popup asks
+        # for the active tab, and found none, so it stayed empty.
+        folder = write_extension(
+            self.root / "no-content",
+            background={"service_worker": "bg.js"},
+            action={"default_popup": "p.html"},
+        )
+        manifest = json.loads((folder / "manifest.json").read_text())
+        del manifest["content_scripts"]
+        (folder / "manifest.json").write_text(json.dumps(manifest))
+        (folder / "bg.js").write_text("chrome.action.onClicked.addListener(() => {});")
+        (folder / "p.html").write_text('<script src="p.js"></script>')
+        (folder / "p.js").write_text(
+            "chrome.tabs.query({active: true, currentWindow: true}).then((tabs) => {"
+            " document.title = 'active:' + (tabs[0] ? tabs[0].url + ' '"
+            " + tabs[0].title : 'none'); });"
+        )
+        entry = self.add(folder)
+        self.wait(lambda: not self.extensions.unsettled())
+        tab = self.open(self.url)
+        self.wait(lambda: tab.title())
+        popup = self.window.open_extension_popup(entry)
+        self.wait(lambda: popup.page.title().startswith("active:"))
+        self.assertEqual(popup.page.title(), f"active:{self.url} {tab.title()}")
+        popup.close()
+
+    def test_a_popup_shows_its_own_words(self):
+        # Qt's chrome.i18n.getMessage answers "" in extension pages, so
+        # uBlock Origin Lite's popup showed "_" for every label.
+        folder = write_extension(
+            self.root / "words",
+            background={"service_worker": "bg.js"},
+            action={"default_popup": "p.html"},
+        )
+        (folder / "bg.js").write_text("")
+        (folder / "p.html").write_text('<script src="p.js"></script>')
+        (folder / "p.js").write_text(
+            "document.title = 'words:' + chrome.i18n.getMessage('appName')"
+            " + '|' + chrome.i18n.getMessage('missing');"
+        )
+        entry = self.add(folder)
+        self.wait(lambda: not self.extensions.unsettled())
+        self.open(self.url)
+        popup = self.window.open_extension_popup(entry)
+        self.wait(lambda: popup.page.title().startswith("words:"))
+        self.assertEqual(popup.page.title(), "words:Steed Test Extension|")
+        popup.close()
+
+    def test_a_popup_takes_its_pages_size(self):
+        folder = write_extension(
+            self.root / "small",
+            background={"service_worker": "bg.js"},
+            action={"default_popup": "p.html"},
+        )
+        (folder / "bg.js").write_text("")
+        (folder / "p.html").write_text(
+            '<title>Small</title><body style="margin: 0; width: 200px">'
+            '<div style="height: 150px">A small popup</div>'
+        )
+        entry = self.add(folder)
+        self.wait(lambda: not self.extensions.unsettled())
+        popup = self.window.open_extension_popup(entry)
+        right = popup.x() + popup.width()
+        # Not a big grey box around it: the page's own size, still hanging
+        # from the button's right edge.
+        self.wait(lambda: popup.view.width() == 200 and popup.view.height() == 150)
+        self.assertEqual(popup.x() + popup.width(), right)
+        popup.close()
+
     def test_site_access_narrows_and_keeps_the_extensions_data(self):
         folder = write_extension(
             self.root / "sites",
@@ -900,6 +987,9 @@ const mark = (tabId, label) =>
   });
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   const [done] = await mark(tab.id, "menu:" + info.menuItemId + ":" + (info.selectionText || ""));
+  // The page is marked before the answer comes back and is stored; the
+  // delay makes that order certain, so the test must wait for the write.
+  await new Promise((resolve) => setTimeout(resolve, 300));
   await chrome.storage.local.set({ title: done.result });
 });
 chrome.action.onClicked.addListener((tab) => mark(tab.id, "action"));
@@ -1071,7 +1161,18 @@ class BridgeTests(WindowBase):
         self.assertEqual(labels, ["Page item"])
         next(a for a in menu.actions() if a.text() == "Page item").trigger()
         self.wait(lambda: data("mark") == "menu:page:")
-        self.assertEqual(ask("title"), "Plain")
+
+        def stored_title():
+            # Asked again until written: the extension stores the title after
+            # its script has marked the page, so a first answer can be empty.
+            webengine.run_script(
+                tab.page(),
+                "delete document.documentElement.dataset.gottitle",
+                world=webengine.PAGE_WORLD,
+            )
+            return ask("title")
+
+        self.wait(lambda: stored_title() == "Plain")
         menu = QMenu()
         self.window._add_extension_menu_items(menu, tab, FakeMenuRequest("steed"))
         (item,) = [a for a in menu.actions() if not a.isSeparator()]

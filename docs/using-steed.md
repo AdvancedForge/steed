@@ -12,7 +12,8 @@ become Global, while other explicitly selected profiles are preserved.
 `steed:welcome` is a short tour in four steps, one idea each: how Steed looks
 (a photo or colour background, marked **Chosen**, and a **Liquid glass**
 switch; both apply as you choose), three quick questions, bringing
-your bookmarks, history and passwords from another browser, and bringing an
+your bookmarks, history and passwords from another browser (or from a
+bookmarks file you exported: **Import a bookmarks file…**), and bringing an
 assistant, or not: Steed works fully without one, and five cards (on this
 computer, with your API key, a coding agent, a chatbot website, a cloud agent)
 open each setup directly, noting any coding agent already installed. **A coding
@@ -133,7 +134,10 @@ refresh the manager. New Tab shows the first 24 bookmarks with **Manage all**.
 bookmarks under the toolbar in every window, in the order you keep them; a
 folder is one button that opens its bookmarks, and what does not fit goes
 under **»**. Click opens in the current tab, middle-click or `Ctrl`+click in a
-new one. Off until you turn it on; incognito windows show none.
+new one. Off until you turn it on, or until an import brings bookmarks in
+(from another browser, a bookmarks file or the manager's Import HTML…), as in
+Chrome; once you have turned it off yourself, imports leave it off.
+Incognito windows show none.
 Press **Ctrl+Shift+O** to open the manager directly.
 Type in its search field and press **Enter** to open the first matching bookmark;
 the current folder filter applies. If nothing matches, the manager stays open.
@@ -248,8 +252,9 @@ There is no general-purpose HTML app capability bridge in this milestone.
 
 Every shortcut can be changed: **General → Keyboard Shortcuts…** lists every
 command with its shortcut; **Change…** (press the new keys), **No shortcut**,
-**Steed's own** and **Reset all**. A shortcut given to one command is taken
-from the command that had it (the page says which). Changes apply to every
+**Steed's own** and **Reset all**. Keys another command already has are taken
+from it only if you say so: Steed asks first ("Ctrl+T is used by “New Tab”. Use
+it for … instead?"), and Cancel keeps both as they were. Changes apply to every
 window and are kept in `config.json` (`shortcuts`).
 - `Ctrl+W`: Close current tab; closing a window's last tab closes the window (and
   quits Steed if it was the last one, keeping its tabs for next start)
@@ -444,7 +449,9 @@ change, and at most four times in ten seconds per tab; if that limit is ever
 reached it stops and writes what asked to `~/.custom_browser/reload_loops.log`.
 Closing a tab reloads nothing unless a page lists recently closed tabs. Steed keeps the current photo in
 `~/.custom_browser/newtab/` and fetches the next in the background, so a new
-tab never waits; until the first arrives, or offline, a soft gradient shows.
+tab never waits. The first is fetched as soon as you choose Photo (on Welcome
+or in Customize); until it arrives, or offline, the page shows the dusk colours
+of Welcome's Photo tile under light text, never Colour's pale wash.
 Picsum is only contacted while a profile uses the photo background. The gear
 at the top right opens a panel on the page itself, and ☰ opens Steed's menus.
 In the panel you can choose:
@@ -849,7 +856,7 @@ the style guide agents are given) for what Steed draws itself, and its
 documented selectors and tokens such as `--steed-font`, `--stride` and
 `#lit`.
 
-**Settings → View → Motion and light** sets how much of this runs:
+**Settings → View → Animations and effects** sets how much of this runs:
 *Full* (everything above), *Balanced* (the same look; colours fade but
 nothing cross-fades, so no snapshot is kept), or *Minimal* (flat colours,
 no motion, nothing extra in memory). Your desktop's reduce-motion setting
@@ -999,12 +1006,18 @@ undocumented binary format, so they are not imported. Steed reads copies of the
 other browser's files in a temporary folder, so that browser may stay open and
 its files never change. Not available in incognito.
 
+**Import a bookmarks file…** (in the same dialog, and on Welcome's "Bring your
+things" step) opens the file chooser for a bookmarks file instead: the HTML
+export every browser makes, a Chrome-family `Bookmarks` file, or Firefox's
+`places.sqlite`. It works whether or not another browser was found here.
+
 ### Extensions
 
 Steed runs Chrome extensions (Manifest V3). The puzzle button in the toolbar
 (also **General → Extensions**) lists the switched-on extensions with their
-icons; choosing one opens its popup under the button (Escape or clicking
-elsewhere closes it). It also offers **Manage Extensions…**, **Browse Chrome
+icons; choosing one opens its popup under the button, at the size its page
+asks for (up to 800 × 600, as in Chrome; Escape or clicking elsewhere closes
+it). It also offers **Manage Extensions…**, **Browse Chrome
 Web Store** and **Add from Chrome Web Store Link…**.
 
 **Finding and adding.** Browse the Chrome Web Store in a tab: on an
@@ -1044,7 +1057,10 @@ content scripts:
   `tabs.sendMessage` (to the content script's `runtime.onMessage`),
   `tabs.update` (to navigate) and the tab events work for those tabs. Messages
   and ports from content scripts carry `sender.tab` and `sender.frameId`,
-  which Qt leaves out. Popups ask the background. Tab ids last one page load.
+  which Qt leaves out. Popups ask the background. Before a popup opens or the
+  toolbar button is clicked, Steed tells the background which tab the window
+  shows, so an extension with no content script there (uBlock Origin Lite)
+  still finds the active tab. Tab ids last one page load.
 - **offscreen**: Qt's own offscreen documents end the whole browser (a crash
   in Qt WebEngine 6.11), so Steed opens the document itself as a hidden page
   of the extension: `offscreen.createDocument`, `closeDocument`,
@@ -1070,7 +1086,8 @@ content scripts:
   `steed_rules.json` in the profile's extension folder until the extension
   removes them or is uninstalled (ruleset choices in `steed_rulesets.json`);
   session rules last until Steed quits or the extension is switched off.
-- **i18n.getMessage in the background**: Qt's ends the background worker;
+- **i18n.getMessage**: in the background Qt's ends the worker, and in the
+  extension's pages (its popup, options) it answers "" for every message;
   Steed answers it from the extension's own `_locales` (the default locale,
   then the language, then the exact locale), with placeholders and `$1`–`$9`.
 - **Older installs**: when Steed's stand-ins change, extensions installed with
@@ -1130,7 +1147,8 @@ apart; before a page has finished loading it falls back to address and
 title.
 
 Tested with real store extensions: Dark Reader darkens pages; uBlock Origin
-Lite starts and its popup works. Qt WebEngine does not apply
+Lite starts and its popup works (the site, its filtering-mode control and its
+tools, in its own words). Qt WebEngine does not apply
 `declarativeNetRequest` rules, so Steed applies them itself (above); blocking
 with uBlock Origin Lite on a real site still needs a desktop check. A test checks the engine's API list, so it is updated when Qt changes.
 
@@ -1299,7 +1317,9 @@ the tab that played sound most recently.
 
 **View → Reader View** or **F9** shows the current page's article as plain,
 calm text over the tab: site name, title, author, an estimated reading time,
-then headings, paragraphs, lists, quotes, code and captions. **A− / A+** change
+then headings, paragraphs, lists, quotes, code and captions. Footnote markers
+(a raised link to a note, "[2]", "[citation needed]") are left out so their
+numbers never run into the words; the notes themselves stay. **A− / A+** change
 the text size (14–30 px) and **Photo / Light / Sepia / Dark** the colours;
 both are remembered. **Photo** (the default) takes its colours from the New
 Tab photo and sets the text on a frosted card over a soft blur of it, with a
@@ -1925,10 +1945,18 @@ Incognito windows do not save groups.
 
 ## Cookies and global sharing
 
-- View all cookies for current profile
+- View all cookies for current profile (**Settings → Cookies → See cookies**,
+  or Settings → Everything → Cookies)
 - Delete selected cookies, selected sites, or all cookies through the viewer/menu
 - Filter cookies by domain or name
 - Search profile has no cookie persistence
+- **Settings → Cookies → Block third-party cookies** refuses cookies that other
+  sites (ads, trackers, embedded content) set or read inside a page, in every
+  profile; the site you are on keeps its own. Off by default, since a few
+  sign-ins and embeds rely on them
+- **Share your Global profile's sign-ins** copies the Global profile's cookies
+  into your other profiles when you switch to one (or all the time), and **Also
+  when Steed starts** does it as Steed opens a profile too
 
 Existing profiles are migrated conservatively: pre-existing cookies remain local rather than being overwritten by the global profile. **History → Use Global Cookies for This Site…** explicitly resets the current site's baseline, after confirmation. Local changes/deletions prevent automatic reinheritance. Cookie sharing does not copy local storage or guarantee a complete signed-in session.
 
@@ -1976,4 +2004,4 @@ all records. Progress updates retain the selected download; filtering it out cle
 selection. Select a row and use **Copy Path** to copy its full destination path,
 including when the file is still downloading or is no longer available.
 
-Open **General → More Tools → Ad Blocking** to download/update EasyList and EasyPrivacy, toggle filtering, add host-name exceptions, or write **your own rules**, one per line in the same syntax as the lists: `||ads.example.com^` blocks a site's requests, `example.com##.cookie-banner` hides an element there, and `@@||example.com^` lets a site through (up to 1,000 rules, kept in `adblock_rules` in `config.json`). Your rules are compiled with the lists and survive list updates. Only a small bootstrap rule set ships with the browser; download the full lists for broader coverage. Rule compilation runs off the GUI thread, and a failed update keeps the last working rules. Network blocking applies immediately, while cosmetic (CSS) hiding is re-applied on page load — reload pages after changing exceptions. Same-origin frames, including nested frames and `srcdoc`, receive their own CSS rules; each pass covers up to 32 documents and eight frame levels. Cross-origin frames cannot be inspected. Scriptlets and resource redirects are not enabled, and unsupported filters are not presented as full uBlock compatibility.
+Open **General → More Tools → Ad Blocking** to download/update EasyList and EasyPrivacy, toggle filtering, add host-name exceptions, or write **your own rules**, one per line in the same syntax as the lists: `||ads.example.com^` blocks a site's requests, `example.com##.cookie-banner` hides an element there, and `@@||example.com^` lets a site through (up to 1,000 rules, kept in `adblock_rules` in `config.json`). Your rules are compiled with the lists and survive list updates. Only a small bootstrap rule set ships with the browser; download the full lists for broader coverage. The page shows how many requests were blocked this session and the sites most of them came from; pages without ads or trackers on the lists have nothing to block, and new lists apply to pages you open or reload after the download. Rule compilation runs off the GUI thread, and a failed update keeps the last working rules. Network blocking applies immediately, while cosmetic (CSS) hiding is re-applied on page load — reload pages after changing exceptions. Same-origin frames, including nested frames and `srcdoc`, receive their own CSS rules; each pass covers up to 32 documents and eight frame levels. Cross-origin frames cannot be inspected. Scriptlets and resource redirects are not enabled, and unsupported filters are not presented as full uBlock compatibility.

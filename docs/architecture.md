@@ -174,16 +174,19 @@ then change any setting on its own (the mode then shows as Custom):
 
 | Setting | Memory saver | Balanced (default) | Performance |
 | --- | --- | --- | --- |
-| Cookie inspection | only when needed | starts with Steed | starts with Steed |
-| Cookie inspection sleeps after activity | 5 s | 30 s | stays awake |
-| Cookie inspection wake-ups | at most every 20 s | every change | every change |
+| Cookie helpers start (cookie inspection) | only when needed | with Steed | with Steed |
+| Cookie helper rests after (inspection sleeps) | 5 s | 30 s | never rests |
+| Cookie helper wakes (inspection wake-ups) | at most every 20 s | every change | every change |
 | Freeze background tabs | after 2 min | never | never |
 | Unload background tabs | after 15 min | after 4 h | never |
 | Restored tabs | load when selected | load when selected | load all at startup |
-| Interface | native Qt widgets | customizable HTML | customizable HTML |
 | Command palette | freed on close | kept 1 min | preloaded and kept |
 | When the computer runs low on memory | switch to Memory saver | switch to Memory saver | keep settings |
 | Return freed memory | on | on | off |
+
+**Simpler tabs and menus** (the interface) is not part of any mode: it changes
+how Steed looks, so it stays as you set it, whichever mode you choose (Welcome's
+"Light on memory" included).
 
 A frozen tab keeps its page but stops scripts and timers (chat and mail tabs stop
 updating until you return). An unloaded tab frees its renderer and reloads when
@@ -201,9 +204,11 @@ once; the mark is saved with the session) are never frozen or unloaded, and Stee
 are checked every 30 seconds. With delayed cookie wake-ups, cookies shared from
 the global profile reach other profiles up to that much later; opening or
 refreshing the cookie viewer always inspects immediately. The page also shows
-live usage — Steed's total, the browser core, renderers, tabs active/frozen/
-unloaded, awake cookie inspectors and available system memory — and **Free memory now**, which unloads
-background tabs that can safely reload, puts idle cookie inspectors to sleep,
+live usage in plain words — Steed's total, Steed itself without pages, web
+pages and Steed's panels (the renderers), tabs running, frozen and unloaded,
+cookie helpers (the cookie inspectors) working and resting, and how much of
+the computer's memory is free — and **Free memory now**, which unloads
+background tabs that can safely reload, rests idle cookie helpers,
 frees a closed palette and returns freed memory. In one measured session (one
 window, four background tabs, some cookie activity) Memory saver used about
 350 MB, Balanced about 520 MB and Performance about 575 MB.
@@ -231,7 +236,7 @@ global sharing a second or two later than when awake.
 menus, command palette, agent sidebar and dialogs) each run in their own renderer
 process, about 12 MB apiece. Menus and dialogs free theirs when they close; the
 command palette now frees its renderer after a minute hidden and rebuilds on the
-next open. **Settings → View → Lighter native interface** switches the tab strip,
+next open. **Settings → View → Simpler tabs and menus** switches the tab strip,
 right-click menus, palette and dialogs to plain Qt widgets that need no renderer:
 in a measured two-window session that was 2 renderers and about 350 MB instead
 of 5 and about 390 MB. The native tab strip keeps tab placement, groups (shown

@@ -65,6 +65,8 @@ class HtmlSurface(QWidget):
 
     command = pyqtSignal(dict)
     reloading = pyqtSignal()
+    # The page has drawn in place of its "Loading…" placeholder.
+    drawn = pyqtSignal()
 
     def __init__(self, asset, parent=None, *, label="agent", command_limit=48000):
         super().__init__(parent)
@@ -249,13 +251,15 @@ class HtmlSurface(QWidget):
             manager = owner.profile_manager
             style = manager.registry.page_style
             profile = manager.current_profile_name
-            state["root_css"] = style.css(profile)
             from ui.lumen import level
 
             state["effects"] = level(getattr(owner, "config", None) or Config())
             # Settings may preview its unsaved global dark-mode preference.
             if style.get(profile)["theme"] != "system" or "dark" not in state:
                 state["dark"] = style.dark(profile)
+            # The page's colours follow the same theme as its text, so a
+            # preview switches the whole page together.
+            state["root_css"] = style.css(profile, dark=bool(state["dark"]))
         self._state = state
         if not self.ready or self.disposed:
             return
@@ -285,7 +289,10 @@ class HtmlSurface(QWidget):
                 and payload == self._last_payload
             ):
                 if ok:
+                    first = self.stack.currentWidget() is not self.view
                     self.stack.setCurrentWidget(self.view)
+                    if first:
+                        self.drawn.emit()
                     if not self.transparent:
                         # Match the colour the page actually paints (styles
                         # set it, not only dark mode): a resize then never

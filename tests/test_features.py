@@ -96,6 +96,44 @@ class CookieSnapshotPolicyTests(unittest.TestCase):
         )
         self.assertFalse(snapshot.pending, "the run must no longer be pending")
 
+    def test_the_cookie_list_says_what_went_wrong_in_plain_words(self):
+        from browser.cookie_manager import CookieManager
+
+        said = []
+        snapshot = self.snapshot()
+        snapshot.on_ready(False)
+        said.append(snapshot.failed.emit.call_args.args[0])
+        snapshot = self.snapshot()
+        snapshot.pending, snapshot.timeouts = True, MAX_TIMEOUT_RETRIES
+        snapshot.attempts = MAX_POLL_ATTEMPTS
+        snapshot.poll()
+        said.append(snapshot.failed.emit.call_args.args[0])
+        snapshot = self.snapshot()
+        snapshot.pending, snapshot.revision = True, 1
+        snapshot.retries, snapshot.cooldowns = 3, MAX_COOLDOWN_RETRIES
+        snapshot.accept_result({"cookies": []})
+        said.append(snapshot.failed.emit.call_args.args[0])
+        snapshot = self.snapshot()
+        snapshot.pending = True
+        snapshot.accept_result({"error": "Protocol error (Storage.getCookies)"})
+        said.append(snapshot.failed.emit.call_args.args[0])
+        self.assertIn("couldn't read the cookies", said[0])
+        self.assertIn("took too long", said[1])
+        self.assertIn("kept changing their cookies", said[2])
+        self.assertIn("(Protocol error (Storage.getCookies))", said[3])
+        # What the list shows: loading, loaded, and a failure as it was said.
+        manager = SimpleNamespace(snapshot=self.snapshot(), _update_timer=Mock())
+        manager.snapshot.skipped_partitioned = 2
+        CookieManager._on_snapshot(manager, [])
+        said.append(manager.status)
+        CookieManager._on_snapshot_failed(manager, said[1])
+        self.assertEqual(manager.status, said[1])
+        self.assertIn("Showing every cookie sites have stored.", said[4])
+        self.assertIn("2 kept by a site only inside another site", said[4])
+        for message in said:
+            for jargon in ("inspection", "frontend", "partitioned", "cached"):
+                self.assertNotIn(jargon, message.lower())
+
     def test_target_unavailable_retries_are_bounded(self):
         snapshot = self.snapshot()
         with patch("browser.cookie_snapshot.QTimer.singleShot") as scheduled:
@@ -235,6 +273,43 @@ class FeatureTests(unittest.TestCase):
         interceptor.interceptRequest(info)
         info.setHttpHeader.assert_not_called()
         info.block.assert_called_once_with(True)
+
+    def test_the_blocked_count_says_what_was_blocked(self):
+        from ui.adblock_dialog import AdBlockDialog
+
+        with patch("browser.ad_blocker.QNetworkAccessManager"):
+            service = AdBlocker(self.config)
+        interceptor = FilterInterceptor(service)
+        interceptor.blocked.connect(service.note_blocked)
+        page = SimpleNamespace(service=service, status=Mock(), update_button=Mock())
+
+        def shown():
+            AdBlockDialog.refresh(page)
+            return page.status.setText.call_args.args[0]
+
+        # A bare "0" read as broken: it says why nothing is counted yet.
+        self.assertIn("Nothing blocked yet", shown())
+        for address, kind in (
+            ("https://example.org/", "MainFrame"),
+            ("https://example.org/logo.png", "Image"),
+            ("https://ads.doubleclick.net/pixel.gif", "Image"),
+            ("https://securepubads.g.doubleclick.net/gpt.js", "Script"),
+            ("https://www.taboola.com/feed.js", "Script"),
+        ):
+            info = Mock()
+            info.requestUrl.return_value = QUrl(address)
+            info.firstPartyUrl.return_value = QUrl("https://example.org/")
+            info.resourceType.return_value = getattr(
+                QWebEngineUrlRequestInfo.ResourceType, "ResourceType" + kind
+            )
+            interceptor.interceptRequest(info)
+        self.assertEqual(service.count, 3)
+        self.assertIn(
+            "Blocked this session: 3 requests, most from "
+            "ads.doubleclick.net (1), securepubads.g.doubleclick.net (1), "
+            "taboola.com (1).",
+            shown(),
+        )
 
     def test_google_get_redirect_is_deferred_with_target_url(self):
         page = Mock(spec=BrowserPage)

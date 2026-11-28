@@ -13,6 +13,7 @@ from PyQt6.QtGui import QGuiApplication, QImage, QTextDocument
 from PyQt6.QtWidgets import (
     QAbstractButton,
     QAbstractItemView,
+    QApplication,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -22,6 +23,7 @@ from PyQt6.QtWidgets import (
     QLineEdit,
     QListWidget,
     QPlainTextEdit,
+    QPushButton,
     QScrollArea,
     QSlider,
     QSpinBox,
@@ -168,6 +170,7 @@ class HtmlDialog(QDialog):
         self.setWindowTitle(source.windowTitle())
         self.surface.command.connect(self.command)
         self.surface.reloading.connect(self.reload)
+        self.surface.drawn.connect(self._take_keyboard)
         source.finished.connect(self.source_done)
         self.sensitive_signal = None
         if getattr(source, "html_sensitive_updates", False):
@@ -201,6 +204,39 @@ class HtmlDialog(QDialog):
 
             self._arrived = True
             open_window(self)
+
+    def _take_keyboard(self):
+        """A dialog of its own takes the keyboard once it has drawn, as a
+        native one does: what you type goes into it (its first field), not
+        nowhere."""
+        if self.closed or not self.isWindow():
+            return
+        focus = QApplication.focusWidget()
+        if focus is None or not self.isAncestorOf(focus):
+            self.surface.view.setFocus(Qt.FocusReason.ActiveWindowFocusReason)
+
+    def _press_default(self):
+        """Enter in a field also presses the dialog's default button (else
+        its first OK-like button), as in a native dialog."""
+        if self.closed or sip.isdeleted(self.source):
+            return
+        shown = [b for b in self.source.findChildren(QPushButton) if not b.isHidden()]
+        chosen = next((b for b in shown if b.isDefault()), None)
+        if chosen is None:
+            accept = QDialogButtonBox.ButtonRole.AcceptRole
+            for box in self.source.findChildren(QDialogButtonBox):
+                chosen = next(
+                    (
+                        b
+                        for b in box.buttons()
+                        if b in shown and box.buttonRole(b) == accept
+                    ),
+                    None,
+                )
+                if chosen is not None:
+                    break
+        if chosen is not None and chosen.isEnabled():
+            chosen.click()
 
     def reload(self):
         self.context = token_hex(16)
@@ -587,6 +623,7 @@ class HtmlDialog(QDialog):
                 obj.click()
             elif action == "enter" and isinstance(obj, QLineEdit):
                 obj.returnPressed.emit()
+                self._press_default()
             elif action == "edit" and isinstance(value, str) and len(value) <= 300000:
                 if isinstance(obj, QLineEdit) and not obj.isReadOnly():
                     obj.setText(value[: obj.maxLength()])

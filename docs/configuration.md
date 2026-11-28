@@ -17,7 +17,9 @@ existing profile/isolation rules. Agents links open the existing conversation or
 connection setup; opening them does not grant browser access.
 
 Choose **Save changes** to apply the preference draft, or **Cancel** to discard it.
-Dark appearance previews inside settings first; Save updates open browser windows.
+Saving keeps you on the same Settings section. Dark appearance previews inside
+settings first (the whole page, in the colours of your New Tab photo if pages
+match it); Save updates open browser windows.
 **Dark websites** (Settings → View) shows websites dark even when they have no
 dark look of their own (Chromium's automatic dark mode); open tabs change when
 you save.
@@ -231,8 +233,12 @@ signed out after each profile switch or unloaded tab. A handler gets at most
 internal pages close at once. **Settings → Let sites save before closing** turns
 this off for instant closing, at the cost of such sign-outs.
 - `google_login_compatibility`: Account-host User-Agent workaround (enabled by default)
-- `global_cookie_sharing_mode`: `on_switch` or `all_profiles`
+- `global_cookie_sharing_mode`: `on_switch` or `all_profiles` (Settings → Cookies →
+  Share your Global profile's sign-ins)
 - `global_cookie_sharing_apply_on_startup`: Whether global cookies are reconciled automatically
+  (Settings → Cookies → Also when Steed starts)
+- `block_third_party_cookies`: Refuse cookies other sites set or read inside a
+  page, in every profile (off by default; Settings → Cookies)
 - `adblock_enabled`: Enable network blocking and cosmetic filtering
 - `adblock_exceptions`: Host names excluded from filtering
 

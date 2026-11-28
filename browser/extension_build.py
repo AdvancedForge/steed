@@ -322,7 +322,10 @@ def _add_shim_to_page(path: Path):
         text = path.read_text("utf-8")
     except (OSError, UnicodeDecodeError):
         return
-    tag = f'<script src="/{SHIM_NAME}"></script>'
+    # The messages first: the stand-in getMessage reads them in pages too.
+    tag = (
+        f'<script src="/{MESSAGES_NAME}"></script><script src="/{SHIM_NAME}"></script>'
+    )
     head = re.search(r"<head[^>]*>", text, re.IGNORECASE)
     if head:
         text = text[: head.end()] + tag + text[head.end() :]

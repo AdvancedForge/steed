@@ -438,6 +438,31 @@ class Bridges(QObject):
             },
         )
 
+    def show_tab(self, name, extension_id, browser_tab):
+        """Tell the extension which tab its window shows, before its popup
+        or button acts on the active tab: its stand-in knows a tab from the
+        extension's content scripts, and an extension without one there
+        (uBlock Origin Lite) would find none."""
+        if browser_tab is None:
+            return
+        self.send(
+            name,
+            extension_id,
+            {
+                "type": "showing",
+                "tab": {
+                    "url": browser_tab.url().toString(),
+                    "title": browser_tab.title(),
+                    "status": "loading"
+                    if getattr(browser_tab, "is_loading", False)
+                    else "complete",
+                    "visible": True,
+                    "focused": True,
+                    "started": getattr(browser_tab, "time_origin", None),
+                },
+            },
+        )
+
     def command(self, name, extension_id, command, browser_tab):
         kind = "actionClicked" if command == "_execute_action" else "command"
         self.send(

@@ -53,13 +53,18 @@ class ImportDialog(HtmlSettingsDialog):
         self.status = QLabel(
             ""
             if self.sources
-            else "No Chrome, Chromium, Brave, Edge, Vivaldi or "
-            "Firefox profiles were found."
+            else "No Chrome, Chromium, Brave, Edge, Vivaldi or Firefox profiles "
+            "were found on this computer. You can still import a bookmarks file "
+            "you exported from any browser."
         )
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
         row = QHBoxLayout()
         row.addStretch(1)
+        # A bookmarks file exported from any browser, found or not.
+        from_file = QPushButton("Import a bookmarks file…")
+        from_file.clicked.connect(self.import_file)
+        row.addWidget(from_file)
         open_passwords = QPushButton("Open Passwords")
         open_passwords.clicked.connect(
             lambda: (self.window._new_tab(url="steed:passwords"), self.accept())
@@ -83,6 +88,12 @@ class ImportDialog(HtmlSettingsDialog):
         self.tabs.setEnabled(firefox)
         if not firefox:
             self.tabs.setChecked(False)
+
+    def import_file(self):
+        summary = self.window.import_bookmarks_file()
+        if summary:
+            self.status.setText(summary)
+        return summary
 
     def selected(self):
         index = self.source.currentIndex()

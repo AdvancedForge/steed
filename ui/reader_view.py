@@ -36,7 +36,22 @@ MIN_ARTICLE = 400  # characters; less is not an article
 # "photo": colours from the New Tab photo, over a soft blur of it (default).
 THEMES = ("photo", "light", "sepia", "dark")
 FONT_SIZES = range(14, 31)
-EXTRACT = r"""(() => {
+# Footnote markers are dropped, so their numbers never run into the words
+# ("consoles.1", "(~2%).23"): a raised link to a note, a bracketed mark
+# ("[2]", "[citation needed]"), and a note's link back ("^", "↩").
+# Other raised text (m², 1st) stays.
+FOOTNOTES = r"""
+const isFootnote = node => node.tagName === 'SUP'
+  ? !!node.querySelector('a[href^="#"]') || /^\[[^\]]*\]$/.test(node.textContent.trim())
+  : node.tagName === 'A' && /^#/.test(node.getAttribute('href') || '')
+    && /^[\s^↩↑⤴]+$/.test(node.textContent);
+const dropFootnotes = root => root.querySelectorAll('sup, a').forEach(
+  node => isFootnote(node) && node.remove());
+"""
+EXTRACT = (
+    r"""(() => {"""
+    + FOOTNOTES
+    + r"""
   const MAX_BLOCKS = 600, MAX_CHARS = 250000;
   const noise = /comment|footer|footnote|sidebar|sponsor|\bad[s-]|advert|promo|related|share|social|\bnav|menu|cookie|banner|subscribe|newsletter|popup|modal/i;
   const content = /article|content|main|post|entry|story|body/i;
@@ -92,6 +107,12 @@ EXTRACT = r"""(() => {
       continue;
     }
     let value = kind === 'pre' ? node.innerText.replace(/\s+$/, '') : text(node).replace(/\s+/g, ' ');
+    if (kind !== 'pre' && [...node.querySelectorAll('sup, a')].some(isFootnote)) {
+      // A copy without its footnote markers (the page itself is not changed).
+      const copy = node.cloneNode(true);
+      dropFootnotes(copy);
+      value = copy.textContent.replace(/\s+/g, ' ').trim();
+    }
     if (!value || (kind !== 'pre' && kind[0] !== 'h' && value.length < 40 && linkShare(node) > 0.5)) continue;
     blocks.push({type: kind, text: value.slice(0, 20000)});
     chars += value.length;
@@ -109,6 +130,7 @@ EXTRACT = r"""(() => {
     blocks,
   });
 })()"""
+)
 
 
 def image_type(data: bytes) -> str | None:

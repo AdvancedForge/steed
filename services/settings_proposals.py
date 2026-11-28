@@ -64,7 +64,7 @@ PREFERENCES = {
     "search_suggestions": ("Search suggestions", bool),
     "address_autocomplete": ("Complete addresses as you type", bool),
     "tab_previews": ("Tab previews on hover", bool),
-    "visual_effects": ("Motion and light", ("full", "balanced", "minimal")),
+    "visual_effects": ("Animations and effects", ("full", "balanced", "minimal")),
     "tab_card_fixed_width": ("Same width for every tab card", bool),
     "auto_zoom_small_text": ("Enlarge small text", bool),
     "translate_language": (
@@ -88,6 +88,7 @@ WEAKENS = {
     "remember_pages": True,
     "secure_dns": "off",
     "global_cookie_sharing_mode": "all_profiles",
+    "block_third_party_cookies": False,
 }
 
 

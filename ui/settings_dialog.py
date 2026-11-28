@@ -32,6 +32,7 @@ DEFAULTS = {
     "google_login_compatibility": True,
     "global_cookie_sharing_mode": "on_switch",
     "global_cookie_sharing_apply_on_startup": True,
+    "block_third_party_cookies": False,
     "default_profile": "global",
     "devtools_side": "right",
     "native_interface": False,
@@ -283,11 +284,11 @@ class SettingsDialog(QDialog):
                     "Preference text must be at most 4,096 characters without control characters."
                 )
         if values["global_cookie_sharing_mode"] not in ("on_switch", "all_profiles"):
-            raise ValueError("Choose one of the supported cookie sharing modes.")
+            raise ValueError("Choose when your Global profile's sign-ins are shared.")
         if values["devtools_side"] not in ("right", "bottom", "window"):
             raise ValueError("Choose where Developer Tools open.")
         if values["visual_effects"] not in ("full", "balanced", "minimal"):
-            raise ValueError("Choose how much motion and light Steed shows.")
+            raise ValueError("Choose how much animation Steed shows.")
         from ui.reader_engines import AGENT_PAGE_TEXT, READER_ENGINES
 
         if values["reader_engine"] not in READER_ENGINES:
@@ -488,7 +489,11 @@ class SettingsDialog(QDialog):
                 self._draft = dict(command["values"])
                 self._version = version
                 self.apply()
-                self.accept()
+                if getattr(self.window, "settings_dialog", None) is self:
+                    # The Settings tab stays where you were.
+                    self._notice = "Saved."
+                else:
+                    self.accept()
             elif action == "cancel":
                 self.reject()
             elif action == "reset":

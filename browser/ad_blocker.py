@@ -136,6 +136,9 @@ class AdBlocker(QObject):
         self.base_rules = cached if valid else list(BOOTSTRAP)
         self._recompile = False
         self.count = 0
+        # Blocked requests this session by site, so the page can show what
+        # was blocked, not only how much.
+        self.sites: dict[str, int] = {}
         self.network = QNetworkAccessManager(self)
         self.replies: list[QNetworkReply] = []
         self.payloads = []
@@ -231,8 +234,29 @@ class AdBlocker(QObject):
         )
 
     def note_blocked(self, host):
+        from browser.privacy import site_of
+
         self.count += 1
+        site = site_of(host)
+        self.sites[site] = self.sites.get(site, 0) + 1
         self.changed.emit()
+
+    def summary(self):
+        """What blocking has done this session, in words."""
+        if not self.count:
+            return (
+                "Nothing blocked yet this session. Each page is checked as it "
+                "loads; a site with no ads or trackers on the lists has nothing "
+                "to block."
+            )
+        busiest = sorted(self.sites.items(), key=lambda item: -item[1])[:3]
+        return (
+            f"Blocked this session: {self.count:,} "
+            + ("request" if self.count == 1 else "requests")
+            + ", most from "
+            + ", ".join(f"{site} ({count:,})" for site, count in busiest)
+            + "."
+        )
 
     def update(self):
         if self.updating or self.compiling:
@@ -307,12 +331,14 @@ class AdBlocker(QObject):
                 return
         self.engine = engine
         self.base_rules = rules
-        self.updating = False
+        downloaded, self.updating = self.updating, False
         own = len(own_rules(self.config))
         self.status = (
             f"{len(rules):,} rules loaded"
             + (f" and {own:,} of your own" if own else "")
             + "; network and CSS hiding supported (scriptlets/redirects not enabled)"
+            # Pages already open were checked against the old rules.
+            + (". Pages you open or reload from now on use them." if downloaded else "")
         )
         self.changed.emit()
         if self._recompile:

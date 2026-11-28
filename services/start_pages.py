@@ -1119,6 +1119,10 @@ class StartPages(QObject):
         if set(changes) & MORE_OPTIONS:
             self.keep_more.add(profile)
         self.configure(profile, settings)
+        if changes.get("background") == "photo":
+            # Chosen (on Welcome, say): the photo is on its way before the
+            # first New Tab asks for it.
+            self.refresh_photo(settings)
 
     def _background(self, settings, dark):
         """(CSS, photo credit HTML, whether light text needs a scrim)."""
@@ -1150,8 +1154,9 @@ class StartPages(QObject):
                         credit,
                         True,
                     )
-            # Until a photo arrives (or offline): a soft gradient.
-            return (FALLBACK_GRADIENT_DARK if dark else FALLBACK_GRADIENT, "", False)
+            # Until a photo arrives (or offline): the Photo choice's own
+            # look, never Colour's pale wash, which read as the wrong choice.
+            return (PHOTO_PLACEHOLDER, "", True)
         color = settings["color"]
         if color:
             return (f"body {{ --newtab-color: {color}; }}", "", _is_dark(color))
@@ -1316,9 +1321,13 @@ def welcome_steps(background, glass, ready=(), given=None):
         + welcome_questions(given or {})
         + '<div class="actions"><a class="button" href="#bring">Next</a></div></section>'
         '<section id="bring" class="step"><h1>Bring your things.</h1>'
-        "<p>Bookmarks and history from another browser, and your passwords "
-        "from a file you export there.</p>"
-        '<div class="actions"><a class="button" href="steed://action/import">Import…</a>'
+        "<p>Bookmarks and history from another browser on this computer, or "
+        "a bookmarks file you exported from any browser. Passwords come from "
+        "a file you export there.</p>"
+        '<div class="actions"><a class="button" href="steed://action/import">'
+        "Import from a browser…</a>"
+        '<a class="button secondary" href="steed://action/import-file">'
+        "Import a bookmarks file…</a>"
         '<a class="button secondary" href="#agent">Not now</a></div></section>'
         '<section id="agent" class="step"><h1>Bring an assistant, or don\'t.</h1>'
         "<p>Steed works fully without one. If you would like help, any assistant "
@@ -1554,6 +1563,12 @@ FALLBACK_GRADIENT = (
     " 20% 15%, #dfe9ff 0, transparent 55%), radial-gradient(circle at 85% 80%,"
     " #f3e3f7 0, transparent 50%); }"
 )
+# Photo's look until the first photo arrives (Welcome's Photo tile, and the
+# customize panel's): dusk colours under light text, like a photo.
+PHOTO_PLACEHOLDER = (
+    "body { --newtab-color: #1d3557; --newtab-gradient: linear-gradient(160deg,"
+    " #f3a66b, #6a4c93 60%, #1d3557); }"
+)
 FALLBACK_GRADIENT_DARK = (
     "body { --newtab-color: #12151c; --newtab-gradient: radial-gradient(circle at"
     " 20% 15%, #1f2d4d 0, transparent 55%), radial-gradient(circle at 85% 80%,"
@@ -1731,7 +1746,7 @@ html:not([data-effects=minimal]) body::before { transition: background-image .9s
   transition: border-color .2s, transform .35s cubic-bezier(.34, 1.45, .64, 1); }
 .tile:hover .tile-art { transform: translateY(-2px); }
 .tile.on .tile-art { border-color: var(--accent); }
-.tile.photo .tile-art { background: var(--newtab-image, linear-gradient(135deg, #577590, #f3722c)) center / cover; }
+.tile.photo .tile-art { background: var(--newtab-image, linear-gradient(160deg, #f3a66b, #6a4c93 60%, #1d3557)) center / cover; }
 .tile.colour .tile-art { background: conic-gradient(from 200deg, #1f3a5f, #2f5d50, #8a6d1f, #7a2e2e, #5b3a6b, #1f3a5f); }
 .tile.image .tile-art { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 10%, transparent) 0 6px, transparent 6px 12px); }
 .quick, .look, .swatches { margin-top: 12px; }

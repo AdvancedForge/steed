@@ -246,6 +246,18 @@ class PhotoServiceDownTests(unittest.TestCase):
         self.assertEqual(self.changed, [False])
         self.assertFalse(self.photos.fetching)
 
+    def test_a_wrong_answer_tries_the_next_source_without_a_second_fetch(self):
+        self.photos.fetching = True
+        self.photos.sources = ["commons"]
+        self.photos.source_now = "picsum"
+        with patch.object(self.photos, "_get") as asked:
+            self.photos._saved(b"<html>no photo here</html>", {"id": "7"})
+            asked.assert_called_once()  # Commons, as the same fetch.
+            self.assertTrue(self.photos.fetching)
+            self.photos.refresh(now=True)
+            asked.assert_called_once()  # Nothing started beside it.
+        self.assertIsNone(self.photos.current())
+
     def test_without_recent_photos_it_says_to_try_later(self):
         self.photos.refresh(now=True)
         self.wait(lambda: self.messages)

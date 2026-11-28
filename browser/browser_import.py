@@ -105,7 +105,14 @@ def _web(url):
 
 
 def chromium_bookmarks(folder: Path) -> list[dict]:
-    data = json.loads((folder / "Bookmarks").read_text(encoding="utf-8"))
+    return chromium_bookmark_file(folder / "Bookmarks")
+
+
+def chromium_bookmark_file(path: Path) -> list[dict]:
+    """A Chrome-family "Bookmarks" file (JSON)."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or not isinstance(data.get("roots"), dict):
+        raise ValueError("This isn't a bookmarks file Steed can read")
     entries = []
 
     def walk(node, label):
@@ -147,8 +154,13 @@ def chromium_history(folder: Path) -> list[dict]:
 
 
 def firefox_bookmarks(folder: Path) -> list[dict]:
+    return firefox_bookmark_file(folder / "places.sqlite")
+
+
+def firefox_bookmark_file(path: Path) -> list[dict]:
+    """Firefox's bookmarks and history database (places.sqlite)."""
     rows = _query(
-        folder / "places.sqlite",
+        path,
         "SELECT p.url, b.title, parent.title, grand.title FROM moz_bookmarks b "
         "JOIN moz_places p ON p.id = b.fk "
         "LEFT JOIN moz_bookmarks parent ON parent.id = b.parent "
@@ -175,6 +187,27 @@ def firefox_bookmarks(folder: Path) -> list[dict]:
         label = "" if parent in roots else (parent if grand in roots else grand)
         entries.append({"url": url, "title": title or url, "folder": label or ""})
     return entries
+
+
+# Bookmark files a person can pick: the HTML export every browser makes
+# (read by bookmark_format), and the files Chrome-family browsers and Firefox
+# keep their bookmarks in.
+BOOKMARK_FILES = "Bookmarks (*.html *.htm *.json *.sqlite Bookmarks);;All files (*)"
+
+
+def bookmark_file(path: Path) -> list[dict] | None:
+    """{url, title, folder} entries from a Chrome-family "Bookmarks" file or
+    Firefox's places.sqlite; None for anything else (an HTML export)."""
+    with path.open("rb") as source:
+        start = source.read(16)
+    if start.startswith(b"SQLite format 3\0"):
+        try:
+            return firefox_bookmark_file(path)
+        except sqlite3.Error:
+            raise ValueError("This database isn't Firefox's places.sqlite") from None
+    if start.lstrip(b"\xef\xbb\xbf \t\r\n").startswith(b"{"):
+        return chromium_bookmark_file(path)
+    return None
 
 
 def firefox_history(folder: Path) -> list[dict]:

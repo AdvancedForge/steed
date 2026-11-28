@@ -3884,6 +3884,12 @@ class BrowserWindow(QMainWindow):
                 window.bookmarks_bar_action.blockSignals(False)
                 window._refresh_bookmarks_bar()
 
+    def bookmarks_imported(self, added):
+        """After an import brings bookmarks in, the bookmarks bar shows them,
+        as in Chrome, unless you have turned it off yourself."""
+        if added and self.config.get("bookmarks_bar") is None:
+            self.show_bookmarks_bar(True)
+
     def _style_bookmarks_bar(self):
         """Quiet buttons in the toolbar's own colours, like its other parts."""
         bar = getattr(self, "bookmarks_bar", None)
@@ -5291,6 +5297,51 @@ class BrowserWindow(QMainWindow):
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         return self._present_dialog(dialog, modal=False)
 
+    def import_bookmarks_file(self, path=None):
+        """Bookmarks from a file (a browser's HTML export, a Chrome-family
+        "Bookmarks" file or Firefox's places.sqlite) into this profile, chosen
+        with the file chooser unless given; returns a summary, or None."""
+        from browser import browser_import
+        from browser.bookmark_format import MAX_BOOKMARK_HTML_BYTES
+
+        if self.profile_manager.is_search_profile():
+            QMessageBox.information(
+                self, "Import", "Switch to a regular profile to import into it."
+            )
+            return None
+        if path is None:
+            path, _ = QFileDialog.getOpenFileName(
+                self, "Import a bookmarks file", "", browser_import.BOOKMARK_FILES
+            )
+            if not path:
+                return None
+        pages = self.profile_manager.registry.start_pages
+        profile = self.profile_manager.current_profile_name
+        try:
+            entries = browser_import.bookmark_file(Path(path))
+            if entries is None:
+                with Path(path).open("rb") as source:
+                    content = source.read(MAX_BOOKMARK_HTML_BYTES + 1)
+                result = pages.import_bookmarks(profile, content)
+            else:
+                result = pages.import_entries(profile, entries)
+        except (OSError, ValueError) as error:
+            summary = f"Nothing was imported. {str(error).rstrip('.')}."
+        else:
+            self.bookmarks_imported(result["added"])
+            summary = (
+                f"Imported {result['added']} bookmarks"
+                + (
+                    f"; {result['duplicates']} were already here"
+                    if result["duplicates"]
+                    else ""
+                )
+                + (f"; skipped {result['skipped']}" if result["skipped"] else "")
+                + "."
+            )
+        self.status_bar.showMessage(summary, 8000)
+        return summary
+
     def import_from_browser(self, source, *, bookmarks=True, history=True, tabs=True):
         """Bring another browser's data into this profile; returns a summary."""
         from uuid import uuid4
@@ -5308,6 +5359,7 @@ class BrowserWindow(QMainWindow):
                 result = self.profile_manager.registry.start_pages.import_entries(
                     profile, data["bookmarks"]
                 )
+                self.bookmarks_imported(result["added"])
                 parts.append(
                     f"{result['added']} bookmarks added"
                     + (
@@ -5622,12 +5674,12 @@ class BrowserWindow(QMainWindow):
         """The extension's popup, or (without one) a click on its button."""
         from ui.extension_popup import ExtensionPopup
 
+        bridges = self.profile_manager.registry.extensions.bridges
+        profile = self.profile_manager.current_profile_name
+        bridges.show_tab(profile, entry["id"], self._current_browser_tab())
         if not entry["popup"]:
-            self.profile_manager.registry.extensions.bridges.command(
-                self.profile_manager.current_profile_name,
-                entry["id"],
-                "_execute_action",
-                self._current_browser_tab(),
+            bridges.command(
+                profile, entry["id"], "_execute_action", self._current_browser_tab()
             )
             return None
 
@@ -9720,6 +9772,8 @@ class BrowserWindow(QMainWindow):
                 self._open_file_library()
             elif action == "import":
                 self._open_import()
+            elif action == "import-file":
+                self.import_bookmarks_file()
             elif action == "start":
                 if not self.profile_manager.is_search_profile():
                     self.config.set("welcome_completed", True)
@@ -9754,7 +9808,9 @@ class BrowserWindow(QMainWindow):
         reply = QMessageBox.question(
             self,
             "Use Global Cookies",
-            f"Replace the local cookie baseline for {domain} with global cookies? This can change your signed-in account. Reload the page afterwards.",
+            f"Use your Global profile's cookies for {domain} in this profile? "
+            "They replace this profile's own for the site, so you may be signed "
+            "in to a different account there. Reload the page afterwards.",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )

@@ -11,6 +11,10 @@ from ui.html_surface import HtmlSurface
 REFRESH_MS = 3000
 
 
+def plural(count, noun):
+    return f"{count} {noun}" + ("" if count == 1 else "s")
+
+
 class MemoryPage(QWidget):
     def __init__(self, window):
         super().__init__(window)
@@ -68,7 +72,7 @@ class MemoryPage(QWidget):
                             {"value": value, "label": label}
                             for value, label in spec["choices"]
                         ],
-                        "presets": spec["presets"],
+                        "presets": spec.get("presets"),
                     }
                     for key, spec in memory_modes.OPTIMIZATIONS.items()
                 ],
@@ -118,9 +122,9 @@ class MemoryPage(QWidget):
             elif action == "free":
                 freed = memory_modes.free_now(self.windows())
                 self.notice = (
-                    f"Unloaded {freed['unloaded']} background tab(s), put "
-                    f"{freed['inspectors']} cookie inspector(s) to sleep and "
-                    "returned freed memory."
+                    f"Unloaded {plural(freed['unloaded'], 'background tab')}, "
+                    f"rested {plural(freed['inspectors'], 'cookie helper')} and "
+                    "gave freed memory back to the system."
                 )
             elif action != "refresh":
                 raise ValueError("Unsupported memory request.")

@@ -1,4 +1,4 @@
-let state = null, bridge = null, sequence = 0, context = null, seen = new Set();
+let state = null, bridge = null, sequence = 0, context = null, seen = new Set(), placed = false;
 const nodes = new Map(), $ = id => document.getElementById(id);
 function command(action, id, value, extra = {}) {
   if (!bridge || !state) return;
@@ -181,7 +181,7 @@ function emphasize() {
   }
 }
 window.steedUI = {render(next) {
-  if (context !== next.context) { context = next.context; sequence = 0; nodes.clear(); $('controls').replaceChildren(); }
+  if (context !== next.context) { context = next.context; sequence = 0; placed = false; nodes.clear(); $('controls').replaceChildren(); }
   state = next; document.documentElement.dataset.theme = next.dark ? 'dark' : 'light';
   document.body.classList.toggle('workspace-page', !!next.workspace);
   document.body.classList.toggle('compact-page', !!next.compact);
@@ -197,6 +197,13 @@ window.steedUI = {render(next) {
   $('title').textContent = next.title; $('error').textContent = next.error; $('error').hidden = !next.error;
   seen = new Set(); children($('controls'), next.children);
   emphasize();
+  // A dialog's first text field has the keyboard, its text selected, as in
+  // a native dialog: typing a tab group's name right away goes into it.
+  if (!placed && !next.workspace) {
+    const field = $('controls').querySelector('input[type=text]:not(:disabled):not([readonly]), input[type=password]:not(:disabled):not([readonly]), textarea:not(:disabled):not([readonly])');
+    if (field && (!document.activeElement || document.activeElement === document.body)) { field.focus(); field.select?.(); }
+    placed = !!field;
+  }
   for (const [id, entry] of nodes) if (!seen.has(id)) { entry.list?.remove(); nodes.delete(id); }
   // A dialog is as tall as what it holds (Steed keeps it within the screen).
   if (!next.workspace && !next.compact && next.header !== false) requestAnimationFrame(() => {

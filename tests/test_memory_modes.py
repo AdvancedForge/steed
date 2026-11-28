@@ -68,9 +68,12 @@ class MemoryModeTests(unittest.TestCase):
         for name in memory_modes.MODES:
             memory_modes.apply_mode(self.config, name)
             self.assertEqual(memory_modes.mode(self.config), name)
-            self.assertEqual(
-                memory_modes.values(self.config), memory_modes.preset(name)
-            )
+            chosen = memory_modes.preset(name)
+            current = memory_modes.values(self.config)
+            self.assertEqual({key: current[key] for key in chosen}, chosen)
+            # The interface is a look, not a mode: no mode changes it.
+            self.assertNotIn("native_interface", chosen)
+            self.assertFalse(current["native_interface"])
         memory_modes.set_value(self.config, "tab_freeze_minutes", 10)
         self.assertEqual(memory_modes.mode(self.config), "custom")
         for key, value in (
@@ -94,13 +97,22 @@ class MemoryModeTests(unittest.TestCase):
             (cookie_snapshot.IDLE_MS, cookie_snapshot.WAKE_INTERVAL_MS), (5000, 20000)
         )
         self.assertTrue(memory_trim.ENABLED)
+        self.assertFalse(native())
+        # Chosen by itself, it stays whatever mode comes next, and the mode
+        # still counts as that mode.
+        memory_modes.set_value(self.config, "native_interface", True)
+        self.changed()
         self.assertTrue(native())
+        self.assertEqual(memory_modes.mode(self.config), "saver")
         memory_modes.apply_mode(self.config, "performance")
         self.changed()
         self.assertEqual(
             (cookie_snapshot.IDLE_MS, cookie_snapshot.WAKE_INTERVAL_MS), (0, 0)
         )
         self.assertFalse(memory_trim.ENABLED)
+        self.assertTrue(native())
+        memory_modes.set_value(self.config, "native_interface", False)
+        self.changed()
         self.assertFalse(native())
         # Performance preloads the palette and keeps it.
         self.wait(lambda: self.window._palette is not None)
@@ -189,7 +201,23 @@ class MemoryModeTests(unittest.TestCase):
         send("set", key="tab_discard_minutes", value=7)
         self.assertIn("listed", page.error)
         send("free")
-        self.assertIn("cookie inspector", page.notice)
+        self.assertIn("cookie helper", page.notice)
+        self.assertNotIn("(s)", page.notice)
+        # The figures read as words, not "0 of 2 awake" or "3 / 0 / 0".
+        shown = []
+
+        def figures():
+            page.surface.page.runJavaScript(
+                "document.getElementById('usage').innerText", shown.append
+            )
+            return bool(shown and shown[-1] and "MB" in shown[-1])
+
+        self.wait(figures)
+        text = shown[-1]
+        for plain in ("running", "unloaded to save memory", "Cookie helpers"):
+            self.assertIn(plain, text)
+        for jargon in ("awake", "inspector", " / "):
+            self.assertNotIn(jargon, text)
         usage = memory_modes.usage([self.window])
         self.assertTrue(usage["available"])
         self.assertGreater(usage["total_mb"], 0)

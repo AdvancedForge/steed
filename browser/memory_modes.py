@@ -21,37 +21,37 @@ MODE_LABELS = {
 # key -> label, help, choices [(value, text)], preset per mode.
 OPTIMIZATIONS = {
     "cookie_idle_seconds": {
-        "label": "Cookie inspection after activity",
-        "help": "Cookie sharing and the cookie viewer use a hidden inspector (about "
-        "60 MB per profile while awake). It sleeps after this long without cookie "
-        "changes and wakes on the next one.",
+        "label": "Cookie helper rests after",
+        "help": "Sharing your Global profile's sign-ins and the cookie list use a "
+        "hidden helper for each profile (about 60 MB while it works). It rests "
+        "after this long without cookie changes and wakes at the next one.",
         "choices": [
-            (5, "Sleep after 5 seconds"),
-            (30, "Sleep after 30 seconds"),
-            (300, "Sleep after 5 minutes"),
-            (0, "Stay awake"),
+            (5, "5 seconds"),
+            (30, "30 seconds"),
+            (300, "5 minutes"),
+            (0, "Never rests"),
         ],
         "presets": {"saver": 5, "balanced": 30, "performance": 0},
     },
     "cookie_inspection": {
-        "label": "Cookie inspection",
-        "help": "Inspection keeps sign-ins shared from the global profile in step "
-        "with your other profiles (about 80 MB per profile while awake). Only "
-        "when needed starts it when a profile that shares global cookies is "
-        "shown; while you use just the global profile or incognito, nothing is "
-        "inspected and the cookie viewer shows live changes. Takes full effect "
-        "at the next start.",
-        "choices": [("always", "Start with Steed"), ("needed", "Only when needed")],
+        "label": "Cookie helpers start",
+        "help": "The helpers keep sign-ins shared from your Global profile in step "
+        "with your other profiles (about 80 MB per profile while they work). Only "
+        "when needed starts them when you show a profile that shares Global's "
+        "sign-ins; while you use just Global or incognito none run, and the "
+        "cookie list shows changes as they happen. Takes full effect at the next "
+        "start.",
+        "choices": [("always", "With Steed"), ("needed", "Only when needed")],
         "presets": {"saver": "needed", "balanced": "always", "performance": "always"},
     },
     "cookie_wake_interval_seconds": {
-        "label": "Cookie inspection wake-ups",
-        "help": "While browsing, sites change cookies constantly. Waiting between "
-        "wake-ups keeps the inspector asleep most of the time; shared cookies then "
-        "reach other profiles up to this much later. Opening the cookie viewer "
-        "always wakes it at once.",
+        "label": "Cookie helper wakes",
+        "help": "Sites change cookies all the time while you browse. Waking the "
+        "helper less often lets it rest most of the time; shared sign-ins then "
+        "reach your other profiles up to this much later. Opening the cookie "
+        "list always wakes it at once.",
         "choices": [
-            (0, "Wake on every change"),
+            (0, "At every change"),
             (20, "At most every 20 seconds"),
             (60, "At most every minute"),
         ],
@@ -89,13 +89,13 @@ OPTIMIZATIONS = {
         "presets": {"saver": 15, "balanced": 240, "performance": 0},
     },
     "native_interface": {
-        "label": "Interface",
-        "help": "HTML interface parts (tab strip, right-click menus, palette, "
-        "dialogs) each run a renderer of about 12 MB. Native Qt widgets need none "
-        "but drop tab-strip styling and dragging tabs between windows. The tab "
-        "strip changes in new windows and after a restart.",
-        "choices": [(False, "Customizable HTML"), (True, "Lighter native widgets")],
-        "presets": {"saver": True, "balanced": False, "performance": False},
+        "label": "Simpler tabs and menus",
+        "help": "Plain system-style tabs, menus and dialogs use about 12 MB less "
+        "for each, but tabs lose Steed's styling and can't be dragged between "
+        "windows. The tabs change in new windows and after a restart.",
+        "choices": [(False, "Steed's own"), (True, "Simpler, lighter")],
+        # It changes how Steed looks, so no mode switches it: only you do.
+        "default": False,
     },
     "palette_keep_seconds": {
         "label": "Command palette",
@@ -130,7 +130,18 @@ DEFAULT_MODE = "balanced"
 
 
 def preset(mode):
-    return {key: spec["presets"][mode] for key, spec in OPTIMIZATIONS.items()}
+    """The values a mode sets (settings outside the modes are left alone)."""
+    return {
+        key: spec["presets"][mode]
+        for key, spec in OPTIMIZATIONS.items()
+        if "presets" in spec
+    }
+
+
+# Settings no mode changes, and their defaults.
+OWN_DEFAULTS = {
+    key: spec["default"] for key, spec in OPTIMIZATIONS.items() if "presets" not in spec
+}
 
 
 _UNSET = object()
@@ -143,7 +154,7 @@ def _stored_mode(config):
     it follows the mode the rest match instead of turning the mode into Custom.
     """
     stored = {}
-    for key in OPTIMIZATIONS:
+    for key in preset(DEFAULT_MODE):
         value = config.get(key, _UNSET)
         if value is not _UNSET:
             stored[key] = value
@@ -157,7 +168,7 @@ def _stored_mode(config):
 
 def values(config):
     """Effective optimization values; unknown or invalid ones fall back."""
-    defaults = preset(_stored_mode(config))
+    defaults = {**OWN_DEFAULTS, **preset(_stored_mode(config))}
     result = {}
     for key, spec in OPTIMIZATIONS.items():
         value = config.get(key, defaults[key])
@@ -174,7 +185,7 @@ def mode(config):
     """The preset these values match, or "custom"."""
     current = values(config)
     for name in MODES:
-        if current == preset(name):
+        if all(current[key] == value for key, value in preset(name).items()):
             return name
     return "custom"
 
@@ -199,10 +210,8 @@ def effective(config):
     """Values in force now: Memory saver's while the system is short of memory."""
     current = values(config)
     if current["auto_saver"] and monitor().low:
-        saver = preset("saver")
-        # The interface stays as chosen: rebuilding it mid-session is disruptive.
-        saver["native_interface"] = current["native_interface"]
-        return {**saver, "auto_saver": True}
+        # Settings outside the modes (the interface) stay as chosen.
+        return {**current, **preset("saver"), "auto_saver": True}
     return current
 
 

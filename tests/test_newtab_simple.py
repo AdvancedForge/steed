@@ -182,6 +182,25 @@ class SimpleNewTabTests(unittest.TestCase):
         self.pages.photos.refresh("6h")
         self.assertEqual(len(Picsum.asked), asked)
 
+    def test_choosing_photo_fetches_it_and_shows_a_photo_like_placeholder(self):
+        settings = self.pages.state("global")["settings"]
+        self.pages.configure("global", {**settings, "background": "color"})
+        self.assertFalse(self.pages.photos.fetching)
+        # No photo yet: Photo's own dusk colours under light text, not
+        # Colour's pale wash (which looked like the other choice).
+        with patch.object(photos.NewTabPhotos, "refresh"):
+            self.pages.configure("global", {**settings, "background": "photo"})
+            html = self.pages.render("global", "newtab").decode()
+        self.assertIn("#f3a66b, #6a4c93 60%, #1d3557", html)
+        self.assertNotIn("#eef2f8", html)
+        self.assertIn('class="scrim', html)
+        # Choosing Photo (on Welcome, or in the panel) starts getting it at
+        # once, before any New Tab asks.
+        self.pages.configure("global", {**settings, "background": "color"})
+        self.pages.set_from_page("global", [("background", "photo")])
+        self.assertTrue(self.pages.photos.fetching)
+        self.wait(lambda: self.pages.photos.current() is not None)
+
     def test_a_colour_instead_and_the_classic_page(self):
         settings = self.pages.state("global")["settings"]
         self.pages.configure(

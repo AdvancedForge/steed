@@ -50,6 +50,11 @@ IDLE_MS = 30000
 # the time at the cost of later sharing. Explicit refreshes are never delayed.
 WAKE_INTERVAL_MS = 0
 _SNAPSHOTS = weakref.WeakSet()
+# What the cookie list says when the stored cookies can't be read.
+UNREADABLE = (
+    "Steed couldn't read the cookies sites have stored. Cookies sites set "
+    "while Steed is open are still shown."
+)
 
 
 def set_policy(idle_ms, wake_interval_ms):
@@ -204,7 +209,7 @@ class CookieSnapshot(QObject):
         if ok:
             self.refresh()
         else:
-            self.failed.emit("Cookie inspection frontend failed to initialize.")
+            self.failed.emit(UNREADABLE)
 
     def refresh(self):
         if self.closed:
@@ -273,7 +278,8 @@ class CookieSnapshot(QObject):
                 QTimer.singleShot(COOLDOWN_MS, self._resume_after_cooldown)
             else:
                 self._give_up(
-                    "Cookie inspection timed out; cached live cookies are still available."
+                    "Reading the stored cookies took too long. The cookies shown "
+                    "are the ones sites have set while Steed was open."
                 )
             return
         request_id = self.request_id
@@ -306,8 +312,9 @@ class CookieSnapshot(QObject):
             self.retries = 0
             if self.cooldowns >= MAX_COOLDOWN_RETRIES:
                 self.failed.emit(
-                    "Cookies kept changing during inspection; showing the last "
-                    "confirmed state. Reopen the viewer when the page is idle."
+                    "Sites kept changing their cookies while Steed read them, so "
+                    "this list may be a moment behind. Open it again when pages "
+                    "are quiet."
                 )
                 return
             self.cooldowns += 1
@@ -333,7 +340,7 @@ class CookieSnapshot(QObject):
                 self.retryable_error = True
                 QTimer.singleShot(COOLDOWN_MS, self._resume_after_cooldown)
                 return
-            self.failed.emit("Cookie inspection unavailable: " + message)
+            self.failed.emit(f"{UNREADABLE} ({message[:200]})")
             return
         # Failed rounds must retain their budget; only a confirmed result
         # starts a fresh recovery cycle.
