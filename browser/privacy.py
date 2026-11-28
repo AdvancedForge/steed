@@ -6,8 +6,9 @@
   http:// after all and remembers the site until it quits. Local addresses,
   IP addresses and explicit ports are left alone.
 - Fingerprinting resistance (off by default; some sites may break): pages see
-  common hardware values, canvas reads with tiny noise (stable per site for a
-  session), and a generic graphics name.
+  common hardware values, canvas and WebGL reads with tiny noise (the same for
+  a site until Steed quits, however often it reads), and a generic graphics
+  name.
 """
 
 import ipaddress
@@ -85,7 +86,8 @@ FINGERPRINT = r"""
   define(Navigator.prototype, "deviceMemory", 8);
   define(Navigator.prototype, "plugins", []);
   define(Navigator.prototype, "languages", Object.freeze([navigator.language]));
-  // Canvas reads: a few low bits change, the same way for a site this session.
+  // Canvas reads: a few low bits change, the same way for a site this
+  // session, and the same each time a page reads the same picture.
   const noise = (data) => {
     let state = hash;
     for (let i = 0; i < data.length; i += 4) {
@@ -99,20 +101,29 @@ FINGERPRINT = r"""
     noise(image.data);
     return image;
   };
-  const marked = (canvas) => {
+  // toDataURL and toBlob encode a changed copy; the page's own canvas (2D or
+  // WebGL) stays as it was, so reading it again gives the same picture.
+  const createElement = Document.prototype.createElement;
+  const copy = (canvas) => {
     try {
-      const context = canvas.getContext("2d");
-      if (!context || !canvas.width || !canvas.height) return;
-      const image = getImageData.call(context, 0, 0, canvas.width, canvas.height);
+      if (!canvas.width || !canvas.height) return canvas;
+      const clone = createElement.call(document, "canvas");
+      clone.width = canvas.width;
+      clone.height = canvas.height;
+      const context = clone.getContext("2d");
+      context.drawImage(canvas, 0, 0);
+      const image = getImageData.call(context, 0, 0, clone.width, clone.height);
       noise(image.data);
       context.putImageData(image, 0, 0);
-    } catch (error) {}
+      return clone;
+    } catch (error) {
+      return canvas;
+    }
   };
   for (const name of ["toDataURL", "toBlob"]) {
     const original = HTMLCanvasElement.prototype[name];
     HTMLCanvasElement.prototype[name] = function (...args) {
-      marked(this);
-      return original.apply(this, args);
+      return original.apply(copy(this), args);
     };
   }
   // Graphics: a generic name instead of the card and driver.
@@ -123,6 +134,16 @@ FINGERPRINT = r"""
       if (name === 0x9245) return "Steed";  // UNMASKED_VENDOR_WEBGL
       if (name === 0x9246) return "Steed WebGL";  // UNMASKED_RENDERER_WEBGL
       return getParameter.call(this, name);
+    };
+    // Pixels read back from WebGL change the same way as canvas reads.
+    const readPixels = kind.prototype.readPixels;
+    kind.prototype.readPixels = function (...args) {
+      const result = readPixels.apply(this, args);
+      const pixels = args[6];
+      if (pixels instanceof Uint8Array || pixels instanceof Uint8ClampedArray) {
+        noise(pixels);
+      }
+      return result;
     };
   }
 })();

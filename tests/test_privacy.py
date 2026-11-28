@@ -168,6 +168,22 @@ class WindowTests(unittest.TestCase):
         )
         self.assertGreater(self.evaluate(guarded, canvas), 0)
         self.assertEqual(self.evaluate(tab, canvas), 0)
+        # A picture read twice is the same both times (it used to come back
+        # changed and unchanged in turn, giving the real one away), and
+        # reading it leaves the page's own canvas alone.
+        drawn = (
+            "(() => { const c = document.createElement('canvas'); c.width = c.height = 64;"
+            " const x = c.getContext('2d'); x.fillStyle = '#808080';"
+            " x.fillRect(0, 0, 64, 64); x.fillStyle = '#f60';"
+            " x.fillText('Steed', 4, 30); const first = c.toDataURL();"
+            " const pixels = () => [...x.getImageData(0, 0, 64, 64).data].join();"
+            " const before = pixels(); const second = c.toDataURL();"
+            " return [first === second, before === pixels(), first]; })()"
+        )
+        same, untouched, picture = self.evaluate(guarded, drawn)
+        self.assertTrue(same)
+        self.assertTrue(untouched)
+        self.assertNotEqual(picture, self.evaluate(tab, drawn)[2])
         self.window.config.set("resist_fingerprinting", False)
         self.window.profile_manager.refresh_settings()
 
