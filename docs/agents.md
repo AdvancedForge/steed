@@ -1248,7 +1248,8 @@ Restart Steed after updating the browser source to expose the new context tool.
 
 Agents → **Agent Activity** (steed:activity) shows one day at a time, today
 first, with Previous day and Next day. Each conversation or task gets one row:
-which assistant, when, the sites it visited, pages it read, actions it took
+which assistant, when, the sites it visited, pages it read (counting pages you
+attached to a message: "read 2 pages you attached"), actions it took
 (and forms it sent), files it downloaded, how often it asked you for help or
 for permission (and how many you refused), and the tokens it used. A line at
 the top adds the day up. Tokens come from each assistant's own app: Claude
