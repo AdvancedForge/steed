@@ -62,7 +62,9 @@ DEFAULTS = {
     "translate_service": "",
     "translate_language": "",
 }
-SECTIONS = ("general", "profile", "tabs", "view", "cookies", "agents", "everything")
+SECTIONS = ("general", "profile", "tabs", "view", "privacy", "agents", "everything")
+# Sections by their earlier names: Cookies is now part of Privacy & security.
+RENAMED = {"cookies": "privacy"}
 # Settings → Everything: the pages it opens (each in a new tab), and
 # Dictation and Read Aloud, which are dialogs.
 DIRECTORY = frozenset(
@@ -181,6 +183,7 @@ class SettingsDialog(QDialog):
             self.surface.publish(self.state)
 
     def open_section(self, section="general", *, intent=""):
+        section = RENAMED.get(section, section)
         if section in SECTIONS:
             self._section = section
             self._intent = intent
@@ -559,6 +562,7 @@ class SettingsDialog(QDialog):
                         "setup": "_open_agent_setup",
                         "agents": "_open_agent_tab",
                         "style": "_open_page_style",
+                        "clear_data": "_open_clear_data",
                     }.get(command["destination"])
                     if isinstance(command["destination"], str)
                     else None

@@ -642,7 +642,9 @@ This Site…** and **Website Permissions…**.
 
 ### Privacy on every page
 
-Settings → General:
+Settings → Privacy & security (cookies, tracking, ad blocking and security
+in one place, with links to website permissions, passwords and clearing
+browsing data):
 
 - **Remove tracking from addresses** (on): before a page loads, parameters that
   only follow you across sites (utm_…, fbclid, gclid and others, as Copy Clean
@@ -677,14 +679,14 @@ Settings → General:
   HTTPS, Steed loads it unencrypted after all (the status bar says so) and
   remembers the site until it quits. Local addresses, IP addresses and
   addresses with a port are left alone.
-- **Secure DNS** (off, Settings → General): looks up website addresses over
+- **Secure DNS** (off, Settings → Privacy & security): looks up website addresses over
   DNS over HTTPS, with Cloudflare, Google, Quad9, Mullvad or any https://
   server (Other…). **On, with your computer's DNS if it fails** falls back when
   the provider can't be reached; **On only** never does, so sites stop loading
   instead. It applies at once to every profile, incognito included. (Qt
   WebEngine has the setting, but PyQt6 doesn't expose it, so
   `browser/webengine.py` calls Qt's own function.)
-- **Warn about dangerous sites** (on, Settings → General): pages on public
+- **Warn about dangerous sites** (on, Settings → Privacy & security): pages on public
   lists of phishing sites (OpenPhish, PhishTank and others) and sites that have
   recently served malware (abuse.ch URLhaus), from the
   [malware-filter](https://gitlab.com/malware-filter) project, are stopped with
@@ -1962,12 +1964,12 @@ Incognito windows do not save groups.
 
 ## Cookies and global sharing
 
-- View all cookies for current profile (**Settings → Cookies → See cookies**,
+- View all cookies for current profile (**Settings → Privacy & security → See cookies**,
   or Settings → Everything → Cookies)
 - Delete selected cookies, selected sites, or all cookies through the viewer/menu
 - Filter cookies by domain or name
 - Search profile has no cookie persistence
-- **Settings → Cookies → Block third-party cookies** refuses cookies that other
+- **Settings → Privacy & security → Block third-party cookies** refuses cookies that other
   sites (ads, trackers, embedded content) set or read inside a page, in every
   profile; the site you are on keeps its own. On for a new install; Steed
   from before keeps the choice it had (off unless you turned it on). A few

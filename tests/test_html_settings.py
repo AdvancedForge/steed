@@ -85,7 +85,15 @@ class HtmlSettingsTests(unittest.TestCase):
                 dialog,
                 "[...document.querySelectorAll('[data-section]')].map(n => n.textContent)",
             ),
-            ["General", "Profile", "Tabs", "View", "Cookies", "Agents", "Everything"],
+            [
+                "General",
+                "Profile",
+                "Tabs",
+                "View",
+                "Privacy & security",
+                "Agents",
+                "Everything",
+            ],
         )
         self.assertEqual(set(dialog.state["preferences"]), set(DEFAULTS))
         before = self.config.config_file.read_bytes()
@@ -308,8 +316,10 @@ class HtmlSettingsTests(unittest.TestCase):
 
     def test_cookies_section_in_plain_words_with_blocking_and_the_list(self):
         window, dialog = self.loaded(section="cookies")
+        # Cookies is part of Privacy & security now; its old name opens it.
+        self.assertEqual(dialog.state["section"], "privacy")
         text = self.value(
-            dialog, "document.querySelector('[data-panel=cookies]').innerText"
+            dialog, "document.querySelector('[data-panel=privacy]').innerText"
         )
         for jargon in ("baseline", "Reconcile", "Global cookie sharing", "global-"):
             self.assertNotIn(jargon, text)
@@ -328,14 +338,50 @@ class HtmlSettingsTests(unittest.TestCase):
         with patch.object(window, "_new_tab") as opened:
             self.value(
                 dialog,
-                "document.querySelector('[data-panel=cookies] "
+                "document.querySelector('[data-panel=privacy] "
                 "[data-page=cookies]').click(); true",
             )
             self.wait_for(lambda: opened.called)
         opened.assert_called_once_with(url="steed:cookies")
 
+    def test_privacy_and_security_gathers_cookies_blocking_and_permissions(self):
+        window, dialog = self.loaded(section="privacy")
+        panel = "document.querySelector('[data-panel=privacy]')"
+        fields = self.value(
+            dialog,
+            f"[...{panel}.querySelectorAll('[data-pref]')].map(f => f.dataset.pref)",
+        )
+        for key in (
+            "block_third_party_cookies",
+            "global_cookie_sharing_mode",
+            "cookie_banners",
+            "strip_tracking",
+            "resist_fingerprinting",
+            "https_first",
+            "safe_browsing",
+            "secure_dns",
+        ):
+            self.assertIn(key, fields)
+        general = self.value(
+            dialog,
+            "[...document.querySelectorAll('[data-panel=general] [data-pref]')]"
+            ".map(f => f.dataset.pref)",
+        )
+        self.assertNotIn("resist_fingerprinting", general)  # In one place only.
+        pages = self.value(
+            dialog,
+            f"[...{panel}.querySelectorAll('[data-page]')].map(b => b.dataset.page)",
+        )
+        self.assertEqual(set(pages), {"cookies", "adblock", "permissions", "passwords"})
+        with patch.object(window, "_open_clear_data") as cleared:
+            self.value(
+                dialog,
+                f"{panel}.querySelector('[data-destination=clear_data]').click(); true",
+            )
+            self.wait_for(lambda: cleared.called)
+
     def test_a_new_install_shares_no_sign_ins_until_you_choose(self):
-        window, dialog = self.loaded(section="cookies")
+        window, dialog = self.loaded(section="privacy")
         mode = "document.getElementById('global_cookie_sharing_mode')"
         self.assertEqual(self.value(dialog, mode + ".value"), "off")
         self.assertIn(

@@ -9,10 +9,15 @@ Configuration is stored in `~/.custom_browser/config.json`. You can edit this fi
 ### Settings workspace
 
 **General → Settings** (Ctrl+,) opens `steed:settings` in a browser tab, with **General**, **Profile**,
-**Tabs**, **View**, **Cookies** and **Agents** sections. Browser preferences apply
+**Tabs**, **View**, **Privacy & security** and **Agents** sections. Browser preferences apply
 across profiles, including when settings is opened from private browsing.
 Home/search and website compatibility are in General; new-tab address and session
-restore are in Tabs; appearance and layout are in View. Cookie sharing keeps its
+restore are in Tabs; appearance and layout are in View. Privacy & security
+gathers cookies (third-party blocking, the cookie list, sharing Global's
+sign-ins, cookie banners), tracking (removing tracking from addresses, resisting
+fingerprinting, ad blocking) and security (HTTPS first, dangerous sites, secure
+DNS), with links to website permissions, passwords and clearing browsing data;
+its old name, `cookies`, still opens it. Cookie sharing keeps its
 existing profile/isolation rules. Agents links open the existing conversation or
 connection setup; opening them does not grant browser access.
 
@@ -237,13 +242,13 @@ internal pages close at once. **Settings → Let sites save before closing** tur
 this off for instant closing, at the cost of such sign-outs.
 - `google_login_compatibility`: Account-host User-Agent workaround (enabled by default)
 - `global_cookie_sharing_mode`: `off`, `on_switch` or `all_profiles` (Settings →
-  Cookies → Share your Global profile's sign-ins). `off` for a new install; a
+  Privacy & security → Share your Global profile's sign-ins). `off` for a new install; a
   `config.json` without the key means `on_switch`, as before
 - `global_cookie_sharing_apply_on_startup`: Whether global cookies are reconciled automatically
-  (Settings → Cookies → Also when Steed starts; off for a new install, on when
+  (Settings → Privacy & security → Also when Steed starts; off for a new install, on when
   the key is missing)
 - `block_third_party_cookies`: Refuse cookies other sites set or read inside a
-  page, in every profile (Settings → Cookies; on for a new install, off when
+  page, in every profile (Settings → Privacy & security; on for a new install, off when
   the key is missing)
 - `adblock_enabled`: Enable network blocking and cosmetic filtering
 - `adblock_exceptions`: Host names excluded from filtering
