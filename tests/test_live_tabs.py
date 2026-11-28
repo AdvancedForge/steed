@@ -192,6 +192,23 @@ class LiveTabsTests(unittest.TestCase):
         self.assertEqual(result.status, "dispatched")
         self.wait_for(lambda: self.value(view.page(), "window.clicked") == 1)
 
+    def test_the_banner_names_the_agent_not_a_task_id(self):
+        window, _ = self.window()
+        task, _, _ = self.share(window)
+        text = window.live_label.text()
+        self.assertEqual(
+            text,
+            "An agent is using this tab for “Collaborate on the live page”. "
+            "You can keep browsing; Take Back stops it.",
+        )
+        self.assertNotIn(task[:8], text)
+        # A chat from the sidebar is named by its agent.
+        self.registry.agent_providers.agent_names[task] = "Codex"
+        window._refresh_live_control()
+        self.assertTrue(
+            window.live_label.text().startswith("Codex is using this tab."),
+        )
+
     def test_approval_preserves_original_page_state_and_normal_scripts(self):
         window, view = self.window()
         page, profile, parent = view.page(), view.page().profile(), view.parent()

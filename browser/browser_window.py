@@ -4533,9 +4533,24 @@ class BrowserWindow(QMainWindow):
         self.live_bar.setVisible(session_id is not None and not self._closing)
         if session_id is not None:
             snapshot = service.backend.inspect(session_id)
-            self.live_label.setText(
-                f"Agent task {snapshot.task_id[:8]} controls this tab · Normal website activity continues"
+            self.live_label.setText(self._live_control_text(service, snapshot.task_id))
+
+    def _live_control_text(self, service, task_id):
+        """Who is using the tab, in words: "Codex is using this tab…"."""
+        providers = self.profile_manager.registry._agent_providers
+        name = providers.agent_names.get(task_id) if providers is not None else None
+        if name:
+            who = f"{name} is using this tab"
+        else:
+            # An agent connected from elsewhere: say what it set out to do.
+            try:
+                objective = " ".join(service.store.get(task_id).objective.split())
+            except KeyError:
+                objective = ""
+            who = "An agent is using this tab" + (
+                f" for “{objective[:80]}”" if objective else ""
             )
+        return who + ". You can keep browsing; Take Back stops it."
 
     def _take_back_tab(self, tab):
         if self._live_tasks is not None:
