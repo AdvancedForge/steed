@@ -8,11 +8,12 @@ from unittest.mock import patch
 
 from PyQt6.QtCore import QCoreApplication, QEvent
 from PyQt6.QtGui import QKeySequence
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QDialog
 from qt_test_support import application, keep_directory
 
 from browser import shortcuts
 from browser.browser_window import BrowserWindow
+from ui.prompts import MessageBox
 from ui.shortcuts_dialog import ShortcutsDialog
 
 
@@ -82,6 +83,41 @@ class ShortcutTests(unittest.TestCase):
             self.assertEqual(keys(self.window, "Print…"), [])
             dialog.reset_all()
             self.assertEqual(keys(self.window, "Print…"), ["Ctrl+P"])
+        finally:
+            dialog.deleteLater()
+
+    def test_taking_a_used_shortcut_asks_first(self):
+        dialog = ShortcutsDialog(self.window)
+        question = "ui.shortcuts_dialog.MessageBox.question"
+        try:
+            dialog.search.setText("Reload")
+            dialog.table.selectRow(0)
+            name = dialog.selected()
+            before = keys(self.window, name)
+            with (
+                patch("ui.shortcuts_dialog.CaptureDialog") as capture,
+                patch(question, return_value=MessageBox.StandardButton.Cancel) as ask,
+            ):
+                capture.return_value.exec.return_value = QDialog.DialogCode.Accepted
+                capture.return_value.sequence.return_value = "Ctrl+T"
+                dialog.change_selected()
+                # Asked, naming the keys and who has them; Cancel keeps both.
+                self.assertIn("is used by “New Tab”", ask.call_args.args[2])
+                self.assertEqual(keys(self.window, "New Tab"), ["Ctrl+T"])
+                self.assertEqual(keys(self.window, name), before)
+                self.assertEqual(self.window.config.get("shortcuts", {}), {})
+                # Yes moves it, and says where it came from.
+                ask.return_value = MessageBox.StandardButton.Yes
+                dialog.change_selected()
+                self.assertEqual(keys(self.window, "New Tab"), [])
+                self.assertEqual(keys(self.window, name), ["Ctrl+T"])
+                self.assertIn("New Tab", dialog.status.text())
+                # A shortcut nobody has is set without asking.
+                ask.reset_mock()
+                capture.return_value.sequence.return_value = "Ctrl+Alt+K"
+                dialog.change_selected()
+                ask.assert_not_called()
+                self.assertEqual(keys(self.window, name), ["Ctrl+Alt+K"])
         finally:
             dialog.deleteLater()
 

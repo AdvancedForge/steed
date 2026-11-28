@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
 
 from browser import shortcuts
 from ui.html_dialog import HtmlSettingsDialog
+from ui.prompts import MessageBox
 
 
 class CaptureDialog(QDialog):
@@ -118,8 +119,25 @@ class ShortcutsDialog(HtmlSettingsDialog):
             .toString(QKeySequence.SequenceFormat.PortableText)
         )
         capture = CaptureDialog(name, current, self.window)
-        if capture.exec() == QDialog.DialogCode.Accepted:
+        if capture.exec() == QDialog.DialogCode.Accepted and self._may_take(
+            name, capture.sequence()
+        ):
             self._set(name, capture.sequence())
+
+    def _may_take(self, name, sequence):
+        """Ask before taking a shortcut another command has; No keeps both."""
+        taken = shortcuts.owner(self.window, sequence, besides=name)
+        if not sequence or taken is None:
+            return True
+        keys = QKeySequence(sequence).toString(QKeySequence.SequenceFormat.NativeText)
+        answer = MessageBox.question(
+            self,
+            "Change shortcut",
+            f"{keys} is used by “{taken}”. Use it for “{name}” instead?",
+            MessageBox.StandardButton.Yes | MessageBox.StandardButton.Cancel,
+            MessageBox.StandardButton.Cancel,
+        )
+        return answer == MessageBox.StandardButton.Yes
 
     def clear_selected(self):
         name = self.selected()
