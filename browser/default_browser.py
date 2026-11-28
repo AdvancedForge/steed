@@ -98,3 +98,100 @@ def make_default() -> str:
         "Your desktop did not accept the change. Choose Steed in your system "
         "settings under Default applications."
     )
+
+
+# ---- The other browsers on this computer ----------------------------------
+
+
+def _desktop_entry(path: Path) -> dict | None:
+    """The [Desktop Entry] keys of a .desktop file, or None if unreadable."""
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    keys, inside = {}, False
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("["):
+            inside = line == "[Desktop Entry]"
+        elif inside and "=" in line and not line.startswith("#"):
+            key, _, value = line.partition("=")
+            keys.setdefault(key.strip(), value.strip())
+    return keys
+
+
+def other_browsers() -> list[dict]:
+    """The web browsers installed besides Steed, the desktop's default first:
+    [{"name": "Firefox", "entry": "firefox.desktop", "exec": "firefox %u"}]."""
+    data = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local/share")
+    dirs = [
+        data,
+        *(os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":"),
+    ]
+    found = {}
+    for base in dirs:
+        folder = Path(base) / "applications"
+        try:
+            paths = sorted(folder.glob("*.desktop"))
+        except OSError:
+            continue
+        for path in paths:
+            if path.name in found:
+                continue  # The user's own entry hides the system one.
+            keys = _desktop_entry(path)
+            found[path.name] = keys
+            if (
+                keys is None
+                or path.name.startswith("steed")
+                or keys.get("Type", "Application") != "Application"
+                or "x-scheme-handler/https" not in keys.get("MimeType", "").split(";")
+                or keys.get("NoDisplay", "").lower() == "true"
+                or keys.get("Hidden", "").lower() == "true"
+                or not keys.get("Exec")
+            ):
+                found[path.name] = None
+    default = current()
+    browsers = [
+        {
+            "name": keys.get("Name", entry.removesuffix(".desktop")).removesuffix(
+                " Web Browser"
+            ),
+            "entry": entry,
+            "exec": keys["Exec"],
+        }
+        for entry, keys in found.items()
+        if keys is not None
+    ]
+    return sorted(browsers, key=lambda browser: browser["entry"] != default)
+
+
+def open_in(browser: dict, url: str) -> bool:
+    """Open a web address in another browser (from other_browsers()); False
+    when it could not be started."""
+    import re
+    import shlex
+    import subprocess
+
+    try:
+        words = shlex.split(browser["exec"])
+    except ValueError:
+        return False
+    command = []
+    for word in words:
+        if word in ("%u", "%U", "%f", "%F"):
+            command.append(url)
+        elif word := re.sub(r"%[a-zA-Z%]", "", word):
+            command.append(word)  # Other field codes (%i, %c…) mean nothing here.
+    if url not in command:
+        command.append(url)
+    try:
+        subprocess.Popen(
+            command,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+    except OSError:
+        return False
+    return True

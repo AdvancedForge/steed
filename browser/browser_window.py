@@ -315,6 +315,7 @@ class BrowserTab(webengine.View):
         self.pinned = False
         self.native_panel = None
         self.reader_panel = None
+        # Laid over the page: it crashed, or its site refused Steed.
         self.crash_panel = None
         self.workspace_name = None
         self.workspace_controller = None
@@ -6772,6 +6773,37 @@ class BrowserWindow(QMainWindow):
             tab.crash_panel.raise_()
         self.status_bar.showMessage("A tab crashed; Reload brings it back.", 8000)
 
+    def _load_failed(self, tab, url, code):
+        """A site that turned Steed away (Akamai's reset or Access Denied
+        page): say so over the tab, with the page a click away in another
+        browser, rather than leave a bare error."""
+        if self._closing or sip.isdeleted(tab) or tab not in self.tabs:
+            return
+        if code == webengine.HTTP2_RESET:
+            self._site_refused(tab, url)
+        elif code == 403:
+            webengine.run_script(
+                tab.page(),
+                webengine.ACCESS_DENIED,
+                lambda denied: denied is True and self._site_refused(tab, url),
+                world=webengine.STEED_WORLD,
+            )
+
+    def _site_refused(self, tab, url):
+        from ui.crash_panel import RefusedPanel
+
+        if (
+            self._closing
+            or sip.isdeleted(tab)
+            or tab not in self.tabs
+            or tab.url().host() != url.host()
+            or tab.crash_panel is not None
+        ):
+            return
+        tab.crash_panel = RefusedPanel(self, tab, url)
+        tab.crash_panel.show()
+        tab.crash_panel.raise_()
+
     def _clear_crash_panel(self, tab):
         if getattr(tab, "crash_panel", None) is not None:
             tab.crash_panel.deleteLater()
@@ -7616,6 +7648,7 @@ class BrowserWindow(QMainWindow):
         "iconChanged",
     )
     PAGE_SIGNALS = (
+        "loadingChanged",
         "webAuthUxRequested",
         "lifecycleStateChanged",
         "recentlyAudibleChanged",
@@ -7645,6 +7678,9 @@ class BrowserWindow(QMainWindow):
         tab.page().webAuthUxRequested.connect(self._security_key)
         tab.page().renderProcessTerminated.connect(
             lambda status, code: self._tab_crashed(tab, status, code)
+        )
+        webengine.on_load_failed(
+            tab.page(), lambda url, code: self._load_failed(tab, url, code)
         )
         tab.page().audioMutedChanged.connect(lambda _: self._on_tab_audio(tab))
         if hasattr(tab.page(), "zoomFactorChanged"):

@@ -469,6 +469,29 @@ def crash_reason(status) -> str:
     return CRASHES.get(status, "abnormal")
 
 
+# The network error a site's edge (Akamai's) answers a browser it turns away
+# with: it resets the page's HTTP/2 stream (ERR_HTTP2_PROTOCOL_ERROR).
+HTTP2_RESET = -337
+# Akamai's other answer: a 403 page titled Access Denied, with its reference.
+ACCESS_DENIED = r"""(() => document.title.trim() === "Access Denied"
+    && /errors\.edgesuite\.net|Reference #\d/.test(document.body?.innerText || ""))()"""
+
+
+def on_load_failed(page, callback) -> None:
+    """callback(url, code) when a page's own load fails: code is the HTTP
+    status the site answered (403…) or a network error (negative, such as
+    HTTP2_RESET)."""
+    from PyQt6.QtWebEngineCore import QWebEngineLoadingInfo
+
+    failed = QWebEngineLoadingInfo.LoadStatus.LoadFailedStatus
+
+    def changed(info):
+        if info.status() == failed and not info.isDownload():
+            callback(info.url(), info.errorCode())
+
+    page.loadingChanged.connect(changed)
+
+
 # qutebrowser uses this site-specific workaround for Google sign-in:
 # https://github.com/qutebrowser/qutebrowser/issues/5182
 # Keep it restricted to the account host; Firefox identification elsewhere can

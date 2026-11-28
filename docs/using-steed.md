@@ -817,6 +817,18 @@ for example when memory runs out), its tab shows **This tab crashed** with
 crashes: when, which site (only the host; "incognito" for private windows) and
 why, with no page content; **Clear** empties it.
 
+### When a site refuses Steed
+
+Some shops and banks sit behind bot checks (Akamai's, for example) that let in
+only the browsers they recognise. Best Buy, for one, answers Steed (and other
+Qt WebEngine and Chromium-based browsers it doesn't know) with **Access Denied**
+or a reset connection (`ERR_HTTP2_PROTOCOL_ERROR`) whatever Steed sends: the
+same pages open in Firefox from the same computer. Rather than leave that bare
+error, the tab shows **This site refused Steed** with **Open in …** (your
+desktop's default browser if it isn't Steed, otherwise another browser
+installed here), **Try again** and **Copy address**. A site's ordinary
+"Forbidden" page (a page you may not see) is left as the site sent it.
+
 Steed's own errors don't close Steed: an error in one part (a menu, a bar, a
 page tool) is printed and kept in `~/.custom_browser/errors.log` (the newest
 256 KB, readable only by you, tracebacks without page content), and the rest
