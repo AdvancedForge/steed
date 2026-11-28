@@ -77,6 +77,30 @@ def _host(url):
         return ""
 
 
+def add_usage(day_, payload):
+    """Count one turn's reported tokens and cost (an agent.usage event)."""
+    day_.agent = str(payload.get("agent") or day_.agent)[:80]
+    day_.turns += 1
+    for name in ("input_tokens", "output_tokens", "cached_tokens"):
+        value = payload.get(name)
+        if isinstance(value, int) and value > 0:
+            setattr(day_, name, getattr(day_, name) + value)
+    cost = payload.get("cost_usd")
+    if isinstance(cost, (int, float)) and cost >= 0:
+        day_.cost_usd += float(cost)
+        day_.turns_with_cost += 1
+
+
+def chat_usage(store, task_ids):
+    """What the agent reported these chats (one, and those it carries on)
+    used so far, as "58k tokens, $0.16"; "" when it reported nothing."""
+    total = TaskDay("", "")
+    for task_id in task_ids:
+        for event in store.recent_events(task_id, limit=1000, kinds=("agent.usage",)):
+            add_usage(total, event.payload)
+    return usage_line(total)
+
+
 def summarize(store, day: date, *, days=1, objectives=None):
     """Per-task activity for local days (one, or a week ending on day when
     days=7), busiest first."""
@@ -126,16 +150,7 @@ def summarize(store, day: date, *, days=1, objectives=None):
                     pages if type(pages) is int and 0 < pages <= 20 else 0
                 )
         elif kind == "agent.usage":
-            day_.agent = str(payload.get("agent") or day_.agent)[:80]
-            day_.turns += 1
-            for name in ("input_tokens", "output_tokens", "cached_tokens"):
-                value = payload.get(name)
-                if isinstance(value, int) and value > 0:
-                    setattr(day_, name, getattr(day_, name) + value)
-            cost = payload.get("cost_usd")
-            if isinstance(cost, (int, float)) and cost >= 0:
-                day_.cost_usd += float(cost)
-                day_.turns_with_cost += 1
+            add_usage(day_, payload)
         if kind in ASKED:
             day_.permissions_asked += 1
         if kind in APPROVED:

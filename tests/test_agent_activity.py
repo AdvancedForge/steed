@@ -139,6 +139,29 @@ class ActivityTests(unittest.TestCase):
         self.assertEqual(activity.cost_on(self.store, date.today() - timedelta(1)), 0)
         self.assertEqual(activity.agents_line([]), "")
 
+    def test_a_chat_shows_what_its_agent_reported_using(self):
+        first = self.store.create("Claude Code conversation").task_id
+        later = self.store.create("Claude Code conversation").task_id
+        self.assertEqual(activity.chat_usage(self.store, [first]), "")
+        self.record(
+            first, "agent.usage", input_tokens=50000, cost_usd=0.12, agent="Claude Code"
+        )
+        self.record(
+            later,
+            "agent.usage",
+            input_tokens=7000,
+            output_tokens=1000,
+            cost_usd=0.04,
+            agent="Claude Code",
+        )
+        self.assertEqual(
+            activity.chat_usage(self.store, [later]), "8,000 tokens, $0.04"
+        )
+        # A chat carried on counts the one it continues too.
+        self.assertEqual(
+            activity.chat_usage(self.store, [later, first]), "58k tokens, $0.16"
+        )
+
     def test_bounds_cover_the_local_day_in_utc(self):
         start, end = activity.day_bounds(date(2026, 11, 22))
         self.assertLess(start, end)

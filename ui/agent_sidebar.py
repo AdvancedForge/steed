@@ -7,6 +7,7 @@ import time
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QDockWidget
 
+from services.agent_activity import chat_usage
 from services.agent_providers import LIMIT_MESSAGE
 from services.conversation_health import (
     connection_state,
@@ -469,6 +470,8 @@ class AgentSidebar(QDockWidget):
             ),
             "summary": "",
             "activity": {"title": "", "hint": "", "model": "", "busy": False},
+            # What the chat's agent reported using so far ("" if nothing).
+            "usage": "",
             "ended": False,
             "can_continue": False,
             "agent_name": "",
@@ -813,12 +816,12 @@ class AgentSidebar(QDockWidget):
                 other != task_id for other in getattr(self.providers, "chats", {})
             ),
             earlier=self._earlier_messages(task_id),
+            usage=chat_usage(self.service.store, [task_id, *self._continued(task_id)]),
         )
         self._state = state
 
-    def _earlier_messages(self, task_id, limit=10):
-        """Messages of the chats this one continues, oldest first; shown
-        above its own, read-only."""
+    def _continued(self, task_id, limit=10):
+        """The chats this one carries on, newest first."""
         chain = []
         for _ in range(limit):
             link = self.service.store.recent_events(
@@ -832,6 +835,12 @@ class AgentSidebar(QDockWidget):
             except (KeyError, ValueError):
                 break
             chain.append(task_id)
+        return chain
+
+    def _earlier_messages(self, task_id, limit=10):
+        """Messages of the chats this one continues, oldest first; shown
+        above its own, read-only."""
+        chain = self._continued(task_id, limit)
         earlier = []
         for previous in reversed(chain):
             rows, cursor = {}, 0

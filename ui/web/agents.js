@@ -477,6 +477,8 @@ window.steedUI = {focus() {
   text("activity-title", next.activity.title);
   text("activity-hint", next.activity.hint);
   text("running-model", next.activity.model);
+  // What the agent reported using so far, where it reports it.
+  text("usage", next.usage ? `Used so far: ${next.usage}` : ""); visible("usage", !!next.usage);
   // A closed chat already says so in its title.
   text("connection", next.ended ? "" : next.connection.label); $("connection").dataset.tone = next.connection.tone;
   visible("connection", !next.ended && !!next.connection.label);

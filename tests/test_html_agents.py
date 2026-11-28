@@ -248,6 +248,29 @@ class HtmlAgentTests(unittest.TestCase):
         )
         self.assertTrue(sidebar.surface.view.hasFocus())
 
+    def test_the_chat_shows_what_its_agent_reported_using(self):
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        self.assertTrue(self.value(sidebar, "document.getElementById('usage').hidden"))
+        for tokens, cost in ((50000, 0.12), (8000, 0.04)):
+            self.service.store.record_event(
+                task,
+                "agent.usage",
+                {"input_tokens": tokens, "cost_usd": cost, "agent": "Claude Code"},
+            )
+        self.service.changed.emit()
+        self.wait_for(
+            lambda: (
+                self.value(
+                    sidebar,
+                    "!document.getElementById('usage').hidden &&"
+                    " document.getElementById('usage').textContent",
+                )
+                == "Used so far: 58k tokens, $0.16"
+            )
+        )
+
     def test_long_agent_and_model_names_are_shown_whole(self):
         window, sidebar = self.loaded()
         agents = [("codex", "Codex"), ("acp:gemini", "Gemini CLI on this computer")]

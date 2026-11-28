@@ -1350,6 +1350,10 @@ time a day's reported cost goes over the limit. Agents keep working: Pause
 All Agents stops them. Only costs the assistants report count, so Codex and
 models Steed runs itself never trigger it.
 
+In the chat itself, the status card at the top says what its agent reported
+using so far ("Used so far: 58k tokens, $0.16", counting the chat it carries
+on), updated after each reply; an agent that reports nothing shows nothing.
+
 ### Your customizations, open to your agent
 
 Agents can see and change what you made, always with your review:
