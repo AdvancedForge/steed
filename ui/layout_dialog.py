@@ -45,6 +45,7 @@ TOOLBAR_LABELS = {
     "home": "Home",
     "zoom": "Reset zoom",
     "passwords": "Passwords",
+    "profile": "Profile (with more than one)",
     "address": "Address and search (always visible)",
     "menu": "Browser menu (always visible)",
 }

@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import (
 from browser.browsing_history import HistoryEntry
 from browser.layout_preferences import TOOLBAR_ORDER, clean_toolbar_order
 from ui.chrome_style import (
+    avatar,
     chrome_colors,
     icon,
     mix,
@@ -314,6 +315,14 @@ class AddressBar(QWidget):
         self.workspace_btn.setAccessibleName("Workspace")
         self.workspace_btn.setToolTip("Switch workspace (Ctrl+Alt+W)")
         self.workspace_shown = False
+        # Which profile this window shows, when you have more than one; in
+        # incognito always, as a badge (Steed's own menu opens from it).
+        self.profile_btn = QPushButton(self)
+        self.profile_btn.setObjectName("TextButton")
+        self.profile_btn.setAccessibleName("Profile")
+        self.profile_btn.hide()
+        self.profile_shown = False
+        self.profile_private = False
 
         # Stable identifiers let a saved layout reorder or hide individual
         # buttons without depending on widget names.
@@ -327,6 +336,7 @@ class AddressBar(QWidget):
             "downloads": self.downloads_btn,
             "media": self.media_btn,
             "extensions": self.extensions_box,
+            "profile": self.profile_btn,
         }
         self.menu_btn = QPushButton()
         self.menu_btn.setToolTip("Browser menu")
@@ -354,7 +364,13 @@ class AddressBar(QWidget):
                 and (name != "zoom" or self.zoom_shown)
                 and (name != "media" or self.media_shown)
                 and (name != "extensions" or self.extensions_shown)
+                and (name != "profile" or self.profile_shown)
             )
+        # Incognito is marked even when the layout hides the profile button.
+        self.profile_btn.setVisible(
+            self.profile_private
+            or (self.profile_shown and "profile" not in self.hidden_toolbar)
+        )
         for name in self.toolbar_order:
             if name == "address":
                 # With more than one workspace, its name sits before the address.
@@ -362,7 +378,9 @@ class AddressBar(QWidget):
                     layout.addWidget(self.workspace_btn)
                 self.address_input.show()
                 layout.addWidget(self.address_input, 1)
-            elif name not in self.hidden_toolbar:
+            elif name not in self.hidden_toolbar or (
+                name == "profile" and self.profile_private
+            ):
                 layout.addWidget(self.buttons[name])
 
     def show_zoom(self, percent: int) -> None:
@@ -377,6 +395,30 @@ class AddressBar(QWidget):
         self.workspace_btn.setText(name or "")
         self._apply_toolbar()
         self.workspace_btn.setVisible(self.workspace_shown)
+
+    def show_profile(self, title: str, *, private: bool, shown: bool) -> None:
+        """The window's profile: its letter and name, or the incognito badge."""
+        self.profile_private = private
+        self.profile_shown = shown or private
+        button = self.profile_btn
+        button.setText("Incognito" if private else title)
+        if private:
+            button.setIcon(icon("incognito", "#efe6ff", 18))
+            button.setToolTip(
+                "Incognito window: Steed keeps no history here and forgets its"
+                " cookies and site data when you close your incognito windows"
+            )
+        else:
+            button.setIcon(avatar(title))
+            button.setToolTip(f"Profile: {title} · switch or manage profiles")
+        button.setAccessibleName("Incognito" if private else f"Profile: {title}")
+        button.setIconSize(QSize(18, 18))
+        name = "IncognitoBadge" if private else "TextButton"
+        if button.objectName() != name:
+            button.setObjectName(name)
+            button.style().unpolish(button)
+            button.style().polish(button)
+        self._apply_toolbar()
 
     def show_downloads(self, text: str, tooltip: str) -> None:
         self.downloads_btn.setText(text)
@@ -636,7 +678,7 @@ class AddressBar(QWidget):
         glide.attach_field(self.address_input)
         glide.set_colors(colors)
         for button in self.findChildren(QPushButton):
-            if button.objectName() != "WarningBadge":
+            if button.objectName() not in ("WarningBadge", "IncognitoBadge"):
                 glide.attach(button)
 
     def set_menu_badge(self, text: str) -> None:

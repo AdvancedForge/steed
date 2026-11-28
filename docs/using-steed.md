@@ -1811,6 +1811,10 @@ Extension pages (popups, options and background pages) don't get this yet.
 3. Use **Switch** or **New window** beside a profile, or the existing quick-switch
    shortcuts. Reopening a profile menu action reuses this window's workspace.
 
+With more than one profile, the toolbar shows the window's profile (its letter
+and name) at the right; clicking it opens the Profile menu. Layout Settings can
+hide it.
+
 Rename and archive show a review with the exact profile and proposed change.
 Archiving moves its complete directory to `deleted_profiles` for recovery.
 Built-in profiles cannot be renamed or archived; profiles in use by windows or

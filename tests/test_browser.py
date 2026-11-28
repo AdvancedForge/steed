@@ -919,6 +919,34 @@ class BrowserTests(unittest.TestCase):
         window._switch_to_profile("default")
         self.assertEqual(checked(), ["default"])
 
+    def test_the_toolbar_names_the_profile_and_marks_incognito(self):
+        window = self.window
+        bar = window.address_bar
+        button = bar.profile_btn
+        self.assertFalse(button.isHidden())
+        self.assertEqual(button.text(), "default")
+        self.assertIs(button.menu(), window._layout_menus["profile"])
+        window.profile_manager.create_profile("work")
+        window._switch_to_profile("work")
+        self.assertEqual(button.text(), "work")
+        self.assertEqual(button.accessibleName(), "Profile: work")
+        # The layout can hide it…
+        bar.apply_toolbar(bar.toolbar_order, ["profile"])
+        self.assertTrue(button.isHidden())
+        # …but an incognito window is always marked.
+        window.toggle_incognito()
+        self.assertFalse(button.isHidden())
+        self.assertEqual(button.text(), "Incognito")
+        self.assertEqual(button.objectName(), "IncognitoBadge")
+        window.toggle_incognito()
+        self.assertTrue(button.isHidden())
+        bar.apply_toolbar(bar.toolbar_order, [])
+        self.assertEqual(button.text(), "work")
+        self.assertEqual(button.objectName(), "TextButton")
+        # With a single profile there is nothing to tell apart.
+        bar.show_profile("Global", private=False, shown=False)
+        self.assertTrue(button.isHidden())
+
     def test_incognito_is_one_item_in_and_the_same_item_out(self):
         window = self.window
         window.profile_manager.create_profile("work")

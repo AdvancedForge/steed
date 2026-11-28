@@ -106,6 +106,7 @@ class LayoutPreferenceStorageTests(unittest.TestCase):
                 "downloads",
                 "media",
                 "extensions",
+                "profile",
             ],
         )
         self.assertEqual(preferences.hidden_toolbar, ["back"])
@@ -368,9 +369,12 @@ class AddressBarLayoutTests(unittest.TestCase):
                 self.bar.downloads_btn,
                 self.bar.media_btn,
                 self.bar.extensions_box,
+                # …or until there is more than one profile.
+                self.bar.profile_btn,
             ],
         )
         self.assertTrue(self.bar.downloads_btn.isHidden())
+        self.assertTrue(self.bar.profile_btn.isHidden())
         self.bar.show_downloads("↓ 40%", "1 download")
         self.assertFalse(self.bar.downloads_btn.isHidden())
         self.bar.hide_downloads()
@@ -431,6 +435,7 @@ class AddressBarLayoutTests(unittest.TestCase):
                 self.bar.downloads_btn,
                 self.bar.media_btn,
                 self.bar.extensions_box,
+                self.bar.profile_btn,
             ],
         )
 

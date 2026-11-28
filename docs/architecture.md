@@ -313,7 +313,7 @@ Open **General → Layout Settings…** to edit them, or **View → Reset Layout
 return to today's defaults. The first milestone covers manual editing:
 
 - Show, hide and reorder the address bar buttons (Back, Forward, Reload, Home,
-  Reset zoom, Passwords). Each button has a stable identifier, so a saved layout
+  Reset zoom, Passwords, Profile). Each button has a stable identifier, so a saved layout
   does not depend on widget names. The address/search field can move within the
   order and is always visible. Defaults keep it between Home and Reset zoom.
 - Reorder the menu bar between General, Profile, Tabs, View, Cookies and Agents.

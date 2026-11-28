@@ -28,7 +28,38 @@ ICONS = {
     "puzzle": '<path d="M5 8h3.5a2 2 0 1 1 4 0H16v3.5a2 2 0 1 1 0 4V19H5z"/>',
     "go": '<path d="M5 12h14M13 6l6 6-6 6"/>',
     "close": '<path d="M7 7l10 10M17 7L7 17"/>',
+    "incognito": '<path d="M3 11h18M6 11l2-6h8l2 6"/><circle cx="7.5" cy="16" r="2.5"/>'
+    '<circle cx="16.5" cy="16" r="2.5"/><path d="M10 16h4"/>',
 }
+# Each profile's own colour for its letter in the toolbar.
+AVATAR_COLORS = ("#4f7cff", "#1b998b", "#f08a24", "#e0457b", "#2f9e44", "#5c6f84")
+
+
+def avatar(name, size=18):
+    """A profile's letter in a circle of its own colour."""
+    from zlib import crc32
+
+    color = AVATAR_COLORS[crc32(name.encode()) % len(AVATAR_COLORS)]
+    letter = (name.strip()[:1] or "?").upper()
+    result = QIcon()
+    for scale in (1, 2):
+        pixmap = QPixmap(QSize(size * scale, size * scale))
+        pixmap.setDevicePixelRatio(scale)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(color))
+        painter.drawEllipse(QRectF(0, 0, size, size))
+        font = painter.font()
+        font.setPixelSize(round(size * 0.58))
+        font.setBold(True)
+        painter.setFont(font)
+        painter.setPen(QColor("#ffffff"))
+        painter.drawText(QRectF(0, 0, size, size), Qt.AlignmentFlag.AlignCenter, letter)
+        painter.end()
+        result.addPixmap(pixmap)
+    return result
 
 
 def icon(name, color, size=20, disabled=None):
@@ -206,6 +237,11 @@ def toolbar_stylesheet(colors, density="comfortable"):
 #SteedToolbar QPushButton#WarningBadge:hover {{
   background: {"rgba(255,110,40,80)" if colors["dark"] else "rgba(230,90,20,55)"};
 }}
+#SteedToolbar QPushButton#IncognitoBadge {{
+  max-width: 140px; padding: 0 12px 0 9px; font-weight: 700; font-size: 12px;
+  color: #efe6ff; background: #5a3d99; border: 1px solid #9a78e0;
+}}
+#SteedToolbar QPushButton#IncognitoBadge:hover {{ background: #6a49b3; }}
 #SteedToolbar QLineEdit {{
   background: {colors["field"]}; color: {colors["ink"]};
   border: 1px solid transparent; border-radius: {radius}px;

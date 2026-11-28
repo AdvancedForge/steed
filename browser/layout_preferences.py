@@ -31,6 +31,7 @@ TOOLBAR_ITEMS = (
     "downloads",
     "media",
     "extensions",
+    "profile",
 )
 TOOLBAR_ORDER = (
     "menu",
@@ -44,6 +45,7 @@ TOOLBAR_ORDER = (
     "downloads",
     "media",
     "extensions",
+    "profile",
 )
 
 # Menus may be reordered but never hidden, so Settings and Reset Layout are

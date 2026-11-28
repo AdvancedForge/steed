@@ -1456,6 +1456,8 @@ class BrowserWindow(QMainWindow):
             self.browser_menu.addMenu(menu)
         self.address_bar.menu_btn.setMenu(self.browser_menu)
         self.address_bar.workspace_btn.setMenu(self.workspaces_menu)
+        self.address_bar.profile_btn.setMenu(self._layout_menus["profile"])
+        self._show_profile_button()
         self._show_workspace()
         layout.addWidget(self.address_bar)
         from ui.bookmarks_bar import BookmarksBar
@@ -4049,7 +4051,21 @@ class BrowserWindow(QMainWindow):
         self._child_windows.append(win)
         return win
 
+    def _show_profile_button(self):
+        """The toolbar names the window's profile when there is more than one,
+        and marks incognito windows."""
+        bar = getattr(self, "address_bar", None)
+        if bar is None:
+            return
+        name = self.profile_manager.current_profile_name
+        bar.show_profile(
+            profile_title(name),
+            private=name == "search",
+            shown=len(self.profile_manager.list_profiles()) > 1,
+        )
+
     def _update_profile_shortcuts(self):
+        self._show_profile_button()
         for action in self.profile_shortcuts_menu.actions():
             self.removeAction(action)
             action.deleteLater()
