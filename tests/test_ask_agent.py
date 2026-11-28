@@ -258,6 +258,20 @@ class AskAgentTests(unittest.TestCase):
             )
             self.window._navigate_tab_to_url(self.tab, "@codex")
             ask.assert_called_with(self.tab, page="", agent="codex")
+        # With only one assistant set up, a question that names none still
+        # goes to the open chat, whichever agent it is with.
+        with (
+            patch.object(providers, "agent_choices", return_value=choices[:1]),
+            patch.object(self.window, "ask_agent") as ask,
+        ):
+            self.window._navigate_tab_to_url(self.tab, "@summarise this")
+            ask.assert_called_with(
+                self.tab, question="summarise this", send=True, agent=None
+            )
+            self.window._navigate_tab_to_url(self.tab, "@codex summarise this")
+            ask.assert_called_with(
+                self.tab, question="summarise this", send=True, agent="codex"
+            )
         self.assertEqual(self.tab.url().toString(), "https://example.org/tides")
 
     def test_desktop_notifications_when_the_agent_replies_or_needs_you(self):

@@ -4830,7 +4830,13 @@ class BrowserWindow(QMainWindow):
 
             agents = self._suggestion_agents()
             named = ask_rows(url_text, agents)
-            if len(named) == 1 and named[0][0]:
+            typed = url_text[1:].lower()
+            if (
+                len(named) == 1
+                and named[0][0]
+                # Named in what you typed, not just the only one set up.
+                and (typed == named[0][0] or typed.startswith(named[0][0] + " "))
+            ):
                 token, _, question = named[0]
                 agent = dict(self._agent_keys).get(token)
             if question:
