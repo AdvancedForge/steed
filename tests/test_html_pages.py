@@ -92,6 +92,19 @@ class HtmlPageTests(unittest.TestCase):
             lambda: self.value(controller, "$('tab-position').value") == "left"
         )
 
+    def test_style_apply_bar_stays_at_the_bottom_of_the_window(self):
+        window, _, controller = self.loaded("style")
+        self.assertEqual(
+            self.value(controller, "document.documentElement.dataset.effects"), "full"
+        )
+        # The page's entrance used to leave a transform on the page, which
+        # held the bar at the end of the page instead of the window's bottom.
+        bottom = (
+            "Math.abs(document.querySelector('footer').getBoundingClientRect()"
+            ".bottom - innerHeight) < 2"
+        )
+        self.wait_for(lambda: self.value(controller, bottom))
+
     def test_routes_reuse_workspace_and_keep_canonical_saved_addresses(self):
         window, tab, controller = self.loaded("settings")
         count = len(window.tabs)
