@@ -192,6 +192,16 @@ class NavigationAndPrivacyTests(unittest.TestCase):
         self.assertIs(registry.search_profile, kept)
         self.assertFalse(registry.reset_search_profile())
 
+    def test_an_incognito_window_opens_at_the_size_of_its_window(self):
+        # Opened at the default size and then fitted by a window manager, its
+        # New Tab showed a moment at the old width.
+        self.window.resize(1000, 640)
+        self.app.processEvents()
+        private = self.window._open_window("search")
+        self.addCleanup(private.close)
+        self.assertEqual(private.size(), self.window.size())
+        self.assertEqual(private.profile_manager.current_profile_name, "search")
+
 
 if __name__ == "__main__":
     unittest.main()

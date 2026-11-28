@@ -4046,7 +4046,14 @@ class BrowserWindow(QMainWindow):
         win._opener = self
         # Free a closed pop-out now instead of when its opener closes.
         win.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        win.show()
+        # The size of the window it came from, as in other browsers: opened at
+        # another size and then fitted (by a window manager that maximizes or
+        # tiles), its first page showed a moment at the old width.
+        if self.isMaximized() or self.isFullScreen():
+            win.showMaximized()
+        else:
+            win.resize(self.size())
+            win.show()
         self._child_windows = [w for w in self._child_windows if not sip.isdeleted(w)]
         self._child_windows.append(win)
         return win

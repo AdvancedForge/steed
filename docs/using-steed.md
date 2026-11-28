@@ -308,7 +308,9 @@ The menu bar has six categories, in this order:
   **Windows:** each window's tabs are saved separately, and reopening Steed
   (or switching back to a profile) restores every window with the tab you were
   on selected; tabs that load only when selected show their site's icon
-  meanwhile. A second window of a profile that is already open starts
+  meanwhile. A window opened from another (incognito, a profile's own window,
+  a tab moved to a new window) opens at that window's size, maximized if it
+  is. A second window of a profile that is already open starts
   with a new tab instead of copying the session. Closing one window while another
   of the same profile stays open forgets that window's tabs (they remain in
   Reopen Closed Tab only when closed individually); quitting keeps all windows.
