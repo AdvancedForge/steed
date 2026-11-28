@@ -6684,11 +6684,10 @@ class BrowserWindow(QMainWindow):
                 url = "steed:" + tab.workspace_name
             if not url:
                 url = self.config.get("new_tab_page", NEW_TAB) or NEW_TAB
+            # A Steed page's title is its name ("Tab groups"): BrowserTab.title.
             title = tab.title() or "New Tab"
             if getattr(tab, "agent_panel", False):
                 title = "Agents"
-            elif tab.workspace_name:
-                title = tab.workspace_name.title()
             if not title or title == "about:blank":
                 title = "New Tab"
 

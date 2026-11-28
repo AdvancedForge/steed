@@ -90,6 +90,14 @@ class ManagementPageTests(unittest.TestCase):
             window._go_back()
             self.assertNotEqual(tab.url().toString(), "steed:" + name)
 
+    def test_saved_sessions_name_steed_pages_as_their_tabs_do(self):
+        window, tab, host = self.opened("tab-groups")
+        window._save_current_tabs()
+        saved = {
+            state.url: state.title for state in window.tab_manager.get_saved_tabs()
+        }
+        self.assertEqual(saved["steed:tab-groups"], "Tab groups")
+
     def test_the_keyboard_goes_to_the_page_a_shortcut_opens(self):
         from PyQt6.QtGui import QAction
         from PyQt6.QtTest import QTest
