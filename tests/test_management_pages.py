@@ -44,6 +44,21 @@ class ManagementPageTests(unittest.TestCase):
         self.ready(host)
         return window, tab, host
 
+    def test_a_steed_page_stays_on_top_of_a_new_engine_surface(self):
+        # After full screen the engine gives the tab a new drawing surface;
+        # added last, it covered Steed's page, which showed as a blank page.
+        from PyQt6.QtWidgets import QWidget
+
+        window, tab, host = self.opened("history")
+
+        def top():
+            widgets = [c for c in tab.children() if isinstance(c, QWidget)]
+            return widgets[-1]
+
+        self.assertIs(top(), tab.native_panel)
+        QWidget(tab).show()  # As the engine adds its surface.
+        self.wait_for(lambda: top() is tab.native_panel)
+
     def test_narrow_page_keeps_its_content_and_no_navigation_chrome(self):
         window, tab, host = self.opened("history")
         window.resize(560, 600)

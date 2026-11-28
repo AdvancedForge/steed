@@ -518,6 +518,25 @@ class BrowserTab(webengine.View):
         if self.crash_panel is not None:
             self.crash_panel.setGeometry(self.rect())
 
+    def childEvent(self, event):
+        super().childEvent(event)
+        if event.type() == QEvent.Type.ChildAdded:
+            # The engine adds a new drawing surface for the page now and then
+            # (after full screen, say); a new child goes on top, so Steed's
+            # page, Reader View or the crash panel would end up under it.
+            QTimer.singleShot(0, self._keep_panels_on_top)
+
+    def _keep_panels_on_top(self):
+        if sip.isdeleted(self):
+            return
+        for panel in (self.native_panel, self.reader_panel, self.crash_panel):
+            if (
+                panel is not None
+                and not sip.isdeleted(panel)
+                and panel.parent() is self
+            ):
+                panel.raise_()
+
 
 # One-time tokens for tabs being dragged out of a strip: token -> (window, tab).
 # Another window's strip can only claim a tab through a token issued here.
