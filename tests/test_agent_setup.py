@@ -93,6 +93,11 @@ class AgentSetupTests(unittest.TestCase):
             str(self.config.config_dir / "agent-access.json"),
             dialog.config.toPlainText(),
         )
+        # Sidebar chats skip the setup, not the asking: it says so.
+        intro = dialog.intro.text()
+        self.assertNotIn("none of this", intro)
+        self.assertIn("Codex and Claude Code included", intro)
+        self.assertIn("still ask before using your tabs", intro)
 
     def test_enable_is_explicit_and_stays_synchronized_with_menu(self):
         window = self.window()
