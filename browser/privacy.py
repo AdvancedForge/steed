@@ -5,10 +5,11 @@
 - HTTPS first: http:// pages load as https://; when that fails, Steed loads
   http:// after all and remembers the site until it quits. Local addresses,
   IP addresses and explicit ports are left alone.
-- Fingerprinting resistance (off by default; some sites may break): pages see
-  common hardware values, canvas and WebGL reads with tiny noise (the same for
-  a site until Steed quits, however often it reads), and a generic graphics
-  name.
+- Fingerprinting resistance (off by default; some sites may break): what
+  pages read back from canvas, WebGL and audio has tiny noise (the same for a
+  site until Steed quits, however often it reads). Navigator values and the
+  graphics name stay as Chrome reports them, since bot checks refuse browsers
+  whose values look made up.
 """
 
 import ipaddress
@@ -79,13 +80,10 @@ FINGERPRINT = r"""
   const seed = __SEED__ + location.hostname;
   let hash = 2166136261;
   for (const c of seed) hash = Math.imul(hash ^ c.charCodeAt(0), 16777619) >>> 0;
-  const define = (target, name, value) => {
-    try { Object.defineProperty(target, name, { get: () => value, configurable: true }); } catch (error) {}
-  };
-  define(Navigator.prototype, "hardwareConcurrency", 4);
-  define(Navigator.prototype, "deviceMemory", 8);
-  define(Navigator.prototype, "plugins", []);
-  define(Navigator.prototype, "languages", Object.freeze([navigator.language]));
+  // Only what pages read back from drawing and sound changes. Navigator
+  // values (plugins, cores, languages) and the graphics card's name stay as
+  // Chrome reports them: bot checks (Akamai and others) refuse browsers whose
+  // values look made up, such as an empty plugin list.
   // Canvas reads: a few low bits change, the same way for a site this
   // session, and the same each time a page reads the same picture.
   const noise = (data) => {
@@ -126,15 +124,8 @@ FINGERPRINT = r"""
       return original.apply(copy(this), args);
     };
   }
-  // Graphics: a generic name instead of the card and driver.
   for (const kind of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) {
     if (!kind) continue;
-    const getParameter = kind.prototype.getParameter;
-    kind.prototype.getParameter = function (name) {
-      if (name === 0x9245) return "Steed";  // UNMASKED_VENDOR_WEBGL
-      if (name === 0x9246) return "Steed WebGL";  // UNMASKED_RENDERER_WEBGL
-      return getParameter.call(this, name);
-    };
     // Pixels read back from WebGL change the same way as canvas reads.
     const readPixels = kind.prototype.readPixels;
     kind.prototype.readPixels = function (...args) {
@@ -145,6 +136,48 @@ FINGERPRINT = r"""
       }
       return result;
     };
+  }
+  // Sound read back (rendered audio and its analysis): a few samples move by
+  // far less than anyone can hear, the same way each time.
+  const nudge = (data) => {
+    let state = hash;
+    for (let i = 0; i < data.length; i++) {
+      state = Math.imul(state ^ (state >>> 15), 2246822507) >>> 0;
+      if ((state & 31) === 0) data[i] += state & 32 ? 1e-7 : -1e-7;
+    }
+  };
+  if (window.AudioBuffer) {
+    // getChannelData hands out the buffer itself: changed once, so every
+    // read of it agrees.
+    const nudged = new WeakSet();
+    const getChannelData = AudioBuffer.prototype.getChannelData;
+    AudioBuffer.prototype.getChannelData = function (...args) {
+      const data = getChannelData.apply(this, args);
+      if (!nudged.has(data)) {
+        nudged.add(data);
+        nudge(data);
+      }
+      return data;
+    };
+    const copyFromChannel = AudioBuffer.prototype.copyFromChannel;
+    AudioBuffer.prototype.copyFromChannel = function (destination, ...args) {
+      const data = getChannelData.call(this, args[0]);
+      if (!nudged.has(data)) {
+        nudged.add(data);
+        nudge(data);
+      }
+      return copyFromChannel.call(this, destination, ...args);
+    };
+  }
+  if (window.AnalyserNode) {
+    for (const name of ["getFloatFrequencyData", "getFloatTimeDomainData"]) {
+      const original = AnalyserNode.prototype[name];
+      AnalyserNode.prototype[name] = function (array) {
+        const result = original.call(this, array);
+        if (array instanceof Float32Array) nudge(array);
+        return result;
+      };
+    }
   }
 })();
 """

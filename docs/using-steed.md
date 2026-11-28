@@ -697,14 +697,17 @@ browsing data):
   day into `~/.custom_browser/safe_browsing/`, so checking a page sends nothing
   anywhere. This is not Google Safe Browsing: new phishing sites can take hours
   to be listed.
-- **Resist fingerprinting** (off): pages see common hardware values (4 cores,
-  8 GB, no plugins), a generic graphics card name, and canvas and WebGL
-  pictures with tiny changes, so they cannot recognize this computer as easily.
-  The changes are the same for a site however often it reads (a page that
-  reads twice can't compare), differ from site to site, and change each time
-  Steed starts, so a fingerprint site still calls the picture unique but sees a
-  new one after a restart. Incognito windows get it too. Some sites may
-  misbehave; it applies to pages loaded afterwards.
+- **Resist fingerprinting** (off): pictures and sound that pages read back
+  (canvas, WebGL pixels, rendered audio and its analysis) get tiny changes, so
+  sites cannot recognize this computer by them as easily. The changes are the
+  same for a site however often it reads (a page that reads twice can't
+  compare), differ from site to site, and change each time Steed starts, so a
+  fingerprint site still calls the picture unique but sees a new one after a
+  restart. Navigator values (plugins, processor cores, memory, languages) and
+  the graphics card's name stay as Chrome reports them: bot checks such as
+  Akamai's refuse browsers whose values look made up, such as an empty plugin
+  list. Incognito windows get it too. Some sites may misbehave; it applies to
+  pages loaded afterwards.
 
 The site menu's **Forget this site when its tabs close** deletes the site's
 cookies (it and its subdomains) when its last tab in the profile closes or

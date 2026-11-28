@@ -158,8 +158,18 @@ class WindowTests(unittest.TestCase):
         self.window.config.set("resist_fingerprinting", True)
         self.window.profile_manager.refresh_settings()
         guarded = self.open(self.origin + "/after")
-        self.assertEqual(self.evaluate(guarded, cores), 4)
-        self.assertEqual(self.evaluate(guarded, "navigator.plugins.length"), 0)
+        # What bot checks read stays as Chrome reports it: an empty plugin
+        # list or made-up hardware values get a browser refused by them.
+        for value in (
+            cores,
+            "navigator.deviceMemory",
+            "navigator.plugins.length",
+            "navigator.mimeTypes.length",
+            "navigator.languages.join()",
+        ):
+            self.assertEqual(
+                self.evaluate(guarded, value), self.evaluate(tab, value), value
+            )
         canvas = (
             "(() => { const c = document.createElement('canvas'); c.width = c.height = 64;"
             " const x = c.getContext('2d'); x.fillStyle = '#808080';"
@@ -184,6 +194,35 @@ class WindowTests(unittest.TestCase):
         self.assertTrue(same)
         self.assertTrue(untouched)
         self.assertNotEqual(picture, self.evaluate(tab, drawn)[2])
+        # Rendered sound changes too, inaudibly, the same on every read.
+        audio = (
+            "(() => { window.steedAudio = null;"
+            " const c = new OfflineAudioContext(1, 5000, 44100);"
+            " const o = c.createOscillator(); o.type = 'triangle';"
+            " o.frequency.value = 10000; o.connect(c.destination); o.start(0);"
+            " c.startRendering().then(b => { const sum = () => { let a = 0;"
+            " const d = b.getChannelData(0);"
+            " for (let i = 4500; i < 5000; i++) a += Math.abs(d[i]); return a; };"
+            " const copied = new Float32Array(5000); b.copyFromChannel(copied, 0);"
+            " window.steedAudio = [sum(), sum(), copied[4600] === b.getChannelData(0)[4600]]; });"
+            " return true; })()"
+        )
+
+        def rendered(page):
+            self.evaluate(page, audio)
+            found = []
+            self.wait(
+                lambda: (
+                    found.append(self.evaluate(page, "window.steedAudio")) or found[-1]
+                )
+            )
+            return found[-1]
+
+        plain = rendered(tab)
+        first, again, same = rendered(guarded)
+        self.assertEqual(first, again)
+        self.assertTrue(same)
+        self.assertNotEqual(first, plain[0])
         self.window.config.set("resist_fingerprinting", False)
         self.window.profile_manager.refresh_settings()
 
