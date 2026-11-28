@@ -385,7 +385,9 @@ document.addEventListener("click", event => {
   const action = event.target.closest("[data-action]")?.dataset.action;
   if (action === "close") command("close", {id: tab.dataset.id});
   else if (action === "mute") command("mute", {id: tab.dataset.id});
-  else command("select", {id: tab.dataset.id});
+  // A mouse click (detail counts clicks; 0 from the keyboard) sends the
+  // keyboard on to the page; Enter on a focused tab keeps it in the strip.
+  else command("select", {id: tab.dataset.id, pointer: event.detail > 0});
 });
 
 document.addEventListener("auxclick", event => {

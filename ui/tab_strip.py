@@ -155,6 +155,8 @@ class TabStrip(QWidget):
     detach_requested = pyqtSignal(int)
     # The list-all-tabs button (shown when more tabs are open than fit).
     list_requested = pyqtSignal()
+    # A tab clicked with the mouse: the keyboard goes on to its page.
+    page_focus_requested = pyqtSignal(int)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -472,6 +474,8 @@ class TabStrip(QWidget):
                 self.current = index
                 self.refresh()
                 self.tab_changed.emit(index)
+            if command.get("pointer") is True:
+                self.page_focus_requested.emit(index)
         elif action == "close" and index >= 0:
             self.tab_close_requested.emit(index)
         elif action == "new":

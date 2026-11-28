@@ -54,6 +54,10 @@ class NativeTabStrip(TabStrip):
         self.bar.setElideMode(Qt.TextElideMode.ElideRight)
         self.bar.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.bar.currentChanged.connect(self._selected)
+        # Clicked (not chosen from the keyboard): the keyboard goes to its page.
+        self.bar.tabBarClicked.connect(
+            lambda index: index >= 0 and self.page_focus_requested.emit(index)
+        )
         self.bar.tabCloseRequested.connect(self.tab_close_requested.emit)
         self.bar.tabMoved.connect(self._moved)
         self.bar.customContextMenuRequested.connect(self._context)

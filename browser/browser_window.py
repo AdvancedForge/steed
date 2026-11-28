@@ -1411,6 +1411,7 @@ class BrowserWindow(QMainWindow):
         self.tab_bar.new_tab_requested.connect(self.new_tab_from_you)
         # List all tabs: the tab search (Ctrl+Shift+E).
         self.tab_bar.list_requested.connect(lambda: self._open_palette("@"))
+        self.tab_bar.page_focus_requested.connect(self._focus_clicked_tab)
         self.tab_bar.tab_changed.connect(self._switch_tab)
         self.tab_bar.tab_close_requested.connect(self._close_tab)
         self.tab_bar.tab_moved.connect(self._on_tab_moved)
@@ -4777,6 +4778,23 @@ class BrowserWindow(QMainWindow):
     def _focus_page(self):
         if not self._closing and self.tabs:
             self._focus_tab_content(self.tabs[self.current_tab_index])
+
+    def _focus_clicked_tab(self, index):
+        """A tab clicked with the mouse: the keyboard goes to its page, as in
+        other browsers (choosing a tab from the keyboard keeps it in the
+        strip). After the click has been handled, once the tab is shown."""
+        if not 0 <= index < len(self.tabs):
+            return
+        tab = self.tabs[index]
+        QTimer.singleShot(
+            0,
+            lambda: (
+                not self._closing
+                and tab in self.tabs
+                and tab is self.tabs[self.current_tab_index]
+                and self._focus_tab_content(tab)
+            ),
+        )
 
     def _focus_tab_content(self, tab, field=False):
         """Give the keyboard to what the tab shows: Steed's page (with field,

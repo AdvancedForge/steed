@@ -81,6 +81,59 @@ class TabStripTests(unittest.TestCase):
         self.js("document.querySelector('.new-tab').click()")
         self.wait(lambda: len(self.window.tabs) == count)
 
+    def test_a_clicked_tab_gives_its_page_the_keyboard_enter_keeps_the_strip(self):
+        from PyQt6.QtCore import QUrl
+        from PyQt6.QtWidgets import QApplication
+
+        from ui.native_tab_strip import NativeTabStrip
+
+        self.window.activateWindow()
+        first = self.window.tabs[0]
+        second = self.window._new_tab(url="about:blank", return_tab=True)
+        for tab, name in ((first, "one"), (second, "two")):
+            tab.setUrl(QUrl(f"data:text/html,<title>{name}</title>{name}"))
+            self.wait(lambda tab=tab, name=name: tab.title() == name)
+        self.settle(2)
+        ids = [record["id"] for record in self.rendered()]
+        view = self.strip.surface.view
+
+        def keyboard_in(widget):
+            return widget.isAncestorOf(QApplication.focusWidget())
+
+        # A mouse click on a tab: the strip had the keyboard (the click gave
+        # it), and the page shown takes it.
+        view.setFocus()
+        self.wait(lambda: keyboard_in(view))
+        self.js(
+            f"document.querySelector('[data-id=\"{ids[0]}\"]').dispatchEvent("
+            "new MouseEvent('click', {bubbles: true, detail: 1}))"
+        )
+        self.wait(lambda: self.window.current_tab_index == 0)
+        self.wait(lambda: keyboard_in(first))
+        # Enter on a tab focused in the strip: the keyboard stays there.
+        view.setFocus()
+        self.wait(lambda: keyboard_in(view))
+        self.js(
+            f"const tab = document.querySelector('[data-id=\"{ids[1]}\"]');"
+            " tab.focus(); tab.dispatchEvent(new KeyboardEvent('keydown',"
+            " {key: 'Enter', bubbles: true}))"
+        )
+        self.wait(lambda: self.window.current_tab_index == 1)
+        self.app.processEvents()
+        self.assertTrue(keyboard_in(view))
+        self.assertFalse(keyboard_in(second))
+        # The lighter native strip tells a click apart the same way.
+        native = NativeTabStrip()
+        clicked = []
+        native.page_focus_requested.connect(clicked.append)
+        native.insert_tab(0, "One")
+        native.insert_tab(1, "Two")
+        native._publish()
+        native.bar.setCurrentIndex(1)  # From the keyboard: no request.
+        native.bar.tabBarClicked.emit(0)
+        self.assertEqual(clicked, [0])
+        native.deleteLater()
+
     def test_drag_reorder_moves_the_window_tab(self):
         self.window._new_tab(url="about:blank", title="Second")
         self.window._new_tab(url="about:blank", title="Third")
