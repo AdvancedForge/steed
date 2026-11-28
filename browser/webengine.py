@@ -608,11 +608,44 @@ def configure_web_settings(settings: QWebEngineSettings) -> None:
     )
 
 
+def page_languages(chosen="") -> str:
+    """The languages a profile asks sites for (Accept-Language), the way
+    Chrome writes them: "fr-CA,fr;q=0.9,en;q=0.8".
+
+    chosen: your own list ("fr-CA, en"), else your desktop's languages. The
+    engine sends no Accept-Language at all unless told: sites then show their
+    default language, and bot checks take a browser without one for a script.
+    """
+    from PyQt6.QtCore import QLocale
+
+    wanted = (
+        chosen.replace(";", ",").split(",")
+        if isinstance(chosen, str) and chosen.strip()
+        else QLocale.system().uiLanguages()
+    )
+    tags = []
+    for tag in wanted:
+        tag = tag.split(";")[0].strip().replace("_", "-")
+        if not re.fullmatch(r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*", tag):
+            continue  # "C", "POSIX" and anything else that isn't a language.
+        # Each language is followed by its base language, as Chrome does.
+        for name in (tag, tag.split("-")[0].lower()):
+            if name.lower() not in (known.lower() for known in tags):
+                tags.append(name)
+    tags = tags[:10] or ["en-US", "en"]
+    return ",".join(
+        tag if index == 0 else f"{tag};q={(10 - index) / 10:.1f}"
+        for index, tag in enumerate(tags)
+    )
+
+
 # Profiles. A private profile keeps nothing on disk; a stored one keeps its
-# cookies, storage and cache in the given folders.
+# cookies, storage and cache in the given folders. Both ask sites for your
+# languages.
 def private_profile(parent=None):
     profile = QWebEngineProfile(parent)
     profile.setHttpCacheType(QWebEngineProfile.HttpCacheType.MemoryHttpCache)
+    profile.setHttpAcceptLanguage(page_languages())
     return profile
 
 
@@ -624,6 +657,7 @@ def stored_profile(name: str, parent, *, storage, cache, keep_session_cookies: b
         profile.setCachePath(str(cache))
         profile.setHttpCacheType(QWebEngineProfile.HttpCacheType.DiskHttpCache)
     set_keep_session_cookies(profile, keep_session_cookies)
+    profile.setHttpAcceptLanguage(page_languages())
     return profile
 
 

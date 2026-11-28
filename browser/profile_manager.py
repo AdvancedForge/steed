@@ -192,6 +192,7 @@ class ProfileRegistry(QObject):
             self.config.get("user_agent_override", "").strip()
             or self.defaults["search"]
         )
+        profile.setHttpAcceptLanguage(self._page_languages())
         configure_web_settings(profile.settings())
         self.downloads.attach(profile, "search")
         self.adblock.attach(profile)
@@ -584,6 +585,7 @@ class ProfileRegistry(QObject):
         override = self.config.get("user_agent_override", "").strip()
         if override:
             profile.setHttpUserAgent(override)
+        profile.setHttpAcceptLanguage(self._page_languages())
         self.profiles[name] = profile
         self._spell_profile(profile)
         self.passwords.install(profile)
@@ -742,6 +744,11 @@ class ProfileRegistry(QObject):
         """Keep session cookies when tabs are restored, as Chrome does."""
         return bool(self.config.get("restore_tabs_on_startup", True))
 
+    def _page_languages(self):
+        """The languages sites are asked for: page_languages in config.json
+        ("fr-CA, en"), else your desktop's."""
+        return webengine.page_languages(self.config.get("page_languages", ""))
+
     def refresh_settings(self):
         from browser import privacy, secure_dns
 
@@ -757,8 +764,11 @@ class ProfileRegistry(QObject):
             cookie_banners.install(profile, banners)
             webengine.block_third_party_cookies(profile, third_party)
         override = self.config.get("user_agent_override", "").strip()
+        languages = self._page_languages()
         for name, profile in {**self.profiles, "search": self.search_profile}.items():
             profile.setHttpUserAgent(override or self.defaults[name])
+            if profile.httpAcceptLanguage() != languages:
+                profile.setHttpAcceptLanguage(languages)
         for profile in self.profiles.values():
             # Takes effect for this profile's cookie store at the next start.
             webengine.set_keep_session_cookies(profile, self._keep_session_cookies())

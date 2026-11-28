@@ -215,6 +215,11 @@ override. A complete backup retains this configuration and the profile identity.
   token, so its Chrome version matches the client-hint headers the engine also
   sends. Settings warns when an override claims a different Chrome version:
   sites that compare the two (such as Discord and Google) may keep signing you out.
+- `page_languages`: The languages sites are asked for, in order, such as
+  `"fr-CA, en"`; empty (the default) uses your desktop's languages. Steed sends
+  them the way Chrome does (`fr-CA,fr;q=0.9,en;q=0.8`). The engine on its own
+  sends no `Accept-Language`, so sites fell back to their default language and
+  some bot checks took Steed for a script.
 
 Regular profiles keep cookies, local storage, IndexedDB, service workers and
 cache on disk, separately per profile, and switching profiles does not clear
