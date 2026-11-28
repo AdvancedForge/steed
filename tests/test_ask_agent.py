@@ -230,6 +230,29 @@ class AskAgentTests(unittest.TestCase):
         ):
             self.assertIsNone(self.window.ask_agent(self.tab, page=""))
 
+    def test_at_name_in_the_address_bar_asks_that_assistant(self):
+        providers = self.registry.agent_providers
+        choices = [("codex", "Codex"), ("claude", "Claude Code")]
+        with (
+            patch.object(providers, "agent_choices", return_value=choices),
+            patch.object(self.window, "ask_agent") as ask,
+        ):
+            self.assertEqual(
+                self.window._suggestion_agents(),
+                [("codex", "Codex"), ("claude", "Claude Code")],
+            )
+            self.window._navigate_tab_to_url(self.tab, "@claude how fast?")
+            ask.assert_called_with(
+                self.tab, question="how fast?", send=True, agent="claude"
+            )
+            self.window._navigate_tab_to_url(self.tab, "@how fast?")
+            ask.assert_called_with(
+                self.tab, question="how fast?", send=True, agent=None
+            )
+            self.window._navigate_tab_to_url(self.tab, "@codex")
+            ask.assert_called_with(self.tab, page="", agent="codex")
+        self.assertEqual(self.tab.url().toString(), "https://example.org/tides")
+
     def test_desktop_notifications_when_the_agent_replies_or_needs_you(self):
         from ui.desktop_notify import DesktopNotifier
 

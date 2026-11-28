@@ -627,9 +627,15 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   This** (the selection, or the page's main facts and figures, as a table to
   copy; sent at once) and **Compare with Other Tabs…** (the Compare dialog,
   when another web page is open).
-- **Type `@` in the address bar**, then a question (`@ summarize this`), and
+- **Type `@` in the address bar**, then a question (`@summarize this`), and
   press Enter: it goes straight to your agent with the page's title, address
-  and up to 5,000 characters of its text.
+  and up to 5,000 characters of its text. As soon as you type `@` the
+  suggestions list your assistants ("Ask Codex: “summarize this”", the chat's
+  own agent first) instead of a web search, and nothing you type after `@` is
+  sent to the search engine for suggestions. Name one to ask it
+  (`@claude summarize this`, `@codex …`: the first word of its name): its chat
+  is used, or a new one starts with it. `@codex` alone opens a draft about the
+  page.
 - **Desktop notifications**: when an agent finishes a reply or needs your
   approval while Steed is not in front (or that conversation is not showing),
   a notification says so; clicking it brings the conversation up. Settings →
