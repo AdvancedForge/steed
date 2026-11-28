@@ -31,12 +31,14 @@ class WatchDialog(QDialog):
         *,
         selected=None,
         parent=None,
+        editing=None,
     ):
         super().__init__(parent)
         self.service = service
         self.url, self.profile, self.title_ = url, profile, title
         self.selector, self.text = selector, text
-        self.setWindowTitle("Watch with Agent")
+        self.editing = editing  # A watch to change, from the Watches page.
+        self.setWindowTitle("Edit watch" if editing else "Watch with Agent")
         layout = QVBoxLayout(self)
         watched = QLabel(
             f"“{' '.join(selected.split())[:160]}”\n{title}"
@@ -92,8 +94,14 @@ class WatchDialog(QDialog):
         self.status = QLabel("")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
+        if editing:
+            self.instruction.setText(editing.get("instruction", ""))
+            index = self.every.findData(editing.get("every"))
+            self.every.setCurrentIndex(max(index, 0))
+            self.then.setText(editing.get("then", ""))
+            self.then_now.setChecked(editing.get("then_mode") == "now")
         buttons = QHBoxLayout()
-        watch = QPushButton("Watch")
+        watch = QPushButton("Save" if editing else "Watch")
         watch.setProperty("primary", True)
         watch.clicked.connect(self.save)
         cancel = QPushButton("Cancel")
@@ -103,6 +111,21 @@ class WatchDialog(QDialog):
         layout.addLayout(buttons)
 
     def save(self):
+        if self.editing:
+            try:
+                watch = self.service.edit(
+                    self.editing["id"],
+                    self.instruction.text(),
+                    self.every.currentData(),
+                    then=self.then.text(),
+                    then_mode="now" if self.then_now.isChecked() else "ask",
+                )
+            except ValueError as error:
+                self.status.setText(str(error))
+                return
+            self.watched.emit(watch)
+            self.accept()
+            return
         try:
             watch = self.service.add(
                 self.url,

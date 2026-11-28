@@ -2902,11 +2902,19 @@ class BrowserWindow(QMainWindow):
                 )
 
                 def watched(watch):
+                    from services.watches import INTERVAL_LABELS
                     from ui.assistant_choice import ensure
+                    from ui.notifications import show_toast
 
-                    self.status_bar.showMessage(
-                        f"Watching {watch['title']}. Settings → Everything → Watches.",
-                        6000,
+                    every = INTERVAL_LABELS.get(watch["every"], "").lower()
+                    asked = watch["instruction"]
+                    show_toast(
+                        self,
+                        f"Watching {watch['title'][:80]}",
+                        f"Steed looks {every} and tells you "
+                        + (f"“{asked[:80]}”." if asked else "about any change.")
+                        + " Click to see your watches.",
+                        lambda: self._new_tab(url="steed:watches", return_tab=True),
                     )
                     # Watches ask the helper in the background: settle who, now.
                     ensure(self, lambda _command: None)

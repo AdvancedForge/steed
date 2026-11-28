@@ -1673,8 +1673,14 @@ changed and you said what matters, it asks your helper assistant (see below) wit
 text, run once from its command line with no browser access, whether this is
 what you asked about. If it is, or if you asked for any change (or no agent
 is installed), a desktop notification says what happened; clicking it opens
-the page. **Watches** (Settings → Everything, or `steed:watches`) lists them
-with their last news; pause, look now or remove them there. A page that
+the page. Saving a watch says so in a note at the top right of the window
+(click it to see your watches). **Watches** (Agents → Watches…, or
+`steed:watches`) lists them: what you asked about, how often, whether each is
+on or paused, when Steed last looked and what it found ("No change", what
+changed, "Couldn't read the page"). **Look now** looks straight away, even at a
+paused watch, says it is looking and then what it found; **Edit…** changes what
+to tell you about, how often and what happens then; **Pause**/**Resume** and
+**Remove** do what they say. A page that
 cannot be read five times in a row is paused. When a watched page starts
 asking you to sign in (it sends Steed to a sign-in address, or shows a
 password field it did not have before), Steed does not count that as a change:
