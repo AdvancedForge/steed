@@ -309,9 +309,7 @@ class NavigationAndPrivacyTests(unittest.TestCase):
             menu = self.window.site_menu
             self.addCleanup(menu.close)
             return next(
-                a
-                for a in menu.actions()
-                if a.text() == "Allow third-party cookies"
+                a for a in menu.actions() if a.text() == "Allow third-party cookies"
             )
 
         # Blocked by default: the embed keeps nothing.
