@@ -8,8 +8,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from PyQt6.QtCore import QCoreApplication, QEvent
+from PyQt6.QtCore import QCoreApplication, QEvent, Qt
 from PyQt6.QtGui import QColor, QImage
+from PyQt6.QtTest import QTest
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser.browser_window import BrowserWindow
@@ -149,6 +150,18 @@ class LiveNewTabTests(unittest.TestCase):
         self.assertEqual(len(self.navigations), window.STEED_RELOADS[0])
         log = window.config.config_dir / "reload_loops.log"
         self.assertIn("runaway", log.read_text())
+
+    def test_reloads_that_follow_what_you_do_are_not_a_loop(self):
+        window = self.window
+        tab = self.newtab()
+        self.navigations.clear()
+        # Welcome's choices, clicked one after another, each reload the page.
+        for _ in range(8):
+            QTest.keyClick(window.address_bar, Qt.Key.Key_Shift)
+            window._reload_steed_page(tab, "your choice")
+            tab.is_loading = False
+        self.assertEqual(len(self.navigations), 8)
+        self.assertFalse((window.config.config_dir / "reload_loops.log").exists())
 
     def test_closing_a_tab_reloads_only_pages_listing_closed_tabs(self):
         window = self.window

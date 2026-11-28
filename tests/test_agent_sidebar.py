@@ -389,6 +389,28 @@ class AgentSidebarTests(unittest.TestCase):
         self.command("conversation.read", task_id=task)
         self.assertIn("Agent fetched", sidebar.state["status"])
 
+    def test_the_close_button_names_the_sidebars_shortcut_now(self):
+        from browser import shortcuts
+
+        window, sidebar = self.sidebar()
+        self.assertEqual(sidebar.state["close_key"], "Ctrl+Shift+A")
+        shortcuts.change(window, "Agent Sidebar", "Ctrl+Alt+A")
+        self.assertEqual(sidebar.state["close_key"], "Ctrl+Alt+A")
+        self.wait_for(lambda: sidebar.surface.ready)
+        found = []
+
+        def title():
+            found.clear()
+            sidebar.surface.page.runJavaScript(
+                "document.getElementById('hide-sidebar').title", found.append
+            )
+            self.wait_for(lambda: found)
+            return found[0]
+
+        self.wait_for(lambda: title() == "Close (Ctrl+Alt+A)")
+        shortcuts.change(window, "Agent Sidebar", "")
+        self.wait_for(lambda: title() == "Close")
+
     def test_hide_show_keeps_task_and_draft_cancel_is_explicit(self):
         window, sidebar = self.sidebar()
         task = self.connect_task(sidebar)

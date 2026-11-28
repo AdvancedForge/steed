@@ -845,6 +845,7 @@ _ACTIONS = {
     "forward": QWebEnginePage.WebAction.Forward,
     "reload": QWebEnginePage.WebAction.Reload,
     "stop": QWebEnginePage.WebAction.Stop,
+    "exit_fullscreen": QWebEnginePage.WebAction.ExitFullScreen,
     "paste": QWebEnginePage.WebAction.Paste,
     "inspect_element": QWebEnginePage.WebAction.InspectElement,
     "download_link": QWebEnginePage.WebAction.DownloadLinkToDisk,

@@ -154,6 +154,7 @@ def main() -> int:
         window.show()
         for url in urls:
             window._new_tab(url)
+        window.focus_opened()
         for app in apps:
             window.open_site_app(app)
 

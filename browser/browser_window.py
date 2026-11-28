@@ -39,6 +39,7 @@ from browser.layout_preferences import (
     preferences_from_config,
 )
 from browser.profile_manager import ProfileManager
+from browser.shortcuts import with_keys
 from browser.site_settings import site_key
 from browser.tab_manager import GROUP_COLORS, TabManager, TabState
 from browser.webengine import (
@@ -301,6 +302,18 @@ def placeholder(menu, text):
     return action
 
 
+# Site icons each profile has seen, by icon address (BrowserTab.seen_icon);
+# kept in memory, at most this many per profile.
+SEEN_ICONS = 300
+
+
+def _seen_icons(profile) -> dict:
+    seen = getattr(profile, "steed_seen_icons", None)
+    if seen is None:
+        seen = profile.steed_seen_icons = {}
+    return seen
+
+
 class BrowserTab(webengine.View):
     """Represents a single browser tab."""
 
@@ -335,6 +348,8 @@ class BrowserTab(webengine.View):
         # The site icon last shown, for when the page is unloaded (see icon()).
         self._known_icon = QIcon()
         self._engine_icon = True  # False once the page has been unloaded.
+        self._icon_url = ""  # Where the page's icon comes from.
+        self.iconUrlChanged.connect(self._icon_url_changed)
         self.iconChanged.connect(self._remember_icon)
         webengine.on_tab_state(page, self._tab_state_changed)
         settings = self.settings()
@@ -431,9 +446,27 @@ class BrowserTab(webengine.View):
             menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
             menu.popup(event.globalPos())
 
+    def _icon_url_changed(self, url):
+        self._icon_url = url.toString()
+
     def _remember_icon(self, icon):
         if not icon.isNull():
             self._known_icon = QIcon(icon)
+            if self._icon_url:
+                seen = _seen_icons(self.profile)
+                seen.pop(self._icon_url, None)
+                seen[self._icon_url] = QIcon(icon)
+                while len(seen) > SEEN_ICONS:
+                    del seen[next(iter(seen))]
+
+    def seen_icon(self):
+        """The icon this profile last saw at the page's icon address. Pages
+        brought back with their Back and Forward (Reopen Closed Tab,
+        Duplicate) name their icon, but the engine never fetches it (Qt
+        6.11): without this, going back showed a blank globe."""
+        if not self._icon_url:
+            return QIcon()
+        return QIcon(_seen_icons(self.profile).get(self._icon_url, QIcon()))
 
     def _tab_state_changed(self, state):
         if state == webengine.UNLOADED:
@@ -451,7 +484,8 @@ class BrowserTab(webengine.View):
             or webengine.tab_state(page) == webengine.UNLOADED
         ):
             return QIcon(self._known_icon)
-        return super().icon()
+        found = super().icon()
+        return found if not found.isNull() else self.seen_icon()
 
     def new_window(self, kind) -> "BrowserTab":
         window = self.browser_window
@@ -558,6 +592,11 @@ def last_used_window(registry):
     )
 
 
+# How long "↓ Done" shows after a download, and the downloads icon after it.
+DOWNLOAD_DONE_MS = 5000
+DOWNLOADS_ICON_MS = 60 * 60 * 1000
+
+
 class BrowserWindow(QMainWindow):
     """Main browser window."""
 
@@ -625,6 +664,7 @@ class BrowserWindow(QMainWindow):
         self.layout_preferences = preferences_from_config(self.config)
         self._layout_editing = False
         self.apply_layout(self.layout_preferences)
+        self.show_shortcut_keys()
         self.profile_manager.registry.layout_changed.connect(self._layout_committed)
         self.profile_manager.registry.settings_changed.connect(self._settings_changed)
 
@@ -633,7 +673,8 @@ class BrowserWindow(QMainWindow):
         self._tab_save_pending = False
         self._saved_window_state = None
         self._saved_geometry = None
-        self._saved_vis = {}
+        self._fullscreen_page = None
+        self._fullscreen_hidden = []
         self._closing = False
 
         # Connect profile signals
@@ -1218,6 +1259,8 @@ class BrowserWindow(QMainWindow):
                 lambda _=False, mode=mode: self._open_palette(mode)
             )
             view_menu.addAction(action)
+            if mode == "@":
+                search_tabs_action = action
         for label, keys, step in (
             ("Next Tab", ("Ctrl+Tab", "Ctrl+PgDown"), 1),
             ("Previous Tab", ("Ctrl+Shift+Tab", "Ctrl+PgUp"), -1),
@@ -1364,6 +1407,20 @@ class BrowserWindow(QMainWindow):
         use_global_action = QAction("Use Global Cookies for This Site…", self)
         use_global_action.triggered.connect(self._use_global_cookies)
         cookies_menu.addAction(use_global_action)
+        # Commands whose shortcut tooltips and labels name (show_shortcut_keys).
+        self._keyed_actions = {
+            "new_tab": new_tab_action,
+            "reload": self.reload_action,
+            "zoom_reset": self.zoom_reset_action,
+            "bookmark": bookmark_action,
+            "fill_login": fill_login_action,
+            "workspace": switch_space,
+            "downloads": downloads_action,
+            "search_tabs": search_tabs_action,
+            "reader": self.reader_action,
+            "agents": self.agent_sidebar_action,
+        }
+        self.shortcut_keys = {}
         self._native_layout_actions = {
             "new_tab": new_tab_action,
             "reload": self.reload_action,
@@ -1498,6 +1555,7 @@ class BrowserWindow(QMainWindow):
             lambda: self.password_assistant.show_menu()
         )
         self.address_bar.reset_zoom_requested.connect(lambda: self._zoom())
+        self.address_bar.zoom_offer_accepted.connect(self._accept_zoom_offer)
         self.address_bar.site_menu_requested.connect(self._show_site_menu)
         self.address_bar.bookmark_requested.connect(self._bookmark_current)
         self.address_bar.downloads_requested.connect(
@@ -1511,10 +1569,16 @@ class BrowserWindow(QMainWindow):
         self.profile_manager.registry.extensions.bridges.badges_changed.connect(
             self._extensions_changed
         )
+        # After a download: "↓ Done" for a moment, then the downloads icon
+        # alone for an hour (as in Chrome), then nothing.
         self._downloads_recent = QTimer(self)
         self._downloads_recent.setSingleShot(True)
-        self._downloads_recent.setInterval(30000)
+        self._downloads_recent.setInterval(DOWNLOADS_ICON_MS)
         self._downloads_recent.timeout.connect(self._downloads_changed)
+        self._downloads_settle = QTimer(self)
+        self._downloads_settle.setSingleShot(True)
+        self._downloads_settle.setInterval(DOWNLOAD_DONE_MS)
+        self._downloads_settle.timeout.connect(self._downloads_settled)
         self.download_manager.changed.connect(self._downloads_changed)
         self.download_manager.finished.connect(self._download_finished)
         self.browser_menu = QMenu(self)
@@ -4038,21 +4102,34 @@ class BrowserWindow(QMainWindow):
             "#BookmarksBar QToolButton::menu-indicator { image: none; width: 0; }"
         )
 
+    def _bookmarks_profile(self):
+        """Whose bookmarks the bookmarks bar shows and Ctrl+D saves to: this
+        profile's, and in incognito those of the profile it was opened from
+        (incognito's own would not be kept)."""
+        name = self.profile_manager.current_profile_name
+        if name != "search":
+            return name
+        profiles = self.profile_manager.list_profiles()
+        back = getattr(self, "_before_incognito", None)
+        if back in profiles:
+            return back
+        return "global" if "global" in profiles else (profiles or [None])[0]
+
     def _refresh_bookmarks_bar(self):
         self._style_bookmarks_bar()
         bar = getattr(self, "bookmarks_bar", None)
-        if (
-            bar is None
-            or not bar.isVisible()
-            or self.profile_manager.is_search_profile()
-        ):
-            if bar is not None and self.profile_manager.is_search_profile():
-                bar.set_bookmarks([])
+        # Off, that is (not merely in a window that is not shown yet).
+        if bar is None or bar.isHidden():
             return
+        source = self._bookmarks_profile()
         try:
-            bookmarks = self.profile_manager.registry.start_pages.state(
-                self.profile_manager.current_profile_name
-            ).get("bookmarks", [])
+            bookmarks = (
+                self.profile_manager.registry.start_pages.state(source).get(
+                    "bookmarks", []
+                )
+                if source
+                else []
+            )
         except (OSError, ValueError, KeyError, TypeError):
             bookmarks = []
         bar.set_bookmarks(bookmarks)
@@ -4176,6 +4253,26 @@ class BrowserWindow(QMainWindow):
         """Routines are automations now."""
         self.manage_automations()
 
+    def show_shortcut_keys(self):
+        """Tooltips and labels that name a shortcut show the one its command
+        has now (Keyboard Shortcuts can change any of them)."""
+        from browser.shortcuts import keys_text
+
+        self.shortcut_keys = {
+            name: keys_text(action)
+            for name, action in getattr(self, "_keyed_actions", {}).items()
+        }
+        if getattr(self, "bookmarks_bar", None) is None:
+            return  # Still being built: shown once the bars are.
+        self.address_bar.show_keys(self.shortcut_keys)
+        self.tab_bar.show_keys(self.shortcut_keys)
+        self.bookmarks_bar.show_keys(self.shortcut_keys)
+        for tab in getattr(self, "tabs", []):
+            if getattr(tab, "reader_panel", None) is not None:
+                tab.reader_panel.publish()
+        if getattr(self, "agent_sidebar", None) is not None:
+            self.agent_sidebar._publish()  # Its close button's tip.
+
     def edit_shortcuts(self):
         from ui.shortcuts_dialog import ShortcutsDialog
 
@@ -4203,7 +4300,9 @@ class BrowserWindow(QMainWindow):
             window.close()
 
     def toggle_full_screen(self, *_):
-        if self.isFullScreen():
+        if self._was_fullscreen:  # A video in full screen: F11 leaves it.
+            self._leave_fullscreen()
+        elif self.isFullScreen():
             self.showNormal()
         else:
             self.showFullScreen()
@@ -4247,6 +4346,14 @@ class BrowserWindow(QMainWindow):
             profile_name=profile, restore_states=states, app_url=app_url
         )
         win._opener = self
+        if profile == "search":
+            # Incognito from here: its bookmarks bar shows this profile's, and
+            # Leave Incognito comes back to it.
+            here = self.profile_manager.current_profile_name
+            win._before_incognito = (
+                here if here != "search" else getattr(self, "_before_incognito", None)
+            )
+            win._refresh_bookmarks_bar()
         # Free a closed pop-out now instead of when its opener closes.
         win.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         # The size of the window it came from, as in other browsers: opened at
@@ -4257,9 +4364,27 @@ class BrowserWindow(QMainWindow):
         else:
             win.resize(self.size())
             win.show()
+        win.focus_opened()
         self._child_windows = [w for w in self._child_windows if not sip.isdeleted(w)]
         self._child_windows.append(win)
         return win
+
+    def focus_opened(self):
+        """A window just shown: the keyboard goes to the address bar on a New
+        Tab (Ctrl+N, Ctrl+Shift+N), as Ctrl+T does, and otherwise to the
+        page; never to the first toolbar button, where typing went nowhere."""
+
+        def focus():
+            if self._closing or not self.tabs:
+                return
+            if page_name(self.tabs[self.current_tab_index].url()) == "newtab":
+                self.address_bar.focus_address()
+            else:
+                self._focus_page()
+
+        focus()
+        # Once the window and its page are shown, the keyboard is still there.
+        QTimer.singleShot(0, focus)
 
     def _show_profile_button(self):
         """The toolbar names the window's profile when there is more than one,
@@ -4443,7 +4568,16 @@ class BrowserWindow(QMainWindow):
             self._focus_tab_content(self.tabs[self.current_tab_index])
         self._save_current_tabs()
         self._sync_tab_group_labels()
-        self.restore_tab_action.setEnabled(self.closed_tabs.available(profile_name))
+        self._closed_tabs_changed()
+
+    def _closed_tabs_changed(self):
+        """Reopen Closed Tab (Ctrl+Shift+T) follows the profile's closed tabs
+        in each of its windows: a tab closed in one can be reopened from any."""
+        available = self.closed_tabs.available(
+            self.profile_manager.current_profile_name
+        )
+        for window in (self, *self._same_profile_windows()):
+            window.restore_tab_action.setEnabled(available)
 
     def _close_current_tab(self):
         self._close_tab(self.current_tab_index)
@@ -4480,7 +4614,7 @@ class BrowserWindow(QMainWindow):
                 self.tab_manager.save_groups()
             self._sync_tab_group_labels()
             self._save_current_tabs()
-        self.restore_tab_action.setEnabled(self.closed_tabs.available(profile))
+        self._closed_tabs_changed()
         if self._closed_tabs_shown(profile):
             self._start_page_changed(profile)
 
@@ -4526,6 +4660,11 @@ class BrowserWindow(QMainWindow):
 
             if lumen.level(self.config) == "full":
                 lumen.Dissolve(self.tab_container, self.tab_container.grab())
+        # Another tab: the video in full screen leaves it.
+        if getattr(self, "_was_fullscreen", False) and (
+            self._fullscreen_view(self._fullscreen_page) is not self.tabs[index]
+        ):
+            self._leave_fullscreen()
         self.current_tab_index = index
 
         for touched in (previous, self.tabs[index]):
@@ -4608,8 +4747,13 @@ class BrowserWindow(QMainWindow):
         QTimer.singleShot(0, self._place_card_corners)
         self.update()
 
+    # When you last pressed a key or a mouse button anywhere in Steed.
+    input_at = 0.0
+
     def eventFilter(self, watched, event):
         kind = event.type()
+        if kind in (QEvent.Type.KeyPress, QEvent.Type.MouseButtonPress):
+            BrowserWindow.input_at = monotonic()
         if (
             kind
             in (
@@ -4641,7 +4785,7 @@ class BrowserWindow(QMainWindow):
             and not self._closing
             # Not watched.window(): some panels keep a .window attribute.
             and QWidget.window(watched) is self
-            and self._dictation_key(event)
+            and (self._fullscreen_key(event) or self._dictation_key(event))
         ):
             return True
         if (
@@ -4666,6 +4810,20 @@ class BrowserWindow(QMainWindow):
         QEvent.Type.KeyPress,
         QEvent.Type.KeyRelease,
     )
+
+    def _fullscreen_key(self, event):
+        """Esc leaves a page's full screen, whichever part of the page has
+        the keyboard (the page itself never passes it on). True when the key
+        was taken."""
+        if event.key() != Qt.Key.Key_Escape or not getattr(
+            self, "_was_fullscreen", False
+        ):
+            return False
+        # Accepting the override turns a shortcut on Esc into a key press.
+        event.accept()
+        if event.type() == QEvent.Type.KeyPress:
+            self._leave_fullscreen()
+        return True
 
     def _dictation_key(self, event):
         """Ctrl+Shift+Space: tap to start/finish, or hold while talking; Esc
@@ -5074,6 +5232,7 @@ class BrowserWindow(QMainWindow):
     def _zoom(self, direction=0):
         if not self._closing and self.tabs:
             tab = self.tabs[self.current_tab_index]
+            tab.zoom_offer = None  # Your own zoom answers the offer.
             factor = self.navigation.zoom(self._visible_page(tab), direction)
             host = site_key(tab.url())
             if host and not tab.workspace_name:
@@ -5111,7 +5270,7 @@ class BrowserWindow(QMainWindow):
         if host is None or tab.workspace_name or getattr(tab, "zoom_host", "") == host:
             return
         tab.zoom_host = host
-        tab.auto_zoomed = None
+        tab.auto_zoomed = tab.zoom_offer = None
         tab.setZoomFactor(self._site_settings().get(host)["zoom"])
         if self.tabs and tab is self.tabs[self.current_tab_index]:
             self._update_zoom()
@@ -5461,9 +5620,8 @@ class BrowserWindow(QMainWindow):
             self.address_bar.hide_media()
             return
         name = media.title or media.tab.title() or "Media"
-        short = name if len(name) <= 24 else name[:23] + "…"
         self.address_bar.show_media(
-            ("⏸ " if media.playing else "▶ ") + short,
+            ("⏸ " if media.playing else "▶ ") + name,
             f"{'Playing' if media.playing else 'Paused'}: {name}",
         )
 
@@ -5979,9 +6137,13 @@ class BrowserWindow(QMainWindow):
         count, fraction = self.download_manager.progress()
         if count:
             self._downloads_recent.stop()
+            self._downloads_settle.stop()
             self.address_bar.show_downloads(
                 f"↓ {round(fraction * 100)}%" if fraction is not None else "↓ …",
-                f"{count} download{'s' if count > 1 else ''} in progress (Ctrl+J)",
+                with_keys(
+                    f"{count} download{'s' if count > 1 else ''} in progress",
+                    self.shortcut_keys.get("downloads", ""),
+                ),
             )
         elif not self._downloads_recent.isActive():
             self.address_bar.hide_downloads()
@@ -5993,9 +6155,21 @@ class BrowserWindow(QMainWindow):
         self.status_bar.showMessage(f"Downloaded {record.name}", 8000)
         if not self.download_manager.active():
             self.address_bar.show_downloads(
-                "↓ Done", f"Downloaded {record.name} — open Downloads (Ctrl+J)"
+                "↓ Done",
+                with_keys(
+                    f"Downloaded {record.name} — open Downloads",
+                    self.shortcut_keys.get("downloads", ""),
+                ),
             )
             self._downloads_recent.start()
+            self._downloads_settle.start()
+
+    def _downloads_settled(self):
+        """ "↓ Done" has been seen: the downloads icon stays on its own."""
+        if not self._closing and self._downloads_recent.isActive():
+            self.address_bar.show_downloads(
+                "", self.address_bar.downloads_btn.toolTip()
+            )
 
     def _show_site_menu(self):
         """The site icon's menu: this site's zoom, JavaScript, autoplay, pop-ups."""
@@ -6054,7 +6228,11 @@ class BrowserWindow(QMainWindow):
             action.triggered.connect(
                 lambda _=False, name_=name_: self.set_site_profile(host, name_)
             )
-        forget = menu.addAction("Forget This Site When Its Tabs Close")
+        # Short enough for the menu's width (the longer name was cut off).
+        forget = menu.addAction("Forget Site When Tabs Close")
+        forget.setStatusTip(
+            "Delete this site's cookies and site data when its last tab closes"
+        )
         forget.setCheckable(True)
         forget.setChecked(values["forget"] == "forget")
         forget.toggled.connect(
@@ -6167,11 +6345,17 @@ class BrowserWindow(QMainWindow):
     })()"""
 
     def _auto_zoom_small_text(self, tab):
-        """Enlarge a page whose typical text is tiny, unless the site has a zoom."""
+        """Offer to enlarge a page whose typical text is tiny, unless the site
+        has a zoom: the toolbar's zoom button offers it, and nothing moves
+        until you take it."""
         from services.navigation_service import ZOOM_LEVELS
 
         url = tab.url()
         host = site_key(url)
+        had_offer = getattr(tab, "zoom_offer", None)
+        tab.zoom_offer = None  # Each page is measured for itself.
+        if had_offer and tab is self.tabs[self.current_tab_index]:
+            self._update_zoom()
         if (
             host is None
             or tab.workspace_name
@@ -6196,15 +6380,9 @@ class BrowserWindow(QMainWindow):
             zoom = min(zoom, self.MAX_AUTO_ZOOM)
             if zoom <= tab.zoomFactor() + 0.001:
                 return
-            tab.setZoomFactor(zoom)
-            tab.auto_zoomed = zoom
+            tab.zoom_offer = zoom
             if tab is self.tabs[self.current_tab_index]:
                 self._update_zoom()
-                self.status_bar.showMessage(
-                    f"Zoomed to {round(zoom * 100)}% because this page's text is "
-                    "small. Ctrl+0 turns this off for the site.",
-                    6000,
-                )
 
         webengine.run_script(
             tab.page(), self.TEXT_SIZE, measured, world=webengine.STEED_WORLD
@@ -6218,12 +6396,26 @@ class BrowserWindow(QMainWindow):
                 self._apply_site_zoom(tab)
                 self._apply_site_settings(tab.page(), tab.url())
 
+    def _accept_zoom_offer(self):
+        """The toolbar's offer taken: the page zooms in, and the site keeps
+        the zoom (Ctrl+0 then stops the offers for the site)."""
+        if self._closing or not self.tabs:
+            return
+        tab = self.tabs[self.current_tab_index]
+        zoom, tab.zoom_offer = getattr(tab, "zoom_offer", None), None
+        host = site_key(tab.url())
+        if zoom and host and not tab.workspace_name:
+            self._site_settings().set(host, "zoom", zoom)  # Its tabs follow.
+            tab.setZoomFactor(zoom)
+            tab.auto_zoomed = zoom
+        self._update_zoom()
+
     def _update_zoom(self):
         if not self._closing and self.tabs:
-            percent = round(
-                self._visible_page(self.tabs[self.current_tab_index]).zoomFactor() * 100
-            )
-            self.address_bar.show_zoom(percent)
+            tab = self.tabs[self.current_tab_index]
+            percent = round(self._visible_page(tab).zoomFactor() * 100)
+            offer = getattr(tab, "zoom_offer", None)
+            self.address_bar.show_zoom(percent, round(offer * 100) if offer else 0)
             self.zoom_reset_action.setText(f"Reset Zoom ({percent}%)")
 
     def _refresh_address_history(self):
@@ -6231,11 +6423,11 @@ class BrowserWindow(QMainWindow):
         self._refresh_address_sources()
 
     def _refresh_address_sources(self):
-        """Bookmarks and the search engine's name for address suggestions."""
+        """Bookmarks (in incognito, those it shows and saves to) and the search
+        engine's name for address suggestions and the star."""
+        source = self._bookmarks_profile()
         try:
-            state = self.profile_manager.registry.start_pages.state(
-                self.profile_manager.current_profile_name
-            )
+            state = self.profile_manager.registry.start_pages.state(source)
             bookmarks = [(b["title"], b["url"]) for b in state.get("bookmarks", [])]
         except (OSError, ValueError, KeyError, TypeError):
             bookmarks = []
@@ -6305,6 +6497,8 @@ class BrowserWindow(QMainWindow):
 
     def _on_tab_icon(self, tab, icon):
         if not self._closing and tab in self.tabs:
+            if icon.isNull():
+                icon = tab.seen_icon()
             self.tab_bar.set_tab_icon(self.tabs.index(tab), icon)
             if tab is self._current_browser_tab():
                 self._refresh_light()
@@ -6615,6 +6809,7 @@ class BrowserWindow(QMainWindow):
             cleared.append(f"{count} download(s) from the list")
         if "closed" in kinds:
             self.closed_tabs.clear(name)
+            self._closed_tabs_changed()
             cleared.append("recently closed tabs")
         if "crashes" in kinds:
             crash_log.clear(self.config.config_dir)
@@ -7138,7 +7333,9 @@ class BrowserWindow(QMainWindow):
             self._on_desktop_media_requested,
             modern_available=webengine.MODERN_PERMISSIONS,
         )
-        page.fullScreenRequested.connect(self._on_fullscreen_requested)
+        page.fullScreenRequested.connect(
+            lambda request: self._on_fullscreen_requested(request, page)
+        )
 
     # The engine waits inside these callbacks and cannot load any page until
     # they return, including Steed's own HTML dialogs. A question asked here
@@ -9001,46 +9198,91 @@ class BrowserWindow(QMainWindow):
 
         event.accept()
 
-    def _on_fullscreen_requested(self, request):
+    def _on_fullscreen_requested(self, request, page=None):
         # toggleOn describes the requested state, not whether to invert ours.
         entering = request.toggleOn()
         request.accept()
         if entering:
-            self._enter_fullscreen()
+            self._enter_fullscreen(page)
         else:
             self._exit_fullscreen()
 
-    def _enter_fullscreen(self):
+    def _fullscreen_view(self, page=None):
+        """The view of the page asking for full screen (the current tab when
+        it is not known)."""
+        view = webengine.view_for(page) if page is not None else None
+        if view is None and 0 <= self.current_tab_index < len(self.tabs):
+            view = self.tabs[self.current_tab_index]
+        return view
+
+    def _beside_fullscreen(self, view):
+        """Everything shown around a page: the tab strip, toolbar, bookmarks
+        bar and other bars, docked panels (the agent chat…), DevTools, the
+        other side of a split view, and the menu and status bars."""
+        widgets = [self.menuBar(), self.statusBar(), self.tab_bar]
+        for layout, page in (
+            (self.chrome_layout, self.content_area),
+            (self.tab_layout, view),
+        ):
+            for index in range(layout.count()):
+                widget = layout.itemAt(index).widget()
+                if widget is not page:
+                    widgets.append(widget)
+        widgets.extend(
+            self.content_area.widget(index)
+            for index in range(self.content_area.count())
+            if self.content_area.widget(index) is not self.tab_container
+        )
+        widgets.extend(
+            dock
+            for dock in self.findChildren(
+                QDockWidget, options=Qt.FindChildOption.FindDirectChildrenOnly
+            )
+            if not dock.isFloating()
+        )
+        return [widget for widget in dict.fromkeys(widgets) if widget is not None]
+
+    def _enter_fullscreen(self, page=None):
         if self._was_fullscreen:
             return
         self._was_fullscreen = True
+        view = self._fullscreen_view(page)
+        self._fullscreen_page = view.page() if view is not None else page
 
         self._saved_window_state = self.windowState()
         self._saved_geometry = self.geometry()
-        self._saved_vis = {
-            "menubar": self.menuBar().isVisible() if self.menuBar() else True,
-            "tabbar": self.tab_bar.isVisible(),
-            "address": self.address_bar.isVisible(),
-            "find": self.find_bar.isVisible(),
-            "status": self.status_bar.isVisible() if self.statusBar() else True,
-        }
-
-        if self.menuBar():
-            self.menuBar().setVisible(False)
-        self.tab_bar.setVisible(False)
-        self.address_bar.setVisible(False)
-        self.find_bar.hide()
-        if self.statusBar():
-            self.statusBar().setVisible(False)
-        self.loading_indicator.hide()
+        # Only the page shows, over the whole screen; what is hidden here
+        # comes back on leaving. The keyboard goes to the page first, so it
+        # never lands in what hides (the other side of a split would take
+        # over as the current tab).
+        if view is not None:
+            view.setFocus()
+        self._fullscreen_hidden = [
+            widget for widget in self._beside_fullscreen(view) if widget.isVisible()
+        ]
+        for widget in self._fullscreen_hidden:
+            widget.hide()
+        compact = getattr(self, "compact", None)
+        if compact is not None:
+            compact.overlay.hide()
         self._card_shown(False)  # The video fills the screen, edge to edge.
 
         self.showFullScreen()
+        # Shown over the page while the status bar is hidden.
+        self.status_bar.showMessage("Press Esc to exit full screen", 4000)
+
+    def _leave_fullscreen(self):
+        """Esc, F11 or another tab: the page leaves full screen too."""
+        page = getattr(self, "_fullscreen_page", None)
+        if page is not None and not sip.isdeleted(page):
+            webengine.trigger(page, "exit_fullscreen")
+        self._exit_fullscreen()
 
     def _exit_fullscreen(self):
         if not self._was_fullscreen:
             return
         self._was_fullscreen = False
+        self._fullscreen_page = None
 
         self.showNormal()
         self._card_shown(getattr(self, "_lumen", False))
@@ -9050,19 +9292,17 @@ class BrowserWindow(QMainWindow):
         if self._saved_geometry is not None:
             self.setGeometry(self._saved_geometry)
 
-        if self.menuBar():
-            self.menuBar().setVisible(self._saved_vis.get("menubar", True))
-        self.tab_bar.setVisible(self._saved_vis.get("tabbar", True))
-        self.address_bar.setVisible(self._saved_vis.get("address", True))
-        self.find_bar.setVisible(self._saved_vis.get("find", False))
+        hidden, self._fullscreen_hidden = self._fullscreen_hidden, []
+        for widget in hidden:
+            if not sip.isdeleted(widget):
+                widget.show()
         self.find_bar.page_loaded()
-        if self.statusBar():
-            self.statusBar().setVisible(self._saved_vis.get("status", True))
+        self.status_bar.clearMessage()
         self._apply_page_style()
 
     def keyPressEvent(self, event):
         if self._was_fullscreen and event.key() == Qt.Key.Key_Escape:
-            self._exit_fullscreen()
+            self._leave_fullscreen()
             event.accept()
             return
         super().keyPressEvent(event)
@@ -9678,7 +9918,13 @@ class BrowserWindow(QMainWindow):
         )
 
     def _start_page_changed(self, profile):
-        if self._closing or profile != self.profile_manager.current_profile_name:
+        if self._closing:
+            return
+        if profile != self.profile_manager.current_profile_name:
+            if profile == self._bookmarks_profile():
+                # Incognito shows and saves to its bookmarks: the bar and star.
+                self._refresh_bookmarks_bar()
+                self._refresh_address_sources()
             return
         self._refresh_address_sources()
         self._refresh_bookmarks_bar()
@@ -9755,7 +10001,8 @@ class BrowserWindow(QMainWindow):
             self._reload_steed_page(tab, "photo")
 
     # Steed reloads its own pages (a layout or setting changed) at most this
-    # often per tab; more is a loop, which is stopped and logged.
+    # often per tab without you doing anything in between; more is a loop,
+    # which is stopped and logged.
     STEED_RELOADS = (4, 10.0)  # reloads, seconds
 
     def _reload_steed_page(self, tab, reason):
@@ -9778,6 +10025,10 @@ class BrowserWindow(QMainWindow):
         recent = getattr(tab, "steed_reloads", None)
         if recent is None:
             recent = tab.steed_reloads = deque(maxlen=self.STEED_RELOADS[0])
+        if recent and BrowserWindow.input_at > recent[-1]:
+            # You did something since (Welcome's answers, a setting): these
+            # reloads follow you, they are not a loop.
+            recent.clear()
         now = monotonic()
         if len(recent) == recent.maxlen and now - recent[0] < self.STEED_RELOADS[1]:
             self._log_reload_loop(tab, reason)
@@ -9912,16 +10163,23 @@ class BrowserWindow(QMainWindow):
     def _edit_bookmark(self, url="", title=""):
         from ui.bookmarks_dialog import BookmarkDialog
 
+        # In incognito, to the profile it came from (its bookmarks bar shows
+        # them): incognito's own are never kept. Firefox keeps bookmarks made
+        # in private windows too.
+        profile = self._bookmarks_profile()
+        if profile is None:
+            return
         dialog = BookmarkDialog(
-            self.profile_manager.registry.start_pages,
-            self.profile_manager.current_profile_name,
-            self,
-            url,
-            title,
+            self.profile_manager.registry.start_pages, profile, self, url, title
         )
         if dialog.exec() == QDialog.DialogCode.Accepted and not self._closing:
             # Saved: the star fills (bookmarks changed) and this says so.
-            self.status_bar.showMessage("Saved to your bookmarks.", 3000)
+            where = (
+                f"{profile_title(profile)}'s bookmarks"
+                if self.profile_manager.is_search_profile()
+                else "your bookmarks"
+            )
+            self.status_bar.showMessage(f"Saved to {where}.", 3000)
 
     def _manage_bookmarks(self):
         return self._open_management("bookmarks")

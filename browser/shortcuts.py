@@ -77,6 +77,24 @@ def apply(window):
             action.setShortcut(QKeySequence(mine[name]))
         else:
             action.setShortcuts([QKeySequence(k) for k in defaults])
+    # Tooltips and labels that name a shortcut follow.
+    shown = getattr(window, "show_shortcut_keys", None)
+    if shown is not None:
+        shown()
+
+
+def keys_text(action) -> str:
+    """The shortcuts a command has now, as tooltips show them ("Ctrl+R /
+    F5"), or "" when it has none."""
+    return " / ".join(
+        key.toString(QKeySequence.SequenceFormat.NativeText)
+        for key in action.shortcuts()
+    )
+
+
+def with_keys(text: str, keys: str) -> str:
+    """ "Reload (Ctrl+R / F5)", or the text alone for a command without one."""
+    return f"{text} ({keys})" if keys else text
 
 
 def owner(window, sequence, besides=""):

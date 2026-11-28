@@ -963,6 +963,11 @@ class StartPages(QObject):
                 ),
                 svg=REFRACT_SVG if glass else "",
                 menu=menu,
+                # Incognito's plain box says what it is for (the photo pages
+                # keep theirs empty, over the picture).
+                placeholder=' placeholder="Search or enter a web address"'
+                if private
+                else "",
                 # Incognito says what it means under the search box (it has
                 # no errands: agents are not available there).
                 errands=INCOGNITO_NOTE
@@ -1901,7 +1906,8 @@ SIMPLE_PAGE = (
     '<main class="simple"><h1 class="wordmark">Steed</h1>'
     '<form class="search" action="steed://action/search" method="get">'
     '<label class="sr-only" for="query">Search or enter a web address</label>'
-    '<input id="query" name="q" autocomplete="off" maxlength="4096" autofocus required>'
+    '<input id="query" name="q"$placeholder autocomplete="off" maxlength="4096"'
+    " autofocus required>"
     '</form>$errands</main><span id="steed-credit">$credit</span></body></html>'
 )
 

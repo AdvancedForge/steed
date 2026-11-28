@@ -1,4 +1,5 @@
-"""Reader view: an article's text in a clean, quiet page over the tab (F9).
+"""Reader view: an article's text in a clean, quiet page over the tab (F9,
+or the shortcut you gave Reader View).
 
 A script in Steed's own script world (the page cannot see or change it) picks
 the element with the most paragraph text and returns the article as plain
@@ -335,6 +336,8 @@ class ReaderPanel(QWidget):
                 "dark": theme == "dark" or (theme == "photo" and self._dark()),
                 **(self.photo_look() if theme == "photo" else {}),
                 "highlights": self.notes.highlights(self.notes_url),
+                # Reader View's shortcut now (it may have been changed).
+                "exit_key": getattr(self.window, "shortcut_keys", {}).get("reader", ""),
             },
             force=True,
         )

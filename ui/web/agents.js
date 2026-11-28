@@ -476,6 +476,7 @@ window.steedUI = {focus() {
   visible("paused", next.paused);
   visible("bridge-on", next.bridge);
   visible("hide-sidebar", !!next.docked);
+  $("hide-sidebar").title = next.close_key ? `Close (${next.close_key})` : "Close";
   visible("pause-agents", next.available && !next.paused);
   visible("welcome", !next.usable);
   visible("welcome-start-row", next.available && next.has_provider);

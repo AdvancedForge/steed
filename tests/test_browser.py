@@ -231,7 +231,7 @@ class BrowserTests(unittest.TestCase):
                 if self.path == "/icon.png":
                     payload = icon_png
                     content_type = "image/png"
-                elif self.path == "/with-icon":
+                elif self.path.startswith("/with-icon"):
                     payload = (
                         b'<html><head><title>With icon</title><link rel="icon"'
                         b' href="/icon.png"></head><body>Icon</body></html>'
@@ -1048,6 +1048,29 @@ class BrowserTests(unittest.TestCase):
         window._save_current_tabs()
         self.assertTrue(window.tab_manager.get_saved_tabs()[index].icon)
 
+    def test_a_reopened_tab_keeps_its_site_icons_back_and_forward(self):
+        window = self.window
+        tab = window._new_tab(self.origin + "/with-icon", return_tab=True)
+        self.wait_for(lambda: not tab.icon().isNull())
+        tab.setUrl(QUrl(self.origin + "/with-icon?page=2"))
+        self.wait_for(lambda: tab.url().query() == "page=2" and not tab.is_loading)
+        self.wait_for(lambda: not tab.icon().isNull())
+        index = window.tabs.index(tab)
+        window._close_tab(index)
+        window._restore_closed_tab()  # Ctrl+Shift+T: its Back comes too.
+        tab = window.tabs[index]
+        self.wait_for(lambda: tab.url().query() == "page=2" and not tab.is_loading)
+
+        def shown():
+            return not tab.icon().isNull() and bool(
+                window.tab_bar.records[window.tabs.index(tab)]["icon"]
+            )
+
+        self.wait_for(shown)
+        window._go_back()  # Its site icon, not a blank globe.
+        self.wait_for(lambda: tab.url().query() == "" and not tab.is_loading)
+        self.wait_for(shown)
+
     def test_incognito_does_not_save_tabs(self):
         self.window._switch_to_profile("search")
         self.assertTrue(self.window.profile_manager.current_profile.isOffTheRecord())
@@ -1214,6 +1237,56 @@ class BrowserTests(unittest.TestCase):
         self.assertTrue(self.window._was_fullscreen)
         self.assertEqual(self.window._saved_geometry, saved_geometry)
         self.window._exit_fullscreen()
+
+    def test_a_page_in_full_screen_shows_alone_until_it_leaves(self):
+        from PyQt6.QtWidgets import QDockWidget, QLabel
+
+        window = self.window
+        window.resize(900, 600)
+        window.show()
+        window.bookmarks_bar.show()
+        panel = QDockWidget("Agent", window)  # A docked panel (the agent chat).
+        panel.setWidget(QLabel("chat"))
+        window.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, panel)
+        panel.show()
+        window._new_tab(self.local_page)
+        video, beside = window.tabs[-1], window.tabs[0]
+        window.show_beside(beside)
+        self.wait_for(lambda: beside.isVisible() and video.isVisible())
+        shown = [window.bookmarks_bar, window.address_bar, window.tab_bar, panel]
+        window._enter_fullscreen(video.page())
+        for widget in shown + [beside, window.split_divider]:
+            self.assertFalse(widget.isVisible(), widget)
+        self.assertTrue(video.isVisible())
+        window._exit_fullscreen()
+        for widget in shown + [beside, window.split_divider]:
+            self.assertTrue(widget.isVisible(), widget)
+
+    def test_escape_takes_a_page_out_of_full_screen(self):
+        window = self.window
+        window.resize(900, 600)
+        window.show()
+        tab = window.tabs[0]
+        tab.setUrl(
+            QUrl(
+                "data:text/html,<title>Video</title><button style='position:fixed;"
+                "inset:0' onclick='document.body.requestFullscreen()'>Full screen"
+                "</button>"
+            )
+        )
+        self.wait_for(lambda: tab.title() == "Video")
+        window.activateWindow()
+        target = tab.focusProxy()
+        self.wait_for(lambda: target is not None)
+        # A click: pages may only ask for full screen when you do something.
+        QTest.mouseClick(target, Qt.MouseButton.LeftButton, pos=target.rect().center())
+        self.wait_for(lambda: window._was_fullscreen)
+        self.assertTrue(self.javascript("!!document.fullscreenElement"))
+        QTest.keyClick(target, Qt.Key.Key_Escape)
+        self.wait_for(lambda: not window._was_fullscreen)
+        self.assertTrue(window.address_bar.isVisible())
+        # The page left full screen too (not only the window).
+        self.wait_for(lambda: not self.javascript("!!document.fullscreenElement"))
 
     def test_fullscreen_exit_while_normal_is_harmless(self):
         request = Mock(spec=QWebEngineFullScreenRequest)

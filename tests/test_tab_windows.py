@@ -309,6 +309,37 @@ class TabWindowTests(unittest.TestCase):
         root.address_bar._on_suggestion(model.index(kinds["tab"], 0))
         self.assertIs(other.tabs[other.current_tab_index], target)
 
+    def test_a_new_incognito_window_has_the_keyboard_in_its_address_bar(self):
+        root = self.root()
+        root.activateWindow()
+        root._pop_out_profile_named("search")  # Ctrl+Shift+N
+        incognito = root._child_windows[-1]
+        self.windows.append(incognito)
+        field = incognito.address_bar.address_input
+        # Typing goes to the address bar, as after Ctrl+T, not to a button.
+        self.wait(lambda: incognito.focusWidget() is field)
+        self.settle()
+        self.assertIs(incognito.focusWidget(), field)
+
+    def test_a_tab_closed_in_one_window_can_be_reopened_from_another(self):
+        root = self.root()
+        other = root.new_window()
+        self.windows.append(other)
+        page = (
+            Path(__file__).resolve().parent / "fixtures" / "codec_test.html"
+        ).as_uri() + "#closed"
+        tab = root._new_tab(url=page, return_tab=True)
+        self.wait(lambda: tab.title() == "Codec test")
+        root._close_tab(root.tabs.index(tab))
+        # Ctrl+Shift+T and the tab menu's Reopen Closed Tab work in both.
+        self.assertTrue(root.restore_tab_action.isEnabled())
+        self.assertTrue(other.restore_tab_action.isEnabled())
+        other.restore_tab_action.trigger()
+        self.wait(lambda: page in self.urls(other))
+        # Nothing is left to reopen, in either window.
+        self.assertFalse(root.restore_tab_action.isEnabled())
+        self.assertFalse(other.restore_tab_action.isEnabled())
+
     def test_drag_tokens_move_tabs_and_forged_tokens_do_nothing(self):
         root = self.root()
         root._new_tab(url="about:blank#dragged")

@@ -231,6 +231,11 @@ class SimpleNewTabTests(unittest.TestCase):
         self.assertFalse(label.isVisible())
         window.status_bar.showMessage("Loading... 40%")  # Routine: not shown.
         self.assertFalse(label.isVisible())
+        # Nor which tab of how many is selected, on every tab switch.
+        window._new_tab(url="about:blank")
+        window._switch_tab(0)
+        self.assertEqual(window.status_bar.currentMessage(), "Tab 1 of 2")
+        self.assertFalse(label.isVisible())
         window.status_bar.showMessage("Saved again.")
         window.status_overlay.timer.timeout.emit()  # Gone after a while.
         self.assertFalse(label.isVisible())
@@ -405,6 +410,8 @@ class SimpleNewTabTests(unittest.TestCase):
         self.assertNotIn("Photo:", html)
         self.assertIn("--newtab-color: #1d1630", html)
         self.assertIn("You’re incognito", html)
+        # Its plain search box says what it is for.
+        self.assertIn('placeholder="Search or enter a web address"', html)
         self.assertIsNone(self.pages.theme_tint("search"))
         # The window: dark and purple, not the photo's colours; others keep theirs.
         private = window._open_window("search")

@@ -277,6 +277,54 @@ class WindowTests(unittest.TestCase):
         self.window.bookmarks_bar_action.trigger()
         self.assertFalse(bar.isVisible())
 
+    def test_incognito_shows_the_bookmarks_of_the_profile_it_came_from(self):
+        pages = self.window.profile_manager.registry.start_pages
+        name = self.window.profile_manager.current_profile_name
+        self.window.bookmarks_bar_action.trigger()  # The bar on, everywhere.
+        incognito = self.window._open_window("search")  # Ctrl+Shift+N
+        bar = incognito.bookmarks_bar
+        self.assertTrue(bar.isVisible())
+        pages.add_bookmark(name, "https://a.test/", "A")
+        self.wait(lambda: [b.text() for b in bar.buttons] == ["A"])
+        self.assertFalse(bar.empty.isVisible())
+        # They open in the incognito window.
+        before = len(incognito.tabs)
+        bar.opened.emit("https://a.test/", True)
+        self.assertEqual(len(incognito.tabs), before + 1)
+        incognito.close()
+
+    def test_a_bookmark_made_in_incognito_is_kept_in_the_profile_it_came_from(self):
+        from services.start_pages import profile_title
+        from ui.bookmarks_dialog import BookmarkDialog
+
+        pages = self.window.profile_manager.registry.start_pages
+        name = self.window.profile_manager.current_profile_name
+        self.window.bookmarks_bar_action.trigger()
+        incognito = self.window._open_window("search")  # Ctrl+Shift+N
+        incognito.address_bar.set_url("https://b.test/")
+        star = incognito.address_bar.star_action
+        self.assertNotIn("Edit", star.toolTip())
+        with patch.object(
+            BookmarkDialog,
+            "exec",
+            lambda dialog: (dialog.save(), dialog.result())[1],
+        ):
+            incognito._edit_bookmark("https://b.test/", "B")  # Ctrl+D
+        # Kept with the profile's bookmarks, and said so.
+        self.assertIn(
+            "https://b.test/", [b["url"] for b in pages.state(name)["bookmarks"]]
+        )
+        self.assertEqual(pages.state("search")["bookmarks"], [])
+        self.assertEqual(
+            incognito.status_bar.currentMessage(),
+            f"Saved to {profile_title(name)}'s bookmarks.",
+        )
+        # The bar and the star follow.
+        bar = incognito.bookmarks_bar
+        self.wait(lambda: [b.text() for b in bar.buttons] == ["B"])
+        self.wait(lambda: "Edit" in star.toolTip())
+        incognito.close()
+
     def test_spell_check_follows_the_setting(self):
         from services import spellcheck
 

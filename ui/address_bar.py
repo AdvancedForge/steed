@@ -1,7 +1,7 @@
 """Address bar widget."""
 
 from PyQt6.QtCore import QModelIndex, QRect, QSize, Qt, QUrl, pyqtSignal
-from PyQt6.QtGui import QColor, QStandardItem, QStandardItemModel
+from PyQt6.QtGui import QColor, QIcon, QStandardItem, QStandardItemModel
 from PyQt6.QtWidgets import (
     QCompleter,
     QHBoxLayout,
@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (
 
 from browser.browsing_history import HistoryEntry
 from browser.layout_preferences import TOOLBAR_ORDER, clean_toolbar_order
+from browser.shortcuts import with_keys
 from ui.chrome_style import (
     avatar,
     chrome_colors,
@@ -88,6 +89,9 @@ BUTTON_ICONS = {
     "extensions": "puzzle",
     "menu": "menu",
 }
+
+# The media button's text at most (pixels): "⏸ " and the start of the title.
+MEDIA_TEXT_WIDTH = 120
 
 # Spacing per density; the address input always keeps its width.
 DENSITY_METRICS = {
@@ -198,6 +202,13 @@ class AddressInput(QLineEdit):
             return
         if self.text() != url:
             self.setText(url)
+        if not self.hasFocus():
+            self.show_start()
+
+    def show_start(self) -> None:
+        """A long address shows its start, the site, not its end (setText
+        leaves the cursor, and the view, at the end)."""
+        self.setCursorPosition(0)
 
     def editing(self) -> bool:
         # Undoing back to the original text clears isModified() but keeps redo.
@@ -237,8 +248,15 @@ class AddressInput(QLineEdit):
 
     def focusOutEvent(self, event):
         super().focusOutEvent(event)
-        if not self.editing() and self.text() != self.page_url:
-            self.setText(self.page_url)
+        if not self.editing():
+            if self.text() != self.page_url:
+                self.setText(self.page_url)
+            # A menu (right-click Copy) or another window keeps the selection.
+            if event.reason() not in (
+                Qt.FocusReason.PopupFocusReason,
+                Qt.FocusReason.ActiveWindowFocusReason,
+            ):
+                self.show_start()
 
 
 class AddressBar(QWidget):
@@ -251,6 +269,7 @@ class AddressBar(QWidget):
     home_requested = pyqtSignal()
     passwords_requested = pyqtSignal()
     reset_zoom_requested = pyqtSignal()
+    zoom_offer_accepted = pyqtSignal()
     site_menu_requested = pyqtSignal()
     bookmark_requested = pyqtSignal()
     downloads_requested = pyqtSignal()
@@ -283,9 +302,11 @@ class AddressBar(QWidget):
         self.forward_btn.setToolTip("Forward")
         self.forward_btn.clicked.connect(self.forward_requested.emit)
 
+        # The shortcuts the window's commands have now (show_keys).
+        self.keys = {}
         self.reload_btn = QPushButton()
         self.reload_btn.setAccessibleName("Reload")
-        self.reload_btn.setToolTip("Reload (Ctrl+R / F5)")
+        self.reload_btn.setToolTip("Reload")
         self.reload_btn.clicked.connect(self.reload_requested.emit)
 
         self.home_btn = QPushButton()
@@ -329,13 +350,15 @@ class AddressBar(QWidget):
         self.site_kind = "search"
         self.passwords_btn = QPushButton()
         self.passwords_btn.setAccessibleName("Passwords")
-        self.passwords_btn.setToolTip("Passwords for this site (Ctrl+Shift+L to fill)")
+        self.passwords_btn.setToolTip("Passwords for this site")
         self.passwords_btn.clicked.connect(self.passwords_requested.emit)
         self.zoom_btn = QPushButton("100%")
         self.zoom_btn.setObjectName("TextButton")
-        self.zoom_btn.setToolTip("Reset page zoom (Ctrl+0)")
-        self.zoom_btn.clicked.connect(self.reset_zoom_requested.emit)
+        self.zoom_btn.setToolTip("Reset page zoom")
+        self.zoom_btn.clicked.connect(self._zoom_clicked)
         self.zoom_shown = False  # Only when a page is zoomed in or out.
+        # Or offering a zoom (percent) for a page whose text is small.
+        self.zoom_offer = 0
         # Appears only while something downloads, and briefly afterwards.
         self.downloads_btn = QPushButton()
         self.downloads_btn.setObjectName("TextButton")
@@ -367,7 +390,7 @@ class AddressBar(QWidget):
         self.workspace_btn.hide()
         self.workspace_btn.setObjectName("TextButton")
         self.workspace_btn.setAccessibleName("Workspace")
-        self.workspace_btn.setToolTip("Switch workspace (Ctrl+Alt+W)")
+        self.workspace_btn.setToolTip("Switch workspace")
         self.workspace_shown = False
         # Which profile this window shows, when you have more than one; in
         # incognito always, as a badge (Steed's own menu opens from it).
@@ -437,11 +460,28 @@ class AddressBar(QWidget):
             ):
                 layout.addWidget(self.buttons[name])
 
-    def show_zoom(self, percent: int) -> None:
-        """The zoom level beside the address, only when it is not 100%."""
-        self.zoom_shown = percent != 100
-        self.zoom_btn.setText(f"{percent}%")
+    def show_zoom(self, percent: int, offer: int = 0) -> None:
+        """The zoom level beside the address, only when it is not 100%; at
+        100%, offer: a zoom to offer for a page whose text is small."""
+        self.zoom_offer = offer if percent == 100 else 0
+        self.zoom_shown = percent != 100 or bool(self.zoom_offer)
+        if self.zoom_offer:
+            self.zoom_btn.setText(f"Zoom to {offer}%")
+            self.zoom_btn.setToolTip(
+                f"This page's text is small: zoom to {offer}% to read it more easily"
+            )
+        else:
+            self.zoom_btn.setText(f"{percent}%")
+            self.zoom_btn.setToolTip(
+                with_keys("Reset page zoom", self.keys.get("zoom_reset", ""))
+            )
         self.zoom_btn.setVisible(self.zoom_shown and "zoom" not in self.hidden_toolbar)
+
+    def _zoom_clicked(self) -> None:
+        if self.zoom_offer:
+            self.zoom_offer_accepted.emit()
+        else:
+            self.reset_zoom_requested.emit()
 
     def show_workspace(self, name: str | None) -> None:
         """Show the workspace's name, or hide the switcher with only one."""
@@ -475,7 +515,12 @@ class AddressBar(QWidget):
         self._apply_toolbar()
 
     def show_downloads(self, text: str, tooltip: str) -> None:
+        """Progress ("↓ 40%"), "↓ Done", or with no text the downloads icon
+        alone, where the button settles after a download."""
         self.downloads_btn.setText(text)
+        self.downloads_btn.setIcon(
+            QIcon() if text else icon("download", self.colors["ink"], 18)
+        )
         self.downloads_btn.setToolTip(tooltip)
         self.downloads_shown = True
         self.downloads_btn.setVisible("downloads" not in self.hidden_toolbar)
@@ -485,7 +530,13 @@ class AddressBar(QWidget):
         self.downloads_btn.hide()
 
     def show_media(self, text: str, tooltip: str) -> None:
-        self.media_btn.setText(text)
+        """What plays, cut to a short width (the tooltip has it whole) so a
+        long title never pushes the other buttons aside."""
+        self.media_btn.setText(
+            self.media_btn.fontMetrics().elidedText(
+                text, Qt.TextElideMode.ElideRight, MEDIA_TEXT_WIDTH
+            )
+        )
         self.media_btn.setToolTip(tooltip)
         self.media_shown = True
         self.media_btn.setVisible("media" not in self.hidden_toolbar)
@@ -592,10 +643,29 @@ class AddressBar(QWidget):
             )
         )
         self.star_action.setToolTip(
-            "Edit this bookmark (Ctrl+D)"
-            if self.bookmarked
-            else "Bookmark this page (Ctrl+D)"
+            with_keys(
+                "Edit this bookmark" if self.bookmarked else "Bookmark this page",
+                self.keys.get("bookmark", ""),
+            )
         )
+
+    def show_keys(self, keys: dict) -> None:
+        """Tooltips name the shortcuts the window's commands have now ("" for
+        a command without one)."""
+        self.keys = dict(keys)
+        self.reload_btn.setToolTip(with_keys("Reload", keys.get("reload", "")))
+        fill = keys.get("fill_login", "")
+        self.passwords_btn.setToolTip(
+            "Passwords for this site" + (f" ({fill} to fill)" if fill else "")
+        )
+        if not self.zoom_offer:
+            self.zoom_btn.setToolTip(
+                with_keys("Reset page zoom", keys.get("zoom_reset", ""))
+            )
+        self.workspace_btn.setToolTip(
+            with_keys("Switch workspace", keys.get("workspace", ""))
+        )
+        self._update_star()
 
     def set_search_name(self, name: str) -> None:
         self.search_name = name or "the web"
@@ -730,6 +800,8 @@ class AddressBar(QWidget):
                     )
                 )
                 button.setIconSize(QSize(18, 18))
+        if not self.downloads_btn.text() and self.downloads_shown:
+            self.downloads_btn.setIcon(icon("download", colors["ink"], 18))
         self._update_site_icon()
         self._update_star()
 

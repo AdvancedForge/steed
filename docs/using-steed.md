@@ -137,7 +137,10 @@ under **»**. Click opens in the current tab, middle-click or `Ctrl`+click in a
 new one. Off until you turn it on, or until an import brings bookmarks in
 (from another browser, a bookmarks file or the manager's Import HTML…), as in
 Chrome; once you have turned it off yourself, imports leave it off.
-Incognito windows show none.
+Incognito windows show the bookmarks of the profile they were opened from, to
+open there, and a bookmark you add in incognito (Ctrl+D or the star) is saved
+to that profile ("Saved to Global's bookmarks"), as Firefox keeps bookmarks
+made in private windows; incognito keeps none of its own.
 Press **Ctrl+Shift+O** to open the manager directly.
 Type in its search field and press **Enter** to open the first matching bookmark;
 the current folder filter applies. If nothing matches, the manager stays open.
@@ -243,7 +246,8 @@ There is no general-purpose HTML app capability bridge in this milestone.
 - `Ctrl+T`: New tab
 - `Ctrl+N`: New window (of the current profile); `Ctrl+Shift+N`: incognito window
 - `Ctrl+P`: Print the page (a page's own Print button opens the same dialog)
-- `F11`: Full screen
+- `F11`: Full screen. A video (or any page) in full screen shows alone, over
+  the whole screen without the bars or side panels; `Esc` or `F11` leaves it
 - `Ctrl+U`: The page's source, in a new tab
 - `Ctrl+;`: Follow a link with the keyboard (letters appear on everything you
   can click; type one); `Ctrl+Shift+;` opens the chosen link in a new tab
@@ -255,7 +259,8 @@ command with its shortcut; **Change…** (press the new keys), **No shortcut**,
 **Steed's own** and **Reset all**. Keys another command already has are taken
 from it only if you say so: Steed asks first ("Ctrl+T is used by “New Tab”. Use
 it for … instead?"), and Cancel keeps both as they were. Changes apply to every
-window and are kept in `config.json` (`shortcuts`).
+window and are kept in `config.json` (`shortcuts`). Tooltips that name a
+shortcut, and Reader View's Exit button, show the one the command has now.
 - `Ctrl+W`: Close current tab; closing a window's last tab closes the window (and
   quits Steed if it was the last one, keeping its tabs for next start)
 - `Alt+Left` / `Alt+Right`, or the mouse's back/forward side buttons: Back / Forward
@@ -637,7 +642,7 @@ The icon at the start of the address bar opens the site's menu: whether the
 connection is secure, **Certificate…** (who it was issued to and by, when it
 expires and its SHA-256 fingerprint, fetched again from the site), this
 site's JavaScript, autoplay, pop-ups and text enlarging, its zoom, **Always
-Open in Profile**, **Forget This Site When Its Tabs Close**, **Clear Data for
+Open in Profile**, **Forget Site When Tabs Close**, **Clear Data for
 This Site…** and **Website Permissions…**.
 
 ### Privacy on every page
@@ -981,8 +986,8 @@ for it. Off by default; existing style settings are kept when it is added.
 The top menu bar and the bottom status bar are hidden by default; the
 toolbar's ☰ button and the new tab's ☰ open the same menus, and View → Show
 Top Menu Bar (Ctrl+Shift+M) or Show Bottom Status Bar brings them back. With
-the status bar hidden, its messages (not loading progress) show for a few
-seconds at the bottom left of the window.
+the status bar hidden, its messages (not loading progress, nor which tab of how
+many is selected) show for a few seconds at the bottom left of the window.
 
 Hovering a tab shows one card: its title and site, its state (frozen,
 unloaded, kept loaded, pinned) and, with previews on, a snapshot: live for
@@ -1318,10 +1323,13 @@ Media** and **View → Media → Mini Player** do the same. The title comes from
 Media Session information when it gives one, otherwise the tab title.
 
 Qt WebEngine turns off the web's picture-in-picture, so the **Mini Player**
-moves the playing tab into a small window that stays on top and fills it with
+moves the playing tab into a small window that stays on top and shows only
 the video (the page's largest or playing video, enlarged with Steed's own
-styles); the main window shows another tab meanwhile. Selecting the tab in the
-strip, closing the Mini Player or closing the tab brings it back.
+styles; the rest of the page, such as the site's header, is hidden); the main
+window shows another tab meanwhile. Pointing at the Mini Player shows
+**Pause/Play**, **Back to tab** (the tab in its window, still playing) and
+**✕** (closes it and pauses the video). Selecting the tab in the strip,
+closing the Mini Player or closing the tab brings it back.
 
 Steed also registers as a desktop media player (MPRIS, as
 `org.mpris.MediaPlayer2.steed.instance<pid>`), so keyboard media keys and the
@@ -1385,11 +1393,12 @@ current site's menu:
   still open).
 - **Reset zoom** — zoom (Ctrl+= / Ctrl+- / Ctrl+0) is remembered for each site
   and applies to every tab on it.
-- **Allow enlarging small text** — when a page's typical text (the median size
-  of its paragraphs, list items and table cells) is under 13 px and the site
-  has no zoom of its own, Steed zooms in, up to 150%, so text is about 15 px,
-  and says so in the status bar. Ctrl+0 on such a page turns it off for the
-  site, as does this switch; **Enlarge small text** in Settings turns it off
+- **Allow offers to enlarge small text** — when a page's typical text (the
+  median size of its paragraphs, list items and table cells) is under 13 px
+  and the site has no zoom of its own, the toolbar offers **Zoom to 150%** (up
+  to 150%, so text is about 15 px). Nothing moves until you click it; then the
+  site keeps that zoom. Ctrl+0 afterwards stops the offers for the site, as
+  does this switch; **Offer to enlarge small text** in Settings turns them off
   everywhere.
 - **Clear settings for this site** and **Website permissions…** (camera,
   notifications and the like stay on `steed:permissions`).
@@ -1991,8 +2000,8 @@ in a warning; downloads from sites on the dangerous-site lists are refused.
 
 While anything downloads, a **↓ 42%** button in the address bar shows overall
 progress (or **↓ …** while sizes are unknown) and opens Downloads; it reads
-**↓ Done** for 30 seconds after the last one finishes, and the status bar names
-the file. The button is a toolbar component (`downloads`) that a layout can
+**↓ Done** for a few seconds after the last one finishes, then settles to the
+downloads icon alone for an hour, and the status bar names the file. The button is a toolbar component (`downloads`) that a layout can
 move or hide.
 
 Chromium already retries a dropped connection a few times on its own. A
