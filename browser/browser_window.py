@@ -9760,19 +9760,32 @@ class BrowserWindow(QMainWindow):
         # The normal tab disposal detaches it after saving that snapshot.
         if self._closing:
             return
+        from ui.management_pages import SAVE_STAYS
+
         for tab in self.tabs:
             if tab.workspace_controller is controller:
-                return_to = (
-                    tab.agent_source
-                    if tab.workspace_name == "passwords"
-                    and controller.source.result() == QDialog.DialogCode.Accepted
-                    else None
-                )
+                name = tab.workspace_name
+                saved = controller.source.result() == QDialog.DialogCode.Accepted
+                return_to = tab.agent_source if name == "passwords" and saved else None
                 self._detach_workspace(tab)
                 if return_to in self.tabs:
                     self._switch_tab(self.tabs.index(return_to))
                 token = uuid4().hex
                 tab.workspace_exit_token = token
+                if saved and name in SAVE_STAYS:
+                    # Save keeps the page, showing what was saved.
+                    def stay(tab=tab, token=token, name=name):
+                        if (
+                            not self._closing
+                            and tab in self.tabs
+                            and getattr(tab, "workspace_exit_token", None) == token
+                        ):
+                            tab.workspace_exit_token = None
+                            self._embed_workspace(tab, name)
+                            self.status_bar.showMessage("Saved.", 4000)
+
+                    QTimer.singleShot(0, stay)
+                    return
 
                 def leave(tab=tab, token=token):
                     if (

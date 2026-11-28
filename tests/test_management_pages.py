@@ -9,6 +9,7 @@ import test_task_profiles as task_fixtures
 from PyQt6.QtCore import QTimer, QUrl
 from PyQt6.QtGui import QImage, QPixmap
 from PyQt6.QtWidgets import (
+    QApplication,
     QDialog,
     QLabel,
     QTableWidget,
@@ -361,6 +362,34 @@ class ManagementPageTests(unittest.TestCase):
         self.assertFalse(window._layout_editing)
         self.assertEqual(window.layout_preferences.density, before)
         self.assertTrue(host.closed)
+
+    def test_save_keeps_a_page_open_in_its_tab(self):
+        from ui.management_pages import SAVE_STAYS
+
+        for name in sorted(SAVE_STAYS):
+            with self.subTest(page=name):
+                window, tab, host = self.opened(name)
+                count = len(window.tabs)
+                host.source.accept()  # What the page's Save does once saved.
+                self.wait_for(
+                    lambda tab=tab, host=host: (
+                        tab.workspace_controller is not None
+                        and tab.workspace_controller is not host
+                    )
+                )
+                for _ in range(20):  # A page that leaves does so on a later turn.
+                    QApplication.processEvents()
+                self.assertTrue(host.closed)
+                self.assertEqual(tab.workspace_name, name)
+                self.assertEqual(len(window.tabs), count)
+                self.ready(tab.workspace_controller)
+                self.assertEqual(
+                    window.address_bar.address_input.text(), "steed:" + name
+                )
+        # Cancel (and Close) still leave the page.
+        window, tab, host = self.opened("layout")
+        host.source.reject()
+        self.wait_for(lambda: tab.workspace_name is None)
 
     def test_password_menu_opens_the_built_in_password_page(self):
         window = self.window()

@@ -57,6 +57,10 @@ def page_title(name):
     return PAGES.get(name) or TITLES.get(name) or name.replace("-", " ").capitalize()
 
 
+# Pages whose Save closes their form: in a tab, Save keeps the page open,
+# showing what was saved, as Settings does; Cancel and Close still leave it.
+SAVE_STAYS = frozenset(("layout", "newtab-settings", "adblock"))
+
 SHARED_PAGES = frozenset(
     (
         "downloads",
