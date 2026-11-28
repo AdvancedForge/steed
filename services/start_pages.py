@@ -259,6 +259,12 @@ def internal_url(text):
         url = QUrl(aliases[base])
         url.setFragment(fragment)
         return url
+    # The same, written out (steed://welcome/#agent), as tabs save it.
+    if mark and re.fullmatch(r"[\w-]{1,40}", fragment):
+        bare = internal_url(base) if base.startswith("steed://") else None
+        if bare is not None and not bare.hasFragment():
+            bare.setFragment(fragment)
+            return bare
     if isinstance(text, str) and text.startswith("steed:") and "//" not in text:
         # steed:<name> for a page of yours.
         name = text.removeprefix("steed:").split("#")[0]

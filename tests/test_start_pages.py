@@ -390,3 +390,12 @@ class AgentTourTests(unittest.TestCase):
         url = internal_url("steed:welcome#tour")
         self.assertEqual(url.toString(), "steed://welcome/#tour")
         self.assertIsNone(internal_url("steed:welcome#<script>"))
+        # Written out, as a tab on Welcome's Agent step is saved with the
+        # session: it opens again there, not as a web search.
+        self.assertEqual(
+            internal_url("steed://welcome/#agent").toString(), "steed://welcome/#agent"
+        )
+        self.assertEqual(
+            internal_url("steed://newtab/#top").toString(), "steed://newtab/#top"
+        )
+        self.assertIsNone(internal_url("steed://welcome/#<script>"))
