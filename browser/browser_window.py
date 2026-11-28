@@ -3255,6 +3255,8 @@ class BrowserWindow(QMainWindow):
             else:
                 sidebar.set_draft(f"{text.rstrip()}\n\n{carried}")
             if send:
+                # Taken from now on: no other new chat reuses it meanwhile.
+                providers.hold(task)
                 self._send_when_ready(task, text, keep=carried)
             return task
         sidebar.select_task(task)

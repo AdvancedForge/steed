@@ -232,6 +232,37 @@ class AgentSidebarTests(unittest.TestCase):
         sidebar.select_task(starting)
         self.assertEqual(sidebar.state["draft"], "")
 
+    def test_two_messages_for_new_chats_each_get_their_own(self):
+        window, sidebar = self.sidebar()
+        providers = self.registry.agent_providers
+        providers.factory = lambda parent: CodexProvider(
+            parent,
+            command=[
+                sys.executable,
+                str(Path(__file__).parent / "fixtures" / "fake_codex_server.py"),
+                "normal",
+            ],
+        )
+        # Routines at once, each a new chat, while the chats still connect.
+        first = window.agent_message("First routine", send=True, new_chat=True)
+        second = window.agent_message("Second routine", send=True, new_chat=True)
+        self.assertNotEqual(first, second)
+        # Two chats going: a message waiting in one keeps it from closing.
+        self.assertIsNone(
+            window.agent_message("Third routine", send=True, new_chat=True)
+        )
+        self.assertIn("two chats going", sidebar.state["error"])
+
+        def sent(task):
+            messages = self.service.messages.read(task)["messages"]
+            return [m["text"] for m in messages if m["role"] == "user"]
+
+        self.wait_for(lambda: sent(first) and sent(second))
+        self.assertEqual(sent(first), ["First routine"])
+        self.assertEqual(sent(second), ["Second routine"])
+        self.assertEqual(sidebar.draft_of(first), "")
+        self.assertEqual(sidebar.draft_of(second), "")
+
     def test_paused_agents_read_paused_not_ready(self):
         _, sidebar = self.sidebar()
         task = self.connect_task(sidebar)

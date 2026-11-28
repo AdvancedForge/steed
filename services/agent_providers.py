@@ -379,6 +379,8 @@ class AgentProviders(QObject):
                 "agent_key": agent,
                 # A new conversation, not one carried on from before.
                 "fresh": session is None,
+                # A message waits to be sent in it once it connects.
+                "held": False,
             }
             self.chats[task.task_id] = chat
             self.agent_names[task.task_id] = name
@@ -425,14 +427,22 @@ class AgentProviders(QObject):
         return task.task_id
 
     def unused(self, task_id):
-        """A live new chat nothing was sent in yet."""
+        """A live new chat nothing was sent in yet (nor waits to be)."""
         chat = self.chats.get(task_id)
         return bool(
             chat is not None
             and chat.get("fresh")
+            and not chat["held"]
             and not chat["seen"]
             and not chat["requests"]
         )
+
+    def hold(self, task_id):
+        """A message waits to be sent in this chat once it connects: it is
+        in use, so no other new chat takes it over or closes it to make room."""
+        chat = self.chats.get(task_id)
+        if chat is not None:
+            chat["held"] = True
 
     def unused_chat(self, agent, model=None):
         """A live unused chat with this agent and model, to use for a new
