@@ -135,6 +135,7 @@ class AddressInput(QLineEdit):
         self.hosts: list[str] = []
         self.autocomplete = True
         self._typed = ""
+        self._select_on_release = False
         self.textEdited.connect(lambda _: setattr(self, "committed", False))
         self.textEdited.connect(self._complete_inline)
 
@@ -181,6 +182,26 @@ class AddressInput(QLineEdit):
             self.selectAll()
             return
         super().keyPressEvent(event)
+
+    def focusInEvent(self, event):
+        super().focusInEvent(event)
+        # The click that brings the keyboard here selects the whole address,
+        # as in other browsers, so typing replaces it; later clicks place the
+        # cursor and a double-click selects a word.
+        self._select_on_release = event.reason() == Qt.FocusReason.MouseFocusReason
+
+    def mousePressEvent(self, event):
+        if event.button() != Qt.MouseButton.LeftButton:
+            self._select_on_release = False  # A middle-click paste stays put.
+        super().mousePressEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        super().mouseReleaseEvent(event)
+        if self._select_on_release:
+            self._select_on_release = False
+            # Dragging across part of the address keeps that selection.
+            if not self.hasSelectedText():
+                self.selectAll()
 
     def focusOutEvent(self, event):
         super().focusOutEvent(event)
