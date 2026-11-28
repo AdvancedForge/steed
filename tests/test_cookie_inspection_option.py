@@ -72,7 +72,11 @@ class OnDemandTests(unittest.TestCase):
         self.assertEqual(self.window.profile_manager.current_profile_name, "global")
         self.assertEqual(set(self.registry.snapshots), set())
         self.assertEqual(set(self.registry.deferred_inspection), {"global", "search"})
-        self.assertEqual(self.window.cookie_manager.status, "Live cookie updates")
+        self.assertTrue(
+            self.window.cookie_manager.status.startswith(
+                "Showing cookies as sites set them"
+            )
+        )
         self.window.profile_manager.create_profile("work")
         self.window._switch_to_profile("work")
         self.wait(lambda: {"work", "global"} <= set(self.registry.snapshots))

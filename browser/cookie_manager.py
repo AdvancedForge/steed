@@ -34,7 +34,12 @@ class CookieManager(QObject):
         self.cookie_store = webengine.cookie_store(profile)
         self.cookies: list[CookieInfo] = []
         self.snapshot = snapshot
-        self.status = "Loading stored cookies..." if snapshot else "Live cookie updates"
+        self.status = (
+            "Reading the cookies sites have stored…"
+            if snapshot
+            else "Showing cookies as sites set them while Steed is open; ones "
+            "stored earlier aren't listed."
+        )
         self._closed = False
         self._update_timer = QTimer(self)
         self._update_timer.setSingleShot(True)
@@ -52,8 +57,10 @@ class CookieManager(QObject):
     def _on_snapshot(self, cookies):
         self.cookies = [CookieInfo(cookie) for cookie in cookies]
         omitted = self.snapshot.skipped_partitioned
-        self.status = "Stored and live cookies loaded" + (
-            f"; {omitted} partitioned cookies omitted (unsupported)" if omitted else ""
+        self.status = "Showing every cookie sites have stored." + (
+            f" {omitted} kept by a site only inside another site can't be shown."
+            if omitted
+            else ""
         )
         self._update_timer.start(0)
 

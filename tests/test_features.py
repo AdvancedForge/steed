@@ -96,6 +96,44 @@ class CookieSnapshotPolicyTests(unittest.TestCase):
         )
         self.assertFalse(snapshot.pending, "the run must no longer be pending")
 
+    def test_the_cookie_list_says_what_went_wrong_in_plain_words(self):
+        from browser.cookie_manager import CookieManager
+
+        said = []
+        snapshot = self.snapshot()
+        snapshot.on_ready(False)
+        said.append(snapshot.failed.emit.call_args.args[0])
+        snapshot = self.snapshot()
+        snapshot.pending, snapshot.timeouts = True, MAX_TIMEOUT_RETRIES
+        snapshot.attempts = MAX_POLL_ATTEMPTS
+        snapshot.poll()
+        said.append(snapshot.failed.emit.call_args.args[0])
+        snapshot = self.snapshot()
+        snapshot.pending, snapshot.revision = True, 1
+        snapshot.retries, snapshot.cooldowns = 3, MAX_COOLDOWN_RETRIES
+        snapshot.accept_result({"cookies": []})
+        said.append(snapshot.failed.emit.call_args.args[0])
+        snapshot = self.snapshot()
+        snapshot.pending = True
+        snapshot.accept_result({"error": "Protocol error (Storage.getCookies)"})
+        said.append(snapshot.failed.emit.call_args.args[0])
+        self.assertIn("couldn't read the cookies", said[0])
+        self.assertIn("took too long", said[1])
+        self.assertIn("kept changing their cookies", said[2])
+        self.assertIn("(Protocol error (Storage.getCookies))", said[3])
+        # What the list shows: loading, loaded, and a failure as it was said.
+        manager = SimpleNamespace(snapshot=self.snapshot(), _update_timer=Mock())
+        manager.snapshot.skipped_partitioned = 2
+        CookieManager._on_snapshot(manager, [])
+        said.append(manager.status)
+        CookieManager._on_snapshot_failed(manager, said[1])
+        self.assertEqual(manager.status, said[1])
+        self.assertIn("Showing every cookie sites have stored.", said[4])
+        self.assertIn("2 kept by a site only inside another site", said[4])
+        for message in said:
+            for jargon in ("inspection", "frontend", "partitioned", "cached"):
+                self.assertNotIn(jargon, message.lower())
+
     def test_target_unavailable_retries_are_bounded(self):
         snapshot = self.snapshot()
         with patch("browser.cookie_snapshot.QTimer.singleShot") as scheduled:
