@@ -12,7 +12,7 @@ from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, QPointF, Qt, QUrl
 from PyQt6.QtGui import QKeyEvent, QMouseEvent
 from PyQt6.QtTest import QTest
 from PyQt6.QtWebEngineCore import QWebEngineProfile, qWebEngineChromiumVersion
-from PyQt6.QtWidgets import QApplication, QWidget
+from PyQt6.QtWidgets import QApplication, QMessageBox, QWidget
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser.browser_window import BrowserWindow
@@ -195,6 +195,27 @@ class NavigationAndPrivacyTests(unittest.TestCase):
         registry.refresh_settings()
         self.tab.setUrl(QUrl(f"http://127.0.0.1:{servers[0].server_port}/two"))
         self.wait(lambda: ("embed", "127.0.0.2") in stored)
+
+    def test_using_global_cookies_for_a_site_asks_in_plain_words(self):
+        manager = self.window.profile_manager
+        manager.create_profile("work")
+        self.window._switch_to_profile("work")
+        tab = self.window.tabs[self.window.current_tab_index]
+        tab.setUrl(QUrl("http://127.0.0.1:9/"))
+        self.wait(lambda: tab.url().host() == "127.0.0.1")
+        answer = QMessageBox.StandardButton.No
+        with (
+            patch(
+                "browser.browser_window.QMessageBox.question", return_value=answer
+            ) as asked,
+            patch.object(manager, "use_global_cookies") as used,
+        ):
+            self.window._use_global_cookies()
+        text = asked.call_args.args[2]
+        self.assertIn("Global profile's cookies for 127.0.0.1", text)
+        self.assertIn("signed in to a different account", text)
+        self.assertNotIn("baseline", text)
+        used.assert_not_called()
 
     def test_default_user_agent_matches_the_engine(self):
         agent = self.window.profile_manager.current_profile.httpUserAgent()

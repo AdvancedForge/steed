@@ -9551,7 +9551,9 @@ class BrowserWindow(QMainWindow):
         reply = QMessageBox.question(
             self,
             "Use Global Cookies",
-            f"Replace the local cookie baseline for {domain} with global cookies? This can change your signed-in account. Reload the page afterwards.",
+            f"Use your Global profile's cookies for {domain} in this profile? "
+            "They replace this profile's own for the site, so you may be signed "
+            "in to a different account there. Reload the page afterwards.",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
