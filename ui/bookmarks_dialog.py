@@ -320,6 +320,9 @@ class BookmarksDialog(HtmlSettingsDialog):
         self.status.setText(
             f"Imported {result['added']} bookmarks; kept {result['duplicates']} existing/duplicate links; skipped {result['skipped']} invalid links."
         )
+        window = self.presentation_owner()
+        if window is not None and hasattr(window, "bookmarks_imported"):
+            window.bookmarks_imported(result["added"])
 
     def export_html(self):
         filename, _ = QFileDialog.getSaveFileName(

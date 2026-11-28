@@ -130,7 +130,10 @@ refresh the manager. New Tab shows the first 24 bookmarks with **Manage all**.
 bookmarks under the toolbar in every window, in the order you keep them; a
 folder is one button that opens its bookmarks, and what does not fit goes
 under **»**. Click opens in the current tab, middle-click or `Ctrl`+click in a
-new one. Off until you turn it on; incognito windows show none.
+new one. Off until you turn it on, or until an import brings bookmarks in
+(from another browser, a bookmarks file or the manager's Import HTML…), as in
+Chrome; once you have turned it off yourself, imports leave it off.
+Incognito windows show none.
 Press **Ctrl+Shift+O** to open the manager directly.
 Type in its search field and press **Enter** to open the first matching bookmark;
 the current folder filter applies. If nothing matches, the manager stays open.

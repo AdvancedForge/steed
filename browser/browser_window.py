@@ -3813,6 +3813,12 @@ class BrowserWindow(QMainWindow):
                 window.bookmarks_bar_action.blockSignals(False)
                 window._refresh_bookmarks_bar()
 
+    def bookmarks_imported(self, added):
+        """After an import brings bookmarks in, the bookmarks bar shows them,
+        as in Chrome, unless you have turned it off yourself."""
+        if added and self.config.get("bookmarks_bar") is None:
+            self.show_bookmarks_bar(True)
+
     def _style_bookmarks_bar(self):
         """Quiet buttons in the toolbar's own colours, like its other parts."""
         bar = getattr(self, "bookmarks_bar", None)
@@ -5199,6 +5205,7 @@ class BrowserWindow(QMainWindow):
         except (OSError, ValueError) as error:
             summary = f"Nothing was imported. {str(error).rstrip('.')}."
         else:
+            self.bookmarks_imported(result["added"])
             summary = (
                 f"Imported {result['added']} bookmarks"
                 + (
@@ -5229,6 +5236,7 @@ class BrowserWindow(QMainWindow):
                 result = self.profile_manager.registry.start_pages.import_entries(
                     profile, data["bookmarks"]
                 )
+                self.bookmarks_imported(result["added"])
                 parts.append(
                     f"{result['added']} bookmarks added"
                     + (

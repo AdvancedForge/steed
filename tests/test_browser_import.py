@@ -300,6 +300,58 @@ class WindowImportTests(unittest.TestCase):
         self.assertTrue(summary.startswith("Nothing was imported."))
         self.assertEqual(len(pages.state(profile)["bookmarks"]), len(urls))
 
+    def test_bookmarks_brought_in_show_the_bookmarks_bar_unless_you_said_no(self):
+        from ui.bookmarks_dialog import BookmarksDialog
+
+        bar, config = self.window.bookmarks_bar, self.window.config
+        self.assertTrue(bar.isHidden())
+        self.assertIsNone(config.get("bookmarks_bar"))
+        exported = self.root / "bookmarks.html"
+        exported.write_text(
+            '<!DOCTYPE NETSCAPE-Bookmark-file-1><DL><p><DT><A HREF="https://e.example/">'
+            "E</A></DL>"
+        )
+        pages = self.window.profile_manager.registry.start_pages
+        profile = self.window.profile_manager.current_profile_name
+        # Imported in the bookmarks manager: the bar shows them, as in Chrome.
+        manager = BookmarksDialog(pages, profile, self.window)
+        self.addCleanup(manager.deleteLater)
+        chooser = "ui.bookmarks_dialog.QFileDialog.getOpenFileName"
+        with patch(chooser, return_value=(str(exported), "")):
+            manager.import_html()
+        self.assertFalse(bar.isHidden())
+        self.assertTrue(config.get("bookmarks_bar"))
+        # Turned off by you, it stays off whatever is imported next.
+        self.window.bookmarks_bar_action.trigger()
+        self.assertTrue(bar.isHidden())
+        source = browser_import.discover(self.root)[0]
+        summary = self.window.import_from_browser(source, history=False, tabs=False)
+        self.assertIn("2 bookmarks added", summary)
+        places = self.root / ".mozilla/firefox/abc.default-release/places.sqlite"
+        self.window.import_bookmarks_file(str(places))
+        self.assertTrue(bar.isHidden())
+        self.assertFalse(config.get("bookmarks_bar"))
+
+    def test_an_import_of_new_bookmarks_shows_the_bar_and_nothing_new_does_not(self):
+        bar = self.window.bookmarks_bar
+        source = browser_import.discover(self.root)[0]
+        pages = self.window.profile_manager.registry.start_pages
+        profile = self.window.profile_manager.current_profile_name
+        pages.import_entries(profile, browser_import.read_source(source)["bookmarks"])
+        # Everything already here: no bookmarks came in, so no bar.
+        self.window.import_from_browser(source, history=False, tabs=False)
+        self.assertTrue(bar.isHidden())
+        self.window.import_bookmarks_file(
+            str(self.root / ".mozilla/firefox/abc.default-release/places.sqlite")
+        )
+        self.assertTrue(bar.isHidden())
+        make_chromium(self.root / "chrome")
+        chrome = self.root / "chrome/.config/chromium/Default/Bookmarks"
+        self.assertEqual(
+            self.window.import_bookmarks_file(str(chrome)), "Imported 2 bookmarks."
+        )
+        self.assertFalse(bar.isHidden())
+
 
 if __name__ == "__main__":
     unittest.main()
