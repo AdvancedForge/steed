@@ -38,10 +38,10 @@ OPTIMIZATIONS = {
     "cookie_inspection": {
         "label": "Cookie helpers start",
         "help": "Only when needed starts a profile's helper when you show a "
-        "profile other than Global, where shared sign-ins may need it; while "
-        "you use just Global or incognito none run, and the cookie list shows "
-        "changes as sites make them. With Steed starts them all at once. Takes "
-        "full effect at the next start.",
+        "profile that shares your Global profile's sign-ins, or a site you chose "
+        "from the cookie list; while nothing is shared none run, and the cookie "
+        "list shows changes as sites make them. With Steed starts them all at "
+        "once. Takes full effect at the next start.",
         "choices": [("always", "With Steed"), ("needed", "Only when needed")],
         "presets": {"saver": "needed", "balanced": "always", "performance": "always"},
     },

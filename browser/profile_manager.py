@@ -645,9 +645,12 @@ class ProfileRegistry(QObject):
         """Start inspection a shown profile needs: it and the global profile.
 
         Only a normal profile receives shared cookies, so the global profile
-        alone, and incognito, need none.
+        alone, and incognito, need none; nor does one while sharing is off,
+        unless the person chose sites from the cookie list to share.
         """
         if name in ("global", "search"):
+            return
+        if self.sharing_off() and not self.sharing.states.get(name, {}).get("opt_in"):
             return
         for needed in (name, "global"):
             profile = self.deferred_inspection.pop(needed, None)
@@ -1055,6 +1058,8 @@ class ProfileManager(QObject):
         for owner in self.registry.owners:
             if owner.current_profile_name in self.registry.sharing.profiles:
                 self.registry.sharing.enable(owner.current_profile_name)
+                # Sharing just turned on: the shown profiles' helpers start.
+                self.registry.ensure_inspection(owner.current_profile_name)
 
     def protect_cookie_deletion(self, cookies=None):
         self.registry.sharing.protect_deletion(self.current_profile_name, cookies)
@@ -1062,6 +1067,8 @@ class ProfileManager(QObject):
     def use_global_cookies(self, domain):
         if self.current_profile_name in self.registry.sharing.profiles:
             self.registry.sharing.use_global(self.current_profile_name, domain)
+            # With sharing off, the helpers start now that a site needs them.
+            self.registry.ensure_inspection(self.current_profile_name)
 
     def propagate_global_cookies_to_all_profiles(self):
         for name in self.list_profiles():

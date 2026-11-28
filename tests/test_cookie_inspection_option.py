@@ -77,11 +77,51 @@ class OnDemandTests(unittest.TestCase):
                 "Showing cookies as sites set them"
             )
         )
+        # A new install shares no sign-ins; this profile shares Global's.
+        self.window.config.set("global_cookie_sharing_mode", "on_switch")
         self.window.profile_manager.create_profile("work")
         self.window._switch_to_profile("work")
         self.wait(lambda: {"work", "global"} <= set(self.registry.snapshots))
         self.assertNotIn("search", self.registry.snapshots)
         self.assertIsNotNone(self.window.cookie_manager.snapshot)
+
+    def settle(self):
+        for _ in range(30):
+            self.app.processEvents()
+            time.sleep(0.01)
+
+    def test_sharing_off_starts_none_until_a_site_is_shared(self):
+        manager = self.window.profile_manager
+        self.assertTrue(self.registry.sharing_off())
+        manager.create_profile("work")
+        self.window._switch_to_profile("work")
+        self.settle()
+        # Nothing is shared, so no helper runs, and the Memory page says so.
+        self.assertEqual(set(self.registry.snapshots), set())
+        self.assertEqual(memory_modes.usage([self.window])["inspectors"]["total"], 0)
+        self.assertTrue(
+            self.window.cookie_manager.status.startswith(
+                "Showing cookies as sites set them"
+            )
+        )
+        # A site chosen from the cookie list needs them.
+        manager.use_global_cookies("example.org")
+        self.wait(lambda: {"work", "global"} <= set(self.registry.snapshots))
+
+    def test_turning_sharing_on_starts_the_shown_profiles_helpers(self):
+        manager = self.window.profile_manager
+        manager.create_profile("work")
+        self.window._switch_to_profile("work")
+        self.settle()
+        self.assertEqual(set(self.registry.snapshots), set())
+        self.window.config.update(
+            {
+                "global_cookie_sharing_mode": "on_switch",
+                "global_cookie_sharing_apply_on_startup": True,
+            }
+        )
+        manager.refresh_settings()
+        self.wait(lambda: {"work", "global"} <= set(self.registry.snapshots))
 
     def test_incognito_needs_none_and_switching_back_starts_the_rest(self):
         self.window._switch_to_profile("search")
