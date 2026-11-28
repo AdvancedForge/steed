@@ -248,7 +248,8 @@ changed previews become `stale`. Take Back returns tabs immediately. Status beco
 never retakes them. The sidebar's **Give tab control…** remains available.
 Tabs the person already handed to the task count as given: `steed_browser_context`
 reports them as `controlled_tabs`, and a control request for them is approved at
-once with the existing grant, without a second popup.
+once with the existing grant, without a second popup. A popup already open when
+they were handed over still applies its own **Buttons and forms** choice.
 
 When DOM actions are missing, inspection includes guidance distinguishing a
 restricted page from custom/canvas controls. `steed_page_capture` returns an image

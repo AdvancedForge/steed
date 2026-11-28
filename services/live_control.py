@@ -54,6 +54,12 @@ def already_yours(service, task_id, views):
     return bool(views) and all(any(v is h for h in held) for v in views)
 
 
+def presses_buttons(service, task_id):
+    """Whether this task's tabs let it press buttons and send forms."""
+    live = service._grants.get(task_id)
+    return live is not None and "submit" in live[1].scope.actions
+
+
 def request(service, task_id, request_id, selection="current_tab"):
     service._active(task_id)
     if (
@@ -158,8 +164,14 @@ def request(service, task_id, request_id, selection="current_tab"):
         {"request_id": request_id, "selection": selection},
     )
     if already_yours(service, task_id, views):
-        # You handed these tabs to this conversation already: no second ask.
-        resolve(service, record, approve=True)
+        # You handed these tabs to this conversation already: no second ask,
+        # and buttons stay as you chose then.
+        resolve(
+            service,
+            record,
+            approve=True,
+            send_forms=presses_buttons(service, task_id),
+        )
     elif service.auto_approve_requests and not service.always_asks(task_id):
         resolve(service, record, approve=True)
     service.changed.emit()
@@ -194,7 +206,10 @@ def resolve(service, record, *, approve=False, send_forms=True):
             or tuple(view_origin(v) for v in views) != record.origins
         ):
             record.state = "stale"
-        elif already_yours(service, record.task_id, views):
+        elif already_yours(service, record.task_id, views) and (
+            send_forms == presses_buttons(service, record.task_id)
+        ):
+            # Already handed over as you chose now: nothing changes.
             record.grant_id = service.live_tabs.granted(record.task_id)
             record.state = "approved"
         else:
