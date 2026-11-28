@@ -1048,29 +1048,17 @@ class AgentSidebar(QDockWidget):
             dialog.show()
 
     def delegate_tabs(self):
-        from PyQt6.QtWidgets import QInputDialog
+        from ui.tab_control import TabControlDialog
 
         if not self.state.get("can_delegate"):
             return
-        choice, accepted = QInputDialog.getItem(
-            self,
-            "Give this agent live tab control",
-            "Tabs to delegate:",
-            ["Current tab", "All open website tabs on this profile (up to 10)"],
-            0,
-            False,
+        dialog = TabControlDialog(
+            self.browser_window, self._task_id, self.state.get("agent_name") or "Agent"
         )
-        if not accepted:
-            return
-        try:
-            self.browser_window.delegate_tabs(
-                self._task_id, whole_profile=choice != "Current tab"
-            )
-        except _ERRORS as error:
-            self._error = str(error)
-        else:
-            self._error = ""
-        self._publish()
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        self._error = ""
+        self._show_agent_dialog(dialog)
+        return dialog
 
     def _skill_names(self):
         registry = getattr(

@@ -192,6 +192,30 @@ class LiveTabsTests(unittest.TestCase):
         self.assertEqual(result.status, "dispatched")
         self.wait_for(lambda: self.value(view.page(), "window.clicked") == 1)
 
+    def test_give_tab_control_asks_in_a_titled_steed_dialog(self):
+        from PyQt6.QtWidgets import QDialog
+
+        from ui.html_dialog import HtmlSettingsDialog
+        from ui.tab_control import TabControlDialog
+
+        window, view = self.window()
+        task = self.task()
+        window.agent_sidebar_action.trigger()
+        sidebar = window.agent_sidebar
+        sidebar._task_id = task
+        sidebar._state = dict(sidebar.state, can_delegate=True, agent_name="Codex")
+        dialog = sidebar.delegate_tabs()
+        self.assertIsInstance(dialog, TabControlDialog)
+        self.assertIsInstance(dialog, HtmlSettingsDialog)  # Steed's own look.
+        self.assertIsNotNone(dialog.presentation_host())
+        self.assertEqual(dialog.windowTitle(), "Let Codex use your tabs?")
+        self.assertEqual(dialog.which.itemText(0), "This tab: Live fixture")
+        dialog.give_button.click()
+        self.assertEqual(dialog.result(), QDialog.DialogCode.Accepted)
+        self.assertEqual(
+            [g.status for g in self.service.store.grants(task)], ["requested"]
+        )
+
     def test_the_banner_names_the_agent_not_a_task_id(self):
         window, _ = self.window()
         task, _, _ = self.share(window)

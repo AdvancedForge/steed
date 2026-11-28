@@ -4567,16 +4567,9 @@ class BrowserWindow(QMainWindow):
             raise ValueError("Agents are not allowed in this workspace.")
         service = self.profile_manager.registry.tasks
         if whole_profile:
-            name = self.profile_manager.current_profile_name
-            tabs = [
-                tab
-                for owner in service.profiles.owners
-                if owner.current_profile_name == name
-                for tab in getattr(owner.parent(), "tabs", ())
-                if not getattr(tab, "agent_panel", False)
-                and not tab.workspace_name
-                and tab.url().scheme() in ("http", "https")
-            ]
+            from ui.tab_control import website_tabs
+
+            tabs = website_tabs(self)
         else:
             tabs = [self.tabs[self.current_tab_index]] if self.tabs else []
             if tabs and tabs[0].workspace_name:
