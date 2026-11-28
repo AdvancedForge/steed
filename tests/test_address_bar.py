@@ -47,6 +47,18 @@ class AddressBarEditingTests(unittest.TestCase):
         self.field.redo()
         self.assertEqual(self.field.text(), "steed docs")
 
+    def test_a_long_address_shows_its_start_when_not_typing(self):
+        long_url = "https://www.example.org/path?" + "&token=0123456789abcdef" * 20
+        self.field.clearFocus()
+        self.bar.set_url(long_url)
+        self.assertEqual(self.field.cursorPosition(), 0)
+        # Leaving the field after looking at the address shows its start too.
+        self.field.setFocus()
+        self.field.end(False)
+        self.field.clearFocus()
+        self.assertEqual(self.field.cursorPosition(), 0)
+        self.assertEqual(self.field.text(), long_url)
+
     def test_redo_shortcuts_work_in_the_field(self):
         self.type("abc")
         QTest.keyClick(self.field, Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)

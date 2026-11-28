@@ -198,6 +198,13 @@ class AddressInput(QLineEdit):
             return
         if self.text() != url:
             self.setText(url)
+        if not self.hasFocus():
+            self.show_start()
+
+    def show_start(self) -> None:
+        """A long address shows its start, the site, not its end (setText
+        leaves the cursor, and the view, at the end)."""
+        self.setCursorPosition(0)
 
     def editing(self) -> bool:
         # Undoing back to the original text clears isModified() but keeps redo.
@@ -237,8 +244,15 @@ class AddressInput(QLineEdit):
 
     def focusOutEvent(self, event):
         super().focusOutEvent(event)
-        if not self.editing() and self.text() != self.page_url:
-            self.setText(self.page_url)
+        if not self.editing():
+            if self.text() != self.page_url:
+                self.setText(self.page_url)
+            # A menu (right-click Copy) or another window keeps the selection.
+            if event.reason() not in (
+                Qt.FocusReason.PopupFocusReason,
+                Qt.FocusReason.ActiveWindowFocusReason,
+            ):
+                self.show_start()
 
 
 class AddressBar(QWidget):
