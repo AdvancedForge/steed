@@ -297,14 +297,19 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertFalse(dialog.state["dirty"])
         self.assertTrue(self.value(dialog, "!document.getElementById('notice').hidden"))
 
-    def test_cookies_section_in_plain_words_with_the_list(self):
+    def test_cookies_section_in_plain_words_with_blocking_and_the_list(self):
         window, dialog = self.loaded(section="cookies")
         text = self.value(
             dialog, "document.querySelector('[data-panel=cookies]').innerText"
         )
         for jargon in ("baseline", "Reconcile", "Global cookie sharing", "global-"):
             self.assertNotIn(jargon, text)
+        self.assertIn("Block third-party cookies", text)
         self.assertIn("sign-ins", text)
+        self.click(dialog, "block_third_party_cookies")
+        self.wait_for(lambda: dialog.state["preferences"]["block_third_party_cookies"])
+        self.click(dialog, "save")
+        self.wait_for(lambda: self.config.get("block_third_party_cookies") is True)
         # The cookies sites keep are one click away, site by site.
         with patch.object(window, "_new_tab") as opened:
             self.value(

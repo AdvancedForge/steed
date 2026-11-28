@@ -372,6 +372,28 @@ def cookie_store(profile):
     return profile.cookieStore()
 
 
+def _first_party_cookie(request) -> bool:
+    return not request.thirdParty
+
+
+def _any_cookie(request) -> bool:
+    return True
+
+
+def block_third_party_cookies(profile, block: bool) -> None:
+    """Refuse cookies another site sets or reads inside a page (ads, trackers,
+    embeds); the page's own site keeps its cookies. Steed's own cookie writes
+    (sharing, restoring) are not filtered."""
+    if bool(profile.property("steed_third_party_blocked")) == block:
+        return
+    profile.setProperty("steed_third_party_blocked", block)
+    # PyQt keeps None as a filter that fails every cookie, so a profile that
+    # never blocked has no filter at all (no Python call per cookie), and one
+    # that stops blocking lets every cookie through.
+    store = cookie_store(profile)
+    store.setCookieFilter(_first_party_cookie if block else _any_cookie)
+
+
 def devtools_of(page):
     """The developer tools page attached to a page, or None."""
     return page.devToolsPage()

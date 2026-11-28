@@ -88,6 +88,7 @@ WEAKENS = {
     "remember_pages": True,
     "secure_dns": "off",
     "global_cookie_sharing_mode": "all_profiles",
+    "block_third_party_cookies": False,
 }
 
 

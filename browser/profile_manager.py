@@ -198,6 +198,7 @@ class ProfileRegistry(QObject):
         from browser import cookie_banners
 
         cookie_banners.install(profile, cookie_banners.wanted(self.config))
+        webengine.block_third_party_cookies(profile, self._third_party_blocked())
         self.search_profile = profile
         self._spell_profile(profile)
         self.prepare_inspection("search", profile)
@@ -615,6 +616,7 @@ class ProfileRegistry(QObject):
         from browser import cookie_banners
 
         cookie_banners.install(profile, cookie_banners.wanted(self.config))
+        webengine.block_third_party_cookies(profile, self._third_party_blocked())
         self.user_scripts(name).install(profile)
         self.downloads.attach(profile, name)
         self.adblock.attach(profile)
@@ -749,9 +751,11 @@ class ProfileRegistry(QObject):
         from browser import cookie_banners
 
         banners = cookie_banners.wanted(self.config)
+        third_party = self._third_party_blocked()
         for profile in (*self.profiles.values(), self.search_profile):
             privacy.install_fingerprint_guard(profile, guard)
             cookie_banners.install(profile, banners)
+            webengine.block_third_party_cookies(profile, third_party)
         override = self.config.get("user_agent_override", "").strip()
         for name, profile in {**self.profiles, "search": self.search_profile}.items():
             profile.setHttpUserAgent(override or self.defaults[name])
@@ -764,6 +768,9 @@ class ProfileRegistry(QObject):
                 self.sharing.enable(name)
         else:
             self.sharing.enabled.clear()
+
+    def _third_party_blocked(self):
+        return bool(self.config.get("block_third_party_cookies", False))
 
     def get_history(self, name):
         if name not in self.histories:

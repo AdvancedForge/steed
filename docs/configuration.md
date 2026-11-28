@@ -237,6 +237,8 @@ this off for instant closing, at the cost of such sign-outs.
   Share your Global profile's sign-ins)
 - `global_cookie_sharing_apply_on_startup`: Whether global cookies are reconciled automatically
   (Settings → Cookies → Also when Steed starts)
+- `block_third_party_cookies`: Refuse cookies other sites set or read inside a
+  page, in every profile (off by default; Settings → Cookies)
 - `adblock_enabled`: Enable network blocking and cosmetic filtering
 - `adblock_exceptions`: Host names excluded from filtering
 

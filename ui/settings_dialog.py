@@ -32,6 +32,7 @@ DEFAULTS = {
     "google_login_compatibility": True,
     "global_cookie_sharing_mode": "on_switch",
     "global_cookie_sharing_apply_on_startup": True,
+    "block_third_party_cookies": False,
     "default_profile": "global",
     "devtools_side": "right",
     "native_interface": False,

@@ -1,8 +1,10 @@
 """Back/forward follow history; incognito starts fresh; sign-ins survive restarts."""
 
 import tempfile
+import threading
 import time
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
@@ -144,6 +146,55 @@ class NavigationAndPrivacyTests(unittest.TestCase):
         self.assertEqual(
             profile.persistentCookiesPolicy(), policy.AllowPersistentCookies
         )
+
+    def test_third_party_cookies_can_be_blocked(self):
+        servers, framed = [], []
+
+        class Site(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                if self.path.startswith("/frame"):
+                    framed.append(self.path)
+                    # Another site inside the page, as an ad or embed is.
+                    self.send_header("Set-Cookie", "embed=1; SameSite=None; Secure")
+                    body = b"<p>embedded</p>"
+                else:
+                    self.send_header("Set-Cookie", "own=1; Path=/")
+                    frame = f"http://127.0.0.2:{servers[1].server_port}/frame"
+                    body = f'<iframe src="{frame}?{self.path}"></iframe>'.encode()
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args):
+                pass
+
+        for host in ("127.0.0.1", "127.0.0.2"):
+            server = ThreadingHTTPServer((host, 0), Site)
+            servers.append(server)
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            self.addCleanup(server.server_close)
+            self.addCleanup(server.shutdown)
+        stored = []
+        store = self.window.profile_manager.current_profile.cookieStore()
+        store.cookieAdded.connect(
+            lambda c: stored.append((bytes(c.name()).decode(), c.domain()))
+        )
+        config, registry = self.window.config, self.window.profile_manager.registry
+        config.set("block_third_party_cookies", True)
+        registry.refresh_settings()
+        self.tab.setUrl(QUrl(f"http://127.0.0.1:{servers[0].server_port}/one"))
+        self.wait(lambda: ("own", "127.0.0.1") in stored and framed)
+        end = time.monotonic() + 1
+        while time.monotonic() < end:
+            self.app.processEvents()
+            time.sleep(0.02)
+        self.assertNotIn(("embed", "127.0.0.2"), stored)
+        # Turned off again, the embedded site's cookie is kept as before.
+        config.set("block_third_party_cookies", False)
+        registry.refresh_settings()
+        self.tab.setUrl(QUrl(f"http://127.0.0.1:{servers[0].server_port}/two"))
+        self.wait(lambda: ("embed", "127.0.0.2") in stored)
 
     def test_default_user_agent_matches_the_engine(self):
         agent = self.window.profile_manager.current_profile.httpUserAgent()
