@@ -122,10 +122,15 @@ function inline(parent, source) {
   if (last < source.length) parent.append(source.slice(last));
 }
 
+const indentOf = line => line.match(/^[ \t]*/)[0].replace(/\t/g, "    ").length;
+
 function markdown(body, source) {
   body.replaceChildren();
   const lines = source.split("\n");
-  let paragraph = [], list = null;
+  // Open lists, outermost first: {list, indent, item}. A blank line leaves
+  // them open, so items set apart and what is indented under an item stay in
+  // one list, numbered on; a numbered list starts at its own first number.
+  let paragraph = [], lists = [], blank = false;
   const flush = () => {
     if (paragraph.length) {
       const p = document.createElement("p");
@@ -134,20 +139,33 @@ function markdown(body, source) {
       paragraph = [];
     }
   };
+  // The item a line indented this far belongs under, if any.
+  const under = indent => [...lists].reverse().find(level => indent > level.indent) || null;
+  // Where a block goes: inside the item it is indented under, else the body
+  // (which closes the lists).
+  const place = indent => {
+    flush();
+    const owner = under(indent);
+    if (owner) { lists = lists.slice(0, lists.indexOf(owner) + 1); return owner.item; }
+    lists = [];
+    return body;
+  };
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
+    const indent = indentOf(line);
     const fence = line.match(/^\s*```/);
     if (fence) {
-      flush(); list = null;
+      const target = place(indent);
       const code = [];
-      for (i++; i < lines.length && !/^\s*```/.test(lines[i]); i++) code.push(lines[i]);
+      for (i++; i < lines.length && !/^\s*```/.test(lines[i]); i++) code.push(lines[i].slice(Math.min(indent, indentOf(lines[i]))));
       const pre = document.createElement("pre");
       pre.textContent = code.join("\n");
-      body.append(pre);
+      target.append(pre);
+      blank = false;
       continue;
     }
     if (/^\s*\|.*\|\s*$/.test(line)) {
-      flush(); list = null;
+      const target = place(indent);
       const rows = [];
       for (; i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i]); i++) rows.push(lines[i]);
       i--;
@@ -166,29 +184,57 @@ function markdown(body, source) {
       const wrap = document.createElement("div");
       wrap.className = "table";
       wrap.append(table);
-      body.append(wrap);
+      target.append(wrap);
+      blank = false;
       continue;
     }
     const heading = line.match(/^(#{1,4})\s+(.*)$/);
-    const bullet = line.match(/^\s*([-*+]|\d+[.)])\s+(.*)$/);
+    const bullet = line.match(/^\s*([-*+]|(\d{1,9})[.)])\s+(.*)$/);
     if (heading) {
-      flush(); list = null;
       const h = document.createElement("h" + Math.min(6, heading[1].length + 2));
       inline(h, heading[2]);
-      body.append(h);
+      place(0).append(h);
     } else if (bullet) {
       flush();
-      const kind = /\d/.test(bullet[1]) ? "OL" : "UL";
-      if (!list || list.tagName !== kind) { list = document.createElement(kind); body.append(list); }
-      const item = document.createElement("li");
-      inline(item, bullet[2]);
-      list.append(item);
+      const kind = bullet[2] === undefined ? "UL" : "OL";
+      while (lists.length && lists[lists.length - 1].indent > indent) lists.pop();
+      let level = lists[lists.length - 1];
+      // At an item's own depth: the next item, unless the kind of list changes.
+      if (level && indent - level.indent < 2 && level.list.tagName !== kind) { lists.pop(); level = null; }
+      if (!level || indent - level.indent >= 2) {
+        // A new list, inside the item it is indented under (or on its own).
+        const list = document.createElement(kind);
+        if (kind === "OL" && Number(bullet[2]) !== 1) list.start = Number(bullet[2]);
+        (lists.length ? lists[lists.length - 1].item : body).append(list);
+        level = {list, indent, item: null};
+        lists.push(level);
+      }
+      level.item = document.createElement("li");
+      inline(level.item, bullet[3]);
+      level.list.append(level.item);
     } else if (!line.trim()) {
-      flush(); list = null;
+      flush();
+      blank = true;
+      continue;
+    } else if (lists.length && (indent > lists[0].indent || !blank)) {
+      // Text indented under an item, or straight after it, belongs to it:
+      // after a blank line as a paragraph of its own.
+      const owner = under(indent) || lists[lists.length - 1];
+      lists = lists.slice(0, lists.indexOf(owner) + 1);
+      if (blank) {
+        const p = document.createElement("p");
+        inline(p, line.trim());
+        owner.item.append(p);
+      } else {
+        const last = owner.item.lastChild?.nodeName === "P" ? owner.item.lastChild : owner.item;
+        last.append(document.createElement("br"));
+        inline(last, line.trim());
+      }
     } else {
-      list = null;
+      lists = [];
       paragraph.push(line);
     }
+    blank = false;
   }
   flush();
 }

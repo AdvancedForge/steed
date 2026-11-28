@@ -68,6 +68,55 @@ class HtmlAgentTests(unittest.TestCase):
             ],
         )
 
+    def test_numbered_lists_keep_counting_across_gaps_and_nested_content(self):
+        _, sidebar = self.loaded()
+
+        def lists(source):
+            return self.value(
+                sidebar,
+                f"""(() => {{
+                  const box = document.createElement('div');
+                  markdown(box, {json.dumps(source)});
+                  return [...box.querySelectorAll('ol, ul')].map(list => [
+                    list.tagName, list.start || 0,
+                    [...list.children].map(item => item.firstChild.textContent),
+                    list.parentElement === box]);
+                }})()""",
+            )
+
+        # Items set apart by blank lines are one list, 1, 2, 3.
+        self.assertEqual(
+            lists("1. **Horse:** fast\n\n2. Zebra\n\n3. Donkey"),
+            [["OL", 1, ["Horse:", "Zebra", "Donkey"], True]],
+        )
+        # Indented text and a nested list stay inside their item.
+        self.assertEqual(
+            lists(
+                "1. First\n   More about it.\n\n   A paragraph.\n   - a\n   - b\n"
+                "2. Second\n```\ncode\n```\n3. Third"
+            ),
+            [
+                ["OL", 1, ["First", "Second"], True],
+                ["UL", 0, ["a", "b"], False],
+                ["OL", 3, ["Third"], True],
+            ],
+        )
+        # Split by a paragraph, the list carries on from its own number.
+        self.assertEqual(
+            lists("1. One\n2. Two\n\nA note.\n\n3. Three\n4. Four"),
+            [["OL", 1, ["One", "Two"], True], ["OL", 3, ["Three", "Four"], True]],
+        )
+        self.assertEqual(
+            self.value(
+                sidebar,
+                """(() => { const box = document.createElement('div');
+                  markdown(box, '1. First\\n   More about it.\\n\\n   A paragraph.');
+                  const item = box.querySelector('li');
+                  return [item.childNodes.length, item.querySelector('p').textContent]; })()""",
+            ),
+            [4, "A paragraph."],
+        )
+
     def test_onboarding_real_bridge_and_collapsed_settings(self):
         _, sidebar = self.loaded()
         self.assertTrue(
