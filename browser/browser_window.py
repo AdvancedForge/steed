@@ -3203,14 +3203,22 @@ class BrowserWindow(QMainWindow):
             return False
 
         def bring_up(task):
-            windows = [
-                w
-                for w in QApplication.topLevelWidgets()
-                if isinstance(w, BrowserWindow) and not w._closing and w.isVisible()
-            ]
-            if not windows:
+            # The window you used last, of this set of windows (its chats).
+            owner = registry.last_active_owner
+            managers = ([owner] if owner is not None else []) + list(registry.owners)
+            window = next(
+                (
+                    w
+                    for w in (manager.parent() for manager in managers)
+                    if isinstance(w, BrowserWindow)
+                    and not sip.isdeleted(w)
+                    and not w._closing
+                    and w.isVisible()
+                ),
+                None,
+            )
+            if window is None:
                 return
-            window = windows[0]
             window.showNormal()
             window.raise_()
             window.activateWindow()

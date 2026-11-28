@@ -5,7 +5,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
 from PyQt6.QtWidgets import QMenu
@@ -227,8 +227,15 @@ class AskAgentTests(unittest.TestCase):
         )
         providers.requested.emit("t1", "r1", {"agent": "Claude Code"})
         self.assertEqual(shown[-1][0], "Claude Code needs your approval")
-        # Clicking brings the conversation up.
-        shown[-1][2]()
+        # Clicking brings the conversation up, in this window, not in some
+        # other window that happens to be listed first.
+        stranger = MagicMock(spec=BrowserWindow)  # Another set of windows'.
+        stranger._closing = False
+        with patch(
+            "PyQt6.QtWidgets.QApplication.topLevelWidgets",
+            return_value=[stranger, self.window],
+        ):
+            shown[-1][2]()
         self.assertEqual(self.sidebar._task_id, "t1")
         # Not while you are looking at that conversation (or when turned off).
         count = len(shown)
