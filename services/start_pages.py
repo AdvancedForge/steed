@@ -1472,7 +1472,10 @@ AGENT_TOUR = (
     '<dl class="tour">'
     + "".join(f"<dt>{title}</dt><dd>{text}</dd>" for title, text in TOUR)
     + "</dl>"
-    '<div class="actions"><a class="button" href="#agent">Back</a></div></section>'
+    # The last step: the way out is here, not a page back.
+    '<div class="actions"><a class="button" href="steed://action/start">'
+    "Start browsing</a>"
+    '<a class="button secondary" href="#agent">Back</a></div></section>'
 )
 
 
