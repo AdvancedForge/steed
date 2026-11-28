@@ -77,7 +77,10 @@ daily-use workflow; they do not automatically block the agent milestones.
   Qt WebEngine 6.11 crashing when a profile closes while a just-installed
   extension's background worker is still registering; Steed now waits for it.
   Bitwarden 2026.10.2 installs and runs. Manual check: sign in to Bitwarden
-  and fill a login on the desktop.
+  and fill a login on the desktop. Vimium's link hints work in a tab's top
+  frame; extensions don't reach iframes yet.
+- **Tab strip:** a group's chip scrolls away with the row instead of staying at
+  its edge, and switching to side tabs briefly shows an empty sidebar.
 - **Bookmarks B1 — implemented above:** per-profile search/folder labels, stable-ID
   editing and atomic HTML import/export. Hierarchical empty-folder management and
   sync remain optional follow-ups.

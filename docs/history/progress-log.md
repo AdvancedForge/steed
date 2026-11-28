@@ -7,6 +7,39 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**What the fourth reviews found — November 28, 2026.** The three users rated
+Steed 5, 5 and 5 out of 10 (from 5, 4 and 5), with no crashes. Fixed:
+- *Agents*: agents and Reader View read a page's main content when its
+  article leaves most of it out (a Tom's Hardware guide marks its picks
+  aria-hidden); a draft Steed puts in is never sent while you add to it; the
+  message box stays put while a chat starts; at two chats a new one offers to
+  end one waiting for you; New Tab's errands say when an address doesn't
+  open; approvals to search or open a site say what and why; the chat says
+  whose account pays, counts as it goes and can ask before a set amount; Fill
+  a form offers only tabs with a form; watches say what changed; notes go
+  after a while; the chat panel in plain words; Welcome's last step has Start
+  browsing.
+- *Browsing*: the mini player opens on the video, keeps you on your tab,
+  moves and resizes; Escape closes address suggestions, and your own sites
+  lead them and complete; low memory no longer unloads the tabs you just
+  used, and an unloaded tab shows its last picture while it reloads; tabs
+  shrink to their icon before the strip scrolls, and middle-click closes the
+  tab pressed; websites ask in a small bubble with Block; the cookie note
+  waits until the banner has gone; row menus open where you right-click; New
+  Tab arrives without a blur and its photo credit keeps off the cards; a new
+  window shows its tabs at once; languages are asked for as Chrome asks;
+  Reddit's block page gets the "refused Steed" panel. Find starting at "2 of
+  27" is Chromium's: it starts from your last click.
+- *Power users*: Vimium works (in the top frame) and installs say what won't;
+  a new profile opens in a new window and takes the next quick-switch key; a
+  tab put in a group goes beside its group, and the current tab shows its
+  group's colour; Steed's pages in a tab stay after Save or an action, and
+  opening a bookmark or history entry goes there; light or dark is one
+  setting; Style's Apply bar has its own place; Settings search finds Style's
+  and Layout's options, a section opens without an old search, and importing
+  has a home; Bookmarks' Import… opens the full importer; the General menu is
+  Tools; the Memory page says what frozen and unloaded mean.
+
 **A walk through before the next reviews — November 28, 2026.** Driving
 Steed by hand in the reviewers' sandbox found: a Steed page saved at a place
 in it (Welcome's Agent step) reopened as a web search; Steed's pages showed
