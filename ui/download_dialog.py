@@ -10,6 +10,7 @@ from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLineEdit,
     QPushButton,
+    QStyle,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -60,6 +61,29 @@ def choose_download_destination(suggested, parent=None, config=None):
     return path
 
 
+_ICONS = {}  # One icon per kind of file, so each is drawn once.
+
+
+def file_icon(path):
+    """The desktop's icon for a kind of file (a PDF, a picture, an archive…)."""
+    from PyQt6.QtCore import QFileInfo, QMimeDatabase
+    from PyQt6.QtGui import QIcon
+    from PyQt6.QtWidgets import QFileIconProvider
+
+    kind = QMimeDatabase().mimeTypeForFile(
+        str(path), QMimeDatabase.MatchMode.MatchExtension
+    )
+    icon = _ICONS.get(kind.name())
+    if icon is None:
+        icon = QIcon.fromTheme(kind.iconName(), QIcon.fromTheme(kind.genericIconName()))
+        if icon.isNull():
+            icon = QFileIconProvider().icon(QFileInfo(str(path)))
+        if icon.isNull():  # No icon theme: a plain file.
+            icon = QApplication.style().standardIcon(QStyle.StandardPixmap.SP_FileIcon)
+        _ICONS[kind.name()] = icon
+    return icon
+
+
 def size(count):
     """A file size people read: 45 bytes, 812 KB, 1.2 MB."""
     count = int(count or 0)
@@ -68,6 +92,19 @@ def size(count):
             value = count / scale
             return f"{value:.1f} {unit}" if value < 10 else f"{value:,.0f} {unit}"
     return f"{count} byte{'s' * (count != 1)}"
+
+
+# What can be done with a download, by the label people see.
+ACTIONS = (
+    ("Open", "open"),
+    ("Show in folder", "reveal"),
+    ("Pause", "pause"),
+    ("Resume", "resume"),
+    ("Cancel", "cancel"),
+    ("Retry", "retry"),
+    ("Copy path", "copy_path"),
+    ("Add to library…", "library"),
+)
 
 
 class DownloadDialog(HtmlSettingsDialog):
@@ -91,24 +128,22 @@ class DownloadDialog(HtmlSettingsDialog):
         self.table.setProperty(
             "empty", "No downloads yet. Files you download appear here."
         )
+        self.table.setProperty("row_icons", True)  # Each file's kind.
         self.table.setHorizontalHeaderLabels(
-            ["Name / Profile", "Progress", "Status", "Destination", "Error"]
+            ["Name / Profile", "Progress", "Status", "Destination", "Problem"]
         )
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        # Double-click opens a finished file; right-click offers the rest.
+        self.table.itemDoubleClicked.connect(lambda _: self.open_chosen())
+        self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.table.customContextMenuRequested.connect(lambda _: self.row_menu())
         layout.addWidget(self.table)
         buttons = QHBoxLayout()
         self.action_buttons = {}
-        for label, action in (
-            ("Pause", "pause"),
-            ("Resume", "resume"),
-            ("Cancel", "cancel"),
-            ("Retry", "retry"),
-            ("Open", "open"),
-            ("Show Folder", "reveal"),
-            ("Copy Path", "copy_path"),
-            *((("Add to Library…", "library"),) if tasks is not None else ()),
-        ):
+        for label, action in ACTIONS:
+            if action == "library" and tasks is None:
+                continue
             button = QPushButton(label)
             button.setAutoDefault(False)
             button.clicked.connect(lambda checked=False, a=action: self.perform(a))
@@ -159,8 +194,14 @@ class DownloadDialog(HtmlSettingsDialog):
             for column, value in enumerate(values):
                 self.table.setItem(row, column, QTableWidgetItem(value))
             self.table.item(row, 0).setData(Qt.ItemDataRole.UserRole, key)
+            self.table.item(row, 0).setIcon(file_icon(record.path or record.name))
             if key == selected:
                 self.table.selectRow(row)
+        if self.table.currentRow() < 0 and records:
+            # The newest download is chosen, so what it can do shows at once.
+            self.table.selectRow(0)
+        # What went wrong, only when something did.
+        self.table.setColumnHidden(4, not any(r.error for _, r in records))
         self.table.resizeColumnsToContents()
         self._fit_buttons()
 
@@ -185,6 +226,33 @@ class DownloadDialog(HtmlSettingsDialog):
         }
         for action, button in self.action_buttons.items():
             button.setVisible(show.get(action, True))
+
+    def available(self):
+        """The actions the chosen download offers now, in ACTIONS order."""
+        return [
+            action
+            for _, action in ACTIONS
+            if action in self.action_buttons
+            and not self.action_buttons[action].isHidden()
+        ]
+
+    def open_chosen(self):
+        if "open" in self.available():
+            self.perform("open")
+
+    def row_menu(self):
+        """Right-click a download: what its buttons offer, beside it."""
+        from PyQt6.QtGui import QCursor
+        from PyQt6.QtWidgets import QMenu
+
+        labels = dict((action, label) for label, action in ACTIONS)
+        menu = QMenu(self)
+        for action in self.available():
+            menu.addAction(labels[action], lambda a=action: self.perform(a))
+        if menu.isEmpty():
+            return
+        menu.popup(QCursor.pos())
+        self.menu = menu
 
     def perform(self, action):
         key = self.selected_key()

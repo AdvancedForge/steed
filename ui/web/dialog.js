@@ -143,6 +143,8 @@ function update(entry, node) {
       row.cells.forEach((text, index) => {
         const td = document.createElement('td');
         if (index === 0) {
+          // The row's icon (a file's kind), where the list has them.
+          if (row.icon && node.icons?.[row.icon]) { const icon = document.createElement('img'); icon.className = 'row-icon'; icon.alt = ''; icon.src = node.icons[row.icon]; td.append(icon); }
           if (row.checkable) { const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = row.checked; checkbox.onclick = event => { event.stopPropagation(); send('check', checkbox.checked); }; td.append(checkbox); }
           if (row.expandable) { const button = document.createElement('button'); button.textContent = row.expanded ? '−' : '+'; button.className = 'row-button'; button.onclick = event => { event.stopPropagation(); send('expand'); }; td.append(button); }
           if (node.reorder) for (const [label, direction] of [['↑', -1], ['↓', 1]]) { const button = document.createElement('button'); button.className = 'row-button'; button.textContent = label; button.onclick = event => { event.stopPropagation(); send('move', direction); }; td.append(button); }

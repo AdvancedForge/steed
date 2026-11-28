@@ -2005,9 +2005,15 @@ download link in a local file do nothing and Save Link As fail on New Tab. Steed
 now opens a link clicked on a local page the way a typed address opens (ordinary
 links behave as before; downloads work), and starts Save Link/Image/Media As
 from those pages itself. Local pages' own scripts still cannot fetch from the
-web. **Show Folder** selects the file in the
+web. **Show in folder** selects the file in the
 file manager (the `org.freedesktop.FileManager1` desktop interface used by
 Nautilus, Nemo, Dolphin, Thunar and Caja) and otherwise opens its folder.
+
+Each download shows the desktop's icon for its kind of file. The newest one is
+chosen when the page opens, so what it can do (**Open**, **Show in folder**…)
+is there at once; double-click a finished file to open it, or right-click a
+download for its actions. The Problem column appears only when a download
+failed with a reason.
 
 Downloads go straight to your system's Downloads directory (`~/Downloads` if
 the desktop does not publish one), using the suggested filename without any
@@ -2017,8 +2023,9 @@ each download** to choose the place and name for each one instead.
 
 Search filenames, profiles or destination paths in the Downloads search field;
 matching ignores case and treats punctuation literally. Clear the search to show
-all records. Progress updates retain the selected download; filtering it out clears
-selection. Select a row and use **Copy Path** to copy its full destination path,
+all records. Progress updates retain the selected download; filtering it out
+chooses the first download still shown. Select a row and use **Copy path** to copy
+its full destination path,
 including when the file is still downloading or is no longer available.
 
 Open **General → More Tools → Ad Blocking** to download/update EasyList and EasyPrivacy, toggle filtering, add host-name exceptions, or write **your own rules**, one per line in the same syntax as the lists: `||ads.example.com^` blocks a site's requests, `example.com##.cookie-banner` hides an element there, and `@@||example.com^` lets a site through (up to 1,000 rules, kept in `adblock_rules` in `config.json`). Your rules are compiled with the lists and survive list updates. Only a small bootstrap rule set ships with the browser; download the full lists for broader coverage. The page shows how many requests were blocked this session and the sites most of them came from; pages without ads or trackers on the lists have nothing to block, and new lists apply to pages you open or reload after the download. Rule compilation runs off the GUI thread, and a failed update keeps the last working rules. Network blocking applies immediately, while cosmetic (CSS) hiding is re-applied on page load — reload pages after changing exceptions. Same-origin frames, including nested frames and `srcdoc`, receive their own CSS rules; each pass covers up to 32 documents and eight frame levels. Cross-origin frames cannot be inspected. Scriptlets and resource redirects are not enabled, and unsupported filters are not presented as full uBlock compatibility.

@@ -533,6 +533,55 @@ class ManagementPageTests(unittest.TestCase):
         )
         self.assertEqual(table.currentRow(), -1)
 
+    def test_tables_leave_out_hidden_columns_and_show_row_icons(self):
+        from PyQt6.QtGui import QIcon
+
+        from ui.html_dialog import HtmlSettingsDialog
+
+        window = self.window()
+        source = HtmlSettingsDialog(window)
+        table = QTableWidget(2, 3)
+        table.setHorizontalHeaderLabels(["Name", "Size", "Problem"])
+        table.setProperty("row_icons", True)
+        image = QPixmap(16, 16)
+        image.fill()
+        icon = QIcon(image)
+        for row, name in enumerate(("a.pdf", "b.txt")):
+            for column, text in enumerate((name, "1 KB", "")):
+                table.setItem(row, column, QTableWidgetItem(text))
+            table.item(row, 0).setIcon(icon)
+        table.setColumnHidden(2, True)
+        QVBoxLayout(source).addWidget(table)
+        source.show()
+        host = source.presentation_host()
+        self.ready(host)
+        self.assertEqual(
+            self.value(host, "state.children[0].headers"), ["Name", "Size"]
+        )
+        self.assertEqual(
+            self.value(host, "state.children[0].rows[1].cells"), ["b.txt", "1 KB"]
+        )
+        # One copy of the icon, named by both rows, drawn before each name.
+        self.assertEqual(
+            self.value(host, "Object.keys(state.children[0].icons).length"), 1
+        )
+        self.wait_for(
+            lambda: (
+                self.value(host, "document.querySelectorAll('img.row-icon').length")
+                == 2
+            )
+        )
+        self.assertTrue(
+            self.value(
+                host,
+                "document.querySelector('img.row-icon').src"
+                ".startsWith('data:image/png;base64,')",
+            )
+        )
+        table.setColumnHidden(2, False)
+        host.publish()
+        self.wait_for(lambda: self.value(host, "state.children[0].headers.length") == 3)
+
     def test_image_previews_render_as_raster_and_clear_from_state_and_cache(self):
         from ui.html_dialog import HtmlSettingsDialog
 
