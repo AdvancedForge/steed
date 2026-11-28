@@ -73,6 +73,15 @@ function glyph(name) {
   return svg;
 }
 
+// "dark" when the strip is dark: its text colour (the user's own colours
+// included) is light.
+function stripTone() {
+  const ink = state.chrome?.palette?.ink;
+  if (!/^#[0-9a-fA-F]{6}$/.test(ink || "")) return state.chrome?.dark ? "dark" : "light";
+  const n = parseInt(ink.slice(1), 16);
+  return 0.2126 * (n >> 16 & 255) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255) > 128 ? "dark" : "light";
+}
+
 function favicon(tab) {
   const holder = element("span", "favicon");
   if (tab.loading) { holder.classList.add("loading"); return holder; }
@@ -80,6 +89,9 @@ function favicon(tab) {
     const image = element("img");
     image.src = tab.icon; image.alt = "";
     holder.append(image);
+    // A black logo on dark tabs (or a white one on light tabs) sits on a
+    // backing of the text colour so it stays visible.
+    if (tab.icon_tone && tab.icon_tone === stripTone()) holder.classList.add("backed");
   } else if (state.appearance.favicons) {
     // No icon: Steed's pages get their own, other sites a quiet globe.
     const steed = !!tab.page;

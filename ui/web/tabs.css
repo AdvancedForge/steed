@@ -38,6 +38,7 @@ button:hover:enabled { background: none; border-color: transparent; }
 .tab.active .title { font-weight: 600; }
 .favicon { flex: none; width: 16px; height: 16px; display: grid; place-items: center; border-radius: 4px; }
 .favicon img { width: 16px; height: 16px; }
+.favicon.backed { background: var(--ink); border-radius: 5px; box-shadow: 0 0 0 2px var(--ink); }
 .favicon.letter { background: var(--soft); color: var(--tab-accent); font-size: 10px; font-weight: 700; }
 .favicon.loading { border: 2px solid var(--soft); border-top-color: var(--tab-accent); border-radius: 50%; width: 14px; height: 14px; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }

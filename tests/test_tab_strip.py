@@ -101,6 +101,56 @@ class TabStripTests(unittest.TestCase):
         described = "[...document.querySelectorAll('.tab')].map(n => n.getAttribute('aria-description')).join()"
         self.assertIn("<img", self.js(described))
 
+    def test_one_tone_icons_get_a_backing_on_a_strip_of_their_tone(self):
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
+
+        from ui.native_tab_strip import NativeTabStrip
+        from ui.tab_strip import icon_tone
+
+        def drawn(*colors):
+            # A round logo on a clear background, in bands of these colours.
+            pixmap = QPixmap(32, 32)
+            pixmap.fill(Qt.GlobalColor.transparent)
+            painter = QPainter(pixmap)
+            for index, color in enumerate(colors):
+                painter.setBrush(QColor(color))
+                painter.setPen(Qt.PenStyle.NoPen)
+                painter.drawEllipse(2 + index * 6, 2, 28 - index * 12, 28)
+            painter.end()
+            return QIcon(pixmap)
+
+        github = drawn("#000000")
+        self.assertEqual(icon_tone(github), "dark")
+        self.assertEqual(icon_tone(drawn("#ffffff")), "light")
+        self.assertEqual(icon_tone(drawn("#000000", "#e5484d")), "")
+        self.assertEqual(icon_tone(QIcon()), "")
+        # A strip-only tab: no page load can later replace its icon.
+        self.strip.insert_tab(self.strip.count(), "GitHub")
+        self.strip.set_tab_icon(self.strip.count() - 1, github)
+        backed = (
+            "[...document.querySelectorAll('.tab .favicon')].pop()"
+            ".classList.contains('backed')"
+        )
+        dark = {"ink": "#e8edf6"}
+        self.strip.set_chrome("#1e1e1e", True, palette=dark)
+        self.wait(lambda: self.js(backed) is True)
+        self.strip.set_chrome("#eef1f6", False, palette={"ink": "#202b40"})
+        self.wait(lambda: self.js(backed) is False)
+        # The lighter native strip does the same.
+        native = NativeTabStrip()
+        native.insert_tab(0, "GitHub")
+        native.set_tab_icon(0, github)
+        native.set_chrome("#1e1e1e", True, palette=dark)
+        native._publish()
+        shown = native.bar.tabIcon(0).pixmap(32, 32).toImage()
+        self.assertEqual(shown.pixelColor(1, 16).name(), "#e8edf6")
+        native.set_chrome("#eef1f6", False, palette={"ink": "#202b40"})
+        native._publish()
+        shown = native.bar.tabIcon(0).pixmap(32, 32).toImage()
+        self.assertEqual(shown.pixelColor(1, 16).alpha(), 0)
+        native.deleteLater()
+
     def test_every_appearance_renders(self):
         for key, (choices, _) in CHOICES.items():
             for choice in choices:

@@ -6,11 +6,26 @@ collapsed groups, reordering, closing and right-click menus are supported;
 dragging tabs between windows is not (use the tab menu to move a tab).
 """
 
-from PyQt6.QtCore import QEvent, QPoint, Qt, QTimer
-from PyQt6.QtGui import QColor, QIcon
+from PyQt6.QtCore import QEvent, QPoint, QRect, QRectF, Qt, QTimer
+from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PyQt6.QtWidgets import QHBoxLayout, QTabBar, QToolButton, QWidget
 
-from ui.tab_strip import TabStrip, group_palette
+from ui.tab_strip import TabStrip, group_palette, icon_tone
+
+
+def backed(icon, color):
+    """The icon on a rounded backing of color, so a one-tone icon shows."""
+    pixmap = QPixmap(32, 32)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(QColor(color))
+    painter.drawRoundedRect(QRectF(0, 0, 32, 32), 9, 9)
+    icon.paint(painter, QRect(4, 4, 24, 24))
+    painter.end()
+    return QIcon(pixmap)
+
 
 SHAPES = {
     "top": QTabBar.Shape.RoundedNorth,
@@ -93,7 +108,11 @@ class NativeTabStrip(TabStrip):
         if 0 <= index < len(self.records):
             record = self.records[index]
             self.icons[record["id"]] = QIcon(icon) if icon is not None else QIcon()
-            self._update(index, icon=str(id(self.icons[record["id"]])))
+            self._update(
+                index,
+                icon=str(id(self.icons[record["id"]])),
+                icon_tone=icon_tone(icon),
+            )
 
     def dispose(self):
         self._timer.stop()
@@ -120,6 +139,12 @@ class NativeTabStrip(TabStrip):
                     bar.addTab(record["title"])
                 self._ids = ids
             groups = group_palette(self.records, self.group_colors)
+            # The strip's text colour: a one-tone icon of the strip's own
+            # tone (a black logo on dark tabs) sits on a backing of it.
+            ink = QColor(self.chrome.get("palette", {}).get("ink", ""))
+            if not ink.isValid():
+                ink = QColor("#ffffff" if self.chrome["dark"] else "#000000")
+            tone = "dark" if ink.lightnessF() > 0.5 else "light"
             live = {record["id"] for record in self.records}
             self.icons = {k: v for k, v in self.icons.items() if k in live}
             for index, record in enumerate(self.records):
@@ -137,7 +162,10 @@ class NativeTabStrip(TabStrip):
                     index,
                     title + (f" · {record['group']}" if record["group"] else ""),
                 )
-                bar.setTabIcon(index, self.icons.get(record["id"], QIcon()))
+                icon = self.icons.get(record["id"], QIcon())
+                if record["icon_tone"] == tone and not icon.isNull():
+                    icon = backed(icon, ink)
+                bar.setTabIcon(index, icon)
                 color = groups.get(record["group"], "")
                 dormant = record["lifecycle"] != "active"
                 if dormant and not color:

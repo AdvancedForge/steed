@@ -329,7 +329,9 @@ return to today's defaults. The first milestone covers manual editing:
   onto more rows (up to four). Grouping shows your tab groups as coloured chips
   (click to collapse, right-click for Rename, Ungroup, New Tab in Group and Close
   Group), colour-codes tabs by website (vertical tabs list each site as a
-  section), or turns grouping off. Site icons and a tab count are optional.
+  section), or turns grouping off. Site icons and a tab count are optional;
+  a one-colour site icon that would vanish on the strip (a black logo on dark
+  tabs) sits on a small backing in the strip's text colour.
 - Save the current appearance under a name, apply a saved layout later, or
   delete one. **Reset Layout** restores today's appearance and keeps the saved
   layouts available.

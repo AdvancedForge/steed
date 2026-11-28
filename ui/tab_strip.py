@@ -14,6 +14,7 @@ from PyQt6.QtCore import (
     QTimer,
     pyqtSignal,
 )
+from PyQt6.QtGui import QImage
 from PyQt6.QtWidgets import QHBoxLayout, QWidget
 
 from browser.tab_appearance import TAB_WIDTH_RANGE, default_tabs
@@ -71,6 +72,33 @@ def icon_data(icon, size=32):
     if raw.size() > 64 * 1024:
         return ""
     return "data:image/png;base64," + base64.b64encode(bytes(raw)).decode()
+
+
+def icon_tone(icon, size=32):
+    """ "dark" or "light" when nearly all of an icon is that one tone (a black
+    logo, a white glyph), so it would vanish on a strip of the same tone;
+    "" for every other icon."""
+    if icon is None or icon.isNull():
+        return ""
+    image = icon.pixmap(QSize(size, size)).toImage()
+    if image.isNull():
+        return ""
+    image = image.convertToFormat(QImage.Format.Format_ARGB32)
+    total = dark = light = 0.0
+    for y in range(image.height()):
+        for x in range(image.width()):
+            pixel = image.pixel(x, y)
+            alpha = (pixel >> 24 & 255) / 255
+            if alpha < 0.125:  # Edges and empty space.
+                continue
+            red, green, blue = pixel >> 16 & 255, pixel >> 8 & 255, pixel & 255
+            luminance = (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255
+            total += alpha
+            dark += alpha if luminance < 0.2 else 0
+            light += alpha if luminance > 0.85 else 0
+    if total < 4:
+        return ""
+    return "dark" if dark / total >= 0.85 else "light" if light / total >= 0.85 else ""
 
 
 class ResizeGrip(QWidget):
@@ -166,6 +194,8 @@ class TabStrip(QWidget):
                 "group": None,
                 "visible": True,
                 "icon": "",
+                # "dark" or "light" for an icon of one tone (see icon_tone).
+                "icon_tone": "",
                 "loading": False,
                 "audible": False,
                 "muted": False,
@@ -210,7 +240,7 @@ class TabStrip(QWidget):
         self._update(index, title=str(title)[:MAX_TITLE])
 
     def set_tab_icon(self, index: int, icon) -> None:
-        self._update(index, icon=icon_data(icon))
+        self._update(index, icon=icon_data(icon), icon_tone=icon_tone(icon))
 
     def set_tab_state(self, index: int, **values) -> None:
         allowed = {"loading", "audible", "muted", "pinned", "keep_loaded"}
