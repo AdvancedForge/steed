@@ -20,9 +20,15 @@ from browser.config import Config  # noqa: E402
 def check(data, phase):
     with patch("pathlib.Path.home", return_value=data):
         config = Config()
-        config.set(
-            "home_page",
-            (Path(__file__).resolve().parents[1] / "codec_test.html").as_uri(),
+        config.update(
+            {
+                "home_page": (
+                    Path(__file__).resolve().parents[1] / "codec_test.html"
+                ).as_uri(),
+                # Sharing Global's sign-ins is off for a new install.
+                "global_cookie_sharing_mode": "on_switch",
+                "global_cookie_sharing_apply_on_startup": True,
+            }
         )
         QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
         app = QApplication(["profile-restart"])

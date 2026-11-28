@@ -201,11 +201,12 @@ class WindowTests(unittest.TestCase):
         from ui.site_permissions import SitePermissionsDialog, describe_site_settings
 
         self.store.set("a.example", "javascript", "block")
+        self.store.set("a.example", "third_party_cookies", "allow")
         self.store.set("a.example", "zoom", 1.25)
         self.store.set("b.example", "popups", "block")
         self.assertEqual(
             describe_site_settings(self.store.sites["a.example"]),
-            "JavaScript blocked · zoom 125%",
+            "JavaScript blocked · third-party cookies allowed · zoom 125%",
         )
         tab = self.window._new_tab(url="steed:permissions", return_tab=True)
         self.wait(lambda: tab.workspace_controller is not None)

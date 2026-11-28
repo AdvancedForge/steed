@@ -297,10 +297,12 @@ The menu bar has six categories, in this order:
 
 - **General:** Passwords, Fill Login, Downloads, Ad Blocking, Website Permissions,
   Settings and Exit.
-- **Profile:** Create, switch, pop out, rename or delete profiles, open private
-  browsing and use Quick Switch shortcuts. **Open in New Window** opens any
-  profile in a window of its own while this one keeps its profile, and **New
-  Profile in New Window…** (`Ctrl+Alt+N`) makes a profile and opens it there.
+- **Profile:** Create, switch, manage, rename or delete profiles, open private
+  browsing and use Quick Switch shortcuts. **Manage Profiles…** shows them all
+  in Settings → Profile. **Open Profile in New Window** opens any profile in a
+  window of its own while this one keeps its profile, and **New Profile in New
+  Window…** (`Ctrl+Alt+N`) makes a profile and opens it there. Hovering each
+  says which it does.
 - **Tabs:** New Tab, Restore Closed Tab, Close Tab and Reload. New Tab (`Ctrl+T`
   or **+**) opens at the end of the strip with the cursor in the address bar;
   links you open in new tabs go next to their page. Steed's own pages (History,
@@ -651,13 +653,16 @@ reopens it where it was.
 The icon at the start of the address bar opens the site's menu: whether the
 connection is secure, **Certificate…** (who it was issued to and by, when it
 expires and its SHA-256 fingerprint, fetched again from the site), this
-site's JavaScript, autoplay, pop-ups and text enlarging, its zoom, **Always
-Open in Profile**, **Forget Site When Tabs Close**, **Clear Data for
+site's JavaScript, autoplay, pop-ups and text enlarging, **Allow third-party
+cookies on this site**, its zoom, **Always Open in Profile**, **Forget Site
+When Tabs Close**, **Clear Data for
 This Site…** and **Website Permissions…**.
 
 ### Privacy on every page
 
-Settings → General:
+Settings → Privacy & security (cookies, tracking, ad blocking and security
+in one place, with links to website permissions, passwords and clearing
+browsing data):
 
 - **Remove tracking from addresses** (on): before a page loads, parameters that
   only follow you across sites (utm_…, fbclid, gclid and others, as Copy Clean
@@ -692,14 +697,14 @@ Settings → General:
   HTTPS, Steed loads it unencrypted after all (the status bar says so) and
   remembers the site until it quits. Local addresses, IP addresses and
   addresses with a port are left alone.
-- **Secure DNS** (off, Settings → General): looks up website addresses over
+- **Secure DNS** (off, Settings → Privacy & security): looks up website addresses over
   DNS over HTTPS, with Cloudflare, Google, Quad9, Mullvad or any https://
   server (Other…). **On, with your computer's DNS if it fails** falls back when
   the provider can't be reached; **On only** never does, so sites stop loading
   instead. It applies at once to every profile, incognito included. (Qt
   WebEngine has the setting, but PyQt6 doesn't expose it, so
   `browser/webengine.py` calls Qt's own function.)
-- **Warn about dangerous sites** (on, Settings → General): pages on public
+- **Warn about dangerous sites** (on, Settings → Privacy & security): pages on public
   lists of phishing sites (OpenPhish, PhishTank and others) and sites that have
   recently served malware (abuse.ch URLhaus), from the
   [malware-filter](https://gitlab.com/malware-filter) project, are stopped with
@@ -708,11 +713,17 @@ Settings → General:
   day into `~/.custom_browser/safe_browsing/`, so checking a page sends nothing
   anywhere. This is not Google Safe Browsing: new phishing sites can take hours
   to be listed.
-- **Resist fingerprinting** (off): pages see common hardware values (4 cores,
-  8 GB, no plugins), a generic graphics card name, and canvas images with tiny
-  changes (stable for a site until Steed quits), so they cannot recognize this
-  computer as easily. Some sites may misbehave; it applies to pages loaded
-  afterwards.
+- **Resist fingerprinting** (off): pictures and sound that pages read back
+  (canvas, WebGL pixels, rendered audio and its analysis) get tiny changes, so
+  sites cannot recognize this computer by them as easily. The changes are the
+  same for a site however often it reads (a page that reads twice can't
+  compare), differ from site to site, and change each time Steed starts, so a
+  fingerprint site still calls the picture unique but sees a new one after a
+  restart. Navigator values (plugins, processor cores, memory, languages) and
+  the graphics card's name stay as Chrome reports them: bot checks such as
+  Akamai's refuse browsers whose values look made up, such as an empty plugin
+  list. Incognito windows get it too. Some sites may misbehave; it applies to
+  pages loaded afterwards.
 
 The site menu's **Forget this site when its tabs close** deletes the site's
 cookies (it and its subdomains) when its last tab in the profile closes or
@@ -1006,7 +1017,9 @@ for it. Off by default; existing style settings are kept when it is added.
 ### Bars and hover cards
 
 The top menu bar and the bottom status bar are hidden by default; the
-toolbar's ☰ button and the new tab's ☰ open the same menus, and View → Show
+toolbar's ☰ button and the new tab's ☰ open the same menus (the toolbar's ☰
+starts with New Tab, New Window, New Incognito Window, History, Downloads,
+Bookmarks and Settings, above the menus), and View → Show
 Top Menu Bar (Ctrl+Shift+M) or Show Bottom Status Bar brings them back. With
 the status bar hidden, its messages (not loading progress, nor which tab of how
 many is selected) show for a few seconds at the bottom left of the window.
@@ -1997,18 +2010,28 @@ Incognito windows do not save groups.
 
 ## Cookies and global sharing
 
-- View all cookies for current profile (**Settings → Cookies → See cookies**,
+- View all cookies for current profile (**Settings → Privacy & security → See cookies**,
   or Settings → Everything → Cookies)
 - Delete selected cookies, selected sites, or all cookies through the viewer/menu
 - Filter cookies by domain or name
 - Search profile has no cookie persistence
-- **Settings → Cookies → Block third-party cookies** refuses cookies that other
+- **Settings → Privacy & security → Block third-party cookies** refuses cookies that other
   sites (ads, trackers, embedded content) set or read inside a page, in every
-  profile; the site you are on keeps its own. Off by default, since a few
-  sign-ins and embeds rely on them
+  profile; the site you are on keeps its own. On for a new install; Steed
+  from before keeps the choice it had (off unless you turned it on). A few
+  sign-ins and embeds rely on them: the site menu's **Allow third-party cookies
+  on this site** lets the content inside that site's pages (and its
+  subdomains', www. aside) keep its cookies, in this profile; the page reloads,
+  and the item is checked while it is on. Other sites stay blocked. Qt
+  WebEngine's cookie filter can't tell partitioned (CHIPS) cookies apart, so
+  the block refuses those too, which Chrome's own setting lets through
 - **Share your Global profile's sign-ins** copies the Global profile's cookies
   into your other profiles when you switch to one (or all the time), and **Also
-  when Steed starts** does it as Steed opens a profile too
+  when Steed starts** does it as Steed opens a profile too. A new install starts
+  with **Never: each profile keeps its own sign-ins**; Steed from before keeps
+  the choice it had (sharing when you switch, and when Steed starts). With
+  Never, only a site you choose from the cookie list (**Use Global Cookies for
+  This Site…**) gets Global's cookies
 
 Existing profiles are migrated conservatively: pre-existing cookies remain local rather than being overwritten by the global profile. **History → Use Global Cookies for This Site…** explicitly resets the current site's baseline, after confirmation. Local changes/deletions prevent automatic reinheritance. Cookie sharing does not copy local storage or guarantee a complete signed-in session.
 
@@ -2063,4 +2086,4 @@ chooses the first download still shown. Select a row and use **Copy path** to co
 its full destination path,
 including when the file is still downloading or is no longer available.
 
-Open **General → More Tools → Ad Blocking** to download/update EasyList and EasyPrivacy, toggle filtering, add host-name exceptions, or write **your own rules**, one per line in the same syntax as the lists: `||ads.example.com^` blocks a site's requests, `example.com##.cookie-banner` hides an element there, and `@@||example.com^` lets a site through (up to 1,000 rules, kept in `adblock_rules` in `config.json`). Your rules are compiled with the lists and survive list updates. Only a small bootstrap rule set ships with the browser; download the full lists for broader coverage. The page shows how many requests were blocked this session and the sites most of them came from; pages without ads or trackers on the lists have nothing to block, and new lists apply to pages you open or reload after the download. Rule compilation runs off the GUI thread, and a failed update keeps the last working rules. Network blocking applies immediately, while cosmetic (CSS) hiding is re-applied on page load — reload pages after changing exceptions. Same-origin frames, including nested frames and `srcdoc`, receive their own CSS rules; each pass covers up to 32 documents and eight frame levels. Cross-origin frames cannot be inspected. Scriptlets and resource redirects are not enabled, and unsupported filters are not presented as full uBlock compatibility.
+Open **General → More Tools → Ad Blocking** to download/update EasyList and EasyPrivacy, toggle filtering, add host-name exceptions, or write **your own rules**, one per line in the same syntax as the lists: `||ads.example.com^` blocks a site's requests, `example.com##.cookie-banner` hides an element there, and `@@||example.com^` lets a site through (up to 1,000 rules, kept in `adblock_rules` in `config.json`). Your rules are compiled with the lists and survive list updates. Blocking is on from the start, with a short starter list of ad and tracker networks that ships with the browser; download the full lists for broader coverage. The page says whether blocking is on and what it uses, and shows how many requests were blocked since Steed started and the sites most of them came from; pages without ads or trackers on the lists have nothing to block, and new lists apply to pages you open or reload after the download. Rule compilation runs off the GUI thread, and a failed update keeps the last working rules. Network blocking applies immediately, while cosmetic (CSS) hiding is re-applied on page load — reload pages after changing exceptions. Same-origin frames, including nested frames and `srcdoc`, receive their own CSS rules; each pass covers up to 32 documents and eight frame levels. Cross-origin frames cannot be inspected. Scriptlets and resource redirects are not enabled, and unsupported filters are not presented as full uBlock compatibility: the page says plainly that ads a site plays from its own servers, such as YouTube's video ads, still show.

@@ -1,4 +1,5 @@
-"""Per-site settings: zoom, JavaScript, autoplay and pop-ups, remembered per host.
+"""Per-site settings: zoom, JavaScript, autoplay, pop-ups and third-party
+cookies, remembered per host.
 
 Each profile keeps its own <profile>/site_settings.json; the incognito profile
 keeps them in memory only. A setting equal to the default is not stored, so the
@@ -21,6 +22,9 @@ CHOICES = {
     # Delete the site's cookies when its last tab closes (not in LABELS: the
     # site menu shows it on its own).
     "forget": ("keep", "forget"),
+    # Let other sites' content in this site's pages keep cookies while Block
+    # third-party cookies is on (the site menu shows it on its own).
+    "third_party_cookies": ("block", "allow"),
 }
 DEFAULTS = {
     "zoom": 1.0,
@@ -29,6 +33,7 @@ DEFAULTS = {
     "popups": "allow",
     "auto_zoom": "allow",
     "forget": "keep",
+    "third_party_cookies": "block",
 }
 LABELS = {
     "javascript": "JavaScript",

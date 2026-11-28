@@ -97,6 +97,8 @@ def weakens(key, value):
         return bool(value)
     if key in ("cookie_banners", "cookie_banners_agents"):
         return value == "accept"
+    if key == "global_cookie_sharing_mode":
+        return value in ("on_switch", "all_profiles")  # Sharing at all.
     return key in WEAKENS and WEAKENS[key] == value
 
 

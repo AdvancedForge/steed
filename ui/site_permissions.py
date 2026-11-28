@@ -91,6 +91,8 @@ def describe_site_settings(values):
     from browser.site_settings import LABELS
 
     parts = [f"{LABELS[key]} blocked" for key in LABELS if values.get(key) == "block"]
+    if values.get("third_party_cookies") == "allow":
+        parts.append("third-party cookies allowed")
     if "zoom" in values:
         parts.append(f"zoom {round(values['zoom'] * 100)}%")
     return " · ".join(parts)

@@ -135,6 +135,10 @@ class WindowTests(unittest.TestCase):
         secure = self.origin.replace("http:", "https:") + "/plain"
         tab.page().site_compatibility.upgraded = (secure, self.origin + "/plain")
         self.window._on_load_finished(tab, False)
+        # The tab shows the new address, the old page's title and no loading
+        # the moment the load is asked for, before anything reaches the site:
+        # wait for the site to be asked, then for the page to finish.
+        self.wait(lambda: "/plain" in Site.paths)
         self.wait(
             lambda: (
                 tab.url().toString() == self.origin + "/plain"
@@ -142,7 +146,6 @@ class WindowTests(unittest.TestCase):
                 and not tab.page().isLoading()
             )
         )
-        self.assertIn("/plain", Site.paths)
         self.assertIn("127.0.0.1", privacy.http_only)
 
         # A site set to be forgotten loses its cookies with its last tab.
@@ -158,8 +161,18 @@ class WindowTests(unittest.TestCase):
         self.window.config.set("resist_fingerprinting", True)
         self.window.profile_manager.refresh_settings()
         guarded = self.open(self.origin + "/after")
-        self.assertEqual(self.evaluate(guarded, cores), 4)
-        self.assertEqual(self.evaluate(guarded, "navigator.plugins.length"), 0)
+        # What bot checks read stays as Chrome reports it: an empty plugin
+        # list or made-up hardware values get a browser refused by them.
+        for value in (
+            cores,
+            "navigator.deviceMemory",
+            "navigator.plugins.length",
+            "navigator.mimeTypes.length",
+            "navigator.languages.join()",
+        ):
+            self.assertEqual(
+                self.evaluate(guarded, value), self.evaluate(tab, value), value
+            )
         canvas = (
             "(() => { const c = document.createElement('canvas'); c.width = c.height = 64;"
             " const x = c.getContext('2d'); x.fillStyle = '#808080';"
@@ -168,8 +181,63 @@ class WindowTests(unittest.TestCase):
         )
         self.assertGreater(self.evaluate(guarded, canvas), 0)
         self.assertEqual(self.evaluate(tab, canvas), 0)
+        # A picture read twice is the same both times (it used to come back
+        # changed and unchanged in turn, giving the real one away), and
+        # reading it leaves the page's own canvas alone.
+        drawn = (
+            "(() => { const c = document.createElement('canvas'); c.width = c.height = 64;"
+            " const x = c.getContext('2d'); x.fillStyle = '#808080';"
+            " x.fillRect(0, 0, 64, 64); x.fillStyle = '#f60';"
+            " x.fillText('Steed', 4, 30); const first = c.toDataURL();"
+            " const pixels = () => [...x.getImageData(0, 0, 64, 64).data].join();"
+            " const before = pixels(); const second = c.toDataURL();"
+            " return [first === second, before === pixels(), first]; })()"
+        )
+        same, untouched, picture = self.evaluate(guarded, drawn)
+        self.assertTrue(same)
+        self.assertTrue(untouched)
+        self.assertNotEqual(picture, self.evaluate(tab, drawn)[2])
+        # Rendered sound changes too, inaudibly, the same on every read.
+        audio = (
+            "(() => { window.steedAudio = null;"
+            " const c = new OfflineAudioContext(1, 5000, 44100);"
+            " const o = c.createOscillator(); o.type = 'triangle';"
+            " o.frequency.value = 10000; o.connect(c.destination); o.start(0);"
+            " c.startRendering().then(b => { const sum = () => { let a = 0;"
+            " const d = b.getChannelData(0);"
+            " for (let i = 4500; i < 5000; i++) a += Math.abs(d[i]); return a; };"
+            " const copied = new Float32Array(5000); b.copyFromChannel(copied, 0);"
+            " window.steedAudio = [sum(), sum(), copied[4600] === b.getChannelData(0)[4600]]; });"
+            " return true; })()"
+        )
+
+        def rendered(page):
+            self.evaluate(page, audio)
+            found = []
+            self.wait(
+                lambda: (
+                    found.append(self.evaluate(page, "window.steedAudio")) or found[-1]
+                )
+            )
+            return found[-1]
+
+        plain = rendered(tab)
+        first, again, same = rendered(guarded)
+        self.assertEqual(first, again)
+        self.assertTrue(same)
+        self.assertNotEqual(first, plain[0])
         self.window.config.set("resist_fingerprinting", False)
         self.window.profile_manager.refresh_settings()
+
+    def test_a_new_incognito_session_resists_fingerprinting_too(self):
+        # Closing the last incognito window starts a fresh incognito profile;
+        # it used to come without the guard until settings were saved again.
+        self.window.config.set("resist_fingerprinting", True)
+        self.window.profile_manager.refresh_settings()
+        registry = self.window.profile_manager.registry
+        self.assertTrue(registry.reset_search_profile())
+        names = [script.name() for script in registry.search_profile.scripts().toList()]
+        self.assertIn("steed-fingerprint", names)
 
 
 if __name__ == "__main__":

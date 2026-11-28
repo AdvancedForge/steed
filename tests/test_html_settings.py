@@ -85,7 +85,15 @@ class HtmlSettingsTests(unittest.TestCase):
                 dialog,
                 "[...document.querySelectorAll('[data-section]')].map(n => n.textContent)",
             ),
-            ["General", "Profile", "Tabs", "View", "Cookies", "Agents", "Everything"],
+            [
+                "General",
+                "Profile",
+                "Tabs",
+                "View",
+                "Privacy & security",
+                "Agents",
+                "Everything",
+            ],
         )
         self.assertEqual(set(dialog.state["preferences"]), set(DEFAULTS))
         before = self.config.config_file.read_bytes()
@@ -296,29 +304,158 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertEqual(dialog.state["section"], "view")
         self.assertFalse(dialog.state["dirty"])
         self.assertTrue(self.value(dialog, "!document.getElementById('notice').hidden"))
+        # Moving on to another section leaves "Saved." behind.
+        self.value(
+            dialog, "document.querySelector('[data-section=tabs]').click(); true"
+        )
+        self.wait_for(lambda: dialog.state["section"] == "tabs")
+        self.assertEqual(dialog.state["notice"], "")
+        self.wait_for(
+            lambda: self.value(dialog, "document.getElementById('notice').hidden")
+        )
 
     def test_cookies_section_in_plain_words_with_blocking_and_the_list(self):
         window, dialog = self.loaded(section="cookies")
+        # Cookies is part of Privacy & security now; its old name opens it.
+        self.assertEqual(dialog.state["section"], "privacy")
         text = self.value(
-            dialog, "document.querySelector('[data-panel=cookies]').innerText"
+            dialog, "document.querySelector('[data-panel=privacy]').innerText"
         )
         for jargon in ("baseline", "Reconcile", "Global cookie sharing", "global-"):
             self.assertNotIn(jargon, text)
         self.assertIn("Block third-party cookies", text)
         self.assertIn("sign-ins", text)
+        # On from the start in a new install, and it can be turned off.
+        checked = "document.getElementById('block_third_party_cookies').checked"
+        self.assertTrue(self.value(dialog, checked))
         self.click(dialog, "block_third_party_cookies")
-        self.wait_for(lambda: dialog.state["preferences"]["block_third_party_cookies"])
+        self.wait_for(
+            lambda: not dialog.state["preferences"]["block_third_party_cookies"]
+        )
         self.click(dialog, "save")
-        self.wait_for(lambda: self.config.get("block_third_party_cookies") is True)
+        self.wait_for(lambda: self.config.get("block_third_party_cookies") is False)
         # The cookies sites keep are one click away, site by site.
         with patch.object(window, "_new_tab") as opened:
             self.value(
                 dialog,
-                "document.querySelector('[data-panel=cookies] "
+                "document.querySelector('[data-panel=privacy] "
                 "[data-page=cookies]').click(); true",
             )
             self.wait_for(lambda: opened.called)
         opened.assert_called_once_with(url="steed:cookies")
+
+    def test_privacy_and_security_gathers_cookies_blocking_and_permissions(self):
+        window, dialog = self.loaded(section="privacy")
+        panel = "document.querySelector('[data-panel=privacy]')"
+        fields = self.value(
+            dialog,
+            f"[...{panel}.querySelectorAll('[data-pref]')].map(f => f.dataset.pref)",
+        )
+        for key in (
+            "block_third_party_cookies",
+            "global_cookie_sharing_mode",
+            "cookie_banners",
+            "strip_tracking",
+            "resist_fingerprinting",
+            "https_first",
+            "safe_browsing",
+            "secure_dns",
+        ):
+            self.assertIn(key, fields)
+        general = self.value(
+            dialog,
+            "[...document.querySelectorAll('[data-panel=general] [data-pref]')]"
+            ".map(f => f.dataset.pref)",
+        )
+        self.assertNotIn("resist_fingerprinting", general)  # In one place only.
+        pages = self.value(
+            dialog,
+            f"[...{panel}.querySelectorAll('[data-page]')].map(b => b.dataset.page)",
+        )
+        self.assertEqual(set(pages), {"cookies", "adblock", "permissions", "passwords"})
+        with patch.object(window, "_open_clear_data") as cleared:
+            self.value(
+                dialog,
+                f"{panel}.querySelector('[data-destination=clear_data]').click(); true",
+            )
+            self.wait_for(lambda: cleared.called)
+
+    def test_search_finds_settings_by_their_words_in_every_section(self):
+        window, dialog = self.loaded()
+        box = "document.getElementById('settings-search')"
+        shown = (
+            "[...document.querySelectorAll('[data-panel]')]"
+            ".filter(p => !p.hidden).map(p => p.dataset.panel)"
+        )
+
+        def search(text):
+            return self.value(
+                dialog,
+                f"(() => {{ {box}.value = {json.dumps(text)}; "
+                f"{box}.dispatchEvent(new Event('input')); return {shown}; }})()",
+            )
+
+        def visible(identifier):
+            return self.value(
+                dialog,
+                f"document.getElementById({json.dumps(identifier)}).offsetParent "
+                "!== null",
+            )
+
+        self.assertEqual(search("fingerprint"), ["privacy"])
+        self.assertTrue(visible("resist_fingerprinting"))
+        self.assertFalse(visible("strip_tracking"))  # The same card's other switch.
+        # Changed from the results, it is a draft like any other, and the
+        # results stay.
+        self.click(dialog, "resist_fingerprinting")
+        self.wait_for(lambda: dialog.state["preferences"]["resist_fingerprinting"])
+        self.assertEqual(self.value(dialog, shown), ["privacy"])
+        # Words a setting goes by, as well as its own.
+        self.assertIn("view", search("dark mode"))
+        self.assertEqual(search("zzqx nothing"), [])
+        self.assertFalse(
+            self.value(dialog, "document.getElementById('search-none').hidden")
+        )
+        # Enter opens the first match's section, at it.
+        self.assertEqual(search("secure dns"), ["privacy"])
+        self.value(
+            dialog,
+            f"{box}.dispatchEvent(new KeyboardEvent('keydown', {{key: 'Enter'}})); true",
+        )
+        self.wait_for(lambda: dialog.state["section"] == "privacy")
+        self.assertEqual(self.value(dialog, box + ".value"), "")
+        self.assertEqual(self.value(dialog, shown), ["privacy"])
+        self.assertTrue(visible("strip_tracking"))
+        # A section's name in the results opens it too.
+        search("spell")
+        self.value(
+            dialog,
+            "document.querySelector('[data-panel=general] .section-heading h2')"
+            ".click(); true",
+        )
+        self.wait_for(lambda: dialog.state["section"] == "general")
+
+    def test_a_new_install_shares_no_sign_ins_until_you_choose(self):
+        window, dialog = self.loaded(section="privacy")
+        mode = "document.getElementById('global_cookie_sharing_mode')"
+        self.assertEqual(self.value(dialog, mode + ".value"), "off")
+        self.assertIn(
+            "Never: each profile keeps its own sign-ins",
+            self.value(dialog, mode + ".selectedOptions[0].textContent"),
+        )
+        # When Steed starts only matters while sign-ins are shared.
+        startup = "document.getElementById('sharing_startup_row').hidden"
+        self.assertTrue(self.value(dialog, startup))
+        self.value(
+            dialog,
+            f"{mode}.value = 'on_switch'; {mode}.dispatchEvent(new Event('change')); true",
+        )
+        self.wait_for(
+            lambda: (
+                dialog.state["preferences"]["global_cookie_sharing_mode"] == "on_switch"
+            )
+        )
+        self.assertFalse(self.value(dialog, startup))
 
     def test_create_switch_once_preserves_settings_draft_without_saving_it(self):
         window, dialog = self.loaded(section="profile")

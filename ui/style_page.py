@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import QVBoxLayout, QWidget
 
 from browser.layout_components import TEXT_SIZES
 from browser.layout_preferences import (
+    DEFAULT_DENSITY,
     DENSITIES,
     LayoutConflict,
     preferences_from_config,
@@ -17,6 +18,7 @@ from browser.tab_appearance import (
     LABELS,
     TAB_WIDTH_RANGE,
     VALUE_LABELS,
+    default_tabs,
 )
 from services.page_style import CHROME_FIELDS, DEFAULTS, palette, style_guide
 from ui.html_surface import HtmlSurface
@@ -73,6 +75,12 @@ class StylePage(QWidget):
                 "tabs": layout.tabs,
                 "density": layout.density,
                 "text_size": layout.text_size,
+            },
+            # What Reset form puts back.
+            "defaults": {
+                "tabs": default_tabs(),
+                "density": DEFAULT_DENSITY,
+                "text_size": TEXT_SIZES[0],
             },
             "choices": {
                 key: [
@@ -134,22 +142,17 @@ class StylePage(QWidget):
             if action == "reload":
                 self.reset()
                 return
-            if action == "save_layout":
-                self._save_layout(command)
-                self.publish()
-                return
             if action == "theme":
                 self._save_theme(command)
                 self.publish()
                 return
-            if action != "save" or set(command) != {
-                "context",
-                "sequence",
-                "action",
-                "values",
-                "all_profiles",
-            }:
+            fields = {"context", "sequence", "action", "values", "all_profiles"}
+            if action != "save" or set(command) - {"layout"} != fields:
                 raise ValueError("Unsupported appearance request.")
+            # One Apply for the whole page: tabs and toolbar too.
+            layout = (
+                self._edited_layout(command["layout"]) if "layout" in command else None
+            )
             self.styles.save(
                 self.manager.current_profile_name,
                 command["values"],
@@ -162,6 +165,8 @@ class StylePage(QWidget):
                 if command["all_profiles"]
                 else "Saved for this profile."
             )
+            if layout is not None:
+                self._commit_layout(layout)
         except ValueError as error:
             self.error = str(error)
         except (OSError, RuntimeError):
@@ -191,10 +196,9 @@ class StylePage(QWidget):
             "dark": "Steed is dark.",
         }[value]
 
-    def _save_layout(self, command):
-        """Tabs, spacing and text size are browser-wide: every window follows."""
-        values = command.get("values")
-        if set(command) != {"context", "sequence", "action", "values"} or not (
+    def _edited_layout(self, values):
+        """Tabs, spacing and text size as edited, or None when unchanged."""
+        if not (
             isinstance(values, dict)
             and set(values) == {"tabs", "density", "text_size"}
             and isinstance(values["tabs"], dict)
@@ -202,21 +206,24 @@ class StylePage(QWidget):
             raise ValueError("Unsupported appearance request.")
         if values["density"] not in DENSITIES or values["text_size"] not in TEXT_SIZES:
             raise ValueError("Choose a listed spacing and text size.")
-        saved = self.layout_base
-        edited = saved.copy()
+        edited = self.layout_base.copy()
         edited.set_tabs(values["tabs"])
         edited.set_density(values["density"])
         edited.set_text_size(values["text_size"])
+        return None if edited.to_dict() == self.layout_base.to_dict() else edited
+
+    def _commit_layout(self, edited):
+        """Tabs, spacing and text size are browser-wide: every window follows."""
         try:
-            self.manager.registry.commit_layout(edited, base=saved)
+            self.manager.registry.commit_layout(edited, base=self.layout_base)
         except LayoutConflict:
             self.error = (
-                "Another window changed the same setting. Reload saved settings "
-                "and apply again."
+                "Another window changed the tab and toolbar style. Reload saved "
+                "settings and apply again."
             )
             return
         self.layout_base = preferences_from_config(self.window.config)
-        self.notice = "Tab and toolbar style applied to every window."
+        self.notice += " Tabs and toolbar changed in every window."
 
     def dispose(self):
         if self.disposed:

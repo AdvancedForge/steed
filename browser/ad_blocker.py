@@ -31,6 +31,20 @@ BOOTSTRAP = [
 ]
 
 
+# Blocking is on from the start, with BOOTSTRAP until the lists are downloaded.
+STARTER = (
+    "Using Steed's short starter list of ad and tracker networks. Download "
+    "EasyList and EasyPrivacy to block most ads and trackers."
+)
+# What blocking by address and hiding page parts can't do, said plainly.
+LIMITS = (
+    "Steed blocks requests to the ad and tracker addresses on the lists and "
+    "hides the parts of pages they name. It doesn't run the page scripts that "
+    "blockers such as uBlock Origin use, so ads a site plays from its own "
+    "servers, such as YouTube's video ads, still show."
+)
+
+
 # Your own rules (config "adblock_rules"): the same syntax as the lists,
 # "||ads.example^" to block, "example.com##.banner" to hide an element.
 MAX_OWN_RULES = 1000
@@ -121,11 +135,7 @@ class AdBlocker(QObject):
             and cached
             and all(isinstance(r, str) for r in cached)
         )
-        self.status = (
-            "Cached filter lists loaded"
-            if valid
-            else "Basic blocking only: download the full lists to block more"
-        )
+        self.status = "Cached filter lists loaded" if valid else STARTER
         # A full EasyList compile takes seconds, so it never runs on the GUI
         # thread. Start with the cheap bootstrap rules and swap in the cached
         # list once a worker finishes.
@@ -245,13 +255,13 @@ class AdBlocker(QObject):
         """What blocking has done this session, in words."""
         if not self.count:
             return (
-                "Nothing blocked yet this session. Each page is checked as it "
-                "loads; a site with no ads or trackers on the lists has nothing "
-                "to block."
+                "Nothing blocked yet since Steed started. Each page is checked "
+                "as it loads; a site with no ads or trackers on the lists has "
+                "nothing to block."
             )
         busiest = sorted(self.sites.items(), key=lambda item: -item[1])[:3]
         return (
-            f"Blocked this session: {self.count:,} "
+            f"Blocked since Steed started: {self.count:,} "
             + ("request" if self.count == 1 else "requests")
             + ", most from "
             + ", ".join(f"{site} ({count:,})" for site, count in busiest)
@@ -333,13 +343,22 @@ class AdBlocker(QObject):
         self.base_rules = rules
         downloaded, self.updating = self.updating, False
         own = len(own_rules(self.config))
-        self.status = (
-            f"{len(rules):,} rules loaded"
-            + (f" and {own:,} of your own" if own else "")
-            + "; network and CSS hiding supported (scriptlets/redirects not enabled)"
-            # Pages already open were checked against the old rules.
-            + (". Pages you open or reload from now on use them." if downloaded else "")
-        )
+        mine = f" and {own:,} of your own" if own else ""
+        if rules == BOOTSTRAP:
+            yours = f", and {own:,} rules of your own." if own else "."
+            self.status = STARTER.replace("networks.", "networks" + yours, 1)
+        else:
+            self.status = (
+                f"{len(rules):,} rules loaded"
+                + mine
+                + "."
+                # Pages already open were checked against the old rules.
+                + (
+                    " Pages you open or reload from now on use them."
+                    if downloaded
+                    else ""
+                )
+            )
         self.changed.emit()
         if self._recompile:
             self._recompile = False

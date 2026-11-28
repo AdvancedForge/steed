@@ -68,7 +68,7 @@ function fill(values) {
 }
 function command(action, extra = {}) {
   if (!bridge || !state || busy) return;
-  busy = true; $('save').disabled = true; $('save-layout').disabled = true;
+  busy = true; $('save').disabled = true;
   bridge.dispatch(JSON.stringify({generation: STEED_GENERATION, context, sequence: ++sequence, action, ...extra}));
 }
 let layoutDirty = false, layoutShown = null;
@@ -86,8 +86,8 @@ function select(id, label, options, value) {
   node.value = value; return field(id, label, node);
 }
 function widthState() { const width = $('tab-vertical_width'); if (width) width.disabled = !['left', 'right'].includes($('tab-position').value); }
-function layoutFields(layout) {
-  const grid = $('tab-fields'), flags = $('tab-flags'), values = layout.values;
+function layoutFields(layout, values = layout.values) {
+  const grid = $('tab-fields'), flags = $('tab-flags');
   grid.replaceChildren(); flags.replaceChildren();
   for (const [key, options] of Object.entries(layout.choices))
     grid.append(select('tab-' + key, layout.labels[key], options, values.tabs[key]));
@@ -105,6 +105,13 @@ function layoutFields(layout) {
   widthState();
   layoutDirty = false; layoutShown = JSON.stringify(values);
 }
+function collectLayout() {
+  const layout = state.layout, tabs = {};
+  for (const key of Object.keys(layout.choices)) tabs[key] = $('tab-' + key).value;
+  for (const key of layout.flags) tabs[key] = $('tab-' + key).checked;
+  tabs.vertical_width = Number($('tab-vertical_width').value);
+  return {tabs, density: $('layout-density').value, text_size: $('layout-text_size').value};
+}
 window.steedUI = {render(next) {
   state = next;
   if (context !== next.context) { context = next.context; sequence = 0; fill(next.values); $('all_profiles').checked = false; }
@@ -116,28 +123,27 @@ window.steedUI = {render(next) {
   $('conflict').hidden = !next.external_changes;
   $('all_profiles').disabled = next.private;
   if (next.ack >= sequence) busy = false;
-  $('save').disabled = busy; $('save-layout').disabled = busy;
+  $('save').disabled = busy;
   return true;
 }};
 $('save').onclick = () => {
   const values = {};
   for (const [key, value] of Object.entries(state.defaults)) values[key] = key === 'colors' ? {...colors} : key === 'chrome' ? {...chrome} : key === 'lumen' ? collectLumen() : typeof value === 'boolean' ? $(key).checked : typeof value === 'number' ? Number($(key).value) : $(key).value;
-  command('save', {values, all_profiles: $('all_profiles').checked});
+  // One Apply for the whole page, Tabs & toolbar included.
+  // Saved values show again once they differ from what the fields show.
+  const layout = collectLayout();
+  layoutDirty = false;
+  command('save', {values, all_profiles: $('all_profiles').checked, layout});
 };
-$('reset').onclick = () => fill(state.defaults);
+$('reset').onclick = () => {
+  fill(state.defaults);
+  layoutFields(state.layout, state.layout.defaults);
+  layoutDirty = true;
+};
 // Light, dark or the system's applies at once (the rest waits for Apply).
 $('theme').onchange = () => { paletteFields(); command('theme', {value: $('theme').value}); };
 $('reset-palette').onclick = () => { colors = {}; $('accent').value = state.defaults.accent; paletteFields(); };
-$('reload').onclick = () => command('reload');
+$('reload').onclick = () => { layoutDirty = false; layoutShown = null; command('reload'); };
 $('chrome-keep').onclick = () => { chrome = {...state.chrome_auto, ...chrome}; chromeFields(); };
 $('chrome-auto').onclick = () => { chrome = {}; chromeFields(); };
-$('reload-layout').onclick = () => { layoutDirty = false; layoutShown = null; layoutFields(state.layout); };
-$('save-layout').onclick = () => {
-  const layout = state.layout, tabs = {};
-  for (const key of Object.keys(layout.choices)) tabs[key] = $('tab-' + key).value;
-  for (const key of layout.flags) tabs[key] = $('tab-' + key).checked;
-  tabs.vertical_width = Number($('tab-vertical_width').value);
-  layoutDirty = false; layoutShown = null;
-  command('save_layout', {values: {tabs, density: $('layout-density').value, text_size: $('layout-text_size').value}});
-};
 new QWebChannel(qt.webChannelTransport, channel => { bridge = channel.objects.interface; bridge.ready(STEED_GENERATION); });

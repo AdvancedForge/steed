@@ -53,7 +53,11 @@ class HtmlPageTests(unittest.TestCase):
             $('tab-position').dispatchEvent(new Event('input'));
             $('tab-style').value = 'pill'; $('tab-vertical_width').value = '300';
             $('tab-tab_count').checked = true; $('layout-density').value = 'compact';
-            $('save-layout').click(); true""",
+            $('save').click(); true""",
+        )
+        # The page's one Apply style sets them; there is no second button.
+        self.assertTrue(
+            self.value(controller, "!document.getElementById('save-layout')")
         )
         self.wait_for(
             lambda: preferences_from_config(window.config).tabs["position"] == "left"
@@ -76,6 +80,53 @@ class HtmlPageTests(unittest.TestCase):
             ),
             controller.base,
         )
+        # Reset form puts Steed's defaults in the form, saving nothing;
+        # Reload saved shows what is saved again.
+        self.value(controller, "$('reset').click(); true")
+        self.assertEqual(self.value(controller, "$('tab-position').value"), "top")
+        self.assertEqual(
+            preferences_from_config(window.config).tabs["position"], "left"
+        )
+        self.value(controller, "$('reload').click(); true")
+        self.wait_for(
+            lambda: self.value(controller, "$('tab-position').value") == "left"
+        )
+
+    def test_style_apply_bar_stays_at_the_bottom_of_the_window(self):
+        window, _, controller = self.loaded("style")
+        self.assertEqual(
+            self.value(controller, "document.documentElement.dataset.effects"), "full"
+        )
+        # The page's entrance used to leave a transform on the page, which
+        # held the bar at the end of the page instead of the window's bottom.
+        bottom = (
+            "Math.abs(document.querySelector('footer').getBoundingClientRect()"
+            ".bottom - innerHeight) < 2"
+        )
+        self.wait_for(lambda: self.value(controller, bottom))
+
+    def test_style_advanced_headers_read_as_sections_and_all_profiles_says_what(
+        self,
+    ):
+        window, _, controller = self.loaded("style")
+        # Not tiny grey text in an empty box: a heading with a chevron.
+        summary = (
+            "getComputedStyle(document.querySelector('#advanced-colours > summary'))"
+        )
+        self.assertGreaterEqual(
+            float(self.value(controller, summary + ".fontSize").removesuffix("px")), 15
+        )
+        self.assertEqual(
+            self.value(
+                controller,
+                "getComputedStyle(document.querySelector('#advanced-colours > "
+                "summary'), '::after').content",
+            ),
+            '""',
+        )
+        footer = self.value(controller, "document.querySelector('footer').innerText")
+        self.assertIn("all my profiles", footer)
+        self.assertIn("Tabs & toolbar, which always applies to every profile", footer)
 
     def test_routes_reuse_workspace_and_keep_canonical_saved_addresses(self):
         window, tab, controller = self.loaded("settings")
@@ -131,7 +182,7 @@ class HtmlPageTests(unittest.TestCase):
             "rgb(11, 22, 33)",
         )
         self.assertEqual(
-            [a.text() for a in window.browser_menu.actions()],
+            [a.text() for a in window.browser_menu.actions() if a.menu()],
             ["General", "Profile", "Tabs", "View", "Bookmarks and History", "Agents"],
         )
 

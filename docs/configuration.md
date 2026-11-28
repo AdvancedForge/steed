@@ -8,12 +8,23 @@ Configuration is stored in `~/.custom_browser/config.json`. You can edit this fi
 
 ### Settings workspace
 
-**General → Settings** (Ctrl+,) opens `steed:settings` in a browser tab, with **General**, **Profile**,
-**Tabs**, **View**, **Cookies** and **Agents** sections. Browser preferences apply
+**☰ → Settings…** (Ctrl+,; also in General) opens `steed:settings` in a browser tab, with **General**, **Profile**,
+**Tabs**, **View**, **Privacy & security** and **Agents** sections. Browser preferences apply
 across profiles, including when settings is opened from private browsing.
 Home/search and website compatibility are in General; new-tab address and session
-restore are in Tabs; appearance and layout are in View. Cookie sharing keeps its
-existing profile/isolation rules. Agents links open the existing conversation or
+restore are in Tabs; appearance and layout are in View. Privacy & security
+gathers cookies (third-party blocking, the cookie list, sharing Global's
+sign-ins, cookie banners), tracking (removing tracking from addresses, resisting
+fingerprinting, ad blocking) and security (HTTPS first, dangerous sites, secure
+DNS), with links to website permissions, passwords and clearing browsing data;
+its old name, `cookies`, still opens it. Cookie sharing keeps its
+existing profile/isolation rules.
+
+**Search settings**, above the sections, finds settings by their words (and a
+few they go by, such as "dark mode" or "adblock") in every section at once:
+matching settings show in their sections and work there, a card of many
+switches shows just the matching ones, and Everything's pages are found too.
+Enter, or a section's name in the results, opens that section at the match. Agents links open the existing conversation or
 connection setup; opening them does not grant browser access.
 
 Choose **Save changes** to apply the preference draft, or **Cancel** to discard it.
@@ -113,15 +124,19 @@ Open **View → Page Style** or **Settings → View → Page style**:
    its own CSS after the inherited stylesheet. Styles cannot enable external
    requests or grant browser/data permissions.
 2. Show or hide the **top menu bar** and **bottom status bar**. The address bar's
-   **☰** button always exposes all six browser menus. **Ctrl+Shift+M** toggles the
+   **☰** button always starts with New Tab, New Window, New Incognito Window,
+   Browsing History, Downloads, Manage Bookmarks and Settings, then all six
+   browser menus. **Ctrl+Shift+M** toggles the
    top menu. Unsafe agent auto-approval remains marked on ☰ when enabled.
 3. Enable the loading indicator below the address bar, choose its color/height
    (1–10 px), and optionally show a percentage. The default is a 3 px bar using
    Qt WebEngine's loading estimate. The percentage option uses an 18 px row for
    legibility. Progress follows the selected website tab and clears on completion,
    stop or failure; it is hidden for maintained workspaces and fullscreen video.
-4. Click **Apply style** for this profile, or check **Apply to all profiles and
-   use for new profiles** first. Synchronization replaces other appearance
+4. Click **Apply style** for this profile, or check **Use this style in all my
+   profiles, and for new ones** first. The one Apply style also sets **Tabs & toolbar**
+   (tab position, style and size, control spacing and browser text), which
+   always apply to every window and profile. Synchronization replaces other appearance
    overrides in one atomic configuration write and updates open windows. It
    copies styling/bar preferences, not HTML, images, bookmarks, account data or
    toolbar layouts. Incognito edits last for this session and cannot sync outward.
@@ -129,7 +144,8 @@ Open **View → Page Style** or **Settings → View → Page style**:
 Unsaved style fields stay in the form after an error. Conflicting saves from a
 second window stop with an explanation; **Reload saved** explicitly discards that
 form draft. Reloading the interface discards unsaved style fields and does not
-repeat a save. **Reset form** fills defaults without applying them. If custom CSS
+repeat a save. **Reset form** fills defaults, Tabs & toolbar included, without
+applying them. If custom CSS
 makes a page unusable, open **☰ → View → Appearance → Reset Page Style** or press
 **Ctrl+Alt+Shift+R** to recover with a native confirmation. The confirmation uses
 native styling so custom colors cannot hide it. Existing authored HTML and
@@ -239,12 +255,16 @@ signed out after each profile switch or unloaded tab. A handler gets at most
 internal pages close at once. **Settings → Let sites save before closing** turns
 this off for instant closing, at the cost of such sign-outs.
 - `google_login_compatibility`: Account-host User-Agent workaround (enabled by default)
-- `global_cookie_sharing_mode`: `on_switch` or `all_profiles` (Settings → Cookies →
-  Share your Global profile's sign-ins)
+- `global_cookie_sharing_mode`: `off`, `on_switch` or `all_profiles` (Settings →
+  Privacy & security → Share your Global profile's sign-ins). `off` for a new install; a
+  `config.json` without the key means `on_switch`, as before
 - `global_cookie_sharing_apply_on_startup`: Whether global cookies are reconciled automatically
-  (Settings → Cookies → Also when Steed starts)
+  (Settings → Privacy & security → Also when Steed starts; off for a new install, on when
+  the key is missing)
 - `block_third_party_cookies`: Refuse cookies other sites set or read inside a
-  page, in every profile (off by default; Settings → Cookies)
+  page, in every profile (Settings → Privacy & security; on for a new install, off when
+  the key is missing). A site allowed from the site menu keeps them:
+  `"third_party_cookies": "allow"` in the profile's `site_settings.json`
 - `adblock_enabled`: Enable network blocking and cosmetic filtering
 - `adblock_exceptions`: Host names excluded from filtering
 

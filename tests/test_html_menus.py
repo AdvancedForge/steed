@@ -70,6 +70,10 @@ class HtmlMenuTests(unittest.TestCase):
         host = self.present(source, window)
         self.assertFalse(QDialog.isVisible(source))
         self.assertTrue(host.surface.profile.isOffTheRecord())
+        # The page says what it can't block, not only what it can.
+        self.assertIn(
+            "YouTube's video ads", self.value(host, "document.body.innerText")
+        )
         key = self.control(host, source.exceptions)
         self.value(
             host,
@@ -304,6 +308,53 @@ class HtmlMenuTests(unittest.TestCase):
         window = self.window()
         self.assertIs(type(window.menuBar()), QMenuBar)
         self.assertIs(window.address_bar.menu_btn.menu(), window.browser_menu)
+
+    def test_profile_menu_says_which_window_item_does_what(self):
+        window = self.window()
+        menu = window._layout_menus["profile"]
+        items = {a.text(): a for a in menu.actions() if not a.isSeparator()}
+        # "Pop out Profile…", "Open in New Window" and "New Profile in New
+        # Window…" read as three names for one thing.
+        self.assertNotIn("Pop out Profile…", items)
+        tips = {
+            "Manage Profiles…": "All your profiles in Settings",
+            "Open Profile in New Window": "Open one of your profiles",
+            "New Profile in New Window…": "Make a new profile",
+        }
+        for text, start in tips.items():
+            self.assertTrue(items[text].statusTip().startswith(start), text)
+            self.assertEqual(items[text].toolTip(), items[text].statusTip())
+        self.assertTrue(menu.toolTipsVisible())
+        with patch.object(window, "_open_settings") as opened:
+            items["Manage Profiles…"].trigger()
+        opened.assert_called_once_with("profile")
+
+    def test_browser_menu_starts_with_everyday_items(self):
+        window = self.window()
+        actions = window.browser_menu.actions()
+        # Settings was ☰ → General → Settings: everyday items come first,
+        # with their shortcuts, and the six menus follow.
+        top = [a.text() for a in actions if not a.isSeparator() and not a.menu()]
+        self.assertEqual(
+            top,
+            [
+                "New Tab",
+                "New Window",
+                "New Incognito Window",
+                "Browsing History…",
+                "Downloads…",
+                "Manage Bookmarks…",
+                "Settings…",
+            ],
+        )
+        self.assertEqual(
+            [a.text() for a in actions if a.menu()],
+            ["General", "Profile", "Tabs", "View", "Bookmarks and History", "Agents"],
+        )
+        settings = next(a for a in actions if a.text() == "Settings…")
+        self.assertEqual(settings.shortcut().toString(), "Ctrl+,")
+        # The same item as in General, so it opens Settings the same way.
+        self.assertIn(settings, window._layout_menus["general"].actions())
 
     def test_top_menus_stay_small_and_scroll(self):
         from ui.chrome_style import MENU_MAX_HEIGHT

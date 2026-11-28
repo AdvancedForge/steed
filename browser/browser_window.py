@@ -1322,9 +1322,9 @@ class BrowserWindow(QMainWindow):
         switch_profile_action = QAction("Switch Profile…", self)
         switch_profile_action.triggered.connect(self._switch_profile)
         profile_menu.addAction(switch_profile_action)
-        pop_out_action = QAction("Pop out Profile…", self)
-        pop_out_action.triggered.connect(self._pop_out_profile)
-        profile_menu.addAction(pop_out_action)
+        manage_profiles = QAction("Manage Profiles…", self)
+        manage_profiles.triggered.connect(self._manage_profiles)
+        profile_menu.addAction(manage_profiles)
         rename_profile_action = QAction("Rename Profile…", self)
         rename_profile_action.triggered.connect(self._rename_profile)
         profile_menu.addAction(rename_profile_action)
@@ -1357,13 +1357,34 @@ class BrowserWindow(QMainWindow):
         profile_menu.addMenu(self.profile_shortcuts_menu)
         # Any profile in a window of its own, beside this one, as Ctrl+Shift+N
         # does for incognito; this window keeps its profile.
-        self.profile_windows_menu = QMenu("Open in New Window", self)
+        self.profile_windows_menu = QMenu("Open Profile in New Window", self)
         self.profile_windows_menu.aboutToShow.connect(self._fill_profile_windows_menu)
         profile_menu.addMenu(self.profile_windows_menu)
         new_profile_window = QAction("New Profile in New Window…", self)
         new_profile_window.setShortcut(QKeySequence("Ctrl+Alt+N"))
         new_profile_window.triggered.connect(self._new_profile_window)
         profile_menu.addAction(new_profile_window)
+        # Three ways to a profile's window, each saying which it is.
+        for action, text in (
+            (
+                manage_profiles,
+                "All your profiles in Settings: switch, open one in a new window, "
+                "rename or archive",
+            ),
+            (
+                self.profile_windows_menu.menuAction(),
+                "Open one of your profiles in a window of its own; this window "
+                "keeps its profile",
+            ),
+            (
+                new_profile_window,
+                "Make a new profile and open it in a window of its own; this "
+                "window keeps its profile",
+            ),
+        ):
+            action.setStatusTip(text)
+            action.setToolTip(text)
+        profile_menu.setToolTipsVisible(True)
         general_menu.addSeparator()
         general_menu.addAction(exit_action)
         tabs_menu.addSeparator()
@@ -1474,7 +1495,7 @@ class BrowserWindow(QMainWindow):
             "Switch Profile",
             "Rename Profile",
             "Delete Profile",
-            "Pop out Profile",
+            "Manage Profiles",
             "Manage Tab Groups",
             "View Cookies",
         }
@@ -1583,6 +1604,13 @@ class BrowserWindow(QMainWindow):
         self.download_manager.changed.connect(self._downloads_changed)
         self.download_manager.finished.connect(self._download_finished)
         self.browser_menu = QMenu(self)
+        from ui.menu_layout import everyday
+
+        # Settings, History, Downloads and the like at the top; the rest in
+        # the menus below them.
+        for group in everyday(self._layout_menus):
+            self.browser_menu.addActions(group)
+            self.browser_menu.addSeparator()
         for menu in self._layout_menus.values():
             self.browser_menu.addMenu(menu)
         self.address_bar.menu_btn.setMenu(self.browser_menu)
@@ -3966,8 +3994,8 @@ class BrowserWindow(QMainWindow):
     def _delete_profile(self):
         self._open_settings("profile", intent="archive")
 
-    def _pop_out_profile(self):
-        self._open_settings("profile", intent="open_window")
+    def _manage_profiles(self):
+        self._open_settings("profile")
 
     def _fill_profile_windows_menu(self):
         menu = self.profile_windows_menu
@@ -6214,6 +6242,27 @@ class BrowserWindow(QMainWindow):
                 lambda allowed, key=key: self._set_site_setting(
                     tab, host, key, "allow" if allowed else "block"
                 )
+            )
+        # Embedded sign-ins, videos and comments that need their cookies.
+        cookies = menu.addAction("Allow third-party cookies on this site")
+        cookies.setCheckable(True)
+        if self.config.get("block_third_party_cookies", False):
+            cookies.setChecked(values["third_party_cookies"] == "allow")
+            cookies.setStatusTip(
+                "Let other sites' content in this site's pages, such as a "
+                "sign-in or video, keep its cookies"
+            )
+            cookies.toggled.connect(
+                lambda allowed: self._set_site_setting(
+                    tab, host, "third_party_cookies", "allow" if allowed else "block"
+                )
+            )
+        else:
+            cookies.setChecked(True)
+            cookies.setEnabled(False)
+            cookies.setStatusTip(
+                "Allowed on every site: Block third-party cookies is off in "
+                "Settings → Privacy & security"
             )
         zoom = round(values["zoom"] * 100)
         reset = menu.addAction(f"Reset Zoom ({zoom}%)")

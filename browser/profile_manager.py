@@ -75,6 +75,7 @@ class ProfileRegistry(QObject):
         )
         self._private_permission_key = uuid4().hex
         self._site_settings = {}
+        self.site_settings_changed.connect(self._site_settings_applied)
         # Profiles whose cookie inspection waits until it is needed.
         self.deferred_inspection = {}
         self._user_scripts = {}
@@ -196,10 +197,16 @@ class ProfileRegistry(QObject):
         configure_web_settings(profile.settings())
         self.downloads.attach(profile, "search")
         self.adblock.attach(profile)
-        from browser import cookie_banners
+        from browser import cookie_banners, privacy
 
+        # Every new incognito session, not only the one Steed started with.
+        privacy.install_fingerprint_guard(
+            profile, bool(self.config.get("resist_fingerprinting", False))
+        )
         cookie_banners.install(profile, cookie_banners.wanted(self.config))
-        webengine.block_third_party_cookies(profile, self._third_party_blocked())
+        webengine.block_third_party_cookies(
+            profile, self._third_party_blocked(), self._third_party_allowed("search")
+        )
         self.search_profile = profile
         self._spell_profile(profile)
         self.prepare_inspection("search", profile)
@@ -618,7 +625,9 @@ class ProfileRegistry(QObject):
         from browser import cookie_banners
 
         cookie_banners.install(profile, cookie_banners.wanted(self.config))
-        webengine.block_third_party_cookies(profile, self._third_party_blocked())
+        webengine.block_third_party_cookies(
+            profile, self._third_party_blocked(), self._third_party_allowed(name)
+        )
         self.user_scripts(name).install(profile)
         self.downloads.attach(profile, name)
         self.adblock.attach(profile)
@@ -643,9 +652,12 @@ class ProfileRegistry(QObject):
         """Start inspection a shown profile needs: it and the global profile.
 
         Only a normal profile receives shared cookies, so the global profile
-        alone, and incognito, need none.
+        alone, and incognito, need none; nor does one while sharing is off,
+        unless the person chose sites from the cookie list to share.
         """
         if name in ("global", "search"):
+            return
+        if self.sharing_off() and not self.sharing.states.get(name, {}).get("opt_in"):
             return
         for needed in (name, "global"):
             profile = self.deferred_inspection.pop(needed, None)
@@ -769,10 +781,12 @@ class ProfileRegistry(QObject):
 
         banners = cookie_banners.wanted(self.config)
         third_party = self._third_party_blocked()
-        for profile in (*self.profiles.values(), self.search_profile):
+        for name, profile in {**self.profiles, "search": self.search_profile}.items():
             privacy.install_fingerprint_guard(profile, guard)
             cookie_banners.install(profile, banners)
-            webengine.block_third_party_cookies(profile, third_party)
+            webengine.block_third_party_cookies(
+                profile, third_party, self._third_party_allowed(name)
+            )
         override = self.config.get("user_agent_override", "").strip()
         languages = self._page_languages()
         for name, profile in {**self.profiles, "search": self.search_profile}.items():
@@ -791,6 +805,22 @@ class ProfileRegistry(QObject):
 
     def _third_party_blocked(self):
         return bool(self.config.get("block_third_party_cookies", False))
+
+    def _third_party_allowed(self, name):
+        """Sites whose pages keep third-party cookies (site menu → Allow
+        Third-Party Cookies on This Site)."""
+        return [
+            host
+            for host, values in self.site_settings(name).sites.items()
+            if values.get("third_party_cookies") == "allow"
+        ]
+
+    def _site_settings_applied(self, name, _host):
+        profile = self.search_profile if name == "search" else self.profiles.get(name)
+        if profile is not None:
+            webengine.block_third_party_cookies(
+                profile, self._third_party_blocked(), self._third_party_allowed(name)
+            )
 
     def get_history(self, name):
         if name not in self.histories:
@@ -815,6 +845,11 @@ class ProfileRegistry(QObject):
         ) == "all_profiles" and self.config.get(
             "global_cookie_sharing_apply_on_startup", True
         )
+
+    def sharing_off(self):
+        """Every profile keeps its own sign-ins: Global's are never copied in
+        (a site the person opts in from the cookie list still is)."""
+        return self.config.get("global_cookie_sharing_mode", "on_switch") == "off"
 
     def release(self, owner):
         self.owners.discard(owner)
@@ -949,7 +984,11 @@ class ProfileManager(QObject):
         apply_on_startup = self.config.get(
             "global_cookie_sharing_apply_on_startup", True
         )
-        if name not in ("global", "search") and (not startup or apply_on_startup):
+        if (
+            name not in ("global", "search")
+            and (not startup or apply_on_startup)
+            and not self.registry.sharing_off()
+        ):
             if self.registry.sharing_applies_to_all():
                 self.propagate_global_cookies_to_all_profiles()
             else:
@@ -1044,15 +1083,20 @@ class ProfileManager(QObject):
 
     def refresh_settings(self):
         self.registry.refresh_settings()
-        if not self.config.get("global_cookie_sharing_apply_on_startup", True):
+        if self.registry.sharing_off() or not self.config.get(
+            "global_cookie_sharing_apply_on_startup", True
+        ):
             # Automatic reconciliation is switched off. Sharing stays inactive
-            # until the user switches profile or opts a site back in.
+            # until the user switches profile (unless sharing is off) or opts
+            # a site back in.
             return
         if self.registry.sharing_applies_to_all():
             self.propagate_global_cookies_to_all_profiles()
         for owner in self.registry.owners:
             if owner.current_profile_name in self.registry.sharing.profiles:
                 self.registry.sharing.enable(owner.current_profile_name)
+                # Sharing just turned on: the shown profiles' helpers start.
+                self.registry.ensure_inspection(owner.current_profile_name)
 
     def protect_cookie_deletion(self, cookies=None):
         self.registry.sharing.protect_deletion(self.current_profile_name, cookies)
@@ -1060,6 +1104,8 @@ class ProfileManager(QObject):
     def use_global_cookies(self, domain):
         if self.current_profile_name in self.registry.sharing.profiles:
             self.registry.sharing.use_global(self.current_profile_name, domain)
+            # With sharing off, the helpers start now that a site needs them.
+            self.registry.ensure_inspection(self.current_profile_name)
 
     def propagate_global_cookies_to_all_profiles(self):
         for name in self.list_profiles():
