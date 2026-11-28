@@ -86,6 +86,7 @@ class DownloadDialog(HtmlSettingsDialog):
         self.search.setAccessibleName("Search downloads")
         self.search.setClearButtonEnabled(True)
         layout.addWidget(self.search)
+        self.search.setFocus()  # Opening Downloads lands here.
         self.table = QTableWidget(0, 5)
         self.table.setProperty(
             "empty", "No downloads yet. Files you download appear here."

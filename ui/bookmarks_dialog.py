@@ -120,6 +120,7 @@ class BookmarksDialog(HtmlSettingsDialog):
         filters.addWidget(self.search, 1)
         filters.addWidget(self.folder)
         layout.addLayout(filters)
+        self.search.setFocus()  # Opening Bookmarks lands here.
         self.items = QListWidget()
         self.items.setProperty(
             "empty", "No bookmarks yet. Press Ctrl+D on a page to keep it here."

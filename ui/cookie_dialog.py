@@ -60,6 +60,7 @@ class CookieDialog(HtmlSettingsDialog):
         self.filter_input.textChanged.connect(self.filter_cookies)
         filter_layout.addWidget(self.filter_input)
         layout.addLayout(filter_layout)
+        self.filter_input.setFocus()  # Opening Cookies lands here.
 
         # Cookie table
         self.table = QTableWidget()

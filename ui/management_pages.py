@@ -201,6 +201,7 @@ class HistoryDialog(HtmlSettingsDialog):
         self.search.setAccessibleName("Search history")
         self.search.textChanged.connect(self.refresh)
         body.addWidget(self.search)
+        self.search.setFocus()  # Opening History lands here.
         body.addWidget(QLabel("Newest first. Right-click a page for more."))
         self.items = QTableWidget(0, 3)
         self.items.setProperty("empty", "No history yet. Pages you visit appear here.")

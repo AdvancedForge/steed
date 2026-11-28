@@ -69,6 +69,7 @@ class FileLibraryDialog(HtmlSettingsDialog):
         self.filter.setMaxLength(512)
         self.filter.textChanged.connect(self.refresh)
         layout.addWidget(self.filter)
+        self.filter.setFocus()  # Opening the library lands here.
         self.files = QTreeWidget()
         self.files.setProperty(
             "empty", "No files here yet. Add files to share them with your agents."

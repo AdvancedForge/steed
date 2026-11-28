@@ -144,6 +144,10 @@ window.steedUI = {render(next) {
     $('f-password').type = 'text';
   }
   return true;
+}, focus() {
+  // Opened: the master password when locked, else the search box.
+  const field = state?.state === 'locked' ? $('master') : state?.state === 'unlocked' ? $('search') : null;
+  if (field) { field.focus(); field.select(); }
 }};
 $('search').oninput = () => state && list();
 $('add').onclick = () => openEditor(null);

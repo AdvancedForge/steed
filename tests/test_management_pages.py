@@ -90,6 +90,59 @@ class ManagementPageTests(unittest.TestCase):
             window._go_back()
             self.assertNotEqual(tab.url().toString(), "steed:" + name)
 
+    def test_the_keyboard_goes_to_the_page_a_shortcut_opens(self):
+        from PyQt6.QtGui import QAction
+        from PyQt6.QtTest import QTest
+        from PyQt6.QtWidgets import QApplication
+
+        window = self.window()
+        window.activateWindow()
+        page = window.tabs[0]
+        self.wait_for(lambda: not page.is_loading)
+        page.setFocus()
+        self.wait_for(lambda: page.isAncestorOf(QApplication.focusWidget()))
+
+        def typed_into(host, text):
+            view = host.surface.view
+            self.wait_for(lambda: view.isAncestorOf(QApplication.focusWidget()))
+            search = "document.activeElement.placeholder.startsWith('Search')"
+            self.wait_for(lambda: self.value(host, search))
+            QTest.keyClicks(QApplication.focusWidget(), text)
+            self.wait_for(lambda: host.source.search.text() == text)
+
+        def shortcut(keys):
+            next(
+                action
+                for action in window.findChildren(QAction)
+                if action.shortcut().toString() == keys
+            ).trigger()
+
+        shortcut("Ctrl+H")  # History, from a web page: its search box.
+        history = window.tabs[window.current_tab_index].workspace_controller
+        self.ready(history)
+        typed_into(history, "news")
+        shortcut("Ctrl+Shift+O")  # Bookmarks, from History.
+        bookmarks = window.tabs[window.current_tab_index].workspace_controller
+        self.ready(bookmarks)
+        typed_into(bookmarks, "docs")
+        # Back to the open History page: on its search box again.
+        shortcut("Ctrl+H")
+        self.wait_for(
+            lambda: (
+                window.tabs[window.current_tab_index].workspace_controller is history
+            )
+        )
+        self.wait_for(lambda: self.value(history, "document.activeElement.value"))
+        self.assertEqual(self.value(history, "document.activeElement.value"), "news")
+        # Switching tabs and closing one keep the keyboard in the page shown,
+        # never in the tab strip.
+        window._switch_tab(window.tabs.index(page))
+        self.assertTrue(page.isAncestorOf(QApplication.focusWidget()))
+        window._switch_tab(window.tabs.index(page) + 1)
+        window._close_tab(window.current_tab_index)
+        shown = window.tabs[window.current_tab_index]
+        self.wait_for(lambda: shown.isAncestorOf(QApplication.focusWidget()))
+
     def test_keyboard_tabs_skip_disabled_sections_and_keep_visible_focus(self):
         from ui.html_dialog import HtmlSettingsDialog
 

@@ -4096,6 +4096,7 @@ class BrowserWindow(QMainWindow):
             )
             if existing is not None:
                 self._switch_tab(self.tabs.index(existing))
+                self._focus_tab_content(existing, field=True)
                 return existing if return_tab else None
         source_tab = self.tabs[self.current_tab_index] if self.tabs else None
         if source_tab is not None and (
@@ -4142,6 +4143,10 @@ class BrowserWindow(QMainWindow):
             self._embed_agent_sidebar(tab)
         elif workspace:
             self._embed_workspace(tab, workspace)
+            if not self._restoring_tabs:
+                # Opened (Ctrl+H, a menu…): typing goes to the page at once,
+                # on its search box when it has one.
+                self._focus_tab_content(tab, field=True)
 
         if not self._restoring_tabs:
             self._save_current_tabs()
@@ -4180,6 +4185,8 @@ class BrowserWindow(QMainWindow):
             tab.pinned,
             getattr(tab, "keep_loaded", False),
         )
+        held = self.focusWidget()
+        had_keyboard = held is not None and tab.isAncestorOf(held)
         profile_name = self.profile_manager.current_profile_name
         if remember:
             # Its Back and Forward come back with it (Ctrl+Shift+T).
@@ -4199,6 +4206,8 @@ class BrowserWindow(QMainWindow):
             self.tabs.index(active) if active in self.tabs else max(0, index - 1)
         )
         self._switch_tab(self.current_tab_index)
+        if had_keyboard:  # Ctrl+W: typing goes on in the tab now shown.
+            self._focus_tab_content(self.tabs[self.current_tab_index])
         self._save_current_tabs()
         self._sync_tab_group_labels()
         self.restore_tab_action.setEnabled(self.closed_tabs.available(profile_name))
@@ -4256,6 +4265,16 @@ class BrowserWindow(QMainWindow):
             self.tabs[self.current_tab_index]
             if 0 <= self.current_tab_index < len(self.tabs)
             else None
+        )
+        # The keyboard was in the tab being left (Ctrl+Tab, Ctrl+H from a
+        # page…): it goes to the one shown, not to whatever Qt picks next
+        # once that tab hides (the tab strip).
+        held = self.focusWidget()
+        follow = (
+            previous is not None
+            and previous is not self.tabs[index]
+            and held is not None
+            and previous.isAncestorOf(held)
         )
         if (
             getattr(self.tabs[index], "agent_panel", False)
@@ -4344,6 +4363,8 @@ class BrowserWindow(QMainWindow):
         )
         self._update_history_buttons()
         self._update_window_title(cur.url())
+        if follow:
+            self._focus_tab_content(cur)
         self.status_bar.showMessage(f"Tab {index + 1} of {len(self.tabs)}")
         self._refresh_live_control()
         self._update_loading_indicator()
@@ -4732,11 +4753,23 @@ class BrowserWindow(QMainWindow):
 
     def _focus_page(self):
         if not self._closing and self.tabs:
-            tab = self.tabs[self.current_tab_index]
-            if tab.workspace_name:
-                tab.workspace_controller.surface.view.setFocus()
-            else:
-                tab.setFocus()
+            self._focus_tab_content(self.tabs[self.current_tab_index])
+
+    def _focus_tab_content(self, tab, field=False):
+        """Give the keyboard to what the tab shows: Steed's page (with field,
+        on the field it opens on, such as History's search box), a reader or
+        agents panel, or the website."""
+        if self._closing or tab not in self.tabs:
+            return
+        if tab.workspace_name:
+            surface = tab.workspace_controller.surface
+        else:
+            panel = tab.native_panel or tab.reader_panel
+            surface = getattr(panel, "surface", None)
+        if hasattr(surface, "focus_content"):
+            surface.focus_content(field)
+        else:
+            tab.setFocus()
 
     def _zoom(self, direction=0):
         if not self._closing and self.tabs:
@@ -5904,7 +5937,7 @@ class BrowserWindow(QMainWindow):
                     window._switch_tab(index)
                     window.raise_()
                     window.activateWindow()
-                    tab.setFocus()
+                    window._focus_tab_content(tab)
                     return
 
     def _clear_browsing_history(self):
