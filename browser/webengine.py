@@ -682,11 +682,27 @@ def page_languages(chosen="") -> str:
         if isinstance(chosen, str) and chosen.strip()
         else QLocale.system().uiLanguages()
     )
+    cleaned = [tag.split(";")[0].strip().replace("_", "-") for tag in wanted]
+    known = {tag.lower() for tag in cleaned}
+
+    def scriptless(tag):
+        # Qt lists each desktop language with its script too ("en-Latn-CA"
+        # beside "en-CA"), which no other browser sends: those go. A script
+        # that matters ("sr-Latn-RS" with no "sr-RS") stays.
+        parts = tag.split("-")
+        if len(parts) > 1 and re.fullmatch(r"[A-Za-z]{4}", parts[1]):
+            plain = "-".join(parts[:1] + parts[2:])
+            if plain.lower() in known:
+                return None
+        return tag
+
     tags = []
-    for tag in wanted:
-        tag = tag.split(";")[0].strip().replace("_", "-")
+    for tag in cleaned:
         if not re.fullmatch(r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*", tag):
             continue  # "C", "POSIX" and anything else that isn't a language.
+        tag = scriptless(tag)
+        if tag is None:
+            continue
         # Each language is followed by its base language, as Chrome does.
         for name in (tag, tag.split("-")[0].lower()):
             if name.lower() not in (known.lower() for known in tags):

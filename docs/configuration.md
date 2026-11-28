@@ -234,7 +234,9 @@ override. A complete backup retains this configuration and the profile identity.
   (such as Discord and Google) may keep signing you out.
 - `page_languages`: The languages sites are asked for, in order, such as
   `"fr-CA, en"`; empty (the default) uses your desktop's languages. Steed sends
-  them the way Chrome does (`fr-CA,fr;q=0.9,en;q=0.8`). The engine on its own
+  them the way Chrome does (`fr-CA,fr;q=0.9,en;q=0.8`), without the scripts Qt
+  adds to desktop languages (`en-Latn-CA`) unless one matters (`sr-Latn-RS`
+  with no `sr-RS`). The engine on its own
   sends no `Accept-Language`, so sites fell back to their default language and
   some bot checks took Steed for a script.
 
