@@ -794,7 +794,8 @@ search for, with **Allow**, **Deny** and **Always allow searches**; **Always**
 answers at once; **Never** refuses. An answer has the matching pages' titles,
 addresses, when you read them, a snippet and up to 3,000 characters of each;
 it is kept in memory only, not in the task's records. Nothing is searchable
-unless Remember what I read is on, and never in incognito.
+unless Remember what I read is on, and never in incognito: it searches what you
+read in the window you used last, not counting incognito windows.
 
 ### Saving pages
 

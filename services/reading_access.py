@@ -46,12 +46,12 @@ class ReadingAccess:
                 "The person has not turned on Remember what I read "
                 "(Settings → General), so there is nothing to search."
             )
-        owner = getattr(registry, "last_active_owner", None) or next(
-            iter(getattr(registry, "owners", ()) or ()), None
-        )
+        from browser.profile_manager import last_used_owner
+
+        # The profile you browse in; incognito remembers nothing, and an
+        # agent's chat is never in it.
+        owner = last_used_owner(registry)
         profile = getattr(owner, "current_profile_name", "global") or "global"
-        if profile == "search":
-            raise ValueError("Nothing is remembered in incognito.")
         return registry.get_history(profile).memory
 
     def _answer(self, entry):

@@ -842,6 +842,22 @@ class ProfileRegistry(QObject):
         self.deleteLater()
 
 
+def last_used_owner(registry):
+    """The profile manager of the window you used last, else of another open
+    one; never an incognito window's, where agents are off. None if none."""
+    owners = [getattr(registry, "last_active_owner", None)]
+    owners += list(getattr(registry, "owners", ()) or ())
+    return next(
+        (
+            owner
+            for owner in owners
+            if owner is not None
+            and getattr(owner, "current_profile_name", None) != "search"
+        ),
+        None,
+    )
+
+
 class ProfileManager(QObject):
     profile_changed = pyqtSignal(str)
     profiles_updated = pyqtSignal()

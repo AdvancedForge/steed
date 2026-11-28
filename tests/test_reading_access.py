@@ -79,6 +79,27 @@ class ReadingAccessTests(unittest.TestCase):
             {"request_id": "d1", "state": "denied"},
         )
 
+    def test_an_incognito_window_used_last_leaves_what_you_read_searchable(self):
+        from PyQt6 import sip
+
+        from browser.profile_manager import ProfileManager
+
+        self.remember()
+        access_levels.set_policy(self.config, "agents", "reading", "always")
+        task = self.command("task.create", objective="Find that article")
+        client = self.service.client(task.task_id)
+        # You browsed in incognito last; the agent's chat isn't private.
+        incognito = ProfileManager(self.config, "search")
+        try:
+            self.registry.last_active_owner = incognito
+            found = self.command(
+                "reading.search", client=client, query="sourdough", request_id="i1"
+            )
+        finally:
+            incognito.close()
+            sip.delete(incognito)
+        self.assertEqual([r["title"] for r in found["results"]], ["Bread"])
+
 
 if __name__ == "__main__":
     unittest.main()
