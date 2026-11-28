@@ -2,15 +2,16 @@
 desktop's media keys and sound menu (MPRIS).
 
 Qt WebEngine turns the web's picture-in-picture off, so the Mini Player moves
-the playing tab into a small window that stays on top and fills it with the
-video; selecting the tab in the strip brings it back.
+the playing tab into a small window that stays on top and shows only its video,
+with play/pause, back to the tab and close when you point at it; selecting the
+tab in the strip brings it back too.
 """
 
 import os
 
 from PyQt6 import sip
 from PyQt6.QtCore import QObject, Qt, pyqtClassInfo, pyqtProperty, pyqtSlot
-from PyQt6.QtWidgets import QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QHBoxLayout, QToolButton, QVBoxLayout, QWidget
 
 from browser import webengine
 
@@ -34,27 +35,56 @@ TOGGLE = """(() => {
   if (paused.length) { paused[0].play(); return 'playing'; }
   return 'none';
 })()"""
+# The Mini Player shows only the video: it fills the window, and the rest of the
+# page (a site's header, its own controls) is hidden. Its ancestors lose what
+# would hold a fixed video inside them (a transform, a filter, containment).
 MINI_ON = """(() => {
   const videos = [...document.querySelectorAll('video')];
   const video = videos.find(v => !v.paused) ||
     videos.sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
   if (!video) return false;
   video.setAttribute('data-steed-mini', '');
+  for (let node = video.parentElement; node; node = node.parentElement) {
+    node.setAttribute('data-steed-mini-path', '');
+  }
   let style = document.getElementById('steed-mini-style');
   if (!style) {
     style = document.createElement('style'); style.id = 'steed-mini-style';
     style.textContent = '[data-steed-mini]{position:fixed!important;inset:0!important;' +
       'width:100vw!important;height:100vh!important;max-width:none!important;' +
       'max-height:none!important;z-index:2147483647!important;background:#000!important;' +
-      'object-fit:contain!important;transform:none!important}' +
-      'html,body{overflow:hidden!important}';
+      'object-fit:contain!important;transform:none!important;' +
+      'visibility:visible!important;opacity:1!important}' +
+      ':root :not([data-steed-mini]){visibility:hidden!important}' +
+      '[data-steed-mini-path]{transform:none!important;filter:none!important;' +
+      'backdrop-filter:none!important;perspective:none!important;' +
+      'contain:none!important;will-change:auto!important}' +
+      'html,body{overflow:hidden!important;background:#000!important}';
     (document.head || document.documentElement).appendChild(style);
   }
   return true;
 })()"""
 MINI_OFF = """(() => {
-  document.querySelectorAll('[data-steed-mini]').forEach(v => v.removeAttribute('data-steed-mini'));
+  for (const name of ['data-steed-mini', 'data-steed-mini-path']) {
+    document.querySelectorAll('[' + name + ']').forEach(n => n.removeAttribute(name));
+  }
   const style = document.getElementById('steed-mini-style'); if (style) style.remove();
+  return true;
+})()"""
+# Play or pause the Mini Player's video ('playing' or 'paused' after).
+MINI_TOGGLE = """(() => {
+  const video = document.querySelector('[data-steed-mini]');
+  if (!video) return '';
+  if (video.paused) { video.play(); return 'playing'; }
+  video.pause(); return 'paused';
+})()"""
+MINI_STATE = """(() => {
+  const video = document.querySelector('[data-steed-mini]');
+  return video ? (video.paused ? 'paused' : 'playing') : '';
+})()"""
+MINI_PAUSE = """(() => {
+  const video = document.querySelector('[data-steed-mini]');
+  if (video) video.pause();
   return true;
 })()"""
 
@@ -70,7 +100,8 @@ def run(tab, source, callback=None):
 
 
 class MiniPlayer(QWidget):
-    """A small always-on-top window holding one tab's view."""
+    """A small always-on-top window holding one tab's view, showing only its
+    video; pointing at it shows play/pause, back to the tab, and close."""
 
     def __init__(self, window, tab):
         super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.WindowStaysOnTopHint)
@@ -85,10 +116,92 @@ class MiniPlayer(QWidget):
         layout.addWidget(tab)
         tab.show()
         tab.mini_player = self
+        self._build_controls()
         self.resize(480, 270)
         screen = window.screen().availableGeometry()
         self.move(screen.right() - 500, screen.bottom() - 300)
         run(tab, MINI_ON)
+
+    def _build_controls(self):
+        self.controls = QWidget(self)
+        self.controls.setObjectName("MiniControls")
+        self.controls.setStyleSheet(
+            "#MiniControls { background: rgba(0, 0, 0, 150); border-radius: 18px; }"
+            " QToolButton { color: white; background: transparent; border: none;"
+            " padding: 6px 10px; font-size: 13px; }"
+            " QToolButton:hover { background: rgba(255, 255, 255, 40);"
+            " border-radius: 14px; }"
+        )
+        row = QHBoxLayout(self.controls)
+        row.setContentsMargins(6, 2, 6, 2)
+        row.setSpacing(2)
+
+        def button(text, tip, slot):
+            made = QToolButton(self.controls)
+            made.setText(text)
+            made.setToolTip(tip)
+            made.setAccessibleName(tip)
+            made.setCursor(Qt.CursorShape.PointingHandCursor)
+            made.clicked.connect(slot)
+            row.addWidget(made)
+            return made
+
+        self.toggle_button = button("⏸ Pause", "Pause", self.toggle)
+        self.back_button = button("↩ Back to tab", "Back to tab", self.back_to_tab)
+        self.close_button = button("✕", "Close the Mini Player", self.stop)
+        self.controls.hide()
+
+    def _place_controls(self):
+        self.controls.adjustSize()
+        size = self.controls.size()
+        self.controls.move(
+            (self.width() - size.width()) // 2, self.height() - size.height() - 10
+        )
+        self.controls.raise_()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._place_controls()
+
+    def enterEvent(self, event):
+        super().enterEvent(event)
+        self._place_controls()
+        self.controls.show()
+        run(self.tab, MINI_STATE, self._show_state)
+
+    def leaveEvent(self, event):
+        super().leaveEvent(event)
+        self.controls.hide()
+
+    def _show_state(self, state):
+        """The play/pause button says what it will do."""
+        if sip.isdeleted(self) or self.tab is None or not state:
+            return
+        playing = state == "playing"
+        self.toggle_button.setText("⏸ Pause" if playing else "▶ Play")
+        self.toggle_button.setToolTip("Pause" if playing else "Play")
+
+    def toggle(self):
+        def answered(state):
+            self._show_state(state)
+            controller().refresh()
+
+        run(self.tab, MINI_TOGGLE, answered)
+
+    def back_to_tab(self):
+        """Back in its window, selected; it keeps playing."""
+        tab, window = self.tab, self.window
+        if tab is not None and not window._closing and tab in window.tabs:
+            window._switch_tab(window.tabs.index(tab))  # Closes this player.
+            window.raise_()
+            window.activateWindow()
+        else:
+            self.close()
+
+    def stop(self):
+        """Closed from its own button: the video pauses, as in other browsers."""
+        run(self.tab, MINI_PAUSE, lambda _: controller().refresh())
+        self.close()
 
     def release(self):
         """Give the tab back to its window."""

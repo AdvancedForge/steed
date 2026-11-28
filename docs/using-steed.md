@@ -1320,10 +1320,13 @@ Media** and **View → Media → Mini Player** do the same. The title comes from
 Media Session information when it gives one, otherwise the tab title.
 
 Qt WebEngine turns off the web's picture-in-picture, so the **Mini Player**
-moves the playing tab into a small window that stays on top and fills it with
+moves the playing tab into a small window that stays on top and shows only
 the video (the page's largest or playing video, enlarged with Steed's own
-styles); the main window shows another tab meanwhile. Selecting the tab in the
-strip, closing the Mini Player or closing the tab brings it back.
+styles; the rest of the page, such as the site's header, is hidden); the main
+window shows another tab meanwhile. Pointing at the Mini Player shows
+**Pause/Play**, **Back to tab** (the tab in its window, still playing) and
+**✕** (closes it and pauses the video). Selecting the tab in the strip,
+closing the Mini Player or closing the tab brings it back.
 
 Steed also registers as a desktop media player (MPRIS, as
 `org.mpris.MediaPlayer2.steed.instance<pid>`), so keyboard media keys and the

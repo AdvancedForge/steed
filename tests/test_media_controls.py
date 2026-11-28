@@ -35,13 +35,26 @@ def tone():
 
 
 PAGE = b"<title>Player</title><video id=v src='/tone.wav' loop></video>"
+# A video site: a fixed header over the player, inside a transformed box.
+SITE = (
+    b"<title>Player</title><header id=top style='position:fixed;top:0;left:0;"
+    b"right:0;height:60px;z-index:2020;background:red'>Site</header>"
+    b"<div style='margin-top:80px;transform:translateZ(0);width:320px'>"
+    b"<video id=v src='/tone.wav' loop width=320 height=180></video></div>"
+)
 
 
 class Server(BaseHTTPRequestHandler):
     sound = b""
 
     def do_GET(self):
-        body = self.sound if self.path == "/tone.wav" else PAGE
+        body = (
+            self.sound
+            if self.path == "/tone.wav"
+            else SITE
+            if self.path == "/site"
+            else PAGE
+        )
         self.send_response(200)
         self.send_header(
             "Content-Type", "audio/wav" if self.path == "/tone.wav" else "text/html"
@@ -98,8 +111,8 @@ class MediaTests(unittest.TestCase):
         self.wait(lambda: out)
         return out[0]
 
-    def playing_tab(self):
-        tab = self.window._new_tab(url=self.origin + "/", return_tab=True)
+    def playing_tab(self, path="/"):
+        tab = self.window._new_tab(url=self.origin + path, return_tab=True)
         self.wait(lambda: tab.title() == "Player" and not tab.page().isLoading())
         self.js(tab, "document.getElementById('v').play().then(() => 1, () => 0); 1")
         self.wait(lambda: self.js(tab, "!document.getElementById('v').paused"))
@@ -139,6 +152,56 @@ class MediaTests(unittest.TestCase):
         self.wait(
             lambda: self.js(tab, "document.querySelector('[data-steed-mini]') === null")
         )
+
+    def test_the_mini_player_shows_only_the_video_with_its_own_controls(self):
+        from PyQt6.QtCore import QPointF
+        from PyQt6.QtGui import QEnterEvent
+        from PyQt6.QtWidgets import QApplication
+
+        tab = self.playing_tab("/site")
+        player = self.window.open_mini_player(tab)
+        self.wait(
+            lambda: self.js(tab, "document.querySelector('[data-steed-mini]') !== null")
+        )
+        # The site's header is hidden and the video fills the window, even
+        # inside a transformed box.
+        self.assertEqual(
+            self.js(tab, "getComputedStyle(document.getElementById('top')).visibility"),
+            "hidden",
+        )
+        self.wait(
+            lambda: self.js(
+                tab,
+                "Math.abs(document.getElementById('v').getBoundingClientRect().width"
+                " - innerWidth) < 2",
+            )
+        )
+        # Pointing at it shows play/pause, back to the tab and close.
+        self.assertFalse(player.controls.isVisible())
+        point = QPointF(10, 10)
+        QApplication.sendEvent(player, QEnterEvent(point, point, point))
+        self.assertTrue(player.controls.isVisible())
+        QApplication.sendEvent(player, QEvent(QEvent.Type.Leave))
+        self.assertFalse(player.controls.isVisible())
+        player.toggle_button.click()
+        self.wait(lambda: self.js(tab, "document.getElementById('v').paused"))
+        self.wait(lambda: player.toggle_button.text() == "▶ Play")
+        player.toggle_button.click()
+        self.wait(lambda: not self.js(tab, "document.getElementById('v').paused"))
+        # Back to the tab: shown in its window, still playing.
+        player.back_button.click()
+        self.wait(lambda: tab.parent() is self.window.tab_container)
+        self.assertIs(self.window.tabs[self.window.current_tab_index], tab)
+        self.assertFalse(self.js(tab, "document.getElementById('v').paused"))
+        self.assertEqual(
+            self.js(tab, "getComputedStyle(document.getElementById('top')).visibility"),
+            "visible",
+        )
+        # Close: the player goes and the video pauses.
+        player = self.window.open_mini_player(tab)
+        player.close_button.click()
+        self.wait(lambda: tab.mini_player is None)
+        self.wait(lambda: self.js(tab, "document.getElementById('v').paused"))
 
     def bus(self, *arguments):
         """Ask over the session bus from another process, as the desktop does."""
