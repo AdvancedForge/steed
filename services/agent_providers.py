@@ -247,7 +247,8 @@ class AgentProviders(QObject):
 
     def continuable(self, task_id):
         """A closed chat whose saved conversation can carry on: its
-        session, or None. A chat continues once; later it is the newer one."""
+        session (with the model the chat ran, when that was recorded), or
+        None. A chat continues once; later it is the newer one."""
         try:
             task = self.service.store.get(task_id)
         except (KeyError, ValueError):
@@ -261,19 +262,25 @@ class AgentProviders(QObject):
         saved = self.saved_session(task_id)
         if saved is None:
             return None
+        model = {"model": saved["model"]} if "model" in saved else {}
         if saved.get("agent") == "codex":
             folder = saved.get("cwd")
             if not (folder and Path(folder).is_dir()) or not codex_thread_saved(
                 saved["session_id"]
             ):
                 return None
-            return {"id": saved["session_id"], "cwd": folder, "agent": "codex"}
+            return {
+                "id": saved["session_id"],
+                "cwd": folder,
+                "agent": "codex",
+                **model,
+            }
         from services.claude_sessions import find_session
 
         found = find_session(saved["session_id"])
         if found is None or found["cwd"] != saved.get("cwd"):
             return None
-        return {**found, "agent": "claude"}
+        return {**found, "agent": "claude", **model}
 
     def new_chat(
         self, model=None, agent="codex", resume=None, continues=None, starter=None
@@ -305,6 +312,14 @@ class AgentProviders(QObject):
             session = find_session(resume) if agent == "claude" else None
             if session is None:
                 raise ValueError("That Claude Code session is no longer available.")
+        if session is not None and model is None:
+            # A conversation carried on runs the model it ran before, else
+            # the one you chose for its agent (not the agent's own default).
+            from services.agent_models import chosen
+
+            model = session.get("model") if "model" in session else None
+            if "model" not in session:
+                model = chosen(getattr(self.registry, "config", None), agent)
         if model is not None and (
             not isinstance(model, str)
             or re.fullmatch(r"[A-Za-z0-9._\[\]-]{1,100}", model) is None
@@ -537,6 +552,8 @@ class AgentProviders(QObject):
                     "agent": chat["agent_key"],
                     "session_id": session_id,
                     "cwd": str(chat["driver"].cwd),
+                    # What it runs, so a continued chat runs the same.
+                    "model": getattr(chat["driver"], "model", None),
                 },
             )
         except sqlite3.Error:

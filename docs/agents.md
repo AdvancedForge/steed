@@ -655,7 +655,10 @@ chat is closed (Steed quit, or agent access was turned off), its card offers
 **Continue this chat** while the agent still has it saved: Steed runs
 `claude --resume <id>`, or asks Codex for `thread/resume`, in that folder, so the
 same conversation carries on with its memory, as a new chat that shows the
-earlier messages above a **Continued after the chat closed** line. Permissions
+earlier messages above a **Continued after the chat closed** line. It runs the
+model the chat ran (a chat kept before Steed recorded that runs the model you
+chose for its agent), and **Continue a Claude Code session** uses the model you
+chose for Claude Code, never the agent's own default in its place. Permissions
 are asked for again; nothing is replayed. A chat continues once (afterwards it
 is the newer chat that continues). Turned off, chats leave no history (Claude
 Code runs with `--no-session-persistence`, Codex threads are ephemeral) and end

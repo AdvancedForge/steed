@@ -56,9 +56,9 @@ class AgentProviderTests(unittest.TestCase):
         self.manager.deleteLater()
         fixtures.TaskServiceTests.tearDown(self)
 
-    def chat(self, mode="normal"):
+    def chat(self, mode="normal", model=None):
         self.mode = mode
-        task = self.manager.new_chat()
+        task = self.manager.new_chat(model=model)
         self.sidebar.select_task(task)
         self.wait_for(
             lambda: (
@@ -96,11 +96,12 @@ class AgentProviderTests(unittest.TestCase):
             config_dir=settings, get=lambda key, default=None: default
         )
         with unittest.mock.patch.dict("os.environ", {"CODEX_HOME": str(codex_home)}):
-            first = self.chat("keep")
+            first = self.chat("keep", model="gpt-6.2-sol")
             self.send("Remember the plan")
             self.complete(first)
             saved = self.manager.saved_session(first)
             self.assertEqual(saved["agent"], "codex")
+            self.assertEqual(saved["model"], "gpt-6.2-sol")
             folder = settings / "agent_chats" / first
             self.assertEqual(saved["cwd"], str(folder))
             # Not offered until Codex has the thread saved.
@@ -124,6 +125,27 @@ class AgentProviderTests(unittest.TestCase):
                 f"Resumed {saved['session_id']} in {folder}: Where were we?",
             )
             self.assertEqual(self.service.store.continuations(), {first: second})
+            # It runs the model it was started with, not the agent's default.
+            self.assertEqual(self.drivers[-1].model, "gpt-6.2-sol")
+
+    def test_a_chat_saved_before_its_model_was_kept_continues_with_your_choice(self):
+        settings = Path(self.directory.name) / "settings"
+        folder = settings / "agent_chats" / "older"
+        folder.mkdir(parents=True)
+        self.manager.registry.config = SimpleNamespace(
+            config_dir=settings,
+            get=lambda key, default=None: (
+                {"codex": "gpt-6.2-sol"} if key == "agent_models" else default
+            ),
+        )
+        older = self.chat()
+        self.manager.close()
+        older_session = {"id": "kept-older", "cwd": str(folder), "agent": "codex"}
+        self.mode = "continue"
+        with patch.object(self.manager, "continuable", return_value=older_session):
+            later = self.manager.new_chat(continues=older)
+        self.wait_for(lambda: self.manager.status(later) == "Codex ready")
+        self.assertEqual(self.drivers[-1].model, "gpt-6.2-sol")
 
     def test_sidebar_starts_turn_and_continues_same_task(self):
         task = self.chat()
