@@ -358,9 +358,10 @@ The menu bar has six categories, in this order:
   action for what you typed (“Search DuckDuckGo for …”, using your search
   engine's name, or “Go to …” for an address), then up to three open tabs of
   this profile in any window (“Switch to tab” jumps to it instead of opening it
-  again), up to four bookmarks, and history. Every typed word must appear in the
-  title or address, and each address appears once. Suggestions are computed
-  locally; nothing is sent to the search engine before you press Enter. The toolbar stays a native text field, so typing, input methods and
+  again), up to four bookmarks, and history, and after your own pages the search
+  engine's suggestions (when they are on). A site filled in as you type leads
+  the list. Every typed word must appear in the title or address, and each
+  address appears once. Your own pages are found locally. The toolbar stays a native text field, so typing, input methods and
   undo work like any other field.
 - **Command palette and tab keys:** Ctrl+Shift+P opens a palette that runs any
   menu command or jumps to any open tab of this profile, in any window, by
@@ -1041,10 +1042,10 @@ Search Keywords…** adds your own (a keyword of 1–12 letters or digits, a nam
 and an `https://` address with `{q}` where the search text goes; up to 50),
 which can also replace a built-in keyword.
 
-Typing the start of a site you visit fills in the rest of its name, selected,
-so Enter goes there; keep typing to override it or press Backspace or Delete to
-drop it. Sites are ranked by how many of your history's pages they have, then
-by how recently. It completes site names only (not paths, and not text with a
+Typing the start of a site you visit or bookmarked fills in the rest of its
+name, selected, so Enter goes there; keep typing to override it or press
+Backspace or Delete to drop it. Sites you visit come first, ranked by how many
+of your history's pages they have, then by how recently; then your bookmarks. It completes site names only (not paths, and not text with a
 space). **Complete addresses as you type** in Settings turns it off.
 
 ### Importing from another browser
@@ -1482,8 +1483,9 @@ usernames/passwords are excluded.
 Bing, Ecosia, Brave Search or Startpage from the list, or **Other…** to type
 any search address; Steed adds your search text to its end.
 
-**Search suggestions** (Settings → General, on by default): under "Search … for"
-the bar shows up to four suggestions from your search engine (DuckDuckGo,
+**Search suggestions** (Settings → General, on by default): after your own
+tabs, bookmarks and history, the bar shows up to four suggestions from your
+search engine (DuckDuckGo,
 Google, Bing or Ecosia; other engines get none). Steed sends what you type to
 that engine 150 ms after you pause, without cookies or profile identity, and
 never sends text that looks like a web address. Incognito windows never send
