@@ -691,7 +691,8 @@ browsing data):
   of its own in each web page's top frame, which the page can't see; banners
   shown only inside an embedded frame are handled when a rule for the page
   covers them. The status bar says when a banner was declined, accepted or
-  hidden. In a test on 14 news and shopping sites, it declined the banner on
+  hidden, once it has gone; when it is still showing a moment after Steed's
+  answer, it says Steed couldn't answer it. In a test on 14 news and shopping sites, it declined the banner on
   6 of the 7 that showed one.
 - **HTTPS first** (on): http:// pages load over HTTPS. When a site has no
   HTTPS, Steed loads it unencrypted after all (the status bar says so) and
