@@ -327,11 +327,13 @@ class AgentSidebar(QDockWidget):
 
     def _chat_models(self, task_id, active):
         """The open chat's model, by the message box, and the others its
-        agent offers; none for a chat whose model can't change here."""
+        agent offers; none for a chat whose model can't change here. While
+        the chat starts they show but can't be changed yet, so the message
+        box doesn't move under your pointer once it is ready."""
         agent = self.chat_agent(task_id)
         model = getattr(self.providers, "chat_model", lambda _: None)(task_id)
-        if not active or agent is None or model is None:
-            return {}
+        if agent is None or model is None:
+            return {"chat_model": "", "chat_models": [], "chat_model_ready": False}
         name = dict(self._agent_choices()).get(agent, agent)
         found = [
             [key, label]
@@ -340,7 +342,11 @@ class AgentSidebar(QDockWidget):
         ]
         if model and model not in {key for key, _ in found}:
             found.append([model, model])
-        return {"chat_model": model, "chat_models": found if len(found) > 1 else []}
+        return {
+            "chat_model": model,
+            "chat_models": found if len(found) > 1 else [],
+            "chat_model_ready": bool(active),
+        }
 
     def set_chat_model(self, model):
         """Another model for the open chat's next replies; new chats keep
@@ -535,6 +541,7 @@ class AgentSidebar(QDockWidget):
             # The open chat's model and the ones it can switch to.
             "chat_model": "",
             "chat_models": [],
+            "chat_model_ready": False,
             "others_live": 0,
             "switch_to": None,
             "signin": False,

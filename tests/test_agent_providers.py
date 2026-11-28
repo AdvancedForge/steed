@@ -807,12 +807,17 @@ class AgentProviderTests(unittest.TestCase):
         second = self.sidebar.state["task_id"]
         self.assertNotEqual(second, first)
         self.assertEqual(self.sidebar.state["chat_agent"], "claude")
+        # Its model is shown while it starts (the message box keeps its
+        # shape), and can be changed once it is ready.
+        self.assertTrue(self.sidebar.state["chat_models"])
+        self.assertFalse(self.sidebar.state["chat_model_ready"])
         self.assertEqual(self.sidebar._new_agent, "claude")  # New chats too.
         self.assertEqual(self.sidebar.draft, "Plan my trip")  # It came along.
         # Nothing was sent in the first: it closed rather than lingering.
         self.assertNotIn(first, self.manager.chats)
         self.assertEqual(self.sidebar.state["others_live"], 0)
         self.wait_for(lambda: self.manager.status(second) == "Claude Code ready")
+        self.wait_for(lambda: self.sidebar.state["chat_model_ready"])
         self.send("Hello")
         self.complete(second)
         # A chat in use keeps going in the list while you start another.

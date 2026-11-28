@@ -104,6 +104,10 @@
 .workspace .send:disabled { opacity: .5; }
 .workspace .task-actions { align-items: center; gap: 16px; margin-top: 4px; padding: 0 6px; }
 .workspace .task-actions .hint { margin-right: auto; color: var(--muted); font-size: 11px; }
+/* One line, whichever buttons show: Give tab control appearing as a chat
+   connects must not wrap the row and move the message box. */
+.workspace .task-actions .hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace .task-actions .text-button { flex: none; white-space: nowrap; }
 
 /* A closed chat: what can happen next. */
 .workspace .ended { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px 14px;

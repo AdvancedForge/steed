@@ -382,6 +382,53 @@ class HtmlAgentTests(unittest.TestCase):
             self.wait_for(lambda: change.called)
         change.assert_called_once_with(sidebar.state["task_id"], "haiku")
 
+    def test_the_message_box_stays_put_and_keeps_your_text_as_a_chat_starts(self):
+        window, sidebar = self.loaded()
+        providers = window.profile_manager.registry.agent_providers
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        top = "Math.round(composer.getBoundingClientRect().top)"
+        with (
+            patch.object(sidebar, "chat_agent", return_value="claude"),
+            patch.object(providers, "chat_model", return_value="sonnet", create=True),
+        ):
+            # Starting: the chat's model is shown already (not yet to change),
+            # so the box doesn't jump up under your pointer when it is ready.
+            self.service.external_connection(task, False)
+            sidebar.refresh()
+            self.wait_for(lambda: self.value(sidebar, "!state.active"))
+            pick = "document.getElementById('chat-model')"
+            self.assertEqual(
+                self.value(sidebar, f"[{pick}.hidden, {pick}.disabled]"), [False, True]
+            )
+            starting = self.value(sidebar, top)
+            self.service.external_connection(task, True)
+            sidebar.refresh()
+            self.wait_for(lambda: self.value(sidebar, "state.active"))
+            self.assertFalse(self.value(sidebar, f"{pick}.disabled"))
+            self.assertEqual(self.value(sidebar, top), starting)
+        # A click in the box, beside its lists, types in it.
+        window.tabs[window.current_tab_index].setFocus()
+        self.value(
+            sidebar,
+            "document.querySelector('.composer-box').dispatchEvent("
+            "new MouseEvent('click', {bubbles: true})); true",
+        )
+        self.assertTrue(self.value(sidebar, "document.activeElement === composer"))
+        # Another agent for the chat: a new chat, and what you typed while it
+        # started comes along with what it had before.
+        self.input(sidebar, "Plan my trip")
+        self.value(
+            sidebar,
+            "carryTo = 'claude'; composer.value = 'Plan my trip to Oslo';"
+            " const next = structuredClone(state); next.context += 1;"
+            " next.chat_agent = 'claude'; next.draft = ''; next.draft_version = 0;"
+            " window.steedUI.render(next);"
+            " const later = structuredClone(next); later.draft = 'Plan my trip';"
+            " later.draft_version = 1; window.steedUI.render(later); true",
+        )
+        self.assertEqual(self.value(sidebar, "composer.value"), "Plan my trip to Oslo")
+
     def test_the_chats_agent_and_model_are_shown_whole_by_the_message_box(self):
         # In the panel's own width: "Co…" and "Codex's default (G…" before.
         window, sidebar = self.loaded()

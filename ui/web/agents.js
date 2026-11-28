@@ -8,6 +8,10 @@ let bridge = null, state = null, context = null, draftVersion = 0, messagesKey =
 let activityOpen = null, showAllChats = false, chatsOpen = false;
 // After New chat, typing goes to the new chat's message box.
 let focusComposer = false;
+// Another agent for the chat starts a new chat with it: what you typed comes
+// along, even what you typed while it started (carry: that agent, then the
+// text, until the new chat has it).
+let carryTo = null, carryText = null;
 const composer = $("composer");
 
 function command(action, values = {}) {
@@ -444,6 +448,8 @@ function renderAgents(next) {
     $("chat-model").value = next.chat_model || "";
     showChosen("chat-model", "This chat's model: ");
     $("chat-model").title += ". Choose another for its next replies.";
+    // Shown while the chat starts (the box keeps its shape), chosen once ready.
+    $("chat-model").disabled = !next.chat_model_ready;
   }
   // No assistant yet: the button adds one rather than starting a chat that
   // cannot run.
@@ -546,7 +552,19 @@ window.steedUI = {focus() {
   // A new chat says where the one you left went.
   text("empty-chat", "What would you like to work on?" + (next.others_live
     ? `\n${next.others_live === 1 ? "Your other chat keeps" : "Your other chats keep"} going in the chat list.` : ""));
-  if (switched || next.draft_version >= draftVersion) {
+  if (next.error && !switched) carryTo = null;  // No new chat came of it.
+  if (switched && carryTo) {
+    // The new chat with the agent you chose: your text comes along.
+    if (next.chat_agent === carryTo && composer.value.trim()) carryText = composer.value;
+    carryTo = null;
+  }
+  if (next.draft === carryText) carryText = null;
+  if (carryText !== null && carryText.startsWith(next.draft)) {
+    // It has what you typed before the switch, not since: keep it all.
+    draftVersion = Math.max(draftVersion, next.draft_version);
+    command("draft", {value: carryText, version: ++draftVersion});
+  } else if (switched || next.draft_version >= draftVersion) {
+    carryText = null;
     if (composer.value !== next.draft) composer.value = next.draft;
     draftVersion = next.draft_version;
   }
@@ -596,6 +614,7 @@ function setChatsOpen(open) {
 
 function choose(row) {
   if (!row) return;
+  carryTo = carryText = null;
   command("select", {value: row.dataset.id});
   setChatsOpen(false);
 }
@@ -615,7 +634,7 @@ $("activity-toggle").addEventListener("click", () => {
   activityOpen = $("activity-toggle").getAttribute("aria-expanded") !== "true";
   renderActivityDetails();
 });
-composer.addEventListener("input", () => { fitComposer(); renderSend(); renderMentions(); command("draft", {value: composer.value, version: ++draftVersion}); });
+composer.addEventListener("input", () => { carryText = null; fitComposer(); renderSend(); renderMentions(); command("draft", {value: composer.value, version: ++draftVersion}); });
 composer.addEventListener("keydown", event => {
   const choices = $("mentions").hidden ? [] : mentionChoices();
   if (choices.length && ["ArrowDown", "ArrowUp"].includes(event.key)) {
@@ -645,14 +664,23 @@ for (const id of ["agent", "welcome-agent", "chat-agent"]) $(id).addEventListene
   if ($(id).value === "__add") {
     $(id).value = $(id).dataset.current || "";
     command("add_assistant");
-  } else command(id === "chat-agent" ? "switch_agent" : "agent", {value: $(id).value});
+  } else {
+    if (id === "chat-agent") carryTo = $(id).value;
+    command(id === "chat-agent" ? "switch_agent" : "agent", {value: $(id).value});
+  }
+});
+// A click anywhere in the message box, not on its lists or Send, types in it.
+document.querySelector(".composer-box").addEventListener("click", event => {
+  if (event.target.closest("select, button, textarea") || composer.disabled) return;
+  composer.focus();
+  composer.setSelectionRange(composer.value.length, composer.value.length);
 });
 document.addEventListener("click", event => {
   const button = event.target.closest("button[data-action]");
   if (!button || button.disabled) return;
   if (button.dataset.action === "send") send();
   else {
-    if (button.dataset.action === "new_chat") { setChatsOpen(false); focusComposer = true; }
+    if (button.dataset.action === "new_chat") { setChatsOpen(false); focusComposer = true; carryTo = carryText = null; }
     command(button.dataset.action);
   }
 });

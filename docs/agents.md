@@ -415,8 +415,10 @@ stops.
 
 Under the message box is the open chat's agent. Choose another there to start
 a new chat with it (it also becomes the agent for new chats); your unsent
-draft comes along, and the chat you leave keeps going, or closes if nothing
-was sent in it. Beside it is the chat's model (for Codex, Claude Code and ACP
+draft comes along, even what you type while it starts, and the chat you leave
+keeps going, or closes if nothing was sent in it. The message box keeps its
+shape while the new chat starts (its model shows, to change once it is
+ready), and a click anywhere in the box types in it. Beside it is the chat's model (for Codex, Claude Code and ACP
 agents that list theirs): choose another and the chat's next replies use it,
 in the same conversation, and once the agent has taken it the chat carries on
 with it after Steed closes (one it refuses is never kept: the last one it
