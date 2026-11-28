@@ -55,6 +55,41 @@ class HelperChoiceTests(unittest.TestCase):
         self.assertEqual(used[0]["name"], "Home model")
         self.assertEqual(config.get("watch_agent"), "model:Home model")
 
+    def test_your_sidebar_agent_is_offered_first_in_one_click(self):
+        from PyQt6.QtWidgets import QLabel
+
+        config = self.window.config
+        config.set("new_chat_agent", "claude")  # Set up in Welcome.
+        used = []
+        with (
+            patch.object(agent_once, "installed_agents", lambda: ["codex", "claude"]),
+            patch("shutil.which", return_value="/usr/bin/agent"),
+        ):
+            dialog = ensure(self.window, used.append)
+            self.assertIsInstance(dialog, HelperDialog)
+            self.assertEqual(dialog.choices[0][0], "claude")
+            self.assertEqual(
+                dialog.list.item(0).text(), "Claude Code (your sidebar agent)"
+            )
+            # The difference, in one line.
+            texts = [label.text() for label in dialog.findChildren(QLabel)]
+            self.assertIn(
+                "Claude Code is your agent in the sidebar, where it chats and can "
+                "use your tabs; as the helper it only answers these questions, "
+                "with no browser access.",
+                texts,
+            )
+            self.assertEqual(dialog.use_button.text(), "Use Claude Code")
+            dialog.use_button.click()
+            self.assertEqual(config.get("watch_agent"), "claude")
+            self.assertEqual(used[0][0], "claude")
+            # Agents → Helper Assistant says which is the sidebar's.
+            self.window._fill_helper_menu()
+            self.assertEqual(
+                [a.text() for a in self.window.helper_menu.actions()],
+                ["Codex", "Claude Code (your sidebar agent)"],
+            )
+
     def test_installed_agents_count_and_none_says_so(self):
         with patch.object(agent_once, "installed_agents", lambda: ["codex", "claude"]):
             self.assertEqual(
@@ -104,6 +139,10 @@ class HelperModelTests(unittest.TestCase):
         with patch("shutil.which", return_value="/usr/bin/codex"):
             command = agent_once.agent_command(Config(watch_agent="codex"))
         self.assertNotIn("-m", command)
+        # No helper chosen yet: your agent in the sidebar, not the first found.
+        with patch("shutil.which", return_value="/usr/bin/agent"):
+            command = agent_once.agent_command(Config(new_chat_agent="codex"))
+        self.assertEqual(command[:2], ["codex", "exec"])
 
 
 if __name__ == "__main__":

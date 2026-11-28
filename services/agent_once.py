@@ -85,17 +85,21 @@ def _models(config):
 
 
 def agent_command(config):
-    """What to ask: a model you added (its settings, a dict), else the command
-    line of the first installed coding agent; None when there is neither."""
+    """What to ask: the helper you chose, else your agent in the sidebar (its
+    agent for new chats), else a model you added (its settings, a dict), else
+    the command line of the first installed coding agent; None when there
+    is none."""
     choice = config.get("watch_agent", "") if config is not None else ""
+    sidebar = config.get("new_chat_agent", "") if config is not None else ""
     models = _models(config)
-    if isinstance(choice, str) and choice.startswith("model:"):
-        chosen = [m for m in models if "model:" + m["name"] == choice]
-        if chosen:
-            return chosen[0]
     commands = agent_commands()
-    if choice in commands and shutil.which(commands[choice][0]):
-        return with_model(config, choice, commands[choice])
+    for key in (choice, sidebar):
+        if isinstance(key, str) and key.startswith("model:"):
+            chosen = [m for m in models if "model:" + m["name"] == key]
+            if chosen:
+                return chosen[0]
+        if key in commands and shutil.which(commands[key][0]):
+            return with_model(config, key, commands[key])
     if models:
         return models[0]
     for name in commands:
@@ -128,6 +132,13 @@ def helper_choices(config):
 def installed_agents():
     """The coding agents on this computer that can answer one question."""
     return [k for k, c in agent_commands().items() if shutil.which(c[0])]
+
+
+def sidebar_helper(config):
+    """Your agent in the sidebar (its agent for new chats), when it can also
+    be the helper; else None."""
+    key = config.get("new_chat_agent", "") if config is not None else ""
+    return key if key in dict(helper_choices(config)) else None
 
 
 def helper_chosen(config):

@@ -2739,14 +2739,17 @@ class BrowserWindow(QMainWindow):
 
     def _fill_helper_menu(self):
         """Who helps with Write it for me, automations and watches."""
-        from services.agent_once import helper_choices, helper_chosen
+        from services.agent_once import helper_choices, helper_chosen, sidebar_helper
 
         menu = self.helper_menu
         menu.clear()
         chosen = helper_chosen(self.config)
         choices = helper_choices(self.config)
+        sidebar = sidebar_helper(self.config)
         for key, label in choices:
-            action = menu.addAction(label)
+            action = menu.addAction(
+                f"{label} (your sidebar agent)" if key == sidebar else label
+            )
             action.setCheckable(True)
             action.setChecked(key == chosen)
             action.triggered.connect(

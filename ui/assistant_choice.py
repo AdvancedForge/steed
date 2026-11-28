@@ -4,7 +4,8 @@ Write it for me, Help Me Write, history topics, organizing tabs, and the
 ask, decide and watch steps of automations and watches each send one
 question to an assistant. With more than one available (a model you added,
 Codex, Claude Code), Steed asks once which to use instead of picking quietly,
-and remembers it ("watch_agent"); Agents → Helper Assistant changes it.
+offering your agent in the sidebar first, and remembers it ("watch_agent");
+Agents → Helper Assistant changes it.
 """
 
 from PyQt6.QtCore import Qt
@@ -20,10 +21,19 @@ from services import agent_once
 from ui.html_dialog import HtmlSettingsDialog
 
 QUESTION = (
-    "Which assistant should help with writing, automations and watches? "
-    "Steed sends it one question at a time, with no browser access. You can "
+    "Help me write, Describe it instead, automations and watches each ask an "
+    "assistant one quick question. Which assistant should answer them? You can "
     "change it in Agents → Helper Assistant."
 )
+
+
+def difference(name):
+    """The one line that tells the two apart."""
+    return (
+        f"{name} is your agent in the sidebar, where it chats and can use your "
+        "tabs; as the helper it only answers these questions, with no browser "
+        "access."
+    )
 
 
 def choose(config, key):
@@ -45,17 +55,22 @@ def ensure(window, then):
         choose(config, choices[0][0])
         then(agent_once.agent_command(config))
         return None
-    dialog = HelperDialog(window, choices)
+    dialog = HelperDialog(window, choices, preferred=agent_once.sidebar_helper(config))
     dialog.then = then  # Called with the one you pick (not on Cancel).
     window._present_dialog(dialog, modal=False)
     return dialog
 
 
 class HelperDialog(HtmlSettingsDialog):
-    def __init__(self, window, choices, parent=None):
+    """Which assistant answers the quick questions; preferred (your agent in
+    the sidebar) first, chosen with one click."""
+
+    def __init__(self, window, choices, parent=None, *, preferred=None):
         super().__init__(parent or window)
         self.owner = window
-        self.choices = choices
+        self.preferred = preferred if preferred in dict(choices) else None
+        # Your sidebar agent first.
+        self.choices = sorted(choices, key=lambda choice: choice[0] != self.preferred)
         self.then = None
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowTitle("Choose a helper assistant")
@@ -64,21 +79,37 @@ class HelperDialog(HtmlSettingsDialog):
         intro.setWordWrap(True)
         intro.setProperty("role", "note")
         layout.addWidget(intro)
+        if self.preferred is not None:
+            note = QLabel(difference(dict(choices)[self.preferred]))
+            note.setWordWrap(True)
+            layout.addWidget(note)
         self.list = QListWidget()
-        for _, label in choices:
-            self.list.addItem(label)
+        for key, label in self.choices:
+            self.list.addItem(
+                f"{label} (your sidebar agent)" if key == self.preferred else label
+            )
         self.list.setCurrentRow(0)
         self.list.itemDoubleClicked.connect(lambda _: self.use())
         layout.addWidget(self.list)
         row = QDialogButtonBox()
-        use = QPushButton("Use this one")
+        use = self.use_button = QPushButton()
         use.setProperty("primary", True)
         use.clicked.connect(self.use)
+        self.list.currentRowChanged.connect(lambda _: self._name_button())
+        self._name_button()
         cancel = QPushButton("Cancel")
         cancel.clicked.connect(self.reject)
         row.addButton(use, QDialogButtonBox.ButtonRole.AcceptRole)
         row.addButton(cancel, QDialogButtonBox.ButtonRole.RejectRole)
         layout.addWidget(row)
+
+    def _name_button(self):
+        row = self.list.currentRow()
+        self.use_button.setText(
+            f"Use {self.choices[row][1]}"
+            if 0 <= row < len(self.choices)
+            else "Use this one"
+        )
 
     def use(self):
         row = self.list.currentRow()

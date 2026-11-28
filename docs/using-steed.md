@@ -1765,7 +1765,11 @@ organizing tabs, watches, and automations' ask and decide steps. It gets only
 the question, with no browser access. When more than one is available (a model
 you added, Codex, Claude Code), Steed asks which to use the first time one of
 these needs it, or when you save a watch or an automation that will, and
-remembers the answer; nothing is sent before you choose.
+remembers the answer; nothing is sent before you choose. Your agent in the
+sidebar (the agent for new chats) comes first, one click away, with the
+difference in a line: in the sidebar it chats and can use your tabs, as the
+helper it only answers these questions. Until you choose, background jobs
+use that agent too, and the menu marks it "(your sidebar agent)".
 
 **Tabs → Compare Tabs with Agent…** lists the window's web pages with the
 current tab (and the split-view tab) ticked; tick two to six. Their visible
