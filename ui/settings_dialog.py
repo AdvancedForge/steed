@@ -533,8 +533,10 @@ class SettingsDialog(QDialog):
                     raise ValueError(
                         "That profile name already exists or is unavailable."
                     )
-                self.window._switch_to_profile(name)
-                self._notice = f"Created and opened {name}."
+                # A new profile opens in a window of its own, as other
+                # browsers' profiles do: this window keeps its tabs.
+                self.window._pop_out_profile_named(name)
+                self._notice = f"Created {name} and opened it in a new window."
             elif action in ("switch", "open_window"):
                 name = self._target(command["profile"])
                 if action == "switch":

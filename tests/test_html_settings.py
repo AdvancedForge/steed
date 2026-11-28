@@ -477,8 +477,10 @@ class HtmlSettingsTests(unittest.TestCase):
         )
         self.assertFalse(self.value(dialog, startup))
 
-    def test_create_switch_once_preserves_settings_draft_without_saving_it(self):
+    def test_create_opens_a_new_window_once_and_keeps_this_windows_tabs(self):
         window, dialog = self.loaded(section="profile")
+        before = window.profile_manager.current_profile_name
+        tabs = list(window.tabs)
         dialog.set_preference("home_page", "https://not-saved.example.test/")
         self.value(
             dialog,
@@ -493,10 +495,17 @@ class HtmlSettingsTests(unittest.TestCase):
                 dialog,
                 "document.getElementById('create-profile').click(); document.getElementById('create-profile').click(); true",
             )
-            self.wait_for(
-                lambda: window.profile_manager.current_profile_name == "Research"
-            )
+            self.wait_for(lambda: bool(window._child_windows))
         create.assert_called_once_with("Research")
+        child = window._child_windows[-1]
+        self.windows.append(child)
+        self.assertEqual(child.profile_manager.current_profile_name, "Research")
+        # This window is as it was: its profile and its tabs.
+        self.assertEqual(window.profile_manager.current_profile_name, before)
+        self.assertEqual(window.tabs, tabs)
+        self.assertEqual(
+            dialog.state["notice"], "Created Research and opened it in a new window."
+        )
         self.assertIn("Research", window.profile_manager.list_profiles())
         self.assertEqual(
             dialog.state["preferences"]["home_page"], "https://not-saved.example.test/"

@@ -1908,7 +1908,9 @@ Extension pages (popups, options and background pages) don't get this yet.
 ### Creating and Switching Profiles
 
 1. Go to **Profile → New Profile** to open the HTML settings/profile workspace.
-2. Enter a name under **A new space** and choose **Create & switch**.
+2. Enter a name under **A new space** and choose **Create and open in a new
+   window**. The new profile opens in a window of its own; the window you were
+   in keeps its tabs.
 3. Use **Switch** or **New window** beside a profile, or the existing quick-switch
    shortcuts. Reopening a profile menu action reuses this window's workspace.
 
