@@ -6244,7 +6244,7 @@ class BrowserWindow(QMainWindow):
                 )
             )
         # Embedded sign-ins, videos and comments that need their cookies.
-        cookies = menu.addAction("Allow third-party cookies on this site")
+        cookies = menu.addAction("Allow third-party cookies")
         cookies.setCheckable(True)
         if self.config.get("block_third_party_cookies", False):
             cookies.setChecked(values["third_party_cookies"] == "allow")
