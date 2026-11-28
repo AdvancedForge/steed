@@ -24,3 +24,6 @@
 .heavy .names { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .heavy strong { font-variant-numeric: tabular-nums; }
 .heavy button { padding: 4px 10px; font-size: 13px; }
+/* What the tab states and helpers in the figures mean, one line each. */
+.states { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0 0 16px; font-size: 13px; }
+.states dt { font-weight: 600; color: var(--ink); } .states dd { margin: 0; color: var(--muted); }

@@ -254,6 +254,16 @@ class MemoryModeTests(unittest.TestCase):
         self.assertIn("Why cookie helpers: the web engine can't list", options[0])
         for jargon in ("awake", "inspector", " / "):
             self.assertNotIn(jargon, text)
+        # Beside the figures, a line each on what frozen and unloaded mean.
+        states = []
+        page.surface.page.runJavaScript(
+            "document.getElementById('states').innerText", states.append
+        )
+        self.wait(lambda: states)
+        self.assertIn("Frozen", states[0])
+        self.assertIn("still in memory", states[0])
+        self.assertIn("Unloaded", states[0])
+        self.assertIn("loads again when you select it", states[0])
         usage = memory_modes.usage([self.window])
         self.assertTrue(usage["available"])
         self.assertGreater(usage["total_mb"], 0)
