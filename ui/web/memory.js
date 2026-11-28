@@ -32,7 +32,9 @@ function options() {
     const help = document.createElement('p'), presets = document.createElement('p'), select = document.createElement('select');
     row.className = 'option'; heading.htmlFor = 'opt-' + option.key; heading.textContent = option.label; help.textContent = option.help;
     presets.className = 'presets';
-    presets.textContent = state.modes.map(m => m.label + ': ' + label(option, option.presets[m.id])).join(' · ');
+    presets.textContent = option.presets
+      ? state.modes.map(m => m.label + ': ' + label(option, option.presets[m.id])).join(' · ')
+      : 'The modes above leave this as you set it.';
     select.id = 'opt-' + option.key;
     option.choices.forEach((choice, index) => {
       const item = document.createElement('option'); item.value = String(index); item.textContent = choice.label;

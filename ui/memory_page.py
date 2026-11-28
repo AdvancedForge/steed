@@ -68,7 +68,7 @@ class MemoryPage(QWidget):
                             {"value": value, "label": label}
                             for value, label in spec["choices"]
                         ],
-                        "presets": spec["presets"],
+                        "presets": spec.get("presets"),
                     }
                     for key, spec in memory_modes.OPTIMIZATIONS.items()
                 ],

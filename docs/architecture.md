@@ -180,10 +180,13 @@ then change any setting on its own (the mode then shows as Custom):
 | Freeze background tabs | after 2 min | never | never |
 | Unload background tabs | after 15 min | after 4 h | never |
 | Restored tabs | load when selected | load when selected | load all at startup |
-| Interface | native Qt widgets | customizable HTML | customizable HTML |
 | Command palette | freed on close | kept 1 min | preloaded and kept |
 | When the computer runs low on memory | switch to Memory saver | switch to Memory saver | keep settings |
 | Return freed memory | on | on | off |
+
+**Simpler tabs and menus** (the interface) is not part of any mode: it changes
+how Steed looks, so it stays as you set it, whichever mode you choose (Welcome's
+"Light on memory" included).
 
 A frozen tab keeps its page but stops scripts and timers (chat and mail tabs stop
 updating until you return). An unloaded tab frees its renderer and reloads when
@@ -231,7 +234,7 @@ global sharing a second or two later than when awake.
 menus, command palette, agent sidebar and dialogs) each run in their own renderer
 process, about 12 MB apiece. Menus and dialogs free theirs when they close; the
 command palette now frees its renderer after a minute hidden and rebuilds on the
-next open. **Settings → View → Lighter native interface** switches the tab strip,
+next open. **Settings → View → Simpler tabs and menus** switches the tab strip,
 right-click menus, palette and dialogs to plain Qt widgets that need no renderer:
 in a measured two-window session that was 2 renderers and about 350 MB instead
 of 5 and about 390 MB. The native tab strip keeps tab placement, groups (shown

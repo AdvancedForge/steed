@@ -12,6 +12,7 @@ from services import welcome_questions
 from services.start_pages import welcome_questions as rendered
 from services.start_pages import welcome_steps
 from services.welcome_questions import EFFECTS, QUESTIONS, answers, menu_order
+from ui.interface_mode import native
 
 
 class Config(dict):
@@ -83,6 +84,9 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(memory_modes.mode(config), "saver")
         self.assertEqual(config.get("visual_effects"), "minimal")
         self.assertFalse(config.get("tab_previews"))
+        # Lighter on memory never quietly swaps the tabs and menus for plain ones.
+        self.assertFalse(memory_modes.values(config)["native_interface"])
+        self.assertFalse(native())
         self.answer("ai", "daily")
         self.assertEqual(preferences_from_config(config).menu_order[0], "agents")
         self.assertTrue(self.errands())

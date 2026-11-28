@@ -68,9 +68,12 @@ class MemoryModeTests(unittest.TestCase):
         for name in memory_modes.MODES:
             memory_modes.apply_mode(self.config, name)
             self.assertEqual(memory_modes.mode(self.config), name)
-            self.assertEqual(
-                memory_modes.values(self.config), memory_modes.preset(name)
-            )
+            chosen = memory_modes.preset(name)
+            current = memory_modes.values(self.config)
+            self.assertEqual({key: current[key] for key in chosen}, chosen)
+            # The interface is a look, not a mode: no mode changes it.
+            self.assertNotIn("native_interface", chosen)
+            self.assertFalse(current["native_interface"])
         memory_modes.set_value(self.config, "tab_freeze_minutes", 10)
         self.assertEqual(memory_modes.mode(self.config), "custom")
         for key, value in (
@@ -94,13 +97,22 @@ class MemoryModeTests(unittest.TestCase):
             (cookie_snapshot.IDLE_MS, cookie_snapshot.WAKE_INTERVAL_MS), (5000, 20000)
         )
         self.assertTrue(memory_trim.ENABLED)
+        self.assertFalse(native())
+        # Chosen by itself, it stays whatever mode comes next, and the mode
+        # still counts as that mode.
+        memory_modes.set_value(self.config, "native_interface", True)
+        self.changed()
         self.assertTrue(native())
+        self.assertEqual(memory_modes.mode(self.config), "saver")
         memory_modes.apply_mode(self.config, "performance")
         self.changed()
         self.assertEqual(
             (cookie_snapshot.IDLE_MS, cookie_snapshot.WAKE_INTERVAL_MS), (0, 0)
         )
         self.assertFalse(memory_trim.ENABLED)
+        self.assertTrue(native())
+        memory_modes.set_value(self.config, "native_interface", False)
+        self.changed()
         self.assertFalse(native())
         # Performance preloads the palette and keeps it.
         self.wait(lambda: self.window._palette is not None)
