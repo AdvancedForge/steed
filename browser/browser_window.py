@@ -330,6 +330,10 @@ class BrowserTab(webengine.View):
         self.reader_panel = None
         # Laid over the page: it crashed, or its site refused Steed.
         self.crash_panel = None
+        # The page as last seen (JPEG), and the cover showing it while an
+        # unloaded tab loads again.
+        self.last_frame = None
+        self.wake_cover = None
         self.workspace_name = None
         self.workspace_controller = None
         self.load_progress = 100
@@ -475,6 +479,37 @@ class BrowserTab(webengine.View):
         if state == webengine.UNLOADED:
             self._engine_icon = False
 
+    def cover_while_waking(self):
+        """An unloaded tab coming back: the page as you last saw it, with a
+        quiet note, until it has loaded again, instead of a blank page."""
+        if not self.last_frame or self.wake_cover is not None:
+            return
+        from ui.tab_preview import WakeCover
+
+        self.wake_cover = WakeCover(self, self.last_frame)
+        self.wake_cover.setGeometry(self.rect())
+        self.wake_cover.show()
+        self.wake_cover.raise_()
+        self.loadFinished.connect(self._loaded_under_cover)
+        QTimer.singleShot(20000, self.uncover)  # Whatever happens, not for ever.
+
+    def _loaded_under_cover(self, _ok):
+        # A moment for the page to draw before the picture goes.
+        QTimer.singleShot(150, self.uncover)
+
+    def uncover(self):
+        if sip.isdeleted(self):
+            return
+        cover, self.wake_cover = self.wake_cover, None
+        if cover is None:
+            return
+        try:
+            self.loadFinished.disconnect(self._loaded_under_cover)
+        except TypeError:
+            pass
+        cover.hide()
+        cover.deleteLater()
+
     def icon(self):
         """The site's icon. Asking the engine for the icon of a page that was
         ever unloaded crashes (Qt 6.11: what holds its icon is gone, even
@@ -519,6 +554,8 @@ class BrowserTab(webengine.View):
             self.reader_panel.setGeometry(self.rect())
         if self.crash_panel is not None:
             self.crash_panel.setGeometry(self.rect())
+        if self.wake_cover is not None:
+            self.wake_cover.setGeometry(self.rect())
 
     def childEvent(self, event):
         super().childEvent(event)
@@ -531,7 +568,12 @@ class BrowserTab(webengine.View):
     def _keep_panels_on_top(self):
         if sip.isdeleted(self):
             return
-        for panel in (self.native_panel, self.reader_panel, self.crash_panel):
+        for panel in (
+            self.native_panel,
+            self.reader_panel,
+            self.crash_panel,
+            self.wake_cover,
+        ):
             if (
                 panel is not None
                 and not sip.isdeleted(panel)
@@ -4723,9 +4765,11 @@ class BrowserWindow(QMainWindow):
         for touched in (previous, self.tabs[index]):
             if touched is not None:
                 touched.last_active = monotonic()
-        # A frozen tab resumes; an unloaded one reloads its page; a restored
-        # one loads for the first time.
+        # A frozen tab resumes; an unloaded one reloads its page (showing it
+        # as you last saw it meanwhile); a restored one loads for the first time.
         if not self.tabs[index].load_pending():
+            if webengine.tab_state(self.tabs[index].page()) == webengine.UNLOADED:
+                self.tabs[index].cover_while_waking()
             webengine.wake(self.tabs[index].page())
         if self.web_chat_dock and self.web_chat_dock.view is self.tabs[index]:
             self.web_chat_dock.release()
@@ -4739,16 +4783,20 @@ class BrowserWindow(QMainWindow):
         self.tab_bar.set_current_tab(index)
         self.devtools.show_for(self.tabs[index])
 
-        # A small snapshot of the tab being left, for hover previews.
+        # A picture of the tab being left: a small one for hover previews,
+        # and the whole page to show if it is unloaded and comes back.
         if (
             previous is not None
             and previous is not self.tabs[index]
             and not previous.workspace_name
-            and self.config.get("tab_previews", True)
+            and not getattr(previous, "agent_panel", False)
         ):
-            from ui.tab_preview import snapshot
+            from ui.tab_preview import frames
 
-            previous.preview = snapshot(previous)
+            small, whole = frames(previous)
+            previous.last_frame = whole or previous.last_frame
+            if self.config.get("tab_previews", True):
+                previous.preview = small
         self._hide_tab_preview()
         # Selecting a tab shown in the Mini Player brings it back.
         mini = getattr(self.tabs[index], "mini_player", None)

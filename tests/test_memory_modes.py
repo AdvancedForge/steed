@@ -173,6 +173,34 @@ class MemoryModeTests(unittest.TestCase):
         self.assertEqual(page.lifecycleState(), State.Active)
         self.wait(lambda: background.url().toString() == "about:blank#background")
 
+    def test_an_unloaded_tab_shows_its_last_picture_while_it_reloads(self):
+        from PyQt6.QtGui import QColor
+
+        green = self.window._new_tab(url="about:blank", return_tab=True)
+        green.setUrl(
+            QUrl("data:text/html,<title>Green</title><body style='background:green'>")
+        )
+        self.wait(lambda: green.title() == "Green" and not green.is_loading)
+        self.settle(0.5)  # Drawn.
+        self.window._switch_tab(0)
+        self.assertTrue(green.last_frame)  # The page as it was left.
+        self.wait(lambda: green.page().recommendedState() != State.Active)
+        green.page().setLifecycleState(State.Frozen)
+        self.wait(lambda: green.page().recommendedState() == State.Discarded)
+        green.page().setLifecycleState(State.Discarded)
+        self.window._switch_tab(self.window.tabs.index(green))
+        # Not a blank page: the picture, with a quiet note, until it loads.
+        cover = green.wake_cover
+        self.assertIsNotNone(cover)
+        self.assertTrue(cover.isVisible())
+        self.assertEqual(cover.note.text(), "Reloading…")
+        shown = cover.grab().toImage()
+        middle = QColor(shown.pixel(shown.width() // 2, shown.height() // 2))
+        self.assertGreater(middle.green(), 120)
+        self.assertLess(middle.red(), 60)
+        self.wait(lambda: green.wake_cover is None)
+        self.assertEqual(green.title(), "Green")
+
     def test_low_memory_keeps_the_tabs_you_just_used_loaded(self):
         # Balanced (as Welcome's "Balanced" sets it): when memory runs low,
         # a tab left a minute ago is not reloaded when you go back to it.

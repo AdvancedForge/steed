@@ -203,7 +203,9 @@ it back once, at the first start since (`saver_interface_checked` in
 A frozen tab keeps its page but stops scripts and timers (chat and mail tabs stop
 updating until you return). An unloaded tab frees its renderer and reloads when
 selected, at the same scroll position and with typed text kept (Chromium keeps
-both in the tab's history entry). Before unloading, Steed wakes the page and
+both in the tab's history entry); while it reloads it shows the page as you last
+saw it (a picture taken when you left the tab, kept as a JPEG) with a quiet
+"Reloading…", not a blank page. Before unloading, Steed wakes the page and
 sends what Chrome sends (`freeze`, `beforeunload`, `pagehide`, `unload`) so the
 site can save, waits up to 5 seconds and a further 0.3 seconds for storage
 writes to land, and unloads only if the page answered; otherwise the tab stays
