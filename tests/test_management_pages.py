@@ -67,6 +67,29 @@ class ManagementPageTests(unittest.TestCase):
         )
         self.assertIn(tab, window.tabs)
 
+    def test_steed_pages_give_their_own_address_not_the_blank_page(self):
+        from PyQt6.QtCore import QPoint
+        from PyQt6.QtWidgets import QApplication
+
+        for name in ("settings", "watches"):
+            window, tab, host = self.opened(name)
+            index = window.tabs.index(tab)
+            self.assertEqual(tab.url().toString(), "steed:" + name)
+            # The tab's hover card, and Copy Link Address in its menu.
+            window.tab_bar.tab_hovered.emit(index, QPoint(10, 10))
+            self.assertEqual(window.tab_preview.site.text(), "steed:" + name)
+            window.tab_bar.hover_ended.emit()
+            with patch.object(window, "_show_html_menu") as shown:
+                window._show_tab_menu(index, QPoint(10, 10))
+            menu = shown.call_args.args[0]
+            copy = next(a for a in menu.actions() if a.text() == "Copy Link Address")
+            self.assertTrue(copy.isEnabled())
+            copy.trigger()
+            self.assertEqual(QApplication.clipboard().text(), "steed:" + name)
+            # Leaving it shows the page underneath, with that page's address.
+            window._go_back()
+            self.assertNotEqual(tab.url().toString(), "steed:" + name)
+
     def test_keyboard_tabs_skip_disabled_sections_and_keep_visible_focus(self):
         from ui.html_dialog import HtmlSettingsDialog
 

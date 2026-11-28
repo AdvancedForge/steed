@@ -361,6 +361,13 @@ class BrowserTab(webengine.View):
             self.setUrl(initial_qurl)
 
     def url(self) -> QUrl:
+        # Steed's own pages (History, Settings…) and the agents panel are
+        # drawn over an empty view: their steed: address, not "about:blank",
+        # wherever a tab's address is shown or passed on.
+        if getattr(self, "agent_panel", False):
+            return QUrl("steed:agents")
+        if getattr(self, "workspace_name", None):
+            return QUrl("steed:" + self.workspace_name)
         return self.pending_url if self.pending_url is not None else super().url()
 
     def title(self) -> str:
@@ -7062,7 +7069,7 @@ class BrowserWindow(QMainWindow):
             "Copy Link Address",
             lambda: QApplication.clipboard().setText(tab.url().toString()),
         )
-        copy.setEnabled(not tab.workspace_name and not tab.url().isEmpty())
+        copy.setEnabled(not tab.url().isEmpty())
         menu.addSeparator()
         groups = menu.addMenu("Add Tab to Group")
         groups.setEnabled(not tab.pinned)

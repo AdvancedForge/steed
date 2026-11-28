@@ -89,7 +89,9 @@ class HtmlPageTests(unittest.TestCase):
         self.assertIn(
             "steed:settings", [s.url for s in window.tab_manager.get_saved_tabs()]
         )
-        self.assertEqual(tab.url().toString(), "about:blank")
+        # The page is drawn over an empty view, and the tab gives its address.
+        self.assertEqual(tab.page().url().toString(), "about:blank")
+        self.assertEqual(tab.url().toString(), "steed:settings")
         window._navigate_tab_to_url(tab, "steed:style")
         self.assertEqual(tab.workspace_name, "style")
         self.assertIs(controller.surface.parentWidget(), controller)
