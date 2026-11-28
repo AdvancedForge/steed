@@ -507,6 +507,35 @@ class HtmlSettingsTests(unittest.TestCase):
         )
         self.wait_for(lambda: dialog.state["section"] == "general")
 
+    def test_importing_has_a_home_in_settings(self):
+        window, dialog = self.loaded()
+        box = "document.getElementById('settings-search')"
+        shown = (
+            "[...document.querySelectorAll('[data-panel]')]"
+            ".filter(p => !p.hidden).map(p => p.dataset.panel)"
+        )
+        for words in ("import", "chrome", "firefox bookmarks", "passwords csv"):
+            with self.subTest(words=words):
+                found = self.value(
+                    dialog,
+                    f"(() => {{ {box}.value = {json.dumps(words)}; "
+                    f"{box}.dispatchEvent(new Event('input')); return {shown}; }})()",
+                )
+                self.assertIn("general", found)
+        self.assertTrue(
+            self.value(
+                dialog, "document.getElementById('import-card').offsetParent !== null"
+            )
+        )
+        # Its button opens the importer: browsers found here, a bookmarks
+        # file, and the way to passwords.
+        with patch.object(window, "_open_import") as opened:
+            self.value(
+                dialog,
+                "document.querySelector('#import-card button').click(); true",
+            )
+            self.wait_for(lambda: opened.called)
+
     def test_a_new_install_shares_no_sign_ins_until_you_choose(self):
         window, dialog = self.loaded(section="privacy")
         mode = "document.getElementById('global_cookie_sharing_mode')"

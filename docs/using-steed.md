@@ -1055,7 +1055,8 @@ space). **Complete addresses as you type** in Settings turns it off.
 
 ### Importing from another browser
 
-**Tools → Import from Another Browser…** lists the Chrome, Chromium, Brave,
+**Tools → Import from Another Browser…** (also **Settings → General → Import
+from another browser**, and Import in Settings → Everything) lists the Chrome, Chromium, Brave,
 Edge, Vivaldi and Firefox profiles on this computer (including Snap and Flatpak
 installs, by each browser's own profile names) and imports into the current
 profile: **bookmarks** (top folders become labels; existing addresses are

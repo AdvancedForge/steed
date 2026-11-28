@@ -595,6 +595,7 @@ class SettingsDialog(QDialog):
                         "agents": "_open_agent_tab",
                         "style": "_open_page_style",
                         "clear_data": "_open_clear_data",
+                        "import": "_open_import",
                     }.get(command["destination"])
                     if isinstance(command["destination"], str)
                     else None
@@ -606,6 +607,13 @@ class SettingsDialog(QDialog):
                     ):
                         raise ValueError(
                             "Switch to a regular profile to customize its New Tab page."
+                        )
+                    if (
+                        command["destination"] == "import"
+                        and self.manager.is_search_profile()
+                    ):
+                        raise ValueError(
+                            "Switch to a regular profile to import into it."
                         )
                     host = getattr(self, "_html_host", None)
                     previous = self.window._menu_anchor
