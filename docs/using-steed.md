@@ -439,8 +439,8 @@ Closing a tab reloads nothing unless a page lists recently closed tabs. Steed ke
 `~/.custom_browser/newtab/` and fetches the next in the background, so a new
 tab never waits; until the first arrives, or offline, a soft gradient shows.
 Picsum is only contacted while a profile uses the photo background. The gear
-at the top right opens a panel on the page itself, and ☰ opens Steed's menus.
-In the panel you can choose:
+at the top right opens a panel on the page itself, and ☰ opens Steed's menus;
+opening one closes the other. In the panel you can choose:
 
 - **Background**: a photo, a plain colour (swatches, or the theme's gradient),
   or your own image.

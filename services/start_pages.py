@@ -1369,6 +1369,11 @@ AGENT_TOUR = (
 )
 
 
+# The gear's panel and the ☰ menu are one group: opening one closes the
+# other (the page runs no script; <details name> does it).
+MENU_GROUP = ' name="newtab-menus"'
+
+
 def customize_panel(
     settings,
     open_=False,
@@ -1532,7 +1537,8 @@ def customize_panel(
         ' aria-label="Customize New Tab">' + GEAR + "</summary>"
     )
     return (
-        f'<details class="customize"{" open" if open_ else ""}>'
+        f'<details class="customize"{"" if in_menu else MENU_GROUP}'
+        f"{' open' if open_ else ''}>"
         + summary
         + '<div class="panel">'
         + "".join(parts)
@@ -1918,7 +1924,7 @@ def newtab_menu(extra="", open_=False):
         )
     )
     return (
-        f'<details class="browser-menu"{" open" if open_ else ""}>'
+        f'<details class="browser-menu"{MENU_GROUP}{" open" if open_ else ""}>'
         "<summary>☰ Browser menu</summary><div>"
         + extra
         + links

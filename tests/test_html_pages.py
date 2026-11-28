@@ -212,7 +212,7 @@ class HtmlPageTests(unittest.TestCase):
             "global", {**value, "newtab_menu": False}
         )
         self.assertNotIn(
-            '<details class="browser-menu">', pages.render("global", "newtab").decode()
+            'class="browser-menu"', pages.render("global", "newtab").decode()
         )
 
     def test_hidden_bars_keep_shortcuts_and_menu_reachable(self):
