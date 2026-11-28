@@ -156,6 +156,28 @@ class AgentSidebarTests(unittest.TestCase):
         self.assertFalse(sidebar.state["usable"])
         self.assertEqual(sidebar.transcript_text, "")
 
+    def test_paused_agents_read_paused_not_ready(self):
+        _, sidebar = self.sidebar()
+        task = self.connect_task(sidebar)
+        ready = {"state": "ready", "queued": 0, "agent": "Codex"}
+        with patch.object(sidebar.providers, "activity", return_value=ready):
+            sidebar.refresh()
+            self.assertEqual(sidebar.state["activity"]["title"], "Codex is ready")
+            self.assertEqual(sidebar.state["connection"]["label"], "Connected")
+            sidebar.set_agents_paused(True)
+            self.assertTrue(sidebar.state["paused"])
+            self.assertEqual(sidebar.state["activity"]["title"], "Codex is paused")
+            self.assertIn("until you resume", sidebar.state["activity"]["hint"])
+            self.assertEqual(
+                sidebar.state["connection"],
+                {"state": "paused", "label": "Paused", "tone": "warning"},
+            )
+            self.assertTrue(sidebar.state["status"].startswith("Paused"))
+            sidebar.set_agents_paused(False)
+            self.assertEqual(sidebar.state["activity"]["title"], "Codex is ready")
+            self.assertEqual(sidebar.state["connection"]["label"], "Connected")
+        self.assertIn(task, self.service.external_tasks)
+
     def test_managed_codex_chat_is_shared_and_access_toggle_stops_it(self):
         first_window, first = self.sidebar()
         second_window, second = self.sidebar()

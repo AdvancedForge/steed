@@ -580,12 +580,18 @@ class AgentSidebar(QDockWidget):
             if permission
             else "No profile access"
         )
+        # Paused agents can still reply, but nothing they ask Steed to do runs.
+        paused = active and getattr(self.service, "agents_paused", False)
+        reach = "Paused" if paused else "Connected"
         status = (
-            f"{'Connected' if active else 'Read-only history · ' + task.status}\n"
+            f"{reach if active else 'Read-only history · ' + task.status}\n"
             f"{profile} · Permission: {permission.status if permission else 'not requested'}"
         )
         if self.providers is not None and self.providers.status(task_id):
-            status = self.providers.status(task_id) + "\n" + status
+            line = self.providers.status(task_id)
+            if paused and line.endswith(" ready"):
+                line = line.removesuffix(" ready") + " paused"
+            status = line + "\n" + status
         read = self.service.messages.read_sequence(task_id)
         waiting = sum(
             m["role"] == "user" and m["state"] != "cleared" and m["sequence"] > read
@@ -631,18 +637,21 @@ class AgentSidebar(QDockWidget):
             if self.providers
             else 0
         )
+        link = connection_state(
+            task.status,
+            task_id in self.service.external_tasks,
+            self.providers.activity(task_id)
+            if self.providers and hasattr(self.providers, "activity")
+            else None,
+            self.service.resumable.get(task_id),
+        )
+        if paused and link["state"] == "connected":
+            link = {"state": "paused", "label": "Paused", "tone": "warning"}
         state.update(
             usable=True,
             active=active,
             can_draft=True,
-            connection=connection_state(
-                task.status,
-                task_id in self.service.external_tasks,
-                self.providers.activity(task_id)
-                if self.providers and hasattr(self.providers, "activity")
-                else None,
-                self.service.resumable.get(task_id),
-            ),
+            connection=link,
             delivery=(
                 f"{count(waiting, 'message')} waiting to be read"
                 if waiting and active
@@ -795,6 +804,16 @@ class AgentSidebar(QDockWidget):
                 "Open Conversation & settings for connection details.",
             ),
         )
+        if (
+            active
+            and state in ("ready", "external")
+            and getattr(self.service, "agents_paused", False)
+        ):
+            title = f"{name} is paused"
+            hint = (
+                "It can still reply, but nothing it asks Steed to do runs until "
+                "you resume agents."
+            )
         if report and report["queued"]:
             queued = count(report["queued"], "follow-up message")
             hint = f"{hint} {queued} queued.".strip()

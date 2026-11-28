@@ -155,3 +155,6 @@
 .message.user .attachment summary::before { content: "›"; transition: transform .15s; }
 .message.user .attachment[open] summary::before { transform: rotate(90deg); }
 .message.user .attachment-text { margin-top: 6px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: var(--muted); }
+
+/* Paused: the agent can still reply, but nothing it asks for runs. */
+.workspace #activity-dot[data-connection=paused] { background: var(--warning); }
