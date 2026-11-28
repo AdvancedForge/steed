@@ -138,8 +138,27 @@ _GUIDANCE = {
 }
 
 
+# Refusals the agent recovers from by itself (it looks at the page again or
+# fixes its own request): nothing for you to do, so no card for them.
+AGENT_RECOVERS = frozenset(
+    {
+        "stale_snapshot",
+        "stale_capture",
+        "page_not_ready",
+        "invalid_request",
+        "invalid_scope",
+        "control_unsupported",
+        "target_not_editable",
+        "focus_unavailable",
+    }
+)
+
+
 def latest_failure(store, task_id, dismissed=0):
-    """Read only bounded journal metadata; never expose exception/request values."""
+    """Read only bounded journal metadata; never expose exception/request values.
+
+    Only a refusal you can do something about is reported; the newest one
+    the agent recovers from by itself hides any card."""
     row = store._db.execute(
         "SELECT sequence, payload FROM events WHERE task_id=? AND sequence>? "
         "AND kind IN ('client.rejected','permission.denied') "
@@ -152,6 +171,8 @@ def latest_failure(store, task_id, dismissed=0):
     code = payload.get("code")
     command = payload.get("command")
     if not isinstance(code, str) or not isinstance(command, str):
+        return None
+    if code in AGENT_RECOVERS:
         return None
     title, guidance, action = _GUIDANCE.get(
         code,

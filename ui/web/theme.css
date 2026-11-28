@@ -88,7 +88,6 @@ summary::-webkit-details-marker { display: none; }
 .delivery { font-size: 11px; color: var(--muted); margin-top: 6px; }
 .failure-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .failure-actions button { font-size: 11px; padding: 4px 8px; min-height: 30px; }
-#failure-operation { font-size: 11px; overflow-wrap: anywhere; }
 @keyframes breathe { 50% { opacity: .35; } }
 @keyframes progress { 0% { transform: translateX(-100%); } 100% { transform: translateX(430%); } }
 @media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; } }

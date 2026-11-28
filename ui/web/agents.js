@@ -483,8 +483,9 @@ window.steedUI = {render(next) {
   // Something the agent ran into that Steed can see (its tools failing).
   visible("agent-note", !!next.note); text("agent-note-text", next.note);
   visible("tool-failure", !!next.failure);
-  text("failure-title", next.failure ? "Last tool failure: " + next.failure.title : "");
-  text("failure-operation", next.failure ? `${next.failure.command} (${next.failure.code})` : "");
+  text("failure-title", next.failure ? next.failure.title : "");
+  // The operation and its code are for whoever looks closer (and Receipts).
+  $("failure-title").title = next.failure ? `${next.failure.command} (${next.failure.code})` : "";
   text("failure-guidance", next.failure?.guidance);
   $("failure-details").dataset.action = next.failure?.action || "receipts";
   $("failure-details").textContent = next.failure?.action === "permissions" ? "Check Permissions" : "Check Receipts";

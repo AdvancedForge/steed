@@ -97,6 +97,42 @@ class AgentHealthTests(unittest.TestCase):
         sidebar.select_task(second)
         self.assertIsNone(sidebar.state["failure"])
 
+    def test_refusals_the_agent_recovers_from_show_no_card(self):
+        # A page that changed under the agent (it looks again) isn't yours
+        # to fix; a later one that is yours shows, without its internal code.
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar, "Fill")
+        sidebar.select_task(task)
+        self.service.store.record_event(
+            task, "client.rejected", {"command": "page.act", "code": "stale_snapshot"}
+        )
+        self.service.changed.emit()
+        self.assertIsNone(sidebar.state["failure"])
+        self.service.store.record_event(
+            task,
+            "client.rejected",
+            {"command": "page.act", "code": "action_out_of_scope"},
+        )
+        self.service.changed.emit()
+        self.assertEqual(sidebar.state["failure"]["code"], "action_out_of_scope")
+        self.wait_for(
+            lambda: self.value(
+                sidebar,
+                "document.getElementById('failure-title').textContent"
+                " === 'Action outside approved access'",
+            )
+        )
+        self.assertNotIn(
+            "page.act",
+            self.value(sidebar, "document.getElementById('tool-failure').innerText"),
+        )
+        # The agent then recovers from something by itself: the card goes.
+        self.service.store.record_event(
+            task, "client.rejected", {"command": "page.act", "code": "stale_capture"}
+        )
+        self.service.changed.emit()
+        self.assertIsNone(sidebar.state["failure"])
+
 
 class GatewayHealthTests(unittest.TestCase):
     setUpClass = classmethod(gateway.AgentGatewayTests.setUpClass.__func__)
@@ -123,7 +159,8 @@ class GatewayHealthTests(unittest.TestCase):
             socket, "grant.request", scope={"actions": ["unsupported"]}
         )
         self.assertEqual(response["error"]["code"], "invalid_scope")
-        self.assertEqual(self.sidebar.state["failure"]["code"], "invalid_scope")
+        # The agent fixes its own request: nothing for you to do.
+        self.assertIsNone(self.sidebar.state["failure"])
         response = self.call(socket, "session.open")
         self.assertEqual(response["error"]["code"], "approval_required")
         self.assertEqual(self.sidebar.state["failure"]["code"], "approval_required")
