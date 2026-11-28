@@ -50,6 +50,9 @@
         <div id="progress" class="progress" role="progressbar" aria-label="Agent is working" hidden></div>
       </section>
       <div id="error" class="notice error" role="alert" hidden></div>
+      <section id="agent-note" class="notice warning" role="status" hidden><span id="agent-note-text"></span>
+        <div class="failure-actions"><button data-action="dismiss_note">Dismiss</button></div>
+      </section>
       <section id="tool-failure" class="notice warning" aria-label="Last tool failure" hidden>
         <strong id="failure-title"></strong><span id="failure-operation"></span><p id="failure-guidance"></p>
         <div class="failure-actions"><button id="failure-details" data-action="receipts">Check Receipts</button><button data-action="dismiss_failure">Dismiss</button></div>

@@ -95,6 +95,8 @@ for line in sys.stdin:
         }
         if mode == "extra-server":
             result["data"].append({"name": "synthetic-other"})
+        if mode == "tools-error":
+            result["data"][0]["toolsError"] = "failed to start: No such file"
     elif method == "mcpServer/tool/call":
         pipe.write(
             json.dumps({"id": 1, "tool": "steed_task_status", "arguments": {}}).encode()
@@ -285,6 +287,31 @@ for line in sys.stdin:
                 {"threadId": thread, "turn": {"id": turn, "status": "failed"}},
             )
             continue
+        if mode == "tool-error":
+            # Its Steed tool call failed before reaching Steed, then one Steed
+            # refused itself (shown by Steed already).
+            for tool_id, failure in (
+                ("call-1", {"error": {"message": "failed to spawn code-mode host"}}),
+                (
+                    "call-2",
+                    {"result": {"content": [], "isError": True}, "error": None},
+                ),
+            ):
+                event(
+                    "item/completed",
+                    {
+                        **scope,
+                        "item": {
+                            "type": "mcpToolCall",
+                            "id": tool_id,
+                            "server": server_name,
+                            "tool": "steed_browser_tabs",
+                            "status": "failed",
+                            "arguments": {},
+                            **failure,
+                        },
+                    },
+                )
         if mode == "tool-work":
             event(
                 "item/started",

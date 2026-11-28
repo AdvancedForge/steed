@@ -431,6 +431,13 @@ as its reply, and **Use Codex instead** (or another agent set up here) starts a
 chat with that one. Until the agent answers again, a new chat with it reads
 **… may not be signed in** with a **Check sign-in** badge rather than ready.
 
+When an agent's call to Steed's own tools fails before it reaches Steed (Claude
+Code's tool error, Codex's failed tool call or its Steed tools not starting, an
+ACP agent's failed `steed` tool), the chat shows a short note, for example
+**Codex couldn't reach Steed's browser tools (failed to spawn code-mode
+host)**: nothing was done in the browser. Calls Steed itself refused are not
+noted again; they show as the last tool failure.
+
 Steed closing a chat, idle or mid-turn, is recorded as **interrupted**, never
 as a cancellation you did not ask for; so is a turn cut off by a dropped
 connection or protocol failure. `TaskService.interrupt_task` keeps a partial

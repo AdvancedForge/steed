@@ -12,7 +12,13 @@ from uuid import uuid4
 
 from PyQt6.QtCore import QProcess, QTimer, pyqtSignal
 
-from services.agent_provider import AgentProvider, signin_problem, usage
+from services.agent_provider import (
+    AgentProvider,
+    signin_problem,
+    steed_answer,
+    tools_note,
+    usage,
+)
 from services.agent_tools import TOOLS
 from services.command_broker import require_owner_thread
 
@@ -65,6 +71,7 @@ def signin_error(error):
 
 
 class CodexProvider(AgentProvider):
+    agent_name = "Codex"
     # Codex saved this conversation as the thread (kept chats only).
     session_reported = pyqtSignal(str)
 
@@ -289,11 +296,11 @@ class CodexProvider(AgentProvider):
         servers = result["data"]
         if result.get("nextCursor") is not None or not isinstance(servers, list):
             raise ValueError("Unexpected MCP configuration")
-        if (
-            len(servers) != 1
-            or servers[0].get("name") != self.server_name
-            or servers[0].get("toolsError")
-        ):
+        if len(servers) == 1 and servers[0].get("toolsError"):
+            # Steed's tools did not start in Codex: say so, not a protocol error.
+            self._fail(tools_note(self.agent_name, servers[0]["toolsError"]))
+            return
+        if len(servers) != 1 or servers[0].get("name") != self.server_name:
             raise ValueError("Codex did not expose the bound Steed connection")
         self._request(
             "mcpServer/tool/call",
@@ -451,6 +458,11 @@ class CodexProvider(AgentProvider):
             ):
                 item = params["item"]
                 self.message.emit(item["id"], item["text"], True)
+            elif (
+                method == "item/completed"
+                and params["item"].get("type") == "mcpToolCall"
+            ):
+                self._tool_call(params["item"])
             elif method == "turn/completed":
                 if params["turn"].get("status") != "completed":
                     if signin_error(params["turn"].get("error")):
@@ -479,6 +491,19 @@ class CodexProvider(AgentProvider):
             self._fail(
                 "Codex could not complete this turn. Check Receipts before starting another chat."
             )
+
+    def _tool_call(self, item):
+        """A call to Steed's tools that failed before Steed answered (Codex
+        reports it as an error, not a result; Steed's own refusals are shown
+        already) gets a note in the chat."""
+        error = item.get("error")
+        if (
+            item.get("server") == self.server_name
+            and item.get("status") == "failed"
+            and isinstance(error, dict)
+            and not steed_answer(error.get("message"))
+        ):
+            self.noted.emit(tools_note(self.agent_name, error.get("message")))
 
     def _host_request(self, value):
         # The clock request is independent of a model turn, including just after

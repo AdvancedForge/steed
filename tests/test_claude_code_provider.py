@@ -265,6 +265,21 @@ class ClaudeCodeProviderTests(unittest.TestCase):
         )
         self.assertEqual(self.sidebar.state["connection"]["label"], "Connected")
 
+    def test_steed_tools_that_failed_to_start_get_a_note_in_the_chat(self):
+        task = self.chat("tool-error")
+        self.service.send_message(task, "Fill the form")
+        self.assertEqual(self.agent_texts(task), ["Synthetic reply: Fill the form"])
+        # The call Steed never got is noted; the one Steed refused is not
+        # (Steed shows its own refusals).
+        self.assertEqual(
+            self.sidebar.state["note"],
+            "Claude Code couldn't reach Steed's browser tools (MCP error -32000: "
+            "Connection closed). Nothing was done in the browser. If it keeps "
+            "happening, start a new chat or try another agent.",
+        )
+        self.sidebar.dismiss_note()
+        self.assertEqual(self.sidebar.state["note"], "")
+
     def test_missing_cli_explains_how_to_install(self):
         provider = ClaudeCodeProvider(command=None)
         failures = []

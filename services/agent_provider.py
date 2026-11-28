@@ -1,5 +1,6 @@
 """Shared contract for external runtimes; providers never own browser authority."""
 
+import json
 import re
 
 from PyQt6.QtCore import QObject, pyqtSignal
@@ -17,6 +18,27 @@ SIGNIN_WORDS = re.compile(
 def signin_problem(text):
     """Whether an agent's error says it is not signed in."""
     return isinstance(text, str) and bool(SIGNIN_WORDS.search(text))
+
+
+def steed_answer(text):
+    """Whether a failed tool call's text is Steed's own answer (a JSON
+    refusal it already shows); anything else never reached Steed."""
+    try:
+        value = json.loads(text) if isinstance(text, str) else None
+    except ValueError:
+        return False
+    return isinstance(value, dict) and "error" in value
+
+
+def tools_note(agent, detail):
+    """The chat's note when the agent's Steed tools failed to start."""
+    detail = " ".join(str(detail or "").split())[:160]
+    return (
+        f"{agent} couldn't reach Steed's browser tools"
+        + (f" ({detail})" if detail else "")
+        + ". Nothing was done in the browser. If it keeps happening, start a "
+        "new chat or try another agent."
+    )
 
 
 def count(value):
@@ -52,6 +74,9 @@ class AgentProvider(QObject):
     usage_reported = pyqtSignal(object)
     turn_done = pyqtSignal()
     failed = pyqtSignal(str)
+    # A short note for the chat about something the agent ran into that Steed
+    # can see in its events (its Steed tools failing to start): tools_note().
+    noted = pyqtSignal(str)
     # Set before failed when the agent was not signed in (failed says how).
     signin_failed = False
 

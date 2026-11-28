@@ -359,6 +359,30 @@ class AgentProviderTests(unittest.TestCase):
         )
         self.assertIn("run codex login", self.sidebar.state["activity"]["hint"])
 
+    def test_steed_tools_that_failed_to_start_get_a_note_in_the_chat(self):
+        task = self.chat("tool-error")
+        self.send("Fill the form")
+        self.complete(task)
+        note = self.sidebar.state["note"]
+        self.assertTrue(
+            note.startswith(
+                "Codex couldn't reach Steed's browser tools (failed to spawn "
+                "code-mode host). Nothing was done in the browser."
+            ),
+            note,
+        )
+        self.assertIn(task, self.manager.chats)  # The chat goes on.
+        self.sidebar.dismiss_note()
+        self.assertEqual(self.sidebar.state["note"], "")
+        # Steed's tools not starting at all ends the chat, saying so.
+        failed = self.chat("tools-error")
+        self.assertNotIn(failed, self.manager.chats)
+        self.assertIn(
+            "Codex couldn't reach Steed's browser tools (failed to start: No such "
+            "file)",
+            self.manager.status(failed),
+        )
+
     def test_extra_server_and_wrong_task_fail_closed(self):
         for mode in ("extra-server", "wrong-task"):
             with self.subTest(mode=mode):

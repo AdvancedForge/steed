@@ -158,6 +158,27 @@ for line in sys.stdin:
                 }
             )
             continue
+        if text == "tools":
+            # A call to Steed's tools that failed before reaching Steed, then
+            # one Steed refused itself (its JSON answer).
+            for call, said in (
+                ("t1", "MCP server steed: connection closed"),
+                ("t2", '{"error": {"code": "approval_required"}}'),
+            ):
+                update(
+                    {
+                        "sessionUpdate": "tool_call_update",
+                        "toolCallId": call,
+                        "title": "steed_browser_tabs (steed MCP Server)",
+                        "status": "failed",
+                        "content": [
+                            {
+                                "type": "content",
+                                "content": {"type": "text", "text": said},
+                            }
+                        ],
+                    }
+                )
         update(
             {
                 "sessionUpdate": "agent_thought_chunk",

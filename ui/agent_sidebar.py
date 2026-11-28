@@ -355,6 +355,7 @@ class AgentSidebar(QDockWidget):
             "clear": self.clear_messages,
             "dismiss_failure": self.dismiss_failure,
             "switch_to": self.use_other_agent,
+            "dismiss_note": self.dismiss_note,
             "recover": self.recover_conversation,
             "library": self.open_library,
             "open_tab": lambda: self.change_display("_open_agent_tab"),
@@ -445,6 +446,7 @@ class AgentSidebar(QDockWidget):
             "chat_agent": "",
             "others_live": 0,
             "switch_to": None,
+            "note": "",
             "earlier": [],
         }
 
@@ -764,6 +766,7 @@ class AgentSidebar(QDockWidget):
             # Shown by the message box: this chat's agent, to switch to another.
             chat_agent=self.chat_agent(task_id) or "",
             switch_to=switch_to,
+            note=getattr(self.providers, "note", lambda _: "")(task_id),
             others_live=sum(
                 other != task_id for other in getattr(self.providers, "chats", {})
             ),
@@ -942,6 +945,11 @@ class AgentSidebar(QDockWidget):
     def _signin_doubt(self, task_id):
         found = getattr(self.providers, "signin_doubt", None)
         return found(task_id) if found is not None else ""
+
+    def dismiss_note(self):
+        dismiss = getattr(self.providers, "dismiss_note", None)
+        if dismiss is not None and self._task_id is not None:
+            dismiss(self._task_id)
 
     def use_other_agent(self):
         """After a sign-in failure: a new chat with the agent offered."""

@@ -93,6 +93,47 @@ def reply(text):
         )
         emit({"type": "result", "subtype": "success", "is_error": True, "result": note})
         return
+    if mode == "tool-error":
+        # A Steed tool call that failed before reaching Steed, then one Steed
+        # refused itself (its JSON answer, shown by Steed already).
+        for call, result in (
+            ("toolu_lost", "MCP error -32000: Connection closed"),
+            ("toolu_refused", '{"error": {"code": "approval_required"}}'),
+        ):
+            emit(
+                {
+                    "type": "assistant",
+                    "parent_tool_use_id": None,
+                    "message": {
+                        "id": f"msg_{call}",
+                        "content": [
+                            {
+                                "type": "tool_use",
+                                "id": call,
+                                "name": f"mcp__{server_name}__steed_browser_tabs",
+                                "input": {},
+                            }
+                        ],
+                    },
+                }
+            )
+            emit(
+                {
+                    "type": "user",
+                    "parent_tool_use_id": None,
+                    "message": {
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "tool_result",
+                                "tool_use_id": call,
+                                "is_error": True,
+                                "content": [{"type": "text", "text": result}],
+                            }
+                        ],
+                    },
+                }
+            )
     if mode == "subagent":
         stream(
             "msg_child",

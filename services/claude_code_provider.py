@@ -12,7 +12,14 @@ from uuid import uuid4
 
 from PyQt6.QtCore import QProcess, QProcessEnvironment, QTimer, pyqtSignal
 
-from services.agent_provider import AgentProvider, count, signin_problem, usage
+from services.agent_provider import (
+    AgentProvider,
+    count,
+    signin_problem,
+    steed_answer,
+    tools_note,
+    usage,
+)
 from services.codex_provider import runtime_name
 from services.command_broker import require_owner_thread
 
@@ -109,6 +116,7 @@ class ClaudeCodeProvider(AgentProvider):
         self.requests = {}
         self.blocks = {}
         self.streamed = set()
+        self.steed_calls = set()  # This turn's calls to Steed's tools.
         self.ready_sent = False
         self.turn_active = False
         self.signin_error = False
@@ -270,6 +278,7 @@ class ClaudeCodeProvider(AgentProvider):
         self.signin_error = False
         self.blocks.clear()
         self.streamed.clear()
+        self.steed_calls.clear()
         # Claude Code queues stdin turns in order; a written turn is accepted.
         QTimer.singleShot(0, lambda: self.stopped or self.accepted.emit(message_id))
 
@@ -315,12 +324,18 @@ class ClaudeCodeProvider(AgentProvider):
                 # says what to do instead.
                 self.signin_error = True
                 return
+            for block in message.get("content", []):
+                self._tool_call(block)
             if message["id"] in self.streamed:
                 return
             # Without partial events, the complete message still becomes text.
             for index, block in enumerate(message.get("content", [])):
                 if block.get("type") == "text" and isinstance(block.get("text"), str):
                     self.message.emit(f"{message['id']}:{index}", block["text"], True)
+        elif kind == "user" and self.turn_active:
+            content = (value.get("message") or {}).get("content")
+            for block in content if isinstance(content, list) else []:
+                self._tool_result(block)
         elif kind == "result":
             if not self.turn_active:
                 raise ValueError("Unexpected turn result")
@@ -354,6 +369,34 @@ class ClaudeCodeProvider(AgentProvider):
                 self.usage_reported.emit(report)
             self.turn_done.emit()
 
+    def _tool_call(self, block):
+        """Remember a call to Steed's own tools, to notice if it fails."""
+        if (
+            isinstance(block, dict)
+            and block.get("type") == "tool_use"
+            and str(block.get("name", "")).startswith(f"mcp__{self.server_name}__")
+            and len(self.steed_calls) < 256
+        ):
+            self.steed_calls.add(block.get("id"))
+
+    def _tool_result(self, block):
+        """A call to Steed's tools that failed before Steed answered (its
+        own refusals are shown already) gets a note in the chat."""
+        if (
+            not isinstance(block, dict)
+            or block.get("type") != "tool_result"
+            or not block.get("is_error")
+            or block.get("tool_use_id") not in self.steed_calls
+        ):
+            return
+        content = block.get("content")
+        if isinstance(content, list):
+            content = " ".join(
+                str(part.get("text", "")) for part in content if isinstance(part, dict)
+            )
+        if not steed_answer(content):
+            self.noted.emit(tools_note(self.agent_name, content))
+
     def _stream(self, message_id, event):
         kind = event.get("type")
         if kind == "message_start":
@@ -369,6 +412,7 @@ class ClaudeCodeProvider(AgentProvider):
             if block in ("thinking", "redacted_thinking"):
                 self.activity.emit("thinking")
             elif block in ("tool_use", "server_tool_use"):
+                self._tool_call(event["content_block"])
                 self.activity.emit("working")
             elif block == "text":
                 if len(self.blocks) >= 256:

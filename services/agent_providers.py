@@ -98,6 +98,8 @@ class AgentProviders(QObject):
         # agent), and agents whose last chat did, with what to do (this run).
         self.signin = {}
         self.signed_out = {}
+        # The latest note for a chat (its Steed tools failing to start).
+        self.notes = {}
         self.service.user_message_sent.connect(self._send)
         self.service.conversation_cleared.connect(self._clear)
         self.service.changed.connect(self._check_tasks)
@@ -407,6 +409,7 @@ class AgentProviders(QObject):
                 lambda report: self._usage(task.task_id, report)
             )
             driver.turn_done.connect(lambda: self._done(task.task_id))
+            driver.noted.connect(lambda text: self._noted(task.task_id, text))
             driver.failed.connect(lambda error: self._failed(task.task_id, error))
             self.changed.emit()
             driver.start(gateway.discovery, binding)
@@ -444,6 +447,19 @@ class AgentProviders(QObject):
             ),
             None,
         )
+
+    def _noted(self, task_id, text):
+        if task_id in self.chats and isinstance(text, str) and text:
+            self.notes[task_id] = text[:400]
+            self.changed.emit()
+
+    def note(self, task_id):
+        """The chat's latest note, until dismissed."""
+        return self.notes.get(task_id, "")
+
+    def dismiss_note(self, task_id):
+        if self.notes.pop(task_id, None) is not None:
+            self.changed.emit()
 
     def signin_needed(self, task_id):
         """The agent (its key) a chat ended for because it was not signed

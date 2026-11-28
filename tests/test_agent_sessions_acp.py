@@ -331,6 +331,16 @@ class ChatTests(unittest.TestCase):
         self.service.send_message(task, "files")
         self.assertEqual(self.replies(task, 6)[5], "fs refused: -32601")
         self.assertIn(task, self.manager.chats)  # Still going.
+        # Its Steed tools failing before Steed answered gets a note.
+        self.service.send_message(task, "tools")
+        self.replies(task, 8)
+        self.assertTrue(
+            self.manager.note(task).startswith(
+                "Fake ACP couldn't reach Steed's browser tools (MCP server steed: "
+                "connection closed)."
+            ),
+            self.manager.note(task),
+        )
 
     def test_acp_models_are_listed_and_the_chosen_one_is_used(self):
         from services import agent_models

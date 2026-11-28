@@ -480,6 +480,8 @@ window.steedUI = {render(next) {
   $("activity-dot").classList.toggle("working", next.activity.busy);
   $("activity-dot").dataset.connection = next.connection.state;
   visible("error", !!next.error); text("error", next.error);
+  // Something the agent ran into that Steed can see (its tools failing).
+  visible("agent-note", !!next.note); text("agent-note-text", next.note);
   visible("tool-failure", !!next.failure);
   text("failure-title", next.failure ? "Last tool failure: " + next.failure.title : "");
   text("failure-operation", next.failure ? `${next.failure.command} (${next.failure.code})` : "");
