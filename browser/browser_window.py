@@ -4416,7 +4416,16 @@ class BrowserWindow(QMainWindow):
             self._focus_tab_content(self.tabs[self.current_tab_index])
         self._save_current_tabs()
         self._sync_tab_group_labels()
-        self.restore_tab_action.setEnabled(self.closed_tabs.available(profile_name))
+        self._closed_tabs_changed()
+
+    def _closed_tabs_changed(self):
+        """Reopen Closed Tab (Ctrl+Shift+T) follows the profile's closed tabs
+        in each of its windows: a tab closed in one can be reopened from any."""
+        available = self.closed_tabs.available(
+            self.profile_manager.current_profile_name
+        )
+        for window in (self, *self._same_profile_windows()):
+            window.restore_tab_action.setEnabled(available)
 
     def _close_current_tab(self):
         self._close_tab(self.current_tab_index)
@@ -4453,7 +4462,7 @@ class BrowserWindow(QMainWindow):
                 self.tab_manager.save_groups()
             self._sync_tab_group_labels()
             self._save_current_tabs()
-        self.restore_tab_action.setEnabled(self.closed_tabs.available(profile))
+        self._closed_tabs_changed()
         if self._closed_tabs_shown(profile):
             self._start_page_changed(profile)
 
@@ -6605,6 +6614,7 @@ class BrowserWindow(QMainWindow):
             cleared.append(f"{count} download(s) from the list")
         if "closed" in kinds:
             self.closed_tabs.clear(name)
+            self._closed_tabs_changed()
             cleared.append("recently closed tabs")
         if "crashes" in kinds:
             crash_log.clear(self.config.config_dir)
