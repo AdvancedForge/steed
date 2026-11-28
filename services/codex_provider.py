@@ -89,6 +89,7 @@ class CodexProvider(AgentProvider):
         self.resume_thread = None
         # A model chosen in the chat, sent with each turn from then on.
         self.turn_model = None
+        self.model_accepted = None
         self.model_info = None
         self.thread_model_info = None
         self.process = QProcess(self)
@@ -344,13 +345,15 @@ class CodexProvider(AgentProvider):
             self._turn,
         )
 
-    def change_model(self, model):
+    def change_model(self, model, accepted=None):
         """Codex's per-turn override: the next message on runs model, which
-        must be named (Codex keeps an override until another is given)."""
+        must be named (Codex keeps an override until another is given);
+        accepted() once Codex has started a turn with it."""
         require_owner_thread(self)
         if self.stopped or not model:
             raise ValueError("Choose a Codex model by name.")
         self.model = self.turn_model = model
+        self.model_accepted = accepted
         # What served the thread so far is no longer known to be current.
         self.thread_model_info = None
         self._report_model(None)
@@ -363,6 +366,9 @@ class CodexProvider(AgentProvider):
             raise ValueError("Unexpected turn identity")
         self.turn_id = turn_id
         message_id, self.sending = self.sending, None
+        accepted, self.model_accepted = self.model_accepted, None
+        if accepted is not None:
+            accepted()  # Codex took the turn with the model chosen in the chat.
         self.accepted.emit(message_id)
         events, self.early_events = self.early_events, []
         for method, params in events:

@@ -230,10 +230,10 @@ class ClaudeCodeProvider(AgentProvider):
     def _initialize(self):
         self._control("initialize", self._initialized)
 
-    def change_model(self, model):
+    def change_model(self, model, accepted=None):
         """Claude Code's set_model: the next replies use model (None: its own
-        default). A model it doesn't know leaves the chat as it was, with a
-        note."""
+        default), and accepted() once it says so. A model it doesn't know
+        leaves the chat as it was, with a note."""
         require_owner_thread(self)
         if self.stopped or not self.ready_sent:
             raise RuntimeError("Provider is not ready for a model change")
@@ -246,11 +246,12 @@ class ClaudeCodeProvider(AgentProvider):
                 "Claude Code kept its model: it didn't accept the one you chose."
             )
 
-        self.pending[request_id] = (
-            self._model_changed,
-            time.monotonic() + 60,
-            refused,
-        )
+        def changed(result):
+            self._model_changed(result)
+            if accepted is not None:
+                accepted()
+
+        self.pending[request_id] = (changed, time.monotonic() + 60, refused)
         self._write(
             {
                 "type": "control_request",

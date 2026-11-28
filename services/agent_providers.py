@@ -396,6 +396,8 @@ class AgentProviders(QObject):
                 "activity": "connecting",
                 "agent": name,
                 "agent_key": agent,
+                # The model it runs; one chosen in the chat once accepted.
+                "model": model,
                 # A new conversation, not one carried on from before.
                 "fresh": session is None,
                 # A message waits to be sent in it once it connects.
@@ -476,12 +478,23 @@ class AgentProviders(QObject):
                     f"{chat['agent']} didn't say which model is its default; "
                     "choose one by name."
                 )
-        chat["driver"].change_model(model or None)
+        chat["driver"].change_model(
+            model or None, lambda: self._model_accepted(task_id, model or None)
+        )
+        self.changed.emit()
+
+    def _model_accepted(self, task_id, model):
+        """The agent took the model chosen in the chat: kept with its saved
+        conversation (one it refused never is)."""
+        chat = self.chats.get(task_id)
+        if chat is None or self.service._closed or self.service.failure:
+            return
+        chat["model"] = model
         saved = self.saved_session(task_id)
-        if saved is not None:
+        if saved is not None and saved.get("model") != model:
             try:
                 self.service.store.record_event(
-                    task_id, "agent.session", {**saved, "model": model or None}
+                    task_id, "agent.session", {**saved, "model": model}
                 )
             except sqlite3.Error:
                 self.service._fatal()
@@ -594,8 +607,9 @@ class AgentProviders(QObject):
                     "agent": chat["agent_key"],
                     "session_id": session_id,
                     "cwd": str(chat["driver"].cwd),
-                    # What it runs, so a continued chat runs the same.
-                    "model": getattr(chat["driver"], "model", None),
+                    # What it runs (as last accepted), so a continued chat
+                    # runs the same.
+                    "model": chat.get("model"),
                 },
             )
         except sqlite3.Error:

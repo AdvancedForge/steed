@@ -210,6 +210,23 @@ class ChatTests(unittest.TestCase):
         (reply,) = self.replies(task, 1)
         self.assertEqual(reply, f"Resumed {FIRST} in {work}: and now?")
 
+    def test_a_model_the_agent_refuses_is_never_kept_with_the_chat(self):
+        self.config.config_dir = Path(self.directory.name) / "settings"
+        self.claude_mode = "keep"
+        task = self.manager.new_chat(agent="claude", model="sonnet")
+        self.ready(task, "Claude Code")
+        self.service.send_message(task, "Remember the plan")
+        self.replies(task, 1)
+        self.assertEqual(self.manager.saved_session(task)["model"], "sonnet")
+        # Taken: kept, so the chat carries on with it after Steed closes.
+        self.manager.set_chat_model(task, "haiku")
+        self.wait_for(lambda: self.manager.saved_session(task)["model"] == "haiku")
+        # Refused (a name typed by hand): the last one taken stays.
+        self.manager.set_chat_model(task, "not-a-model")
+        self.wait_for(lambda: "kept its model" in self.manager.note(task))
+        self.assertEqual(self.manager.saved_session(task)["model"], "haiku")
+        self.assertEqual(self.manager.chat_model(task), "haiku")
+
     def test_a_kept_chat_continues_after_steed_closes_it(self):
         root = Path(self.directory.name) / "projects"
         self.config.config_dir = Path(self.directory.name) / "settings"
