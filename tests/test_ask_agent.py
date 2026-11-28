@@ -277,13 +277,42 @@ class AskAgentTests(unittest.TestCase):
         price.go.click()
         self.assertEqual(price.error.text(), "Enter the address of a web page.")
         price.reject()
-        # Fill a form: which page and your notes, then your assistant.
+        # Fill a form: only a tab with a form to fill is offered. This one
+        # has none (a search box doesn't count): the address is asked for.
+        self.tab.setHtml(
+            "<title>Tide pools</title><form role=search><input name=q>"
+            "<input name=near></form><p>Anemones and crabs.</p>",
+            QUrl("https://example.org/tides"),
+        )
+        self.wait(lambda: not self.tab.is_loading)
         form = self.window.start_errand("form")
+        self.wait(lambda: form.go.isEnabled())
+        self.assertEqual(form.page.count(), 1)
+        self.assertEqual(form.page.currentData(), ANOTHER)
+        self.assertIn("None of your tabs has a form", form.error.text())
+        self.assertFalse(form.address.isHidden())
+        form.reject()
+        orders = self.window._new_tab(url="about:blank", return_tab=True)
+        orders.setHtml(
+            "<title>Pizza order</title><form><input name=name>"
+            "<input name=email type=email><textarea name=notes></textarea></form>",
+            QUrl("https://pizza.example/order"),
+        )
+        self.wait(lambda: orders.title() == "Pizza order" and not orders.is_loading)
+        self.window._switch_tab(self.window.tabs.index(self.tab))
+        form = self.window.start_errand("form")
+        self.wait(lambda: form.go.isEnabled())
+        self.assertEqual(
+            [form.page.itemText(i) for i in range(form.page.count())],
+            ["Pizza order (pizza.example)", "Another page: I'll paste its address"],
+        )
+        self.assertEqual(form.error.text(), "")
+        # Which page and your notes, then your assistant.
         form.notes.setPlainText("Name: Sam Lee")
         with patch.object(self.window, "ask_agent") as ask:
             form.go.click()
         (tab,), options = ask.call_args
-        self.assertIs(tab, self.tab)
+        self.assertIs(tab, orders)
         self.assertTrue(options["question"].startswith("Fill in the form"))
         self.assertTrue(options["question"].endswith("My notes:\nName: Sam Lee"))
         self.assertTrue(options["send"])

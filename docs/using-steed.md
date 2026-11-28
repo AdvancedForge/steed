@@ -504,6 +504,8 @@ opening one closes the other. In the panel you can choose:
   and how often. A pasted address that doesn't open (a page the site no
   longer has) is said in the dialog, with the address to fix.
   **Fill a form from my notes** asks which page has the form
+  (only tabs with a form to fill are offered, not a PDF or a page with just a
+  search box; with none, it asks for the page's address)
   and for your notes, then sends both to your assistant, which fills the form
   in without sending it; **Summarise my tabs** opens
   the Compare dialog with your web tabs ticked (up to six; untick any you'd
