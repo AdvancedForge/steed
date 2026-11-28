@@ -184,6 +184,11 @@ then change any setting on its own (the mode then shows as Custom):
 | When the computer runs low on memory | switch to Memory saver | switch to Memory saver | keep settings |
 | Return freed memory | on | on | off |
 
+Cookie helpers exist because Qt WebEngine can't list the cookies a profile
+has stored (see `browser/cookie_snapshot.py`): a hidden page in each profile
+reads them, for sharing the Global profile's sign-ins and for the cookie list.
+The page's first cookie setting says so in a line.
+
 **Simpler tabs and menus** (the interface) is not part of any mode: it changes
 how Steed looks, so it stays as you set it, whichever mode you choose (Welcome's
 "Light on memory" included). Memory saver used to switch it on as well; where

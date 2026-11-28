@@ -245,6 +245,13 @@ class MemoryModeTests(unittest.TestCase):
         text = shown[-1]
         for plain in ("running", "unloaded to save memory", "Cookie helpers"):
             self.assertIn(plain, text)
+        # The first cookie setting says in a line why the helpers exist.
+        options = []
+        page.surface.page.runJavaScript(
+            "document.getElementById('options').innerText", options.append
+        )
+        self.wait(lambda: options)
+        self.assertIn("Why cookie helpers: the web engine can't list", options[0])
         for jargon in ("awake", "inspector", " / "):
             self.assertNotIn(jargon, text)
         usage = memory_modes.usage([self.window])

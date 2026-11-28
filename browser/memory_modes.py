@@ -22,9 +22,11 @@ MODE_LABELS = {
 OPTIMIZATIONS = {
     "cookie_idle_seconds": {
         "label": "Cookie helper rests after",
-        "help": "Sharing your Global profile's sign-ins and the cookie list use a "
-        "hidden helper for each profile (about 60 MB while it works). It rests "
-        "after this long without cookie changes and wakes at the next one.",
+        "help": "Why cookie helpers: the web engine can't list the cookies a "
+        "profile has stored, so a hidden page in each profile reads them, for "
+        "sharing your Global profile's sign-ins and for the cookie list. A "
+        "helper uses about 60 MB while it works; it rests after this long "
+        "without cookie changes and wakes at the next one.",
         "choices": [
             (5, "5 seconds"),
             (30, "30 seconds"),
@@ -35,12 +37,11 @@ OPTIMIZATIONS = {
     },
     "cookie_inspection": {
         "label": "Cookie helpers start",
-        "help": "The helpers keep sign-ins shared from your Global profile in step "
-        "with your other profiles (about 80 MB per profile while they work). Only "
-        "when needed starts them when you show a profile that shares Global's "
-        "sign-ins; while you use just Global or incognito none run, and the "
-        "cookie list shows changes as they happen. Takes full effect at the next "
-        "start.",
+        "help": "Only when needed starts a profile's helper when you show a "
+        "profile other than Global, where shared sign-ins may need it; while "
+        "you use just Global or incognito none run, and the cookie list shows "
+        "changes as sites make them. With Steed starts them all at once. Takes "
+        "full effect at the next start.",
         "choices": [("always", "With Steed"), ("needed", "Only when needed")],
         "presets": {"saver": "needed", "balanced": "always", "performance": "always"},
     },
