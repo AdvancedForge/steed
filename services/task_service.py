@@ -2199,8 +2199,9 @@ class TaskService(QObject):
     def interrupt_task(self, task_id, reason=""):
         """Record work cut off by shutdown or lost transport, not a user cancel.
 
-        reason "closed": Steed closed the chat (quitting, or agent access
-        turned off) while it was idle or mid-turn."""
+        reason "closed": Steed closed the chat (quitting, agent access
+        turned off, or an unused chat making room) while it was idle or
+        mid-turn."""
         require_owner_thread(self)
         self._usable()
         return self._finish_task(task_id, "interrupted", reason=reason)

@@ -636,7 +636,13 @@ class AgentProviderTests(unittest.TestCase):
         third = self.sidebar.start_chat()
         self.assertNotIn(third, (used, unused))
         self.assertEqual(set(self.manager.chats), {used, third})
-        self.assertEqual(self.service.store.get(unused).status, "cancelled")
+        # Steed closed it; you did not stop it.
+        self.assertEqual(self.service.store.get(unused).status, "interrupted")
+        self.sidebar.select_task(unused)
+        self.assertEqual(self.sidebar.state["activity"]["title"], "Chat closed")
+        unused_row = next(c for c in self.sidebar.state["tasks"] if c["id"] == unused)
+        self.assertEqual(unused_row["status"], "interrupted")
+        self.sidebar.select_task(third)
         self.assertIn(used, self.manager.chats)  # The chat in use carries on.
         self.wait_for(lambda: self.manager.status(third) == "Codex ready")
         self.send("Busy too")

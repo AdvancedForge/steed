@@ -440,7 +440,8 @@ paused, a live chat reads **… is paused** with a **Paused** badge: it can
 still reply, but nothing it asks Steed to do runs until you resume.
 
 When a chat is no longer live, the card says why: **Chat closed** (Steed closed
-it: it quit, or agent access was turned off), **Stopped after an error**,
+it: it quit, agent access was turned off, or nothing was sent in it and it made
+room for another), **Stopped after an error**,
 **Chat ended** or **Chat stopped** (you stopped it). Instead of a message box,
 the chat then offers **Continue this chat** (when its conversation was saved,
 see below), **Start a new chat** and **Hand off to another chat…**. Nothing

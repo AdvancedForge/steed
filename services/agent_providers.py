@@ -515,9 +515,9 @@ class AgentProviders(QObject):
         if not self.unused(task_id) or self._typed_in(task_id, starter):
             return
         self.states[task_id] = f"{self.chats[task_id]['agent']} chat closed unused"
-        self.stopped[task_id] = "ended"
+        self.stopped[task_id] = "closed"
         self._stop(task_id)
-        self._end_chat(task_id, False)
+        self._end_chat(task_id, False, "closed")
         self.changed.emit()
 
     def full(self, starter=None):
