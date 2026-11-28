@@ -12,7 +12,7 @@ from uuid import uuid4
 
 from PyQt6.QtCore import QProcess, QProcessEnvironment, QTimer, pyqtSignal
 
-from services.agent_provider import AgentProvider, count, usage
+from services.agent_provider import AgentProvider, count, signin_problem, usage
 from services.codex_provider import runtime_name
 from services.command_broker import require_owner_thread
 
@@ -52,6 +52,14 @@ INSTRUCTIONS = (
     "wait for browser.control_status, then browser.tabs. If DOM actions are missing, "
     "request visual/computer access, show session.watch and use page.capture then "
     "page.click/type/key. Each capture_id is single-use; verify effects on the site."
+)
+
+
+# What to do when Claude Code is not signed in (its own words are "Not
+# logged in · Please run /login", a command for its terminal, not Steed).
+SIGNIN_HELP = (
+    "Claude Code isn't signed in. To sign in, open a terminal, run claude and "
+    "follow its steps (or type /login there)."
 )
 
 
@@ -103,6 +111,7 @@ class ClaudeCodeProvider(AgentProvider):
         self.streamed = set()
         self.ready_sent = False
         self.turn_active = False
+        self.signin_error = False
         self.status_deadline = 0
         self.stopped = False
         self.started = False
@@ -258,6 +267,7 @@ class ClaudeCodeProvider(AgentProvider):
             }
         )
         self.turn_active = True
+        self.signin_error = False
         self.blocks.clear()
         self.streamed.clear()
         # Claude Code queues stdin turns in order; a written turn is accepted.
@@ -300,6 +310,11 @@ class ClaudeCodeProvider(AgentProvider):
             self._stream(value.get("api_message_id"), value["event"])
         elif kind == "assistant" and self.turn_active:
             message = value["message"]
+            if value.get("error") == "authentication_failed":
+                # Its "Not logged in" note is not a reply; the turn's end
+                # says what to do instead.
+                self.signin_error = True
+                return
             if message["id"] in self.streamed:
                 return
             # Without partial events, the complete message still becomes text.
@@ -313,6 +328,10 @@ class ClaudeCodeProvider(AgentProvider):
             if value.get("subtype") != "success" or value.get("is_error"):
                 detail = value.get("result")
                 detail = detail[:300] if isinstance(detail, str) else ""
+                if self.signin_error or signin_problem(detail):
+                    self.signin_failed = True
+                    self._fail(SIGNIN_HELP)
+                    return
                 self._fail(
                     "Claude Code stopped before completing its reply"
                     + (f" ({detail})" if detail else "")

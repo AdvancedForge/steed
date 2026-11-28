@@ -12,7 +12,7 @@ from uuid import uuid4
 
 from PyQt6.QtCore import QProcess, QTimer, pyqtSignal
 
-from services.agent_provider import AgentProvider, usage
+from services.agent_provider import AgentProvider, signin_problem, usage
 from services.agent_tools import TOOLS
 from services.command_broker import require_owner_thread
 
@@ -43,6 +43,25 @@ def launch_settings():
     # Steed is a communication/tool provider. Preserve the user's native Codex
     # sandbox, approvals, tools, connectors and runtime settings.
     return {"features.code_mode_host": True}
+
+
+SIGNIN_HELP = "Codex isn't signed in. To sign in, open a terminal and run codex login."
+
+
+def signin_error(error):
+    """Whether a Codex turn error (its message and kind) says it is not
+    signed in: kind "unauthorized", an HTTP 401, or words to that effect."""
+    if not isinstance(error, dict):
+        return False
+    kind = error.get("codexErrorInfo")
+    if kind == "unauthorized" or (isinstance(kind, dict) and "unauthorized" in kind):
+        return True
+    if isinstance(kind, dict) and any(
+        isinstance(value, dict) and value.get("httpStatusCode") == 401
+        for value in kind.values()
+    ):
+        return True
+    return signin_problem(error.get("message"))
 
 
 class CodexProvider(AgentProvider):
@@ -159,9 +178,8 @@ class CodexProvider(AgentProvider):
 
     def _account(self, result):
         if result.get("requiresOpenaiAuth", True) and result.get("account") is None:
-            self._fail(
-                "Sign in using codex login outside Steed, then start a new chat."
-            )
+            self.signin_failed = True
+            self._fail(SIGNIN_HELP)
             return
         self._request("config/read", {"includeLayers": False}, self._config)
 
@@ -435,6 +453,10 @@ class CodexProvider(AgentProvider):
                 self.message.emit(item["id"], item["text"], True)
             elif method == "turn/completed":
                 if params["turn"].get("status") != "completed":
+                    if signin_error(params["turn"].get("error")):
+                        self.signin_failed = True
+                        self._fail(SIGNIN_HELP)
+                        return
                     self._fail(
                         "Codex stopped before completing its reply. Effects may be unknown; check Receipts before trying again."
                     )
@@ -450,6 +472,10 @@ class CodexProvider(AgentProvider):
                     self.usage_reported.emit(report)
                 self.turn_done.emit()
         elif method == "error" and not params.get("willRetry", False):
+            if signin_error(params.get("error")):
+                self.signin_failed = True
+                self._fail(SIGNIN_HELP)
+                return
             self._fail(
                 "Codex could not complete this turn. Check Receipts before starting another chat."
             )

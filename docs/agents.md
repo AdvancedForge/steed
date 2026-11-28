@@ -422,6 +422,15 @@ anything, the card ends with **Last agent update HH:MM:SS**, a transport fact
 only. Messages the agent never read from a stopped chat show as **Not read by
 agent**.
 
+When the agent is not signed in (Claude Code's "Not logged in · Please run
+/login", Codex's expired sign-in, an ACP agent's "authentication required"),
+the card says so, **Claude Code isn't signed in**, with how to sign in: run
+`claude` in a terminal and follow its steps (or `/login` there), `codex login`
+for Codex, or the ACP agent's own command. The agent's raw note is not shown
+as its reply, and **Use Codex instead** (or another agent set up here) starts a
+chat with that one. Until the agent answers again, a new chat with it reads
+**… may not be signed in** with a **Check sign-in** badge rather than ready.
+
 Steed closing a chat, idle or mid-turn, is recorded as **interrupted**, never
 as a cancellation you did not ask for; so is a turn cut off by a dropped
 connection or protocol failure. `TaskService.interrupt_task` keeps a partial

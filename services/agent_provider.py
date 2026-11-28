@@ -1,6 +1,22 @@
 """Shared contract for external runtimes; providers never own browser authority."""
 
+import re
+
 from PyQt6.QtCore import QObject, pyqtSignal
+
+# How agents word a sign-in failure: Claude Code's "Not logged in · Please
+# run /login" or "Invalid API key", an HTTP 401, an expired token.
+SIGNIN_WORDS = re.compile(
+    r"not logged in|please run /login|log ?in again|invalid api key|"
+    r"\bunauthori[sz]ed\b|\b401\b|authenticat|token (?:has )?expired|"
+    r"not signed in|sign in again",
+    re.IGNORECASE,
+)
+
+
+def signin_problem(text):
+    """Whether an agent's error says it is not signed in."""
+    return isinstance(text, str) and bool(SIGNIN_WORDS.search(text))
 
 
 def count(value):
@@ -36,6 +52,8 @@ class AgentProvider(QObject):
     usage_reported = pyqtSignal(object)
     turn_done = pyqtSignal()
     failed = pyqtSignal(str)
+    # Set before failed when the agent was not signed in (failed says how).
+    signin_failed = False
 
     def start(self, discovery, binding_file):
         raise NotImplementedError

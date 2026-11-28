@@ -94,6 +94,10 @@ class AgentProviders(QObject):
         self.reported = {}
         self.model_reports = {}
         self.agent_names = {}
+        # Chats that ended because their agent was not signed in (task ->
+        # agent), and agents whose last chat did, with what to do (this run).
+        self.signin = {}
+        self.signed_out = {}
         self.service.user_message_sent.connect(self._send)
         self.service.conversation_cleared.connect(self._clear)
         self.service.changed.connect(self._check_tasks)
@@ -440,6 +444,17 @@ class AgentProviders(QObject):
             ),
             None,
         )
+
+    def signin_needed(self, task_id):
+        """The agent (its key) a chat ended for because it was not signed
+        in, or None."""
+        return self.signin.get(task_id)
+
+    def signin_doubt(self, task_id):
+        """For a live chat whose agent was not signed in last time (and has
+        not answered since): what to do about it, else ""."""
+        chat = self.chats.get(task_id)
+        return self.signed_out.get(chat["agent_key"], "") if chat else ""
 
     def close_unused(self, task_id):
         """Close a chat nothing was sent in (it stays listed, stopped)."""
@@ -839,6 +854,7 @@ class AgentProviders(QObject):
             chat["activity"] = "ready"
             chat["discard_reply"] = False
             chat["items"].clear()
+            self.signed_out.pop(chat["agent_key"], None)  # It answered: signed in.
             self.states[task_id] = f"{chat['agent']} ready"
             self.changed.emit()
             self.replied.emit(task_id)
@@ -853,6 +869,9 @@ class AgentProviders(QObject):
         chat = self.chats.get(task_id)
         if chat is None:
             return
+        if getattr(chat["driver"], "signin_failed", False):
+            self.signin[task_id] = chat["agent_key"]
+            self.signed_out[chat["agent_key"]] = error
         self.stopped[task_id] = "failed"
         self.states[task_id] = error
         self._stop(task_id)

@@ -494,6 +494,9 @@ window.steedUI = {render(next) {
   visible("compose", next.usable && !next.ended);
   visible("ended", next.usable && next.ended);
   visible("continue-chat", next.can_continue);
+  // The agent was not signed in: another one set up here is a click away.
+  visible("switch-to", !!next.switch_to);
+  text("switch-to", next.switch_to ? `Use ${next.switch_to.name} instead` : "");
   $("ended-new").classList.toggle("primary", !next.can_continue);
   renderMessages(next, switched);
   visible("empty-chat", next.messages.length === 0 && !(next.earlier || []).length);

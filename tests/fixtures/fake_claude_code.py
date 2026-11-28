@@ -76,6 +76,23 @@ def reply(text):
                 "session_id": session_id,
             }
         )
+    if mode == "signin":
+        # Not signed in: Claude Code's own note, then the turn ends in error.
+        note = "Not logged in · Please run /login"
+        emit(
+            {
+                "type": "assistant",
+                "parent_tool_use_id": None,
+                "error": "authentication_failed",
+                "message": {
+                    "id": message_id,
+                    "model": "<synthetic>",
+                    "content": [{"type": "text", "text": note}],
+                },
+            }
+        )
+        emit({"type": "result", "subtype": "success", "is_error": True, "result": note})
+        return
     if mode == "subagent":
         stream(
             "msg_child",

@@ -273,6 +273,18 @@ for line in sys.stdin:
                 assert type(response["result"]["currentTimeAt"]) is int
             else:
                 assert response["error"]["code"] == -32601
+        if mode == "unauthorized":
+            # Its sign-in expired: the turn fails, as Codex reports it.
+            error = {
+                "message": "unexpected status 401 Unauthorized",
+                "codexErrorInfo": "unauthorized",
+            }
+            event("error", {**scope, "error": error, "willRetry": False})
+            event(
+                "turn/completed",
+                {"threadId": thread, "turn": {"id": turn, "status": "failed"}},
+            )
+            continue
         if mode == "tool-work":
             event(
                 "item/started",

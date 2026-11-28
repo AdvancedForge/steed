@@ -349,6 +349,16 @@ class AgentProviderTests(unittest.TestCase):
         self.assertEqual(self.service.store.get(task).status, "cancelled")
         self.assertFalse(self.sidebar.state["active"])
 
+    def test_an_expired_codex_sign_in_says_how_to_sign_in(self):
+        task = self.chat("unauthorized")
+        self.send("Hello")
+        self.wait_for(lambda: task not in self.manager.chats)
+        self.assertEqual(self.manager.signin_needed(task), "codex")
+        self.assertEqual(
+            self.sidebar.state["activity"]["title"], "Codex isn't signed in"
+        )
+        self.assertIn("run codex login", self.sidebar.state["activity"]["hint"])
+
     def test_extra_server_and_wrong_task_fail_closed(self):
         for mode in ("extra-server", "wrong-task"):
             with self.subTest(mode=mode):

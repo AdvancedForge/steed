@@ -50,6 +50,12 @@ def ended_state(task_status, reason="", *, cut_off=False, can_continue=False):
     return title, hint
 
 
+def _after_first(text):
+    """Text without its first sentence (said already, by a title)."""
+    first, dot, rest = text.partition(". ")
+    return rest if dot else text
+
+
 def count(number, word):
     """ "1 message", "2 messages"."""
     return f"{number} {word}{'' if number == 1 else 's'}"
@@ -348,6 +354,7 @@ class AgentSidebar(QDockWidget):
             "cancel": self.cancel_task,
             "clear": self.clear_messages,
             "dismiss_failure": self.dismiss_failure,
+            "switch_to": self.use_other_agent,
             "recover": self.recover_conversation,
             "library": self.open_library,
             "open_tab": lambda: self.change_display("_open_agent_tab"),
@@ -437,6 +444,7 @@ class AgentSidebar(QDockWidget):
             "agent_name": "",
             "chat_agent": "",
             "others_live": 0,
+            "switch_to": None,
             "earlier": [],
         }
 
@@ -683,6 +691,23 @@ class AgentSidebar(QDockWidget):
         )
         if paused and link["state"] == "connected":
             link = {"state": "paused", "label": "Paused", "tone": "warning"}
+        elif link["state"] == "connected" and self._signin_doubt(task_id):
+            link = {**link, "label": "Check sign-in", "tone": "warning"}
+        # An agent that was not signed in: offer another set up here.
+        failed_agent = self._signin_needed(task_id)
+        switch_to = None
+        if failed_agent:
+            signed_out = getattr(self.providers, "signed_out", {})
+            switch_to = next(
+                (
+                    {"id": key, "name": name}
+                    for key, name in self._agent_choices()
+                    if key != failed_agent
+                    and key not in signed_out
+                    and not key.startswith("web:")
+                ),
+                None,
+            )
         state.update(
             usable=True,
             active=active,
@@ -738,6 +763,7 @@ class AgentSidebar(QDockWidget):
             can_continue=ended.get("can_continue", False),
             # Shown by the message box: this chat's agent, to switch to another.
             chat_agent=self.chat_agent(task_id) or "",
+            switch_to=switch_to,
             others_live=sum(
                 other != task_id for other in getattr(self.providers, "chats", {})
             ),
@@ -845,6 +871,7 @@ class AgentSidebar(QDockWidget):
                 "Open Conversation & settings for connection details.",
             ),
         )
+        doubt = self._signin_doubt(self._task_id)
         if (
             active
             and state in ("ready", "external")
@@ -855,6 +882,10 @@ class AgentSidebar(QDockWidget):
                 "It can still reply, but nothing it asks Steed to do runs until "
                 "you resume agents."
             )
+        elif state == "ready" and doubt:
+            # Its last chat could not sign in: no "ready" until it answers.
+            title = f"{name} may not be signed in"
+            hint = "It wasn't signed in a moment ago. " + _after_first(doubt)
         if report and report["queued"]:
             queued = count(report["queued"], "follow-up message")
             hint = f"{hint} {queued} queued.".strip()
@@ -889,6 +920,9 @@ class AgentSidebar(QDockWidget):
             )
             if reason == "failed" and detail:
                 hint = f"{detail} {hint}"
+            if reason == "failed" and self._signin_needed(self._task_id):
+                title = f"{name} isn't signed in"
+                hint = _after_first(hint)
         stamp = reported_at_text(connection)
         if stamp:
             hint = (hint + " " if hint else "") + f"Last agent update {stamp}."
@@ -899,6 +933,22 @@ class AgentSidebar(QDockWidget):
             "busy": state
             in ("connecting", "sending", "thinking", "working", "replying"),
         }
+
+    def _signin_needed(self, task_id):
+        """The agent a chat ended for because it was not signed in, or None."""
+        found = getattr(self.providers, "signin_needed", None)
+        return found(task_id) if found is not None else None
+
+    def _signin_doubt(self, task_id):
+        found = getattr(self.providers, "signin_doubt", None)
+        return found(task_id) if found is not None else ""
+
+    def use_other_agent(self):
+        """After a sign-in failure: a new chat with the agent offered."""
+        other = self.state.get("switch_to")
+        if other:
+            self.set_agent(other["id"])
+            self.start_chat()
 
     def dismiss_failure(self):
         failure = self.state.get("failure")
