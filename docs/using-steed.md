@@ -243,7 +243,8 @@ There is no general-purpose HTML app capability bridge in this milestone.
 - `Ctrl+T`: New tab
 - `Ctrl+N`: New window (of the current profile); `Ctrl+Shift+N`: incognito window
 - `Ctrl+P`: Print the page (a page's own Print button opens the same dialog)
-- `F11`: Full screen
+- `F11`: Full screen. A video (or any page) in full screen shows alone, over
+  the whole screen without the bars or side panels; `Esc` or `F11` leaves it
 - `Ctrl+U`: The page's source, in a new tab
 - `Ctrl+;`: Follow a link with the keyboard (letters appear on everything you
   can click; type one); `Ctrl+Shift+;` opens the chosen link in a new tab

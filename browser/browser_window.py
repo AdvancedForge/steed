@@ -633,7 +633,8 @@ class BrowserWindow(QMainWindow):
         self._tab_save_pending = False
         self._saved_window_state = None
         self._saved_geometry = None
-        self._saved_vis = {}
+        self._fullscreen_page = None
+        self._fullscreen_hidden = []
         self._closing = False
 
         # Connect profile signals
@@ -4155,7 +4156,9 @@ class BrowserWindow(QMainWindow):
             window.close()
 
     def toggle_full_screen(self, *_):
-        if self.isFullScreen():
+        if self._was_fullscreen:  # A video in full screen: F11 leaves it.
+            self._leave_fullscreen()
+        elif self.isFullScreen():
             self.showNormal()
         else:
             self.showFullScreen()
@@ -4478,6 +4481,11 @@ class BrowserWindow(QMainWindow):
 
             if lumen.level(self.config) == "full":
                 lumen.Dissolve(self.tab_container, self.tab_container.grab())
+        # Another tab: the video in full screen leaves it.
+        if getattr(self, "_was_fullscreen", False) and (
+            self._fullscreen_view(self._fullscreen_page) is not self.tabs[index]
+        ):
+            self._leave_fullscreen()
         self.current_tab_index = index
 
         for touched in (previous, self.tabs[index]):
@@ -4593,7 +4601,7 @@ class BrowserWindow(QMainWindow):
             and not self._closing
             # Not watched.window(): some panels keep a .window attribute.
             and QWidget.window(watched) is self
-            and self._dictation_key(event)
+            and (self._fullscreen_key(event) or self._dictation_key(event))
         ):
             return True
         if (
@@ -4618,6 +4626,20 @@ class BrowserWindow(QMainWindow):
         QEvent.Type.KeyPress,
         QEvent.Type.KeyRelease,
     )
+
+    def _fullscreen_key(self, event):
+        """Esc leaves a page's full screen, whichever part of the page has
+        the keyboard (the page itself never passes it on). True when the key
+        was taken."""
+        if event.key() != Qt.Key.Key_Escape or not getattr(
+            self, "_was_fullscreen", False
+        ):
+            return False
+        # Accepting the override turns a shortcut on Esc into a key press.
+        event.accept()
+        if event.type() == QEvent.Type.KeyPress:
+            self._leave_fullscreen()
+        return True
 
     def _dictation_key(self, event):
         """Ctrl+Shift+Space: tap to start/finish, or hold while talking; Esc
@@ -7088,7 +7110,9 @@ class BrowserWindow(QMainWindow):
             self._on_desktop_media_requested,
             modern_available=webengine.MODERN_PERMISSIONS,
         )
-        page.fullScreenRequested.connect(self._on_fullscreen_requested)
+        page.fullScreenRequested.connect(
+            lambda request: self._on_fullscreen_requested(request, page)
+        )
 
     # The engine waits inside these callbacks and cannot load any page until
     # they return, including Steed's own HTML dialogs. A question asked here
@@ -8951,46 +8975,91 @@ class BrowserWindow(QMainWindow):
 
         event.accept()
 
-    def _on_fullscreen_requested(self, request):
+    def _on_fullscreen_requested(self, request, page=None):
         # toggleOn describes the requested state, not whether to invert ours.
         entering = request.toggleOn()
         request.accept()
         if entering:
-            self._enter_fullscreen()
+            self._enter_fullscreen(page)
         else:
             self._exit_fullscreen()
 
-    def _enter_fullscreen(self):
+    def _fullscreen_view(self, page=None):
+        """The view of the page asking for full screen (the current tab when
+        it is not known)."""
+        view = webengine.view_for(page) if page is not None else None
+        if view is None and 0 <= self.current_tab_index < len(self.tabs):
+            view = self.tabs[self.current_tab_index]
+        return view
+
+    def _beside_fullscreen(self, view):
+        """Everything shown around a page: the tab strip, toolbar, bookmarks
+        bar and other bars, docked panels (the agent chat…), DevTools, the
+        other side of a split view, and the menu and status bars."""
+        widgets = [self.menuBar(), self.statusBar(), self.tab_bar]
+        for layout, page in (
+            (self.chrome_layout, self.content_area),
+            (self.tab_layout, view),
+        ):
+            for index in range(layout.count()):
+                widget = layout.itemAt(index).widget()
+                if widget is not page:
+                    widgets.append(widget)
+        widgets.extend(
+            self.content_area.widget(index)
+            for index in range(self.content_area.count())
+            if self.content_area.widget(index) is not self.tab_container
+        )
+        widgets.extend(
+            dock
+            for dock in self.findChildren(
+                QDockWidget, options=Qt.FindChildOption.FindDirectChildrenOnly
+            )
+            if not dock.isFloating()
+        )
+        return [widget for widget in dict.fromkeys(widgets) if widget is not None]
+
+    def _enter_fullscreen(self, page=None):
         if self._was_fullscreen:
             return
         self._was_fullscreen = True
+        view = self._fullscreen_view(page)
+        self._fullscreen_page = view.page() if view is not None else page
 
         self._saved_window_state = self.windowState()
         self._saved_geometry = self.geometry()
-        self._saved_vis = {
-            "menubar": self.menuBar().isVisible() if self.menuBar() else True,
-            "tabbar": self.tab_bar.isVisible(),
-            "address": self.address_bar.isVisible(),
-            "find": self.find_bar.isVisible(),
-            "status": self.status_bar.isVisible() if self.statusBar() else True,
-        }
-
-        if self.menuBar():
-            self.menuBar().setVisible(False)
-        self.tab_bar.setVisible(False)
-        self.address_bar.setVisible(False)
-        self.find_bar.hide()
-        if self.statusBar():
-            self.statusBar().setVisible(False)
-        self.loading_indicator.hide()
+        # Only the page shows, over the whole screen; what is hidden here
+        # comes back on leaving. The keyboard goes to the page first, so it
+        # never lands in what hides (the other side of a split would take
+        # over as the current tab).
+        if view is not None:
+            view.setFocus()
+        self._fullscreen_hidden = [
+            widget for widget in self._beside_fullscreen(view) if widget.isVisible()
+        ]
+        for widget in self._fullscreen_hidden:
+            widget.hide()
+        compact = getattr(self, "compact", None)
+        if compact is not None:
+            compact.overlay.hide()
         self._card_shown(False)  # The video fills the screen, edge to edge.
 
         self.showFullScreen()
+        # Shown over the page while the status bar is hidden.
+        self.status_bar.showMessage("Press Esc to exit full screen", 4000)
+
+    def _leave_fullscreen(self):
+        """Esc, F11 or another tab: the page leaves full screen too."""
+        page = getattr(self, "_fullscreen_page", None)
+        if page is not None and not sip.isdeleted(page):
+            webengine.trigger(page, "exit_fullscreen")
+        self._exit_fullscreen()
 
     def _exit_fullscreen(self):
         if not self._was_fullscreen:
             return
         self._was_fullscreen = False
+        self._fullscreen_page = None
 
         self.showNormal()
         self._card_shown(getattr(self, "_lumen", False))
@@ -9000,19 +9069,17 @@ class BrowserWindow(QMainWindow):
         if self._saved_geometry is not None:
             self.setGeometry(self._saved_geometry)
 
-        if self.menuBar():
-            self.menuBar().setVisible(self._saved_vis.get("menubar", True))
-        self.tab_bar.setVisible(self._saved_vis.get("tabbar", True))
-        self.address_bar.setVisible(self._saved_vis.get("address", True))
-        self.find_bar.setVisible(self._saved_vis.get("find", False))
+        hidden, self._fullscreen_hidden = self._fullscreen_hidden, []
+        for widget in hidden:
+            if not sip.isdeleted(widget):
+                widget.show()
         self.find_bar.page_loaded()
-        if self.statusBar():
-            self.statusBar().setVisible(self._saved_vis.get("status", True))
+        self.status_bar.clearMessage()
         self._apply_page_style()
 
     def keyPressEvent(self, event):
         if self._was_fullscreen and event.key() == Qt.Key.Key_Escape:
-            self._exit_fullscreen()
+            self._leave_fullscreen()
             event.accept()
             return
         super().keyPressEvent(event)

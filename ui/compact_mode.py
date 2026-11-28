@@ -115,6 +115,8 @@ class CompactChrome(QObject):
             self.overlay.hide()
 
     def _poll(self):
+        if getattr(self.window, "_was_fullscreen", False):
+            return  # A video in full screen: nothing over it.
         column = self.window.chrome_column
         point = column.mapFromGlobal(QCursor.pos())
         inside = 0 <= point.x() < column.width()

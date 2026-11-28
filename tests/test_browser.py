@@ -1215,6 +1215,56 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(self.window._saved_geometry, saved_geometry)
         self.window._exit_fullscreen()
 
+    def test_a_page_in_full_screen_shows_alone_until_it_leaves(self):
+        from PyQt6.QtWidgets import QDockWidget, QLabel
+
+        window = self.window
+        window.resize(900, 600)
+        window.show()
+        window.bookmarks_bar.show()
+        panel = QDockWidget("Agent", window)  # A docked panel (the agent chat).
+        panel.setWidget(QLabel("chat"))
+        window.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, panel)
+        panel.show()
+        window._new_tab(self.local_page)
+        video, beside = window.tabs[-1], window.tabs[0]
+        window.show_beside(beside)
+        self.wait_for(lambda: beside.isVisible() and video.isVisible())
+        shown = [window.bookmarks_bar, window.address_bar, window.tab_bar, panel]
+        window._enter_fullscreen(video.page())
+        for widget in shown + [beside, window.split_divider]:
+            self.assertFalse(widget.isVisible(), widget)
+        self.assertTrue(video.isVisible())
+        window._exit_fullscreen()
+        for widget in shown + [beside, window.split_divider]:
+            self.assertTrue(widget.isVisible(), widget)
+
+    def test_escape_takes_a_page_out_of_full_screen(self):
+        window = self.window
+        window.resize(900, 600)
+        window.show()
+        tab = window.tabs[0]
+        tab.setUrl(
+            QUrl(
+                "data:text/html,<title>Video</title><button style='position:fixed;"
+                "inset:0' onclick='document.body.requestFullscreen()'>Full screen"
+                "</button>"
+            )
+        )
+        self.wait_for(lambda: tab.title() == "Video")
+        window.activateWindow()
+        target = tab.focusProxy()
+        self.wait_for(lambda: target is not None)
+        # A click: pages may only ask for full screen when you do something.
+        QTest.mouseClick(target, Qt.MouseButton.LeftButton, pos=target.rect().center())
+        self.wait_for(lambda: window._was_fullscreen)
+        self.assertTrue(self.javascript("!!document.fullscreenElement"))
+        QTest.keyClick(target, Qt.Key.Key_Escape)
+        self.wait_for(lambda: not window._was_fullscreen)
+        self.assertTrue(window.address_bar.isVisible())
+        # The page left full screen too (not only the window).
+        self.wait_for(lambda: not self.javascript("!!document.fullscreenElement"))
+
     def test_fullscreen_exit_while_normal_is_harmless(self):
         request = Mock(spec=QWebEngineFullScreenRequest)
         request.toggleOn.return_value = False
