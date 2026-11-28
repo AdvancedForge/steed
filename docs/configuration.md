@@ -220,9 +220,14 @@ override. A complete backup retains this configuration and the profile identity.
 - `home_page`: URL to load for home button
 - `new_tab_page`: URL for new tabs, independent of the Home button
 - `search_engine`: URL prefix such as `https://www.duckduckgo.com/?q=` (search text is appended)
-- `dark_mode`: Enable dark mode by default
-- `page_style`: Shared stylesheet and profile-specific theme/bar/loading overrides;
+- `dark_mode`: Steed's light or dark, for every window and profile: Settings →
+  View → Dark appearance and Style's Theme are both this one setting
+- `page_style`: Shared stylesheet and profile-specific bar/loading overrides
+  (a profile's `theme` of `light` or `dark`, from before Style's Theme became
+  `dark_mode`, is used until light or dark is next chosen);
   configure these through `steed:style` rather than editing identity keys manually
+- `profile_order`: The order of Profile → Quick Switch (Ctrl+Shift+1, 2…): the
+  order profiles were made in, so a new profile takes the next key
 - `restore_tabs_on_startup`: Restore tabs when opening a profile
 - `window_width`: Default window width
 - `window_height`: Default window height
