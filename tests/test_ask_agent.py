@@ -25,15 +25,16 @@ class FakeSidebar:
     def select_task(self, task):
         self._task_id = task
 
-    def set_draft(self, text, version=None):
+    def set_draft(self, text, version=None, prepared=False):
         self.drafts.append(text)
+        self.prepared = prepared
         return True
 
     def draft_of(self, task):
         return self.drafts[-1] if self.drafts else ""
 
-    def set_draft_for(self, task, text):
-        return self.set_draft(text)
+    def set_draft_for(self, task, text, prepared=False):
+        return self.set_draft(text, prepared=prepared)
 
     def start_chat(self, agent=None):
         self.started += 1

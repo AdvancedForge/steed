@@ -122,6 +122,20 @@ class CollabTests(unittest.TestCase):
                 self.service.external_tasks.discard("new-task")
         send.assert_called_once_with("new-task", "Check the kettle.")
         self.assertEqual(self.sidebar.drafts[-1], "")
+        # One you change while the chat starts is yours to send: it doesn't
+        # go as it was (and again as you send yours).
+        with patch.object(self.service, "send_message") as send:
+            self.window.agent_message("Check the kettle.", send=True)
+            self.sidebar.set_draft("Check the kettle and the toaster.")
+            self.service.external_tasks.add("new-task")
+            try:
+                started = time.monotonic()
+                self.wait(lambda: time.monotonic() - started > 0.6)
+            finally:
+                self.service.external_tasks.discard("new-task")
+        send.assert_not_called()
+        self.assertEqual(self.sidebar.drafts[-1], "Check the kettle and the toaster.")
+        self.sidebar.drafts.clear()
         # What you had typed in the empty chat it replaced is yours again
         # once the message has gone.
         self.sidebar._task_id = None

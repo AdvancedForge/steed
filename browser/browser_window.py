@@ -3412,10 +3412,11 @@ class BrowserWindow(QMainWindow):
             # What you had typed in an empty chat it replaced came along: it
             # stays yours, after this text or back once this text is sent.
             carried = getattr(sidebar, "draft", "")
+            # A draft for you to finish: Enter adds to it until you type.
             if send or not carried.strip():
-                sidebar.set_draft(text)
+                sidebar.set_draft(text, prepared=not send)
             else:
-                sidebar.set_draft(f"{text.rstrip()}\n\n{carried}")
+                sidebar.set_draft(f"{text.rstrip()}\n\n{carried}", prepared=True)
             self._chat_now_about(task, about)
             if send:
                 # Taken from now on: no other new chat reuses it meanwhile.
@@ -3432,7 +3433,7 @@ class BrowserWindow(QMainWindow):
                 return task
             except (ValueError, OSError, RuntimeError) as error:
                 self.status_bar.showMessage(str(error), 5000)
-        sidebar.set_draft(text)
+        sidebar.set_draft(text, prepared=True)
         self._type_in_chat(sidebar)
         return task
 
@@ -3464,10 +3465,15 @@ class BrowserWindow(QMainWindow):
     def _send_when_ready(self, task, text, waited=0, keep=""):
         """Send text to a chat that is still connecting (up to a minute);
         if it never connects, the text stays in the chat as a draft. Once
-        sent, the chat's draft is keep (what you had typed there)."""
+        sent, the chat's draft is keep (what you had typed there). A draft
+        you changed meanwhile is yours: it waits for you to send it, so
+        nothing goes twice or before you are done."""
         if self._closing:
             return
         service = self.profile_manager.registry.tasks
+        sidebar = self.agent_sidebar
+        if sidebar is not None and sidebar.draft_of(task) != text:
+            return
         if task not in service.external_tasks:
             if waited < AGENT_CONNECT_MS:
                 QTimer.singleShot(
@@ -3481,9 +3487,8 @@ class BrowserWindow(QMainWindow):
             self.status_bar.showMessage(str(error), 5000)
             return
         # Sent: the text it was held as goes from the chat's draft, shown or
-        # not (unless you have changed it meanwhile).
-        sidebar = self.agent_sidebar
-        if sidebar is not None and sidebar.draft_of(task) == text:
+        # not.
+        if sidebar is not None:
             sidebar.set_draft_for(task, keep)
 
     def _agent_alerts(self):

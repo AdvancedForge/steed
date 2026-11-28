@@ -447,7 +447,11 @@ counting across blank lines and what is indented under an item, and one that
 resumes after a paragraph starts at its own number. They are built from
 plain text nodes, never parsed as HTML, so markup in a reply shows as text and
 links are shown, not followed. The message box grows as you type; **Enter**
-sends and **Shift+Enter** starts a new line (**Ctrl+Enter** also sends). The
+sends and **Shift+Enter** starts a new line (**Ctrl+Enter** also sends). In a
+draft Steed put there for you to finish, Enter starts a line until you have
+typed in it, so it never goes while you are adding to it. What you send leaves
+the box at once (a page sent with it may take a moment to read); what you type
+meanwhile is your next message, and a message that isn't sent comes back. The
 round Send button lights up once there is something to send. The chat follows
 new replies while you are at (or near) its end; scrolled up to read, it stays
 where you are and **New reply ↓** takes you down.

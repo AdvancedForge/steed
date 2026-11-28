@@ -17,13 +17,18 @@ function command(action, values = {}) {
 
 function send() {
   if (!state?.active || composer.disabled || pendingSend || !composer.value.trim()) return;
-  pendingSend = {context, version: ++draftVersion};
+  pendingSend = {context, version: ++draftVersion, text: composer.value};
   toEnd();  // You see what you sent, and the reply to it.
   $("send").disabled = true;
   const values = {value: composer.value, version: draftVersion};
   if (attached.length) values.attach = attached.map(tab => tab.id);
   command("send", values);
   attached = []; renderAttached();
+  // What you sent leaves the box at once (a page sent with it may take a
+  // moment to read); anything you type now is your next message. If it
+  // isn't sent, it comes back (render, from send_result).
+  composer.value = ""; fitComposer();
+  command("draft", {value: "", version: ++draftVersion});
 }
 
 // @ in the message lists your open tabs; a picked tab goes with the message
@@ -474,7 +479,14 @@ window.steedUI = {focus() {
   const switched = context !== next.context;
   state = next;
   if (switched) { context = next.context; draftVersion = next.draft_version; messagesKey = null; activityOpen = null; }
-  if (switched || !next.active || (next.send_result.context === context && next.send_result.version >= pendingSend?.version)) pendingSend = null;
+  const answered = !switched && pendingSend && next.send_result.context === context && next.send_result.version >= pendingSend.version;
+  if (answered && !next.send_result.sent) {
+    // Not sent: your message goes back in the box, before anything typed since.
+    const typed = composer.value.trim();
+    composer.value = pendingSend.text + (typed ? "\n\n" + typed : "");
+    command("draft", {value: composer.value, version: ++draftVersion});
+  }
+  if (switched || !next.active || answered) pendingSend = null;
   document.documentElement.dataset.theme = next.dark ? "dark" : "light";
   visible("unsafe", next.yolo);
   visible("paused", next.paused);
@@ -613,6 +625,9 @@ composer.addEventListener("keydown", event => {
   }
   if (choices.length && (event.key === "Enter" || event.key === "Tab")) { event.preventDefault(); pickMention(choices[mentionIndex]); return; }
   if (choices.length && event.key === "Escape") { event.preventDefault(); visible("mentions", false); return; }
+  // A draft Steed put in for you to finish: until you type in it, Enter
+  // adds a line (you are adding to it), not sends it.
+  if (event.key === "Enter" && !event.ctrlKey && state?.draft_prepared && composer.value === state.draft) return;
   // Enter sends; Shift+Enter adds a line (Ctrl+Enter also sends).
   if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); send(); }
 });

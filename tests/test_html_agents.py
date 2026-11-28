@@ -264,6 +264,60 @@ class HtmlAgentTests(unittest.TestCase):
         )
         self.assertTrue(sidebar.surface.view.hasFocus())
 
+    def test_a_draft_put_in_for_you_is_never_sent_while_you_add_to_it(self):
+        window, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        tab = window.tabs[window.current_tab_index]
+        tab.setHtml(
+            "<title>Pizza</title><form><input name=n></form>",
+            QUrl("https://pizza.example/order"),
+        )
+        self.wait_for(lambda: tab.title() == "Pizza")
+        # Ask Agent To → Fill This Form: a draft to finish, the page with it.
+        draft = "Fill in the form on this page.\n\nAbout “Pizza” (page attached)\n\n"
+        sidebar.set_draft(draft, prepared=True)
+        sidebar.attach_tab(task, tab)
+        self.wait_for(lambda: self.value(sidebar, "state.draft_prepared"))
+        sidebar.focus_composer()
+        self.wait_for(
+            lambda: self.value(sidebar, "document.activeElement === composer")
+        )
+        messages = lambda: self.service.messages.read(task)["messages"]  # noqa: E731
+        # Enter in it, as you start a line of your own: a line, not a send.
+        QTest.keyClick(sidebar.surface.view.focusProxy(), Qt.Key.Key_Return)
+        self.wait_for(lambda: sidebar.draft == draft + "\n")
+        self.assertFalse(sidebar.state["draft_prepared"])
+        self.assertEqual(messages(), [])
+        # Reading the page takes a moment: what you sent leaves the box at
+        # once, and what you type meanwhile is your next message.
+        reads = []
+        with patch(
+            "ui.page_text.read_tab_text",
+            side_effect=lambda tab, config, callback, wait_ms=None: reads.append(
+                callback
+            ),
+        ):
+            self.input(sidebar, draft + "Use: Test Person.")
+            QTest.keyClick(sidebar.surface.view.focusProxy(), Qt.Key.Key_Return)
+            self.wait_for(lambda: reads)
+        self.wait_for(lambda: self.value(sidebar, "composer.value === ''"))
+        self.input(sidebar, "And large, please.")
+        reads[0]("Customer name")
+        self.wait_for(lambda: len(messages()) == 1)
+        self.assertTrue(messages()[0]["text"].startswith(draft + "Use: Test Person."))
+        self.wait_for(lambda: self.value(sidebar, "!pendingSend"))
+        self.assertEqual(self.value(sidebar, "composer.value"), "And large, please.")
+        self.assertEqual(sidebar.draft, "And large, please.")
+        # Not sent (too long for one message): it comes back in the box,
+        # before what you typed since.
+        self.input(sidebar, "é" * 4097)
+        self.click(sidebar, "send")
+        self.wait_for(lambda: self.value(sidebar, "!pendingSend"))
+        self.wait_for(lambda: sidebar.draft == "é" * 4097)
+        self.assertEqual(self.value(sidebar, "composer.value"), "é" * 4097)
+        self.assertEqual(len(messages()), 1)
+
     def test_the_chat_shows_what_its_agent_reported_using(self):
         _, sidebar = self.loaded()
         task = self.connect_task(sidebar)

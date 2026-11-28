@@ -135,6 +135,9 @@ class AgentSidebar(QDockWidget):
         self._cursor = 0
         self._drafts = {}
         self._draft_versions = {}
+        # task -> the draft version Steed put a draft in for you to finish:
+        # until you type in it, Enter adds a line rather than sending it.
+        self._prepared = {}
         self._private = False
         self._context = 0
         self._choices = []
@@ -146,7 +149,7 @@ class AgentSidebar(QDockWidget):
         self._saved_agent = None  # The last remembered agent this sidebar took.
         self._tab_tokens = {}
         self._attached = {}  # task -> tabs to send with its next message
-        self._send_result = {"context": -1, "version": -1}
+        self._send_result = {"context": -1, "version": -1, "sent": False}
         self._error = ""
         self._load_failed = False
         self._dismissed_failures = {}
@@ -175,10 +178,11 @@ class AgentSidebar(QDockWidget):
         """The unsent draft this window keeps for a chat."""
         return self._drafts.get(task_id, "")
 
-    def set_draft_for(self, task_id, text):
-        """A chat's draft in this window, whether or not it is showing."""
+    def set_draft_for(self, task_id, text, *, prepared=False):
+        """A chat's draft in this window, whether or not it is showing.
+        prepared: Steed put it there for you to finish (set_draft)."""
         if task_id == self._task_id:
-            return self.set_draft(text)
+            return self.set_draft(text, prepared=prepared)
         if self._private or not isinstance(text, str):
             return False
         if text:
@@ -186,6 +190,8 @@ class AgentSidebar(QDockWidget):
         else:
             self._drafts.pop(task_id, None)
         self._draft_versions[task_id] = self._draft_versions.get(task_id, 0) + 1
+        if prepared:
+            self._prepared[task_id] = self._draft_versions[task_id]
         return True
 
     @property
@@ -199,7 +205,10 @@ class AgentSidebar(QDockWidget):
             if m["state"] != "cleared"
         )
 
-    def set_draft(self, text, *, version=None):
+    def set_draft(self, text, *, version=None, prepared=False):
+        """The shown chat's draft: what you typed (version from the page), or
+        prepared: a draft Steed put in for you to finish, which Enter does
+        not send until you have typed in it (you may be adding a line)."""
         if self._private or not isinstance(text, str) or len(text) > 32768:
             return False
         current = self._draft_versions.get(self._task_id, 0)
@@ -209,8 +218,16 @@ class AgentSidebar(QDockWidget):
             return False
         self._drafts[self._task_id] = text
         self._draft_versions[self._task_id] = version
+        if prepared and text.strip():
+            self._prepared[self._task_id] = version
         self._publish()
         return True
+
+    def draft_prepared(self, task_id=None):
+        """Whether the chat's draft is still one Steed put in, untouched."""
+        task_id = self._task_id if task_id is None else task_id
+        version = self._draft_versions.get(task_id)
+        return bool(self.draft_of(task_id)) and self._prepared.get(task_id) == version
 
     def select_task(self, task_id):
         if self._private or task_id not in (None, *(t["id"] for t in self._choices)):
@@ -439,17 +456,26 @@ class AgentSidebar(QDockWidget):
         ):
             return
         if action in ("draft", "send"):
-            if self.set_draft(command["value"], version=command["version"]):
-                if action == "send":
-                    attach = command.get("attach") or []
-                    if (
-                        isinstance(attach, list)
-                        and attach
-                        and all(isinstance(t, str) for t in attach)
-                    ):
-                        self.send_with_tabs(attach[:5])
-                    else:
-                        self.send_message()
+            kept = self.set_draft(command["value"], version=command["version"])
+            if action == "send" and not kept:
+                # Not sent: the page puts the message back in the box.
+                version = command["version"]
+                self._send_result = {
+                    "context": self._context,
+                    "version": version if type(version) is int else -1,
+                    "sent": False,
+                }
+                self._publish()
+            elif action == "send":
+                attach = command.get("attach") or []
+                if (
+                    isinstance(attach, list)
+                    and attach
+                    and all(isinstance(t, str) for t in attach)
+                ):
+                    self.send_with_tabs(attach[:5])
+                else:
+                    self.send_message()
         elif action == "select" and isinstance(command["value"], str):
             self.select_task(command["value"] or None)
         elif action == "model" and isinstance(command["value"], str):
@@ -561,6 +587,7 @@ class AgentSidebar(QDockWidget):
             context=self._context,
             draft=self.draft,
             draft_version=self._draft_versions.get(self._task_id, 0),
+            draft_prepared=self.draft_prepared(),
             new_model=self._new_model,
             new_agent=self._new_agent,
             agents=[
@@ -1361,6 +1388,7 @@ class AgentSidebar(QDockWidget):
             return
         texts = {}
         task_id, draft = self._task_id, self.draft
+        version = self._draft_versions.get(task_id, 0)
         # Kept now: a tab may close while it is read.
         about = [(tab.title(), tab.url().toString()) for tab in tabs]
 
@@ -1371,12 +1399,19 @@ class AgentSidebar(QDockWidget):
             texts[index] = value
             if len(texts) < len(tabs):
                 return
-            sent = self._task_id == task_id and self._send_now(
-                attached_pages(draft, [(*about[i], texts[i]) for i in range(len(tabs))])
+            message = attached_pages(
+                draft, [(*about[i], texts[i]) for i in range(len(tabs))]
             )
+            shown = self._task_id == task_id
+            sent = shown and self._send_now(message, version=version)
             if not sent and attached:
                 # Not sent: the page you asked about waits for the next try.
                 self._attached.setdefault(task_id, attached)
+            if not shown and self.draft_of(task_id) != draft:
+                # You went to another chat meanwhile: the message waits in
+                # its box again, before anything you typed there since.
+                typed = self.draft_of(task_id).strip()
+                self.set_draft_for(task_id, draft + (f"\n\n{typed}" if typed else ""))
 
         # A sleeping tab is woken to be read, and none holds the message up
         # for long (ui.page_text.READ_WAIT_MS).
@@ -1405,12 +1440,16 @@ class AgentSidebar(QDockWidget):
             return
         self._send_now()
 
-    def _send_now(self, text=None):
+    def _send_now(self, text=None, version=None):
         """Send the draft, or text made from it (with pages attached); True
-        once sent. A message that isn't sent leaves the draft as typed."""
+        once sent. version: the draft version it was made from. The message
+        box was emptied as you sent (agents.js): once sent, the draft goes
+        unless you have typed a new one since; a message that isn't sent goes
+        back in the box (agents.js, from send_result)."""
         if not self.state.get("active") or self._private or self._detached:
             return False
         text = self.draft if text is None else text
+        current = self._draft_versions.get(self._task_id, 0)
         sent = False
         try:
             self.service.send_message(self._task_id, text)
@@ -1426,12 +1465,14 @@ class AgentSidebar(QDockWidget):
             else:
                 self._error = "Message could not be queued. Your draft is kept; check conversation limits and connection details."
         else:
-            self._drafts.pop(self._task_id, None)
+            if version is None or version == current:
+                self._drafts.pop(self._task_id, None)
             self._error = ""
             sent = True
         self._send_result = {
             "context": self._context,
-            "version": self._draft_versions.get(self._task_id, 0),
+            "version": current,
+            "sent": sent,
         }
         self._publish()
         return sent

@@ -44,7 +44,7 @@ class TabMentionTests(unittest.TestCase):
     def sent_to(sent):
         """A stand-in for sending: what would go, and that it went."""
 
-        def send(sidebar, text=None):
+        def send(sidebar, text=None, version=None):
             sent.append(sidebar.draft if text is None else text)
             return True
 
