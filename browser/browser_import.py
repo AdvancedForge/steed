@@ -14,6 +14,8 @@ from pathlib import Path
 
 MAX_HISTORY = 10000
 MAX_TABS = 200
+# Bookmark folders nested deeper than anyone keeps them: not a bookmarks file.
+MAX_FOLDER_DEPTH = 100
 # (browser name, configuration folder below the home folder)
 CHROMIUM_FAMILY = (
     ("Google Chrome", ".config/google-chrome"),
@@ -109,13 +111,27 @@ def chromium_bookmarks(folder: Path) -> list[dict]:
 
 
 def chromium_bookmark_file(path: Path) -> list[dict]:
-    """A Chrome-family "Bookmarks" file (JSON)."""
-    data = json.loads(path.read_text(encoding="utf-8"))
+    """A Chrome-family "Bookmarks" file (JSON); ValueError for any other."""
+    unreadable = "This isn't a bookmarks file Steed can read"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except RecursionError:
+        raise ValueError(unreadable) from None
     if not isinstance(data, dict) or not isinstance(data.get("roots"), dict):
-        raise ValueError("This isn't a bookmarks file Steed can read")
+        raise ValueError(unreadable)
     entries = []
 
-    def walk(node, label):
+    def children(node, depth):
+        found = node.get("children", [])
+        if (
+            depth > MAX_FOLDER_DEPTH
+            or not isinstance(found, list)
+            or not all(isinstance(child, dict) for child in found)
+        ):
+            raise ValueError(unreadable)
+        return found
+
+    def walk(node, label, depth):
         if node.get("type") == "url":
             if _web(node.get("url")):
                 entries.append(
@@ -126,20 +142,22 @@ def chromium_bookmark_file(path: Path) -> list[dict]:
                     }
                 )
             return
-        for child in node.get("children", []):
+        for child in children(node, depth):
             # The top folder below a root becomes the bookmark's label.
             walk(
                 child,
                 label or (node.get("name") if node.get("type") == "folder" else ""),
+                depth + 1,
             )
 
     for key in ("bookmark_bar", "other", "synced"):
-        root = data.get("roots", {}).get(key)
+        root = data["roots"].get(key)
         if isinstance(root, dict):
-            for child in root.get("children", []):
+            for child in children(root, 0):
                 walk(
                     child,
                     child.get("name", "") if child.get("type") == "folder" else "",
+                    1,
                 )
     return entries
 
