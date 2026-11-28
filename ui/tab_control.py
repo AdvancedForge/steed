@@ -54,7 +54,7 @@ def plain_summary(agent, views, send_forms):
         else f"these {len(views)} pages and see them"
     )
     text = (
-        f"{agent} can read {pages} as you do, scroll, follow links "
+        f"{capital(agent)} can read {pages} as you do, scroll, follow links "
         f"on {sites or 'these sites'} and fill in forms."
     )
     text += (
@@ -102,7 +102,11 @@ def details(profile, views, send_forms):
 def agent_label(registry, task_id):
     providers = getattr(registry, "_agent_providers", None)
     name = providers.agent_names.get(task_id) if providers is not None else None
-    return name or "The agent"
+    return name or "the agent"
+
+
+def capital(text):
+    return text[:1].upper() + text[1:]
 
 
 class TabControl(HtmlSettingsDialog):
@@ -198,7 +202,7 @@ class TabControl(HtmlSettingsDialog):
 class TabControlDialog(TabControl):
     """Give tab control…: choose the tabs to hand to the chat's agent."""
 
-    def __init__(self, window, task_id, agent="The agent"):
+    def __init__(self, window, task_id, agent="the agent"):
         super().__init__(window)
         self.window_, self.task_id, self.agent = window, task_id, agent
         self.setWindowTitle(f"Let {agent} use your tabs?")

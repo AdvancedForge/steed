@@ -1072,7 +1072,9 @@ class AgentSidebar(QDockWidget):
         if not self.state.get("can_delegate"):
             return
         dialog = TabControlDialog(
-            self.browser_window, self._task_id, self.state.get("agent_name") or "Agent"
+            self.browser_window,
+            self._task_id,
+            self.state.get("agent_name") or "the agent",
         )
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self._error = ""

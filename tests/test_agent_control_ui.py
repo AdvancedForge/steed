@@ -36,6 +36,12 @@ class AgentControlUITests(unittest.TestCase):
         self.assertNotIn(self.origin, json.dumps(receipt))
         queue = self.registry.task_approvals
         self.wait_for(lambda: isinstance(queue.dialog, LiveControlDialog))
+        # Plain words, the same as Give tab control.
+        self.assertEqual(queue.dialog.windowTitle(), "Let the agent use your tabs?")
+        self.assertTrue(
+            queue.dialog.summary.text().startswith("The agent can read this page")
+        )
+        self.assertNotIn("Profile", queue.dialog.summary.text())
         queue.dialog.allow_button.click()
         self.assertEqual(
             self.command("browser.control_status", task_id=task, request_id="handoff")[

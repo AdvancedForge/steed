@@ -4,7 +4,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QDialog, QLabel
 
 from services.live_control import resolve
-from ui.tab_control import TabControl, agent_label
+from ui.tab_control import TabControl, agent_label, capital
 
 
 class LiveControlDialog(TabControl):
@@ -22,7 +22,7 @@ class LiveControlDialog(TabControl):
             if v() is not None
         ]
         asked = QLabel(
-            f"{self.agent} asks to use "
+            f"{capital(self.agent)} asks to use "
             + ("this tab" if len(titles) == 1 else f"these {len(titles)} tabs")
             + ": "
             + ", ".join(titles)
