@@ -142,6 +142,8 @@ for line in sys.stdin:
             answer = f"Resumed {thread} in {cwd}: {text}"
         if mode == "long":
             answer = "🌍" * 2500
+        if params.get("model"):  # A model chosen in the chat, for this turn on.
+            answer = f"[{params['model']}] {answer}"
         event("turn/started", {"threadId": thread, "turn": {"id": turn}})
         if mode == "model-rerouted-early":
             event(

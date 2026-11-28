@@ -254,6 +254,23 @@ for line in sys.stdin:
             )
             assert json.loads(pipe.readline()) == {"connected": True}
             response = {"commands": [], "models": [], "account": {}}
+        elif request["subtype"] == "set_model":
+            # Claude Code's own answer: the model it resolved, or an error.
+            chosen = request.get("model") or "default"
+            if chosen == "not-a-model":
+                emit(
+                    {
+                        "type": "control_response",
+                        "response": {
+                            "subtype": "error",
+                            "request_id": value["request_id"],
+                            "error": "Model is not a recognized model id.",
+                        },
+                    }
+                )
+                continue
+            model = chosen
+            response = {"model": f"claude-{model}"}
         elif request["subtype"] == "mcp_status":
             status_polls += 1
             status = "pending" if status_polls == 1 else "connected"

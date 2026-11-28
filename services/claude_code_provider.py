@@ -230,6 +230,51 @@ class ClaudeCodeProvider(AgentProvider):
     def _initialize(self):
         self._control("initialize", self._initialized)
 
+    def change_model(self, model):
+        """Claude Code's set_model: the next replies use model (None: its own
+        default). A model it doesn't know leaves the chat as it was, with a
+        note."""
+        require_owner_thread(self)
+        if self.stopped or not self.ready_sent:
+            raise RuntimeError("Provider is not ready for a model change")
+        previous, self.model = self.model, model
+        request_id = "steed_" + uuid4().hex
+
+        def refused(_response):
+            self.model = previous
+            self.noted.emit(
+                "Claude Code kept its model: it didn't accept the one you chose."
+            )
+
+        self.pending[request_id] = (
+            self._model_changed,
+            time.monotonic() + 60,
+            refused,
+        )
+        self._write(
+            {
+                "type": "control_request",
+                "request_id": request_id,
+                "request": {
+                    "subtype": "set_model",
+                    **({"model": model} if model else {}),
+                },
+            }
+        )
+
+    def _model_changed(self, result):
+        model = runtime_name(result.get("model")) if isinstance(result, dict) else None
+        self._report_model(
+            {
+                "model": model,
+                "provider": "Anthropic",
+                "source": "thread",
+                "from_model": None,
+            }
+            if model
+            else None
+        )
+
     def _initialized(self, result):
         if not isinstance(result, dict) or not isinstance(result.get("commands"), list):
             raise ValueError("Unsupported Claude Code protocol")
@@ -611,6 +656,13 @@ class ClaudeCodeProvider(AgentProvider):
                 elif kind == "control_response":
                     response = value["response"]
                     entry = self.pending.pop(response.get("request_id"), None)
+                    if (
+                        entry is not None
+                        and len(entry) > 2
+                        and response.get("subtype") != "success"
+                    ):
+                        entry[2](response)  # Refused without ending the chat.
+                        continue
                     if entry is None or response.get("subtype") != "success":
                         raise ValueError("Provider request failed")
                     entry[0](response.get("response") or {})
@@ -640,7 +692,7 @@ class ClaudeCodeProvider(AgentProvider):
             )
 
     def _timeouts(self):
-        if any(deadline < time.monotonic() for _, deadline in self.pending.values()):
+        if any(entry[1] < time.monotonic() for entry in self.pending.values()):
             self._fail(
                 "Claude Code did not respond in time. Existing work will not be retried."
             )

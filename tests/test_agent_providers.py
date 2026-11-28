@@ -128,6 +128,31 @@ class AgentProviderTests(unittest.TestCase):
             # It runs the model it was started with, not the agent's default.
             self.assertEqual(self.drivers[-1].model, "gpt-6.2-sol")
 
+    def test_a_codex_chats_model_changes_from_its_next_message(self):
+        settings = Path(self.directory.name) / "settings"
+        self.manager.registry.config = SimpleNamespace(
+            config_dir=settings, get=lambda key, default=None: default
+        )
+        codex_home = Path(self.directory.name) / "codex"
+        with unittest.mock.patch.dict("os.environ", {"CODEX_HOME": str(codex_home)}):
+            task = self.chat("keep", model="gpt-6.2-sol")
+            self.send("First")
+            self.complete(task)
+            self.assertEqual(self.manager.chat_model(task), "gpt-6.2-sol")
+            self.manager.set_chat_model(task, "gpt-6.3-sol")
+            self.send("Second")
+            self.complete(task, 2)
+            self.assertEqual(
+                [m["text"] for m in self.messages(task) if m["role"] == "agent"],
+                ["Synthetic reply: First", "[gpt-6.3-sol] Synthetic reply: Second"],
+            )
+            # Carried on after Steed closes, it runs the new one.
+            self.assertEqual(self.manager.saved_session(task)["model"], "gpt-6.3-sol")
+            # Codex's default can't be named: it says so, and nothing changes.
+            with self.assertRaises(ValueError):
+                self.manager.set_chat_model(task, "")
+            self.assertEqual(self.manager.chat_model(task), "gpt-6.3-sol")
+
     def test_a_chat_saved_before_its_model_was_kept_continues_with_your_choice(self):
         settings = Path(self.directory.name) / "settings"
         folder = settings / "agent_chats" / "older"

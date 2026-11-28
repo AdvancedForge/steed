@@ -135,6 +135,16 @@ def codex_configured_model():
     return model
 
 
+def default_model(config, agent):
+    """The model an agent runs when none is named, when it is known: Codex's
+    from your Codex config or its own list, an ACP agent's as it reported."""
+    if agent == "codex" and codex_configured_model():
+        return codex_configured_model()
+    entry = _section(config, "agent_model_lists").get(agent)
+    default = entry.get("default") if isinstance(entry, dict) else None
+    return default if valid(default) else None
+
+
 def options(config, agent, name="the agent"):
     """[(id, label)] for an agent's model choice: its default first ("")."""
     if agent.startswith(("model:", "web:")):

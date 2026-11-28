@@ -91,3 +91,8 @@ class AgentProvider(QObject):
 
     def stop(self):
         raise NotImplementedError
+
+    def change_model(self, model):
+        """Another model for this chat's next replies (None: the agent's own
+        default). Agents that can't change it in a chat raise ValueError."""
+        raise ValueError("This agent's model can't be changed in a chat.")

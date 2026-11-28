@@ -445,6 +445,48 @@ class AgentProviders(QObject):
             raise
         return task.task_id
 
+    def chat_model(self, task_id):
+        """The model chosen for a live chat ("" for its agent's own
+        default), or None for a chat Steed doesn't run."""
+        chat = self.chats.get(task_id)
+        if chat is None:
+            return None
+        return getattr(chat["driver"], "model", None) or ""
+
+    def set_chat_model(self, task_id, model):
+        """Another model for a live chat's next replies ("" or None: its
+        agent's own default). Kept with its saved conversation, so the chat
+        carries on with it after Steed closes."""
+        require_owner_thread(self)
+        from services import agent_models
+
+        chat = self.chats.get(task_id)
+        if chat is None:
+            raise ValueError("This chat has ended; start a new one.")
+        if model and not agent_models.valid(model):
+            raise ValueError("Model names are letters, digits, dots and dashes.")
+        agent = chat["agent_key"]
+        if not model and agent != "claude":
+            # Only Claude Code goes back to its default by itself.
+            model = agent_models.default_model(
+                getattr(self.registry, "config", None), agent
+            )
+            if not model:
+                raise ValueError(
+                    f"{chat['agent']} didn't say which model is its default; "
+                    "choose one by name."
+                )
+        chat["driver"].change_model(model or None)
+        saved = self.saved_session(task_id)
+        if saved is not None:
+            try:
+                self.service.store.record_event(
+                    task_id, "agent.session", {**saved, "model": model or None}
+                )
+            except sqlite3.Error:
+                self.service._fatal()
+        self.changed.emit()
+
     def unused(self, task_id):
         """A live new chat nothing was sent in yet (nor waits to be)."""
         chat = self.chats.get(task_id)

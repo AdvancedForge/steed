@@ -87,6 +87,8 @@ class CodexProvider(AgentProvider):
         self.keep = False
         self.workdir = None
         self.resume_thread = None
+        # A model chosen in the chat, sent with each turn from then on.
+        self.turn_model = None
         self.model_info = None
         self.thread_model_info = None
         self.process = QProcess(self)
@@ -336,9 +338,22 @@ class CodexProvider(AgentProvider):
                 "threadId": self.thread_id,
                 "clientUserMessageId": message_id,
                 "input": [{"type": "text", "text": text, "text_elements": []}],
+                # A model chosen in the chat: this turn and the ones after.
+                **({"model": self.turn_model} if self.turn_model else {}),
             },
             self._turn,
         )
+
+    def change_model(self, model):
+        """Codex's per-turn override: the next message on runs model, which
+        must be named (Codex keeps an override until another is given)."""
+        require_owner_thread(self)
+        if self.stopped or not model:
+            raise ValueError("Choose a Codex model by name.")
+        self.model = self.turn_model = model
+        # What served the thread so far is no longer known to be current.
+        self.thread_model_info = None
+        self._report_model(None)
 
     def _turn(self, result):
         turn_id = result["turn"]["id"]

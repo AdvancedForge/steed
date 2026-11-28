@@ -143,6 +143,28 @@ class ClaudeCodeProviderTests(unittest.TestCase):
             )
         self.assertEqual(alerts, [0.01])  # Past the limit twice; told once.
 
+    def test_the_chats_model_is_by_the_message_box_and_can_change(self):
+        task = self.chat(model="sonnet")
+        self.sidebar.refresh()
+        self.assertEqual(self.sidebar.state["chat_model"], "sonnet")
+        self.assertIn(["haiku", "Haiku"], self.sidebar.state["chat_models"])
+        self.sidebar._on_command(
+            {"action": "chat_model", "context": self.sidebar._context, "value": "haiku"}
+        )
+        self.wait_for(
+            lambda: (self.manager.model_info(task) or {}).get("model") == "claude-haiku"
+        )
+        self.assertEqual(self.sidebar.state["chat_model"], "haiku")
+        self.service.send_message(task, "Still there?")
+        self.assertEqual(self.agent_texts(task), ["Synthetic reply: Still there?"])
+        self.assertEqual(self.manager.model_info(task)["model"], "claude-haiku")
+        # A model Claude Code doesn't know: the chat goes on with the one it
+        # had, and says so.
+        self.manager.set_chat_model(task, "not-a-model")
+        self.wait_for(lambda: "kept its model" in self.manager.note(task))
+        self.assertEqual(self.manager.chat_model(task), "haiku")
+        self.assertIn(task, self.manager.chats)
+
     def test_selected_model_and_unstreamed_replies(self):
         task = self.chat("no-partial", model="haiku")
         self.service.send_message(task, "Plain")

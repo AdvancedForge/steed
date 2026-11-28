@@ -271,6 +271,29 @@ class HtmlAgentTests(unittest.TestCase):
             )
         )
 
+    def test_the_chats_model_is_by_the_message_box(self):
+        window, sidebar = self.loaded()
+        providers = window.profile_manager.registry.agent_providers
+        self.connect_task(sidebar)
+        pick = "document.getElementById('chat-model')"
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        self.assertTrue(self.value(sidebar, f"{pick}.hidden"))  # Not Steed's chat.
+        with (
+            patch.object(sidebar, "chat_agent", return_value="claude"),
+            patch.object(providers, "chat_model", return_value="sonnet", create=True),
+            patch.object(providers, "set_chat_model", create=True) as change,
+        ):
+            sidebar.refresh()
+            self.wait_for(lambda: self.value(sidebar, f"!{pick}.hidden"))
+            self.assertEqual(self.value(sidebar, f"{pick}.value"), "sonnet")
+            self.assertIn("Sonnet", self.value(sidebar, f"{pick}.title"))
+            self.value(
+                sidebar,
+                f"{pick}.value = 'haiku'; {pick}.dispatchEvent(new Event('change')); true",
+            )
+            self.wait_for(lambda: change.called)
+        change.assert_called_once_with(sidebar.state["task_id"], "haiku")
+
     def test_long_agent_and_model_names_are_shown_whole(self):
         window, sidebar = self.loaded()
         agents = [("codex", "Codex"), ("acp:gemini", "Gemini CLI on this computer")]

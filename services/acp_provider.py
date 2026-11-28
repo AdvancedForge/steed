@@ -237,6 +237,30 @@ class AcpProvider(AgentProvider):
         self.ready_sent = True
         self.ready.emit()
 
+    def change_model(self, model):
+        """session/set_model with one of the models the agent reported; an
+        agent that doesn't answer or refuses keeps chatting, with a note."""
+        require_owner_thread(self)
+        if model not in {m for m, _ in self.available_models}:
+            raise ValueError("Choose one of the models this agent offers.")
+        if self.stopped or self.session_id is None:
+            raise RuntimeError("Provider is not ready for a model change")
+        previous, self.model = self.model, model
+
+        def refused(_message):
+            self.model = previous
+            self.noted.emit(
+                f"{self.agent_name} kept its model: it didn't accept the one you chose."
+            )
+
+        self._request(
+            "session/set_model",
+            {"sessionId": self.session_id, "modelId": model},
+            lambda _: None,
+            timeout=SETUP_SECONDS,
+            on_error=refused,
+        )
+
     # ---------- Messages ----------
 
     def send(self, message_id, text):

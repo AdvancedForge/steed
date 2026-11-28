@@ -423,6 +423,19 @@ function renderAgents(next) {
     showChosen("chat-agent", "This chat's agent: ");
     $("chat-agent").title += ". Choose another to start a new chat with it.";
   }
+  // Beside it, the chat's model: another one serves its next replies.
+  const models = next.chat_models || [];
+  visible("chat-model", models.length > 1);
+  if (models.length > 1) {
+    const key = JSON.stringify(models);
+    if ($("chat-model").dataset.key !== key) {
+      $("chat-model").replaceChildren(...models.map(([value, label]) => option(label, value)));
+      $("chat-model").dataset.key = key;
+    }
+    $("chat-model").value = next.chat_model || "";
+    showChosen("chat-model", "This chat's model: ");
+    $("chat-model").title += ". Choose another for its next replies.";
+  }
   // No assistant yet: the button adds one rather than starting a chat that
   // cannot run.
   $("welcome-start").textContent = current ? "Start" : "Add an assistant";
@@ -603,6 +616,7 @@ $("tasks").addEventListener("keydown", event => {
 $("more-chats").addEventListener("click", () => { showAllChats = !showAllChats; if (state) renderChats(state); });
 $("chats-toggle").addEventListener("click", () => setChatsOpen(!chatsOpen));
 $("model").addEventListener("change", () => command("model", {value: $("model").value}));
+$("chat-model").addEventListener("change", () => command("chat_model", {value: $("chat-model").value}));
 $("welcome-model").addEventListener("change", () => command("model", {value: $("welcome-model").value}));
 for (const id of ["agent", "welcome-agent", "chat-agent"]) $(id).addEventListener("change", () => {
   if ($(id).value === "__add") {

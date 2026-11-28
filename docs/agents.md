@@ -416,7 +416,14 @@ stops.
 Under the message box is the open chat's agent. Choose another there to start
 a new chat with it (it also becomes the agent for new chats); your unsent
 draft comes along, and the chat you leave keeps going, or closes if nothing
-was sent in it.
+was sent in it. Beside it is the chat's model (for Codex, Claude Code and ACP
+agents that list theirs): choose another and the chat's next replies use it,
+in the same conversation, and it carries on with it after Steed closes; new
+chats keep the model chosen for them. Claude Code changes it at once (a model
+it doesn't know leaves the chat as it was, with a note), Codex from your next
+message (its own default only when Steed knows which that is), and an ACP
+agent through `session/set_model`. The model the agent reports running shows
+in the chat's status card.
 
 With nothing open, the page offers **Start** with the agent to use (Codex,
 Claude Code or an ACP agent you added), **Continue a Claude Code session** and

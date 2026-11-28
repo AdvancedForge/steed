@@ -308,6 +308,33 @@ class AgentSidebar(QDockWidget):
         chats = getattr(self.providers, "chats", None) or {}
         return (chats.get(task_id) or {}).get("agent_key")
 
+    def _chat_models(self, task_id, active):
+        """The open chat's model, by the message box, and the others its
+        agent offers; none for a chat whose model can't change here."""
+        agent = self.chat_agent(task_id)
+        model = getattr(self.providers, "chat_model", lambda _: None)(task_id)
+        if not active or agent is None or model is None:
+            return {}
+        name = dict(self._agent_choices()).get(agent, agent)
+        found = [
+            [key, label]
+            for key, label in self._model_options(agent, name)
+            if key != OTHER_MODEL
+        ]
+        if model and model not in {key for key, _ in found}:
+            found.append([model, model])
+        return {"chat_model": model, "chat_models": found if len(found) > 1 else []}
+
+    def set_chat_model(self, model):
+        """Another model for the open chat's next replies; new chats keep
+        the model chosen for them."""
+        try:
+            self.providers.set_chat_model(self._task_id, model or None)
+            self._error = ""
+        except (*_ERRORS, AttributeError) as error:
+            self._error = str(error) or "The model couldn't be changed."
+        self.refresh()
+
     def switch_agent(self, agent):
         """Another agent for the open chat: a new chat with it (also the
         agent for new chats), taking your unsent draft along. The chat you
@@ -363,6 +390,7 @@ class AgentSidebar(QDockWidget):
             "model": {"value"},
             "agent": {"value"},
             "switch_agent": {"value"},
+            "chat_model": {"value"},
             "skill": {"value"},
         }
         operations = {
@@ -430,6 +458,8 @@ class AgentSidebar(QDockWidget):
             self.set_agent(command["value"])
         elif action == "switch_agent" and isinstance(command["value"], str):
             self.switch_agent(command["value"])
+        elif action == "chat_model" and isinstance(command["value"], str):
+            self.set_chat_model(command["value"])
         elif action == "skill" and isinstance(command["value"], str):
             run = getattr(self.browser_window, "run_skill", None)
             if run is not None:
@@ -476,6 +506,9 @@ class AgentSidebar(QDockWidget):
             "can_continue": False,
             "agent_name": "",
             "chat_agent": "",
+            # The open chat's model and the ones it can switch to.
+            "chat_model": "",
+            "chat_models": [],
             "others_live": 0,
             "switch_to": None,
             "signin": False,
@@ -809,6 +842,7 @@ class AgentSidebar(QDockWidget):
             can_continue=ended.get("can_continue", False),
             # Shown by the message box: this chat's agent, to switch to another.
             chat_agent=self.chat_agent(task_id) or "",
+            **self._chat_models(task_id, active),
             switch_to=switch_to,
             signin=bool(failed_agent),
             note=getattr(self.providers, "note", lambda _: "")(task_id),

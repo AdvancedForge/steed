@@ -366,6 +366,20 @@ class ChatTests(unittest.TestCase):
             "Synthetic reply: model deep-2 (with Steed's note)",
         )
 
+    def test_an_acp_chats_model_can_change_mid_chat(self):
+        task = self.acp_chat("models")
+        self.manager.set_chat_model(task, "deep-2")
+        self.service.send_message(task, "which model")
+        self.assertEqual(
+            self.replies(task, 2)[0],
+            "Synthetic reply: model deep-2 (with Steed's note)",
+        )
+        # Back to its own default, as it reported it.
+        self.manager.set_chat_model(task, "")
+        self.assertEqual(self.manager.chat_model(task), "fast-1")
+        with self.assertRaises(ValueError):
+            self.manager.set_chat_model(task, "not-offered")
+
     def test_a_refused_model_leaves_the_chat_going(self):
         self.acp_chat("models")  # Learns the list.
         for task in list(self.manager.chats):
