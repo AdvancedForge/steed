@@ -686,9 +686,10 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   asking for the tab. Nothing is sent until you press Send; a message that
   can't be sent leaves your draft as you typed it, and the page goes with
   the next try.
-- **Right-click a page → Ask Agent To ▸** has ready-made requests: **Fill This
-  Form** (on a form field: a draft asking the agent to fill the form from what
-  it knows about you and ask about the rest, without sending it), **Extract
+- **Right-click a page → Ask Agent To ▸** has ready-made requests: **Fill a
+  Form on This Page** (**Fill This Form** on a form field: a draft asking the
+  agent to fill the form from what it knows about you and ask about the rest,
+  without sending it), **Extract
   This** (the selection, or the page's main facts and figures, as a table to
   copy; sent at once) and **Compare with Other Tabs…** (the Compare dialog,
   when another web page is open).

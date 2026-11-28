@@ -2877,10 +2877,11 @@ class BrowserWindow(QMainWindow):
         web = tab.url().scheme() in ("http", "https")
         if web:
             errands = QMenu("Ask Agent To", menu)
-            if editable is not None and editable():
-                errands.addAction(
-                    "Fill This Form", lambda: self.ask_agent(tab, question=FILL_FORM)
-                )
+            in_field = editable is not None and editable()
+            errands.addAction(
+                "Fill This Form" if in_field else "Fill a Form on This Page",
+                lambda: self.ask_agent(tab, question=FILL_FORM),
+            )
             errands.addAction(
                 "Extract This",
                 lambda: self.ask_agent(

@@ -161,7 +161,9 @@ class AskAgentTests(unittest.TestCase):
             return {a.text(): a for a in found.actions()}
 
         plain = errands(Request())
-        self.assertEqual(list(plain), ["Extract This"])  # One web tab, no field.
+        # One web tab, not in a field: filling a form is still offered, as
+        # Welcome's tour says.
+        self.assertEqual(list(plain), ["Fill a Form on This Page", "Extract This"])
         field = errands(Request(editable=True))
         self.assertIn("Fill This Form", field)
         field["Fill This Form"].trigger()
