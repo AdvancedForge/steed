@@ -3140,9 +3140,15 @@ class BrowserWindow(QMainWindow):
             task = sidebar.start_chat()
             if task is None:
                 return None  # No agent could start a chat.
-            sidebar.set_draft(text)
+            # What you had typed in an empty chat it replaced came along: it
+            # stays yours, after this text or back once this text is sent.
+            carried = getattr(sidebar, "draft", "")
+            if send or not carried.strip():
+                sidebar.set_draft(text)
+            else:
+                sidebar.set_draft(f"{text.rstrip()}\n\n{carried}")
             if send:
-                self._send_when_ready(task, text)
+                self._send_when_ready(task, text, keep=carried)
             return task
         sidebar.select_task(task)
         if send:
@@ -3154,16 +3160,18 @@ class BrowserWindow(QMainWindow):
         sidebar.set_draft(text)
         return task
 
-    def _send_when_ready(self, task, text, waited=0):
+    def _send_when_ready(self, task, text, waited=0, keep=""):
         """Send text to a chat that is still connecting (up to a minute);
-        if it never connects, the text stays in the chat as a draft."""
+        if it never connects, the text stays in the chat as a draft. Once
+        sent, the chat's draft is keep (what you had typed there)."""
         if self._closing:
             return
         service = self.profile_manager.registry.tasks
         if task not in service.external_tasks:
             if waited < AGENT_CONNECT_MS:
                 QTimer.singleShot(
-                    250, lambda: self._send_when_ready(task, text, waited + 250)
+                    250,
+                    lambda: self._send_when_ready(task, text, waited + 250, keep),
                 )
             return
         try:
@@ -3173,7 +3181,7 @@ class BrowserWindow(QMainWindow):
             return
         sidebar = self.agent_sidebar
         if sidebar is not None and sidebar._task_id == task:
-            sidebar.set_draft("")
+            sidebar.set_draft(keep)
 
     def _agent_alerts(self):
         """One desktop notifier for every window: an agent replied or needs

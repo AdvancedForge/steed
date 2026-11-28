@@ -696,6 +696,21 @@ class AgentProviderTests(unittest.TestCase):
                 self.manager.new_chat()
         self.assertEqual(self.service.store.list_tasks(), [])
 
+    def test_an_empty_chat_closed_to_make_room_hands_on_its_draft(self):
+        used = self.chat()
+        self.send("Hello")
+        self.complete(used)
+        unused = self.sidebar.start_chat()
+        self.wait_for(lambda: self.manager.status(unused) == "Codex ready")
+        self.sidebar.set_draft("Half a thought")
+        self.sidebar.set_model("gpt-5.4")  # Needs a chat of its own.
+        third = self.sidebar.start_chat()
+        self.assertNotIn(unused, self.manager.chats)
+        self.assertEqual(self.sidebar.state["task_id"], third)
+        self.assertEqual(self.sidebar.draft, "Half a thought")
+        self.assertEqual(self.sidebar.draft_of(unused), "")
+        self.assertEqual(self.sidebar.draft_of(used), "")
+
     def test_another_agent_for_the_open_chat_is_a_new_chat_with_the_draft(self):
         self.manager.factories["claude"] = self.manager.factories["codex"]
         first = self.chat()

@@ -376,7 +376,8 @@ chat that carries it on. **+ New chat** starts a new chat with the agent for
 new chats and opens it; your other chats keep going in the list (the new
 chat says so). Steed runs two chats at once; a chat nothing was sent in yet
 does not count: **+ New chat** with the same agent and model is that chat,
-and a chat with another agent closes it to make room. With two chats in use,
+and a chat with another agent closes it to make room, taking along anything
+you had typed in it. With two chats in use,
 Steed says to stop one first (**Stop chat**), and the message goes once one
 stops.
 

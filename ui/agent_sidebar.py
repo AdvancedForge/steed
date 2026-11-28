@@ -167,6 +167,10 @@ class AgentSidebar(QDockWidget):
     def draft(self):
         return self._drafts.get(self._task_id, "")
 
+    def draft_of(self, task_id):
+        """The unsent draft this window keeps for a chat."""
+        return self._drafts.get(task_id, "")
+
     @property
     def transcript_text(self):
         return "\n\n".join(
@@ -1058,6 +1062,7 @@ class AgentSidebar(QDockWidget):
             return None
         unused = getattr(self.providers, "unused_chat", None)
         task_id = unused(self._new_agent, self._new_model) if unused else None
+        before = set(getattr(self.providers, "chats", None) or ())
         try:
             if task_id is None:
                 task_id = self.providers.new_chat(
@@ -1065,9 +1070,16 @@ class AgentSidebar(QDockWidget):
                 )
             if rule == "ask":  # This workspace asks about everything.
                 self.service.mark_always_ask(task_id)
+            # An empty chat closed to make room hands on what you had typed.
+            closed = before - set(getattr(self.providers, "chats", None) or ())
+            carried = next(
+                (t for t in closed if t != task_id and self.draft_of(t).strip()), None
+            )
             self._error = ""
             self.refresh()
             self.select_task(task_id)
+            if carried is not None and not self.draft.strip():
+                self.set_draft(self._drafts.pop(carried))
             return task_id
         except _ERRORS as error:
             self._error = str(error)
