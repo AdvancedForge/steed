@@ -65,6 +65,8 @@ class HtmlSurface(QWidget):
 
     command = pyqtSignal(dict)
     reloading = pyqtSignal()
+    # The page has drawn in place of its "Loading…" placeholder.
+    drawn = pyqtSignal()
 
     def __init__(self, asset, parent=None, *, label="agent", command_limit=48000):
         super().__init__(parent)
@@ -287,7 +289,10 @@ class HtmlSurface(QWidget):
                 and payload == self._last_payload
             ):
                 if ok:
+                    first = self.stack.currentWidget() is not self.view
                     self.stack.setCurrentWidget(self.view)
+                    if first:
+                        self.drawn.emit()
                     if not self.transparent:
                         # Match the colour the page actually paints (styles
                         # set it, not only dark mode): a resize then never

@@ -123,6 +123,54 @@ class HtmlMenuTests(unittest.TestCase):
         self.wait_for(lambda: source.preferences.panels[0]["title"] == "Daily tools")
         self.assertEqual(source.preferences.toolbar_order[0], "menu")
 
+    def test_a_name_prompt_has_the_keyboard_and_enter_confirms_it(self):
+        from PyQt6.QtWidgets import QApplication
+
+        from ui.prompts import InputDialog
+
+        window = self.window()
+        source = InputDialog(window)
+        source.setWindowTitle("Tab Group")
+        source.setLabelText("Group name:")
+        source.setTextValue("Reading")
+        source.setVisible(False)
+        source.ensurePolished()
+        source.sizeHint()
+        host = self.present(source, window)
+        # What you type goes straight into the name, replacing what was there.
+        self.wait_for(
+            lambda: self.value(host, "document.activeElement.tagName") == "INPUT"
+        )
+        self.assertEqual(
+            self.value(
+                host,
+                "[document.activeElement.selectionStart,"
+                " document.activeElement.selectionEnd]",
+            ),
+            [0, len("Reading")],
+        )
+        self.wait_for(
+            lambda: (
+                QApplication.focusWidget() is not None
+                and host.isAncestorOf(QApplication.focusWidget())
+            )
+        )
+        self.value(
+            host,
+            "const field = document.activeElement; field.value = 'Headphones';"
+            " field.dispatchEvent(new Event('input')); true",
+        )
+        self.wait_for(lambda: source.textValue() == "Headphones")
+        # Enter confirms it, as OK does.
+        self.value(
+            host,
+            "document.activeElement.dispatchEvent(new KeyboardEvent('keydown',"
+            " {key: 'Enter', bubbles: true})); true",
+        )
+        self.wait_for(lambda: host.closed)
+        self.assertEqual(source.result(), QDialog.DialogCode.Accepted)
+        self.assertEqual(source.textValue(), "Headphones")
+
     def test_an_editable_choice_is_a_full_width_field_with_its_hint(self):
         from ui.bookmarks_dialog import BookmarkDialog
 
