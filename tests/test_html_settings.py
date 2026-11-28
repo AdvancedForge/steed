@@ -296,6 +296,15 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertEqual(dialog.state["section"], "view")
         self.assertFalse(dialog.state["dirty"])
         self.assertTrue(self.value(dialog, "!document.getElementById('notice').hidden"))
+        # Moving on to another section leaves "Saved." behind.
+        self.value(
+            dialog, "document.querySelector('[data-section=tabs]').click(); true"
+        )
+        self.wait_for(lambda: dialog.state["section"] == "tabs")
+        self.assertEqual(dialog.state["notice"], "")
+        self.wait_for(
+            lambda: self.value(dialog, "document.getElementById('notice').hidden")
+        )
 
     def test_cookies_section_in_plain_words_with_blocking_and_the_list(self):
         window, dialog = self.loaded(section="cookies")
