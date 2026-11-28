@@ -260,7 +260,9 @@ window and are kept in `config.json` (`shortcuts`).
 - `Ctrl+D`: Bookmark the current page
 - `Ctrl+Shift+O`: Manage bookmarks
 - `Ctrl+R` or `F5`: Reload the current tab
-- `Ctrl+L`: Focus and select the address bar
+- `Ctrl+L`: Focus and select the address bar; once the page you enter there
+  starts showing, the keyboard moves to it (Space and the arrow keys scroll
+  it), unless you pressed a key in the address bar meanwhile
 - `Ctrl+F`: Open find in page and select the current query
 - `Enter`, `F3`, or `Ctrl+G`: Next match (`Enter` while the find input is focused)
 - `Shift+Enter`, `Shift+F3`, or `Ctrl+Shift+G`: Previous match

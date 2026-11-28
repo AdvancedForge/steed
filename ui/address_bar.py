@@ -136,6 +136,8 @@ class AddressInput(QLineEdit):
         self.autocomplete = True
         self._typed = ""
         self._select_on_release = False
+        # A key pressed or a click here since the address was last entered.
+        self.touched = False
         self.textEdited.connect(lambda _: setattr(self, "committed", False))
         self.textEdited.connect(self._complete_inline)
 
@@ -177,6 +179,8 @@ class AddressInput(QLineEdit):
         )
 
     def keyPressEvent(self, event):
+        # Enter itself clears this again (AddressBar._on_return_pressed).
+        self.touched = True
         if event.key() == Qt.Key.Key_Escape and self.editing():
             self.setText(self.page_url)
             self.selectAll()
@@ -191,6 +195,7 @@ class AddressInput(QLineEdit):
         self._select_on_release = event.reason() == Qt.FocusReason.MouseFocusReason
 
     def mousePressEvent(self, event):
+        self.touched = True
         if event.button() != Qt.MouseButton.LeftButton:
             self._select_on_release = False  # A middle-click paste stays put.
         super().mousePressEvent(event)
@@ -471,6 +476,7 @@ class AddressBar(QWidget):
         if text:
             # The edit is committed; later page URLs may replace it again.
             self.address_input.committed = True
+            self.address_input.touched = False
             self.url_changed.emit(text)
 
     def _close_suggestions(self) -> None:
@@ -483,6 +489,7 @@ class AddressBar(QWidget):
     def _on_suggestion(self, index) -> None:
         self._close_suggestions()
         self.address_input.committed = True
+        self.address_input.touched = False
         kind = index.data(KIND_ROLE)
         if kind == "tab":
             self.address_input.setText(self.address_input.page_url)

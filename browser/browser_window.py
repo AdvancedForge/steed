@@ -4622,7 +4622,28 @@ class BrowserWindow(QMainWindow):
             tip.dismiss()  # You typed and went: the address bar tip is done.
         if not self.tabs:
             return
-        self._navigate_tab_to_url(self.tabs[self.current_tab_index], url_text)
+        tab = self.tabs[self.current_tab_index]
+        # Typed and gone: the keyboard moves to the page once it commits.
+        tab.focus_on_commit = not url_text.startswith("@")
+        self._navigate_tab_to_url(tab, url_text)
+
+    def _focus_committed(self, tab):
+        """The page entered in the address bar committed: the keyboard goes to
+        it (Space and the arrow keys scroll it, its own field takes typing),
+        unless you went on in the address bar meanwhile (a correction,
+        Escape) or clicked elsewhere."""
+        if not getattr(tab, "focus_on_commit", False):
+            return
+        tab.focus_on_commit = False
+        field = self.address_bar.address_input
+        if (
+            not self._closing
+            and tab in self.tabs
+            and tab is self.tabs[self.current_tab_index]
+            and field.hasFocus()
+            and not field.touched
+        ):
+            self._focus_tab_content(tab)
 
     def _navigate_tab_to_url(self, tab: BrowserTab, url_text: str):
         if tab not in self.tabs or self._closing:
@@ -6516,6 +6537,10 @@ class BrowserWindow(QMainWindow):
                     tab.setUrl(QUrl(target))
                     return
         tab.is_loading = False
+        if ok:
+            self._focus_committed(tab)  # No title came: it committed by now.
+        else:
+            tab.focus_on_commit = False  # Still in the address bar to correct.
         history = tab.history()
         tab.history_position = (history.count(), history.currentItemIndex())
         self.tab_bar.set_tab_state(self.tabs.index(tab), loading=False)
@@ -7300,6 +7325,11 @@ class BrowserWindow(QMainWindow):
         self._connect_page_signals(tab.page())
         tab.urlChanged.connect(lambda u: self._on_tab_url_changed(tab, u))
         tab.titleChanged.connect(lambda t: self._on_tab_title_changed(tab, t))
+        # A new document names itself (its address, until its title) as it
+        # commits: the moment a page entered in the address bar takes over.
+        tab.titleChanged.connect(
+            lambda _: tab.is_loading and self._focus_committed(tab)
+        )
         tab.loadProgress.connect(lambda p: self._on_load_progress(tab, p))
         tab.loadStarted.connect(lambda: self._on_load_started(tab))
         tab.loadFinished.connect(lambda ok: self._on_load_finished(tab, ok))
