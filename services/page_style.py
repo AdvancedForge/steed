@@ -194,6 +194,7 @@ def style_guide():
             'body[data-page="cookies"]': "Example: style only the Cookies page",
             "html.lumen body": "Tab strip: the light behind the tabs (its own HTML)",
             ".tab": "A tab; .tab.active the current one, .tab.entering a new one",
+            ".tab.split": "The two tabs of a split view (.split-left, .split-right)",
             "#lit": "The lit capsule that glides behind the current tab",
             ".favicon.glyph": "A tab's drawn icon (.steed: Steed's pages, .site: no icon)",
             "html.glass body, nav button": "Browser menus (rows are nav button)",

@@ -588,9 +588,9 @@ real pages, a small model (bge-small) put the page someone described first
 ### Split view and sites in a profile
 
 **View → Split View with Next Tab**, or **Show Beside Current Tab** in a tab's
-right-click menu, puts a tab beside the current one. The two stay paired:
-selecting another tab shows that tab alone, and selecting either tab of the
-pair shows both again. They share the width evenly; drag the divider between
+right-click menu, puts a tab beside the current one. The two stay paired
+(both are outlined in the tab strip): selecting another tab shows that tab
+alone, and selecting either tab of the pair shows both again. They share the width evenly; drag the divider between
 them to give one more room, or double-click it to share evenly again. Clicking
 into either side makes it the current tab. The × button at the top of the
 divider ends the split, as do **Close Split View** in either tab's right-click

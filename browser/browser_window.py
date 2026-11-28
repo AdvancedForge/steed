@@ -4336,6 +4336,7 @@ class BrowserWindow(QMainWindow):
         if beside is not None and not beside.load_pending():
             webengine.wake(beside.page())
         self._arrange_split(beside)
+        self._mark_split_tabs()
         for i, t in enumerate(self.tabs):
             if getattr(t, "mini_player", None) is not None:
                 continue
@@ -7599,6 +7600,13 @@ class BrowserWindow(QMainWindow):
         divider.apply_style(getattr(self, "_shown_colors", None) or {})
         divider.show()
         self._apply_split_share()
+
+    def _mark_split_tabs(self):
+        """The tab strip marks the two tabs of a split, shown or not."""
+        pair = self.split_pair or (None, None)
+        for index, tab in enumerate(self.tabs):
+            side = "left" if tab is pair[0] else "right" if tab is pair[1] else ""
+            self.tab_bar.set_tab_state(index, split=side)
 
     def set_split_share(self, share):
         """The left side's share of the width (0.5: even)."""

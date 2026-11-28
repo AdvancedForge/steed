@@ -189,6 +189,8 @@ class TabStrip(QWidget):
                 # "active", "frozen" or "unloaded" (memory modes).
                 "lifecycle": "active",
                 "keep_loaded": False,
+                # "left" or "right": one of the two tabs of a split view.
+                "split": "",
             },
         )
         if self.current >= index:
@@ -230,6 +232,8 @@ class TabStrip(QWidget):
         update = {k: bool(v) for k, v in values.items() if k in allowed}
         if values.get("lifecycle") in ("active", "frozen", "unloaded"):
             update["lifecycle"] = values["lifecycle"]
+        if values.get("split") in ("", "left", "right"):
+            update["split"] = values["split"]
         if "url" in values:
             update["site"] = site_of(values["url"])
             update["page"] = steed_page(values["url"])

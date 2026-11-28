@@ -66,6 +66,32 @@ class TabStripTests(unittest.TestCase):
     def settle(self, count):
         self.wait(lambda: len(self.rendered()) == count)
 
+    def test_the_two_tabs_of_a_split_are_marked(self):
+        window = self.window
+        first = window.tabs[0]
+        second = window._new_tab(url="about:blank", return_tab=True)
+        other = window._new_tab(url="about:blank", return_tab=True)
+        window._switch_tab(window.tabs.index(first))
+        window.show_beside(second)
+        marked = (
+            "[...document.querySelectorAll('.tab')].map(t => !t.classList.contains("
+            "'split') ? '' : t.classList.contains('split-left') ? 'left' : 'right')"
+            ".join()"
+        )
+        self.wait(lambda: self.js(marked) == "left,right,")
+        # Still marked while another tab shows alone: either brings both back.
+        window._switch_tab(window.tabs.index(other))
+        self.wait(lambda: self.js("document.querySelector('.tab.active') !== null"))
+        self.assertEqual(self.js(marked), "left,right,")
+        self.assertIn(
+            "In split view",
+            self.js(
+                "document.querySelector('.tab.split').getAttribute('aria-description')"
+            ),
+        )
+        window.close_split_view()
+        self.wait(lambda: self.js(marked) == ",,")
+
     def test_clicks_select_and_close_real_tabs(self):
         self.window._new_tab(url="about:blank")
         self.window._new_tab(url="about:blank")
