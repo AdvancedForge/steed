@@ -8489,11 +8489,27 @@ class BrowserWindow(QMainWindow):
         if 0 <= tab_index < len(self.tabs):
             group = self.tab_manager.ensure_group(group_name)
             group.collapsed = False
-            self.tabs[tab_index].group = group.name
-            self.tabs[tab_index].group_id = group.group_id
+            tab = self.tabs[tab_index]
+            tab.group = group.name
+            tab.group_id = group.group_id
             self.tab_manager.save_groups()
+            self._join_group(tab)
             self._sync_tab_group_labels()
             self._save_current_tabs()
+
+    def _join_group(self, tab):
+        """A tab put in a group goes beside the group's other tabs, as in other
+        browsers, so the group stays one run of tabs under one name."""
+        members = [
+            i
+            for i, other in enumerate(self.tabs)
+            if other.group_id == tab.group_id and other is not tab
+        ]
+        index = self.tabs.index(tab)
+        if not members or index - 1 in members or index + 1 in members:
+            return
+        last = members[-1]
+        self.tab_bar.move_tab(index, last if index < last else last + 1)
 
     def _clear_tab_group(self, tab_index: int):
         if not 0 <= tab_index < len(self.tabs):

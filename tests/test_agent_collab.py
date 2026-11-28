@@ -223,6 +223,14 @@ class CollabTests(unittest.TestCase):
             [tab.group for tab in tabs[:3]], ["Flights", "Recipes", "Flights"]
         )
         self.assertNotIn(tabs[3], self.window.tabs)
+        # Each group's tabs are moved together, so the strip shows one
+        # "Flights" group, not two.
+        order = [tab.group for tab in self.window.tabs if tab.group]
+        self.assertEqual(order, ["Flights", "Flights", "Recipes"])
+        strip = [
+            record["group"] for record in self.window.tab_bar.records if record["group"]
+        ]
+        self.assertEqual(strip, order)
 
     def test_organize_tabs_without_an_agent_says_so(self):
         tabs = self.pages(("A", "https://a.test/", "a"), ("B", "https://b.test/", "b"))
