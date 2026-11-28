@@ -425,9 +425,18 @@ When a site asks to use something, a small bubble opens under the address bar
   does not inherit its choices.
 
 Notifications offer **Block** and **Allow** (both remembered), since allowing
-them once means nothing. Closing the bubble (× or Escape) refuses this time
-only. **Details** says how to change a choice and that it is for the website
-only. Approvals made earlier for every regular profile still apply.
+them once means nothing. Closing the bubble (its ×) refuses this time only.
+**Details** says how to change a choice and that it is for the website only.
+Approvals made earlier for every regular profile still apply.
+
+The bubble never blocks the window or takes the keyboard: you can keep typing
+in the page, the address bar or the agent panel and answer when you like; the
+site waits meanwhile. It belongs to its tab: switching to another tab hides it
+until you come back, and it is hidden while you use another window. If its tab
+loads another page, reloads or closes (or the window closes) before you answer,
+it goes and the site is refused this time, with nothing saved. One bubble shows
+at a time: a tab's further questions wait their turn, and a question the site
+asks again while one is open is answered with it.
 
 In private browsing, Block and Always allow last for the shared Search
 profile's lifetime and disappear when Steed closes. Private browsing never

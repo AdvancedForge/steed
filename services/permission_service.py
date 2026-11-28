@@ -16,31 +16,46 @@ class PermissionService:
 
     @staticmethod
     def respond(permission, decide, closing):
+        """decide(origin, feature, answer) returns True or False when it knows
+        at once, or None and calls answer(allowed) later (a question the
+        person answers in their own time). Either way the request is answered
+        only while it is still valid and the window still open."""
         if closing() or not permission.isValid():
             return
-        allowed = decide(permission.origin(), permission.permissionType())
-        # A modal prompt may run shutdown or invalidate this request.
-        if closing() or not permission.isValid():
-            return
-        if allowed:
-            permission.grant()
-        else:
-            permission.deny()
+
+        def answer(allowed):
+            if closing() or not permission.isValid():
+                return
+            if allowed:
+                permission.grant()
+            else:
+                permission.deny()
+
+        allowed = decide(permission.origin(), permission.permissionType(), answer)
+        if allowed is not None:
+            answer(allowed)
 
     @staticmethod
     def respond_legacy(page, origin, feature, decide, closing):
+        """The same for the engine's older requests, answered through the
+        page that asked (never once it is gone)."""
         if closing() or sip.isdeleted(page):
             return
-        allowed = decide(origin, feature)
-        if closing() or sip.isdeleted(page):
-            return
-        webengine.answer_legacy_permission(page, origin, feature, allowed)
+
+        def answer(allowed):
+            if closing() or sip.isdeleted(page):
+                return
+            webengine.answer_legacy_permission(page, origin, feature, allowed)
+
+        allowed = decide(origin, feature, answer)
+        if allowed is not None:
+            answer(allowed)
 
     @classmethod
     def deny_page(cls, page, closing):
         """Internal task pages have no permission grants yet."""
 
-        def decide(origin, feature):
+        def decide(origin, feature, answer):
             return False
 
         cls.connect_page(

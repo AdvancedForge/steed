@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from PyQt6 import sip
-from PyQt6.QtCore import QPoint, Qt, QUrl
+from PyQt6.QtCore import QPoint, Qt, QTimer, QUrl
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QDialog
 
@@ -73,13 +73,18 @@ def check():
             decisions = ["once", "always", "close", "block", "close"]
             shown = []
 
-            def decide(dialog):
+            def decide(window, dialog):
+                # The bubble opens; the answer comes a moment later.
                 choice = decisions.pop(0)
                 shown.append(choice)
                 dialog.choice = None if choice == "close" else choice
-                if choice in ("close", "block"):
-                    return QDialog.DialogCode.Rejected
-                return QDialog.DialogCode.Accepted
+                result = (
+                    QDialog.DialogCode.Rejected
+                    if choice in ("close", "block")
+                    else QDialog.DialogCode.Accepted
+                )
+                QTimer.singleShot(50, lambda: dialog.done(result))
+                return dialog
 
             def request():
                 view = window.tabs[window.current_tab_index]
@@ -103,7 +108,7 @@ def check():
                 return javascript(page, "window.result")
 
             store = window.profile_manager.registry.site_permissions
-            with patch("ui.site_permissions.SitePermissionDialog.exec", decide):
+            with patch.object(BrowserWindow, "_present_bubble", decide):
                 assert request() == "granted"
                 assert shown == ["once"] and not store.rules()
                 assert request() == "granted"

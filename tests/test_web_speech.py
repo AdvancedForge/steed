@@ -60,9 +60,11 @@ class WebSpeechTests(unittest.TestCase):
         self.permission.start()
         FakeRecorder.audio = spoken("hello world")
 
-    def ask(self, origin, feature, page=None):
+    def ask(self, origin, feature, page=None, answer=None):
         self.asked.append((origin.toString(), feature.name))
-        return self.answer
+        if self.answer is None:  # Asked in a bubble: the answer comes later.
+            self.later = answer
+        return self.answer  # Else settled at once (a remembered choice).
 
     def tearDown(self):
         self.window.close()
@@ -157,6 +159,16 @@ class WebSpeechTests(unittest.TestCase):
         log = self.wait_log("end")
         self.assertEqual(log.count("speechstart"), 2)
         self.assertEqual(log[-2:], ["audioend", "end"])
+
+    def test_listening_starts_once_the_question_is_answered(self):
+        self.answer = None
+        self.load()
+        self.run_js("recognition.start(); 1")
+        self.wait(lambda: getattr(self, "later", None) is not None)
+        self.assertFalse(self.speech.active)  # Waiting for your answer.
+        self.later(True)
+        self.wait(lambda: self.speech.active)
+        self.assertEqual(self.wait_log("audiostart")[:2], ["start", "audiostart"])
 
     def test_refused_permission_and_dictation_that_is_not_set_up(self):
         self.answer = False

@@ -113,15 +113,25 @@ class WebSpeech(QObject):
             )
             return
         origin = QUrl(url.adjusted(QUrl.UrlFormattingOption.RemovePath).toString())
+
+        def permitted(allowed):
+            self._permitted(tab, url, session, message, chosen, allowed)
+
         # The same question (and remembered answer) as the site's own
-        # microphone requests.
-        allowed = self.window._ask_permission(origin, MICROPHONE, tab.page())
+        # microphone requests; asked in a bubble, the answer comes later.
+        allowed = self.window._ask_permission(origin, MICROPHONE, tab.page(), permitted)
+        if allowed is not None:
+            permitted(allowed)
+
+    def _permitted(self, tab, url, session, message, chosen, allowed):
         # The question may take a while: the page may have moved on.
         if sip.isdeleted(tab) or tab.url() != url or self.window._closing:
             return
         if not allowed:
             self._refuse(tab, url, session, "not-allowed", "Permission denied.")
             return
+        if self.active:  # Another page started listening meanwhile.
+            self._end(error="aborted")
         self.tab, self.url, self.session = tab, url, session
         self.options = message
         self.chosen = chosen
