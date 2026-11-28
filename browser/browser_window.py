@@ -5513,9 +5513,8 @@ class BrowserWindow(QMainWindow):
             self.address_bar.hide_media()
             return
         name = media.title or media.tab.title() or "Media"
-        short = name if len(name) <= 24 else name[:23] + "…"
         self.address_bar.show_media(
-            ("⏸ " if media.playing else "▶ ") + short,
+            ("⏸ " if media.playing else "▶ ") + name,
             f"{'Playing' if media.playing else 'Paused'}: {name}",
         )
 

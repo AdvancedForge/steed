@@ -90,6 +90,9 @@ BUTTON_ICONS = {
     "menu": "menu",
 }
 
+# The media button's text at most (pixels): "⏸ " and the start of the title.
+MEDIA_TEXT_WIDTH = 120
+
 # Spacing per density; the address input always keeps its width.
 DENSITY_METRICS = {
     "compact": {"margin": 3, "spacing": 2},
@@ -527,7 +530,13 @@ class AddressBar(QWidget):
         self.downloads_btn.hide()
 
     def show_media(self, text: str, tooltip: str) -> None:
-        self.media_btn.setText(text)
+        """What plays, cut to a short width (the tooltip has it whole) so a
+        long title never pushes the other buttons aside."""
+        self.media_btn.setText(
+            self.media_btn.fontMetrics().elidedText(
+                text, Qt.TextElideMode.ElideRight, MEDIA_TEXT_WIDTH
+            )
+        )
         self.media_btn.setToolTip(tooltip)
         self.media_shown = True
         self.media_btn.setVisible("media" not in self.hidden_toolbar)

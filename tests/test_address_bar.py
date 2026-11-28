@@ -134,6 +134,23 @@ class ToolbarStyleTests(unittest.TestCase):
         self.bar.set_url("http://x.test/")
         self.assertIn("not encrypted", self.bar.site_action.toolTip())
 
+    def test_a_long_media_title_is_cut_short_with_the_whole_in_its_tooltip(self):
+        from ui.address_bar import MEDIA_TEXT_WIDTH
+
+        title = "Sony WH-1000XM6 Review: the best noise cancelling, again?"
+        self.bar.show_media("⏸ " + title, "Playing: " + title)
+        button = self.bar.media_btn
+        self.assertTrue(button.text().startswith("⏸ Sony"))
+        self.assertTrue(button.text().endswith("…"))
+        # About that wide (a symbol from a fallback font can measure a little
+        # differently), far short of the whole title.
+        width = button.fontMetrics().horizontalAdvance
+        self.assertLess(width(button.text()), MEDIA_TEXT_WIDTH + 10)
+        self.assertGreater(width("⏸ " + title), 2 * MEDIA_TEXT_WIDTH)
+        self.assertEqual(button.toolTip(), "Playing: " + title)
+        self.bar.show_media("▶ Song", "Paused: Song")
+        self.assertEqual(button.text(), "▶ Song")
+
     def test_buttons_use_icons_with_accessible_names_and_a_menu_badge(self):
         for name in ("back", "forward", "reload", "home", "passwords", "menu"):
             button = self.bar.buttons[name]
