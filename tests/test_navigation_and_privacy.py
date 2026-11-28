@@ -202,6 +202,12 @@ class NavigationAndPrivacyTests(unittest.TestCase):
         self.assertEqual(private.size(), self.window.size())
         self.assertEqual(private.profile_manager.current_profile_name, "search")
 
+    def test_a_window_opened_incognito_has_no_extensions_button(self):
+        self.assertFalse(self.window.address_bar.extensions_box.isHidden())
+        private = self.window._open_window("search")
+        self.addCleanup(private.close)
+        self.assertTrue(private.address_bar.extensions_box.isHidden())
+
 
 if __name__ == "__main__":
     unittest.main()

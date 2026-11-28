@@ -1458,6 +1458,8 @@ class BrowserWindow(QMainWindow):
         self.address_bar.workspace_btn.setMenu(self.workspaces_menu)
         self.address_bar.profile_btn.setMenu(self._layout_menus["profile"])
         self._show_profile_button()
+        # A window opened incognito has no extensions to show either.
+        self.address_bar.show_extensions(not self.profile_manager.is_search_profile())
         self._show_workspace()
         layout.addWidget(self.address_bar)
         from ui.bookmarks_bar import BookmarksBar
