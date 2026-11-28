@@ -61,8 +61,8 @@ EFFECTS = {
             False,
             False,
             None,
-            "No errands on New Tab and no agent notifications. Steed works fully "
-            "without an assistant.",
+            "New Tab shows your most visited sites instead of errands, and no "
+            "agent notifications. Steed works fully without an assistant.",
         ),
     },
     "weight": {

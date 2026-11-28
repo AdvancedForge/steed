@@ -723,7 +723,7 @@ agent sidebar, to keep reusable files outside individual tasks:
    Folders start disabled. Enable only folders whose contents you intend agents
    and their model/process providers to receive.
    To keep something you downloaded, select it in **Downloads** and choose
-   **Add to Library…**, then the library folder; a taken name becomes
+   **Add to library…**, then the library folder; a taken name becomes
    `name (2).ext`. The button is not offered in incognito windows.
 4. Ask your agent: “Use my Research library folder, read the project notes and
    save your revised report back into it.” The agent discovers enabled folders

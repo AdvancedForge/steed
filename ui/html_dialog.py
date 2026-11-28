@@ -148,6 +148,7 @@ class HtmlDialog(QDialog):
         self.tokens = {}
         self.table_offsets = {}
         self.image_cache = {}
+        self.icon_cache = {}  # Row icons by their cache key (a few kinds).
         self.image_ids = set()
         self.active_tokens = set()
         self.existing_surface = getattr(source, "surface", None)
@@ -431,6 +432,20 @@ class HtmlDialog(QDialog):
                 headers = [
                     widget.headerItem().text(i) for i in range(widget.columnCount())
                 ]
+            # A hidden column (one with nothing to say) is left out.
+            if isinstance(widget, QTableWidget):
+                columns = [
+                    i
+                    for i in range(widget.columnCount())
+                    if not widget.isColumnHidden(i)
+                ]
+                headers = [headers[i] for i in columns]
+            # Lists that ask for it ("row_icons") show each row's icon (a
+            # file's kind); icons are sent once and named by each row.
+            with_icons = bool(widget.property("row_icons")) and not isinstance(
+                widget, QTreeWidget
+            )
+            icons = {}
             key = id(widget)
             offset = min(
                 self.table_offsets.get(key, 0), max(0, (len(items) - 1) // 500 * 500)
@@ -444,7 +459,7 @@ class HtmlDialog(QDialog):
                         widget.item(item.row(), i).text()
                         if widget.item(item.row(), i)
                         else ""
-                        for i in range(widget.columnCount())
+                        for i in columns
                     ]
                 else:
                     cells = (
@@ -452,10 +467,12 @@ class HtmlDialog(QDialog):
                         if isinstance(widget, QTreeWidget)
                         else [item.text()]
                     )
+                icon = self.icon_name(item.icon(), icons) if with_icons else None
                 rows.append(
                     {
                         "id": self.token(item),
                         "cells": cells,
+                        "icon": icon,
                         "selected": item.isSelected(),
                         "checkable": isinstance(widget, QListWidget)
                         and bool(item.flags() & Qt.ItemFlag.ItemIsUserCheckable)
@@ -476,6 +493,7 @@ class HtmlDialog(QDialog):
                 kind="table",
                 headers=headers,
                 rows=rows,
+                icons=icons,
                 count=len(items),
                 offset=offset,
                 reorder=isinstance(widget, QListWidget)
@@ -506,6 +524,21 @@ class HtmlDialog(QDialog):
             if isinstance(widget, QGroupBox):
                 node["title"] = QGroupBox.title(widget)
         return node
+
+    def icon_name(self, icon, icons):
+        """A row's icon as a small PNG, added to icons under its name."""
+        if icon.isNull():
+            return None
+        name = str(icon.cacheKey())
+        if name not in self.icon_cache:
+            data = QBuffer()
+            data.open(QIODevice.OpenModeFlag.WriteOnly)
+            icon.pixmap(32, 32).save(data, "PNG")
+            self.icon_cache[name] = "data:image/png;base64," + base64.b64encode(
+                bytes(data.data())
+            ).decode("ascii")
+        icons[name] = self.icon_cache[name]
+        return name
 
     def publish(self, *, force=False):
         if self.closed or sip.isdeleted(self.source):
@@ -548,7 +581,7 @@ class HtmlDialog(QDialog):
                 "profile": self.owner.profile_manager.current_profile_name,
                 "shared": self.workspace in SHARED_PAGES,
                 # The profile is worth naming only when there is a choice.
-                "several_profiles": len(self.owner.profile_manager.list_profiles()) > 2,
+                "several_profiles": len(self.owner.profile_manager.list_profiles()) > 1,
                 "dark": self.owner.profile_manager.registry.page_style.dark(
                     self.owner.profile_manager.current_profile_name
                 ),
@@ -778,6 +811,7 @@ class HtmlDialog(QDialog):
         self.objects.clear()
         self.tokens.clear()
         self.image_cache.clear()
+        self.icon_cache.clear()
         self.surface.dispose()
         if self.existing_surface:
             self.existing_surface.dispose()

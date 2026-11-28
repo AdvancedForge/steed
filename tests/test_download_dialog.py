@@ -72,14 +72,18 @@ class DownloadDialogTests(unittest.TestCase):
         )
         self.manager.changed.emit()
         self.assertEqual(self.dialog.selected_key(), "budget")
+        # Filtered out, it is no longer the one acted on: the download left
+        # in sight is chosen instead.
         self.dialog.search.setText("notes")
+        self.assertEqual(self.dialog.selected_key(), "notes")
+        with patch.object(self.manager, "control") as control:
+            self.dialog.perform("pause")
+            control.assert_called_once_with("notes", "pause")
+        self.dialog.search.setText("not present")
         self.assertIsNone(self.dialog.selected_key())
         with patch.object(self.manager, "control") as control:
             self.dialog.perform("cancel")
             control.assert_not_called()
-            self.select("notes")
-            self.dialog.perform("pause")
-            control.assert_called_once_with("notes", "pause")
 
     def test_enter_in_search_does_not_pause_or_close_the_selected_download(self):
         self.dialog.show()
@@ -97,7 +101,7 @@ class DownloadDialogTests(unittest.TestCase):
         self.dialog.search.setText("budget")
         self.select("budget")
         button = next(
-            b for b in self.dialog.findChildren(QPushButton) if b.text() == "Copy Path"
+            b for b in self.dialog.findChildren(QPushButton) if b.text() == "Copy path"
         )
         with (
             patch("ui.download_dialog.QApplication.clipboard") as clipboard,
@@ -115,7 +119,9 @@ class DownloadDialogTests(unittest.TestCase):
         self,
     ):
         with patch("ui.download_dialog.QApplication.clipboard") as clipboard:
+            self.dialog.search.setText("not present")  # Nothing chosen.
             self.dialog.perform("copy_path")
+            self.dialog.search.clear()
             self.select("notes")
             del self.manager.records["notes"]
             self.dialog.perform("copy_path")
@@ -134,7 +140,7 @@ class DownloadDialogTests(unittest.TestCase):
         dialog = DownloadDialog(self.manager, tasks=lambda: tasks)
         self.addCleanup(dialog.deleteLater)
         labels = [b.text() for b in dialog.findChildren(QPushButton) if b.text()]
-        self.assertIn("Add to Library…", labels)
+        self.assertIn("Add to library…", labels)
         with (
             patch(
                 "ui.download_dialog.QInputDialog.getItem",
@@ -166,7 +172,7 @@ class DownloadDialogTests(unittest.TestCase):
 
     def test_unfinished_download_is_not_added_and_button_needs_a_library(self):
         labels = [b.text() for b in self.dialog.findChildren(QPushButton)]
-        self.assertNotIn("Add to Library…", labels)
+        self.assertNotIn("Add to library…", labels)
         dialog = DownloadDialog(self.manager, tasks=lambda: self.fail("not needed"))
         self.addCleanup(dialog.deleteLater)
         with patch("ui.download_dialog.QMessageBox.warning") as warned:
@@ -210,11 +216,62 @@ class DownloadButtonsTests(unittest.TestCase):
             for r in range(self.dialog.table.rowCount())
             if self.dialog.table.item(r, 0).text().startswith("Notes.txt")
         )
-        self.assertEqual(self.dialog.table.item(row, 0).text(), "Notes.txt / Global")
-        self.assertEqual(self.dialog.table.item(row, 1).text(), "45 bytes")
+        self.assertEqual(self.dialog.table.item(row, 0).text(), "Notes.txt")
+        self.assertEqual(self.dialog.table.item(row, 1).text(), "Global")
+        self.assertEqual(self.dialog.table.item(row, 2).text(), "45 bytes")
         records["notes"].state = "DownloadInterrupted"
         self.dialog.refresh()
         self.assertEqual(self.shown(), {"retry", "copy_path"})
+
+    def test_the_newest_download_shows_its_icon_and_what_it_can_do(self):
+        records = self.manager.records
+        (self.root / "Notes.txt").write_text("notes")
+        records["notes"].state = "DownloadCompleted"
+        self.dialog.refresh()
+        # Chosen without a click (the newest, at the top), so Open and Show
+        # in folder are there at once.
+        self.assertEqual(self.dialog.table.currentRow(), 0)
+        self.assertEqual(self.dialog.selected_key(), "notes")
+        self.assertEqual(self.shown(), {"open", "reveal", "copy_path"})
+        self.assertEqual(self.dialog.action_buttons["reveal"].text(), "Show in folder")
+        # Each file shows the icon of its kind.
+        self.assertTrue(self.dialog.table.property("row_icons"))
+        self.assertFalse(self.dialog.table.item(0, 0).icon().isNull())
+        # Nothing failed: no empty Problem column.
+        problem = self.dialog.table.horizontalHeaderItem(5).text()
+        self.assertEqual(problem, "Problem")
+        self.assertTrue(self.dialog.table.isColumnHidden(5))
+        records["budget"].state = "DownloadInterrupted"
+        records["budget"].error = "Network error"
+        self.dialog.refresh()
+        self.assertFalse(self.dialog.table.isColumnHidden(5))
+        # Double-click opens a finished file; right-click offers the same.
+        with patch("ui.download_dialog.QDesktopServices.openUrl") as open_url:
+            self.dialog.table.itemDoubleClicked.emit(self.dialog.table.item(0, 0))
+        open_url.assert_called_once()
+        with patch("PyQt6.QtWidgets.QMenu.popup"):
+            self.dialog.row_menu()
+        self.assertEqual(
+            [a.text() for a in self.dialog.menu.actions()],
+            ["Open", "Show in folder", "Copy path"],
+        )
+        # A failed download opens nothing on a double-click.
+        self.select("budget")
+        with patch("ui.download_dialog.QDesktopServices.openUrl") as open_url:
+            self.dialog.table.itemDoubleClicked.emit(self.dialog.table.item(1, 0))
+        open_url.assert_not_called()
+
+    def test_the_profile_column_shows_only_when_there_is_more_than_one(self):
+        table = self.dialog.table
+        self.assertEqual(table.horizontalHeaderItem(1).text(), "Profile")
+        # Downloads from Work and Global: which is which matters.
+        self.assertFalse(table.isColumnHidden(1))
+        del self.manager.records["budget"]
+        self.manager.changed.emit()
+        self.assertTrue(table.isColumnHidden(1))  # One profile: nothing to tell.
+        dialog = DownloadDialog(self.manager, profiles=lambda: ["global", "work"])
+        self.addCleanup(dialog.deleteLater)
+        self.assertFalse(dialog.table.isColumnHidden(1))
 
     def test_sizes_read_like_sizes(self):
         from ui.download_dialog import size

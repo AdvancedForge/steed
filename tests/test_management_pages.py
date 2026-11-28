@@ -19,7 +19,7 @@ from PyQt6.QtWidgets import (
 )
 
 from services.start_pages import WORKSPACES, workspace_name
-from ui.management_pages import PAGES
+from ui.management_pages import PAGES, SHARED_PAGES
 from ui.prompts import InputDialog, MessageBox
 
 
@@ -218,13 +218,14 @@ class ManagementPageTests(unittest.TestCase):
                 self.assertFalse(host.isWindow())
                 self.assertTrue(host.surface.profile.isOffTheRecord())
                 self.assertEqual(self.value(host, "state.workspace"), name)
-                # One page design: a centred column, no sidebar, and no
-                # profile label while there is only one profile to mean.
+                # One page design: a centred column, no sidebar, and (with
+                # Global and Work here) which profile the page shows.
                 self.assertTrue(
                     self.value(host, "document.getElementById('workspace-nav').hidden")
                 )
-                self.assertTrue(
-                    self.value(host, "document.getElementById('scope').hidden")
+                self.assertEqual(
+                    self.value(host, "document.getElementById('scope').textContent"),
+                    "All profiles" if name in SHARED_PAGES else "Profile: Global",
                 )
                 self.assertIs(
                     window._new_tab(url="steed:" + name, return_tab=True), tab
@@ -304,6 +305,21 @@ class ManagementPageTests(unittest.TestCase):
             source.open_selected()
             opened.assert_called_once_with(url="https://history.example.test/report")
         self.assertEqual(len(window.history.entries()), 2)
+
+    def test_a_second_profile_names_the_profile_a_page_belongs_to(self):
+        window, tab, host = self.opened("history")
+        self.assertEqual(window.profile_manager.list_profiles(), ["global", "work"])
+        self.wait_for(
+            lambda: (
+                self.value(host, "document.getElementById('scope').textContent")
+                == "Profile: Global"
+            )
+        )
+        self.assertFalse(self.value(host, "document.getElementById('scope').hidden"))
+        self.assertIn(
+            "belongs to this profile",
+            self.value(host, "document.getElementById('scope').title"),
+        )
 
     def test_profile_switch_disposes_pages_and_private_library_is_unavailable(self):
         window, tab, host = self.opened("library")
@@ -532,6 +548,55 @@ class ManagementPageTests(unittest.TestCase):
             }
         )
         self.assertEqual(table.currentRow(), -1)
+
+    def test_tables_leave_out_hidden_columns_and_show_row_icons(self):
+        from PyQt6.QtGui import QIcon
+
+        from ui.html_dialog import HtmlSettingsDialog
+
+        window = self.window()
+        source = HtmlSettingsDialog(window)
+        table = QTableWidget(2, 3)
+        table.setHorizontalHeaderLabels(["Name", "Size", "Problem"])
+        table.setProperty("row_icons", True)
+        image = QPixmap(16, 16)
+        image.fill()
+        icon = QIcon(image)
+        for row, name in enumerate(("a.pdf", "b.txt")):
+            for column, text in enumerate((name, "1 KB", "")):
+                table.setItem(row, column, QTableWidgetItem(text))
+            table.item(row, 0).setIcon(icon)
+        table.setColumnHidden(2, True)
+        QVBoxLayout(source).addWidget(table)
+        source.show()
+        host = source.presentation_host()
+        self.ready(host)
+        self.assertEqual(
+            self.value(host, "state.children[0].headers"), ["Name", "Size"]
+        )
+        self.assertEqual(
+            self.value(host, "state.children[0].rows[1].cells"), ["b.txt", "1 KB"]
+        )
+        # One copy of the icon, named by both rows, drawn before each name.
+        self.assertEqual(
+            self.value(host, "Object.keys(state.children[0].icons).length"), 1
+        )
+        self.wait_for(
+            lambda: (
+                self.value(host, "document.querySelectorAll('img.row-icon').length")
+                == 2
+            )
+        )
+        self.assertTrue(
+            self.value(
+                host,
+                "document.querySelector('img.row-icon').src"
+                ".startsWith('data:image/png;base64,')",
+            )
+        )
+        table.setColumnHidden(2, False)
+        host.publish()
+        self.wait_for(lambda: self.value(host, "state.children[0].headers.length") == 3)
 
     def test_image_previews_render_as_raster_and_clear_from_state_and_cache(self):
         from ui.html_dialog import HtmlSettingsDialog

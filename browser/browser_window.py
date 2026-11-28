@@ -328,6 +328,7 @@ class BrowserTab(webengine.View):
         self.pinned = False
         self.native_panel = None
         self.reader_panel = None
+        # Laid over the page: it crashed, or its site refused Steed.
         self.crash_panel = None
         self.workspace_name = None
         self.workspace_controller = None
@@ -7017,6 +7018,37 @@ class BrowserWindow(QMainWindow):
             tab.crash_panel.raise_()
         self.status_bar.showMessage("A tab crashed; Reload brings it back.", 8000)
 
+    def _load_failed(self, tab, url, code):
+        """A site that turned Steed away (Akamai's reset or Access Denied
+        page): say so over the tab, with the page a click away in another
+        browser, rather than leave a bare error."""
+        if self._closing or sip.isdeleted(tab) or tab not in self.tabs:
+            return
+        if code == webengine.HTTP2_RESET:
+            self._site_refused(tab, url)
+        elif code == 403:
+            webengine.run_script(
+                tab.page(),
+                webengine.ACCESS_DENIED,
+                lambda denied: denied is True and self._site_refused(tab, url),
+                world=webengine.STEED_WORLD,
+            )
+
+    def _site_refused(self, tab, url):
+        from ui.crash_panel import RefusedPanel
+
+        if (
+            self._closing
+            or sip.isdeleted(tab)
+            or tab not in self.tabs
+            or tab.url().host() != url.host()
+            or tab.crash_panel is not None
+        ):
+            return
+        tab.crash_panel = RefusedPanel(self, tab, url)
+        tab.crash_panel.show()
+        tab.crash_panel.raise_()
+
     def _clear_crash_panel(self, tab):
         if getattr(tab, "crash_panel", None) is not None:
             tab.crash_panel.deleteLater()
@@ -7497,7 +7529,7 @@ class BrowserWindow(QMainWindow):
         self._memory = memory_modes.apply_process_policies(self.config)
         self._apply_memory_policies()
         if low and self._memory["auto_saver"]:
-            memory_modes.free_now([self])
+            memory_modes.free_now([self], asked=False)
 
     def _tab_keeps_running(self, tab):
         """Tabs that must stay active whatever the memory mode says."""
@@ -7863,6 +7895,7 @@ class BrowserWindow(QMainWindow):
         "iconChanged",
     )
     PAGE_SIGNALS = (
+        "loadingChanged",
         "webAuthUxRequested",
         "lifecycleStateChanged",
         "recentlyAudibleChanged",
@@ -7892,6 +7925,9 @@ class BrowserWindow(QMainWindow):
         tab.page().webAuthUxRequested.connect(self._security_key)
         tab.page().renderProcessTerminated.connect(
             lambda status, code: self._tab_crashed(tab, status, code)
+        )
+        webengine.on_load_failed(
+            tab.page(), lambda url, code: self._load_failed(tab, url, code)
         )
         tab.page().audioMutedChanged.connect(lambda _: self._on_tab_audio(tab))
         if hasattr(tab.page(), "zoomFactorChanged"):
@@ -10198,9 +10234,14 @@ class BrowserWindow(QMainWindow):
         registry = self.profile_manager.registry
         profile = self.profile_manager.current_profile_name
         if errands is not None:
+            # Rarely or never: your most visited sites instead of errands.
             try:
                 registry.start_pages.set_from_page(
-                    profile, [("errands", "1" if errands else "0")]
+                    profile,
+                    [
+                        ("errands", "1" if errands else "0"),
+                        ("top_sites", "0" if errands else "1"),
+                    ],
                 )
             except (ValueError, OSError):
                 pass  # Already so.
@@ -10259,6 +10300,14 @@ class BrowserWindow(QMainWindow):
             self.start_errand(params[0][1])
         elif action == "reopen" and len(params) == 1 and params[0][0] == "id":
             self._restore_closed_tab(params[0][1])
+        elif action == "topsite-remove" and len(params) == 1 and params[0][0] == "site":
+            try:
+                pages.hide_site(profile, params[0][1])
+            except (ValueError, OSError):
+                return
+            self.status_bar.showMessage(
+                f"Removed {params[0][1]} from top sites. Your history keeps it.", 5000
+            )
         elif (
             action == "welcome-answer"
             and action_page(tab.url()) == "welcome"

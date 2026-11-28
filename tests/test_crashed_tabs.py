@@ -1,4 +1,6 @@
-"""A tab whose page process dies: a panel with Reload, and the crash log."""
+"""A tab whose page process dies: a panel with Reload, and the crash log.
+A site that refuses Steed: a panel that says so, with another browser a click
+away."""
 
 import tempfile
 import threading
@@ -14,11 +16,24 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 from browser import crash_log
 from browser.browser_window import BrowserWindow
 
+# Akamai's answer to a browser its bot check turns away.
+ACCESS_DENIED = (
+    b"<html><head><title>Access Denied</title></head><body><h1>Access Denied</h1>"
+    b"You don't have permission to access this server.<p>"
+    b"Reference #18.8eca2c17.1795854270.25f6cdb<p>"
+    b"https://errors.edgesuite.net/18.8eca2c17.1795854270.25f6cdb</body></html>"
+)
+
 
 class Page(BaseHTTPRequestHandler):
     def do_GET(self):
         body = b"<title>Fine</title><p>fine"
-        self.send_response(200)
+        status = 200
+        if self.path == "/denied":
+            body, status = ACCESS_DENIED, 403
+        elif self.path == "/private":
+            body, status = b"<title>Forbidden</title><p>Members only.", 403
+        self.send_response(status)
         self.send_header("Content-Type", "text/html")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -86,6 +101,86 @@ class CrashedTabTests(unittest.TestCase):
         # Loading again takes the panel away.
         tab.setUrl(QUrl(self.url))
         self.wait(lambda: tab.crash_panel is None and tab.title() == "Fine")
+
+    def test_a_site_that_refuses_steed_says_so_with_another_browser(self):
+        import os
+
+        from browser import default_browser
+
+        apps = Path(self.directory.name) / "data" / "applications"
+        apps.mkdir(parents=True)
+        entry = (
+            "[Desktop Entry]\nType=Application\nName={name}\nExec={command} %u\n"
+            "MimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;\n{extra}"
+        )
+        for file, name, command, extra in (
+            ("firefox.desktop", "Firefox Web Browser", "firefox", ""),
+            ("steed.desktop", "Steed", "steed", ""),  # Not another browser.
+            ("old.desktop", "Old", "old", "NoDisplay=true\n"),
+        ):
+            (apps / file).write_text(
+                entry.format(name=name, command=command, extra=extra)
+            )
+        with (
+            patch.dict(
+                os.environ,
+                {
+                    "XDG_DATA_HOME": str(apps.parent),
+                    "XDG_DATA_DIRS": str(Path(self.directory.name) / "none"),
+                },
+            ),
+            patch.object(default_browser, "current", return_value=None),
+        ):
+            self.assertEqual(
+                [b["name"] for b in default_browser.other_browsers()], ["Firefox"]
+            )
+            tab = self.window._new_tab(url=self.url + "denied", return_tab=True)
+            self.wait(lambda: tab.crash_panel is not None)
+        panel = tab.crash_panel
+        self.assertTrue(panel.isVisible())
+        self.assertEqual(panel.geometry(), tab.rect())
+        self.assertEqual(panel.open.text(), "Open in Firefox")
+        with patch("subprocess.Popen") as started:
+            panel.open.click()
+        self.assertEqual(started.call_args.args[0], ["firefox", self.url + "denied"])
+        self.assertEqual(panel.status.text(), "Opened in Firefox.")
+        # A page you may not see is the site's own answer: left as it is.
+        tab.setUrl(QUrl(self.url + "private"))
+        self.wait(lambda: tab.title() == "Forbidden" and not tab.page().isLoading())
+        time.sleep(0.3)
+        self.app.processEvents()
+        self.assertIsNone(tab.crash_panel)
+        # The other answer such sites give: the page's connection is reset.
+        with patch.object(default_browser, "other_browsers", return_value=[]):
+            self.window._load_failed(tab, tab.url(), -337)
+        self.assertIsNone(tab.crash_panel.open)  # No other browser to offer.
+        tab.setUrl(QUrl(self.url))
+        self.wait(lambda: tab.crash_panel is None and tab.title() == "Fine")
+
+    def test_other_browsers_start_with_the_address_in_their_place(self):
+        from browser import default_browser
+
+        with patch("subprocess.Popen") as started:
+            default_browser.open_in(
+                {"exec": "flatpak run org.mozilla.firefox @@u %U @@ --class=%c"},
+                "https://shop.example/",
+            )
+            default_browser.open_in({"exec": "chromium"}, "https://shop.example/")
+        self.assertEqual(
+            [call.args[0] for call in started.call_args_list],
+            [
+                [
+                    "flatpak",
+                    "run",
+                    "org.mozilla.firefox",
+                    "@@u",
+                    "https://shop.example/",
+                    "@@",
+                    "--class=",
+                ],
+                ["chromium", "https://shop.example/"],
+            ],
+        )
 
 
 if __name__ == "__main__":

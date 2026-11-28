@@ -30,7 +30,7 @@ says which under it (all can be changed later):
 |---|---|---|
 | How often do you use AI? | Every day | Agents menu first, New Tab errands, agent notifications |
 | | Now and then | Agents menu in its place, New Tab errands, agent notifications |
-| | Rarely or never | No New Tab errands, no agent notifications |
+| | Rarely or never | Your top sites instead of New Tab errands, no agent notifications |
 | More features, or lighter on memory? | Everything on | Memory: Performance, every effect, tab previews |
 | | Balanced | Memory: Balanced, every effect, tab previews |
 | | Light on memory | Memory: Memory saver, fewer effects, no tab previews |
@@ -488,8 +488,13 @@ opening one closes the other. In the panel you can choose:
   strip, toolbar and highlights with the photo's (or your image's) main
   colour, in light and dark mode; *Theme colours* keeps Steed's usual ones.
   Custom colours set in Style always win.
-- **Layout**: Simple (above) or Classic (the sections: search, bookmarks,
-  recently closed, history, news).
+- **Layout**: Simple (above) or Classic: the same page (the name, the
+  search box, the background and its colours, the corner buttons) with your
+  sections under the search box as cards, in your order: bookmarks, recently
+  closed, recent visits, news. A Background image section makes your image
+  the background; a minimal Classic page leaves out the name. Once you have
+  more than one profile, both layouts say which one the window uses
+  (**Profile: Work**, top left; its tooltip says what that means).
 - **Errands under the search box** (shown): three one-click starts for your
   assistant. **Watch a price** asks which page has the price (one of your
   tabs, the last one you used first, or an address you paste), then opens the
@@ -503,6 +508,11 @@ opening one closes the other. In the panel you can choose:
   one message has: a short page goes whole, a long one is trimmed to its
   share and says so. Not in incognito.
 
+- **Top sites** (off, unless you told Welcome you rarely use AI): your most
+  visited sites under the search box, from your history, up to eight. A site
+  counts every visit to any of its pages, and its tile opens its front page;
+  the × on a tile leaves that site out (its history stays). Not in incognito.
+  **All New Tab settings…** has the same switch.
 - **Settings button**: the gear as its own button, or *In the ☰ menu*, where
   Customize New Tab is the first row of the menu and opens the same panel in
   place (the gear stays when the New Tab ☰ menu is turned off in Style).
@@ -821,6 +831,18 @@ for example when memory runs out), its tab shows **This tab crashed** with
 **Reload** and **Crash Log…**. **General → Help → Crash Log…** lists the last 200
 crashes: when, which site (only the host; "incognito" for private windows) and
 why, with no page content; **Clear** empties it.
+
+### When a site refuses Steed
+
+Some shops and banks sit behind bot checks (Akamai's, for example) that let in
+only the browsers they recognise. Best Buy, for one, answers Steed (and other
+Qt WebEngine and Chromium-based browsers it doesn't know) with **Access Denied**
+or a reset connection (`ERR_HTTP2_PROTOCOL_ERROR`) whatever Steed sends: the
+same pages open in Firefox from the same computer. Rather than leave that bare
+error, the tab shows **This site refused Steed** with **Open in …** (your
+desktop's default browser if it isn't Steed, otherwise another browser
+installed here), **Try again** and **Copy address**. A site's ordinary
+"Forbidden" page (a page you may not see) is left as the site sent it.
 
 Steed's own errors don't close Steed: an error in one part (a menu, a bar, a
 page tool) is printed and kept in `~/.custom_browser/errors.log` (the newest
@@ -2018,9 +2040,15 @@ download link in a local file do nothing and Save Link As fail on New Tab. Steed
 now opens a link clicked on a local page the way a typed address opens (ordinary
 links behave as before; downloads work), and starts Save Link/Image/Media As
 from those pages itself. Local pages' own scripts still cannot fetch from the
-web. **Show Folder** selects the file in the
+web. **Show in folder** selects the file in the
 file manager (the `org.freedesktop.FileManager1` desktop interface used by
 Nautilus, Nemo, Dolphin, Thunar and Caja) and otherwise opens its folder.
+
+Each download shows the desktop's icon for its kind of file. The newest one is
+chosen when the page opens, so what it can do (**Open**, **Show in folder**…)
+is there at once; double-click a finished file to open it, or right-click a
+download for its actions. The Problem column appears only when a download
+failed with a reason.
 
 Downloads go straight to your system's Downloads directory (`~/Downloads` if
 the desktop does not publish one), using the suggested filename without any
@@ -2030,8 +2058,9 @@ each download** to choose the place and name for each one instead.
 
 Search filenames, profiles or destination paths in the Downloads search field;
 matching ignores case and treats punctuation literally. Clear the search to show
-all records. Progress updates retain the selected download; filtering it out clears
-selection. Select a row and use **Copy Path** to copy its full destination path,
+all records. Progress updates retain the selected download; filtering it out
+chooses the first download still shown. Select a row and use **Copy path** to copy
+its full destination path,
 including when the file is still downloading or is no longer available.
 
 Open **General → More Tools → Ad Blocking** to download/update EasyList and EasyPrivacy, toggle filtering, add host-name exceptions, or write **your own rules**, one per line in the same syntax as the lists: `||ads.example.com^` blocks a site's requests, `example.com##.cookie-banner` hides an element there, and `@@||example.com^` lets a site through (up to 1,000 rules, kept in `adblock_rules` in `config.json`). Your rules are compiled with the lists and survive list updates. Only a small bootstrap rule set ships with the browser; download the full lists for broader coverage. The page shows how many requests were blocked this session and the sites most of them came from; pages without ads or trackers on the lists have nothing to block, and new lists apply to pages you open or reload after the download. Rule compilation runs off the GUI thread, and a failed update keeps the last working rules. Network blocking applies immediately, while cosmetic (CSS) hiding is re-applied on page load — reload pages after changing exceptions. Same-origin frames, including nested frames and `srcdoc`, receive their own CSS rules; each pass covers up to 32 documents and eight frame levels. Cross-origin frames cannot be inspected. Scriptlets and resource redirects are not enabled, and unsupported filters are not presented as full uBlock compatibility.

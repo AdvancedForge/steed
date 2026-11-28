@@ -146,6 +146,8 @@ function update(entry, node) {
       row.cells.forEach((text, index) => {
         const td = document.createElement('td');
         if (index === 0) {
+          // The row's icon (a file's kind), where the list has them.
+          if (row.icon && node.icons?.[row.icon]) { const icon = document.createElement('img'); icon.className = 'row-icon'; icon.alt = ''; icon.src = node.icons[row.icon]; td.append(icon); }
           if (row.checkable) { const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = row.checked; checkbox.onclick = event => { event.stopPropagation(); send('check', checkbox.checked); }; td.append(checkbox); }
           if (row.expandable) { const button = document.createElement('button'); button.textContent = row.expanded ? '−' : '+'; button.className = 'row-button'; button.onclick = event => { event.stopPropagation(); send('expand'); }; td.append(button); }
           if (node.reorder) for (const [label, direction] of [['↑', -1], ['↓', 1]]) { const button = document.createElement('button'); button.className = 'row-button'; button.textContent = label; button.onclick = event => { event.stopPropagation(); send('move', direction); }; td.append(button); }
@@ -195,8 +197,11 @@ window.steedUI = {render(next) {
   $('workspace-nav').hidden = true;
   $('workspace-picker').hidden = true;
   $('scope').hidden = !next.workspace || (!next.several_profiles && next.profile !== 'search');
-  const profileName = next.profile === 'search' ? 'Incognito' : next.profile.charAt(0).toUpperCase() + next.profile.slice(1) + ' profile';
+  const profileName = next.profile === 'search' ? 'Incognito' : 'Profile: ' + next.profile.charAt(0).toUpperCase() + next.profile.slice(1);
   $('scope').textContent = next.shared ? 'All profiles' : profileName;
+  $('scope').title = next.shared ? 'This page is the same in every profile.'
+    : next.profile === 'search' ? 'Incognito windows keep nothing once the last one closes.'
+    : 'This page shows what belongs to this profile. Switch with the profile button in the toolbar.';
   $('title').textContent = next.title; $('error').textContent = next.error; $('error').hidden = !next.error;
   seen = new Set(); children($('controls'), next.children);
   emphasize();

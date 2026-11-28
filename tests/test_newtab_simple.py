@@ -216,8 +216,30 @@ class SimpleNewTabTests(unittest.TestCase):
         self.assertIn('<body class="">', self.pages.render("global", "newtab").decode())
         with self.assertRaises(ValueError):
             self.pages.configure("global", {**settings, "color": "red"})
-        self.pages.configure("global", {**settings, "layout": "classic"})
-        self.assertIn("Your space.", self.pages.render("global", "newtab").decode())
+        # Classic is the same page (the name, the search box, the corner
+        # buttons, the background) with your sections under the search box.
+        self.pages.configure(
+            "global",
+            {
+                **settings,
+                "layout": "classic",
+                "background": "color",
+                "color": "#112233",
+            },
+        )
+        classic = self.pages.render("global", "newtab").decode()
+        for shared in (
+            '<h1 class="wordmark">Steed</h1>',
+            'class="search"',
+            'class="customize"',
+            "--newtab-color: #112233",
+            'class="scrim"',
+        ):
+            self.assertIn(shared, classic)
+        self.assertIn('<main class="simple with-sections">', classic)
+        self.assertIn("<h2>Bookmarks</h2>", classic)
+        for other in ("Your space.", "<header>", "<footer>"):
+            self.assertNotIn(other, classic)
 
     def test_bars_hidden_by_default_and_the_tab_card(self):
         window = self.window
@@ -392,6 +414,80 @@ class SimpleNewTabTests(unittest.TestCase):
             self.window._start_page_action(tab, QUrl("steed://action/errand?name=tabs"))
             self.window._start_page_action(tab, QUrl("steed://action/errand?name=x"))
         compare.assert_called_once_with(summarise=True)
+
+    def test_top_sites_from_history_are_offered_and_removable(self):
+        from browser.browsing_history import HistoryEntry
+        from services.start_pages import customize_panel, top_sites
+
+        history = self.window.profile_manager.registry.get_history("global")
+        for url in (
+            "https://news.example/a",
+            "https://www.docs.example/guide",
+            "https://news.example/b",
+            "https://docs.example/api",
+            "https://news.example/a",
+        ):
+            history.record(url, "Page")
+        # Counted visits: a page visited again counts again; reloading the
+        # page just visited does not.
+        history.record("https://news.example/a", "Page")
+        visits = {e.url: e.visits for e in history.entries()}
+        self.assertEqual(visits["https://news.example/a"], 2)
+        # Sites, most visited first, opening at their front page.
+        self.assertEqual(
+            top_sites(history.entries()),
+            [
+                ("news.example", "https://news.example/"),
+                ("docs.example", "https://docs.example/"),
+            ],
+        )
+        self.assertEqual(
+            top_sites([HistoryEntry("https://x.example/", "X", 5.0, 9)], {"x.example"}),
+            [],
+        )
+        # Off unless you ask (or said in Welcome that you rarely use AI);
+        # Customize offers it beside Liquid glass.
+        self.assertNotIn(
+            'class="top-sites"', self.pages.render("global", "newtab").decode()
+        )
+        settings = self.pages.state("global")["settings"]
+        self.assertIn("top_sites=1", customize_panel(settings))
+        self.pages.set_from_page("global", [("top_sites", "1")])
+        html = self.pages.render("global", "newtab").decode()
+        self.assertIn('href="https://news.example/"', html)
+        self.assertLess(html.index("news.example"), html.index("docs.example"))
+        self.assertIn('aria-label="Remove news.example from top sites"', html)
+        self.assertIn('<span class="name">news</span>', html)  # Its short name.
+        # Removing one leaves it out (its history stays); none in incognito.
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        self.window._start_page_action(
+            tab, QUrl("steed://action/topsite-remove?site=news.example")
+        )
+        self.assertEqual(
+            self.pages.state("global")["settings"]["hidden_sites"], ["news.example"]
+        )
+        html = self.pages.render("global", "newtab").decode()
+        self.assertNotIn('href="https://news.example/"', html)
+        self.assertIn('href="https://docs.example/"', html)
+        self.assertTrue(any("news.example" in e.url for e in history.entries()))
+        self.pages.set_from_page("search", [("top_sites", "1")])
+        self.assertNotIn(
+            'class="top-sites"', self.pages.render("search", "newtab").decode()
+        )
+        # All New Tab settings keeps it, and what it doesn't show.
+        from ui.start_page_dialog import StartPageDialog
+
+        self.pages.set_from_page("global", [("errands", "0")])
+        dialog = StartPageDialog(self.pages, "global", self.window)
+        self.addCleanup(dialog.deleteLater)
+        self.assertTrue(dialog.top_sites.isChecked())
+        dialog.save()
+        saved = self.pages.state("global")["settings"]
+        self.assertEqual(
+            (saved["top_sites"], saved["errands"], saved["hidden_sites"]),
+            (True, False, ["news.example"]),
+        )
 
     def test_incognito_windows_are_purple_without_the_profiles_photo(self):
         from services.page_style import INCOGNITO_ACCENT, INCOGNITO_TOOLBAR
@@ -743,7 +839,9 @@ class SimpleNewTabTests(unittest.TestCase):
         popup = window._show_html_menu(
             window._layout_menus["tabs"], window.mapToGlobal(QPoint(300, 120))
         )
-        self.wait(lambda: popup.surface._last_payload)
+        # Compared once the menu's page has drawn: until then its "Loading…"
+        # placeholder fills the panel (a busy machine can take a while).
+        self.wait(lambda: popup.surface.stack.currentWidget() is popup.surface.view)
         self.settle()
         corner = popup.grab().toImage().pixelColor(1, 1)
         self.assertEqual(corner, popup.backdrop.toImage().pixelColor(1, 1))

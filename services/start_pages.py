@@ -50,7 +50,12 @@ DEFAULT_SETTINGS = {
     "gear_in_menu": False,
     # A few errands to start with your assistant, under the search box.
     "errands": True,
+    # Your most visited sites under the search box (on for people who said
+    # in Welcome that they rarely use AI), and the ones you removed from it.
+    "top_sites": False,
+    "hidden_sites": [],
 }
+MAX_HIDDEN_SITES = 200
 # Incognito's New Tab: its own dark purple, not a profile's photo.
 INCOGNITO_SETTINGS = {**DEFAULT_SETTINGS, "background": "color", "color": "#1d1630"}
 LAYOUTS = ("simple", "classic")
@@ -104,6 +109,33 @@ def workspace_name(text):
 def profile_title(name):
     """A profile's name as people read it: Steed's own is Global."""
     return {"global": "Global", "search": "Incognito"}.get(name, name)
+
+
+def look(settings):
+    """The settings New Tab is drawn with: on Classic, a Background image
+    section (with an image chosen) is the background, as Your image is."""
+    if (
+        settings["layout"] == "classic"
+        and "image" in settings["modules"]
+        and settings["image"]
+    ):
+        return {**settings, "background": "image"}
+    return settings
+
+
+def profile_note(profile, profiles):
+    """What New Tab says about its profile, and its tooltip: nothing while
+    there is only one profile to mean; "Profile: Work" once there are more."""
+    if profile == "search":
+        return "Incognito", ""
+    if profiles < 2:
+        return "", ""
+    name = profile_title(profile)
+    return (
+        f"Profile: {name}",
+        f"This window uses your {name} profile: its own bookmarks, history, "
+        "sign-ins and New Tab. Switch with the profile button in the toolbar.",
+    )
 
 
 MAX_YOUR_PAGES = 30
@@ -371,6 +403,16 @@ def clean_settings(value):
     errands = value.get("errands", True)
     if type(errands) is not bool:
         raise ValueError("Choose whether New Tab shows errands")
+    top_sites = value.get("top_sites", False)
+    if type(top_sites) is not bool:
+        raise ValueError("Choose whether New Tab shows your top sites")
+    hidden_sites = value.get("hidden_sites", [])
+    if (
+        not isinstance(hidden_sites, list)
+        or len(hidden_sites) > MAX_HIDDEN_SITES
+        or not all(isinstance(site, str) and site_host(site) for site in hidden_sites)
+    ):
+        raise ValueError("Choose the sites to leave out of top sites")
     if layout not in LAYOUTS or background not in BACKGROUNDS or every not in PERIODS:
         raise ValueError("Choose a layout, background and photo schedule Steed offers")
     if not isinstance(color, str) or (
@@ -389,6 +431,8 @@ def clean_settings(value):
         "match_theme": match_theme,
         "gear_in_menu": gear_in_menu,
         "errands": errands,
+        "top_sites": top_sites,
+        "hidden_sites": list(dict.fromkeys(site_host(site) for site in hidden_sites)),
         "photo_source": source,
         "photo_folder": folder,
         "photo_style": style,
@@ -829,73 +873,37 @@ class StartPages(QObject):
                 + custom_html
             ).encode()
         private = profile == "search"
-        profile_label = "Incognito" if private else profile_title(profile)
+        profile_label, profile_help = profile_note(
+            profile, len(self.registry.profile_names())
+        )
         if name == "welcome" and profile == "global":
             profile_label = ""  # A new person has one profile; no need to name it.
-        if name == "newtab" and state["settings"]["layout"] == "simple":
-            return self.render_simple(profile, state["settings"], root_css)
-        if name == "welcome":
-            from services.welcome_questions import answers
-
-            body = welcome_steps(
-                state["settings"]["background"],
-                styles.get(profile)["glass"],
-                installed_assistants(),
-                answers(self.registry.config),
+        if name == "newtab":
+            # Classic is the same page with your sections under the search
+            # box: one look for both layouts.
+            classic = state["settings"]["layout"] == "classic"
+            return self.render_simple(
+                profile,
+                state["settings"],
+                root_css,
+                sections=self.sections(profile, state) if classic else None,
             )
-        else:
-            settings = state["settings"]
-            body = '<section class="hero"><h1>Your space.</h1><p>Pick up where you left off, or start somewhere new.</p></section>'
-            for module in settings["modules"]:
-                if module == "search":
-                    body += '<form class="search" action="steed://action/search" method="get"><label class="sr-only" for="query">Search or enter a web address</label><input id="query" name="q" placeholder="Search or enter a web address" autocomplete="off" maxlength="4096" autofocus required><button type="submit">Go</button></form>'
-                    body += errand_links(settings, private, self.assistant_ready())
-                elif module == "image":
-                    # The selected image fills the viewport behind the content.
-                    pass
-                elif module == "bookmarks":
-                    body += section(
-                        "Bookmarks",
-                        [(b["title"], b["url"]) for b in state["bookmarks"][:24]],
-                        "Save a page with Ctrl+D.",
-                        ' <a href="steed://action/bookmark">Add</a> · <a href="steed://action/bookmarks">Manage all</a>',
-                    )
-                elif module == "recent":
-                    entries = self.registry.closed_tabs.entries(profile)[:10]
-                    body += section(
-                        "Recently closed",
-                        [
-                            (
-                                c.state.title or c.state.url,
-                                "steed://action/reopen?"
-                                + urlencode({"id": c.state.tab_id}),
-                            )
-                            for c in entries
-                        ],
-                        "Tabs you close will appear here during this session.",
-                    )
-                elif module == "history":
-                    entries = self.registry.get_history(profile).entries()[:10]
-                    body += section(
-                        "Recent visits",
-                        [(e.title, e.url) for e in entries],
-                        "Your recent visits will appear here.",
-                    )
-                elif module == "news":
-                    body += self.news_section(profile)
+        from services.welcome_questions import answers
+
+        body = welcome_steps(
+            state["settings"]["background"],
+            styles.get(profile)["glass"],
+            installed_assistants(),
+            answers(self.registry.config),
+        )
         css = (
             Path(__file__).resolve().parents[1] / "ui" / "assets" / "start_page.css"
         ).read_text(encoding="utf-8")
-        css += root_css + PAGES_CSS + (ONBOARD_CSS if name == "welcome" else "")
-        background = ""
-        if name == "newtab" and "image" in state["settings"]["modules"]:
-            image = state["settings"]["image"]
-            if image:
-                css += 'body { --newtab-image: url("' + image + '"); }'
-                background = " has-background"
+        css += root_css + PAGES_CSS + ONBOARD_CSS
         theme = "dark" if styles.dark(profile) else "light"
-        title = "Welcome to Steed" if name == "welcome" else "New Tab"
         private_note = " · Temporary; nothing is saved" if private else ""
+        if private:
+            profile_help = ""  # Said in full beside it.
         template = Template(
             (
                 Path(__file__).resolve().parents[1]
@@ -909,32 +917,83 @@ class StartPages(QObject):
         return template.substitute(
             theme=theme,
             effects=level(self.registry.config),
-            title=title,
+            title="Welcome to Steed",
             css=css,
             body=body,
             menu=newtab_menu() if styles.get(profile)["newtab_menu"] else "",
             profile=escape(profile_label + private_note),
-            body_class=(
-                "minimal"
-                if name == "newtab" and state["settings"]["minimal"]
-                else "onboarding"
-                if name == "welcome"
-                else ""
-            )
-            + background,
+            profile_help=escape(profile_help),
+            body_class="onboarding",
         ).encode()
 
-    def render_simple(self, profile, settings, root_css):
+    def sections(self, profile, state):
+        """Classic New Tab's sections, in your order, as cards."""
+        cards = []
+        for module in state["settings"]["modules"]:
+            if module == "bookmarks":
+                cards.append(
+                    section(
+                        "Bookmarks",
+                        [(b["title"], b["url"]) for b in state["bookmarks"][:24]],
+                        "Save a page with Ctrl+D.",
+                        ' <a href="steed://action/bookmark">Add</a> · <a href="steed://action/bookmarks">Manage all</a>',
+                    )
+                )
+            elif module == "recent":
+                entries = self.registry.closed_tabs.entries(profile)[:10]
+                cards.append(
+                    section(
+                        "Recently closed",
+                        [
+                            (
+                                c.state.title or c.state.url,
+                                "steed://action/reopen?"
+                                + urlencode({"id": c.state.tab_id}),
+                            )
+                            for c in entries
+                        ],
+                        "Tabs you close will appear here during this session.",
+                    )
+                )
+            elif module == "history":
+                entries = self.registry.get_history(profile).entries()[:10]
+                cards.append(
+                    section(
+                        "Recent visits",
+                        [(e.title, e.url) for e in entries],
+                        "Your recent visits will appear here.",
+                    )
+                )
+            elif module == "news":
+                cards.append(self.news_section(profile))
+            # "search" is the box under the name; "image", the background.
+        return "".join(cards)
+
+    def render_simple(self, profile, settings, root_css, sections=None):
         """The name, an empty search box, and a background: a photo that
-        changes now and then, a colour, or your own image."""
+        changes now and then, a colour, or your own image. sections: Classic's
+        cards, under the search box."""
         styles = self.registry.page_style
         dark = styles.dark(profile)
         menu = newtab_menu() if styles.get(profile)["newtab_menu"] else ""
         private = profile == "search"
         glass = styles.get(profile)["glass"]
+        classic = sections is not None
         from ui.lumen import level
 
-        css = SIMPLE_CSS + root_css + (GLASS_CSS if glass else "") + LUMEN_CSS
+        css = (
+            SIMPLE_CSS
+            + root_css
+            + (GLASS_CSS if glass else "")
+            + LUMEN_CSS
+            + (SECTIONS_CSS if classic else "")
+        )
+        label, help_text = profile_note(profile, len(self.registry.profile_names()))
+        note = (
+            f'<p class="profile-note" title="{escape(help_text)}">{escape(label)}</p>'
+            if label and not private
+            else ""
+        )
         live, credit, scrim = self.live_parts(profile, settings)
         has_menu = bool(menu)
         in_menu = has_menu and settings["gear_in_menu"]
@@ -954,6 +1013,21 @@ class StartPages(QObject):
             Template(SIMPLE_PAGE)
             .substitute(
                 panel=panel,
+                note=note,
+                main="simple with-sections" if classic else "simple",
+                wordmark=""
+                if classic and settings["minimal"]
+                else '<h1 class="wordmark">Steed</h1>',
+                search=""
+                if classic and "search" not in settings["modules"]
+                # Incognito's plain box says what it is for (the photo pages
+                # keep theirs empty, over the picture).
+                else Template(SEARCH_FORM).substitute(
+                    placeholder=' placeholder="Search or enter a web address"'
+                    if private
+                    else ""
+                ),
+                sections=f'<div class="sections">{sections}</div>' if sections else "",
                 theme="dark" if dark else "light",
                 effects=level(self.registry.config),
                 css=css,
@@ -963,16 +1037,14 @@ class StartPages(QObject):
                 ),
                 svg=REFRACT_SVG if glass else "",
                 menu=menu,
-                # Incognito's plain box says what it is for (the photo pages
-                # keep theirs empty, over the picture).
-                placeholder=' placeholder="Search or enter a web address"'
-                if private
-                else "",
                 # Incognito says what it means under the search box (it has
                 # no errands: agents are not available there).
                 errands=INCOGNITO_NOTE
                 if private
-                else errand_links(settings, private, self.assistant_ready()),
+                else errand_links(settings, private, self.assistant_ready())
+                + top_sites_row(
+                    settings, self.registry.get_history(profile).entries(), private
+                ),
                 credit=credit,
             )
             .encode()
@@ -981,8 +1053,7 @@ class StartPages(QObject):
     def live_parts(self, profile, settings=None):
         """What changes on an open New Tab without reloading it: the picture,
         its credit, and the colours taken from it. (css, credit HTML, scrim)"""
-        if settings is None:
-            settings = self.state(profile)["settings"]
+        settings = look(settings or self.state(profile)["settings"])
         styles = self.registry.page_style
         dark = styles.dark(profile)
         glass = styles.get(profile)["glass"]
@@ -1035,10 +1106,10 @@ class StartPages(QObject):
         """The colour the browser takes from this profile's new tab background
         (a photo or your own image), or None."""
         try:
-            settings = self.state(profile)["settings"]
+            settings = look(self.state(profile)["settings"])
         except (ValueError, OSError):
             return None
-        if settings["layout"] != "simple" or not settings["match_theme"]:
+        if not settings["match_theme"]:
             return None
         from PyQt6.QtGui import QImage
 
@@ -1063,10 +1134,10 @@ class StartPages(QObject):
         """(key, QImage) of the picture behind this profile's new tab (the
         photo or your own image) when the browser follows it, or None."""
         try:
-            settings = self.state(profile)["settings"]
+            settings = look(self.state(profile)["settings"])
         except (ValueError, OSError):
             return None
-        if settings["layout"] != "simple" or not settings["match_theme"]:
+        if not settings["match_theme"]:
             return None
         from PyQt6.QtGui import QImage
 
@@ -1097,6 +1168,7 @@ class StartPages(QObject):
             "match_theme": ("1", "0"),
             "gear_in_menu": ("1", "0"),
             "errands": ("1", "0"),
+            "top_sites": ("1", "0"),
             "photo_source": SOURCES,
             "photo_style": STYLES,
         }
@@ -1109,7 +1181,7 @@ class StartPages(QObject):
             elif key in allowed and value in allowed[key]:
                 changes[key] = (
                     value == "1"
-                    if key in ("match_theme", "gear_in_menu", "errands")
+                    if key in ("match_theme", "gear_in_menu", "errands", "top_sites")
                     else value
                 )
             else:
@@ -1128,6 +1200,17 @@ class StartPages(QObject):
             # Chosen (on Welcome, say): the photo is on its way before the
             # first New Tab asks for it.
             self.refresh_photo(settings)
+
+    def hide_site(self, profile, site):
+        """Leave a site out of New Tab's top sites (its history stays)."""
+        site = site_host(site) if isinstance(site, str) else ""
+        if not site:
+            raise ValueError("Not a site")
+        settings = self.state(profile)["settings"]
+        hidden = [s for s in settings["hidden_sites"] if s != site] + [site]
+        self.configure(
+            profile, {**settings, "hidden_sites": hidden[-MAX_HIDDEN_SITES:]}
+        )
 
     def _background(self, settings, dark):
         """(CSS, photo credit HTML, whether light text needs a scrim)."""
@@ -1476,6 +1559,8 @@ def customize_panel(
         parts.append("</div>")
     parts.append('<div class="choices look">')
     parts.append(choice("Liquid glass", "glass", "0" if glass else "1", glass))
+    shown = settings.get("top_sites", False)
+    parts.append(choice("Top sites", "top_sites", "0" if shown else "1", shown))
     parts.append("</div>")
 
     more = []
@@ -1661,6 +1746,27 @@ body.glass .browser-menu .customize summary.row { color: inherit; }
 .swatch.theme { background: linear-gradient(135deg, #dfe9ff, #f3e3f7); }
 .more { display: block; margin-top: 14px; font-size: 13px; color: var(--accent); }
 .photo-tools { margin-top: 8px; } .corner > .customize > .panel { max-height: calc(100vh - 120px); overflow-y: auto; } .panel .folder { width: 100%; margin: 2px 0 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+/* Which profile, once there are several (top left, opposite the corner). */
+.profile-note { position: fixed; top: 18px; left: 20px; margin: 0; padding: 5px 12px; border-radius: 999px; z-index: 5;
+  font-size: 13px; font-weight: 550; background: color-mix(in srgb, var(--surface) 45%, transparent); backdrop-filter: blur(6px); }
+/* Your most visited sites: a letter tile each, removable with its ×. */
+.top-sites { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 8px; list-style: none;
+  margin: 26px auto 0; padding: 0; max-width: 640px; }
+.top-sites li { position: relative; }
+.top-sites .site { display: flex; flex-direction: column; align-items: center; gap: 7px; width: 72px;
+  color: inherit; text-decoration: none; font-size: 12.5px; }
+.top-sites .letter { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px;
+  font-size: 21px; font-weight: 700; color: var(--ink); background: color-mix(in srgb, var(--surface) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent); backdrop-filter: blur(10px);
+  box-shadow: 0 10px 26px -16px #000a; transition: transform .3s cubic-bezier(.34, 1.45, .64, 1); }
+.top-sites .site:hover .letter, .top-sites .site:focus-visible .letter { transform: translateY(-2px); }
+.top-sites .name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.scrim .top-sites .name { text-shadow: 0 1px 6px #0009; }
+.top-sites .remove { position: absolute; top: -6px; right: 4px; display: grid; place-items: center; width: 20px; height: 20px;
+  border-radius: 50%; font-size: 13px; line-height: 1; color: var(--ink); background: var(--surface); text-decoration: none;
+  box-shadow: 0 2px 6px #0004; opacity: 0; transition: opacity .15s; }
+.top-sites li:hover .remove, .top-sites li:focus-within .remove { opacity: 1; }
+.top-sites-empty { margin: 22px 0 0; font-size: 13.5px; opacity: .8; }
 """
 GEAR = (
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"'
@@ -1713,6 +1819,8 @@ body.glass .pill.on { background: var(--glass-shine); border-color: var(--glass-
   box-shadow: inset 0 1px 0 #fff, 0 2px 8px #0000002e; }
 body.glass .more { color: inherit; }
 body.glass .customize[open] > summary.icon { background: var(--glass-shine); color: #141824; }
+body.glass .top-sites .letter { color: inherit; border-color: var(--glass-edge);
+  background: linear-gradient(160deg, var(--glass), var(--glass-low)); box-shadow: inset 0 1px 0 var(--glass-shine), 0 10px 26px -16px #000a; }
 @media (prefers-reduced-motion: reduce) { body.glass .search::before { animation: none; }
   body.glass .search, body.glass .corner .icon { transition: none; } }
 """
@@ -1902,14 +2010,42 @@ SIMPLE_PAGE = (
     " object-src 'none'\">"
     '<title>New Tab</title><style>$css</style><style id="steed-live">$live</style>'
     '</head><body class="$scrim">$svg'
-    '<div class="corner">$panel$menu</div>'
-    '<main class="simple"><h1 class="wordmark">Steed</h1>'
+    '<div class="corner">$panel$menu</div>$note'
+    '<main class="$main">$wordmark$search$errands$sections</main>'
+    '<span id="steed-credit">$credit</span></body></html>'
+)
+SEARCH_FORM = (
     '<form class="search" action="steed://action/search" method="get">'
     '<label class="sr-only" for="query">Search or enter a web address</label>'
     '<input id="query" name="q"$placeholder autocomplete="off" maxlength="4096"'
     " autofocus required>"
-    '</form>$errands</main><span id="steed-credit">$credit</span></body></html>'
+    "</form>"
 )
+# Classic's sections: cards under the search box, in the same look.
+SECTIONS_CSS = """
+html:has(main.with-sections), body:has(main.with-sections) { height: auto; min-height: 100%; }
+main.simple.with-sections { margin: 12vh auto 64px; width: min(760px, 100% - 48px); padding-bottom: 0; }
+.sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px;
+  margin-top: 34px; text-align: left; }
+.sections .card { padding: 18px 20px; border-radius: 20px; color: var(--ink);
+  background: color-mix(in srgb, var(--surface) 86%, transparent); border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  backdrop-filter: blur(22px) saturate(1.4); box-shadow: 0 18px 50px -24px #0008; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.section-head h2 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
+.section-actions { font-size: 13px; color: var(--muted); } .section-actions a { color: var(--accent); }
+.card .links { list-style: none; margin: 10px -8px 0; padding: 0; }
+.card .links a { display: flex; justify-content: space-between; gap: 12px; padding: 7px 8px; border-radius: 10px;
+  color: var(--ink); text-decoration: none; font-size: 14px; }
+.card .links a span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card .links a:hover { background: var(--soft); }
+.card .arrow { color: var(--muted); flex: none; }
+.card p { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+body.glass .sections .card { color: inherit; background: var(--glass-panel); border-color: var(--glass-edge);
+  backdrop-filter: blur(30px) saturate(200%); box-shadow: inset 0 1px 0 var(--glass-shine), 0 12px 36px #00000033; }
+body.glass.scrim .sections .card { background: #14182466; }
+body.glass .card .links a, body.glass .section-actions a { color: inherit; }
+body.glass .card p, body.glass .card .arrow, body.glass .section-actions { color: inherit; opacity: .8; }
+"""
 
 
 INCOGNITO_NOTE = (
@@ -1924,6 +2060,69 @@ ERRANDS = (
     ("tabs", "Summarise my tabs"),
     ("form", "Fill a form from my notes"),
 )
+
+
+# How many of your most visited sites New Tab shows.
+TOP_SITES = 8
+
+
+def site_host(text):
+    """A site as top sites names it: its host, without www. ("" if none)."""
+    host = QUrl(text if "//" in text else "https://" + text).host().lower()
+    return host.removeprefix("www.") if re.fullmatch(r"[a-z0-9.-]+", host) else ""
+
+
+def site_name(site):
+    """A site's short name for its tile: news.ycombinator.com is ycombinator,
+    www.bbc.co.uk is bbc (its full name shows on hover)."""
+    labels = site.split(".")
+    if re.fullmatch(r"[0-9.]+", site):
+        return site  # An address, not a name.
+    if len(labels) > 2 and len(labels[-1]) == 2 and len(labels[-2]) <= 3:
+        labels = labels[:-1]  # co.uk, com.au…
+    return labels[-2] if len(labels) > 1 else site
+
+
+def top_sites(entries, hidden=(), count=TOP_SITES):
+    """Your most visited sites, from history: [(site, address)], the site
+    with the most visits to its pages first (the latest visit breaks ties).
+    Each opens at its front page."""
+    sites = {}
+    for entry in entries:
+        site = site_host(entry.url)
+        if not site or site in hidden:
+            continue
+        visits, latest, address = sites.get(site, (0, 0.0, ""))
+        scheme = QUrl(entry.url).scheme()
+        sites[site] = (
+            visits + entry.visits,
+            max(latest, entry.time),
+            address or f"{scheme}://{QUrl(entry.url).host()}/",
+        )
+    ranked = sorted(sites.items(), key=lambda item: (-item[1][0], -item[1][1]))
+    return [(site, address) for site, (_, _, address) in ranked[:count]]
+
+
+def top_sites_row(settings, entries, private):
+    """New Tab's row of your most visited sites, each removable (×)."""
+    if private or not settings.get("top_sites"):
+        return ""
+    found = top_sites(entries, set(settings.get("hidden_sites", ())))
+    if not found:
+        return (
+            '<p class="top-sites-empty">The sites you visit most will appear here.</p>'
+        )
+    tiles = "".join(
+        f'<li><a class="site" href="{escape(address, quote=True)}"'
+        f' title="{escape(site)}"><span class="letter" aria-hidden="true">'
+        f"{escape(site_name(site)[0].upper())}</span>"
+        f'<span class="name">{escape(site_name(site))}</span></a>'
+        f'<a class="remove" href="steed://action/topsite-remove?{urlencode({"site": site})}"'
+        f' title="Remove {escape(site)} from top sites"'
+        f' aria-label="Remove {escape(site)} from top sites">×</a></li>'
+        for site, address in found
+    )
+    return f'<ul class="top-sites" aria-label="Your most visited sites">{tiles}</ul>'
 
 
 def errand_links(settings, private, ready=True):

@@ -24,6 +24,25 @@ function usage(data) {
       'Cookie helpers, for sharing sign-ins'),
     stat(state.pressure.available === null ? '—' : state.pressure.available + '%', 'Of this computer\'s memory free'));
 }
+// The tabs using the most memory, heaviest first, each with Unload.
+function heavy(data) {
+  const target = $('heavy'); target.replaceChildren();
+  const groups = (data && data.available && data.heavy) || [];
+  $('heavy-heading').hidden = !groups.length;
+  for (const group of groups) {
+    const item = document.createElement('li'), name = document.createElement('span'), size = document.createElement('strong');
+    name.className = 'names'; name.textContent = group.names.join(', '); name.title = group.names.join('\n');
+    size.textContent = group.mb + ' MB';
+    item.append(name, size);
+    if (group.unload) {
+      const button = document.createElement('button');
+      button.textContent = 'Unload'; button.setAttribute('aria-label', 'Unload ' + group.names.join(', '));
+      button.onclick = () => command('unload', {pid: group.pid});
+      item.append(button);
+    } else item.append(document.createElement('span'));
+    target.append(item);
+  }
+}
 function label(option, value) {
   const choice = option.choices.find(c => JSON.stringify(c.value) === JSON.stringify(value));
   return choice ? choice.label : String(value);
@@ -73,7 +92,7 @@ window.steedUI = {render(next) {
   $('pressure').textContent = pressure.saver_active
     ? `This computer is low on memory (${pressure.available}% available). Steed is using Memory saver until it recovers; your settings are unchanged.`
     : `This computer is low on memory (${pressure.available}% available). Automatic Memory saver is off.`;
-  modes(); usage(next.usage); options();
+  modes(); usage(next.usage); heavy(next.usage); options();
   $('free').disabled = busy;
   return true;
 }};

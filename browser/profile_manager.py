@@ -192,6 +192,7 @@ class ProfileRegistry(QObject):
             self.config.get("user_agent_override", "").strip()
             or self.defaults["search"]
         )
+        profile.setHttpAcceptLanguage(self._page_languages())
         configure_web_settings(profile.settings())
         self.downloads.attach(profile, "search")
         self.adblock.attach(profile)
@@ -584,6 +585,7 @@ class ProfileRegistry(QObject):
         override = self.config.get("user_agent_override", "").strip()
         if override:
             profile.setHttpUserAgent(override)
+        profile.setHttpAcceptLanguage(self._page_languages())
         self.profiles[name] = profile
         self._spell_profile(profile)
         self.passwords.install(profile)
@@ -738,9 +740,24 @@ class ProfileRegistry(QObject):
             self.create(name, get_profile_path(self.config.profiles_dir, name))
         return self.profiles[name]
 
+    def profile_names(self):
+        """The profiles there are: Global and yours (never incognito)."""
+        names = {"global"}
+        names.update(
+            p.name
+            for p in self.config.profiles_dir.iterdir()
+            if p.name != "search" and self.storage.active(p.name, p)
+        )
+        return sorted(names)
+
     def _keep_session_cookies(self):
         """Keep session cookies when tabs are restored, as Chrome does."""
         return bool(self.config.get("restore_tabs_on_startup", True))
+
+    def _page_languages(self):
+        """The languages sites are asked for: page_languages in config.json
+        ("fr-CA, en"), else your desktop's."""
+        return webengine.page_languages(self.config.get("page_languages", ""))
 
     def refresh_settings(self):
         from browser import privacy, secure_dns
@@ -757,8 +774,11 @@ class ProfileRegistry(QObject):
             cookie_banners.install(profile, banners)
             webengine.block_third_party_cookies(profile, third_party)
         override = self.config.get("user_agent_override", "").strip()
+        languages = self._page_languages()
         for name, profile in {**self.profiles, "search": self.search_profile}.items():
             profile.setHttpUserAgent(override or self.defaults[name])
+            if profile.httpAcceptLanguage() != languages:
+                profile.setHttpAcceptLanguage(languages)
         for profile in self.profiles.values():
             # Takes effect for this profile's cookie store at the next start.
             webengine.set_keep_session_cookies(profile, self._keep_session_cookies())
@@ -946,13 +966,7 @@ class ProfileManager(QObject):
             self.registry.schedule_search_reset()
 
     def list_profiles(self):
-        names = {"global"}
-        names.update(
-            p.name
-            for p in self.config.profiles_dir.iterdir()
-            if p.name != "search" and self.registry.storage.active(p.name, p)
-        )
-        return sorted(names)
+        return self.registry.profile_names()
 
     def _available_for_mutation(self, name):
         if name in self.registry.task_profiles:

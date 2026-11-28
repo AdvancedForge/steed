@@ -73,10 +73,13 @@ class WindowTests(unittest.TestCase):
             tab, QUrl(f"steed://action/welcome-answer?q={question}&a={value}")
         )
 
-    def errands(self):
+    def settings(self):
         pages = self.window.profile_manager.registry.start_pages
         profile = self.window.profile_manager.current_profile_name
-        return pages.state(profile)["settings"]["errands"]
+        return pages.state(profile)["settings"]
+
+    def errands(self):
+        return self.settings()["errands"]
 
     def test_answers_set_their_defaults(self):
         config = self.window.config
@@ -91,9 +94,12 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(preferences_from_config(config).menu_order[0], "agents")
         self.assertTrue(self.errands())
         self.assertTrue(config.get("agent_notifications"))
+        self.assertFalse(self.settings()["top_sites"])
         self.answer("ai", "rarely")
         self.assertEqual(preferences_from_config(config).menu_order[-1], "agents")
         self.assertFalse(self.errands())
+        # Your most visited sites instead of errands.
+        self.assertTrue(self.settings()["top_sites"])
         self.assertFalse(config.get("agent_notifications"))
         self.answer("notify", "needs_me")
         self.assertEqual(

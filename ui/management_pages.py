@@ -90,7 +90,10 @@ class WatchesDialog(HtmlSettingsDialog):
         body.addWidget(
             QLabel(
                 "Right-click a page (or a part you selected) and choose Watch "
-                "with Agent. Steed looks in the background with your sign-ins."
+                "with Agent. Steed looks in the background with your sign-ins, "
+                "but only while it is open: when Steed is closed, nothing is "
+                "watched, and the looks it missed happen soon after you start it "
+                "again."
             )
         )
         self.items = QTableWidget(0, 7)
@@ -193,6 +196,9 @@ class WatchesDialog(HtmlSettingsDialog):
                 self.items.setItem(row, column, item)
             if watch["id"] == selected:
                 self.items.selectRow(row)
+        if self.items.currentRow() < 0 and self.items.rowCount():
+            # A watch is always chosen, so its buttons are there to see.
+            self.items.selectRow(0)
         self._pause_label()
 
     def _pause_label(self):
@@ -441,6 +447,7 @@ def controller(window, name, source_tab=None):
             window,
             tasks=None if private else lambda: registry.tasks,
             page_for=window._download_page,
+            profiles=window.profile_manager.list_profiles,
         )
     if name == "bookmarks":
         from ui.bookmarks_dialog import BookmarksDialog

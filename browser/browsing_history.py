@@ -19,6 +19,8 @@ class HistoryEntry:
     title: str
     # When it was last visited (0: before Steed kept times).
     time: float = 0.0
+    # How many times it was visited (1 before Steed counted).
+    visits: int = 1
 
 
 class BrowsingHistory(QObject):
@@ -49,13 +51,16 @@ class BrowsingHistory(QObject):
                 if not isinstance(item, dict):
                     continue
                 entry = self._entry(
-                    item.get("url"), item.get("title", ""), item.get("time", 0.0)
+                    item.get("url"),
+                    item.get("title", ""),
+                    item.get("time", 0.0),
+                    item.get("visits", 1),
                 )
                 if entry is not None:
                     self._entries[entry.url] = entry
 
     @staticmethod
-    def _entry(url_text, title, when=0.0) -> HistoryEntry | None:
+    def _entry(url_text, title, when=0.0, visits=1) -> HistoryEntry | None:
         if not isinstance(url_text, str):
             return None
         url = QUrl(url_text)
@@ -69,7 +74,8 @@ class BrowsingHistory(QObject):
             return None
         title = " ".join(title.split())[:200] if isinstance(title, str) else ""
         when = float(when) if isinstance(when, (int, float)) else 0.0
-        return HistoryEntry(url.toString(), title or url.host(), when)
+        visits = visits if type(visits) is int and visits > 0 else 1
+        return HistoryEntry(url.toString(), title or url.host(), when, visits)
 
     def entries(self) -> list[HistoryEntry]:
         return list(reversed(self._entries.values()))
@@ -80,11 +86,14 @@ class BrowsingHistory(QObject):
         entry = self._entry(url, title, time.time())
         if entry is None:
             return
-        if self._entries and next(reversed(self._entries)) == entry.url:
+        again = not self._entries or next(reversed(self._entries)) != entry.url
+        if not again:
             last = self._entries[entry.url]
             if (last.url, last.title) == (entry.url, entry.title):
                 return
-        self._entries.pop(entry.url, None)
+        old = self._entries.pop(entry.url, None)
+        if old is not None:  # One more visit, unless it is the same one again.
+            entry = HistoryEntry(entry.url, entry.title, entry.time, old.visits + again)
         self._entries[entry.url] = entry
         while len(self._entries) > self.limit:
             del self._entries[next(iter(self._entries))]
@@ -99,7 +108,9 @@ class BrowsingHistory(QObject):
         old = self._entries.get(entry.url) if entry is not None else None
         if old is None or old.title == entry.title:
             return
-        self._entries[entry.url] = HistoryEntry(entry.url, entry.title, old.time)
+        self._entries[entry.url] = HistoryEntry(
+            entry.url, entry.title, old.time, old.visits
+        )
         self._changed()
 
     def clear(self) -> None:

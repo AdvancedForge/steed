@@ -300,6 +300,52 @@ class NavigationAndPrivacyTests(unittest.TestCase):
         self.assertIn("Chrome 99", warning)
         self.assertIn(f"Chrome {engine}", warning)
 
+    def test_sites_are_asked_for_your_languages_as_chrome_asks(self):
+        from browser.webengine import page_languages
+
+        # Chrome's form: each language, then its base language, in order.
+        with patch("PyQt6.QtCore.QLocale.uiLanguages", return_value=["fr-CA", "en-CA"]):
+            self.assertEqual(page_languages(), "fr-CA,fr;q=0.9,en-CA;q=0.8,en;q=0.7")
+        with patch("PyQt6.QtCore.QLocale.uiLanguages", return_value=["C"]):
+            self.assertEqual(page_languages(), "en-US,en;q=0.9")
+        self.assertEqual(page_languages("de; en_GB"), "de,en-GB;q=0.9,en;q=0.8")
+        # Every page load says so (the engine alone sends no Accept-Language,
+        # which sites read as a script, not a person).
+        heard = []
+
+        class Echo(BaseHTTPRequestHandler):
+            def do_GET(self):
+                heard.append(self.headers.get("Accept-Language"))
+                body = b"<title>heard</title>"
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Echo)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        url = f"http://127.0.0.1:{server.server_port}/"
+        self.tab.setUrl(QUrl(url))
+        self.wait(lambda: heard)
+        self.assertEqual(heard[0], page_languages())
+        # Your own list, from config.json, reaches every profile.
+        self.window.config.set("page_languages", "nl, en")
+        self.window.profile_manager.refresh_settings()
+        self.tab.setUrl(QUrl(url + "again"))
+        self.wait(lambda: len(heard) > 1)
+        # (The engine leaves out the weights for a list changed while it runs.)
+        self.assertTrue(heard[-1].startswith("nl,en"), heard[-1])
+        self.assertEqual(
+            self.window.profile_manager.registry.search_profile.httpAcceptLanguage(),
+            "nl,en;q=0.9",
+        )
+
     def test_incognito_starts_fresh_after_leaving_it(self):
         registry = self.window.profile_manager.registry
         self.window._switch_to_profile("search")
