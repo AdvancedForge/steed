@@ -313,9 +313,12 @@ class HtmlSurface(QWidget):
                     self._failed()
 
         dark = state.get("dark", False)
-        # The placeholder wears the page's colour, never a grey flash.
+        # The placeholder wears the page's colour, never a grey flash; on see-
+        # through glass it stays see-through (an opaque box flashed square
+        # before the rounded glass appeared).
         self.fallback.setStyleSheet(
-            "background: %s;" % ("#171717" if dark else "#f5f7fb")
+            "background: %s;"
+            % ("transparent" if self.transparent else "#171717" if dark else "#f5f7fb")
         )
         self.page.setBackgroundColor(
             QColor(0, 0, 0, 0)

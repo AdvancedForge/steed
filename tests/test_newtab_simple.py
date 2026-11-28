@@ -768,6 +768,9 @@ class SimpleNewTabTests(unittest.TestCase):
         )
         self.assertTrue(popup.mask().isEmpty())
         self.assertTrue(popup.surface.transparent)
+        # Before its page draws, the placeholder is see-through too.
+        self.wait(lambda: popup.surface._last_payload)
+        self.assertIn("transparent", popup.surface.fallback.styleSheet())
         self.assertEqual(popup.backdrop.size(), popup.size())
         self.assertEqual(popup.frosted.size(), popup.size())
         self.wait(lambda: popup.surface._last_payload)
