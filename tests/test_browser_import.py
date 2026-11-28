@@ -282,6 +282,10 @@ class WindowImportTests(unittest.TestCase):
         profile = self.window.profile_manager.current_profile_name
         with patch(chooser, return_value=(str(chrome), "")):
             self.window._start_page_action(tab, QUrl("steed://action/import-file"))
+        # Welcome shows what happened (the status bar is usually hidden).
+        toast = self.window._toasts[-1]
+        self.assertEqual(toast.title.text(), "Bookmarks imported")
+        self.assertIn("Imported 2 bookmarks", toast.body.text())
         # A Chrome-family "Bookmarks" file, then Firefox's places.sqlite.
         self.assertEqual(
             self.window.import_bookmarks_file(str(places)), "Imported 2 bookmarks."

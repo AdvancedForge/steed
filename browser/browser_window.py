@@ -9931,7 +9931,18 @@ class BrowserWindow(QMainWindow):
             elif action == "import":
                 self._open_import()
             elif action == "import-file":
-                self.import_bookmarks_file()
+                summary = self.import_bookmarks_file()
+                if summary:
+                    # Welcome has no line of its own for it: say it here.
+                    from ui.notifications import show_toast
+
+                    show_toast(
+                        self,
+                        "Bookmarks imported"
+                        if summary.startswith("Imported")
+                        else "Nothing was imported",
+                        summary.removeprefix("Nothing was imported. "),
+                    )
             elif action == "start":
                 if not self.profile_manager.is_search_profile():
                     self.config.set("welcome_completed", True)
