@@ -62,7 +62,9 @@ class WatchDialog(QDialog):
         layout.addWidget(self.every)
         layout.addWidget(QLabel("Then (optional)"))
         self.then = QLineEdit()
-        self.then.setPlaceholderText("e.g. add it to my cart, or email me a summary")
+        self.then.setPlaceholderText(
+            "e.g. summarise what changed, or compare it with similar offers"
+        )
         self.then.setMaxLength(400)
         layout.addWidget(self.then)
         self.then_now = QCheckBox("Start without asking me first")

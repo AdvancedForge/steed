@@ -1685,7 +1685,8 @@ watched. Watches live in `~/.custom_browser/watches.json` (with the last text
 seen, to compare with).
 
 **Then…** (optional) says what your agent should do when the watch fires:
-"add it to my cart", "email me a summary", "book the earliest slot". By
+"summarise what changed", "compare it with similar offers", "draft a reply for
+me to check". By
 default the notification says what happened and what will be done, and
 clicking it starts the agent; tick **Start without asking me first** to have it
 start at once (the notification then says it is on it). Either way the agent

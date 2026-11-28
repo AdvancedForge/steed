@@ -220,6 +220,10 @@ class WatchTests(unittest.TestCase):
             dialog = WatchDialog(
                 self.service, self.url, "global", "Kettle", None, "Price: $59"
             )
+            # The example action is a safe one, not shopping on your behalf.
+            example = dialog.then.placeholderText()
+            self.assertIn("summarise what changed", example)
+            self.assertNotIn("cart", example)
             dialog.instruction.setText("when it's back in stock")
             dialog.save()
         page = controller(self.window, "watches")
