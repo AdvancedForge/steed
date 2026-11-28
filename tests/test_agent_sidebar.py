@@ -156,6 +156,26 @@ class AgentSidebarTests(unittest.TestCase):
         self.assertFalse(sidebar.state["usable"])
         self.assertEqual(sidebar.transcript_text, "")
 
+    def test_a_message_sent_once_its_chat_connects_leaves_no_draft_behind(self):
+        window, sidebar = self.sidebar()
+        shown = self.connect_task(sidebar, "The chat you went back to")
+        starting = self.command("task.create", objective="A new chat").task_id
+        sidebar.refresh()
+        sidebar.select_task(starting)
+        sidebar.set_draft("Summarise my tabs")  # Held here while it connects.
+        window._send_when_ready(starting, "Summarise my tabs")
+        sidebar.select_task(shown)  # You went back to the other chat.
+        self.service.external_connection(starting, True)
+        self.wait_for(
+            lambda: (
+                [m["text"] for m in self.service.messages.read(starting)["messages"]]
+                == ["Summarise my tabs"]
+            )
+        )
+        self.assertEqual(sidebar.draft_of(starting), "")
+        sidebar.select_task(starting)
+        self.assertEqual(sidebar.state["draft"], "")
+
     def test_paused_agents_read_paused_not_ready(self):
         _, sidebar = self.sidebar()
         task = self.connect_task(sidebar)

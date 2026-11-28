@@ -28,6 +28,12 @@ class FakeSidebar:
         self.drafts.append(text)
         return True
 
+    def draft_of(self, task):
+        return self.drafts[-1] if self.drafts else ""
+
+    def set_draft_for(self, task, text):
+        return self.set_draft(text)
+
     def start_chat(self):
         self.started += 1
         self._task_id = "new-task"

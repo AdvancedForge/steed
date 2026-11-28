@@ -3178,9 +3178,11 @@ class BrowserWindow(QMainWindow):
         except (ValueError, OSError, RuntimeError) as error:
             self.status_bar.showMessage(str(error), 5000)
             return
+        # Sent: the text it was held as goes from the chat's draft, shown or
+        # not (unless you have changed it meanwhile).
         sidebar = self.agent_sidebar
-        if sidebar is not None and sidebar._task_id == task:
-            sidebar.set_draft(keep)
+        if sidebar is not None and sidebar.draft_of(task) == text:
+            sidebar.set_draft_for(task, keep)
 
     def _agent_alerts(self):
         """One desktop notifier for every window: an agent replied or needs

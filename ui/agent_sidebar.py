@@ -171,6 +171,19 @@ class AgentSidebar(QDockWidget):
         """The unsent draft this window keeps for a chat."""
         return self._drafts.get(task_id, "")
 
+    def set_draft_for(self, task_id, text):
+        """A chat's draft in this window, whether or not it is showing."""
+        if task_id == self._task_id:
+            return self.set_draft(text)
+        if self._private or not isinstance(text, str):
+            return False
+        if text:
+            self._drafts[task_id] = text
+        else:
+            self._drafts.pop(task_id, None)
+        self._draft_versions[task_id] = self._draft_versions.get(task_id, 0) + 1
+        return True
+
     @property
     def transcript_text(self):
         return "\n\n".join(
