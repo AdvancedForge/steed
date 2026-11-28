@@ -40,6 +40,16 @@ class TabMentionTests(unittest.TestCase):
             time.sleep(0.01)
         self.fail("Timed out")
 
+    @staticmethod
+    def sent_to(sent):
+        """A stand-in for sending: what would go, and that it went."""
+
+        def send(sidebar, text=None):
+            sent.append(sidebar.draft if text is None else text)
+            return True
+
+        return send
+
     def test_a_mentioned_tab_travels_with_the_message(self):
         tab = self.window._new_tab(url="about:blank", return_tab=True)
         loaded = []
@@ -61,9 +71,7 @@ class TabMentionTests(unittest.TestCase):
         sent = []
         sidebar._task_id = "task"
         sidebar._drafts["task"] = "Is this a good kettle?"
-        with patch.object(
-            AgentSidebar, "_send_now", lambda self: sent.append(self.draft)
-        ):
+        with patch.object(AgentSidebar, "_send_now", self.sent_to(sent)):
             sidebar.send_with_tabs([token, "tab-unknown"])
             self.wait(lambda: sent)
         message = sent[0]
@@ -77,9 +85,7 @@ class TabMentionTests(unittest.TestCase):
         # A page you asked about goes with your next message, once.
         sidebar._drafts["task"] = "What do reviewers think?"
         sidebar.attach_tab("task", tab)
-        with patch.object(
-            AgentSidebar, "_send_now", lambda self: sent.append(self.draft)
-        ):
+        with patch.object(AgentSidebar, "_send_now", self.sent_to(sent)):
             sidebar.send_message()
             self.wait(lambda: len(sent) == 2)
             self.assertIn("[Attached tab: Kettle review", sent[1])
@@ -111,9 +117,7 @@ class TabMentionTests(unittest.TestCase):
         )
         sent = []
         sidebar._task_id = "task"
-        with patch.object(
-            AgentSidebar, "_send_now", lambda self: sent.append(self.draft)
-        ):
+        with patch.object(AgentSidebar, "_send_now", self.sent_to(sent)):
             # Frozen in the background: woken and read.
             webengine.set_tab_state(tab.page(), webengine.FROZEN)
             self.wait(lambda: webengine.tab_state(tab.page()) == webengine.FROZEN)
@@ -137,6 +141,44 @@ class TabMentionTests(unittest.TestCase):
             "[Attached tab: Kettle review — https://reviews.example/kettle]", sent[1]
         )
         self.assertIn(UNREAD, sent[1])
+
+    def test_a_message_not_sent_keeps_the_draft_and_the_page_asked_about(self):
+        tab = self.window._new_tab(url="about:blank", return_tab=True)
+        loaded = []
+        tab.loadFinished.connect(loaded.append)
+        tab.setHtml(
+            "<title>Kettle review</title><p>The steel kettle boils in 3 minutes.</p>",
+            QUrl("https://reviews.example/kettle"),
+        )
+        self.wait(lambda: loaded)
+        self.window._toggle_agent_sidebar(True)
+        sidebar = self.window.agent_sidebar
+        service = sidebar.service
+        task = service._create("A connected chat").task_id
+        service.external_connection(task, True)
+        sidebar.refresh()
+        sidebar.select_task(task)
+        typed = "  Is this a good kettle?\n\n"
+        sidebar.set_draft(typed)
+        sidebar.attach_tab(task, tab)
+        with patch.object(
+            service, "send_message", side_effect=ValueError("Too long")
+        ) as send:
+            sidebar.send_message()
+            self.wait(lambda: send.called)
+        self.assertIn("[Attached tab: Kettle review", send.call_args.args[1])
+        # Exactly as you typed it, and the page still goes with the next try.
+        self.assertEqual(sidebar.draft, typed)
+        self.assertEqual(sidebar.state["draft"], typed)
+        self.assertIn("draft is kept", sidebar.state["error"])
+        self.assertEqual(sidebar._attached[task], [tab])
+        sidebar.send_message()
+        self.wait(lambda: service.messages.read(task)["messages"])
+        (message,) = service.messages.read(task)["messages"]
+        self.assertTrue(message["text"].startswith("Is this a good kettle?"))
+        self.assertIn("boils in 3 minutes", message["text"])
+        self.assertEqual(sidebar.draft, "")
+        self.assertNotIn(task, sidebar._attached)
 
 
 if __name__ == "__main__":

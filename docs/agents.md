@@ -664,7 +664,9 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   a new chat) with a draft: the selection quoted, or the page's title and
   address, and room for your question. Asking about the page itself sends its
   text with your message (the draft says so), so the agent can answer without
-  asking for the tab. Nothing is sent until you press Send.
+  asking for the tab. Nothing is sent until you press Send; a message that
+  can't be sent leaves your draft as you typed it, and the page goes with
+  the next try.
 - **Right-click a page → Ask Agent To ▸** has ready-made requests: **Fill This
   Form** (on a form field: a draft asking the agent to fill the form from what
   it knows about you and ask about the rest, without sending it), **Extract

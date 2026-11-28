@@ -1276,7 +1276,8 @@ class AgentSidebar(QDockWidget):
             if self._tab_tokens.get(token) in getattr(self.browser_window, "tabs", [])
         ]
         # A page you asked about (Ask Agent About This Page) goes along too.
-        for tab in getattr(self, "_attached", {}).pop(self._task_id, []):
+        attached = getattr(self, "_attached", {}).pop(self._task_id, [])
+        for tab in attached:
             if tab in getattr(self.browser_window, "tabs", []) and tab not in tabs:
                 tabs.append(tab)
         if not tabs:
@@ -1292,13 +1293,14 @@ class AgentSidebar(QDockWidget):
         def read(index, value):
             # None: the tab did not answer in time; the message says so.
             texts[index] = value
-            if len(texts) < len(tabs) or self._task_id != task_id:
+            if len(texts) < len(tabs):
                 return
-            self._drafts[task_id] = attached_pages(
-                draft,
-                [(*about[i], texts[i]) for i in range(len(tabs))],
+            sent = self._task_id == task_id and self._send_now(
+                attached_pages(draft, [(*about[i], texts[i]) for i in range(len(tabs))])
             )
-            self._send_now()
+            if not sent and attached:
+                # Not sent: the page you asked about waits for the next try.
+                self._attached.setdefault(task_id, attached)
 
         # A sleeping tab is woken to be read, and none holds the message up
         # for long (ui.page_text.READ_WAIT_MS).
@@ -1322,15 +1324,19 @@ class AgentSidebar(QDockWidget):
             return
         self._send_now()
 
-    def _send_now(self):
+    def _send_now(self, text=None):
+        """Send the draft, or text made from it (with pages attached); True
+        once sent. A message that isn't sent leaves the draft as typed."""
         if not self.state.get("active") or self._private or self._detached:
-            return
+            return False
+        text = self.draft if text is None else text
+        sent = False
         try:
-            self.service.send_message(self._task_id, self.draft)
+            self.service.send_message(self._task_id, text)
         except _ERRORS:
-            if not self.draft.strip():
+            if not text.strip():
                 self._error = "Enter a message before sending."
-            elif len(self.draft.encode("utf-8", errors="replace")) > 8192:
+            elif len(text.encode("utf-8", errors="replace")) > 8192:
                 self._error = "Message exceeds 8 KiB of UTF-8 text. Shorten it; your draft is kept."
             elif self._task_id not in self.service.external_tasks:
                 self._error = "Agent disconnected. Your draft is kept; use Connection setup before sending."
@@ -1341,11 +1347,13 @@ class AgentSidebar(QDockWidget):
         else:
             self._drafts.pop(self._task_id, None)
             self._error = ""
+            sent = True
         self._send_result = {
             "context": self._context,
             "version": self._draft_versions.get(self._task_id, 0),
         }
         self._publish()
+        return sent
 
     def cancel_task(self):
         if self.state.get("can_cancel"):
