@@ -3185,7 +3185,7 @@ class BrowserWindow(QMainWindow):
         registry = self.profile_manager.registry
         if getattr(registry, "_agent_notifier", None) is not None:
             return
-        from ui.notifications import notifications_for
+        from ui.notifications import notifications_for, plain_text
 
         notifier = registry._agent_notifier = notifications_for(registry)
         providers = registry.agent_providers
@@ -3233,7 +3233,8 @@ class BrowserWindow(QMainWindow):
             last = next(
                 (m["text"] for m in reversed(messages) if m.get("role") == "agent"), ""
             )
-            alert(task, f"{name} replied", " ".join(last.split())[:200])
+            # Plain words first: its Markdown marks go before lines are joined.
+            alert(task, f"{name} replied", " ".join(plain_text(last).split())[:200])
 
         def requested(task, _request, payload):
             name = (payload or {}).get("agent") or providers.agent_label_for(task)

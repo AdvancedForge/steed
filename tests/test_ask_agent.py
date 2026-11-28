@@ -214,12 +214,15 @@ class AskAgentTests(unittest.TestCase):
             self.service.messages,
             "read",
             return_value={
-                "messages": [{"role": "agent", "text": "Done:\n the  tests pass."}]
+                "messages": [
+                    {"role": "agent", "text": "Done:\n1. **Horse:** the  tests pass."}
+                ]
             },
         ):
             providers.replied.emit("t1")
+        # Its Markdown as plain words, on one line.
         self.assertEqual(
-            shown[-1][:2], ("Claude Code replied", "Done: the tests pass.")
+            shown[-1][:2], ("Claude Code replied", "Done: 1. Horse: the tests pass.")
         )
         providers.requested.emit("t1", "r1", {"agent": "Claude Code"})
         self.assertEqual(shown[-1][0], "Claude Code needs your approval")

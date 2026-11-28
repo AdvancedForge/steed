@@ -104,6 +104,27 @@ class PolicyTests(unittest.TestCase):
         self.sent[-1][2]()
         self.assertEqual(clicked, [1])
 
+    def test_markdown_from_an_agent_shows_as_plain_text(self):
+        notes = self.notifications()
+        notes.notify(
+            "**Watch:** kettle",
+            "## Summary\n- **Horse:** fast, see [the page](https://example.org/h)\n"
+            "> quoted `code` and *emphasis*\n| A | B |\n| --- | --- |\n| 1 | 2 |",
+        )
+        self.assertEqual(
+            self.sent[-1][:2],
+            (
+                "Watch: kettle",
+                "Summary\n• Horse: fast, see the page\nquoted code and emphasis\n"
+                "A · B\n1 · 2",
+            ),
+        )
+        # Plain words stay as they are: file_names, 2 * 3, prices.
+        notes.notify("Done", "Saved my_file_name.txt; 2 * 3 = 6 for $4.50.")
+        self.assertEqual(
+            self.sent[-1][1], "Saved my_file_name.txt; 2 * 3 = 6 for $4.50."
+        )
+
     def test_turned_off_while_held(self):
         notes = self.notifications(notifications_often="15min")
         notes.notify("First")

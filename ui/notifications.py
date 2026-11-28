@@ -10,6 +10,7 @@ Something that needs you (an approval, a page handed to you, a watch that
 lost its sign-in, an agent over its cost limit) is never held back.
 """
 
+import re
 import time
 
 from PyQt6 import sip
@@ -41,6 +42,33 @@ def settings(config):
     )
 
 
+def plain_text(text):
+    """Markdown (an agent's reply, a watch's summary) as the plain words a
+    notification shows: no **bold**, _emphasis_ or `code` marks, # heading
+    or > quote marks, link addresses or table rules; list items keep a
+    bullet. Plain text passes through unchanged."""
+    lines = []
+    for line in str(text or "").splitlines():
+        if re.match(r"\s*(```|~~~)", line):
+            continue
+        if re.fullmatch(r"\s*\|.*\|\s*", line):
+            cells = [cell.strip() for cell in line.strip()[1:-1].split("|")]
+            if all(re.fullmatch(r":?-+:?", cell) for cell in cells):
+                continue
+            line = " · ".join(cells)
+        line = re.sub(r"^\s{0,3}#{1,6}\s+", "", line)
+        line = re.sub(r"^\s*>\s?", "", line)
+        line = re.sub(r"^(\s*)[-*+]\s+", r"\1• ", line)
+        line = re.sub(r"!?\[([^\]\n]*)\]\([^)\s]*\)", r"\1", line)
+        line = re.sub(r"(\*\*|__)(?=\S)(.+?)(?<=\S)\1", r"\2", line)
+        line = re.sub(r"(?<![\w*])\*(?=[^\s*])([^*\n]*?[^\s*])\*(?![\w*])", r"\1", line)
+        line = re.sub(r"(?<![\w_])_(?=[^\s_])([^_\n]*?[^\s_])_(?![\w_])", r"\1", line)
+        line = re.sub(r"~~(?=\S)(.+?)(?<=\S)~~", r"\1", line)
+        line = re.sub(r"`([^`\n]*)`", r"\1", line)
+        lines.append(line)
+    return "\n".join(lines)
+
+
 def notifications_for(registry):
     """The one Notifications for a set of windows (an application)."""
     found = getattr(registry, "_notifications", None)
@@ -63,7 +91,9 @@ class Notifications(QObject):
         self.timer.timeout.connect(self.flush)
 
     def notify(self, summary, body="", on_click=None, replaces=0, *, kind="news"):
-        """Show (or hold, or drop) one notification, as the settings say."""
+        """Show (or hold, or drop) one notification, as the settings say.
+        Agents write Markdown; a notification shows it as plain text."""
+        summary, body = plain_text(summary), plain_text(body)
         where, often = settings(self.config)
         if where == "off" or (often == "needs_me" and kind != "needs_me"):
             return 0
