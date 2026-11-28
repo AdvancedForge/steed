@@ -400,6 +400,9 @@ class RestartTests(Waiting, unittest.TestCase):
         self.wait(lambda: len(extensions.installed("p")) == 2)
         states = {e["name"]: e["enabled"] for e in extensions.installed("p")}
         self.assertEqual(states, {"First": True, "Second": False})
+        # As Steed's own closing does: the new background finishes starting
+        # before its profile goes (cut off, it fails to register).
+        self.wait(lambda: not extensions.unsettled(), seconds=ext.SETTLE_LIMIT)
         sip.delete(extensions)
         sip.delete(profile)
         profile, extensions, fetched = start()
@@ -512,7 +515,16 @@ class WindowBase(Waiting, unittest.TestCase):
         self.extensions = self.window.profile_manager.registry.extensions
 
     def tearDown(self):
+        # As when you close Steed: an extension still starting (one just
+        # installed or updated) is waited for, and the window closes by itself
+        # once it has. Ending at once cut its background off halfway ("Service
+        # worker registration failed", "importScripts … steed-messages.js
+        # failed to load") and left the window running into the next test.
         self.window.close()
+        self.wait(
+            lambda: sip.isdeleted(self.window) or not self.window.isVisible(),
+            seconds=ext.SETTLE_LIMIT,
+        )
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
         self.confirm.stop()
         self.updates.stop()
