@@ -513,7 +513,14 @@ class TaskProfileTests(unittest.TestCase):
         self.assertEqual(self.registry.task_profiles, {})
         self.assertEqual(guard.grant.reason(), "revoked")
         self.assertIs(self.registry.snapshots["work"], snapshot)
-        self.config.set("global_cookie_sharing_mode", "all_profiles")
+        # Sharing with every profile needs Also when Steed starts, which a
+        # new install leaves off.
+        self.config.update(
+            {
+                "global_cookie_sharing_mode": "all_profiles",
+                "global_cookie_sharing_apply_on_startup": True,
+            }
+        )
         self.registry.refresh_settings()
         self.assertIn("work", self.registry.sharing.enabled)
         self.assertNotIn("work", self.registry.sharing.suspended)
