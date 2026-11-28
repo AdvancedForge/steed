@@ -1292,7 +1292,9 @@ the tab that played sound most recently.
 
 **View → Reader View** or **F9** shows the current page's article as plain,
 calm text over the tab: site name, title, author, an estimated reading time,
-then headings, paragraphs, lists, quotes, code and captions. **A− / A+** change
+then headings, paragraphs, lists, quotes, code and captions. Footnote markers
+(a raised link to a note, "[2]", "[citation needed]") are left out so their
+numbers never run into the words; the notes themselves stay. **A− / A+** change
 the text size (14–30 px) and **Photo / Light / Sepia / Dark** the colours;
 both are remembered. **Photo** (the default) takes its colours from the New
 Tab photo and sets the text on a frosted card over a soft blur of it, with a

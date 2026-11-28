@@ -19,16 +19,19 @@ references, an epigraph); Defuddle found the article on all of them.
 from functools import lru_cache
 from pathlib import Path
 
-from ui.reader_view import EXTRACT
+from ui.reader_view import EXTRACT, FOOTNOTES
 
 READER_ENGINES = ("defuddle", "readability", "steed")
 AGENT_PAGE_TEXT = ("article", "page")
 DATA = Path(__file__).resolve().parents[1] / "browser" / "data"
 MIN_ARTICLE = 400
 
-TO_BLOCKS = r"""
+TO_BLOCKS = (
+    FOOTNOTES
+    + r"""
 const toBlocks = html => {
   const doc = new DOMParser().parseFromString(html || '', 'text/html');
+  dropFootnotes(doc.body);
   const kinds = {H1: 'h2', H2: 'h2', H3: 'h3', H4: 'h3', H5: 'h3', H6: 'h3', P: 'p', LI: 'li',
     BLOCKQUOTE: 'quote', PRE: 'pre', FIGCAPTION: 'caption', IMG: 'img'};
   const selector = Object.keys(kinds).join(',');
@@ -70,6 +73,7 @@ const toBlocks = html => {
 const enough = blocks => blocks.filter(b => b.type !== 'img' && b.type[0] !== 'h')
   .reduce((n, b) => n + b.text.length, 0) >= 400;
 """
+)
 
 READABILITY_CALL = """;
 const parsed = new Readability(document.cloneNode(true)).parse();

@@ -49,6 +49,25 @@ ESSAY = (
     + "</font></td></tr></table>"
 ).encode()
 
+# Footnote markers as an encyclopedia writes them: raised links to the notes,
+# a bracketed "citation needed", and the notes' links back.
+FOOTNOTED = (
+    '<meta charset="utf-8"><title>Web browser</title><main><h1>Web browser</h1>'
+    "<p>Browsers run on many devices, including smartwatches and consoles."
+    '<sup id="r1" class="reference"><a href="#note-1">[1]</a></sup> '
+    + PARAGRAPH
+    + " The rest share about (~2%)."
+    '<sup class="reference"><a href="#note-2">[2]</a></sup>'
+    '<sup class="reference"><a href="#note-3">[3]</a></sup></p>'
+    "<p>The area is 3 m<sup>2</sup> and it came 1<sup>st</sup>. "
+    + PARAGRAPH
+    + '<sup class="noprint"><i>[<a href="/wiki/Citation_needed">citation needed'
+    "</a>]</i></sup></p>"
+    + "".join(f"<p>{PARAGRAPH} ({n})</p>" for n in range(4))
+    + '<h2>Notes</h2><ol><li id="note-1"><a href="#r1">^</a> A synthetic note.</li>'
+    '<li id="note-2"><a href="#r1">↩</a> Another synthetic note.</li></ol></main>'
+).encode()
+
 
 def png_bytes():
     from PyQt6.QtCore import QBuffer, QIODevice
@@ -77,6 +96,8 @@ class Pages(BaseHTTPRequestHandler):
             if self.path == "/same-title"
             else ESSAY
             if self.path == "/essay"
+            else FOOTNOTED
+            if self.path == "/footnotes"
             else IMAGES.get(self.path, ARTICLE)
         )
         self.send_response(200)
@@ -369,6 +390,21 @@ class ReaderTests(unittest.TestCase):
                 self.assertIn("Second point.", text)
                 for absent in ("Sports", "Related:", "A comment that should not"):
                     self.assertNotIn(absent, text)
+
+    def test_footnote_markers_never_run_into_the_words(self):
+        for engine in ("defuddle", "readability", "steed"):
+            with self.subTest(engine=engine):
+                found = self.read_with(engine, "/footnotes")
+                text = " ".join(b["text"] for b in found["blocks"])
+                self.assertIn("smartwatches and consoles. Steed keeps", text)
+                self.assertIn("about (~2%).", text)
+                for marker in ("consoles.1", "consoles.[1]", "(~2%).2", "[2]", "["):
+                    self.assertNotIn(marker, text)
+                # Other raised text stays, and the notes are still there.
+                self.assertIn("3 m2 and it came 1st.", text)
+                self.assertIn("A synthetic note.", text)
+                self.assertNotIn("^", text)
+                self.assertNotIn("↩", text)
 
     def test_defuddle_and_readability_read_old_style_essays(self):
         steed = self.read_with("steed", "/essay")
