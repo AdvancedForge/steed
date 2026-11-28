@@ -309,6 +309,26 @@ class HtmlMenuTests(unittest.TestCase):
         self.assertIs(type(window.menuBar()), QMenuBar)
         self.assertIs(window.address_bar.menu_btn.menu(), window.browser_menu)
 
+    def test_profile_menu_says_which_window_item_does_what(self):
+        window = self.window()
+        menu = window._layout_menus["profile"]
+        items = {a.text(): a for a in menu.actions() if not a.isSeparator()}
+        # "Pop out Profile…", "Open in New Window" and "New Profile in New
+        # Window…" read as three names for one thing.
+        self.assertNotIn("Pop out Profile…", items)
+        tips = {
+            "Manage Profiles…": "All your profiles in Settings",
+            "Open Profile in New Window": "Open one of your profiles",
+            "New Profile in New Window…": "Make a new profile",
+        }
+        for text, start in tips.items():
+            self.assertTrue(items[text].statusTip().startswith(start), text)
+            self.assertEqual(items[text].toolTip(), items[text].statusTip())
+        self.assertTrue(menu.toolTipsVisible())
+        with patch.object(window, "_open_settings") as opened:
+            items["Manage Profiles…"].trigger()
+        opened.assert_called_once_with("profile")
+
     def test_browser_menu_starts_with_everyday_items(self):
         window = self.window()
         actions = window.browser_menu.actions()

@@ -69,7 +69,7 @@ window.steedUI = {render(next) {
   text('save-state', next.dirty ? 'You have unsaved preferences' : 'Preferences are up to date');
   // The Save bar only when there is something to save.
   document.body.classList.toggle('settings-clean', !next.dirty && !next.review && !next.error);
-  text('profile-intent', {rename: 'Choose an inactive profile below, then select Rename.', archive: 'Choose an inactive profile below, then select Archive.', open_window: 'Choose New window beside a profile to browse it separately.', switch: 'Switch here or use the Profile quick-switch shortcuts.'}[next.intent] || '');
+  text('profile-intent', {rename: 'Choose an inactive profile below, then select Rename.', archive: 'Choose an inactive profile below, then select Archive.', switch: 'Switch here or use the Profile quick-switch shortcuts.'}[next.intent] || '');
   for (const b of document.querySelectorAll('[data-destination]')) b.dataset.unavailable = String(!next.window_links);
   $('create-profile').dataset.unavailable = String(!next.profiles_available);
   $('customize-newtab').dataset.unavailable = String(!next.window_links || next.private);

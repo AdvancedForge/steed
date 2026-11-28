@@ -1278,9 +1278,9 @@ class BrowserWindow(QMainWindow):
         switch_profile_action = QAction("Switch Profile…", self)
         switch_profile_action.triggered.connect(self._switch_profile)
         profile_menu.addAction(switch_profile_action)
-        pop_out_action = QAction("Pop out Profile…", self)
-        pop_out_action.triggered.connect(self._pop_out_profile)
-        profile_menu.addAction(pop_out_action)
+        manage_profiles = QAction("Manage Profiles…", self)
+        manage_profiles.triggered.connect(self._manage_profiles)
+        profile_menu.addAction(manage_profiles)
         rename_profile_action = QAction("Rename Profile…", self)
         rename_profile_action.triggered.connect(self._rename_profile)
         profile_menu.addAction(rename_profile_action)
@@ -1313,13 +1313,34 @@ class BrowserWindow(QMainWindow):
         profile_menu.addMenu(self.profile_shortcuts_menu)
         # Any profile in a window of its own, beside this one, as Ctrl+Shift+N
         # does for incognito; this window keeps its profile.
-        self.profile_windows_menu = QMenu("Open in New Window", self)
+        self.profile_windows_menu = QMenu("Open Profile in New Window", self)
         self.profile_windows_menu.aboutToShow.connect(self._fill_profile_windows_menu)
         profile_menu.addMenu(self.profile_windows_menu)
         new_profile_window = QAction("New Profile in New Window…", self)
         new_profile_window.setShortcut(QKeySequence("Ctrl+Alt+N"))
         new_profile_window.triggered.connect(self._new_profile_window)
         profile_menu.addAction(new_profile_window)
+        # Three ways to a profile's window, each saying which it is.
+        for action, text in (
+            (
+                manage_profiles,
+                "All your profiles in Settings: switch, open one in a new window, "
+                "rename or archive",
+            ),
+            (
+                self.profile_windows_menu.menuAction(),
+                "Open one of your profiles in a window of its own; this window "
+                "keeps its profile",
+            ),
+            (
+                new_profile_window,
+                "Make a new profile and open it in a window of its own; this "
+                "window keeps its profile",
+            ),
+        ):
+            action.setStatusTip(text)
+            action.setToolTip(text)
+        profile_menu.setToolTipsVisible(True)
         general_menu.addSeparator()
         general_menu.addAction(exit_action)
         tabs_menu.addSeparator()
@@ -1416,7 +1437,7 @@ class BrowserWindow(QMainWindow):
             "Switch Profile",
             "Rename Profile",
             "Delete Profile",
-            "Pop out Profile",
+            "Manage Profiles",
             "Manage Tab Groups",
             "View Cookies",
         }
@@ -3860,8 +3881,8 @@ class BrowserWindow(QMainWindow):
     def _delete_profile(self):
         self._open_settings("profile", intent="archive")
 
-    def _pop_out_profile(self):
-        self._open_settings("profile", intent="open_window")
+    def _manage_profiles(self):
+        self._open_settings("profile")
 
     def _fill_profile_windows_menu(self):
         menu = self.profile_windows_menu

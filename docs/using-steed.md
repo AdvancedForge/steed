@@ -292,10 +292,12 @@ The menu bar has six categories, in this order:
 
 - **General:** Passwords, Fill Login, Downloads, Ad Blocking, Website Permissions,
   Settings and Exit.
-- **Profile:** Create, switch, pop out, rename or delete profiles, open private
-  browsing and use Quick Switch shortcuts. **Open in New Window** opens any
-  profile in a window of its own while this one keeps its profile, and **New
-  Profile in New Window…** (`Ctrl+Alt+N`) makes a profile and opens it there.
+- **Profile:** Create, switch, manage, rename or delete profiles, open private
+  browsing and use Quick Switch shortcuts. **Manage Profiles…** shows them all
+  in Settings → Profile. **Open Profile in New Window** opens any profile in a
+  window of its own while this one keeps its profile, and **New Profile in New
+  Window…** (`Ctrl+Alt+N`) makes a profile and opens it there. Hovering each
+  says which it does.
 - **Tabs:** New Tab, Restore Closed Tab, Close Tab and Reload. New Tab (`Ctrl+T`
   or **+**) opens at the end of the strip with the cursor in the address bar;
   links you open in new tabs go next to their page. Steed's own pages (History,
