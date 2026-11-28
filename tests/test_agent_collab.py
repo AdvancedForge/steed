@@ -125,7 +125,7 @@ class CollabTests(unittest.TestCase):
         # A routine's run: a new conversation, even with one open.
         self.service.external_tasks.add("open-task")
         self.sidebar._task_id = "open-task"
-        self.sidebar.start_chat = lambda: setattr(self.sidebar, "_task_id", "fresh")
+        self.sidebar.start_chat = lambda: "fresh"  # The chat it started.
         with patch.object(self.window, "_send_when_ready") as later:
             self.assertEqual(
                 self.window.agent_message("Brief", send=True, new_chat=True), "fresh"
