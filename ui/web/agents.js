@@ -447,7 +447,13 @@ function renderAgents(next) {
   visible("welcome-model-row", current.models.length > 1);
 }
 
-window.steedUI = {render(next) {
+window.steedUI = {focus() {
+  // A draft put here for you to finish: type on from its end.
+  if (composer.disabled || $("compose").hidden) return false;
+  composer.focus();
+  composer.setSelectionRange(composer.value.length, composer.value.length);
+  return true;
+}, render(next) {
   const switched = context !== next.context;
   state = next;
   if (switched) { context = next.context; draftVersion = next.draft_version; messagesKey = null; activityOpen = null; }

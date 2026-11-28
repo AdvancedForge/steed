@@ -679,9 +679,13 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
 
 - **Right-click a page** → **Ask Agent About Selection** (with text selected),
   **Ask Agent About Link** (on a link) or **Ask Agent About This Page**. The
-  sidebar opens on your current conversation (or any connected one, or starts
-  a new chat) with a draft: the selection quoted, or the page's title and
-  address, and room for your question. Asking about the page itself sends its
+  sidebar opens on your current conversation when it is about this page (or
+  nothing was sent in it yet, or it is an outside agent's), else on a new
+  chat (the other keeps going in the chat list; with two chats already in
+  use, the current one), with a draft: the selection quoted, or the page's
+  title and address, and room for your question, with the cursor in the
+  message box after it. The **Ask Agent To ▸** requests below choose their
+  chat the same way. Asking about the page itself sends its
   text with your message (the draft says so), so the agent can answer without
   asking for the tab. Nothing is sent until you press Send; a message that
   can't be sent leaves your draft as you typed it, and the page goes with
@@ -694,7 +698,8 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   copy; sent at once) and **Compare with Other Tabs…** (the Compare dialog,
   when another web page is open).
 - **Type `@` in the address bar**, then a question (`@summarize this`), and
-  press Enter: it goes straight to your agent with the page's title, address
+  press Enter: it goes straight to your agent (the chat shown, as a follow-up;
+  with none, a new chat with the agent for new chats) with the page's title, address
   and as much of its text as fits in one message (8 KiB), trimmed with a note
   when the page has more. Tabs you attach with `@` in a message share that
   room the same way. A sleeping tab is woken to be read (an unloaded one loads

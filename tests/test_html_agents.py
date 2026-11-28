@@ -231,6 +231,23 @@ class HtmlAgentTests(unittest.TestCase):
                 switch.assert_called_once_with("claude")
         self.assertEqual(sidebar.state["task_id"], task)
 
+    def test_a_draft_put_in_for_you_takes_the_keyboard_at_its_end(self):
+        window, sidebar = self.loaded()
+        self.connect_task(sidebar)
+        tab = window.tabs[window.current_tab_index]
+        tab.setFocus()
+        sidebar.set_draft("On the page “Horse”:\n> They were domesticated.\n\n")
+        sidebar.focus_composer()
+        self.wait_for(
+            lambda: self.value(
+                sidebar,
+                "document.activeElement === composer"
+                " && composer.selectionStart === composer.value.length"
+                " && composer.value.endsWith('domesticated.\\n\\n')",
+            )
+        )
+        self.assertTrue(sidebar.surface.view.hasFocus())
+
     def test_long_agent_and_model_names_are_shown_whole(self):
         window, sidebar = self.loaded()
         agents = [("codex", "Codex"), ("acp:gemini", "Gemini CLI on this computer")]

@@ -20,6 +20,7 @@ class FakeSidebar:
         self.drafts = []
         self.started = 0
         self.attached = []
+        self.focused = 0
 
     def select_task(self, task):
         self._task_id = task
@@ -34,10 +35,13 @@ class FakeSidebar:
     def set_draft_for(self, task, text):
         return self.set_draft(text)
 
-    def start_chat(self):
+    def start_chat(self, agent=None):
         self.started += 1
         self._task_id = "new-task"
         return self._task_id
+
+    def focus_composer(self):
+        self.focused += 1
 
     def isVisible(self):
         return True
@@ -184,6 +188,50 @@ class AskAgentTests(unittest.TestCase):
         self.assertIn("Compare with Other Tabs…", errands(Request()))
         self.window._close_tab(self.window.tabs.index(other))
 
+    def test_a_selection_goes_to_a_chat_about_its_page_and_you_type_there(self):
+        providers = self.registry.agent_providers
+
+        def chat(pages):
+            return {
+                "fresh": True,
+                "held": False,
+                "seen": {"m1"},
+                "requests": {},
+                "agent_key": "claude",
+                "pages": set(pages),
+            }
+
+        chats = {"pizza-form": chat({"https://httpbin.org/forms/post"})}
+        self.service.external_tasks.add("pizza-form")
+        self.sidebar._task_id = "pizza-form"
+        with patch.object(providers, "chats", chats):
+            # The chat shown is about another page: a new chat for this one,
+            # with the selection, and the keyboard in its message box.
+            task = self.window.ask_agent(self.tab, selection="Anemones and crabs.")
+            self.assertEqual(task, "new-task")
+            self.assertEqual(self.sidebar.started, 1)
+            self.assertIn("> Anemones and crabs.", self.sidebar.drafts[-1])
+            self.assertEqual(self.sidebar.focused, 1)
+            # A chat about this page takes more about it.
+            chats["tides"] = chat({"https://example.org/tides"})
+            self.service.external_tasks.add("tides")
+            self.sidebar._task_id = "tides"
+            task = self.window.ask_agent(self.tab, selection="And kelp.")
+            self.assertEqual(task, "tides")
+            self.assertEqual(self.sidebar.started, 1)
+            self.assertEqual(self.sidebar.focused, 2)
+            # An "@" question follows on in the chat shown, whatever it is about.
+            self.sidebar._task_id = "pizza-form"
+            with patch.object(self.service, "send_message") as send:
+                self.window._navigate_tab_to_url(self.tab, "@ and the crabs?")
+                self.wait(lambda: send.called)
+            self.assertEqual(send.call_args.args[0], "pizza-form")
+            # With no room for another chat, the one shown takes it.
+            with patch.object(providers, "full", return_value=True):
+                task = self.window.ask_agent(self.tab, selection="Starfish.")
+            self.assertEqual(task, "pizza-form")
+        self.service.external_tasks.difference_update({"pizza-form", "tides"})
+
     def test_new_tab_errands_ask_which_page_then_carry_on(self):
         from ui.errands import ANOTHER, ErrandDialog
 
@@ -252,14 +300,18 @@ class AskAgentTests(unittest.TestCase):
             )
             self.window._navigate_tab_to_url(self.tab, "@claude how fast?")
             ask.assert_called_with(
-                self.tab, question="how fast?", send=True, agent="claude"
+                self.tab,
+                question="how fast?",
+                send=True,
+                agent="claude",
+                follow_up=True,
             )
             self.window._navigate_tab_to_url(self.tab, "@how fast?")
             ask.assert_called_with(
-                self.tab, question="how fast?", send=True, agent=None
+                self.tab, question="how fast?", send=True, agent=None, follow_up=True
             )
             self.window._navigate_tab_to_url(self.tab, "@codex")
-            ask.assert_called_with(self.tab, page="", agent="codex")
+            ask.assert_called_with(self.tab, page="", agent="codex", follow_up=True)
         # With only one assistant set up, a question that names none still
         # goes to the open chat, whichever agent it is with.
         with (
@@ -268,11 +320,19 @@ class AskAgentTests(unittest.TestCase):
         ):
             self.window._navigate_tab_to_url(self.tab, "@summarise this")
             ask.assert_called_with(
-                self.tab, question="summarise this", send=True, agent=None
+                self.tab,
+                question="summarise this",
+                send=True,
+                agent=None,
+                follow_up=True,
             )
             self.window._navigate_tab_to_url(self.tab, "@codex summarise this")
             ask.assert_called_with(
-                self.tab, question="summarise this", send=True, agent="codex"
+                self.tab,
+                question="summarise this",
+                send=True,
+                agent="codex",
+                follow_up=True,
             )
         self.assertEqual(self.tab.url().toString(), "https://example.org/tides")
 

@@ -1340,6 +1340,11 @@ class AgentSidebar(QDockWidget):
                 lambda value, index=index: read(index, value),
             )
 
+    def focus_composer(self):
+        """The keyboard goes to the message box, at the end of the draft."""
+        if not self._private and not self._detached:
+            self.surface.focus_content(field=True)
+
     def attach_tab(self, task_id, tab):
         """Send this tab's title, address and text with the next message in
         that chat (the draft says so)."""

@@ -3193,17 +3193,26 @@ class BrowserWindow(QMainWindow):
         question="",
         send=False,
         agent=None,
+        follow_up=False,
     ):
         """Bring your agent in on what you are looking at: a selection or link
         if given, else the page itself, whose text goes with your message so
         the agent need not ask for the tab. Drafts the message in the sidebar
         for you to finish and send; with send (a typed "@" question) it goes
-        at once."""
+        at once. It goes to the chat shown when that chat is about this page
+        (or nothing was sent in it yet), else to a new chat; follow_up (an
+        "@" question): to the chat shown, whatever it is about."""
         if self._closing or self.profile_manager.current_profile_name == "search":
             self.status_bar.showMessage("Agents are not available in incognito.", 5000)
             return None
         title = (tab.title() or "").strip() if tab in self.tabs else ""
         address = tab.url().toString() if tab in self.tabs else ""
+        # Which page a chat is about (its address, without a #part).
+        about = (
+            None
+            if follow_up or tab not in self.tabs
+            else tab.url().adjusted(QUrl.UrlFormattingOption.RemoveFragment).toString()
+        )
         parts = [question] if question else []
         source = f"On the page “{title}”" if title else "On the page"
         if address and not address.startswith("steed:"):
@@ -3224,7 +3233,7 @@ class BrowserWindow(QMainWindow):
                 message = attached_pages(
                     "\n\n".join(parts), [(title, address, body)], label="This page"
                 )
-                self.agent_message(message, send=True, agent=agent)
+                self.agent_message(message, send=True, agent=agent, about=about)
 
             from ui.page_text import attached_pages, read_tab_text
 
@@ -3235,18 +3244,22 @@ class BrowserWindow(QMainWindow):
         else:
             parts.append(source)
         text = "\n\n".join(parts) + ("" if send else "\n\n")
-        task = self.agent_message(text, send=send, agent=agent)
+        task = self.agent_message(text, send=send, agent=agent, about=about)
         if task is not None and web and not (selection or link):
             self.agent_sidebar.attach_tab(task, tab)
         return task
 
-    def agent_message(self, text, *, send=False, new_chat=False, agent=None):
+    def agent_message(
+        self, text, *, send=False, new_chat=False, agent=None, about=None
+    ):
         """Open the agent sidebar on a conversation (the one shown, else any
         connected one, else a new chat; new_chat: always a new one) with
-        text: as a draft for you to finish, or sent. A new chat is still
-        starting, so the text waits there as a draft and is sent once the
-        agent is connected. agent: only a chat with that agent (key), or a
-        new one with it."""
+        text: as a draft for you to finish (the message box takes the
+        keyboard), or sent. A new chat is still starting, so the text waits
+        there as a draft and is sent once the agent is connected. agent: only
+        a chat with that agent (key), or a new one with it. about: the page
+        the text is about; a chat about another one is left to itself and a
+        new chat starts."""
         if self._closing or self.profile_manager.current_profile_name == "search":
             self.status_bar.showMessage("Agents are not available in incognito.", 5000)
             return None
@@ -3272,6 +3285,8 @@ class BrowserWindow(QMainWindow):
                 ),
                 None,
             )
+        if task is not None and about and not self._chat_about(task, about):
+            task = None
         if task is None:
             # The agent for new chats, unless the question named another.
             task = sidebar.start_chat(agent) if agent else sidebar.start_chat()
@@ -3284,12 +3299,16 @@ class BrowserWindow(QMainWindow):
                 sidebar.set_draft(text)
             else:
                 sidebar.set_draft(f"{text.rstrip()}\n\n{carried}")
+            self._chat_now_about(task, about)
             if send:
                 # Taken from now on: no other new chat reuses it meanwhile.
                 providers.hold(task)
                 self._send_when_ready(task, text, keep=carried)
+            else:
+                self._type_in_chat(sidebar)
             return task
         sidebar.select_task(task)
+        self._chat_now_about(task, about)
         if send:
             try:
                 service.send_message(task, text)
@@ -3297,7 +3316,33 @@ class BrowserWindow(QMainWindow):
             except (ValueError, OSError, RuntimeError) as error:
                 self.status_bar.showMessage(str(error), 5000)
         sidebar.set_draft(text)
+        self._type_in_chat(sidebar)
         return task
+
+    def _chat_about(self, task, about):
+        """Whether to bring a page into this chat rather than a new one: it
+        was about that page, nothing was sent in it yet, Steed doesn't run
+        it (an outside agent's, which only that agent can start), or there is
+        no room for another chat."""
+        providers = self.profile_manager.registry.agent_providers
+        chat = providers.chats.get(task)
+        return (
+            chat is None
+            or providers.unused(task)
+            or about in chat.get("pages", ())
+            or providers.full(self.agent_sidebar)
+        )
+
+    def _chat_now_about(self, task, about):
+        chat = self.profile_manager.registry.agent_providers.chats.get(task)
+        if chat is not None and about:
+            chat.setdefault("pages", set()).add(about)
+
+    def _type_in_chat(self, sidebar):
+        """The keyboard goes to the message box with the draft just put there."""
+        focus = getattr(sidebar, "focus_composer", None)
+        if focus is not None:
+            focus()
 
     def _send_when_ready(self, task, text, waited=0, keep=""):
         """Send text to a chat that is still connecting (up to a minute);
@@ -4858,9 +4903,11 @@ class BrowserWindow(QMainWindow):
                 token, _, question = named[0]
                 agent = dict(self._agent_keys).get(token)
             if question:
-                self.ask_agent(tab, question=question, send=True, agent=agent)
+                self.ask_agent(
+                    tab, question=question, send=True, agent=agent, follow_up=True
+                )
             else:
-                self.ask_agent(tab, page="", agent=agent)
+                self.ask_agent(tab, page="", agent=agent, follow_up=True)
             self.address_bar.set_url(display_url(tab.url()))
             return
         tab.workspace_exit_token = None
