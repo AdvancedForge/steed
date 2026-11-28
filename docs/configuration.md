@@ -18,7 +18,13 @@ sign-ins, cookie banners), tracking (removing tracking from addresses, resisting
 fingerprinting, ad blocking) and security (HTTPS first, dangerous sites, secure
 DNS), with links to website permissions, passwords and clearing browsing data;
 its old name, `cookies`, still opens it. Cookie sharing keeps its
-existing profile/isolation rules. Agents links open the existing conversation or
+existing profile/isolation rules.
+
+**Search settings**, above the sections, finds settings by their words (and a
+few they go by, such as "dark mode" or "adblock") in every section at once:
+matching settings show in their sections and work there, a card of many
+switches shows just the matching ones, and Everything's pages are found too.
+Enter, or a section's name in the results, opens that section at the match. Agents links open the existing conversation or
 connection setup; opening them does not grant browser access.
 
 Choose **Save changes** to apply the preference draft, or **Cancel** to discard it.

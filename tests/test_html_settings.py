@@ -380,6 +380,61 @@ class HtmlSettingsTests(unittest.TestCase):
             )
             self.wait_for(lambda: cleared.called)
 
+    def test_search_finds_settings_by_their_words_in_every_section(self):
+        window, dialog = self.loaded()
+        box = "document.getElementById('settings-search')"
+        shown = (
+            "[...document.querySelectorAll('[data-panel]')]"
+            ".filter(p => !p.hidden).map(p => p.dataset.panel)"
+        )
+
+        def search(text):
+            return self.value(
+                dialog,
+                f"(() => {{ {box}.value = {json.dumps(text)}; "
+                f"{box}.dispatchEvent(new Event('input')); return {shown}; }})()",
+            )
+
+        def visible(identifier):
+            return self.value(
+                dialog,
+                f"document.getElementById({json.dumps(identifier)}).offsetParent "
+                "!== null",
+            )
+
+        self.assertEqual(search("fingerprint"), ["privacy"])
+        self.assertTrue(visible("resist_fingerprinting"))
+        self.assertFalse(visible("strip_tracking"))  # The same card's other switch.
+        # Changed from the results, it is a draft like any other, and the
+        # results stay.
+        self.click(dialog, "resist_fingerprinting")
+        self.wait_for(lambda: dialog.state["preferences"]["resist_fingerprinting"])
+        self.assertEqual(self.value(dialog, shown), ["privacy"])
+        # Words a setting goes by, as well as its own.
+        self.assertIn("view", search("dark mode"))
+        self.assertEqual(search("zzqx nothing"), [])
+        self.assertFalse(
+            self.value(dialog, "document.getElementById('search-none').hidden")
+        )
+        # Enter opens the first match's section, at it.
+        self.assertEqual(search("secure dns"), ["privacy"])
+        self.value(
+            dialog,
+            f"{box}.dispatchEvent(new KeyboardEvent('keydown', {{key: 'Enter'}})); true",
+        )
+        self.wait_for(lambda: dialog.state["section"] == "privacy")
+        self.assertEqual(self.value(dialog, box + ".value"), "")
+        self.assertEqual(self.value(dialog, shown), ["privacy"])
+        self.assertTrue(visible("strip_tracking"))
+        # A section's name in the results opens it too.
+        search("spell")
+        self.value(
+            dialog,
+            "document.querySelector('[data-panel=general] .section-heading h2')"
+            ".click(); true",
+        )
+        self.wait_for(lambda: dialog.state["section"] == "general")
+
     def test_a_new_install_shares_no_sign_ins_until_you_choose(self):
         window, dialog = self.loaded(section="privacy")
         mode = "document.getElementById('global_cookie_sharing_mode')"

@@ -186,3 +186,103 @@ if ($('global_cookie_sharing_mode')) {
   const render = window.steedUI.render;
   window.steedUI.render = next => { const done = render(next); syncSharing(); return done; };
 }
+
+// Search settings by their words, across every section. Matching settings
+// show in their sections, still working; a section's name opens it, and
+// Enter opens the first match's section at it. Choosing a section ends it.
+const searchBox = $('settings-search');
+let query = '', found = null;
+const opened = new Set();  // Advanced sections opened to show a match.
+const plain = text => text.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '');
+function says(node, terms) {
+  const extra = [node, ...node.querySelectorAll('[data-keywords], [placeholder]')]
+    .map(n => (n.dataset?.keywords || '') + ' ' + (n.placeholder || '')).join(' ');
+  const text = plain(node.textContent + ' ' + extra);
+  return terms.every(term => text.includes(term));
+}
+function miss(node, missing) { node.classList.toggle('search-miss', missing); }
+function applySearch() {
+  const terms = plain(query).split(/\s+/).filter(Boolean);
+  const searching = terms.length > 0;
+  document.body.classList.toggle('searching', searching);
+  for (const node of document.querySelectorAll('.search-miss, .search-first')) node.classList.remove('search-miss', 'search-first');
+  if (!searching) { for (const details of opened) details.open = false; opened.clear(); }
+  let first = null;
+  for (const panel of document.querySelectorAll('[data-panel]')) {
+    if (!searching) { panel.hidden = !state || panel.dataset.panel !== state.section; continue; }
+    let any = false;
+    for (const child of panel.children) {
+      if (child.classList.contains('section-heading')) continue;
+      if (child.classList.contains('settings-card')) {
+        // A card of many switches shows just the ones that match.
+        const rows = [...child.querySelectorAll(':scope > .toggle-row')];
+        const hits = rows.filter(row => says(row, terms));
+        if (rows.length > 1 && hits.length) {
+          for (const part of child.children) miss(part, !hits.includes(part));
+          hits[0].classList.add('search-first');
+        }
+        const shown = hits.length > 0 || says(child, terms);
+        miss(child, !shown);
+        if (shown && child.tagName === 'DETAILS' && !child.open) { child.open = true; opened.add(child); }
+        if (shown) { any = true; first = first || child; }
+      } else if (child.classList.contains('directory')) {
+        let some = false;
+        for (const item of child.children) {
+          const shown = says(item, terms);
+          miss(item, !shown);
+          if (shown) { some = true; first = first || item; }
+        }
+        miss(child, !some); any = any || some;
+      } else if (!child.matches('h3.directory-group')) {
+        miss(child, true);
+      }
+    }
+    // A group's heading only over settings shown under it.
+    let heading = null, shownUnder = false;
+    const close = () => { if (heading) miss(heading, !shownUnder); };
+    for (const child of panel.children) {
+      if (child.matches('h3.directory-group')) { close(); heading = child; shownUnder = false; }
+      else if (!child.classList.contains('section-heading') && !child.classList.contains('search-miss')) shownUnder = true;
+    }
+    close();
+    panel.hidden = !any;
+  }
+  const none = searching && !first;
+  $('search-none').hidden = !none;
+  $('search-none').textContent = none ? `No settings match “${query.trim()}”. Try other words, or Everything for Steed's other pages.` : '';
+  return first;
+}
+function openAt(node) {
+  const panel = node.closest('[data-panel]');
+  if (!panel) return;
+  query = ''; searchBox.value = ''; found = node;
+  opened.delete(node.closest('details'));  // It stays open to be seen.
+  applySearch();
+  command('navigate', {section: panel.dataset.panel});
+}
+searchBox.addEventListener('input', () => { query = searchBox.value; applySearch(); $('settings-content').scrollTop = 0; });
+searchBox.addEventListener('keydown', event => {
+  if (event.key === 'Enter') { const first = applySearch(); if (first) { event.preventDefault(); openAt(first); } }
+  else if (event.key === 'Escape' && searchBox.value) { event.preventDefault(); event.stopPropagation(); searchBox.value = query = ''; applySearch(); }
+});
+document.addEventListener('click', event => {
+  const heading = event.target.closest('.section-heading h2');
+  if (heading && document.body.classList.contains('searching')) openAt(heading);
+  else if (event.target.closest('button[data-section]') && query) { searchBox.value = query = ''; applySearch(); }
+}, true);
+{
+  const render = window.steedUI.render;
+  window.steedUI.render = next => {
+    const done = render(next);
+    applySearch();
+    if (found && found.closest('[data-panel]')?.dataset.panel === next.section) {
+      const node = found; found = null;
+      requestAnimationFrame(() => {
+        node.scrollIntoView({block: 'center'});
+        node.classList.add('found');
+        setTimeout(() => node.classList.remove('found'), 1600);
+      });
+    }
+    return done;
+  };
+}
