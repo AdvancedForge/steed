@@ -369,8 +369,13 @@ document.addEventListener("mouseover", event => {
   hovered = tab; clearTimeout(hoverTimer);
   if (!tab) { command("unhover"); return; }
   hoverTimer = setTimeout(() => {
-    const box = tab.getBoundingClientRect();
-    command("hover", {id: tab.dataset.id, x: Math.round(box.left), y: Math.round(box.bottom)});
+    // The strip may have been drawn again meanwhile (a click switches tabs):
+    // measure the tab as it is now, never a detached one (it measures 0, 0,
+    // which put the card in the corner).
+    const now = document.querySelector(`.tab[data-id="${CSS.escape(tab.dataset.id)}"]`);
+    if (!now || !now.matches(":hover")) return;
+    const box = now.getBoundingClientRect();
+    command("hover", {id: now.dataset.id, x: Math.round(box.left), y: Math.round(box.bottom)});
   }, 500);
 });
 document.addEventListener("mouseleave", () => { hovered = null; clearTimeout(hoverTimer); command("unhover"); });

@@ -230,6 +230,34 @@ class TabStripTests(unittest.TestCase):
         self.assertEqual(shown.pixelColor(1, 16).alpha(), 0)
         native.deleteLater()
 
+    def test_a_tab_card_is_placed_under_the_tab_even_after_a_redraw(self):
+        # Clicking a tab draws the strip again; the hover that started before
+        # must measure the tab as it is now, not the replaced element (which
+        # measures 0, 0 and put the card in the strip's corner).
+        for number in range(3):
+            self.strip.insert_tab(self.strip.count(), f"Tab {number}")
+        self.wait(lambda: self.js("document.querySelectorAll('.tab').length") >= 3)
+        hovered = []
+        self.strip.tab_hovered.connect(lambda index, point: hovered.append(point))
+        last = "[...document.querySelectorAll('.tab')].at(-1)"
+        left = self.js(f"{last}.getBoundingClientRect().left")
+        self.js(
+            f"(() => {{ const tab = {last};"
+            " tab.dispatchEvent(new MouseEvent('mouseover', {bubbles: true}));"
+            # The strip is drawn again: the hovered element is replaced.
+            " tab.replaceWith(tab.cloneNode(true)); return true; })()"
+        )
+        # The pointer isn't really over it (no :hover offscreen): no card at
+        # the corner, and none at all is fine.
+        end = time.monotonic() + 1.2
+        while time.monotonic() < end:
+            self.app.processEvents()
+            time.sleep(0.01)
+        origin = self.strip.surface.view.mapToGlobal(
+            self.strip.surface.view.rect().topLeft()
+        )
+        self.assertFalse([p for p in hovered if p.x() - origin.x() < left - 1], hovered)
+
     def test_many_tabs_keep_a_readable_width_scroll_and_can_be_listed(self):
         from ui.native_tab_strip import NativeTabStrip
 
