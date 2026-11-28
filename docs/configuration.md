@@ -120,8 +120,8 @@ Open **View → Page Style** or **Settings → View → Page style**:
    Qt WebEngine's loading estimate. The percentage option uses an 18 px row for
    legibility. Progress follows the selected website tab and clears on completion,
    stop or failure; it is hidden for maintained workspaces and fullscreen video.
-4. Click **Apply style** for this profile, or check **Apply to all profiles and
-   use for new profiles** first. The one Apply style also sets **Tabs & toolbar**
+4. Click **Apply style** for this profile, or check **Use this style in all my
+   profiles, and for new ones** first. The one Apply style also sets **Tabs & toolbar**
    (tab position, style and size, control spacing and browser text), which
    always apply to every window and profile. Synchronization replaces other appearance
    overrides in one atomic configuration write and updates open windows. It

@@ -30,7 +30,9 @@ input[role="switch"]:checked { background: var(--accent); border-color: var(--ac
 input[role="switch"]:checked::after { left: 17px; background: #fff; }
 input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .advanced { padding: 0; }
-.advanced summary { padding: 17px 20px; color: var(--ink); font-size: 12px; }
+.advanced summary { padding: 17px 20px; color: var(--ink); font-size: 13px; align-items: center; }
+.advanced summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 4px 4px 0; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .15s; }
+.advanced[open] summary::after { margin-bottom: -4px; transform: rotate(-135deg); }
 .advanced > div { padding: 0 20px 20px; }
 .technical { font-size: 10px; color: var(--muted); background: var(--bg); padding: 10px; border-radius: 7px; overflow-wrap: anywhere; user-select: text; }
 .link-card { display: flex; align-items: center; justify-content: space-between; gap: 18px; }

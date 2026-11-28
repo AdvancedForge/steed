@@ -105,6 +105,29 @@ class HtmlPageTests(unittest.TestCase):
         )
         self.wait_for(lambda: self.value(controller, bottom))
 
+    def test_style_advanced_headers_read_as_sections_and_all_profiles_says_what(
+        self,
+    ):
+        window, _, controller = self.loaded("style")
+        # Not tiny grey text in an empty box: a heading with a chevron.
+        summary = (
+            "getComputedStyle(document.querySelector('#advanced-colours > summary'))"
+        )
+        self.assertGreaterEqual(
+            float(self.value(controller, summary + ".fontSize").removesuffix("px")), 15
+        )
+        self.assertEqual(
+            self.value(
+                controller,
+                "getComputedStyle(document.querySelector('#advanced-colours > "
+                "summary'), '::after').content",
+            ),
+            '""',
+        )
+        footer = self.value(controller, "document.querySelector('footer').innerText")
+        self.assertIn("all my profiles", footer)
+        self.assertIn("Tabs & toolbar, which always applies to every profile", footer)
+
     def test_routes_reuse_workspace_and_keep_canonical_saved_addresses(self):
         window, tab, controller = self.loaded("settings")
         count = len(window.tabs)
