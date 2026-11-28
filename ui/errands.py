@@ -5,6 +5,7 @@ it (what to tell you about, how often). Fill a form asks which page has the
 form and what your notes say, then hands both to your assistant.
 """
 
+from PyQt6 import sip
 from PyQt6.QtCore import QUrl
 from PyQt6.QtWidgets import (
     QComboBox,
@@ -53,6 +54,7 @@ class ErrandDialog(HtmlSettingsDialog):
         self.address.setMaxLength(2000)
         layout.addWidget(self.address)
         self.notes = None
+        self.opened = None  # The tab a pasted address opened in.
         if kind == "form":
             layout.addWidget(
                 QLabel("Your notes: your name, email, what you want, and so on")
@@ -119,19 +121,47 @@ class ErrandDialog(HtmlSettingsDialog):
             return
         url = QUrl.fromUserInput(self.address.text().strip())
         if url.scheme() not in ("http", "https") or not url.host():
-            self.error.setText("Enter the address of a web page.")
-            host = self.presentation_host()
-            if host is not None:
-                host.publish()
+            self.say("Enter the address of a web page.")
             return
-        tab = window._new_tab(url=url.toString(), return_tab=True)
-        self.accept()
+        # A page that didn't open is tried again in its tab, not a new one.
+        tab = self.opened if self.opened in window.tabs else None
+        if tab is not None:
+            tab.setUrl(url)
+        else:
+            tab = self.opened = window._new_tab(url=url.toString(), return_tab=True)
         if tab is None:
+            self.accept()
             return
+        # The dialog waits for the page: the next step once it is there, or
+        # why it isn't, here, with the address to fix.
+        self.go.setEnabled(False)
+        self.say("Opening the page…")
 
         def loaded(ok, tab=tab):
             tab.loadFinished.disconnect(loaded)
-            if ok and tab in window.tabs and not window._closing:
-                carry_on(tab)  # The next step, once the page is there.
+            if sip.isdeleted(self) or not self.isVisible() or window._closing:
+                return  # You closed the dialog meanwhile.
+            self.go.setEnabled(True)
+            if tab not in window.tabs:
+                self.say("The page was closed. Enter its address again.")
+            elif ok:
+                self.accept()
+                carry_on(tab)
+            else:
+                # An address that doesn't exist (a 404) loads its site's own
+                # "not found" page: its title says why.
+                said = " ".join(tab.title().split())[:80]
+                shown = said and said not in (url.toString(), url.host())
+                self.say(
+                    "That page didn't open"
+                    + (f" (it says “{said}”)" if shown else "")
+                    + ". Check the address, or choose one of your tabs."
+                )
 
         tab.loadFinished.connect(loaded)
+
+    def say(self, text):
+        self.error.setText(text)
+        host = self.presentation_host()
+        if host is not None:
+            host.publish()

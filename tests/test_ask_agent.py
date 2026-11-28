@@ -2,8 +2,10 @@
 desktop notifications when it replies or needs you."""
 
 import tempfile
+import threading
 import time
 import unittest
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
@@ -52,6 +54,24 @@ class FakeSidebar:
 
     def attach_tab(self, task_id, tab):
         self.attached.append((task_id, tab))
+
+
+class Shop(BaseHTTPRequestHandler):
+    """A product page, and an address that no longer exists (a 404 with the
+    site's own "not found" page, as Best Buy answers)."""
+
+    def do_GET(self):
+        gone = self.path == "/gone"
+        title = "Shop - Page not found" if gone else "Kettle"
+        body = f"<title>{title}</title><p>{title}.</p>".encode()
+        self.send_response(404 if gone else 200)
+        self.send_header("Content-Type", "text/html")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
 
 
 class Request:
@@ -267,6 +287,36 @@ class AskAgentTests(unittest.TestCase):
         self.assertTrue(options["question"].startswith("Fill in the form"))
         self.assertTrue(options["question"].endswith("My notes:\nName: Sam Lee"))
         self.assertTrue(options["send"])
+
+    def test_an_errand_address_that_does_not_open_says_so(self):
+        from ui.errands import ANOTHER
+
+        server = HTTPServer(("127.0.0.1", 0), Shop)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        origin = f"http://127.0.0.1:{server.server_port}"
+        price = self.window.start_errand("price")
+        price.page.setCurrentIndex(price.page.findData(ANOTHER))
+        price.address.setText(origin + "/gone")
+        with patch.object(self.window, "watch_page") as watch:
+            price.go.click()
+            # It waits for the page, then says why it didn't open: it doesn't
+            # close without a word.
+            self.wait(lambda: "didn't open" in price.error.text())
+            self.assertIn("“Shop - Page not found”", price.error.text())
+            self.assertTrue(price.isVisible())
+            self.assertTrue(price.go.isEnabled())
+            watch.assert_not_called()
+            # The address fixed: the same tab opens it and the watch form follows.
+            tabs = len(self.window.tabs)
+            price.address.setText(origin + "/kettle")
+            price.go.click()
+            self.wait(lambda: watch.called)
+        (tab,) = watch.call_args.args
+        self.assertEqual(tab.title(), "Kettle")
+        self.assertEqual(len(self.window.tabs), tabs)
+        self.assertFalse(price.isVisible())
 
     def test_at_in_the_address_bar_sends_the_question_with_the_page(self):
         self.service.external_tasks.add("connected-task")
