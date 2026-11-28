@@ -287,7 +287,7 @@ class SettingsDialog(QDialog):
         if values["devtools_side"] not in ("right", "bottom", "window"):
             raise ValueError("Choose where Developer Tools open.")
         if values["visual_effects"] not in ("full", "balanced", "minimal"):
-            raise ValueError("Choose how much motion and light Steed shows.")
+            raise ValueError("Choose how much animation Steed shows.")
         from ui.reader_engines import AGENT_PAGE_TEXT, READER_ENGINES
 
         if values["reader_engine"] not in READER_ENGINES:

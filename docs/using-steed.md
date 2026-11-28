@@ -833,7 +833,7 @@ the style guide agents are given) for what Steed draws itself, and its
 documented selectors and tokens such as `--steed-font`, `--stride` and
 `#lit`.
 
-**Settings → View → Motion and light** sets how much of this runs:
+**Settings → View → Animations and effects** sets how much of this runs:
 *Full* (everything above), *Balanced* (the same look; colours fade but
 nothing cross-fades, so no snapshot is kept), or *Minimal* (flat colours,
 no motion, nothing extra in memory). Your desktop's reduce-motion setting
