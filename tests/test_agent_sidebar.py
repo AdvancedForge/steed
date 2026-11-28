@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 import test_task_profiles as fixtures
 from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import QLabel
 
 from browser.browser_window import BrowserWindow
 from services.codex_provider import CodexProvider
@@ -31,6 +32,54 @@ class AgentSidebarTests(unittest.TestCase):
         window.agent_sidebar_action.trigger()
         self.app.processEvents()
         return window, window.agent_sidebar
+
+    def test_a_coding_agent_from_welcome_sets_up_the_sidebar_in_plain_words(self):
+        from PyQt6.QtCore import QUrl
+
+        from ui.agent_sessions import AcpAgentsDialog
+        from ui.coding_agent import CodingAgentDialog
+
+        window, sidebar = self.sidebar()
+        welcome = window._new_tab(url="steed:welcome", return_tab=True)
+        self.wait_for(lambda: welcome.url().scheme() == "steed")
+        # Only Claude Code here: chosen at once, no dialog about protocols.
+        with patch.object(
+            sidebar, "_agent_choices", return_value=[("claude", "Claude Code")]
+        ):
+            window._start_page_action(
+                welcome, QUrl("steed://action/assistant?kind=coding")
+            )
+            self.assertEqual(sidebar._new_agent, "claude")
+        self.assertFalse(
+            [h for h in window._html_dialogs if isinstance(h.source, AcpAgentsDialog)]
+        )
+        # Both: a short choice, with another agent one link away.
+        with patch.object(
+            sidebar,
+            "_agent_choices",
+            return_value=[("codex", "Codex"), ("claude", "Claude Code")],
+        ):
+            dialog = sidebar.choose_coding_agent()
+            self.assertIsInstance(dialog, CodingAgentDialog)
+            self.assertEqual(list(dialog.cards), ["codex", "claude"])
+            dialog.cards["codex"].click()
+            self.assertEqual(sidebar._new_agent, "codex")
+            dialog = sidebar.choose_coding_agent()
+            dialog.another.click()
+        other = next(
+            h.source
+            for h in window._html_dialogs
+            if isinstance(h.source, AcpAgentsDialog)
+        )
+        self.assertEqual(other.windowTitle(), "Another agent")
+        texts = [label.text() for label in other.findChildren(QLabel)]
+        self.assertTrue(
+            texts[0].startswith(
+                "Add an agent that runs on this computer: its name and the "
+                "command that starts it."
+            )
+        )
+        other.reject()
 
     def test_each_agents_model_is_chosen_here_and_remembered(self):
         from unittest.mock import patch

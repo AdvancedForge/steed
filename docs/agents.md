@@ -664,7 +664,9 @@ access still needs Steed's approval.
 #### ACP agents
 
 Agents that speak the [Agent Client Protocol](https://agentclientprotocol.com)
-can chat in the sidebar too. **Settings and tools → Add an ACP agent…** keeps a
+can chat in the sidebar too. **Settings and tools → Add an ACP agent…** (or
+**Use another agent…** after choosing **A coding agent** in Welcome or Add an
+Assistant, which otherwise just picks Codex or Claude Code) keeps a
 list of them: a name and the command that starts the agent in ACP mode (for
 example `gemini --experimental-acp`). Each then appears under **Agent for new
 chats**. Steed starts the command in a private folder, speaks ACP version 1

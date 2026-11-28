@@ -1017,7 +1017,7 @@ class AgentSidebar(QDockWidget):
                 ModelsDialog(config, self.browser_window, start="key")
             )
         elif kind == "coding":
-            self.manage_acp_agents()
+            self.choose_coding_agent()
         elif kind == "website":
             self.browser_window._choose_website_assistant()
         elif kind == "cloud":
@@ -1029,6 +1029,25 @@ class AgentSidebar(QDockWidget):
         self._show_agent_dialog(
             ModelsDialog(self.browser_window.config, self.browser_window)
         )
+
+    def choose_coding_agent(self):
+        """Codex or Claude Code for new chats, whichever is here: asked only
+        when both are (or neither); another agent is a link in that dialog."""
+        from ui.coding_agent import CodingAgentDialog
+
+        installed = [
+            (key, name)
+            for key, name in self._agent_choices()
+            if key in ("codex", "claude")
+        ]
+        if len(installed) == 1:
+            self.set_agent(installed[0][0])
+            return None
+        dialog = CodingAgentDialog(installed, self.browser_window)
+        dialog.chosen.connect(self.set_agent)
+        dialog.other.connect(self.manage_acp_agents)
+        self._show_agent_dialog(dialog)
+        return dialog
 
     def manage_acp_agents(self):
         from ui.agent_sessions import AcpAgentsDialog

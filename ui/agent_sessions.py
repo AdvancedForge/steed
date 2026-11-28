@@ -111,19 +111,25 @@ class AcpAgentsDialog(QDialog):
     def __init__(self, config, parent=None):
         super().__init__(parent)
         self.config = config
-        self.setWindowTitle("ACP Agents")
+        self.setWindowTitle("Another agent")
         layout = QVBoxLayout(self)
-        layout.addWidget(
-            QLabel(
-                "Agents that speak the Agent Client Protocol can chat in the "
-                "sidebar like Codex and Claude Code. Give each a name and the "
-                "command that starts it in ACP mode, for example "
-                "gemini --experimental-acp. Steed starts it in a private folder, "
-                "gives it Steed's browser tools (with your approvals) and no file "
-                "or terminal access of Steed's own. Only add commands you trust: "
-                "they run as you."
-            )
+        intro = QLabel(
+            "Add an agent that runs on this computer: its name and the command "
+            "that starts it. It then chats in the sidebar like Codex and Claude "
+            "Code."
         )
+        intro.setWordWrap(True)
+        layout.addWidget(intro)
+        note = QLabel(
+            "The agent must support the Agent Client Protocol, for example "
+            "gemini --experimental-acp. Steed starts it in a private folder with "
+            "Steed's browser tools (which still ask your permission) and no file "
+            "or terminal access of Steed's own. Only add commands you trust: "
+            "they run as you."
+        )
+        note.setWordWrap(True)
+        note.setProperty("role", "note")
+        layout.addWidget(note)
         self.table = QTableWidget(0, 2)
         self.table.setHorizontalHeaderLabels(["Name", "Command"])
         layout.addWidget(self.table)

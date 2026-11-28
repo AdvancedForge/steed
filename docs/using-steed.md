@@ -15,7 +15,10 @@ switch; both apply as you choose), three quick questions, bringing
 your bookmarks, history and passwords from another browser, and bringing an
 assistant, or not: Steed works fully without one, and five cards (on this
 computer, with your API key, a coding agent, a chatbot website, a cloud agent)
-open each setup directly, noting any coding agent already installed. Every
+open each setup directly, noting any coding agent already installed. **A coding
+agent** picks Codex or Claude Code for the sidebar's chats, whichever is
+installed (asking which when both are); **Use another agent…** there adds any
+other agent by its name and the command that starts it. Every
 step can be skipped; **Start browsing** (or *Skip the tour*)
 completes it, and Settings → Everything → Welcome takes it again.
 
