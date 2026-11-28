@@ -894,6 +894,31 @@ class BrowserTests(unittest.TestCase):
         finally:
             second.close()
 
+    def test_quick_switch_checks_the_current_profile(self):
+        window = self.window
+        window.profile_manager.create_profile("work")
+
+        def checked():
+            return [
+                a.text()
+                for a in window.profile_shortcuts_menu.actions()
+                if a.isChecked()
+            ]
+
+        self.assertEqual(checked(), ["default"])
+        window._switch_to_profile("work")
+        self.assertEqual(checked(), ["work"])
+        # Choosing the current one again changes nothing (its tabs stay).
+        tab = window.tabs[0]
+        current = next(
+            a for a in window.profile_shortcuts_menu.actions() if a.text() == "work"
+        )
+        current.trigger()
+        self.assertIs(window.tabs[0], tab)
+        self.assertEqual(checked(), ["work"])
+        window._switch_to_profile("default")
+        self.assertEqual(checked(), ["default"])
+
     def test_incognito_is_one_item_in_and_the_same_item_out(self):
         window = self.window
         window.profile_manager.create_profile("work")

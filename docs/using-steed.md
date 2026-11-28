@@ -1837,9 +1837,10 @@ window incognito with **Profile → Switch to Incognito** (`Ctrl+Shift+0`). In
 incognito the same item reads **Leave Incognito** and takes the window back to
 the profile it was using.
 
-**Profile → Quick Switch** lists existing profiles immediately at startup.
-The numbered shortcuts work before the menu is opened. Ordinary profiles are
-listed alphabetically, including `default` and `global`.
+**Profile → Quick Switch** lists existing profiles immediately at startup,
+with a check beside the one this window shows. The numbered shortcuts work
+before the menu is opened. Ordinary profiles are listed alphabetically,
+including `default` and `global`.
 
 ## Tabs and groups
 

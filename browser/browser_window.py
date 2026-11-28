@@ -4055,10 +4055,21 @@ class BrowserWindow(QMainWindow):
             action.deleteLater()
         self.profile_shortcuts_menu.clear()
         profiles = self.profile_manager.list_profiles()
+        current = self.profile_manager.current_profile_name
         for i, name in enumerate(profiles[:9]):
             action = QAction(profile_title(name), self)
             action.setShortcut(QKeySequence(f"Ctrl+Shift+{i + 1}"))
-            action.triggered.connect(lambda checked, n=name: self._switch_to_profile(n))
+            # The profile this window shows is checked; choosing it again
+            # keeps it (and its tabs) as they are.
+            action.setCheckable(True)
+            action.setChecked(name == current)
+            action.triggered.connect(
+                lambda checked, n=name, a=action: (
+                    a.setChecked(True)
+                    if n == self.profile_manager.current_profile_name
+                    else self._switch_to_profile(n)
+                )
+            )
             self.profile_shortcuts_menu.addAction(action)
             self.addAction(action)
 
