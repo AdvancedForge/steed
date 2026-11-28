@@ -975,6 +975,9 @@ const mark = (tabId, label) =>
   });
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   const [done] = await mark(tab.id, "menu:" + info.menuItemId + ":" + (info.selectionText || ""));
+  // The page is marked before the answer comes back and is stored; the
+  // delay makes that order certain, so the test must wait for the write.
+  await new Promise((resolve) => setTimeout(resolve, 300));
   await chrome.storage.local.set({ title: done.result });
 });
 chrome.action.onClicked.addListener((tab) => mark(tab.id, "action"));
@@ -1146,7 +1149,18 @@ class BridgeTests(WindowBase):
         self.assertEqual(labels, ["Page item"])
         next(a for a in menu.actions() if a.text() == "Page item").trigger()
         self.wait(lambda: data("mark") == "menu:page:")
-        self.assertEqual(ask("title"), "Plain")
+
+        def stored_title():
+            # Asked again until written: the extension stores the title after
+            # its script has marked the page, so a first answer can be empty.
+            webengine.run_script(
+                tab.page(),
+                "delete document.documentElement.dataset.gottitle",
+                world=webengine.PAGE_WORLD,
+            )
+            return ask("title")
+
+        self.wait(lambda: stored_title() == "Plain")
         menu = QMenu()
         self.window._add_extension_menu_items(menu, tab, FakeMenuRequest("steed"))
         (item,) = [a for a in menu.actions() if not a.isSeparator()]
