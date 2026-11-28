@@ -249,6 +249,17 @@ class HtmlDialog(QDialog):
             self.surface.conceal()
             self.publish(force=True)
 
+    def _menu_point(self, command):
+        """Where on the screen a row was right-clicked in the page (the
+        page sends the place), else where the mouse is."""
+        from PyQt6.QtCore import QPoint
+        from PyQt6.QtGui import QCursor
+
+        x, y = command.get("x"), command.get("y")
+        if type(x) is int and type(y) is int and 0 <= x <= 20000 and 0 <= y <= 20000:
+            return self.surface.view.mapToGlobal(QPoint(x, y))
+        return QCursor.pos()
+
     def token(self, obj):
         identity = id(obj)
         token = self.tokens.get(identity)
@@ -765,9 +776,9 @@ class HtmlDialog(QDialog):
                         obj.contextMenuPolicy()
                         == Qt.ContextMenuPolicy.CustomContextMenu
                     ):
-                        from PyQt6.QtCore import QPoint
-
-                        obj.customContextMenuRequested.emit(QPoint(0, 0))
+                        obj.customContextMenuRequested.emit(
+                            obj.viewport().mapFromGlobal(self._menu_point(command))
+                        )
                 elif action in ("select", "activate"):
                     flag = QItemSelectionModel.SelectionFlag.Rows | (
                         QItemSelectionModel.SelectionFlag.Toggle

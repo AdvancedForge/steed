@@ -292,7 +292,7 @@ class HistoryDialog(HtmlSettingsDialog):
         self.items.setProperty("empty", "No history yet. Pages you visit appear here.")
         self.items.setHorizontalHeaderLabels(["When", "Page", "Address"])
         self.items.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        self.items.customContextMenuRequested.connect(lambda _: self.row_menu())
+        self.items.customContextMenuRequested.connect(self.row_menu)
         self.items.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.items.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.items.itemDoubleClicked.connect(lambda _: self.open_selected())
@@ -352,7 +352,7 @@ class HistoryDialog(HtmlSettingsDialog):
         if url := self.selected():
             self.history.remove(url)
 
-    def row_menu(self):
+    def row_menu(self, pos=None):
         """Right-click on a page: open it, copy it or remove it."""
         url = self.selected()
         if not url:
@@ -368,7 +368,9 @@ class HistoryDialog(HtmlSettingsDialog):
         menu.addAction("Copy Address", self.copy_selected)
         menu.addSeparator()
         menu.addAction("Remove from History", self.remove_selected)
-        menu.popup(QCursor.pos())
+        menu.popup(
+            self.items.viewport().mapToGlobal(pos) if pos is not None else QCursor.pos()
+        )
         self.menu = menu
 
 

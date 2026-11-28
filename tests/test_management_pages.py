@@ -470,6 +470,38 @@ class ManagementPageTests(unittest.TestCase):
             opened.assert_called_once_with(url="https://bookmark.example.test/")
         self.assertFalse(host.closed)
 
+    def test_a_bookmark_row_menu_opens_where_it_was_right_clicked(self):
+        from PyQt6.QtCore import QPoint
+
+        window = self.window()
+        window.profile_manager.registry.start_pages.add_bookmark(
+            "global", "https://bookmark.example.test/", "Report"
+        )
+        tab = window._manage_bookmarks()
+        host = tab.workspace_controller
+        self.ready(host)
+        self.wait_for(lambda: host.source.items.count() == 1)
+        self.wait_for(
+            lambda: self.value(host, "!!document.querySelector('tr[data-row]')")
+        )
+        places = []
+        with patch(
+            "PyQt6.QtWidgets.QMenu.popup", lambda menu, point, *_: places.append(point)
+        ):
+            # A right-click on the row, as the page gets it.
+            x, y = self.value(
+                host,
+                "(() => { const row = document.querySelector('tr[data-row]');"
+                " const box = row.getBoundingClientRect();"
+                " const x = Math.round(box.left + 40), y = Math.round(box.top + 5);"
+                " row.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true,"
+                " button: 2, clientX: x, clientY: y})); return [x, y]; })()",
+            )
+            self.wait_for(lambda: places)
+        # Where the click was on the screen, not the screen's corner.
+        self.assertEqual(places[0], host.surface.view.mapToGlobal(QPoint(x, y)))
+        self.assertIn("Edit…", [a.text() for a in host.source.menu.actions()])
+
     def test_html_permission_review_requires_an_explicit_user_click(self):
         self.window()
         task = self.command("task.create", objective="Review access through HTML")
