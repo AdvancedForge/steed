@@ -1969,7 +1969,8 @@ Incognito windows do not save groups.
 - Search profile has no cookie persistence
 - **Settings → Cookies → Block third-party cookies** refuses cookies that other
   sites (ads, trackers, embedded content) set or read inside a page, in every
-  profile; the site you are on keeps its own. Off by default, since a few
+  profile; the site you are on keeps its own. On for a new install; Steed
+  from before keeps the choice it had (off unless you turned it on). A few
   sign-ins and embeds rely on them
 - **Share your Global profile's sign-ins** copies the Global profile's cookies
   into your other profiles when you switch to one (or all the time), and **Also

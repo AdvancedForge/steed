@@ -249,8 +249,8 @@ class NavigationAndPrivacyTests(unittest.TestCase):
             lambda c: stored.append((bytes(c.name()).decode(), c.domain()))
         )
         config, registry = self.window.config, self.window.profile_manager.registry
-        config.set("block_third_party_cookies", True)
-        registry.refresh_settings()
+        # Blocked from the start in a new install.
+        self.assertIs(config.get("block_third_party_cookies"), True)
         self.tab.setUrl(QUrl(f"http://127.0.0.1:{servers[0].server_port}/one"))
         self.wait(lambda: ("own", "127.0.0.1") in stored and framed)
         end = time.monotonic() + 1

@@ -306,10 +306,15 @@ class HtmlSettingsTests(unittest.TestCase):
             self.assertNotIn(jargon, text)
         self.assertIn("Block third-party cookies", text)
         self.assertIn("sign-ins", text)
+        # On from the start in a new install, and it can be turned off.
+        checked = "document.getElementById('block_third_party_cookies').checked"
+        self.assertTrue(self.value(dialog, checked))
         self.click(dialog, "block_third_party_cookies")
-        self.wait_for(lambda: dialog.state["preferences"]["block_third_party_cookies"])
+        self.wait_for(
+            lambda: not dialog.state["preferences"]["block_third_party_cookies"]
+        )
         self.click(dialog, "save")
-        self.wait_for(lambda: self.config.get("block_third_party_cookies") is True)
+        self.wait_for(lambda: self.config.get("block_third_party_cookies") is False)
         # The cookies sites keep are one click away, site by site.
         with patch.object(window, "_new_tab") as opened:
             self.value(

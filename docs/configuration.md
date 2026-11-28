@@ -240,7 +240,8 @@ this off for instant closing, at the cost of such sign-outs.
   (Settings → Cookies → Also when Steed starts; off for a new install, on when
   the key is missing)
 - `block_third_party_cookies`: Refuse cookies other sites set or read inside a
-  page, in every profile (off by default; Settings → Cookies)
+  page, in every profile (Settings → Cookies; on for a new install, off when
+  the key is missing)
 - `adblock_enabled`: Enable network blocking and cosmetic filtering
 - `adblock_exceptions`: Host names excluded from filtering
 

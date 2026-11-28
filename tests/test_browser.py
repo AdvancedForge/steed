@@ -61,6 +61,17 @@ class PersistenceTests(unittest.TestCase):
                 save_json(config.config_file, [])
                 self.assertEqual(Config().default_profile, "global")
 
+    def test_a_new_install_blocks_third_party_cookies(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with patch("pathlib.Path.home", return_value=Path(directory)):
+                config = Config()
+                self.assertIs(config.get("block_third_party_cookies"), True)
+                # Steed from before, which never chose, keeps allowing them.
+                save_json(config.config_file, {"dark_mode": True})
+                self.assertIsNone(Config().get("block_third_party_cookies"))
+                save_json(config.config_file, {"block_third_party_cookies": False})
+                self.assertIs(Config().get("block_third_party_cookies"), False)
+
     def test_a_new_install_keeps_each_profiles_sign_ins_to_itself(self):
         sharing = (
             "global_cookie_sharing_mode",

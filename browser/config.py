@@ -12,6 +12,8 @@ DATA_ENV = "STEED_DATA_DIR"
 # chose. A config.json from before keeps its choices, and a key it lacks
 # keeps the earlier default, so updating Steed never changes them.
 NEW_INSTALL = {
+    # Ads and trackers inside a page can't keep cookies to follow you.
+    "block_third_party_cookies": True,
     # Your other profiles keep their own sign-ins unless you share Global's.
     "global_cookie_sharing_mode": "off",
     "global_cookie_sharing_apply_on_startup": False,
