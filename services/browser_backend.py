@@ -320,13 +320,14 @@ class QtBrowserBackend(QObject):
             profile = webengine.private_profile(self)
             # Sites see the same browser as in your tabs: the engine's user
             # agent without its QtWebEngine token, or your own override.
-            override = (
-                self.browser_config.get("user_agent_override", "")
-                if self.browser_config is not None
-                else ""
-            ).strip()
+            config = self.browser_config if self.browser_config is not None else {}
+            override = config.get("user_agent_override", "").strip()
             profile.setHttpUserAgent(
                 override or webengine.browser_user_agent(profile.httpUserAgent())
+            )
+            # And asks for the languages your tabs ask for (page_languages).
+            profile.setHttpAcceptLanguage(
+                webengine.page_languages(config.get("page_languages", ""))
             )
             if mode == "live":
                 from browser.webengine import configure_web_settings

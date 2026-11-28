@@ -113,9 +113,14 @@ class PageInspectionTests(unittest.TestCase):
         self.assertNotIn("QtWebEngine", agent)
         self.assertIn("Chrome/", agent)
         # Your own override reaches them too.
-        self.service.backend.browser_config = {"user_agent_override": "Fixture-UA"}
+        self.service.backend.browser_config = {
+            "user_agent_override": "Fixture-UA",
+            "page_languages": "fr-CA, en",
+        }
         _, _, _, page = self.session()
         self.assertEqual(page.profile().httpUserAgent(), "Fixture-UA")
+        # And the languages you chose for sites.
+        self.assertEqual(page.profile().httpAcceptLanguage(), "fr-CA,fr;q=0.9,en;q=0.8")
         self.service.backend.browser_config = None
 
     def test_form_help_errors_and_required_markers_preserve_values_and_authority(self):
