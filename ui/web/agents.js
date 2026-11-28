@@ -589,6 +589,9 @@ $("messages").addEventListener("scroll", () => {
 });
 // A taller composer or header must not hide the newest lines.
 new ResizeObserver(() => { if (followEnd && state?.usable) toEnd(); }).observe($("messages"));
+// Fitted while the panel had no width yet (text wraps a letter a line), the
+// message box would stay at its tallest: it fits again whenever the width changes.
+addEventListener("resize", () => { if (!$("compose").hidden) fitComposer(); });
 $("new-reply").addEventListener("click", toEnd);
 $("activity-toggle").addEventListener("click", () => {
   if (!state) return;

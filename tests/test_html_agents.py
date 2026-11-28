@@ -271,6 +271,24 @@ class HtmlAgentTests(unittest.TestCase):
             )
         )
 
+    def test_the_message_box_grows_only_with_its_text(self):
+        _, sidebar = self.loaded()
+        self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active && innerWidth > 0"))
+        box = "composer.getBoundingClientRect().height"
+        # Sized when the panel had no width yet, it fits again once it has.
+        self.wait_for(lambda: self.value(sidebar, f"{box} < 60"))
+        self.value(
+            sidebar,
+            "composer.style.height = '220px'; dispatchEvent(new Event('resize')); true",
+        )
+        self.wait_for(lambda: self.value(sidebar, f"{box} < 60"))
+        # It grows with what you type, up to its cap; the chat keeps the rest.
+        self.input(sidebar, "line\n" * 30)
+        self.assertEqual(self.value(sidebar, box), 220)
+        self.input(sidebar, "")
+        self.wait_for(lambda: self.value(sidebar, f"{box} < 60"))
+
     def test_the_chats_model_is_by_the_message_box(self):
         window, sidebar = self.loaded()
         providers = window.profile_manager.registry.agent_providers
