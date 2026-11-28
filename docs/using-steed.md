@@ -981,7 +981,9 @@ for it. Off by default; existing style settings are kept when it is added.
 ### Bars and hover cards
 
 The top menu bar and the bottom status bar are hidden by default; the
-toolbar's ☰ button and the new tab's ☰ open the same menus, and View → Show
+toolbar's ☰ button and the new tab's ☰ open the same menus (the toolbar's ☰
+starts with New Tab, New Window, New Incognito Window, History, Downloads,
+Bookmarks and Settings, above the menus), and View → Show
 Top Menu Bar (Ctrl+Shift+M) or Show Bottom Status Bar brings them back. With
 the status bar hidden, its messages (not loading progress) show for a few
 seconds at the bottom left of the window.

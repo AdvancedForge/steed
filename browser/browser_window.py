@@ -1518,6 +1518,13 @@ class BrowserWindow(QMainWindow):
         self.download_manager.changed.connect(self._downloads_changed)
         self.download_manager.finished.connect(self._download_finished)
         self.browser_menu = QMenu(self)
+        from ui.menu_layout import everyday
+
+        # Settings, History, Downloads and the like at the top; the rest in
+        # the menus below them.
+        for group in everyday(self._layout_menus):
+            self.browser_menu.addActions(group)
+            self.browser_menu.addSeparator()
         for menu in self._layout_menus.values():
             self.browser_menu.addMenu(menu)
         self.address_bar.menu_btn.setMenu(self.browser_menu)

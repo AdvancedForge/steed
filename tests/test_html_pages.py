@@ -182,7 +182,7 @@ class HtmlPageTests(unittest.TestCase):
             "rgb(11, 22, 33)",
         )
         self.assertEqual(
-            [a.text() for a in window.browser_menu.actions()],
+            [a.text() for a in window.browser_menu.actions() if a.menu()],
             ["General", "Profile", "Tabs", "View", "Bookmarks and History", "Agents"],
         )
 

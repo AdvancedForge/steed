@@ -309,6 +309,33 @@ class HtmlMenuTests(unittest.TestCase):
         self.assertIs(type(window.menuBar()), QMenuBar)
         self.assertIs(window.address_bar.menu_btn.menu(), window.browser_menu)
 
+    def test_browser_menu_starts_with_everyday_items(self):
+        window = self.window()
+        actions = window.browser_menu.actions()
+        # Settings was ☰ → General → Settings: everyday items come first,
+        # with their shortcuts, and the six menus follow.
+        top = [a.text() for a in actions if not a.isSeparator() and not a.menu()]
+        self.assertEqual(
+            top,
+            [
+                "New Tab",
+                "New Window",
+                "New Incognito Window",
+                "Browsing History…",
+                "Downloads…",
+                "Manage Bookmarks…",
+                "Settings…",
+            ],
+        )
+        self.assertEqual(
+            [a.text() for a in actions if a.menu()],
+            ["General", "Profile", "Tabs", "View", "Bookmarks and History", "Agents"],
+        )
+        settings = next(a for a in actions if a.text() == "Settings…")
+        self.assertEqual(settings.shortcut().toString(), "Ctrl+,")
+        # The same item as in General, so it opens Settings the same way.
+        self.assertIn(settings, window._layout_menus["general"].actions())
+
     def test_top_menus_stay_small_and_scroll(self):
         from ui.chrome_style import MENU_MAX_HEIGHT
 

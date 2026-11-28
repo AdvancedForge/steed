@@ -236,6 +236,33 @@ ICONS = {
 }
 
 
+# The browser menu's (☰) own items, above its sub-menus: what people open it
+# for every day, as other browsers' menus have them.
+EVERYDAY = (
+    ("New Tab", "New Window", "New Incognito Window"),
+    ("Browsing History…", "Downloads…", "Manage Bookmarks…"),
+    ("Settings…",),
+)
+
+
+def everyday(menus):
+    """EVERYDAY's actions, by group, found in the menus and their sub-menus."""
+    found = {}
+    pending = [menu for menu in menus.values() if menu is not None]
+    while pending:
+        menu = pending.pop(0)
+        for action in menu.actions():
+            if action.menu() is not None:
+                pending.append(action.menu())
+            elif not action.isSeparator():
+                found.setdefault(label(action), action)
+    return [
+        [found[text] for text in group if text in found]
+        for group in EVERYDAY
+        if any(text in found for text in group)
+    ]
+
+
 def label(action):
     """The text as shown: "&&" is a literal "&", "..." is "…"."""
     text = action.text().replace("&&", "\0").replace("&", "").replace("\0", "&")

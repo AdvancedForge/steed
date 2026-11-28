@@ -8,7 +8,7 @@ Configuration is stored in `~/.custom_browser/config.json`. You can edit this fi
 
 ### Settings workspace
 
-**General → Settings** (Ctrl+,) opens `steed:settings` in a browser tab, with **General**, **Profile**,
+**☰ → Settings…** (Ctrl+,; also in General) opens `steed:settings` in a browser tab, with **General**, **Profile**,
 **Tabs**, **View**, **Privacy & security** and **Agents** sections. Browser preferences apply
 across profiles, including when settings is opened from private browsing.
 Home/search and website compatibility are in General; new-tab address and session
@@ -124,7 +124,9 @@ Open **View → Page Style** or **Settings → View → Page style**:
    its own CSS after the inherited stylesheet. Styles cannot enable external
    requests or grant browser/data permissions.
 2. Show or hide the **top menu bar** and **bottom status bar**. The address bar's
-   **☰** button always exposes all six browser menus. **Ctrl+Shift+M** toggles the
+   **☰** button always starts with New Tab, New Window, New Incognito Window,
+   Browsing History, Downloads, Manage Bookmarks and Settings, then all six
+   browser menus. **Ctrl+Shift+M** toggles the
    top menu. Unsafe agent auto-approval remains marked on ☰ when enabled.
 3. Enable the loading indicator below the address bar, choose its color/height
    (1–10 px), and optionally show a percentage. The default is a 3 px bar using
