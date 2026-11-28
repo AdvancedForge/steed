@@ -2660,13 +2660,15 @@ class BrowserWindow(QMainWindow):
             about = (tab.title(), tab.url().toString())
 
             def read(text):
-                # None: the tab did not answer in time, and the ask says so.
+                # None: the tab did not answer in time, and the ask says so
+                # (as it does when the page gave no text).
                 body = UNREAD if text is None else " ".join(text.split())[:5000]
+                body = body or NO_TEXT
                 state["page"] = (*about, body)
                 state["waiting"] -= 1
                 deliver()
 
-            from ui.page_text import UNREAD, read_tab_text
+            from ui.page_text import NO_TEXT, UNREAD, read_tab_text
 
             read_tab_text(tab, self.config, read)
         if skill.get("steps"):

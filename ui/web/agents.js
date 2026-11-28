@@ -261,9 +261,13 @@ function userBody(body, text) {
     const [title, address] = dash < 0 ? [about, ""] : [about.slice(0, dash), about.slice(dash + 3)];
     const chip = document.createElement("details");
     chip.className = "attachment";
+    // A page Steed couldn't read says so, open, with why and what to do
+    // (ui/page_text.py UNREAD and NO_TEXT), not only to the agent.
+    const unread = sent.startsWith("(Steed couldn't read this page");
+    if (unread) { chip.open = true; chip.classList.add("unread"); }
     const summary = document.createElement("summary");
     summary.textContent = mark[1] === "From the automation" ? "From the automation"
-      : `${title || "A page"} (${mark[1] === "Read by the skill's steps" ? "read by the skill" : "page attached"})`;
+      : `${title || "A page"} (${unread ? "couldn't be read" : mark[1] === "Read by the skill's steps" ? "read by the skill" : "page attached"})`;
     if (address) summary.title = address;
     const shown = document.createElement("div");
     shown.className = "attachment-text"; shown.textContent = sent;

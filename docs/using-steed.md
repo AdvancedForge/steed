@@ -1394,7 +1394,11 @@ Wikipedia's reference list, a two-line epigraph on an old-style essay site)
 where Defuddle found the article. The same choice serves Read Aloud and the
 reading list. **When an agent reads a page** sends it the article (as Markdown
 with headings and lists, link addresses left out so the text fits) or
-everything on the page; pages with no article always send everything. This
+everything on the page; pages with no article always send everything, and so
+do pages whose article holds less than a third of their prose (an extractor
+can drop a buying guide's picks as clutter). A page that gives no text, or
+doesn't answer in time, goes with a note saying so and what to do (select the
+words and Ask Agent About Selection), which the chat shows you too. This
 covers `@` questions, tabs attached in the chat, skills that use the page,
 `browser.read_tab` and Compare Tabs.
 A PDF counts too: Chromium's PDF viewer gives page scripts no text, so Steed

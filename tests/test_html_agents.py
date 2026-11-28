@@ -82,6 +82,22 @@ class HtmlAgentTests(unittest.TestCase):
                 "https://en.wikipedia.org/wiki/Horse",
             ],
         )
+        # A page Steed couldn't read says so to you too, open, with why and
+        # what to do: not only to the agent.
+        from ui.page_text import NO_TEXT
+
+        message = "Sum up\n\n[Attached tab: Drawn — https://draw.example/]\n" + NO_TEXT
+        self.assertEqual(
+            self.value(
+                sidebar,
+                f"""(() => {{ const box = document.createElement('div');
+                  userBody(box, {json.dumps(message)});
+                  const chip = box.querySelector('details.attachment');
+                  return [chip.querySelector('summary').textContent, chip.open,
+                          chip.querySelector('.attachment-text').textContent]; }})()""",
+            ),
+            ["Drawn (couldn't be read)", True, NO_TEXT],
+        )
 
     def test_numbered_lists_keep_counting_across_gaps_and_nested_content(self):
         _, sidebar = self.loaded()

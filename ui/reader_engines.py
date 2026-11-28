@@ -132,6 +132,34 @@ return """
 
 
 WHOLE_PAGE = "(document.body ? document.body.innerText : '')"
+# The page's prose: lines of the visible text long enough to be sentences
+# (menus, buttons and headings are short).
+PROSE_LINE = 80
+# Below this much prose, any article will do.
+MIN_PROSE = 2000
+# An extractor can drop whole parts of a page it takes for clutter: Defuddle
+# kept a buying guide's intro and comments but none of its picks (Tom's
+# Hardware). An article that holds less than a third of the page's prose
+# missed most of it, so the agent gets the whole page instead. Articles on
+# news, encyclopedia, docs and blog pages hold 60-97% of it.
+COVERS_PAGE = (
+    r"""
+  const flat = s => s.replace(/[*_#>`|\\[\]]/g, '').replace(/\s+/g, ' ').trim();
+  const covers = article => {
+    const words = flat(article);
+    let prose = 0, found = 0;
+    for (const line of WHOLE_PAGE.split('\n')) {
+      const sentence = flat(line);
+      if (sentence.length < PROSE_LINE) continue;
+      prose += sentence.length;
+      if (words.includes(sentence.slice(0, 60))) found += sentence.length;
+    }
+    return prose < MIN_PROSE || found * 3 >= prose;
+  };
+""".replace("WHOLE_PAGE", WHOLE_PAGE)
+    .replace("MIN_PROSE", str(MIN_PROSE))
+    .replace("PROSE_LINE", str(PROSE_LINE))
+)
 # Headings and lists stay; link addresses go (the words stay), so the article,
 # not its links, fills what an agent is sent.
 CLEAN_MARKDOWN = r"""
@@ -144,7 +172,8 @@ CLEAN_MARKDOWN = r"""
 
 def page_text_script(config=None):
     """A page's text as an agent gets it: the article (Markdown with Defuddle,
-    plain text with Readability), or the whole page when it has no article or
+    plain text with Readability), or the whole page when it has no article,
+    the article misses most of the page's prose (COVERS_PAGE), or
     agent_page_text is "page" or the engine is Steed's own."""
     engine = engine_of(config)
     wanted = config.get("agent_page_text", "article") if config else "article"
@@ -156,10 +185,11 @@ def page_text_script(config=None):
         + """
 """
         + CLEAN_MARKDOWN
+        + COVERS_PAGE
         + """
   if (text && text.length >= """
         + str(MIN_ARTICLE)
-        + """) return text;
+        + """ && covers(text)) return text;
 } catch (e) {}
 return """
         + WHOLE_PAGE
