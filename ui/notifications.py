@@ -2,7 +2,8 @@
 automations, your pages), as Settings → General → Notifications says:
 
 - where: on your desktop, only inside Steed (a note in the corner of the
-  window you used last, kept until you have seen it), or nowhere;
+  window you used last, which goes after a while once you are back in
+  Steed, unless it needs you), or nowhere;
 - how often: every time, at most one every 15 minutes or every hour (the rest
   gathered into one), or only when something needs you.
 
@@ -15,6 +16,7 @@ import time
 
 from PyQt6 import sip
 from PyQt6.QtCore import QEvent, QObject, Qt, QTimer
+from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -27,7 +29,9 @@ WHERE = ("desktop", "steed", "off")
 OFTEN = ("every", "15min", "hourly", "needs_me")
 GAPS = {"15min": 15 * 60, "hourly": 60 * 60}
 KINDS = ("news", "needs_me")
-TOAST_SECONDS = 10  # Counted only while the window is in front.
+# Counted while you use Steed (not another app) with the window on screen,
+# and not while the pointer is on the note.
+TOAST_SECONDS = 10
 MAX_TOASTS = 3
 SUMMARY_TITLES = 4
 
@@ -106,7 +110,7 @@ class Notifications(QObject):
                     self.timer.start(max(1000, int(wait * 1000)))
                 return 0
             self.last_sent = now
-        return self._deliver(where, summary, body, on_click, replaces)
+        return self._deliver(where, summary, body, on_click, replaces, kind)
 
     def flush(self):
         """At the end of a quiet spell: what was held, as one notification."""
@@ -125,12 +129,13 @@ class Notifications(QObject):
             shown += f"; and {len(titles) - SUMMARY_TITLES} more"
         self._deliver(where, f"{len(held)} updates from Steed", shown, self._front, 0)
 
-    def _deliver(self, where, summary, body, on_click, replaces):
+    def _deliver(self, where, summary, body, on_click, replaces, kind="news"):
         if where == "steed":
             window = self._window()
             if window is None:
                 return 0
-            show_toast(window, summary, body, on_click)
+            # A note that needs you (an approval…) stays until you see to it.
+            show_toast(window, summary, body, on_click, stays=kind == "needs_me")
             return 1
         if self.desktop is None:
             from ui.desktop_notify import DesktopNotifier
@@ -153,12 +158,14 @@ class Notifications(QObject):
 
 class Toast(QFrame):
     """A note in the window's top-right corner: click it to open what it is
-    about; it goes after TOAST_SECONDS in front of you, or with ×."""
+    about; it goes after TOAST_SECONDS of you using Steed, or with ×. One
+    that stays (it needs you) goes only when clicked or closed."""
 
-    def __init__(self, window, summary, body, on_click):
+    def __init__(self, window, summary, body, on_click, stays=False):
         super().__init__(window)
         self.window_ = window
         self.on_click = on_click
+        self.stays = stays
         self.left = TOAST_SECONDS
         self.setObjectName("SteedToast")
         self.setAccessibleName("Notification")
@@ -210,10 +217,20 @@ class Toast(QFrame):
         return False
 
     def _tick(self):
-        if self.window_.isActiveWindow():
-            self.left -= 1
-            if self.left <= 0:
-                self.dismiss()
+        # You are using Steed (any of its windows: a dialog may be in front)
+        # and the note is on screen, not under the pointer as you read it.
+        if (
+            self.stays
+            or QGuiApplication.applicationState()
+            != Qt.ApplicationState.ApplicationActive
+            or not self.window_.isVisible()
+            or self.window_.isMinimized()
+            or self.underMouse()
+        ):
+            return
+        self.left -= 1
+        if self.left <= 0:
+            self.dismiss()
 
     def mouseReleaseEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton and self.on_click:
@@ -234,13 +251,13 @@ class Toast(QFrame):
         place_toasts(self.window_)
 
 
-def show_toast(window, summary, body="", on_click=None):
+def show_toast(window, summary, body="", on_click=None, *, stays=False):
     toasts = getattr(window, "_toasts", None)
     if toasts is None:
         toasts = window._toasts = []
     while len(toasts) >= MAX_TOASTS:
         toasts[0].dismiss()
-    toast = Toast(window, summary, body, on_click)
+    toast = Toast(window, summary, body, on_click, stays)
     toasts.append(toast)
     place_toasts(window)
     toast.show()
