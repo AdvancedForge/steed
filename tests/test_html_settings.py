@@ -297,6 +297,24 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertFalse(dialog.state["dirty"])
         self.assertTrue(self.value(dialog, "!document.getElementById('notice').hidden"))
 
+    def test_cookies_section_in_plain_words_with_the_list(self):
+        window, dialog = self.loaded(section="cookies")
+        text = self.value(
+            dialog, "document.querySelector('[data-panel=cookies]').innerText"
+        )
+        for jargon in ("baseline", "Reconcile", "Global cookie sharing", "global-"):
+            self.assertNotIn(jargon, text)
+        self.assertIn("sign-ins", text)
+        # The cookies sites keep are one click away, site by site.
+        with patch.object(window, "_new_tab") as opened:
+            self.value(
+                dialog,
+                "document.querySelector('[data-panel=cookies] "
+                "[data-page=cookies]').click(); true",
+            )
+            self.wait_for(lambda: opened.called)
+        opened.assert_called_once_with(url="steed:cookies")
+
     def test_create_switch_once_preserves_settings_draft_without_saving_it(self):
         window, dialog = self.loaded(section="profile")
         dialog.set_preference("home_page", "https://not-saved.example.test/")

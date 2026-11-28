@@ -233,8 +233,10 @@ signed out after each profile switch or unloaded tab. A handler gets at most
 internal pages close at once. **Settings → Let sites save before closing** turns
 this off for instant closing, at the cost of such sign-outs.
 - `google_login_compatibility`: Account-host User-Agent workaround (enabled by default)
-- `global_cookie_sharing_mode`: `on_switch` or `all_profiles`
+- `global_cookie_sharing_mode`: `on_switch` or `all_profiles` (Settings → Cookies →
+  Share your Global profile's sign-ins)
 - `global_cookie_sharing_apply_on_startup`: Whether global cookies are reconciled automatically
+  (Settings → Cookies → Also when Steed starts)
 - `adblock_enabled`: Enable network blocking and cosmetic filtering
 - `adblock_exceptions`: Host names excluded from filtering
 

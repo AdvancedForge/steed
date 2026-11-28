@@ -283,7 +283,7 @@ class SettingsDialog(QDialog):
                     "Preference text must be at most 4,096 characters without control characters."
                 )
         if values["global_cookie_sharing_mode"] not in ("on_switch", "all_profiles"):
-            raise ValueError("Choose one of the supported cookie sharing modes.")
+            raise ValueError("Choose when your Global profile's sign-ins are shared.")
         if values["devtools_side"] not in ("right", "bottom", "window"):
             raise ValueError("Choose where Developer Tools open.")
         if values["visual_effects"] not in ("full", "balanced", "minimal"):

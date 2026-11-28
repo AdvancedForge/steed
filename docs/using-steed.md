@@ -1891,10 +1891,14 @@ Incognito windows do not save groups.
 
 ## Cookies and global sharing
 
-- View all cookies for current profile
+- View all cookies for current profile (**Settings → Cookies → See cookies**,
+  or Settings → Everything → Cookies)
 - Delete selected cookies, selected sites, or all cookies through the viewer/menu
 - Filter cookies by domain or name
 - Search profile has no cookie persistence
+- **Share your Global profile's sign-ins** copies the Global profile's cookies
+  into your other profiles when you switch to one (or all the time), and **Also
+  when Steed starts** does it as Steed opens a profile too
 
 Existing profiles are migrated conservatively: pre-existing cookies remain local rather than being overwritten by the global profile. **History → Use Global Cookies for This Site…** explicitly resets the current site's baseline, after confirmation. Local changes/deletions prevent automatic reinheritance. Cookie sharing does not copy local storage or guarantee a complete signed-in session.
 
