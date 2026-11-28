@@ -117,6 +117,16 @@ class Tests(unittest.TestCase):
         self.assertFalse(preview.image.isVisible())
         self.assertEqual(preview.notes.text(), "Kept loaded")
 
+    def test_steed_pages_show_their_address_on_the_card(self):
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.wait(lambda: tab.title() == "New Tab" and not tab.page().isLoading())
+        self.window.tab_bar.tab_hovered.emit(
+            self.window.tabs.index(tab), QPoint(10, 10)
+        )
+        # As the address bar shows it, not the bare "newtab".
+        self.assertEqual(self.window.tab_preview.site.text(), "steed:newtab")
+        self.window.tab_bar.hover_ended.emit()
+
     def test_native_strip_reports_a_hovered_tab(self):
         from ui.native_tab_strip import NativeTabStrip
 
