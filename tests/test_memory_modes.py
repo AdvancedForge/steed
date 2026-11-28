@@ -201,7 +201,23 @@ class MemoryModeTests(unittest.TestCase):
         send("set", key="tab_discard_minutes", value=7)
         self.assertIn("listed", page.error)
         send("free")
-        self.assertIn("cookie inspector", page.notice)
+        self.assertIn("cookie helper", page.notice)
+        self.assertNotIn("(s)", page.notice)
+        # The figures read as words, not "0 of 2 awake" or "3 / 0 / 0".
+        shown = []
+
+        def figures():
+            page.surface.page.runJavaScript(
+                "document.getElementById('usage').innerText", shown.append
+            )
+            return bool(shown and shown[-1] and "MB" in shown[-1])
+
+        self.wait(figures)
+        text = shown[-1]
+        for plain in ("running", "unloaded to save memory", "Cookie helpers"):
+            self.assertIn(plain, text)
+        for jargon in ("awake", "inspector", " / "):
+            self.assertNotIn(jargon, text)
         usage = memory_modes.usage([self.window])
         self.assertTrue(usage["available"])
         self.assertGreater(usage["total_mb"], 0)

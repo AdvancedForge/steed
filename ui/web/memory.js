@@ -11,14 +11,18 @@ function stat(value, label) {
 }
 function usage(data) {
   const target = $('usage'); target.replaceChildren();
-  if (!data || !data.available) { target.append(stat('—', 'Memory figures need Linux /proc')); return; }
+  if (!data || !data.available) { target.append(stat('—', 'Memory figures are only shown on Linux')); return; }
   const renderers = data.processes.renderer || {count: 0, mb: 0};
+  const count = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+  const tabs = data.tabs, helpers = data.inspectors;
   target.append(stat(data.total_mb + ' MB', 'Steed in total'),
-    stat((data.processes.browser || {mb: 0}).mb + ' MB', 'Browser core'),
-    stat(renderers.count + ' · ' + renderers.mb + ' MB', 'Page and interface renderers'),
-    stat(data.tabs.active + ' / ' + data.tabs.frozen + ' / ' + data.tabs.unloaded, 'Tabs active / frozen / unloaded'),
-    stat(data.inspectors.awake + ' of ' + data.inspectors.total, 'Cookie inspectors awake'),
-    stat(state.pressure.available === null ? '—' : state.pressure.available + '%', 'System memory available'));
+    stat((data.processes.browser || {mb: 0}).mb + ' MB', 'Steed itself, without pages'),
+    stat(renderers.mb + ' MB', 'Web pages and Steed\'s panels, in ' + count(renderers.count, 'process', 'processes')),
+    stat(count(tabs.active, 'tab', 'tabs') + ' running', tabs.frozen + ' frozen and ' + tabs.unloaded + ' unloaded to save memory'),
+    // The hidden helpers that share Global's sign-ins (cookie_snapshot).
+    stat(helpers.total ? helpers.awake + ' working, ' + (helpers.total - helpers.awake) + ' resting' : 'None',
+      'Cookie helpers, for sharing sign-ins'),
+    stat(state.pressure.available === null ? '—' : state.pressure.available + '%', 'Of this computer\'s memory free'));
 }
 function label(option, value) {
   const choice = option.choices.find(c => JSON.stringify(c.value) === JSON.stringify(value));

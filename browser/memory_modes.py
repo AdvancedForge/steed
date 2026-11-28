@@ -21,37 +21,37 @@ MODE_LABELS = {
 # key -> label, help, choices [(value, text)], preset per mode.
 OPTIMIZATIONS = {
     "cookie_idle_seconds": {
-        "label": "Cookie inspection after activity",
-        "help": "Cookie sharing and the cookie viewer use a hidden inspector (about "
-        "60 MB per profile while awake). It sleeps after this long without cookie "
-        "changes and wakes on the next one.",
+        "label": "Cookie helper rests after",
+        "help": "Sharing your Global profile's sign-ins and the cookie list use a "
+        "hidden helper for each profile (about 60 MB while it works). It rests "
+        "after this long without cookie changes and wakes at the next one.",
         "choices": [
-            (5, "Sleep after 5 seconds"),
-            (30, "Sleep after 30 seconds"),
-            (300, "Sleep after 5 minutes"),
-            (0, "Stay awake"),
+            (5, "5 seconds"),
+            (30, "30 seconds"),
+            (300, "5 minutes"),
+            (0, "Never rests"),
         ],
         "presets": {"saver": 5, "balanced": 30, "performance": 0},
     },
     "cookie_inspection": {
-        "label": "Cookie inspection",
-        "help": "Inspection keeps sign-ins shared from the global profile in step "
-        "with your other profiles (about 80 MB per profile while awake). Only "
-        "when needed starts it when a profile that shares global cookies is "
-        "shown; while you use just the global profile or incognito, nothing is "
-        "inspected and the cookie viewer shows live changes. Takes full effect "
-        "at the next start.",
-        "choices": [("always", "Start with Steed"), ("needed", "Only when needed")],
+        "label": "Cookie helpers start",
+        "help": "The helpers keep sign-ins shared from your Global profile in step "
+        "with your other profiles (about 80 MB per profile while they work). Only "
+        "when needed starts them when you show a profile that shares Global's "
+        "sign-ins; while you use just Global or incognito none run, and the "
+        "cookie list shows changes as they happen. Takes full effect at the next "
+        "start.",
+        "choices": [("always", "With Steed"), ("needed", "Only when needed")],
         "presets": {"saver": "needed", "balanced": "always", "performance": "always"},
     },
     "cookie_wake_interval_seconds": {
-        "label": "Cookie inspection wake-ups",
-        "help": "While browsing, sites change cookies constantly. Waiting between "
-        "wake-ups keeps the inspector asleep most of the time; shared cookies then "
-        "reach other profiles up to this much later. Opening the cookie viewer "
-        "always wakes it at once.",
+        "label": "Cookie helper wakes",
+        "help": "Sites change cookies all the time while you browse. Waking the "
+        "helper less often lets it rest most of the time; shared sign-ins then "
+        "reach your other profiles up to this much later. Opening the cookie "
+        "list always wakes it at once.",
         "choices": [
-            (0, "Wake on every change"),
+            (0, "At every change"),
             (20, "At most every 20 seconds"),
             (60, "At most every minute"),
         ],
