@@ -186,7 +186,10 @@ then change any setting on its own (the mode then shows as Custom):
 
 **Simpler tabs and menus** (the interface) is not part of any mode: it changes
 how Steed looks, so it stays as you set it, whichever mode you choose (Welcome's
-"Light on memory" included).
+"Light on memory" included). Memory saver used to switch it on as well; where
+it did and every mode setting is still as Memory saver set it, Steed switches
+it back once, at the first start since (`saver_interface_checked` in
+`config.json` records that it looked).
 
 A frozen tab keeps its page but stops scripts and timers (chat and mail tabs stop
 updating until you return). An unloaded tab frees its renderer and reloads when

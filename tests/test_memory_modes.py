@@ -121,6 +121,35 @@ class MemoryModeTests(unittest.TestCase):
         self.wait(lambda: all(not s.sleeping for s in snapshots))
         self.assertTrue(all(not s.idle.isActive() for s in snapshots))
 
+    def test_simpler_tabs_left_on_by_the_old_memory_saver_go_back_once(self):
+        from browser.config import Config
+
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch("pathlib.Path.home", return_value=Path(directory)),
+        ):
+            # What Memory saver stored when it switched the interface too.
+            config = Config()
+            config.update({**memory_modes.preset("saver"), "native_interface": True})
+            memory_modes.apply_process_policies(config)
+            self.assertFalse(config.get("native_interface"))
+            self.assertFalse(native())
+            self.assertEqual(memory_modes.mode(config), "saver")
+            # Chosen by you afterwards, it stays at the next start.
+            memory_modes.set_value(config, "native_interface", True)
+            memory_modes.apply_process_policies(Config())
+            self.assertTrue(Config().get("native_interface"))
+            self.assertTrue(native())
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch("pathlib.Path.home", return_value=Path(directory)),
+        ):
+            # Chosen by you with another mode, it was never Memory saver's.
+            config = Config()
+            config.update({**memory_modes.preset("balanced"), "native_interface": True})
+            memory_modes.apply_process_policies(config)
+            self.assertTrue(config.get("native_interface"))
+
     def test_background_tabs_freeze_then_unload_and_come_back(self):
         memory_modes.set_value(self.config, "tab_freeze_minutes", 2)
         memory_modes.set_value(self.config, "tab_discard_minutes", 15)
