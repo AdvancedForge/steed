@@ -25,6 +25,21 @@ FEATURES = {
     "ClipboardReadWrite": ("Clipboard", "Read and write your clipboard."),
     "LocalFontsAccess": ("Local fonts", "Read information about installed fonts."),
 }
+# What a site asks for, in the words of "example.org wants to …".
+ASKS = {
+    "MediaAudioCapture": "Use your microphone",
+    "MediaVideoCapture": "Use your camera",
+    "MediaAudioVideoCapture": "Use your microphone and camera",
+    "DesktopVideoCapture": "Share your screen",
+    "DesktopAudioVideoCapture": "Share your screen and its sound",
+    "Notifications": "Show notifications",
+    "Geolocation": "Know your location",
+    "MouseLock": "Hide and lock your mouse pointer",
+    "ClipboardReadWrite": "See text and images you copy",
+    "LocalFontsAccess": "Use the fonts on your computer",
+}
+# A saved choice allows the site, or blocks it (it is not asked again).
+DECISIONS = ("allow", "block")
 
 
 class SitePermissions:
@@ -54,10 +69,11 @@ class SitePermissions:
 
     @staticmethod
     def _validate(rule):
+        fields = {"id", "origin", "feature", "mode", "key", "profile", "private"}
         if (
             not isinstance(rule, dict)
-            or set(rule)
-            != {"id", "origin", "feature", "mode", "key", "profile", "private"}
+            or set(rule) not in (fields, fields | {"decision"})
+            or rule.get("decision", "allow") not in DECISIONS
             or any(
                 not isinstance(rule[field], str) for field in rule if field != "private"
             )
@@ -72,17 +88,34 @@ class SitePermissions:
             raise ValueError("Invalid website permission origin")
 
     def allowed(self, origin, feature, *, key, private=False):
+        """Allowed by a saved choice (and not blocked by one)."""
+        decisions = self._decisions(origin, feature, key=key, private=private)
+        return "allow" in decisions and "block" not in decisions
+
+    def blocked(self, origin, feature, *, key, private=False):
+        """Blocked by a saved choice: the site is not asked again."""
+        return "block" in self._decisions(origin, feature, key=key, private=private)
+
+    def _decisions(self, origin, feature, *, key, private):
         origin = origin_url(origin)
-        return any(
-            rule["origin"] == origin
+        return {
+            rule.get("decision", "allow")
+            for rule in self.rules()
+            if rule["origin"] == origin
             and rule["feature"] == feature
             and rule["private"] == private
             and (rule["key"] == key or (rule["mode"] == "global" and not private))
-            for rule in self.rules()
-        )
+        }
 
-    def remember(self, origin, feature, mode, *, key, profile, private=False):
-        if mode not in ("global", "profile") or feature not in FEATURES or not key:
+    def remember(
+        self, origin, feature, mode, *, key, profile, private=False, decision="allow"
+    ):
+        if (
+            mode not in ("global", "profile")
+            or feature not in FEATURES
+            or not key
+            or decision not in DECISIONS
+        ):
             raise ValueError("Invalid website permission choice")
         rule = {
             "id": uuid4().hex,
@@ -93,18 +126,23 @@ class SitePermissions:
             "profile": profile,
             "private": bool(private),
         }
+        if decision == "block":
+            rule["decision"] = "block"
         rules = self.rules()
         if len(rules) >= 200:
             raise ValueError("Remove an old website permission before saving another")
 
-        # Replace the same exact permission choice instead of accumulating duplicates.
+        # A new choice replaces this profile's earlier one for the same site
+        # and capability (allowed or blocked), instead of accumulating.
         def matching(item):
             return (
                 item["origin"] == rule["origin"]
                 and item["feature"] == feature
                 and item["private"] == private
-                and item["mode"] == mode
-                and (item["key"] == key or (mode == "global" and not private))
+                and (
+                    item["key"] == key
+                    or (mode == "global" and item["mode"] == "global" and not private)
+                )
             )
 
         rules = [item for item in rules if not matching(item)] + [rule]

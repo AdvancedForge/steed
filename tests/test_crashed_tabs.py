@@ -25,12 +25,23 @@ ACCESS_DENIED = (
 )
 
 
+# Reddit's (its network security's) answer to a browser it turns away.
+REDDIT_BLOCKED = (
+    "<html><body><img alt='' src='data:,'><h1>You\u2019ve been blocked by network"
+    " security.</h1><p>If you think you\u2019ve been blocked by mistake, file a"
+    " ticket below and we\u2019ll look into it.</p><a href='#'>File a ticket</a>"
+    "</body></html>"
+).encode()
+
+
 class Page(BaseHTTPRequestHandler):
     def do_GET(self):
         body = b"<title>Fine</title><p>fine"
         status = 200
         if self.path == "/denied":
             body, status = ACCESS_DENIED, 403
+        elif self.path == "/blocked":
+            body, status = REDDIT_BLOCKED, 403
         elif self.path == "/private":
             body, status = b"<title>Forbidden</title><p>Members only.", 403
         self.send_response(status)
@@ -156,6 +167,9 @@ class CrashedTabTests(unittest.TestCase):
         self.assertIsNone(tab.crash_panel.open)  # No other browser to offer.
         tab.setUrl(QUrl(self.url))
         self.wait(lambda: tab.crash_panel is None and tab.title() == "Fine")
+        # Reddit's network security says so in its own words.
+        tab.setUrl(QUrl(self.url + "blocked"))
+        self.wait(lambda: tab.crash_panel is not None)
 
     def test_other_browsers_start_with_the_address_in_their_place(self):
         from browser import default_browser

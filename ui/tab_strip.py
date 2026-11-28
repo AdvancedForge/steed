@@ -14,7 +14,7 @@ from PyQt6.QtCore import (
     QTimer,
     pyqtSignal,
 )
-from PyQt6.QtGui import QImage
+from PyQt6.QtGui import QColor, QImage, QPainter
 from PyQt6.QtWidgets import QHBoxLayout, QWidget
 
 from browser.tab_appearance import TAB_WIDTH_RANGE, default_tabs
@@ -143,6 +143,87 @@ class ResizeGrip(QWidget):
         if self.start is not None:
             self.start = None
             self.strip.width_chosen.emit(self.strip.width())
+
+
+class StandIn(QWidget):
+    """The tabs drawn plainly while the strip's page loads (a new window
+    takes a second or two), so the strip is never an empty band."""
+
+    def __init__(self, strip):
+        super().__init__(strip.surface.fallback)
+        self.strip = strip
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        strip.surface.fallback.installEventFilter(self)
+        self.setGeometry(strip.surface.fallback.rect())
+
+    def eventFilter(self, watched, event):
+        from PyQt6.QtCore import QEvent
+
+        if watched is self.parentWidget() and event.type() == QEvent.Type.Resize:
+            self.setGeometry(watched.rect())
+        return False
+
+    def places(self):
+        """[(record, rect)] where each tab is drawn, in this widget."""
+        from PyQt6.QtCore import QRect
+
+        strip = self.strip
+        records = [r for r in strip.records if r["visible"]]
+        row = strip._row_height()
+        if strip.vertical:
+            return [
+                (record, QRect(6, 8 + i * (row + 2), self.width() - 12, row))
+                for i, record in enumerate(records)
+                if 8 + i * (row + 2) < self.height()
+            ]
+        widest = {"compact": 170, "wide": 280}.get(strip.appearance["size"], 220)
+        room = max(0, self.width() - 60)
+        width = max(48, min(widest, room // max(1, len(records))))
+        top = max(0, self.height() - row)
+        return [
+            (record, QRect(8 + i * (width + 2), top, width, row))
+            for i, record in enumerate(records)
+            if 8 + i * (width + 2) < room
+        ]
+
+    def paintEvent(self, event):
+        strip = self.strip
+        if not strip.surface.retry.isHidden():
+            return  # It failed to load: its Reload button shows instead.
+        palette = strip.chrome.get("palette", {})
+        dark = strip.chrome.get("dark", False)
+        ink = QColor(palette.get("ink") or ("#e8eaf0" if dark else "#1f2430"))
+        muted = QColor(palette.get("muted") or ("#9aa0ad" if dark else "#5d6c83"))
+        toolbar = QColor(
+            strip.chrome.get("toolbar") or ("#2a2d34" if dark else "#eef1f6")
+        )
+        back = QColor(palette.get("strip") or toolbar.darker(115))
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.fillRect(self.rect(), back)
+        current = (
+            strip.records[strip.current]
+            if 0 <= strip.current < len(strip.records)
+            else None
+        )
+        metrics = painter.fontMetrics()
+        for record, place in self.places():
+            if record is current:
+                painter.setPen(Qt.PenStyle.NoPen)
+                painter.setBrush(toolbar)
+                painter.drawRoundedRect(place.adjusted(0, 2, 0, 6), 10, 10)
+            painter.setPen(ink if record is current else muted)
+            text = place.adjusted(12, 0, -10, 0)
+            painter.drawText(
+                text,
+                int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft),
+                metrics.elidedText(
+                    record["title"] or "New Tab",
+                    Qt.TextElideMode.ElideRight,
+                    text.width(),
+                ),
+            )
+        painter.end()
 
 
 class TabStrip(QWidget):
@@ -400,8 +481,9 @@ class TabStrip(QWidget):
 
     def _build_view(self):
         self.surface = HtmlSurface("tabs", self, label="tab strip", command_limit=2000)
-        # A loading notice cannot fit in a single tab row; keep the space quiet.
+        # A loading notice cannot fit in a single tab row: the tabs, plainly.
         self.surface.notice.hide()
+        self.stand_in = StandIn(self)
         self.surface.command.connect(self._command)
         return self.surface
 
@@ -444,6 +526,7 @@ class TabStrip(QWidget):
     def _publish(self):
         if getattr(self.surface, "disposed", False):
             return
+        self.stand_in.update()
         groups = group_palette(self.records, self.group_colors)
         sites = ordered_colors(r["site"] for r in self.records)
         tabs = []

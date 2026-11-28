@@ -162,28 +162,79 @@ class SitePermissionTests(unittest.TestCase):
             )
         self.assertFalse(self.path.exists())
 
-    def test_prompt_explains_exact_scope_and_keeps_once_default(self):
-        dialog = SitePermissionDialog(
-            "https://example.org", "MediaVideoCapture", "work"
+    def test_a_blocked_site_is_not_asked_again_until_forgotten(self):
+        self.remember("profile", decision="block")
+        self.assertTrue(
+            self.store.blocked("https://example.org", "MediaVideoCapture", key="a" * 32)
         )
-        self.dialogs.append(dialog)
-        self.assertEqual(dialog.remember.currentData(), "once")
-        dialog.remember.setCurrentIndex(1)
-        self.assertIn("every regular profile", dialog.notice.text())
-        self.assertIn("Incognito is excluded", dialog.notice.text())
-        dialog.remember.setCurrentIndex(2)
-        self.assertIn("profile work only", dialog.notice.text())
-        self.assertIn("do not authorize agents", dialog.notice.text())
+        self.assertFalse(self.allowed())
+        # Kept on disk, and only for this site, capability and profile.
+        self.assertEqual(SitePermissions(self.path).rules()[0]["decision"], "block")
+        self.assertFalse(
+            self.store.blocked("https://example.org", "MediaVideoCapture", key="b" * 32)
+        )
+        self.assertFalse(
+            self.store.blocked("https://example.org", "Geolocation", key="a" * 32)
+        )
+        # Allowing later replaces the block, and the other way round.
+        self.remember("profile")
+        self.assertTrue(self.allowed())
+        self.assertEqual(len(self.store.rules()), 1)
+        self.remember("profile", decision="block")
+        self.assertFalse(self.allowed())
+        self.store.forget(self.store.rules()[0]["id"])
+        self.assertFalse(
+            self.store.blocked("https://example.org", "MediaVideoCapture", key="a" * 32)
+        )
+        with self.assertRaises(ValueError):
+            self.remember("profile", decision="maybe")
 
-    def test_private_and_screen_share_prompts_explain_lifetime_and_picker(self):
+    def test_the_prompt_asks_in_plain_words_with_block_and_allow(self):
+        from PyQt6.QtWidgets import QDialog, QPushButton
+
+        dialog = SitePermissionDialog("https://www.bestbuy.ca", "Geolocation")
+        self.dialogs.append(dialog)
+        self.assertEqual(dialog.windowTitle(), "bestbuy.ca wants to")
+        words = [w.text() for w in dialog.findChildren(QPushButton)]
+        self.assertEqual(words[:3], ["Block", "Allow this time", "Always allow"])
+        shown = " ".join(
+            label.text() for label in dialog.findChildren(type(dialog.details))
+        )
+        self.assertIn("Know your location", shown)
+        for jargon in ("Profile:", "global", "authorize"):
+            self.assertNotIn(jargon, shown + dialog.windowTitle())
+        # What it means for assistants is under Details.
+        self.assertTrue(dialog.details.isHidden())
+        self.assertIn("assistants", dialog.details.text())
+        dialog.details_button.click()
+        self.assertFalse(dialog.details.isHidden())
+        for button, choice, result in (
+            ("Block", "block", QDialog.DialogCode.Rejected),
+            ("Allow this time", "once", QDialog.DialogCode.Accepted),
+            ("Always allow", "always", QDialog.DialogCode.Accepted),
+        ):
+            asked = SitePermissionDialog("https://example.org", "MediaVideoCapture")
+            self.dialogs.append(asked)
+            next(
+                b for b in asked.findChildren(QPushButton) if b.text() == button
+            ).click()
+            self.assertEqual((asked.choice, asked.result()), (choice, result))
+
+    def test_notifications_are_allowed_or_blocked_and_screens_still_picked(self):
+        from PyQt6.QtWidgets import QPushButton
+
+        dialog = SitePermissionDialog("https://example.org", "Notifications")
+        self.dialogs.append(dialog)
+        self.assertEqual(
+            [w.text() for w in dialog.findChildren(QPushButton)][:2],
+            ["Block", "Allow"],
+        )
         dialog = SitePermissionDialog(
-            "https://example.org", "DesktopVideoCapture", "Search", private=True
+            "https://example.org", "DesktopVideoCapture", private=True
         )
         self.dialogs.append(dialog)
-        self.assertEqual(dialog.remember.count(), 2)
-        dialog.remember.setCurrentIndex(1)
-        self.assertIn("forgotten when Steed closes", dialog.notice.text())
-        self.assertIn("choose a screen or window each time", dialog.notice.text())
+        self.assertIn("until it closes", dialog.details.text())
+        self.assertIn("which screen or window", dialog.details.text())
 
     def test_management_forget_removes_exact_selected_rule(self):
         self.remember()
@@ -193,3 +244,7 @@ class SitePermissionTests(unittest.TestCase):
         dialog.forget()
         self.assertEqual(dialog.table.rowCount(), 0)
         self.assertFalse(self.allowed())
+        # A blocked site is listed as blocked, to forget it there.
+        self.remember("profile", decision="block")
+        dialog.refresh()
+        self.assertEqual(dialog.table.item(0, 1).text(), "Camera (blocked)")

@@ -183,7 +183,14 @@ class HtmlDialog(QDialog):
         self.timer.start()
         if not (workspace or embedded):
             self.setWindowModality(source.windowModality())
-            place_popup(self, owner, anchor)
+            # A source can open as a small bubble at a place of its own (a
+            # website's question, under the address bar).
+            place_popup(
+                self,
+                owner,
+                getattr(source, "popup_anchor", None) or anchor,
+                size=getattr(source, "popup_size", None) or (780, 640),
+            )
         self.publish()
 
     def poll(self):
@@ -248,6 +255,17 @@ class HtmlDialog(QDialog):
         if not self.closed:
             self.surface.conceal()
             self.publish(force=True)
+
+    def _menu_point(self, command):
+        """Where on the screen a row was right-clicked in the page (the
+        page sends the place), else where the mouse is."""
+        from PyQt6.QtCore import QPoint
+        from PyQt6.QtGui import QCursor
+
+        x, y = command.get("x"), command.get("y")
+        if type(x) is int and type(y) is int and 0 <= x <= 20000 and 0 <= y <= 20000:
+            return self.surface.view.mapToGlobal(QPoint(x, y))
+        return QCursor.pos()
 
     def token(self, obj):
         identity = id(obj)
@@ -765,9 +783,9 @@ class HtmlDialog(QDialog):
                         obj.contextMenuPolicy()
                         == Qt.ContextMenuPolicy.CustomContextMenu
                     ):
-                        from PyQt6.QtCore import QPoint
-
-                        obj.customContextMenuRequested.emit(QPoint(0, 0))
+                        obj.customContextMenuRequested.emit(
+                            obj.viewport().mapFromGlobal(self._menu_point(command))
+                        )
                 elif action in ("select", "activate"):
                     flag = QItemSelectionModel.SelectionFlag.Rows | (
                         QItemSelectionModel.SelectionFlag.Toggle

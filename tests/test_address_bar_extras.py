@@ -116,6 +116,45 @@ class AddressBarTests(unittest.TestCase):
         self.type("exa")
         self.assertEqual(self.field.text(), "exa")
 
+    def test_your_own_sites_come_before_search_suggestions_and_complete(self):
+        from ui.address_bar import KIND_ROLE
+
+        self.bar.set_search_name("DuckDuckGo")
+        self.bar.set_search_suggestions("https://duckduckgo.com/?q={}", True)
+        self.bar.set_history([HistoryEntry("https://bbc.com/news", "BBC News")])
+        # A site you bookmarked but never visited.
+        self.bar.set_bookmarks([("The Guardian", "https://www.theguardian.com/")])
+        found = ["guarding stars", "guardian", "guard and grace", "guardian dental"]
+
+        def rows():
+            model = self.bar.history_model
+            return [
+                (model.item(i).data(KIND_ROLE), model.item(i).text())
+                for i in range(model.rowCount())
+            ]
+
+        with patch(
+            "browser.search_suggestions.SearchSuggestions.request",
+            return_value=found,
+        ):
+            self.type("guar")
+            self.assertEqual(
+                [kind for kind, _ in rows()],
+                ["search", "bookmark", "suggest", "suggest", "suggest", "suggest"],
+            )
+            self.assertEqual(rows()[1][1], "The Guardian")
+            # Typing the start of the bookmarked site completes it, and the
+            # completed site leads the list: Enter goes there.
+            self.type("theg")
+            self.assertEqual(self.field.text(), "theguardian.com")
+            self.assertEqual(self.field.selectedText(), "uardian.com")
+            self.assertEqual(rows()[0], ("bookmark", "The Guardian"))
+            self.assertEqual(rows()[1][0], "search")
+            # Late search suggestions still arrive under a completed site.
+            self.bar._remote_ready("theg", found)
+            self.assertEqual(rows()[0], ("bookmark", "The Guardian"))
+            self.assertIn("suggest", [kind for kind, _ in rows()])
+
     def test_keywords_dialog_adds_and_removes_your_own(self):
         from ui.search_keywords_dialog import SearchKeywordsDialog
 

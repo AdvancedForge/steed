@@ -70,17 +70,15 @@ def check():
             window = BrowserWindow()
             window.show()
             origin = f"http://127.0.0.1:{server.server_port}"
-            decisions = ["once", "profile", "deny", "global", "deny"]
+            decisions = ["once", "always", "close", "block", "close"]
             shown = []
 
             def decide(dialog):
                 choice = decisions.pop(0)
                 shown.append(choice)
-                if choice == "deny":
+                dialog.choice = None if choice == "close" else choice
+                if choice in ("close", "block"):
                     return QDialog.DialogCode.Rejected
-                index = dialog.remember.findData(choice)
-                assert index >= 0
-                dialog.remember.setCurrentIndex(index)
                 return QDialog.DialogCode.Accepted
 
             def request():
@@ -109,21 +107,23 @@ def check():
                 assert request() == "granted"
                 assert shown == ["once"] and not store.rules()
                 assert request() == "granted"
-                assert shown == ["once", "profile"] and len(store.rules()) == 1
+                assert shown == ["once", "always"] and len(store.rules()) == 1
                 assert request() == "granted"
-                assert shown == ["once", "profile"]
+                assert shown == ["once", "always"]
                 store.forget(store.rules()[0]["id"])
                 assert request() == "denied"
-                assert shown[-1] == "deny" and not store.rules()
-                assert request() == "granted"
-                assert store.rules()[0]["mode"] == "global"
+                assert shown[-1] == "close" and not store.rules()
+                assert request() == "denied"
+                assert store.rules()[0]["decision"] == "block"
+                assert request() == "denied"  # Blocked: not asked again.
+                assert shown == ["once", "always", "close", "block"]
                 window._switch_to_profile("search")
                 assert request() == "denied"
-                assert shown == ["once", "profile", "deny", "global", "deny"]
+                assert shown == ["once", "always", "close", "block", "close"]
                 assert not store.private_rules and len(store.rules()) == 1
                 assert not decisions
             print(
-                "Native notification once, saved reuse, forget and private isolation passed."
+                "Native notification once, saved reuse, block, forget and private isolation passed."
             )
     finally:
         if window is not None:

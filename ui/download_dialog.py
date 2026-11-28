@@ -141,7 +141,7 @@ class DownloadDialog(HtmlSettingsDialog):
         # Double-click opens a finished file; right-click offers the rest.
         self.table.itemDoubleClicked.connect(lambda _: self.open_chosen())
         self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        self.table.customContextMenuRequested.connect(lambda _: self.row_menu())
+        self.table.customContextMenuRequested.connect(self.row_menu)
         layout.addWidget(self.table)
         buttons = QHBoxLayout()
         self.action_buttons = {}
@@ -252,7 +252,7 @@ class DownloadDialog(HtmlSettingsDialog):
         if "open" in self.available():
             self.perform("open")
 
-    def row_menu(self):
+    def row_menu(self, pos=None):
         """Right-click a download: what its buttons offer, beside it."""
         from PyQt6.QtGui import QCursor
         from PyQt6.QtWidgets import QMenu
@@ -263,7 +263,9 @@ class DownloadDialog(HtmlSettingsDialog):
             menu.addAction(labels[action], lambda a=action: self.perform(a))
         if menu.isEmpty():
             return
-        menu.popup(QCursor.pos())
+        menu.popup(
+            self.table.viewport().mapToGlobal(pos) if pos is not None else QCursor.pos()
+        )
         self.menu = menu
 
     def perform(self, action):

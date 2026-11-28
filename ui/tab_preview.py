@@ -6,28 +6,75 @@ shown when you hover the tab for a moment; the tab you are on is snapshotted
 live. With Liquid Glass the card is frosted over what is behind it.
 """
 
-from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, Qt
-from PyQt6.QtGui import QColor, QPixmap
-from PyQt6.QtWidgets import QFrame, QLabel, QVBoxLayout
+from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QRect, Qt
+from PyQt6.QtGui import QColor, QPainter, QPixmap
+from PyQt6.QtWidgets import QFrame, QLabel, QVBoxLayout, QWidget
 
 WIDTH = 240
 
 
-def snapshot(view):
-    """The view as small JPEG bytes, or None when it shows nothing yet."""
-    if view is None or not view.isVisible() or view.width() < 50:
-        return None
-    pixmap = view.grab()
-    if pixmap.isNull():
-        return None
-    image = pixmap.toImage().scaledToWidth(
-        WIDTH, Qt.TransformationMode.SmoothTransformation
-    )
+def _jpeg(image, quality):
     data = QByteArray()
     buffer = QBuffer(data)
     buffer.open(QIODevice.OpenModeFlag.WriteOnly)
-    image.save(buffer, "JPEG", 72)
+    image.save(buffer, "JPEG", quality)
     return bytes(data)
+
+
+def frames(view):
+    """(a small snapshot for the hover card, the whole view) as JPEG bytes,
+    from one picture of the view; (None, None) when it shows nothing yet.
+    The whole one is shown while the tab reloads after being unloaded."""
+    if view is None or not view.isVisible() or view.width() < 50:
+        return None, None
+    pixmap = view.grab()
+    if pixmap.isNull():
+        return None, None
+    image = pixmap.toImage()
+    small = image.scaledToWidth(WIDTH, Qt.TransformationMode.SmoothTransformation)
+    if image.width() > view.width():  # A high-density screen: no larger.
+        image = image.scaledToWidth(
+            view.width(), Qt.TransformationMode.SmoothTransformation
+        )
+    return _jpeg(small, 72), _jpeg(image, 60)
+
+
+def snapshot(view):
+    """The view as small JPEG bytes, or None when it shows nothing yet."""
+    return frames(view)[0]
+
+
+class WakeCover(QWidget):
+    """Over a tab that was unloaded to save memory while it loads again: the
+    page as you last saw it, with a quiet "Reloading…" (not a blank page)."""
+
+    def __init__(self, parent, frame):
+        super().__init__(parent)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.picture = QPixmap()
+        self.picture.loadFromData(frame, "JPEG")
+        self.note = QLabel("Reloading…", self)
+        self.note.setStyleSheet(
+            "background: rgba(20, 22, 28, 190); color: white; border-radius: 12px;"
+            " padding: 4px 12px; font-size: 12px;"
+        )
+        self.note.adjustSize()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.note.move((self.width() - self.note.width()) // 2, 12)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.fillRect(self.rect(), QColor("#ffffff"))
+        if not self.picture.isNull():
+            # As it was: full width, from the top (a little cut off below if
+            # the window grew).
+            shown = self.picture.scaledToWidth(
+                self.width(), Qt.TransformationMode.SmoothTransformation
+            )
+            painter.drawPixmap(QRect(0, 0, shown.width(), shown.height()), shown)
+        painter.end()
 
 
 class TabPreview(QFrame):

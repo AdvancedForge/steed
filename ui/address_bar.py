@@ -75,6 +75,19 @@ def looks_like_address(text):
     return "." in host and not host.startswith(".") and not host.endswith(".")
 
 
+def site_of(url):
+    """The site of a web address without "www." ("" for other addresses)."""
+    from urllib.parse import urlsplit
+
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return ""
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        return ""
+    return parts.hostname.lower().removeprefix("www.")
+
+
 def matches(words, *fields):
     haystack = " ".join(fields).lower()
     return all(word in haystack for word in words)
@@ -219,10 +232,18 @@ class AddressInput(QLineEdit):
     def keyPressEvent(self, event):
         # Enter itself clears this again (AddressBar._on_return_pressed).
         self.touched = True
-        if event.key() == Qt.Key.Key_Escape and self.editing():
-            self.setText(self.page_url)
-            self.selectAll()
-            return
+        if event.key() == Qt.Key.Key_Escape:
+            # Escape closes the suggestions and puts the page's address back.
+            popup = self.completer().popup() if self.completer() else None
+            open_list = popup is not None and popup.isVisible()
+            if open_list:
+                popup.hide()
+            if self.editing():
+                self.setText(self.page_url)
+                self.selectAll()
+                return
+            if open_list:
+                return
         super().keyPressEvent(event)
 
     def focusInEvent(self, event):
@@ -329,6 +350,7 @@ class AddressBar(QWidget):
         self.completer.activated[QModelIndex].connect(self._on_suggestion)
         self.address_input.textEdited.connect(self._suggest)
         self.history_entries = []
+        self.history_hosts = []
         self.bookmark_entries = []
         self.tab_source = lambda: []
         # [(token, name)]: the assistants "@" offers ("@codex …" asks Codex).
@@ -593,22 +615,22 @@ class AddressBar(QWidget):
     def _on_return_pressed(self) -> None:
         """Handle return key press."""
         text = self.address_input.text().strip()
-        self._close_suggestions()
+        self.close_suggestions()
         if text:
             # The edit is committed; later page URLs may replace it again.
             self.address_input.committed = True
             self.address_input.touched = False
             self.url_changed.emit(text)
 
-    def _close_suggestions(self) -> None:
-        """Gone once you go: and search suggestions still on their way
-        must not open the list again over the page."""
+    def close_suggestions(self) -> None:
+        """Gone once you go (or switch tabs): and search suggestions still on
+        their way must not open the list again over the page."""
         self.completer.popup().hide()
         if hasattr(self, "remote"):
             self.remote.cancel()
 
     def _on_suggestion(self, index) -> None:
-        self._close_suggestions()
+        self.close_suggestions()
         self.address_input.committed = True
         self.address_input.touched = False
         kind = index.data(KIND_ROLE)
@@ -621,6 +643,7 @@ class AddressBar(QWidget):
     def set_bookmarks(self, entries) -> None:
         """(title, url) pairs from the current profile's bookmarks."""
         self.bookmark_entries = list(entries)
+        self._update_hosts()
         self._update_star()
 
     def _update_star(self) -> None:
@@ -678,16 +701,23 @@ class AddressBar(QWidget):
             self.remote.cancel()
 
     def _remote_ready(self, query, found):
+        field = self.address_input
+        # What was typed: a site completed after it is still that.
+        typed = field.text()
+        if field.hasSelectedText() and field.selectionEnd() == len(typed):
+            typed = typed[: field.selectionStart()]
         if (
             self.remote_enabled
-            and self.address_input.hasFocus()
-            and not getattr(self.address_input, "committed", False)
-            and self.address_input.text().strip() == query
+            and field.hasFocus()
+            and not getattr(field, "committed", False)
+            and typed.strip() == query
         ):
             self._suggest(query)
 
     def _suggest(self, text: str) -> None:
-        """Rank the typed action, open tabs, bookmarks and history."""
+        """Rank the typed action, then your own open tabs, bookmarks and
+        history, then the search engine's suggestions; a site completed in
+        the field leads."""
         text = text.strip()
         self.history_model.clear()
         if not text:
@@ -695,13 +725,18 @@ class AddressBar(QWidget):
             return
         words = text.lower().split()
         rows, seen = [], set()
+        # Search suggestions go after your own pages, whenever they arrive.
+        suggested = []
 
         def add(kind, title, url, key="", hint=""):
             if kind in LIMITS:
-                if url in seen or sum(r[0] == kind for r in rows) >= LIMITS[kind]:
+                found = rows + suggested
+                if url in seen or sum(r[0] == kind for r in found) >= LIMITS[kind]:
                     return
                 seen.add(url)
-            rows.append((kind, title, url, key, hint))
+            (suggested if kind == "suggest" else rows).append(
+                (kind, title, url, key, hint)
+            )
 
         keyword = getattr(self, "keyword_source", lambda _: None)(text)
         if text.startswith("@"):
@@ -748,6 +783,20 @@ class AddressBar(QWidget):
                 break
             if matches(words, entry.title, entry.url):
                 add("history", entry.title or entry.url, entry.url)
+        completed = self._completed_site(text)
+        if completed:
+            # The site filled in as you typed is where Enter goes: it leads,
+            # as your own page when you have one there.
+            own = next(
+                (r for r in rows if r[0] != "tab" and site_of(r[2]) == completed),
+                None,
+            )
+            if own is not None:
+                rows.remove(own)
+            rows.insert(0, own or ("go", completed, completed, "", "Go to this site"))
+        # Your own pages first, but some room is kept for search suggestions.
+        room = MAX_SUGGESTIONS - min(len(suggested), 2)
+        rows = rows[:room] + suggested
         for kind, title, url, key, hint in rows[:MAX_SUGGESTIONS]:
             item = QStandardItem(title)
             item.setData(url, Qt.ItemDataRole.UserRole)
@@ -758,6 +807,18 @@ class AddressBar(QWidget):
             self.history_model.appendRow(item)
         self.completer.setCompletionPrefix("")
         self.completer.complete()
+
+    def _completed_site(self, typed: str) -> str:
+        """The site the field filled in after what was typed, or ""."""
+        field = self.address_input
+        text = field.text()
+        if (
+            not field.hasSelectedText()
+            or field.selectionEnd() != len(text)
+            or text[: field.selectionStart()].strip() != typed
+        ):
+            return ""
+        return text.lower().removeprefix("www.")
 
     def set_url(self, url: str) -> None:
         """Show the current page URL unless the user is editing the field."""
@@ -832,19 +893,30 @@ class AddressBar(QWidget):
 
     def set_history(self, entries: list[HistoryEntry]) -> None:
         from collections import Counter
-        from urllib.parse import urlsplit
 
         # Each visited page counts once for its site; ties keep recency order.
         counts, order = Counter(), {}
         for index, entry in enumerate(entries):
-            parts = urlsplit(entry.url)
-            if parts.scheme not in ("http", "https") or not parts.hostname:
+            host = site_of(entry.url)
+            if not host:
                 continue
-            host = parts.hostname.lower().removeprefix("www.")
             counts[host] += 1
             order.setdefault(host, index)
-        self.address_input.hosts = sorted(counts, key=lambda h: (-counts[h], order[h]))
+        self.history_hosts = sorted(counts, key=lambda h: (-counts[h], order[h]))
         self.history_entries = list(entries)
+        self._update_hosts()
+
+    def _update_hosts(self) -> None:
+        """Sites typing completes: those you visit, most often first, then
+        those you bookmarked."""
+        hosts = list(self.history_hosts)
+        known = set(hosts)
+        for _, url in self.bookmark_entries:
+            host = site_of(url)
+            if host and host not in known:
+                known.add(host)
+                hosts.append(host)
+        self.address_input.hosts = hosts
 
     def focus_address(self) -> None:
         self.address_input.setFocus()

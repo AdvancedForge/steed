@@ -78,7 +78,8 @@ class PermissionPromptTests(unittest.TestCase):
         def exec_(dialog):
             asked.append(dialog)
             source = getattr(dialog, "source", dialog)
-            source.remember.setCurrentIndex(source.remember.findData("once"))
+            accepted = answer == QDialog.DialogCode.Accepted
+            source.choice = "once" if accepted else None
             return answer
 
         with patch.object(SitePermissionDialog, "exec", exec_):

@@ -55,6 +55,36 @@ class WindowTests(unittest.TestCase):
         bar._remote_ready("weather", ["weather tomorrow"])
         self.assertFalse(bar.completer.popup().isVisible())
 
+    def test_escape_and_another_tab_close_the_suggestions(self):
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtTest import QTest
+
+        bar, field = self.window.address_bar, self.window.address_bar.address_input
+        bar.set_url("https://example.org/start")
+        field.setFocus()
+        field.selectAll()
+        field.insert("guar")  # Typed: an edit Escape takes back.
+        bar._suggest("guar")
+        popup = bar.completer.popup()
+        self.assertTrue(popup.isVisible())
+        # The list has the keyboard while it is open, as on a desktop.
+        QTest.keyClick(popup, Qt.Key.Key_Escape)
+        self.assertFalse(popup.isVisible())
+        self.assertEqual(field.text(), "https://example.org/start")
+        # Escape again with nothing typed and the list open closes it too.
+        bar._suggest("guar")
+        QTest.keyClick(popup, Qt.Key.Key_Escape)
+        self.assertFalse(popup.isVisible())
+        # The list does not follow onto a new tab (Ctrl+T) or another tab.
+        field.setText("guar")
+        bar._suggest("guar")
+        self.window.new_tab_from_you()
+        self.assertFalse(popup.isVisible())
+        field.setText("guar")
+        bar._suggest("guar")
+        self.window._switch_tab(0)
+        self.assertFalse(popup.isVisible())
+
     def test_the_star_shows_and_saves_a_bookmark(self):
         bar = self.window.address_bar
         bar.set_bookmarks([("Example", "https://example.com/")])

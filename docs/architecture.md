@@ -203,7 +203,9 @@ it back once, at the first start since (`saver_interface_checked` in
 A frozen tab keeps its page but stops scripts and timers (chat and mail tabs stop
 updating until you return). An unloaded tab frees its renderer and reloads when
 selected, at the same scroll position and with typed text kept (Chromium keeps
-both in the tab's history entry). Before unloading, Steed wakes the page and
+both in the tab's history entry); while it reloads it shows the page as you last
+saw it (a picture taken when you left the tab, kept as a JPEG) with a quiet
+"Reloading…", not a blank page. Before unloading, Steed wakes the page and
 sends what Chrome sends (`freeze`, `beforeunload`, `pagehide`, `unload`) so the
 site can save, waits up to 5 seconds and a further 0.3 seconds for storage
 writes to land, and unloads only if the page answered; otherwise the tab stays
@@ -236,7 +238,10 @@ italic; hovering one says it resumes or reloads when selected. With **When the
 computer runs low on memory** set to switch, Steed checks available system
 memory every 10 seconds (Linux `/proc/meminfo`). Below 10% it follows Memory
 saver — except the interface, which is not rebuilt mid-session — and unloads
-background tabs that can safely reload; above 20% it returns to your settings.
+background tabs that can safely reload, except those you used in the last 15
+minutes (Memory saver's own timer unloads them later if memory stays low), so
+going back to a tab you just left doesn't reload it; above 20% it returns to
+your settings.
 Your saved choices are not changed, and `steed:memory` shows a notice while
 this is active.
 
@@ -350,8 +355,8 @@ return to today's defaults. The first milestone covers manual editing:
   left or right (160–480 px wide; drag the inner edge to resize, saved for every
   window). Choose a style (Rounded, Pills, Underline,
   Boxed or Minimal), tab size, an accent colour, when close buttons show, where
-  the new-tab button sits, and whether tabs that don't fit shrink (to a readable
-  width, then scroll), scroll or wrap onto more rows (up to four). A row that
+  the new-tab button sits, and whether tabs that don't fit shrink (down to
+  their icon, the current tab keeping its title, then scroll), scroll or wrap onto more rows (up to four). A row that
   overflows gets scroll arrows, and a list-all-tabs button opens the tab search. Grouping shows your tab groups as coloured chips
   (click to collapse, right-click for Rename, Ungroup, New Tab in Group and Close
   Group), colour-codes tabs by website (vertical tabs list each site as a

@@ -90,8 +90,10 @@ CONSOLE_LEVELS = {
 class Page(QWebEnginePage):
     """A web page. Subclasses override the Steed hooks below."""
 
-    # How Steed last answered a cookie banner here (browser.cookie_banners).
+    # How Steed last answered a cookie banner here (browser.cookie_banners),
+    # and an answer waiting to see that the banner went.
     cookie_banner = None
+    cookie_banner_pending = None
 
     def acceptNavigationRequest(self, url, kind, main_frame):
         return self.navigation_allowed(url, NAVIGATIONS.get(kind, "other"), main_frame)
@@ -501,8 +503,14 @@ def crash_reason(status) -> str:
 # with: it resets the page's HTTP/2 stream (ERR_HTTP2_PROTOCOL_ERROR).
 HTTP2_RESET = -337
 # Akamai's other answer: a 403 page titled Access Denied, with its reference.
-ACCESS_DENIED = r"""(() => document.title.trim() === "Access Denied"
-    && /errors\.edgesuite\.net|Reference #\d/.test(document.body?.innerText || ""))()"""
+# A 403 page that turns the browser away: Akamai's "Access Denied" (with its
+# reference), or Reddit's "You've been blocked by network security".
+ACCESS_DENIED = r"""(() => {
+  const text = document.body?.innerText || "";
+  return (document.title.trim() === "Access Denied"
+      && /errors\.edgesuite\.net|Reference #\d/.test(text))
+    || /been blocked by network security/i.test(text);
+})()"""
 
 
 def on_load_failed(page, callback) -> None:
@@ -674,11 +682,27 @@ def page_languages(chosen="") -> str:
         if isinstance(chosen, str) and chosen.strip()
         else QLocale.system().uiLanguages()
     )
+    cleaned = [tag.split(";")[0].strip().replace("_", "-") for tag in wanted]
+    known = {tag.lower() for tag in cleaned}
+
+    def scriptless(tag):
+        # Qt lists each desktop language with its script too ("en-Latn-CA"
+        # beside "en-CA"), which no other browser sends: those go. A script
+        # that matters ("sr-Latn-RS" with no "sr-RS") stays.
+        parts = tag.split("-")
+        if len(parts) > 1 and re.fullmatch(r"[A-Za-z]{4}", parts[1]):
+            plain = "-".join(parts[:1] + parts[2:])
+            if plain.lower() in known:
+                return None
+        return tag
+
     tags = []
-    for tag in wanted:
-        tag = tag.split(";")[0].strip().replace("_", "-")
+    for tag in cleaned:
         if not re.fullmatch(r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*", tag):
             continue  # "C", "POSIX" and anything else that isn't a language.
+        tag = scriptless(tag)
+        if tag is None:
+            continue
         # Each language is followed by its base language, as Chrome does.
         for name in (tag, tag.split("-")[0].lower()):
             if name.lower() not in (known.lower() for known in tags):

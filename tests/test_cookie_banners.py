@@ -272,6 +272,13 @@ class LivePageTests(unittest.TestCase):
             )
             self.assertEqual(self.wait_for_answer(page), "rejected")
             self.assertEqual(page.answered[0]["tool"], "steed-test")
+            # Its button was clicked but the banner stayed: Steed does not
+            # say it declined it.
+            self.assertEqual(page.answered[0]["answer"], "unanswered")
+            self.assertEqual(
+                cookie_banners.said(page.answered[0]),
+                "Steed couldn't answer this site's cookie banner",
+            )
 
     def test_the_page_cannot_forge_steeds_messages(self):
         forged = json.dumps(

@@ -133,7 +133,7 @@ class BookmarksDialog(HtmlSettingsDialog):
             "Right-click one for more."
         )
         self.items.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        self.items.customContextMenuRequested.connect(lambda _: self.row_menu())
+        self.items.customContextMenuRequested.connect(self.row_menu)
         for key in ("Return", "Enter"):
             shortcut = QShortcut(QKeySequence(key), self.items)
             shortcut.setContext(Qt.ShortcutContext.WidgetShortcut)
@@ -228,7 +228,7 @@ class BookmarksDialog(HtmlSettingsDialog):
             count if self.profile == "global" else f"{count} in this profile"
         )
 
-    def row_menu(self):
+    def row_menu(self, pos=None):
         """Right-click on a bookmark: open, edit, copy or remove it."""
         bookmark = self.selected()
         if bookmark is None:
@@ -245,7 +245,9 @@ class BookmarksDialog(HtmlSettingsDialog):
         )
         menu.addSeparator()
         menu.addAction("Remove", self.remove)
-        menu.popup(QCursor.pos())
+        menu.popup(
+            self.items.viewport().mapToGlobal(pos) if pos is not None else QCursor.pos()
+        )
         self.menu = menu
 
     def selected(self):

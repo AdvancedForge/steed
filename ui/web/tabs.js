@@ -1,6 +1,10 @@
 const $ = id => document.getElementById(id);
 const ACCENTS = {blue: "#3b6fe0", purple: "#8b5cf6", green: "#1b998b", orange: "#e07b1a", pink: "#d6457a", slate: "#5c6f84"};
 let bridge = null, state = null, dragged = null, focusedId = null;
+// The tab shown as current last time (the row scrolls to it only when that
+// changes, never under the pointer otherwise); a middle button held on a tab;
+// a drawing that waits for it to come up; widths held after closing by mouse.
+let shownActive = null, middleId = null, waiting = null, heldWidths = null;
 // Lumen: tabs seen in the last render (new ones grow in) and the light that
 // slides behind the current tab.
 let knownTabs = null, litFrom = null;
@@ -130,6 +134,8 @@ function tabNode(tab, siteColor) {
     node.style.setProperty("--group", tab.group_color);
   }
   if (siteColor) node.style.setProperty("--site", siteColor);
+  const held = heldWidths?.get(tab.id);
+  if (held) Object.assign(node.style, {flex: `0 0 ${held}px`, minWidth: `${held}px`, maxWidth: `${held}px`});
   node.draggable = state.appearance.grouping !== "site" || !vertical();
   node.append(favicon(tab));
   node.append(element("span", "title", tab.title || "New Tab"));
@@ -274,7 +280,8 @@ function render(next) {
   overflow();
   placeGap();
   const active = list.querySelector(".tab.active");
-  if (active && !dragged) active.scrollIntoView({block: "nearest", inline: "nearest"});
+  if (active && !dragged && active.dataset.id !== shownActive) active.scrollIntoView({block: "nearest", inline: "nearest"});
+  shownActive = active ? active.dataset.id : null;
   if (focusedId) list.querySelector(`[data-id="${focusedId}"]`)?.focus();
   if (lumen) placeLit(active);
   reportHeight();
@@ -367,6 +374,7 @@ function measureAgain() {
   }
 }
 addEventListener("resize", measureAgain);
+addEventListener("resize", () => $("tabs").querySelector(".tab.active")?.scrollIntoView({block: "nearest", inline: "nearest"}));
 $("tabs").addEventListener("animationend", measureAgain);
 
 function tabOf(event) { return event.target.closest(".tab"); }
@@ -408,18 +416,47 @@ document.addEventListener("click", event => {
   const tab = tabOf(event);
   if (!tab) return;
   const action = event.target.closest("[data-action]")?.dataset.action;
-  if (action === "close") command("close", {id: tab.dataset.id});
+  if (action === "close") closeByMouse(tab.dataset.id);
   else if (action === "mute") command("mute", {id: tab.dataset.id});
   // A mouse click (detail counts clicks; 0 from the keyboard) sends the
   // keyboard on to the page; Enter on a focused tab keeps it in the strip.
   else command("select", {id: tab.dataset.id, pointer: event.detail > 0});
 });
 
-document.addEventListener("auxclick", event => {
-  const tab = tabOf(event);
-  if (event.button === 1 && tab) { event.preventDefault(); command("close", {id: tab.dataset.id}); }
+// Closing tabs with the mouse: the others keep their widths until the
+// pointer leaves the strip, so the next tab's close button comes under it
+// (as in other browsers) instead of the row shifting.
+function closeByMouse(id) {
+  if (!vertical() && state.appearance.overflow === "shrink")
+    heldWidths = new Map([...document.querySelectorAll(".tab:not(.pinned)")].map(t => [t.dataset.id, t.getBoundingClientRect().width]));
+  command("close", {id});
+}
+// A middle-click closes the tab that was under the pointer when the button
+// went down, and the strip is not drawn again (nothing moves) until it comes
+// up: a tab loading or a new one arriving meanwhile can't put another tab there.
+function drawWaiting() {
+  middleId = null;
+  if (waiting) { const next = waiting; waiting = null; window.steedUI.render(next); }
+}
+document.addEventListener("mousedown", event => {
+  if (event.button !== 1) return;
+  event.preventDefault();
+  middleId = tabOf(event)?.dataset.id || null;
+  if (middleId) setTimeout(() => { if (middleId) drawWaiting(); }, 3000);
 });
-document.addEventListener("mousedown", event => { if (event.button === 1) event.preventDefault(); });
+document.addEventListener("mouseup", event => {
+  if (event.button !== 1) return;
+  const id = middleId;
+  if (id) closeByMouse(id);
+  drawWaiting();
+});
+document.addEventListener("auxclick", event => { if (event.button === 1) event.preventDefault(); });
+// The pointer left the strip: a held middle button no longer counts, and
+// held widths let go.
+document.addEventListener("mouseleave", () => {
+  drawWaiting();
+  if (heldWidths) { heldWidths = null; if (state) render(state); }
+});
 
 document.addEventListener("dblclick", event => {
   if (!event.target.closest(".tab, .group-chip, button")) command("new");
@@ -527,6 +564,7 @@ new ResizeObserver(() => { reportHeight(); overflow(); }).observe($("tabs"));
 window.steedUI = {render(next) {
   // The surface can publish before the strip's first state arrives.
   if (!next || !next.appearance || !Array.isArray(next.tabs)) return true;
+  if (middleId) { waiting = next; return true; }  // Drawn once the button is up.
   state = next;
   document.documentElement.dataset.theme = next.dark ? "dark" : "light";
   render(next);

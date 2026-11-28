@@ -23,6 +23,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from PyQt6 import sip
+from PyQt6.QtCore import QTimer
 
 from browser import webengine
 
@@ -77,6 +78,20 @@ SHIM = r"""// ==UserScript==
   };
 })();
 """
+# autoconsent's own instance, kept in its world (the page cannot see it), so
+# Steed can ask it whether the banner it answered is still showing.
+INSTANCE = "const consent = new AutoConsent("
+KEPT = "const consent = window.steedConsent = new AutoConsent("
+# A moment after autoconsent says it is done: is the banner still there?
+CHECK_AFTER_MS = 1500
+CHECK = """(() => {
+  const send = open => window.autoconsentSendMessage({type: "steedBannerCheck", open});
+  const cmp = window.steedConsent && window.steedConsent.foundCmp;
+  if (!cmp) { send(null); return true; }
+  Promise.resolve().then(() => cmp.detectPopup())
+    .then(open => send(!!open), () => send(null));
+  return true;
+})()"""
 # Compact rule steps' keys that name strings (autoconsent's lib/encoding.ts).
 STEP_STRINGS = ("e", "v", "c", "k", "w", "wv", "h", "cc")
 
@@ -119,6 +134,7 @@ def skipped(config, host):
 @functools.lru_cache(maxsize=1)
 def script():
     bundle = (DATA / "autoconsent.js").read_text(encoding="utf-8")
+    bundle = bundle.replace(INSTANCE, KEPT, 1)
     return SHIM.replace("__TOKEN__", json.dumps(TOKEN)) + "\n" + bundle
 
 
@@ -379,8 +395,30 @@ def received(page, text):
             "tool": cmp if isinstance(cmp, str) else "",
             "answer": "hidden" if message.get("isCosmetic") else mode,
         }
-        page.cookie_banner = done
-        page.cookie_banner_answered(done)
+        if message.get("isCosmetic"):
+            _answered(page, done)  # Hidden by Steed's own style: it is gone.
+            return
+        # autoconsent is done once its clicks worked, but some banners stay
+        # (or come back): only say it was answered once it has gone.
+        page.cookie_banner_pending = done
+        QTimer.singleShot(CHECK_AFTER_MS, functools.partial(_check, page, done))
+    elif kind == "steedBannerCheck":
+        done = getattr(page, "cookie_banner_pending", None)
+        page.cookie_banner_pending = None
+        if done is not None:
+            if message.get("open") is True:
+                done = {**done, "answer": "unanswered"}
+            _answered(page, done)
+
+
+def _check(page, done):
+    if not sip.isdeleted(page) and getattr(page, "cookie_banner_pending", None) is done:
+        webengine.run_script(page, CHECK, world=WORLD)
+
+
+def _answered(page, done):
+    page.cookie_banner = done
+    page.cookie_banner_answered(done)
 
 
 def said(done):
@@ -389,4 +427,5 @@ def said(done):
         "reject": "Declined the cookie banner",
         "accept": "Accepted the cookie banner",
         "hidden": "Hid the cookie banner",
+        "unanswered": "Steed couldn't answer this site's cookie banner",
     }.get(done.get("answer"), "")

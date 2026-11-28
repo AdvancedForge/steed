@@ -330,11 +330,17 @@ class BrowserTab(webengine.View):
         self.reader_panel = None
         # Laid over the page: it crashed, or its site refused Steed.
         self.crash_panel = None
+        # The page as last seen (JPEG), and the cover showing it while an
+        # unloaded tab loads again.
+        self.last_frame = None
+        self.wake_cover = None
         self.workspace_name = None
         self.workspace_controller = None
         self.load_progress = 100
         self.is_loading = False
         self.load_succeeded = None
+        # When you last had it in front of you (opening counts).
+        self.last_active = monotonic()
         self.tab_id = uuid4().hex
         # A restored tab not loaded yet: its address and title until selected.
         self.pending_url = None
@@ -473,6 +479,37 @@ class BrowserTab(webengine.View):
         if state == webengine.UNLOADED:
             self._engine_icon = False
 
+    def cover_while_waking(self):
+        """An unloaded tab coming back: the page as you last saw it, with a
+        quiet note, until it has loaded again, instead of a blank page."""
+        if not self.last_frame or self.wake_cover is not None:
+            return
+        from ui.tab_preview import WakeCover
+
+        self.wake_cover = WakeCover(self, self.last_frame)
+        self.wake_cover.setGeometry(self.rect())
+        self.wake_cover.show()
+        self.wake_cover.raise_()
+        self.loadFinished.connect(self._loaded_under_cover)
+        QTimer.singleShot(20000, self.uncover)  # Whatever happens, not for ever.
+
+    def _loaded_under_cover(self, _ok):
+        # A moment for the page to draw before the picture goes.
+        QTimer.singleShot(150, self.uncover)
+
+    def uncover(self):
+        if sip.isdeleted(self):
+            return
+        cover, self.wake_cover = self.wake_cover, None
+        if cover is None:
+            return
+        try:
+            self.loadFinished.disconnect(self._loaded_under_cover)
+        except TypeError:
+            pass
+        cover.hide()
+        cover.deleteLater()
+
     def icon(self):
         """The site's icon. Asking the engine for the icon of a page that was
         ever unloaded crashes (Qt 6.11: what holds its icon is gone, even
@@ -517,6 +554,8 @@ class BrowserTab(webengine.View):
             self.reader_panel.setGeometry(self.rect())
         if self.crash_panel is not None:
             self.crash_panel.setGeometry(self.rect())
+        if self.wake_cover is not None:
+            self.wake_cover.setGeometry(self.rect())
 
     def childEvent(self, event):
         super().childEvent(event)
@@ -529,7 +568,12 @@ class BrowserTab(webengine.View):
     def _keep_panels_on_top(self):
         if sip.isdeleted(self):
             return
-        for panel in (self.native_panel, self.reader_panel, self.crash_panel):
+        for panel in (
+            self.native_panel,
+            self.reader_panel,
+            self.crash_panel,
+            self.wake_cover,
+        ):
             if (
                 panel is not None
                 and not sip.isdeleted(panel)
@@ -4714,13 +4758,18 @@ class BrowserWindow(QMainWindow):
         ):
             self._leave_fullscreen()
         self.current_tab_index = index
+        # What was typed for the tab being left: its suggestions go with it.
+        if previous is not self.tabs[index]:
+            self.address_bar.close_suggestions()
 
         for touched in (previous, self.tabs[index]):
             if touched is not None:
                 touched.last_active = monotonic()
-        # A frozen tab resumes; an unloaded one reloads its page; a restored
-        # one loads for the first time.
+        # A frozen tab resumes; an unloaded one reloads its page (showing it
+        # as you last saw it meanwhile); a restored one loads for the first time.
         if not self.tabs[index].load_pending():
+            if webengine.tab_state(self.tabs[index].page()) == webengine.UNLOADED:
+                self.tabs[index].cover_while_waking()
             webengine.wake(self.tabs[index].page())
         if self.web_chat_dock and self.web_chat_dock.view is self.tabs[index]:
             self.web_chat_dock.release()
@@ -4734,21 +4783,31 @@ class BrowserWindow(QMainWindow):
         self.tab_bar.set_current_tab(index)
         self.devtools.show_for(self.tabs[index])
 
-        # A small snapshot of the tab being left, for hover previews.
+        # A picture of the tab being left: a small one for hover previews,
+        # and the whole page to show if it is unloaded and comes back.
         if (
             previous is not None
             and previous is not self.tabs[index]
             and not previous.workspace_name
-            and self.config.get("tab_previews", True)
+            and not getattr(previous, "agent_panel", False)
         ):
-            from ui.tab_preview import snapshot
+            from ui.tab_preview import frames
 
-            previous.preview = snapshot(previous)
+            small, whole = frames(previous)
+            previous.last_frame = whole or previous.last_frame
+            if self.config.get("tab_previews", True):
+                previous.preview = small
         self._hide_tab_preview()
-        # Selecting a tab shown in the Mini Player brings it back.
-        mini = getattr(self.tabs[index], "mini_player", None)
-        if mini is not None and not sip.isdeleted(mini):
-            mini.close()
+        # Selecting a tab shown in the Mini Player brings it back; another
+        # tab's place no longer says it plays there.
+        for t in self.tabs:
+            mini = getattr(t, "mini_player", None)
+            if mini is None or sip.isdeleted(mini):
+                continue
+            if t is self.tabs[index] and t is not previous:
+                mini.close()
+            elif t is not self.tabs[index]:
+                mini.leave_place()
         # Show the chosen tab, and in split view the other tab of its pair.
         if self.split_pair and any(t not in self.tabs for t in self.split_pair):
             self.split_pair = None
@@ -5707,12 +5766,10 @@ class BrowserWindow(QMainWindow):
             return None
         if getattr(tab, "mini_player", None) is not None:
             return tab.mini_player
-        if tab is self.tabs[self.current_tab_index] and len(self.tabs) > 1:
-            # The window shows another tab while this one plays in the corner.
-            others = [i for i, t in enumerate(self.tabs) if t is not tab]
-            self._switch_tab(others[-1])
+        # The tab you are on stays so (its place says the video plays in the
+        # Mini Player); the player opens once it knows where the video is.
         player = media_controls.MiniPlayer(self, tab)
-        player.show()
+        player.start()
         return player
 
     def _open_import(self):
@@ -7498,23 +7555,24 @@ class BrowserWindow(QMainWindow):
         try:
             context = registry.site_permission_context(profile)
             store = registry.site_permissions
-            if store.allowed(
-                origin.toString(),
-                feature,
-                key=context["key"],
-                private=context["private"],
-            ):
+            saved = {"key": context["key"], "private": context["private"]}
+            if store.blocked(origin.toString(), feature, **saved):
+                return False  # You blocked it: the site is not asked again.
+            if store.allowed(origin.toString(), feature, **saved):
                 return True
             dialog = SitePermissionDialog(
                 origin.toString(),
                 feature,
-                context["profile"],
                 private=context["private"],
                 parent=self,
                 who=self._extension_name(origin),
             )
-            if dialog.exec() != QDialog.DialogCode.Accepted:
-                return False
+            # A bubble under the address bar, as other browsers ask.
+            field = self.address_bar.address_input
+            dialog.popup_anchor = field.mapToGlobal(field.rect().bottomLeft())
+            accepted = dialog.exec() == QDialog.DialogCode.Accepted
+            if not accepted and dialog.choice != "block":
+                return False  # Closed unanswered: refused, asked again next time.
             # A modal request can run profile deletion or window shutdown.
             if (
                 self._closing
@@ -7524,10 +7582,15 @@ class BrowserWindow(QMainWindow):
                 return False
             if registry.site_permission_context(profile) != context:
                 return False
-            mode = dialog.remember.currentData()
-            if mode != "once":
-                store.remember(origin.toString(), feature, mode, **context)
-            return True
+            if dialog.choice in ("block", "always"):
+                store.remember(
+                    origin.toString(),
+                    feature,
+                    "profile",
+                    decision="block" if dialog.choice == "block" else "allow",
+                    **context,
+                )
+            return accepted and dialog.choice in ("once", "always")
         except (OSError, ValueError):
             if not self._closing:
                 QMessageBox.warning(

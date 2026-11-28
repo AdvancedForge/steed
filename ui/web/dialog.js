@@ -131,10 +131,15 @@ function update(entry, node) {
     head.append(header); table.append(head, body);
     node.rows.forEach(row => {
       const tr = document.createElement('tr'); tr.dataset.row = row.id; tr.tabIndex = row.selected || (!node.rows.some(item => item.selected) && row === node.rows[0]) ? 0 : -1; tr.setAttribute('aria-selected', row.selected);
-      const send = (action, value, additive = false) => command(action, node.id, value, {item: row.id, additive});
+      const send = (action, value, additive = false, extra = {}) => command(action, node.id, value, {item: row.id, additive, ...extra});
       tr.onclick = event => send('select', null, event.ctrlKey || event.metaKey); tr.ondblclick = () => send('activate');
       // Right-click: the row's menu (Open, Copy, Remove…) where the list has one.
-      tr.oncontextmenu = event => { event.preventDefault(); send('menu'); };
+      // It opens where the click was (a key opens it at the row).
+      tr.oncontextmenu = event => {
+        event.preventDefault();
+        const box = tr.getBoundingClientRect(), mouse = event.button === 2;
+        send('menu', null, false, {x: Math.round(mouse ? event.clientX : box.left + 12), y: Math.round(mouse ? event.clientY : box.bottom)});
+      };
       tr.onkeydown = event => {
         if (event.key === 'Enter') { event.preventDefault(); send('activate'); }
         else if (event.key === ' ') { event.preventDefault(); send('select'); }

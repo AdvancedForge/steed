@@ -383,6 +383,16 @@ class NavigationAndPrivacyTests(unittest.TestCase):
             self.assertEqual(page_languages(), "fr-CA,fr;q=0.9,en-CA;q=0.8,en;q=0.7")
         with patch("PyQt6.QtCore.QLocale.uiLanguages", return_value=["C"]):
             self.assertEqual(page_languages(), "en-US,en;q=0.9")
+        # Qt's list names each language's script too: not sent, as Chrome
+        # doesn't, unless it is the point (Serbian in Latin letters).
+        desktop = ["en-Latn-CA", "en-CA", "en-Latn-US", "en-US", "en-Latn", "en"]
+        with patch("PyQt6.QtCore.QLocale.uiLanguages", return_value=desktop):
+            self.assertEqual(page_languages(), "en-CA,en;q=0.9,en-US;q=0.8")
+        taiwan = ["zh-Hant-TW", "zh-TW", "zh-Hant", "zh"]
+        with patch("PyQt6.QtCore.QLocale.uiLanguages", return_value=taiwan):
+            self.assertEqual(page_languages(), "zh-TW,zh;q=0.9")
+        with patch("PyQt6.QtCore.QLocale.uiLanguages", return_value=["sr-Latn-RS"]):
+            self.assertEqual(page_languages(), "sr-Latn-RS,sr;q=0.9")
         self.assertEqual(page_languages("de; en_GB"), "de,en-GB;q=0.9,en;q=0.8")
         # Every page load says so (the engine alone sends no Accept-Language,
         # which sites read as a script, not a person).

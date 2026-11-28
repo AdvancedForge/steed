@@ -173,6 +173,58 @@ class MemoryModeTests(unittest.TestCase):
         self.assertEqual(page.lifecycleState(), State.Active)
         self.wait(lambda: background.url().toString() == "about:blank#background")
 
+    def test_an_unloaded_tab_shows_its_last_picture_while_it_reloads(self):
+        from PyQt6.QtGui import QColor
+
+        green = self.window._new_tab(url="about:blank", return_tab=True)
+        green.setUrl(
+            QUrl("data:text/html,<title>Green</title><body style='background:green'>")
+        )
+        self.wait(lambda: green.title() == "Green" and not green.is_loading)
+        self.settle(0.5)  # Drawn.
+        self.window._switch_tab(0)
+        self.assertTrue(green.last_frame)  # The page as it was left.
+        self.wait(lambda: green.page().recommendedState() != State.Active)
+        green.page().setLifecycleState(State.Frozen)
+        self.wait(lambda: green.page().recommendedState() == State.Discarded)
+        green.page().setLifecycleState(State.Discarded)
+        self.window._switch_tab(self.window.tabs.index(green))
+        # Not a blank page: the picture, with a quiet note, until it loads.
+        cover = green.wake_cover
+        self.assertIsNotNone(cover)
+        self.assertTrue(cover.isVisible())
+        self.assertEqual(cover.note.text(), "Reloading…")
+        shown = cover.grab().toImage()
+        middle = QColor(shown.pixel(shown.width() // 2, shown.height() // 2))
+        self.assertGreater(middle.green(), 120)
+        self.assertLess(middle.red(), 60)
+        self.wait(lambda: green.wake_cover is None)
+        self.assertEqual(green.title(), "Green")
+
+    def test_low_memory_keeps_the_tabs_you_just_used_loaded(self):
+        # Balanced (as Welcome's "Balanced" sets it): when memory runs low,
+        # a tab left a minute ago is not reloaded when you go back to it.
+        memory_modes.apply_mode(self.config, "balanced")
+        self.changed()
+        recent = self.window._new_tab(url="about:blank#recent", return_tab=True)
+        old = self.window._new_tab(url="about:blank#old", return_tab=True)
+        self.wait(lambda: old.url().toString() == "about:blank#old")
+        self.window._switch_tab(0)
+        for tab in (recent, old):
+            self.wait(lambda tab=tab: tab.page().recommendedState() != State.Active)
+        recent.last_active = time.monotonic() - 60
+        old.last_active = time.monotonic() - 20 * 60
+        low = memory_modes.monitor()
+        previous = low.low
+        self.addCleanup(setattr, low, "low", previous)
+        low.low = True
+        self.window._memory_pressure_changed(True)
+        self.wait(lambda: old.page().lifecycleState() == State.Discarded)
+        self.assertNotEqual(recent.page().lifecycleState(), State.Discarded)
+        # Free memory now still unloads it when you ask.
+        memory_modes.free_now([self.window])
+        self.wait(lambda: recent.page().lifecycleState() == State.Discarded)
+
     def test_never_settings_leave_background_tabs_running(self):
         memory_modes.apply_mode(self.config, "performance")
         self.changed()

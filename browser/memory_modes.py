@@ -112,9 +112,9 @@ OPTIMIZATIONS = {
     "auto_saver": {
         "label": "When the computer runs low on memory",
         "help": "Switch Steed to Memory saver while available system memory is "
-        "below 10%, unloading background tabs that can safely reload, and return "
-        "to your settings once it is above 20% again. Your saved choices are not "
-        "changed.",
+        "below 10%, unloading background tabs that can safely reload (not ones "
+        "you used in the last 15 minutes), and return to your settings once it "
+        "is above 20% again. Your saved choices are not changed.",
         "choices": [(True, "Switch to Memory saver"), (False, "Keep my settings")],
         "presets": {"saver": True, "balanced": True, "performance": False},
     },
@@ -349,6 +349,12 @@ def usage(windows):
 HEAVY_SHOWN = 8
 
 
+# When memory runs low, tabs you used this recently stay loaded (Memory
+# saver's own timer unloads them later if it is still low): going back to a
+# tab you just left should not reload it.
+RECENT_SECONDS = 15 * 60
+
+
 def can_unload(window, tab, asked=True) -> bool:
     """Whether this tab can be unloaded now: any tab in the background that
     need not keep running (playing sound, shared with an agent, still
@@ -357,12 +363,17 @@ def can_unload(window, tab, asked=True) -> bool:
 
     The engine's own advice also keeps a tab that opened another, or was
     opened by one, loaded. Steed follows it when it unloads by itself (not
-    asked); when you ask, those go too: links you open in the background are
-    such tabs, and keeping them left Free memory now unloading one tab of
+    asked), and then also keeps the tabs you used in the last RECENT_SECONDS;
+    when you ask, those go too: links you open in the background are such
+    tabs, and keeping them left Free memory now unloading one tab of
     seventeen."""
+    from time import monotonic
+
     from browser import webengine
 
     page = tab.page()
+    if not asked and monotonic() - getattr(tab, "last_active", 0) < RECENT_SECONDS:
+        return False
     return (
         tab in window.tabs
         and window.tabs.index(tab) != window.current_tab_index

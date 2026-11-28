@@ -323,11 +323,16 @@ The menu bar has six categories, in this order:
   the usual items; your agent's (Ask Agent About…, Watch This Page) come after
   them.
   Tab, group and page right-click menus use Steed's own menu style.
-  Middle-click closes a tab, double-clicking empty strip space opens one, tabs
+  Middle-click closes the tab it was pressed on (the strip doesn't move while
+  the button is down), and after closing tabs with the mouse the others keep
+  their width until the pointer leaves the strip, so the next close button is
+  under it. Double-clicking empty strip space opens a tab, tabs
   drag to reorder, and the strip is keyboard navigable (arrow keys, Enter,
   Delete, Shift+F10). Clicking a tab gives its page the keyboard; choosing one
-  with Enter keeps the keyboard in the strip. With more tabs than fit, tabs stop shrinking while their
-  titles can still be read and the row scrolls (mouse wheel, or the arrows at
+  with Enter keeps the keyboard in the strip. With more tabs than fit, tabs shrink evenly, keeping
+  as much of their titles as there is room for, down to their icon (narrow
+  tabs drop their close button; the current tab keeps its title), and only
+  then the row scrolls (mouse wheel, or the arrows at
   either end); the ⌄ button at the end lists every tab to search and pick from
   (as `Ctrl+Shift+E` does), and **View → Tabs on the Side** shows them as a
   vertical list. Pinned tabs show only their site icon, stay together at
@@ -358,9 +363,10 @@ The menu bar has six categories, in this order:
   action for what you typed (“Search DuckDuckGo for …”, using your search
   engine's name, or “Go to …” for an address), then up to three open tabs of
   this profile in any window (“Switch to tab” jumps to it instead of opening it
-  again), up to four bookmarks, and history. Every typed word must appear in the
-  title or address, and each address appears once. Suggestions are computed
-  locally; nothing is sent to the search engine before you press Enter. The toolbar stays a native text field, so typing, input methods and
+  again), up to four bookmarks, and history, and after your own pages the search
+  engine's suggestions (when they are on). A site filled in as you type leads
+  the list. Every typed word must appear in the title or address, and each
+  address appears once. Your own pages are found locally. The toolbar stays a native text field, so typing, input methods and
   undo work like any other field.
 - **Command palette and tab keys:** Ctrl+Shift+P opens a palette that runs any
   menu command or jumps to any open tab of this profile, in any window, by
@@ -400,24 +406,31 @@ Dark mode is available in **General → Settings**.
 
 ### Website permissions
 
-Website prompts name the exact site, requested capability and requesting tab's
-profile. **Deny** remains the default. Choose a lifetime before clicking **Allow**:
+When a site asks to use something, a small bubble opens under the address bar
+("bestbuy.ca wants to · Know your location"), as in other browsers:
 
-- **Allow once:** approve this request without saving a choice. Access can last
-  for the requesting page's lifetime; it does not end immediately after approval.
-- **Allow every time:** remember this exact site and capability across regular
-  profiles, including `global`. It excludes private browsing.
-- **Allow every time on this profile:** remember the same permission only for
+- **Block:** refuse, and remember it for this exact site and capability in this
+  profile, so the site is not asked about again.
+- **Allow this time:** approve this request without saving a choice. Access can
+  last for the requesting page's lifetime; it does not end immediately after
+  approval.
+- **Always allow:** remember the approval for this exact site and capability in
   this profile. Profile identity survives renaming; recreating a deleted profile
-  does not inherit its approval. Saved lists retain the original profile label.
+  does not inherit its choices.
 
-Private browsing offers **Allow every time in this private session** instead.
-These choices remain in memory for the shared Search profile's lifetime and
-disappear when Steed closes. Private browsing never inherits regular approvals.
-Screen sharing still requires choosing a screen or window each time.
+Notifications offer **Block** and **Allow** (both remembered), since allowing
+them once means nothing. Closing the bubble (× or Escape) refuses this time
+only. **Details** says how to change a choice and that it is for the website
+only. Approvals made earlier for every regular profile still apply.
 
-Use **General → More Tools → Website Permissions** to forget a choice and make future requests
-ask again. Forgetting does not promise to terminate an existing capture; close
+In private browsing, Block and Always allow last for the shared Search
+profile's lifetime and disappear when Steed closes. Private browsing never
+inherits regular choices. Screen sharing still requires choosing a screen or
+window each time.
+
+Use **Website Permissions** (from the icon beside the address, or **General → More
+Tools**) to forget a choice, allowed or blocked, and make future requests ask
+again. Forgetting does not promise to terminate an existing capture; close
 the tab using your camera, microphone or screen to stop it. Website approvals
 never authorize agents: task pages continue to deny engine permissions.
 
@@ -690,7 +703,8 @@ browsing data):
   of its own in each web page's top frame, which the page can't see; banners
   shown only inside an embedded frame are handled when a rule for the page
   covers them. The status bar says when a banner was declined, accepted or
-  hidden. In a test on 14 news and shopping sites, it declined the banner on
+  hidden, once it has gone; when it is still showing a moment after Steed's
+  answer, it says Steed couldn't answer it. In a test on 14 news and shopping sites, it declined the banner on
   6 of the 7 that showed one.
 - **HTTPS first** (on): http:// pages load over HTTPS. When a site has no
   HTTPS, Steed loads it unencrypted after all (the status bar says so) and
@@ -848,8 +862,10 @@ Some shops and banks sit behind bot checks (Akamai's, for example) that let in
 only the browsers they recognise. Best Buy, for one, answers Steed (and other
 Qt WebEngine and Chromium-based browsers it doesn't know) with **Access Denied**
 or a reset connection (`ERR_HTTP2_PROTOCOL_ERROR`) whatever Steed sends: the
-same pages open in Firefox from the same computer. Rather than leave that bare
-error, the tab shows **This site refused Steed** with **Open in …** (your
+same pages open in Firefox from the same computer. Reddit sometimes asks to
+"Prove your humanity" (a challenge you can complete) and, after a challenge it
+didn't accept, answers "You've been blocked by network security". Rather than
+leave that bare error, the tab shows **This site refused Steed** with **Open in …** (your
 desktop's default browser if it isn't Steed, otherwise another browser
 installed here), **Try again** and **Copy address**. A site's ordinary
 "Forbidden" page (a page you may not see) is left as the site sent it.
@@ -1041,10 +1057,10 @@ Search Keywords…** adds your own (a keyword of 1–12 letters or digits, a nam
 and an `https://` address with `{q}` where the search text goes; up to 50),
 which can also replace a built-in keyword.
 
-Typing the start of a site you visit fills in the rest of its name, selected,
-so Enter goes there; keep typing to override it or press Backspace or Delete to
-drop it. Sites are ranked by how many of your history's pages they have, then
-by how recently. It completes site names only (not paths, and not text with a
+Typing the start of a site you visit or bookmarked fills in the rest of its
+name, selected, so Enter goes there; keep typing to override it or press
+Backspace or Delete to drop it. Sites you visit come first, ranked by how many
+of your history's pages they have, then by how recently; then your bookmarks. It completes site names only (not paths, and not text with a
 space). **Complete addresses as you type** in Settings turns it off.
 
 ### Importing from another browser
@@ -1359,10 +1375,13 @@ Media Session information when it gives one, otherwise the tab title.
 Qt WebEngine turns off the web's picture-in-picture, so the **Mini Player**
 moves the playing tab into a small window that stays on top and shows only
 the video (the page's largest or playing video, enlarged with Steed's own
-styles; the rest of the page, such as the site's header, is hidden); the main
-window shows another tab meanwhile. Pointing at the Mini Player shows
-**Pause/Play**, **Back to tab** (the tab in its window, still playing) and
-**✕** (closes it and pauses the video). Selecting the tab in the strip,
+styles; the rest of the page, such as the site's header, is hidden). It opens
+at the video's shape with the video's picture already in it, and you stay on
+the tab you were on: its place says the video is playing in the Mini Player,
+with **Back to tab**. Drag the Mini Player anywhere to move it, or its edges
+and corners to resize it. Pointing at it shows **Pause/Play**, **Back to tab**
+(the tab in its window, still playing) and **✕** (closes it; the video keeps
+playing in its tab, as in other browsers). Selecting the tab in the strip,
 closing the Mini Player or closing the tab brings it back.
 
 Steed also registers as a desktop media player (MPRIS, as
@@ -1482,8 +1501,9 @@ usernames/passwords are excluded.
 Bing, Ecosia, Brave Search or Startpage from the list, or **Other…** to type
 any search address; Steed adds your search text to its end.
 
-**Search suggestions** (Settings → General, on by default): under "Search … for"
-the bar shows up to four suggestions from your search engine (DuckDuckGo,
+**Search suggestions** (Settings → General, on by default): after your own
+tabs, bookmarks and history, the bar shows up to four suggestions from your
+search engine (DuckDuckGo,
 Google, Bing or Ecosia; other engines get none). Steed sends what you type to
 that engine 150 ms after you pause, without cookies or profile identity, and
 never sends text that looks like a web address. Incognito windows never send

@@ -136,15 +136,34 @@ class MediaTests(unittest.TestCase):
         self.assertIsNone(self.media.tab)
         self.assertTrue(button.isHidden())
 
-    def test_mini_player_floats_the_tab_and_selecting_it_brings_it_back(self):
+    def test_the_mini_player_keeps_you_on_the_tab_and_selecting_it_brings_it_back(
+        self,
+    ):
         tab = self.playing_tab()
+        self.assertIs(self.window.tabs[self.window.current_tab_index], tab)
         player = self.window.open_mini_player(tab)
         self.assertIs(tab.mini_player, player)
-        self.assertIs(tab.parent(), player)
-        self.assertIsNot(self.window.tabs[self.window.current_tab_index], tab)
+        self.assertIs(self.window.open_mini_player(tab), player)  # Only one.
+        self.wait(lambda: tab.parent() is player and player.isVisible())
+        # No jump to another tab: you stay on this one, and its place says
+        # the video plays in the Mini Player.
+        self.assertIs(self.window.tabs[self.window.current_tab_index], tab)
+        self.assertTrue(player.placeholder.isVisible())
+        self.assertEqual(player.placeholder.note.text(), "Playing in the Mini Player")
         self.wait(
             lambda: self.js(tab, "document.querySelector('[data-steed-mini]') !== null")
         )
+        # Its Back to tab button brings the video back into its place.
+        player.placeholder.button.click()
+        self.wait(lambda: tab.parent() is self.window.tab_container)
+        self.assertTrue(tab.isVisible())
+        # From another tab: that tab shows, then selecting this one brings it back.
+        player = self.window.open_mini_player(tab)
+        self.wait(lambda: tab.parent() is player)
+        other = self.window._new_tab(url="about:blank", return_tab=True)
+        self.assertIs(self.window.tabs[self.window.current_tab_index], other)
+        self.assertIsNone(player.placeholder)
+        self.assertIs(tab.parent(), player)
         self.window._switch_tab(self.window.tabs.index(tab))
         self.wait(lambda: tab.parent() is self.window.tab_container)
         self.assertIsNone(tab.mini_player)
@@ -152,6 +171,44 @@ class MediaTests(unittest.TestCase):
         self.wait(
             lambda: self.js(tab, "document.querySelector('[data-steed-mini]') === null")
         )
+
+    def test_the_mini_player_opens_even_if_the_page_does_not_say_where(self):
+        tab = self.playing_tab()
+        real = media_controls.run
+
+        def unanswered(target, source, callback=None):
+            if source != media_controls.VIDEO_BOX:  # The question gets no answer.
+                real(target, source, callback)
+
+        with patch.object(media_controls, "run", unanswered):
+            player = self.window.open_mini_player(tab)
+            self.wait(lambda: tab.parent() is player and player.isVisible())
+        self.assertTrue(player.poster.isHidden())  # No picture to show first.
+
+    def test_the_mini_player_can_be_moved_and_resized(self):
+        from PyQt6.QtCore import QPoint, QSize, Qt
+        from PyQt6.QtTest import QTest
+
+        tab = self.playing_tab("/site")
+        player = self.window.open_mini_player(tab)
+        self.wait(lambda: tab.parent() is player and player.isVisible())
+        # It opens at the video's shape (16:9 here).
+        self.assertEqual(player.size(), QSize(400, 225))
+        # Dragged from anywhere on it (no frame of its own)…
+        before = player.pos()
+        grip = player.grip
+        middle = QPoint(grip.width() // 2, grip.height() // 3)
+        QTest.mousePress(grip, Qt.MouseButton.LeftButton, pos=middle)
+        QTest.mouseMove(grip, middle + QPoint(-120, -80))
+        QTest.mouseRelease(grip, Qt.MouseButton.LeftButton, pos=middle)
+        self.assertEqual(player.pos(), before + QPoint(-120, -80))
+        # …and resized from a corner.
+        corner = QPoint(grip.width() - 2, grip.height() - 2)
+        QTest.mousePress(grip, Qt.MouseButton.LeftButton, pos=corner)
+        QTest.mouseMove(grip, corner + QPoint(100, 60))
+        QTest.mouseRelease(grip, Qt.MouseButton.LeftButton, pos=corner)
+        self.assertEqual(player.size(), QSize(500, 285))
+        self.assertEqual(tab.size(), player.size())
 
     def test_the_mini_player_shows_only_the_video_with_its_own_controls(self):
         from PyQt6.QtCore import QPointF
@@ -163,6 +220,8 @@ class MediaTests(unittest.TestCase):
         self.wait(
             lambda: self.js(tab, "document.querySelector('[data-steed-mini]') !== null")
         )
+        # Its picture shows until the page shows the video by itself.
+        self.wait(lambda: player.poster.isHidden())
         # The site's header is hidden and the video fills the window, even
         # inside a transformed box.
         self.assertEqual(
@@ -197,11 +256,13 @@ class MediaTests(unittest.TestCase):
             self.js(tab, "getComputedStyle(document.getElementById('top')).visibility"),
             "visible",
         )
-        # Close: the player goes and the video pauses.
+        # Close: the player goes and the video keeps playing in its tab.
         player = self.window.open_mini_player(tab)
+        self.wait(lambda: tab.parent() is player)
         player.close_button.click()
         self.wait(lambda: tab.mini_player is None)
-        self.wait(lambda: self.js(tab, "document.getElementById('v').paused"))
+        self.assertIs(tab.parent(), self.window.tab_container)
+        self.assertFalse(self.js(tab, "document.getElementById('v').paused"))
 
     def bus(self, *arguments):
         """Ask over the session bus from another process, as the desktop does."""
