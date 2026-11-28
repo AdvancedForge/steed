@@ -80,6 +80,8 @@ def _saved_group(item):
 class ClosedTab:
     state: TabState
     index: int
+    # The page's Back and Forward (webengine history bytes), kept in memory.
+    history: bytes = b""
 
 
 class ClosedTabHistory:
@@ -89,9 +91,11 @@ class ClosedTabHistory:
         self.limit = limit
         self._profiles: dict[str, list[ClosedTab]] = {}
 
-    def push(self, profile: str, state: TabState, index: int) -> None:
+    def push(
+        self, profile: str, state: TabState, index: int, pages: bytes = b""
+    ) -> None:
         history = self._profiles.setdefault(profile, [])
-        history.append(ClosedTab(state, index))
+        history.append(ClosedTab(state, index, pages))
         del history[: -self.limit]
 
     def pop(self, profile: str) -> ClosedTab | None:

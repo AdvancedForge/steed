@@ -4175,7 +4175,15 @@ class BrowserWindow(QMainWindow):
         )
         profile_name = self.profile_manager.current_profile_name
         if remember:
-            self.closed_tabs.push(profile_name, state, index)
+            # Its Back and Forward come back with it (Ctrl+Shift+T).
+            pages = (
+                b""
+                if tab.workspace_name
+                or getattr(tab, "agent_panel", False)
+                or tab.pending_url is not None
+                else self._saved_history(tab)
+            )
+            self.closed_tabs.push(profile_name, state, index, pages)
             if self._closed_tabs_shown(profile_name):
                 self._start_page_changed(profile_name)
         self.tab_bar.remove_tab(index)
@@ -4201,8 +4209,13 @@ class BrowserWindow(QMainWindow):
         if closed is not None:
             state = closed.state
             tab = self._new_tab(
-                url=state.url, title=state.title, index=closed.index, return_tab=True
+                url="about:blank" if closed.history else state.url,
+                title=state.title,
+                index=closed.index,
+                return_tab=True,
             )
+            if closed.history:
+                self._load_history(tab, closed.history)
             tab.group = state.group
             tab.group_id = state.group_id
             tab.tab_id = state.tab_id
@@ -7446,14 +7459,28 @@ class BrowserWindow(QMainWindow):
         self.status_bar.showMessage(f"Copied {link}", 4000)
         return link
 
-    def duplicate_with_history(self, tab):
-        """A copy of the tab whose Back and Forward lead where the original's do."""
+    @staticmethod
+    def _saved_history(tab) -> bytes:
+        """The tab's Back and Forward pages, for _load_history."""
         from PyQt6.QtCore import QByteArray, QDataStream, QIODevice
 
-        if tab not in self.tabs or tab.workspace_name:
-            return None
         data = QByteArray()
         QDataStream(data, QIODevice.OpenModeFlag.WriteOnly) << tab.history()
+        return bytes(data)
+
+    @staticmethod
+    def _load_history(tab, pages: bytes) -> None:
+        """Give the tab saved Back and Forward pages; it shows the current one."""
+        from PyQt6.QtCore import QByteArray, QDataStream, QIODevice
+
+        data = QByteArray(pages)
+        QDataStream(data, QIODevice.OpenModeFlag.ReadOnly) >> tab.history()
+
+    def duplicate_with_history(self, tab):
+        """A copy of the tab whose Back and Forward lead where the original's do."""
+        if tab not in self.tabs or tab.workspace_name:
+            return None
+        pages = self._saved_history(tab)
         copy = self._new_tab(
             url="about:blank",
             title=tab.title(),
@@ -7462,7 +7489,7 @@ class BrowserWindow(QMainWindow):
         )
         if copy is None:
             return None
-        QDataStream(data, QIODevice.OpenModeFlag.ReadOnly) >> copy.history()
+        self._load_history(copy, pages)
         if tab.group and copy in self.tabs:
             self._set_tab_group_existing(self.tabs.index(copy), tab.group)
         return copy

@@ -154,8 +154,8 @@ renamed/deleted/recreated profile; reopen the manager after a profile change.
 Bookmarks, sections, images and HTML belong to each profile
 in `start_page.json`; incognito keeps them only in memory. Recently closed tabs
 are bounded to 50 and shared by windows on that profile for the current browser
-run. Reopening a listed tab preserves its group and saved identity. Internal
-pages do not enter browsing history.
+run. Reopening a listed tab preserves its group, saved identity and Back and
+Forward pages. Internal pages do not enter browsing history.
 
 **External agents and website chats:** Share source with an agent previews a
 `steed_page_source` message and lets you choose one connected task before Send.
@@ -250,7 +250,8 @@ window and are kept in `config.json` (`shortcuts`).
 - `Ctrl+W`: Close current tab; closing a window's last tab closes the window (and
   quits Steed if it was the last one, keeping its tabs for next start)
 - `Alt+Left` / `Alt+Right`, or the mouse's back/forward side buttons: Back / Forward
-- `Ctrl+Shift+T`: Restore the most recently closed tab for this profile
+- `Ctrl+Shift+T`: Restore the most recently closed tab for this profile, with
+  its Back and Forward pages
 - `Ctrl+Shift+N`: Open search profile in a separate window (incognito)
 - `Ctrl+Alt+N`: Make a new profile and open it in a separate window
 - `Ctrl+Shift+0`: Switch the current window to search profile
