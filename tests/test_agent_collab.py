@@ -304,7 +304,9 @@ class CollabTests(unittest.TestCase):
         with (
             patch.object(BrowserWindow, "agent_message", return_value="t") as message,
             patch.object(webengine, "wake"),
-            patch("ui.page_text.READ_WAIT_MS", 300),
+            # Short, but long enough for the tabs that do answer on a busy
+            # machine (at 300 ms they sometimes didn't).
+            patch("ui.page_text.READ_WAIT_MS", 2500),
         ):
             dialog.compare()
             self.wait(lambda: message.called)
