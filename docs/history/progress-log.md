@@ -7,6 +7,18 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**A code review of the two days' work — November 28, 2026.** Fifteen
+problems found and fixed: the agent's own default model can be chosen again;
+two new chats started at once each get their own; a chat you're typing in
+elsewhere isn't closed to make room; your button choice in the tab-control
+review counts; all website tabs gives the first ten; pages sent with a
+message always fit it and a failed send keeps your draft; notifications,
+watches, notes and agents' history and password requests never pick an
+incognito window; History keeps recording long single-page sessions; a
+malformed bookmarks file says so; the simpler interface the old Memory saver
+turned on goes back once; ACP model changes that get no answer and errors
+that only mention authentication no longer end chats.
+
 **The same three users again — November 28, 2026.** On this round's
 fixes they rated Steed 5, 4 and 5 out of 10 (from 3, 4 and 4). All three
 crashes they hit were one regression from this round, fixed at once: saving
