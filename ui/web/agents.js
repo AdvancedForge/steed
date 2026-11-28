@@ -367,6 +367,13 @@ function renderChats(next) {
   text("more-chats", showAllChats ? "Show fewer" : `${hidden} more`);
 }
 
+// An option shows its whole name on hover too, however narrow the list.
+function option(label, value) {
+  const item = new Option(label, value);
+  item.title = label;
+  return item;
+}
+
 // Assistants grouped by where they run, then a way to add another.
 function agentOptions(agents) {
   const groups = new Map();
@@ -378,11 +385,17 @@ function agentOptions(agents) {
   for (const [where, list] of groups) {
     const group = document.createElement("optgroup");
     group.label = where;
-    group.append(...list.map(entry => new Option(entry.name, entry.id)));
+    group.append(...list.map(entry => option(entry.name, entry.id)));
     nodes.push(group);
   }
-  nodes.push(new Option("Add an assistant…", "__add"));
+  nodes.push(option("Add an assistant…", "__add"));
   return nodes;
+}
+
+// A list cut short still says, on hover, what is chosen in full.
+function showChosen(id, prefix = "") {
+  const chosen = $(id).selectedOptions[0];
+  $(id).title = chosen ? prefix + chosen.textContent : "";
 }
 
 function renderAgents(next) {
@@ -405,14 +418,16 @@ function renderAgents(next) {
   if (!current) { visible("welcome-model-row", false); return; }
   $("agent").value = current.id;
   $("welcome-agent").value = current.id;
+  showChosen("agent"); showChosen("welcome-agent", "Agent: ");
   const modelsKey = current.id + JSON.stringify(current.models);
   // The same choice under Start and in Settings and tools.
   for (const id of ["model", "welcome-model"]) {
     if ($(id).dataset.key !== modelsKey) {
-      $(id).replaceChildren(...current.models.map(([value, label]) => new Option(label, value)));
+      $(id).replaceChildren(...current.models.map(([value, label]) => option(label, value)));
       $(id).dataset.key = modelsKey;
     }
     $(id).value = next.new_model || "";
+    showChosen(id, "Model: ");
   }
   visible("model-row", current.models.length > 1);
   visible("welcome-model-row", current.models.length > 1);

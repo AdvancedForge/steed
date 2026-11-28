@@ -185,6 +185,46 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(lambda: self.value(sidebar, at_end))
         self.assertFalse(self.value(sidebar, pill))
 
+    def test_long_agent_and_model_names_are_shown_whole(self):
+        window, sidebar = self.loaded()
+        agents = [("codex", "Codex"), ("acp:gemini", "Gemini CLI on this computer")]
+        with (
+            patch.object(sidebar, "_agent_choices", return_value=agents),
+            patch.object(
+                sidebar,
+                "_model_options",
+                return_value=[
+                    ("", "Gemini CLI's default (gemini-3.5)"),
+                    ("gemini-3.5-flash", "gemini-3.5-flash"),
+                ],
+            ),
+        ):
+            sidebar.set_agent("acp:gemini")
+            self.wait_for(
+                lambda: self.value(sidebar, "state.new_agent === 'acp:gemini'")
+            )
+            fits = """(id => { const s = document.getElementById(id), st = getComputedStyle(s);
+              const c = document.createElement('canvas').getContext('2d'); c.font = st.font;
+              return c.measureText(s.selectedOptions[0].text).width
+                + parseFloat(st.paddingLeft) + parseFloat(st.paddingRight) <= s.clientWidth + 1; })"""
+            self.assertTrue(self.value(sidebar, f"{fits}('welcome-agent')"))
+            self.assertTrue(self.value(sidebar, f"{fits}('welcome-model')"))
+            # And on hover, whatever the width: the select and each option.
+            self.assertEqual(
+                self.value(
+                    sidebar,
+                    "[document.getElementById('welcome-agent').title,"
+                    " document.getElementById('model').title,"
+                    " document.getElementById('agent').options[1].title]",
+                ),
+                [
+                    "Agent: Gemini CLI on this computer",
+                    "Model: Gemini CLI's default (gemini-3.5)",
+                    "Gemini CLI on this computer",
+                ],
+            )
+        self.assertLessEqual(sidebar.width(), 400)
+
     def test_onboarding_real_bridge_and_collapsed_settings(self):
         _, sidebar = self.loaded()
         self.assertTrue(
