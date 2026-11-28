@@ -1779,7 +1779,8 @@ the page. Saving a watch says so in a note at the top right of the window
 (click it to see your watches). **Watches** (Agents → Watches…, or
 `steed:watches`) lists them: what you asked about, how often, whether each is
 on or paused, when Steed last looked and what it found ("No change", what
-changed, "Couldn't read the page"). **Look now** looks straight away, even at a
+changed, "Couldn't read the page"; a change that isn't what you asked about
+says what it was, such as the price before and now). **Look now** looks straight away, even at a
 paused watch, says it is looking and then what it found; **Edit…** changes what
 to tell you about, how often and what happens then; **Pause**/**Resume** and
 **Remove** do what they say. A page that

@@ -76,6 +76,11 @@ class PartsTests(unittest.TestCase):
         )
         self.assertEqual(watches.verdict_of("QUIET"), "")
         self.assertIsNone(watches.verdict_of("I am not sure"))
+        # Quiet, but saying what it found: the price before and now.
+        reply = "**QUIET: The price went from $59 to $55.**"
+        self.assertEqual(watches.verdict_of(reply), "")
+        self.assertEqual(watches.quiet_note(reply), "The price went from $59 to $55.")
+        self.assertEqual(watches.quiet_note("QUIET"), "")
         self.assertEqual(watches.clean_text("  a \n\n  b   c "), "a\nb c")
 
 
@@ -142,6 +147,11 @@ class WatchTests(unittest.TestCase):
             Shop.price = "55"  # A change, but not what was asked: quiet.
             self.look(watch)
             self.assertEqual(self.fired, [])
+            # The Watches page says what it found, not just that it changed.
+            self.assertEqual(
+                self.service.list()[0]["last_result"],
+                "Changed, not the way you asked about: “$59” is now “$55”.",
+            )
             Shop.price = "44"
             self.look(watch)
         self.assertEqual(self.fired, ["The price dropped to $44."])
