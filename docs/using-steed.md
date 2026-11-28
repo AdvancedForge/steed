@@ -698,10 +698,13 @@ browsing data):
   anywhere. This is not Google Safe Browsing: new phishing sites can take hours
   to be listed.
 - **Resist fingerprinting** (off): pages see common hardware values (4 cores,
-  8 GB, no plugins), a generic graphics card name, and canvas images with tiny
-  changes (stable for a site until Steed quits), so they cannot recognize this
-  computer as easily. Some sites may misbehave; it applies to pages loaded
-  afterwards.
+  8 GB, no plugins), a generic graphics card name, and canvas and WebGL
+  pictures with tiny changes, so they cannot recognize this computer as easily.
+  The changes are the same for a site however often it reads (a page that
+  reads twice can't compare), differ from site to site, and change each time
+  Steed starts, so a fingerprint site still calls the picture unique but sees a
+  new one after a restart. Incognito windows get it too. Some sites may
+  misbehave; it applies to pages loaded afterwards.
 
 The site menu's **Forget this site when its tabs close** deletes the site's
 cookies (it and its subdomains) when its last tab in the profile closes or
