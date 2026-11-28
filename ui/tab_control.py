@@ -16,11 +16,11 @@ from services.task_policy import network_needs_permission
 from ui.html_dialog import HtmlSettingsDialog
 
 _ERRORS = (ValueError, RuntimeError, OSError, PermissionError, KeyError)
-# Your last choice, offered first next time.
+# Your last choice is chosen next time; until you have chosen, the safe one.
 SEND_KEY = "agent_tab_buttons"
 SEND_CHOICES = (
-    ("send", "Let it press buttons and send forms"),
     ("ask", "Ask me to press buttons and send forms"),
+    ("send", "Let it press buttons and send forms"),
 )
 
 
@@ -122,8 +122,8 @@ class TabControl(HtmlSettingsDialog):
         self.sending = QComboBox()
         for key, text in SEND_CHOICES:
             self.sending.addItem(text, key)
-        last = config.get(SEND_KEY, "send") if config is not None else "send"
-        self.sending.setCurrentIndex(1 if last == "ask" else 0)
+        last = config.get(SEND_KEY, "ask") if config is not None else "ask"
+        self.sending.setCurrentIndex(max(0, self.sending.findData(last)))
         layout.addWidget(self.sending)
         self.summary = QLabel()
         self.summary.setWordWrap(True)

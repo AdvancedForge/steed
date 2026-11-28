@@ -839,9 +839,10 @@ preserves that task page.
 1. Open the agent sidebar and select a connected task.
 2. Click **Give tab control…**. In "Let Codex use your tabs?" choose this tab or
    all currently open website tabs on this named profile, across its windows
-   (maximum ten), and under **Buttons and forms** either **Let it press buttons
-   and send forms** or **Ask me to press buttons and send forms** (your last
-   choice is offered first). The dialog says in plain words what the agent may
+   (maximum ten), and under **Buttons and forms** either **Ask me to press
+   buttons and send forms** (chosen until you choose otherwise) or **Let it
+   press buttons and send forms**; your last choice is chosen next time, here
+   and when an agent asks for your tabs. The dialog says in plain words what the agent may
    do; **Show details** lists the profile, sites and exact actions.
 3. **Give control** is the approval; no second permission screen follows.
    Existing task authority is replaced by a fresh scope; prior task pages

@@ -206,6 +206,11 @@ class LiveTabsTests(unittest.TestCase):
         sidebar._state = dict(sidebar.state, can_delegate=True, agent_name="Codex")
         dialog = sidebar.delegate_tabs()
         self.assertIsInstance(dialog, TabControlDialog)
+        # Not chosen before: the safe choice comes first and is chosen.
+        self.assertIsNone(window.config.get("agent_tab_buttons"))
+        self.assertEqual(dialog.sending.itemData(0), "ask")
+        self.assertEqual(dialog.sending.currentData(), "ask")
+        self.assertIn("can't press buttons or send forms", dialog.summary.text())
         self.assertIsInstance(dialog, HtmlSettingsDialog)  # Steed's own look.
         self.assertIsNotNone(dialog.presentation_host())
         self.assertEqual(dialog.windowTitle(), "Let Codex use your tabs?")
@@ -236,7 +241,7 @@ class LiveTabsTests(unittest.TestCase):
         window, view = self.window()
         task = self.task()
         dialog = TabControlDialog(window, task, "Codex")
-        dialog.sending.setCurrentIndex(dialog.sending.findData("ask"))
+        self.assertEqual(dialog.sending.currentData(), "ask")
         self.assertIn("can't press buttons or send forms", dialog.summary.text())
         self.assertNotIn("Submit forms", dialog.details.text())
         dialog.give_button.click()
@@ -279,9 +284,13 @@ class LiveTabsTests(unittest.TestCase):
             target_id=target.target_id,
         )
         self.assertEqual(receipt["state"], "waiting_for_person")
-        # The next dialog offers your choice first.
+        # The next dialog offers your choice first, whichever it was.
         self.assertEqual(
             TabControlDialog(window, task, "Codex").sending.currentData(), "ask"
+        )
+        window.config.set("agent_tab_buttons", "send")
+        self.assertEqual(
+            TabControlDialog(window, task, "Codex").sending.currentData(), "send"
         )
 
     def test_the_banner_names_the_agent_not_a_task_id(self):
