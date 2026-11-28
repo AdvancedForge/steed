@@ -397,11 +397,15 @@ drafts. Hiding the sidebar keeps chats running; stopping one is explicit.
 
 Your messages appear in a bubble on the right; the agent's replies are text
 with its name above. Replies are drawn as Markdown: paragraphs, headings,
-lists, tables, `code` and code blocks, bold and italic. They are built from
+lists, tables, `code` and code blocks, bold and italic. A numbered list keeps
+counting across blank lines and what is indented under an item, and one that
+resumes after a paragraph starts at its own number. They are built from
 plain text nodes, never parsed as HTML, so markup in a reply shows as text and
 links are shown, not followed. The message box grows as you type; **Enter**
 sends and **Shift+Enter** starts a new line (**Ctrl+Enter** also sends). The
-round Send button lights up once there is something to send.
+round Send button lights up once there is something to send. The chat follows
+new replies while you are at (or near) its end; scrolled up to read, it stays
+where you are and **New reply ↓** takes you down.
 
 The activity card is one line (state and connection) once a conversation has
 messages; click it for the model and details. It stays open before the first
@@ -410,7 +414,9 @@ message and while the connection needs attention. It shows **Sending**,
 chats Steed runs, with a thin busy indicator and queued follow-up count. These
 are transient runtime states; they do not expose reasoning text or establish
 that an external action succeeded. Other MCP clients show **External agent
-connected** because Steed cannot observe their execution.
+connected** because Steed cannot observe their execution. While all agents are
+paused, a live chat reads **… is paused** with a **Paused** badge: it can
+still reply, but nothing it asks Steed to do runs until you resume.
 
 When a chat is no longer live, the card says why: **Chat closed** (Steed closed
 it: it quit, or agent access was turned off), **Stopped after an error**,
@@ -1033,8 +1039,11 @@ conversation and Receipts before preparing another attempt. Interrupted work may
 already have affected a website or external service.
 
 Choose **Agents → Agent Chat Tab** or **Open as tab** in the agent sidebar to move
-the same Steed conversation into a full browser tab. **Show sidebar** returns it
-to the dock. Sent messages, selected task and unsent draft survive the move;
+the same Steed conversation into a full browser tab. The chats stay in their
+tab: asking your agent from a page, **Summarise my tabs**, a notification or
+**Add an Assistant** switch to it rather than taking them out. **Show sidebar**
+(or `Ctrl+Shift+A`) returns them to the dock, and the status bar says they
+moved. Sent messages, selected task and unsent draft survive the move;
 closing the tab hides the conversation and keeps its task running. Normal saved
 tab restoration can reopen this local HTML interface. Its address is
 `steed:agents`; it does not load a remote page or confer browser permission. Incognito still clears
