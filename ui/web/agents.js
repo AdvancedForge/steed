@@ -6,6 +6,8 @@ const RECENT_CHATS = 5;
 let bridge = null, state = null, context = null, draftVersion = 0, messagesKey = null, pendingSend = null;
 // null follows the default: details open until the first message or while something needs a look.
 let activityOpen = null, showAllChats = false, chatsOpen = false;
+// After New chat, typing goes to the new chat's message box.
+let focusComposer = false;
 const composer = $("composer");
 
 function command(action, values = {}) {
@@ -16,6 +18,7 @@ function command(action, values = {}) {
 function send() {
   if (!state?.active || composer.disabled || pendingSend || !composer.value.trim()) return;
   pendingSend = {context, version: ++draftVersion};
+  toEnd();  // You see what you sent, and the reply to it.
   $("send").disabled = true;
   const values = {value: composer.value, version: draftVersion};
   if (attached.length) values.attach = attached.map(tab => tab.id);
@@ -122,10 +125,15 @@ function inline(parent, source) {
   if (last < source.length) parent.append(source.slice(last));
 }
 
+const indentOf = line => line.match(/^[ \t]*/)[0].replace(/\t/g, "    ").length;
+
 function markdown(body, source) {
   body.replaceChildren();
   const lines = source.split("\n");
-  let paragraph = [], list = null;
+  // Open lists, outermost first: {list, indent, item}. A blank line leaves
+  // them open, so items set apart and what is indented under an item stay in
+  // one list, numbered on; a numbered list starts at its own first number.
+  let paragraph = [], lists = [], blank = false;
   const flush = () => {
     if (paragraph.length) {
       const p = document.createElement("p");
@@ -134,20 +142,33 @@ function markdown(body, source) {
       paragraph = [];
     }
   };
+  // The item a line indented this far belongs under, if any.
+  const under = indent => [...lists].reverse().find(level => indent > level.indent) || null;
+  // Where a block goes: inside the item it is indented under, else the body
+  // (which closes the lists).
+  const place = indent => {
+    flush();
+    const owner = under(indent);
+    if (owner) { lists = lists.slice(0, lists.indexOf(owner) + 1); return owner.item; }
+    lists = [];
+    return body;
+  };
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
+    const indent = indentOf(line);
     const fence = line.match(/^\s*```/);
     if (fence) {
-      flush(); list = null;
+      const target = place(indent);
       const code = [];
-      for (i++; i < lines.length && !/^\s*```/.test(lines[i]); i++) code.push(lines[i]);
+      for (i++; i < lines.length && !/^\s*```/.test(lines[i]); i++) code.push(lines[i].slice(Math.min(indent, indentOf(lines[i]))));
       const pre = document.createElement("pre");
       pre.textContent = code.join("\n");
-      body.append(pre);
+      target.append(pre);
+      blank = false;
       continue;
     }
     if (/^\s*\|.*\|\s*$/.test(line)) {
-      flush(); list = null;
+      const target = place(indent);
       const rows = [];
       for (; i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i]); i++) rows.push(lines[i]);
       i--;
@@ -166,29 +187,57 @@ function markdown(body, source) {
       const wrap = document.createElement("div");
       wrap.className = "table";
       wrap.append(table);
-      body.append(wrap);
+      target.append(wrap);
+      blank = false;
       continue;
     }
     const heading = line.match(/^(#{1,4})\s+(.*)$/);
-    const bullet = line.match(/^\s*([-*+]|\d+[.)])\s+(.*)$/);
+    const bullet = line.match(/^\s*([-*+]|(\d{1,9})[.)])\s+(.*)$/);
     if (heading) {
-      flush(); list = null;
       const h = document.createElement("h" + Math.min(6, heading[1].length + 2));
       inline(h, heading[2]);
-      body.append(h);
+      place(0).append(h);
     } else if (bullet) {
       flush();
-      const kind = /\d/.test(bullet[1]) ? "OL" : "UL";
-      if (!list || list.tagName !== kind) { list = document.createElement(kind); body.append(list); }
-      const item = document.createElement("li");
-      inline(item, bullet[2]);
-      list.append(item);
+      const kind = bullet[2] === undefined ? "UL" : "OL";
+      while (lists.length && lists[lists.length - 1].indent > indent) lists.pop();
+      let level = lists[lists.length - 1];
+      // At an item's own depth: the next item, unless the kind of list changes.
+      if (level && indent - level.indent < 2 && level.list.tagName !== kind) { lists.pop(); level = null; }
+      if (!level || indent - level.indent >= 2) {
+        // A new list, inside the item it is indented under (or on its own).
+        const list = document.createElement(kind);
+        if (kind === "OL" && Number(bullet[2]) !== 1) list.start = Number(bullet[2]);
+        (lists.length ? lists[lists.length - 1].item : body).append(list);
+        level = {list, indent, item: null};
+        lists.push(level);
+      }
+      level.item = document.createElement("li");
+      inline(level.item, bullet[3]);
+      level.list.append(level.item);
     } else if (!line.trim()) {
-      flush(); list = null;
+      flush();
+      blank = true;
+      continue;
+    } else if (lists.length && (indent > lists[0].indent || !blank)) {
+      // Text indented under an item, or straight after it, belongs to it:
+      // after a blank line as a paragraph of its own.
+      const owner = under(indent) || lists[lists.length - 1];
+      lists = lists.slice(0, lists.indexOf(owner) + 1);
+      if (blank) {
+        const p = document.createElement("p");
+        inline(p, line.trim());
+        owner.item.append(p);
+      } else {
+        const last = owner.item.lastChild?.nodeName === "P" ? owner.item.lastChild : owner.item;
+        last.append(document.createElement("br"));
+        inline(last, line.trim());
+      }
     } else {
-      list = null;
+      lists = [];
       paragraph.push(line);
     }
+    blank = false;
   }
   flush();
 }
@@ -207,7 +256,9 @@ function userBody(body, text) {
   marks.forEach((mark, index) => {
     const end = index + 1 < marks.length ? marks[index + 1].index : text.length;
     const sent = text.slice(mark.index + mark[0].length, end).trim();
-    const [title, address] = (mark[2] || "").split(" — ");
+    // The address comes last ("title — address"); a title may have a dash.
+    const about = mark[2] || "", dash = about.lastIndexOf(" — ");
+    const [title, address] = dash < 0 ? [about, ""] : [about.slice(0, dash), about.slice(dash + 3)];
     const chip = document.createElement("details");
     chip.className = "attachment";
     const summary = document.createElement("summary");
@@ -247,14 +298,26 @@ function messageNode(log, previous, message, agentName) {
   log.append(node);
 }
 
+// The chat follows new replies while you are at (or near) its end. Scrolled
+// up to read, it stays where you are and "New reply ↓" says one came.
+let followEnd = true, repliesKey = null;
+const nearEnd = log => log.scrollTop + log.clientHeight >= log.scrollHeight - 48;
+function toEnd() {
+  followEnd = true;
+  $("messages").scrollTop = $("messages").scrollHeight;
+  visible("new-reply", false);
+}
+
 function renderMessages(next, reset) {
   const earlier = (next.earlier || []).map(m => ({...m, earlier: true}));
   const key = JSON.stringify([earlier, next.messages, next.agent_name]);
   if (key === messagesKey) return;
   messagesKey = key;
   const log = $("messages");
-  const position = log.scrollTop;
-  const atEnd = reset || position + log.clientHeight >= log.scrollHeight - 40;
+  const replies = JSON.stringify(next.messages.filter(m => m.role !== "user").map(m => [m.id, m.text.length]));
+  const replied = !reset && repliesKey !== null && replies !== repliesKey;
+  repliesKey = replies;
+  if (reset) followEnd = true;
   const previous = new Map([...log.children].filter(n => n.dataset.id).map(node => [node.dataset.id, node]));
   const divider = log.querySelector(".continued") || Object.assign(document.createElement("div"), {className: "continued"});
   const name = next.agent_name || "Agent";
@@ -262,7 +325,8 @@ function renderMessages(next, reset) {
   if (earlier.length) { divider.textContent = "Continued after the chat closed"; log.append(divider); } else divider.remove();
   for (const message of next.messages) messageNode(log, previous, message, name);
   for (const node of previous.values()) node.remove();
-  log.scrollTop = atEnd ? log.scrollHeight : position;
+  if (followEnd) toEnd();
+  else if (replied) visible("new-reply", true);
 }
 
 function when(stamp) {
@@ -305,6 +369,13 @@ function renderChats(next) {
   text("more-chats", showAllChats ? "Show fewer" : `${hidden} more`);
 }
 
+// An option shows its whole name on hover too, however narrow the list.
+function option(label, value) {
+  const item = new Option(label, value);
+  item.title = label;
+  return item;
+}
+
 // Assistants grouped by where they run, then a way to add another.
 function agentOptions(agents) {
   const groups = new Map();
@@ -316,17 +387,23 @@ function agentOptions(agents) {
   for (const [where, list] of groups) {
     const group = document.createElement("optgroup");
     group.label = where;
-    group.append(...list.map(entry => new Option(entry.name, entry.id)));
+    group.append(...list.map(entry => option(entry.name, entry.id)));
     nodes.push(group);
   }
-  nodes.push(new Option("Add an assistant…", "__add"));
+  nodes.push(option("Add an assistant…", "__add"));
   return nodes;
+}
+
+// A list cut short still says, on hover, what is chosen in full.
+function showChosen(id, prefix = "") {
+  const chosen = $(id).selectedOptions[0];
+  $(id).title = chosen ? prefix + chosen.textContent : "";
 }
 
 function renderAgents(next) {
   const agents = next.agents || [];
   const known = JSON.stringify(agents.map(a => [a.id, a.name, a.where]));
-  for (const id of ["agent", "welcome-agent"]) {
+  for (const id of ["agent", "welcome-agent", "chat-agent"]) {
     if ($(id).dataset.known !== known) {
       $(id).replaceChildren(...agentOptions(agents));
       $(id).dataset.known = known;
@@ -334,6 +411,18 @@ function renderAgents(next) {
   }
   const current = agents.find(a => a.id === next.new_agent) || agents[0];
   $("agent").dataset.current = $("welcome-agent").dataset.current = current ? current.id : "";
+  // + is a new chat, with the agent new chats use; the others keep going.
+  $("new-chat").title = current ? `Start a new chat with ${current.name}. Your other chats keep going.` : "Add an assistant";
+  $("new-chat").setAttribute("aria-label", current ? `New chat with ${current.name}` : "Add an assistant");
+  // By the message box: the open chat's agent; choosing another starts a
+  // new chat with it.
+  const mine = agents.find(a => a.id === next.chat_agent);
+  visible("chat-agent", !!mine);
+  if (mine) {
+    $("chat-agent").value = $("chat-agent").dataset.current = mine.id;
+    showChosen("chat-agent", "This chat's agent: ");
+    $("chat-agent").title += ". Choose another to start a new chat with it.";
+  }
   // No assistant yet: the button adds one rather than starting a chat that
   // cannot run.
   $("welcome-start").textContent = current ? "Start" : "Add an assistant";
@@ -343,14 +432,16 @@ function renderAgents(next) {
   if (!current) { visible("welcome-model-row", false); return; }
   $("agent").value = current.id;
   $("welcome-agent").value = current.id;
+  showChosen("agent"); showChosen("welcome-agent", "Agent: ");
   const modelsKey = current.id + JSON.stringify(current.models);
   // The same choice under Start and in Settings and tools.
   for (const id of ["model", "welcome-model"]) {
     if ($(id).dataset.key !== modelsKey) {
-      $(id).replaceChildren(...current.models.map(([value, label]) => new Option(label, value)));
+      $(id).replaceChildren(...current.models.map(([value, label]) => option(label, value)));
       $(id).dataset.key = modelsKey;
     }
     $(id).value = next.new_model || "";
+    showChosen(id, "Model: ");
   }
   visible("model-row", current.models.length > 1);
   visible("welcome-model-row", current.models.length > 1);
@@ -389,6 +480,8 @@ window.steedUI = {render(next) {
   $("activity-dot").classList.toggle("working", next.activity.busy);
   $("activity-dot").dataset.connection = next.connection.state;
   visible("error", !!next.error); text("error", next.error);
+  // Something the agent ran into that Steed can see (its tools failing).
+  visible("agent-note", !!next.note); text("agent-note-text", next.note);
   visible("tool-failure", !!next.failure);
   text("failure-title", next.failure ? "Last tool failure: " + next.failure.title : "");
   text("failure-operation", next.failure ? `${next.failure.command} (${next.failure.code})` : "");
@@ -403,14 +496,22 @@ window.steedUI = {render(next) {
   visible("compose", next.usable && !next.ended);
   visible("ended", next.usable && next.ended);
   visible("continue-chat", next.can_continue);
+  // The agent was not signed in: another one set up here is a click away.
+  visible("switch-to", !!next.switch_to);
+  text("switch-to", next.switch_to ? `Use ${next.switch_to.name} instead` : "");
   $("ended-new").classList.toggle("primary", !next.can_continue);
   renderMessages(next, switched);
   visible("empty-chat", next.messages.length === 0 && !(next.earlier || []).length);
+  // A new chat says where the one you left went.
+  text("empty-chat", "What would you like to work on?" + (next.others_live
+    ? `\n${next.others_live === 1 ? "Your other chat keeps" : "Your other chats keep"} going in the chat list.` : ""));
   if (switched || next.draft_version >= draftVersion) {
     if (composer.value !== next.draft) composer.value = next.draft;
     draftVersion = next.draft_version;
   }
   composer.disabled = !next.can_draft;
+  if (next.error) focusComposer = false;  // No new chat came of it.
+  if (focusComposer && next.usable && !next.ended && !composer.disabled) { focusComposer = false; composer.focus(); }
   composer.placeholder = next.active ? `Message ${next.agent_name || "your agent"}…` : "Write a draft while the agent is away…";
   fitComposer();
   renderSend();
@@ -421,6 +522,8 @@ window.steedUI = {render(next) {
   $("library").disabled = !next.can_library;
   for (const id of ["permissions", "files", "receipts", "clear"]) $(id).disabled = !next.usable;
   text("status", next.status); text("summary", next.summary);
+  // Whatever above changed size, the end of the chat stays in view.
+  if (followEnd && next.usable) toEnd();
   return true;
 }};
 
@@ -436,8 +539,9 @@ function fitComposer() {
 
 function renderActivityDetails() {
   const details = [next => next.activity.model, next => next.activity.hint, next => next.delivery].some(f => f(state));
-  // A closed chat's bar below already says what can happen next.
-  const open = details && (activityOpen ?? (!state.ended && (state.messages.length === 0 || state.connection.tone === "warning")));
+  // A closed chat's bar below already says what can happen next, but how to
+  // sign in stays in view.
+  const open = details && (activityOpen ?? (state.signin || (!state.ended && (state.messages.length === 0 || state.connection.tone === "warning"))));
   visible("activity-details", open);
   $("activity-toggle").setAttribute("aria-expanded", String(open));
   $("activity-toggle").disabled = !details;
@@ -455,6 +559,13 @@ function choose(row) {
   setChatsOpen(false);
 }
 
+$("messages").addEventListener("scroll", () => {
+  followEnd = nearEnd($("messages"));
+  if (followEnd) visible("new-reply", false);
+});
+// A taller composer or header must not hide the newest lines.
+new ResizeObserver(() => { if (followEnd && state?.usable) toEnd(); }).observe($("messages"));
+$("new-reply").addEventListener("click", toEnd);
 $("activity-toggle").addEventListener("click", () => {
   if (!state) return;
   activityOpen = $("activity-toggle").getAttribute("aria-expanded") !== "true";
@@ -482,17 +593,20 @@ $("more-chats").addEventListener("click", () => { showAllChats = !showAllChats; 
 $("chats-toggle").addEventListener("click", () => setChatsOpen(!chatsOpen));
 $("model").addEventListener("change", () => command("model", {value: $("model").value}));
 $("welcome-model").addEventListener("change", () => command("model", {value: $("welcome-model").value}));
-for (const id of ["agent", "welcome-agent"]) $(id).addEventListener("change", () => {
+for (const id of ["agent", "welcome-agent", "chat-agent"]) $(id).addEventListener("change", () => {
   if ($(id).value === "__add") {
     $(id).value = $(id).dataset.current || "";
     command("add_assistant");
-  } else command("agent", {value: $(id).value});
+  } else command(id === "chat-agent" ? "switch_agent" : "agent", {value: $(id).value});
 });
 document.addEventListener("click", event => {
   const button = event.target.closest("button[data-action]");
   if (!button || button.disabled) return;
   if (button.dataset.action === "send") send();
-  else { if (button.dataset.action === "new_chat") setChatsOpen(false); command(button.dataset.action); }
+  else {
+    if (button.dataset.action === "new_chat") { setChatsOpen(false); focusComposer = true; }
+    command(button.dataset.action);
+  }
 });
 // The relative times in the chat list stay current.
 setInterval(() => { if (state) renderChats(state); }, 60000);

@@ -349,6 +349,40 @@ class AgentProviderTests(unittest.TestCase):
         self.assertEqual(self.service.store.get(task).status, "cancelled")
         self.assertFalse(self.sidebar.state["active"])
 
+    def test_an_expired_codex_sign_in_says_how_to_sign_in(self):
+        task = self.chat("unauthorized")
+        self.send("Hello")
+        self.wait_for(lambda: task not in self.manager.chats)
+        self.assertEqual(self.manager.signin_needed(task), "codex")
+        self.assertEqual(
+            self.sidebar.state["activity"]["title"], "Codex isn't signed in"
+        )
+        self.assertIn("run codex login", self.sidebar.state["activity"]["hint"])
+
+    def test_steed_tools_that_failed_to_start_get_a_note_in_the_chat(self):
+        task = self.chat("tool-error")
+        self.send("Fill the form")
+        self.complete(task)
+        note = self.sidebar.state["note"]
+        self.assertTrue(
+            note.startswith(
+                "Codex couldn't reach Steed's browser tools (failed to spawn "
+                "code-mode host). Nothing was done in the browser."
+            ),
+            note,
+        )
+        self.assertIn(task, self.manager.chats)  # The chat goes on.
+        self.sidebar.dismiss_note()
+        self.assertEqual(self.sidebar.state["note"], "")
+        # Steed's tools not starting at all ends the chat, saying so.
+        failed = self.chat("tools-error")
+        self.assertNotIn(failed, self.manager.chats)
+        self.assertIn(
+            "Codex couldn't reach Steed's browser tools (failed to start: No such "
+            "file)",
+            self.manager.status(failed),
+        )
+
     def test_extra_server_and_wrong_task_fail_closed(self):
         for mode in ("extra-server", "wrong-task"):
             with self.subTest(mode=mode):
@@ -572,13 +606,49 @@ class AgentProviderTests(unittest.TestCase):
 
     def test_two_tasks_are_isolated_and_limit_is_enforced(self):
         first, second = self.chat(), self.chat()
-        with self.assertRaises(ValueError):
-            self.manager.new_chat()
         self.send("Second only")
         self.complete(second)
         self.assertEqual(self.messages(first), [])
+        self.sidebar.select_task(first)
+        self.send("First too")
+        self.complete(first)
+        self.assertEqual(len(self.messages(first)), 2)
+        with self.assertRaises(ValueError) as raised:
+            self.manager.new_chat()
+        self.assertIn("Stop chat", str(raised.exception))
         self.manager.close()
         self.assertEqual(self.manager.chats, {})
+
+    def test_a_chat_nothing_was_sent_in_does_not_count_toward_the_limit(self):
+        used = self.chat()
+        self.send("Hello")
+        self.complete(used)
+        # + on a new chat nothing was sent in is that same chat.
+        self.sidebar.start_chat()
+        unused = self.sidebar.state["task_id"]
+        self.assertNotEqual(unused, used)
+        self.wait_for(lambda: self.manager.status(unused) == "Codex ready")
+        self.assertEqual(self.sidebar.start_chat(), unused)
+        self.assertEqual(len(self.manager.chats), 2)
+        # Another agent (or model) needs a chat of its own: the unused one
+        # makes room instead of the limit stopping it.
+        self.sidebar.set_model("gpt-5.4")
+        third = self.sidebar.start_chat()
+        self.assertNotIn(third, (used, unused))
+        self.assertEqual(set(self.manager.chats), {used, third})
+        self.assertEqual(self.service.store.get(unused).status, "cancelled")
+        self.assertIn(used, self.manager.chats)  # The chat in use carries on.
+        self.wait_for(lambda: self.manager.status(third) == "Codex ready")
+        self.send("Busy too")
+        self.complete(third)
+        # Both in use: the limit says what to do, plainly, until there is room.
+        self.assertIsNone(self.sidebar.start_chat())
+        self.assertIn("two chats going", self.sidebar.state["error"])
+        self.assertIn("Stop chat", self.sidebar.state["error"])
+        self.assertEqual(self.sidebar.state["task_id"], third)
+        self.service.cancel_task(used)  # Stopped elsewhere: room again.
+        self.wait_for(lambda: used not in self.manager.chats)
+        self.assertEqual(self.sidebar.state["error"], "")
 
     def test_timeout_stops_without_acknowledging_or_retrying(self):
         task = self.chat("hang")
@@ -625,6 +695,49 @@ class AgentProviderTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 self.manager.new_chat()
         self.assertEqual(self.service.store.list_tasks(), [])
+
+    def test_an_empty_chat_closed_to_make_room_hands_on_its_draft(self):
+        used = self.chat()
+        self.send("Hello")
+        self.complete(used)
+        unused = self.sidebar.start_chat()
+        self.wait_for(lambda: self.manager.status(unused) == "Codex ready")
+        self.sidebar.set_draft("Half a thought")
+        self.sidebar.set_model("gpt-5.4")  # Needs a chat of its own.
+        third = self.sidebar.start_chat()
+        self.assertNotIn(unused, self.manager.chats)
+        self.assertEqual(self.sidebar.state["task_id"], third)
+        self.assertEqual(self.sidebar.draft, "Half a thought")
+        self.assertEqual(self.sidebar.draft_of(unused), "")
+        self.assertEqual(self.sidebar.draft_of(used), "")
+
+    def test_another_agent_for_the_open_chat_is_a_new_chat_with_the_draft(self):
+        self.manager.factories["claude"] = self.manager.factories["codex"]
+        first = self.chat()
+        self.assertEqual(self.sidebar.state["chat_agent"], "codex")
+        self.sidebar.set_draft("Plan my trip")
+        self.sidebar.switch_agent("claude")
+        second = self.sidebar.state["task_id"]
+        self.assertNotEqual(second, first)
+        self.assertEqual(self.sidebar.state["chat_agent"], "claude")
+        self.assertEqual(self.sidebar._new_agent, "claude")  # New chats too.
+        self.assertEqual(self.sidebar.draft, "Plan my trip")  # It came along.
+        # Nothing was sent in the first: it closed rather than lingering.
+        self.assertNotIn(first, self.manager.chats)
+        self.assertEqual(self.sidebar.state["others_live"], 0)
+        self.wait_for(lambda: self.manager.status(second) == "Claude Code ready")
+        self.send("Hello")
+        self.complete(second)
+        # A chat in use keeps going in the list while you start another.
+        self.sidebar.switch_agent("codex")
+        third = self.sidebar.state["task_id"]
+        self.assertNotIn(third, (first, second))
+        self.assertIn(second, self.manager.chats)
+        self.assertEqual(self.sidebar.state["others_live"], 1)
+        self.assertEqual(self.sidebar.draft, "")
+        # The same agent, or a chat Steed does not run, changes nothing.
+        self.sidebar.switch_agent("codex")
+        self.assertEqual(self.sidebar.state["task_id"], third)
 
     def test_trusted_model_choice_is_scoped_to_this_chat(self):
         self.sidebar.set_model("gpt-5.4")

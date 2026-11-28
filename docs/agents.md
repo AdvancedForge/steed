@@ -230,7 +230,11 @@ says the agent gets its text once and can't click, type, navigate or see other
 tabs; **Read and browse pages** in Access & Permissions decides (Never refuses,
 Always answers at once for public websites, Ask shows the popup). The call waits
 for the answer and returns the title, address and text, or check
-`steed_browser_read_tab_status`. No grant or tab control is created.
+`steed_browser_read_tab_status`. No grant or tab control is created. A tab
+that went to sleep before you allowed it is woken to be read; if it still
+gives no text within eight seconds, the state is `unavailable` with a note
+saying so, never an endless wait. Skills that use the page read it the same
+way.
 
 To act in the user's current tab, call `steed_browser_request_control` with a
 stable `request_id` and `selection="current_tab"` (or `profile_tabs`, up to ten
@@ -386,7 +390,19 @@ apps; in a narrow sidebar they fold behind **Chats** at the top. The list shows
 your five most recent chats, newest first, each with what it was about (its
 first message, or its saved title), the agent and when it was last used; the
 rest are behind **N more**. A chat that was continued is listed once, as the
-chat that carries it on. **+** starts a new chat.
+chat that carries it on. **+ New chat** starts a new chat with the agent for
+new chats and opens it; your other chats keep going in the list (the new
+chat says so). Steed runs two chats at once; a chat nothing was sent in yet
+does not count: **+ New chat** with the same agent and model is that chat,
+and a chat with another agent closes it to make room, taking along anything
+you had typed in it. With two chats in use,
+Steed says to stop one first (**Stop chat**), and the message goes once one
+stops.
+
+Under the message box is the open chat's agent. Choose another there to start
+a new chat with it (it also becomes the agent for new chats); your unsent
+draft comes along, and the chat you leave keeps going, or closes if nothing
+was sent in it.
 
 With nothing open, the page offers **Start** with the agent to use (Codex,
 Claude Code or an ACP agent you added), **Continue a Claude Code session** and
@@ -400,11 +416,15 @@ drafts. Hiding the sidebar keeps chats running; stopping one is explicit.
 
 Your messages appear in a bubble on the right; the agent's replies are text
 with its name above. Replies are drawn as Markdown: paragraphs, headings,
-lists, tables, `code` and code blocks, bold and italic. They are built from
+lists, tables, `code` and code blocks, bold and italic. A numbered list keeps
+counting across blank lines and what is indented under an item, and one that
+resumes after a paragraph starts at its own number. They are built from
 plain text nodes, never parsed as HTML, so markup in a reply shows as text and
 links are shown, not followed. The message box grows as you type; **Enter**
 sends and **Shift+Enter** starts a new line (**Ctrl+Enter** also sends). The
-round Send button lights up once there is something to send.
+round Send button lights up once there is something to send. The chat follows
+new replies while you are at (or near) its end; scrolled up to read, it stays
+where you are and **New reply ↓** takes you down.
 
 The activity card is one line (state and connection) once a conversation has
 messages; click it for the model and details. It stays open before the first
@@ -413,7 +433,9 @@ message and while the connection needs attention. It shows **Sending**,
 chats Steed runs, with a thin busy indicator and queued follow-up count. These
 are transient runtime states; they do not expose reasoning text or establish
 that an external action succeeded. Other MCP clients show **External agent
-connected** because Steed cannot observe their execution.
+connected** because Steed cannot observe their execution. While all agents are
+paused, a live chat reads **… is paused** with a **Paused** badge: it can
+still reply, but nothing it asks Steed to do runs until you resume.
 
 When a chat is no longer live, the card says why: **Chat closed** (Steed closed
 it: it quit, or agent access was turned off), **Stopped after an error**,
@@ -424,6 +446,22 @@ replays a queued message or resumes a turn. When the runtime has reported
 anything, the card ends with **Last agent update HH:MM:SS**, a transport fact
 only. Messages the agent never read from a stopped chat show as **Not read by
 agent**.
+
+When the agent is not signed in (Claude Code's "Not logged in · Please run
+/login", Codex's expired sign-in, an ACP agent's "authentication required"),
+the card says so, **Claude Code isn't signed in**, with how to sign in: run
+`claude` in a terminal and follow its steps (or `/login` there), `codex login`
+for Codex, or the ACP agent's own command. The agent's raw note is not shown
+as its reply, and **Use Codex instead** (or another agent set up here) starts a
+chat with that one. Until the agent answers again, a new chat with it reads
+**… may not be signed in** with a **Check sign-in** badge rather than ready.
+
+When an agent's call to Steed's own tools fails before it reaches Steed (Claude
+Code's tool error, Codex's failed tool call or its Steed tools not starting, an
+ACP agent's failed `steed` tool), the chat shows a short note, for example
+**Codex couldn't reach Steed's browser tools (failed to spawn code-mode
+host)**: nothing was done in the browser. Calls Steed itself refused are not
+noted again; they show as the last tool failure.
 
 Steed closing a chat, idle or mid-turn, is recorded as **interrupted**, never
 as a cancellation you did not ask for; so is a turn cut off by a dropped
@@ -629,13 +667,17 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   when another web page is open).
 - **Type `@` in the address bar**, then a question (`@summarize this`), and
   press Enter: it goes straight to your agent with the page's title, address
-  and up to 5,000 characters of its text. As soon as you type `@` the
-  suggestions list your assistants ("Ask Codex: “summarize this”", the chat's
-  own agent first) instead of a web search, and nothing you type after `@` is
-  sent to the search engine for suggestions. Name one to ask it
-  (`@claude summarize this`, `@codex …`: the first word of its name): its chat
-  is used, or a new one starts with it. `@codex` alone opens a draft about the
-  page.
+  and as much of its text as fits in one message (8 KiB), trimmed with a note
+  when the page has more. Tabs you attach with `@` in a message share that
+  room the same way. A sleeping tab is woken to be read (an unloaded one loads
+  again); one that has not answered after eight seconds goes with its title
+  and address and a note that it couldn't be read, so a message never waits
+  longer than that. As soon as you type `@` the suggestions list your
+  assistants ("Ask Codex: “summarize this”", the chat's own agent first)
+  instead of a web search, and nothing you type after `@` is sent to the
+  search engine for suggestions. Name one to ask it (`@claude summarize this`,
+  `@codex …`: the first word of its name): its chat is used, or a new one
+  starts with it. `@codex` alone opens a draft about the page.
 - **Desktop notifications**: when an agent finishes a reply or needs your
   approval while Steed is not in front (or that conversation is not showing),
   a notification says so; clicking it brings the conversation up. Settings →
@@ -1043,8 +1085,11 @@ conversation and Receipts before preparing another attempt. Interrupted work may
 already have affected a website or external service.
 
 Choose **Agents → Agent Chat Tab** or **Open as tab** in the agent sidebar to move
-the same Steed conversation into a full browser tab. **Show sidebar** returns it
-to the dock. Sent messages, selected task and unsent draft survive the move;
+the same Steed conversation into a full browser tab. The chats stay in their
+tab: asking your agent from a page, **Summarise my tabs**, a notification or
+**Add an Assistant** switch to it rather than taking them out. **Show sidebar**
+(or `Ctrl+Shift+A`) returns them to the dock, and the status bar says they
+moved. Sent messages, selected task and unsent draft survive the move;
 closing the tab hides the conversation and keeps its task running. Normal saved
 tab restoration can reopen this local HTML interface. Its address is
 `steed:agents`; it does not load a remote page or confer browser permission. Incognito still clears

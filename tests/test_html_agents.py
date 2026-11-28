@@ -67,6 +67,209 @@ class HtmlAgentTests(unittest.TestCase):
                 True,
             ],
         )
+        # A title with a dash of its own keeps it; the address is what follows
+        # the last one.
+        self.assertEqual(
+            self.value(
+                sidebar,
+                """(() => { const box = document.createElement('div');
+                  userBody(box, 'Sum up\\n\\n[Attached tab: Horse — Wikipedia — https://en.wikipedia.org/wiki/Horse]\\nHorses.');
+                  const summary = box.querySelector('summary');
+                  return [summary.textContent, summary.title]; })()""",
+            ),
+            [
+                "Horse — Wikipedia (page attached)",
+                "https://en.wikipedia.org/wiki/Horse",
+            ],
+        )
+
+    def test_numbered_lists_keep_counting_across_gaps_and_nested_content(self):
+        _, sidebar = self.loaded()
+
+        def lists(source):
+            return self.value(
+                sidebar,
+                f"""(() => {{
+                  const box = document.createElement('div');
+                  markdown(box, {json.dumps(source)});
+                  return [...box.querySelectorAll('ol, ul')].map(list => [
+                    list.tagName, list.start || 0,
+                    [...list.children].map(item => item.firstChild.textContent),
+                    list.parentElement === box]);
+                }})()""",
+            )
+
+        # Items set apart by blank lines are one list, 1, 2, 3.
+        self.assertEqual(
+            lists("1. **Horse:** fast\n\n2. Zebra\n\n3. Donkey"),
+            [["OL", 1, ["Horse:", "Zebra", "Donkey"], True]],
+        )
+        # Indented text and a nested list stay inside their item.
+        self.assertEqual(
+            lists(
+                "1. First\n   More about it.\n\n   A paragraph.\n   - a\n   - b\n"
+                "2. Second\n```\ncode\n```\n3. Third"
+            ),
+            [
+                ["OL", 1, ["First", "Second"], True],
+                ["UL", 0, ["a", "b"], False],
+                ["OL", 3, ["Third"], True],
+            ],
+        )
+        # Split by a paragraph, the list carries on from its own number.
+        self.assertEqual(
+            lists("1. One\n2. Two\n\nA note.\n\n3. Three\n4. Four"),
+            [["OL", 1, ["One", "Two"], True], ["OL", 3, ["Three", "Four"], True]],
+        )
+        self.assertEqual(
+            self.value(
+                sidebar,
+                """(() => { const box = document.createElement('div');
+                  markdown(box, '1. First\\n   More about it.\\n\\n   A paragraph.');
+                  const item = box.querySelector('li');
+                  return [item.childNodes.length, item.querySelector('p').textContent]; })()""",
+            ),
+            [4, "A paragraph."],
+        )
+
+    def test_the_chat_follows_new_replies_unless_you_scrolled_up(self):
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        replies = [0]
+
+        def reply():
+            replies[0] += 1
+            self.command(
+                "conversation.reply",
+                task_id=task,
+                message_id=f"reply-{replies[0]}",
+                text=f"Reply {replies[0]}\n\n" + "A long line of text. " * 40,
+            )
+            count = replies[0]
+            self.wait_for(
+                lambda: self.value(
+                    sidebar,
+                    f"document.querySelectorAll('.message.agent').length === {count}",
+                )
+            )
+
+        at_end = "nearEnd(document.getElementById('messages'))"
+        pill = "!document.getElementById('new-reply').hidden"
+        for _ in range(6):
+            reply()
+        self.wait_for(lambda: self.value(sidebar, at_end))
+        self.assertFalse(self.value(sidebar, pill))
+        # A notice that takes room above in the same update as a reply does
+        # not leave the reply out of sight.
+        sidebar._error = "A notice that takes a few lines of room. " * 8
+        reply()
+        self.wait_for(
+            lambda: self.value(sidebar, "!document.getElementById('error').hidden")
+        )
+        self.wait_for(lambda: self.value(sidebar, at_end))
+        sidebar._error = ""
+        # Scrolled up to read: it stays put and says a reply came.
+        self.value(sidebar, "document.getElementById('messages').scrollTop = 0; true")
+        self.wait_for(lambda: self.value(sidebar, "followEnd === false"))
+        reply()
+        self.wait_for(lambda: self.value(sidebar, pill))
+        self.assertEqual(
+            self.value(sidebar, "document.getElementById('messages').scrollTop"), 0
+        )
+        self.click(sidebar, "new-reply")
+        self.wait_for(lambda: self.value(sidebar, at_end))
+        self.assertFalse(self.value(sidebar, pill))
+        # Back at the end, the next reply is followed again.
+        reply()
+        self.wait_for(lambda: self.value(sidebar, at_end))
+        self.assertFalse(self.value(sidebar, pill))
+
+    def test_new_chat_is_labelled_and_the_chats_agent_is_by_the_message_box(self):
+        _, sidebar = self.loaded()
+        agents = [("codex", "Codex"), ("claude", "Claude Code")]
+        with patch.object(sidebar, "_agent_choices", return_value=agents):
+            sidebar.set_agent("claude")
+            self.wait_for(lambda: self.value(sidebar, "state.new_agent === 'claude'"))
+            self.assertEqual(
+                self.value(
+                    sidebar,
+                    "[document.getElementById('new-chat').textContent,"
+                    " document.getElementById('new-chat').title]",
+                ),
+                [
+                    "New chat",
+                    "Start a new chat with Claude Code. Your other chats keep going.",
+                ],
+            )
+            task = self.connect_task(sidebar)
+            # A chat Steed does not run has no agent to switch.
+            self.wait_for(lambda: self.value(sidebar, "state.active"))
+            self.assertTrue(
+                self.value(sidebar, "document.getElementById('chat-agent').hidden")
+            )
+            with (
+                patch.object(sidebar, "chat_agent", return_value="codex"),
+                patch.object(sidebar, "switch_agent") as switch,
+            ):
+                sidebar.refresh()
+                self.wait_for(
+                    lambda: self.value(sidebar, "state.chat_agent === 'codex'")
+                )
+                pick = "document.getElementById('chat-agent')"
+                self.assertEqual(
+                    self.value(sidebar, f"[{pick}.hidden, {pick}.value]"),
+                    [False, "codex"],
+                )
+                self.assertIn("Codex", self.value(sidebar, f"{pick}.title"))
+                self.value(
+                    sidebar,
+                    f"{pick}.value = 'claude';"
+                    f" {pick}.dispatchEvent(new Event('change')); true",
+                )
+                self.wait_for(lambda: switch.called)
+                switch.assert_called_once_with("claude")
+        self.assertEqual(sidebar.state["task_id"], task)
+
+    def test_long_agent_and_model_names_are_shown_whole(self):
+        window, sidebar = self.loaded()
+        agents = [("codex", "Codex"), ("acp:gemini", "Gemini CLI on this computer")]
+        with (
+            patch.object(sidebar, "_agent_choices", return_value=agents),
+            patch.object(
+                sidebar,
+                "_model_options",
+                return_value=[
+                    ("", "Gemini CLI's default (gemini-3.5)"),
+                    ("gemini-3.5-flash", "gemini-3.5-flash"),
+                ],
+            ),
+        ):
+            sidebar.set_agent("acp:gemini")
+            self.wait_for(
+                lambda: self.value(sidebar, "state.new_agent === 'acp:gemini'")
+            )
+            fits = """(id => { const s = document.getElementById(id), st = getComputedStyle(s);
+              const c = document.createElement('canvas').getContext('2d'); c.font = st.font;
+              return c.measureText(s.selectedOptions[0].text).width
+                + parseFloat(st.paddingLeft) + parseFloat(st.paddingRight) <= s.clientWidth + 1; })"""
+            self.wait_for(lambda: self.value(sidebar, f"{fits}('welcome-agent')"))
+            self.wait_for(lambda: self.value(sidebar, f"{fits}('welcome-model')"))
+            # And on hover, whatever the width: the select and each option.
+            self.assertEqual(
+                self.value(
+                    sidebar,
+                    "[document.getElementById('welcome-agent').title,"
+                    " document.getElementById('model').title,"
+                    " document.getElementById('agent').options[1].title]",
+                ),
+                [
+                    "Agent: Gemini CLI on this computer",
+                    "Model: Gemini CLI's default (gemini-3.5)",
+                    "Gemini CLI on this computer",
+                ],
+            )
+        self.assertLessEqual(sidebar.width(), 400)
 
     def test_onboarding_real_bridge_and_collapsed_settings(self):
         _, sidebar = self.loaded()
@@ -404,8 +607,21 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(lambda: window.agent_tab is not None)
         self.assertIs(sidebar.surface.page, page)
         self.assertTrue(self.value(sidebar, "document.getElementById('options').open"))
+        # Asking the agent from elsewhere keeps the chats in their tab and
+        # goes there; the tab is not closed for the sidebar.
+        tab = window.agent_tab
+        window._switch_tab(0)
+        self.assertIsNot(window.tabs[window.current_tab_index], tab)
+        self.assertEqual(window.agent_message("About this page"), task)
+        self.assertIs(window.agent_tab, tab)
+        self.assertIs(window.tabs[window.current_tab_index], tab)
+        self.assertFalse(sidebar.isFloating())
+        self.assertEqual(sidebar.draft, "About this page")
+        self.input(sidebar, "Keep this draft")
+        # Asking for the sidebar moves them there, and says so.
         self.click(sidebar, "show-sidebar")
         self.wait_for(lambda: window.agent_tab is None)
+        self.assertIn("moved from their tab", window.status_bar.currentMessage())
         self.assertIs(sidebar.surface.page, page)
         self.assertEqual(sidebar.draft, "Keep this draft")
         self.assertEqual(sidebar.state["task_id"], task)

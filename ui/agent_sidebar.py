@@ -7,6 +7,7 @@ import time
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QDockWidget
 
+from services.agent_providers import LIMIT_MESSAGE
 from services.conversation_health import (
     connection_state,
     delivery_label,
@@ -47,6 +48,12 @@ def ended_state(task_status, reason="", *, cut_off=False, can_continue=False):
         else "Messages are saved. Start a new chat to keep going."
     )
     return title, hint
+
+
+def _after_first(text):
+    """Text without its first sentence (said already, by a title)."""
+    first, dot, rest = text.partition(". ")
+    return rest if dot else text
 
 
 def count(number, word):
@@ -160,6 +167,23 @@ class AgentSidebar(QDockWidget):
     def draft(self):
         return self._drafts.get(self._task_id, "")
 
+    def draft_of(self, task_id):
+        """The unsent draft this window keeps for a chat."""
+        return self._drafts.get(task_id, "")
+
+    def set_draft_for(self, task_id, text):
+        """A chat's draft in this window, whether or not it is showing."""
+        if task_id == self._task_id:
+            return self.set_draft(text)
+        if self._private or not isinstance(text, str):
+            return False
+        if text:
+            self._drafts[task_id] = text
+        else:
+            self._drafts.pop(task_id, None)
+        self._draft_versions[task_id] = self._draft_versions.get(task_id, 0) + 1
+        return True
+
     @property
     def transcript_text(self):
         return "\n\n".join(
@@ -265,6 +289,33 @@ class AgentSidebar(QDockWidget):
             )
             self._publish()
 
+    def chat_agent(self, task_id=None):
+        """The agent (its key) of a live chat Steed runs, or None."""
+        task_id = self._task_id if task_id is None else task_id
+        chats = getattr(self.providers, "chats", None) or {}
+        return (chats.get(task_id) or {}).get("agent_key")
+
+    def switch_agent(self, agent):
+        """Another agent for the open chat: a new chat with it (also the
+        agent for new chats), taking your unsent draft along. The chat you
+        were in keeps going in the chat list, or closes if nothing was sent
+        in it."""
+        previous = self._task_id
+        if agent not in dict(self._agent_choices()) or self.chat_agent(previous) in (
+            None,
+            agent,
+        ):
+            return
+        draft = self.draft
+        self.set_agent(agent)
+        task_id = self.start_chat()
+        if task_id is None or task_id == previous:
+            return
+        self.providers.close_unused(previous)
+        if draft.strip():
+            self._drafts.pop(previous, None)
+            self.set_draft(draft)
+
     def _list_codex_models(self, choices):
         """Ask Codex for its models (once a day, in the background)."""
         from services import agent_models
@@ -298,6 +349,7 @@ class AgentSidebar(QDockWidget):
             "select": {"value"},
             "model": {"value"},
             "agent": {"value"},
+            "switch_agent": {"value"},
             "skill": {"value"},
         }
         operations = {
@@ -319,6 +371,8 @@ class AgentSidebar(QDockWidget):
             "cancel": self.cancel_task,
             "clear": self.clear_messages,
             "dismiss_failure": self.dismiss_failure,
+            "switch_to": self.use_other_agent,
+            "dismiss_note": self.dismiss_note,
             "recover": self.recover_conversation,
             "library": self.open_library,
             "open_tab": lambda: self.change_display("_open_agent_tab"),
@@ -361,6 +415,8 @@ class AgentSidebar(QDockWidget):
             self.set_model(command["value"] or None)
         elif action == "agent" and isinstance(command["value"], str):
             self.set_agent(command["value"])
+        elif action == "switch_agent" and isinstance(command["value"], str):
+            self.switch_agent(command["value"])
         elif action == "skill" and isinstance(command["value"], str):
             run = getattr(self.browser_window, "run_skill", None)
             if run is not None:
@@ -404,6 +460,11 @@ class AgentSidebar(QDockWidget):
             "ended": False,
             "can_continue": False,
             "agent_name": "",
+            "chat_agent": "",
+            "others_live": 0,
+            "switch_to": None,
+            "signin": False,
+            "note": "",
             "earlier": [],
         }
 
@@ -552,6 +613,9 @@ class AgentSidebar(QDockWidget):
             self._error = (
                 "Conversation could not be loaded. Your browsing is still available."
             )
+        full = getattr(self.providers, "full", None)
+        if self._error == LIMIT_MESSAGE and full is not None and not full():
+            self._error = ""  # A chat stopped: there is room again.
         self._publish()
 
     def _refresh_conversation(self):
@@ -580,12 +644,18 @@ class AgentSidebar(QDockWidget):
             if permission
             else "No profile access"
         )
+        # Paused agents can still reply, but nothing they ask Steed to do runs.
+        paused = active and getattr(self.service, "agents_paused", False)
+        reach = "Paused" if paused else "Connected"
         status = (
-            f"{'Connected' if active else 'Read-only history · ' + task.status}\n"
+            f"{reach if active else 'Read-only history · ' + task.status}\n"
             f"{profile} · Permission: {permission.status if permission else 'not requested'}"
         )
         if self.providers is not None and self.providers.status(task_id):
-            status = self.providers.status(task_id) + "\n" + status
+            line = self.providers.status(task_id)
+            if paused and line.endswith(" ready"):
+                line = line.removesuffix(" ready") + " paused"
+            status = line + "\n" + status
         read = self.service.messages.read_sequence(task_id)
         waiting = sum(
             m["role"] == "user" and m["state"] != "cleared" and m["sequence"] > read
@@ -631,18 +701,38 @@ class AgentSidebar(QDockWidget):
             if self.providers
             else 0
         )
+        link = connection_state(
+            task.status,
+            task_id in self.service.external_tasks,
+            self.providers.activity(task_id)
+            if self.providers and hasattr(self.providers, "activity")
+            else None,
+            self.service.resumable.get(task_id),
+        )
+        if paused and link["state"] == "connected":
+            link = {"state": "paused", "label": "Paused", "tone": "warning"}
+        elif link["state"] == "connected" and self._signin_doubt(task_id):
+            link = {**link, "label": "Check sign-in", "tone": "warning"}
+        # An agent that was not signed in: offer another set up here.
+        failed_agent = self._signin_needed(task_id)
+        switch_to = None
+        if failed_agent:
+            signed_out = getattr(self.providers, "signed_out", {})
+            switch_to = next(
+                (
+                    {"id": key, "name": name}
+                    for key, name in self._agent_choices()
+                    if key != failed_agent
+                    and key not in signed_out
+                    and not key.startswith("web:")
+                ),
+                None,
+            )
         state.update(
             usable=True,
             active=active,
             can_draft=True,
-            connection=connection_state(
-                task.status,
-                task_id in self.service.external_tasks,
-                self.providers.activity(task_id)
-                if self.providers and hasattr(self.providers, "activity")
-                else None,
-                self.service.resumable.get(task_id),
-            ),
+            connection=link,
             delivery=(
                 f"{count(waiting, 'message')} waiting to be read"
                 if waiting and active
@@ -691,6 +781,14 @@ class AgentSidebar(QDockWidget):
             or chat_choice(task, False)["agent"]
             or "Agent",
             can_continue=ended.get("can_continue", False),
+            # Shown by the message box: this chat's agent, to switch to another.
+            chat_agent=self.chat_agent(task_id) or "",
+            switch_to=switch_to,
+            signin=bool(failed_agent),
+            note=getattr(self.providers, "note", lambda _: "")(task_id),
+            others_live=sum(
+                other != task_id for other in getattr(self.providers, "chats", {})
+            ),
             earlier=self._earlier_messages(task_id),
         )
         self._state = state
@@ -795,6 +893,21 @@ class AgentSidebar(QDockWidget):
                 "Open Conversation & settings for connection details.",
             ),
         )
+        doubt = self._signin_doubt(self._task_id)
+        if (
+            active
+            and state in ("ready", "external")
+            and getattr(self.service, "agents_paused", False)
+        ):
+            title = f"{name} is paused"
+            hint = (
+                "It can still reply, but nothing it asks Steed to do runs until "
+                "you resume agents."
+            )
+        elif state == "ready" and doubt:
+            # Its last chat could not sign in: no "ready" until it answers.
+            title = f"{name} may not be signed in"
+            hint = "It wasn't signed in a moment ago. " + _after_first(doubt)
         if report and report["queued"]:
             queued = count(report["queued"], "follow-up message")
             hint = f"{hint} {queued} queued.".strip()
@@ -829,6 +942,9 @@ class AgentSidebar(QDockWidget):
             )
             if reason == "failed" and detail:
                 hint = f"{detail} {hint}"
+            if reason == "failed" and self._signin_needed(self._task_id):
+                title = f"{name} isn't signed in"
+                hint = _after_first(hint)
         stamp = reported_at_text(connection)
         if stamp:
             hint = (hint + " " if hint else "") + f"Last agent update {stamp}."
@@ -839,6 +955,27 @@ class AgentSidebar(QDockWidget):
             "busy": state
             in ("connecting", "sending", "thinking", "working", "replying"),
         }
+
+    def _signin_needed(self, task_id):
+        """The agent a chat ended for because it was not signed in, or None."""
+        found = getattr(self.providers, "signin_needed", None)
+        return found(task_id) if found is not None else None
+
+    def _signin_doubt(self, task_id):
+        found = getattr(self.providers, "signin_doubt", None)
+        return found(task_id) if found is not None else ""
+
+    def dismiss_note(self):
+        dismiss = getattr(self.providers, "dismiss_note", None)
+        if dismiss is not None and self._task_id is not None:
+            dismiss(self._task_id)
+
+    def use_other_agent(self):
+        """After a sign-in failure: a new chat with the agent offered."""
+        other = self.state.get("switch_to")
+        if other:
+            self.set_agent(other["id"])
+            self.start_chat()
 
     def dismiss_failure(self):
         failure = self.state.get("failure")
@@ -906,13 +1043,16 @@ class AgentSidebar(QDockWidget):
         dialog.show()
 
     def start_chat(self):
+        """A new chat with the agent for new chats, shown and selected; the
+        chat's task, or None when none could start. An open chat with that
+        agent and model that nothing was sent in yet is that new chat."""
         if self._private or self.providers is None or not self.state.get("available"):
-            return
+            return None
         if not self._agent_choices():
             # Nothing set up yet (no model, no Codex or Claude Code installed):
             # choosing one comes first, not a chat that fails.
             self.add_assistant()
-            return
+            return None
         rule = getattr(self.browser_window, "workspace_agents", lambda: "allowed")()
         if rule == "never":
             self._error = (
@@ -920,7 +1060,7 @@ class AgentSidebar(QDockWidget):
                 "Agents in This Workspace)."
             )
             self._publish()
-            return
+            return None
         if self._new_agent.startswith("web:"):
             site = next(
                 (
@@ -932,18 +1072,32 @@ class AgentSidebar(QDockWidget):
             )
             if site is not None:
                 self.browser_window._open_website_assistant(site["url"])
-            return
+            return None
+        unused = getattr(self.providers, "unused_chat", None)
+        task_id = unused(self._new_agent, self._new_model) if unused else None
+        before = set(getattr(self.providers, "chats", None) or ())
         try:
-            task_id = self.providers.new_chat(
-                model=self._new_model, agent=self._new_agent
-            )
+            if task_id is None:
+                task_id = self.providers.new_chat(
+                    model=self._new_model, agent=self._new_agent
+                )
             if rule == "ask":  # This workspace asks about everything.
                 self.service.mark_always_ask(task_id)
+            # An empty chat closed to make room hands on what you had typed.
+            closed = before - set(getattr(self.providers, "chats", None) or ())
+            carried = next(
+                (t for t in closed if t != task_id and self.draft_of(t).strip()), None
+            )
+            self._error = ""
             self.refresh()
             self.select_task(task_id)
+            if carried is not None and not self.draft.strip():
+                self.set_draft(self._drafts.pop(carried))
+            return task_id
         except _ERRORS as error:
             self._error = str(error)
             self._publish()
+            return None
 
     def continue_chat(self):
         """Carry on a closed chat whose Claude Code conversation was saved."""
@@ -1112,7 +1266,7 @@ class AgentSidebar(QDockWidget):
 
     def send_with_tabs(self, tokens):
         """Send the draft with the @-mentioned tabs' title, address and text,
-        sharing the room an 8 KiB message has."""
+        sharing the room an 8 KiB message has (ui.page_text.attached_pages)."""
 
         tabs = [
             self._tab_tokens.get(token)
@@ -1128,33 +1282,29 @@ class AgentSidebar(QDockWidget):
             return
         texts = {}
         task_id, draft = self._task_id, self.draft
+        # Kept now: a tab may close while it is read.
+        about = [(tab.title(), tab.url().toString()) for tab in tabs]
 
-        def read(tab, value):
-            texts[id(tab)] = value if isinstance(value, str) else ""
+        from ui.page_text import attached_pages, read_tab_text
+
+        def read(index, value):
+            # None: the tab did not answer in time; the message says so.
+            texts[index] = value
             if len(texts) < len(tabs) or self._task_id != task_id:
                 return
-            room = 7600 - len(draft.encode("utf-8"))
-            share = max(200, room // len(tabs) - 200)
-            parts = [draft.rstrip()]
-            for tab in tabs:
-                body = " ".join(texts[id(tab)].split())
-                clipped = body.encode("utf-8")[:share].decode("utf-8", "ignore")
-                more = " …(more on the page)" if len(clipped) < len(body) else ""
-                parts.append(
-                    f"[Attached tab: {tab.title()[:120]} — {tab.url().toString()[:300]}]\n"
-                    + clipped
-                    + more
-                )
-            self._drafts[task_id] = "\n\n".join(parts)
+            self._drafts[task_id] = attached_pages(
+                draft,
+                [(*about[i], texts[i]) for i in range(len(tabs))],
+            )
             self._send_now()
 
-        for tab in tabs:
-            from ui.page_text import read_page_text
-
-            read_page_text(
-                tab.page(),
+        # A sleeping tab is woken to be read, and none holds the message up
+        # for long (ui.page_text.READ_WAIT_MS).
+        for index, tab in enumerate(tabs):
+            read_tab_text(
+                tab,
                 getattr(self.browser_window, "config", None),
-                lambda value, tab=tab: read(tab, value),
+                lambda value, index=index: read(index, value),
             )
 
     def attach_tab(self, task_id, tab):

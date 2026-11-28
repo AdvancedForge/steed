@@ -20,7 +20,13 @@ from pathlib import Path
 
 from PyQt6.QtCore import QProcess, QProcessEnvironment, QTimer
 
-from services.agent_provider import AgentProvider, usage
+from services.agent_provider import (
+    AgentProvider,
+    signin_problem,
+    steed_answer,
+    tools_note,
+    usage,
+)
 from services.command_broker import require_owner_thread
 
 PROTOCOL_VERSION = 1
@@ -306,6 +312,23 @@ class AcpProvider(AgentProvider):
             # Text after a tool call is a new message, as in other agents.
             self._finish_reply()
             self.activity.emit("working")
+            if kind != "plan" and update.get("status") == "failed":
+                self._tool_failed(update)
+
+    def _tool_failed(self, update):
+        """A call to Steed's tools (its server is "steed") that failed before
+        Steed answered gets a note in the chat; Steed's own refusals are
+        shown already."""
+        if "steed" not in str(update.get("title", "")).lower():
+            return
+        content = update.get("content")
+        text = " ".join(
+            str((part.get("content") or {}).get("text", ""))
+            for part in (content if isinstance(content, list) else [])
+            if isinstance(part, dict)
+        ).strip()
+        if not steed_answer(text):
+            self.noted.emit(tools_note(self.agent_name, text))
 
     # ---------- Approvals ----------
 
@@ -424,14 +447,20 @@ class AcpProvider(AgentProvider):
             if entry[2] is not None:
                 entry[2](message)
                 return
+            # ACP's "authentication required" is code -32000.
+            if error.get("code") == -32000 or signin_problem(message):
+                program = Path(self.command[0]).name if self.command else ""
+                self.signin_failed = True
+                self._fail(
+                    f"{self.agent_name} isn't signed in. To sign in, open a "
+                    + (f"terminal, run {program} and " if program else "terminal and ")
+                    + "follow its steps."
+                )
+                return
             self._fail(
                 f"{self.agent_name} returned an error"
                 + (f": {message}" if message else "")
-                + (
-                    ". Sign in to it in a terminal first."
-                    if "auth" in message.lower()
-                    else "."
-                )
+                + "."
             )
             return
         entry[0](value.get("result"))

@@ -493,8 +493,10 @@ opening one closes the other. In the panel you can choose:
   and for your notes, then sends both to your assistant, which fills the form
   in without sending it; **Summarise my tabs** opens
   the Compare dialog with your web tabs ticked (up to six; untick any you'd
-  rather keep) and sends their text with a request to summarise each. Not in
-  incognito.
+  rather keep) and sends a request to summarise each to a new chat, with the
+  tabs attached (shown as chips under your request). The tabs share the room
+  one message has: a short page goes whole, a long one is trimmed to its
+  share and says so. Not in incognito.
 
 - **Settings button**: the gear as its own button, or *In the ☰ menu*, where
   Customize New Tab is the first row of the menu and opens the same panel in
@@ -1765,8 +1767,9 @@ remembers the answer; nothing is sent before you choose.
 
 **Tabs → Compare Tabs with Agent…** lists the window's web pages with the
 current tab (and the split-view tab) ticked; tick two to six. Their visible
-text (up to about 24,000 characters in all) goes into a draft message in the
-agent sidebar, ready for your question ("which one fits a small kitchen?").
+text (an equal share each of one message, leaving room for your question)
+goes into a draft message in the agent sidebar, ready for your question
+("which one fits a small kitchen?").
 Only the tabs you tick are shared, and nothing is sent until you send it.
 
 ### Dictation

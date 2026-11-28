@@ -80,7 +80,6 @@ logger = logging.getLogger(__name__)
 # How often a profile's open windows are recorded (only when they changed).
 SESSION_SNAPSHOT_MS = 10 * 60 * 1000
 DICTATION_TIP_AFTER = 25  # web pages loaded before the dictation tip
-PAGE_TEXT_SHARED = 5000  # characters of a page sent with an @ question
 
 
 # Enough to merge a redirect chain or a SPA's boot sequence into one write.
@@ -2485,19 +2484,18 @@ class BrowserWindow(QMainWindow):
         ):
             state["waiting"] += 1
 
+            about = (tab.title(), tab.url().toString())
+
             def read(text):
-                body = " ".join(str(text or "").split())[:5000]
-                state["page"] = (tab.title(), tab.url().toString(), body)
+                # None: the tab did not answer in time, and the ask says so.
+                body = UNREAD if text is None else " ".join(text.split())[:5000]
+                state["page"] = (*about, body)
                 state["waiting"] -= 1
                 deliver()
 
-            from ui.page_text import read_page_text
+            from ui.page_text import UNREAD, read_tab_text
 
-            read_page_text(
-                tab.page(),
-                self.config,
-                read,
-            )
+            read_tab_text(tab, self.config, read)
         if skill.get("steps"):
             from services.routine_steps import StepRunner
 
@@ -3161,19 +3159,18 @@ class BrowserWindow(QMainWindow):
         elif web and send:
             # A typed "@" question: send it with the page's text at once.
             def got(body):
-                if self._closing or tab not in self.tabs:
+                if self._closing:
                     return
-                page = " ".join(str(body or "").split())[:PAGE_TEXT_SHARED]
-                block = f"[This page: {title[:160]} — {address[:400]}]\n{page}"
-                self.agent_message("\n\n".join([*parts, block]), send=True, agent=agent)
+                # Cut to fit one message, so it can always be sent; a page
+                # that could not be read in time goes with a note (body None).
+                message = attached_pages(
+                    "\n\n".join(parts), [(title, address, body)], label="This page"
+                )
+                self.agent_message(message, send=True, agent=agent)
 
-            from ui.page_text import read_page_text
+            from ui.page_text import attached_pages, read_tab_text
 
-            read_page_text(
-                tab.page(),
-                self.config,
-                got,
-            )
+            read_tab_text(tab, self.config, got)
             return None
         elif web:
             parts.append(f"About “{title}” (page attached)" if title else source)
@@ -3195,7 +3192,7 @@ class BrowserWindow(QMainWindow):
         if self._closing or self.profile_manager.current_profile_name == "search":
             self.status_bar.showMessage("Agents are not available in incognito.", 5000)
             return None
-        self._toggle_agent_sidebar(True)
+        self._show_agent_panel()
         sidebar = self.agent_sidebar
         if sidebar is None:
             return None
@@ -3218,16 +3215,20 @@ class BrowserWindow(QMainWindow):
                 None,
             )
         if task is None:
-            before = sidebar._task_id
             if agent is not None and hasattr(sidebar, "set_agent"):
                 sidebar.set_agent(agent)
-            sidebar.start_chat()
-            task = sidebar._task_id
-            if task is None or (new_chat and task == before):
+            task = sidebar.start_chat()
+            if task is None:
                 return None  # No agent could start a chat.
-            sidebar.set_draft(text)
+            # What you had typed in an empty chat it replaced came along: it
+            # stays yours, after this text or back once this text is sent.
+            carried = getattr(sidebar, "draft", "")
+            if send or not carried.strip():
+                sidebar.set_draft(text)
+            else:
+                sidebar.set_draft(f"{text.rstrip()}\n\n{carried}")
             if send:
-                self._send_when_ready(task, text)
+                self._send_when_ready(task, text, keep=carried)
             return task
         sidebar.select_task(task)
         if send:
@@ -3239,16 +3240,18 @@ class BrowserWindow(QMainWindow):
         sidebar.set_draft(text)
         return task
 
-    def _send_when_ready(self, task, text, waited=0):
+    def _send_when_ready(self, task, text, waited=0, keep=""):
         """Send text to a chat that is still connecting (up to a minute);
-        if it never connects, the text stays in the chat as a draft."""
+        if it never connects, the text stays in the chat as a draft. Once
+        sent, the chat's draft is keep (what you had typed there)."""
         if self._closing:
             return
         service = self.profile_manager.registry.tasks
         if task not in service.external_tasks:
             if waited < AGENT_CONNECT_MS:
                 QTimer.singleShot(
-                    250, lambda: self._send_when_ready(task, text, waited + 250)
+                    250,
+                    lambda: self._send_when_ready(task, text, waited + 250, keep),
                 )
             return
         try:
@@ -3256,9 +3259,11 @@ class BrowserWindow(QMainWindow):
         except (ValueError, OSError, RuntimeError) as error:
             self.status_bar.showMessage(str(error), 5000)
             return
+        # Sent: the text it was held as goes from the chat's draft, shown or
+        # not (unless you have changed it meanwhile).
         sidebar = self.agent_sidebar
-        if sidebar is not None and sidebar._task_id == task:
-            sidebar.set_draft("")
+        if sidebar is not None and sidebar.draft_of(task) == text:
+            sidebar.set_draft_for(task, keep)
 
     def _agent_alerts(self):
         """One desktop notifier for every window: an agent replied or needs
@@ -3266,7 +3271,7 @@ class BrowserWindow(QMainWindow):
         registry = self.profile_manager.registry
         if getattr(registry, "_agent_notifier", None) is not None:
             return
-        from ui.notifications import notifications_for
+        from ui.notifications import notifications_for, plain_text
 
         notifier = registry._agent_notifier = notifications_for(registry)
         providers = registry.agent_providers
@@ -3285,18 +3290,26 @@ class BrowserWindow(QMainWindow):
             return False
 
         def bring_up(task):
-            windows = [
-                w
-                for w in QApplication.topLevelWidgets()
-                if isinstance(w, BrowserWindow) and not w._closing and w.isVisible()
-            ]
-            if not windows:
+            # The window you used last, of this set of windows (its chats).
+            owner = registry.last_active_owner
+            managers = ([owner] if owner is not None else []) + list(registry.owners)
+            window = next(
+                (
+                    w
+                    for w in (manager.parent() for manager in managers)
+                    if isinstance(w, BrowserWindow)
+                    and not sip.isdeleted(w)
+                    and not w._closing
+                    and w.isVisible()
+                ),
+                None,
+            )
+            if window is None:
                 return
-            window = windows[0]
             window.showNormal()
             window.raise_()
             window.activateWindow()
-            window._toggle_agent_sidebar(True)
+            window._show_agent_panel()
             if window.agent_sidebar is not None:
                 window.agent_sidebar.refresh()
                 window.agent_sidebar.select_task(task)
@@ -3314,7 +3327,8 @@ class BrowserWindow(QMainWindow):
             last = next(
                 (m["text"] for m in reversed(messages) if m.get("role") == "agent"), ""
             )
-            alert(task, f"{name} replied", " ".join(last.split())[:200])
+            # Plain words first: its Markdown marks go before lines are joined.
+            alert(task, f"{name} replied", " ".join(plain_text(last).split())[:200])
 
         def requested(task, _request, payload):
             name = (payload or {}).get("agent") or providers.agent_label_for(task)
@@ -3347,6 +3361,15 @@ class BrowserWindow(QMainWindow):
 
         providers.cost_alert.connect(over_budget)
 
+    def _show_agent_panel(self):
+        """Bring your agent chats up where you keep them: their tab when
+        they are open in one (it is not closed for the sidebar), else the
+        sidebar."""
+        if self.agent_tab in self.tabs:
+            self._switch_tab(self.tabs.index(self.agent_tab))
+            return
+        self._toggle_agent_sidebar(True)
+
     def _toggle_agent_sidebar(self, visible):
         if visible:
             from ui import tips
@@ -3359,10 +3382,14 @@ class BrowserWindow(QMainWindow):
                 ),
             )
         if self.agent_tab is not None and visible:
+            # Asked for the sidebar: the chats leave their tab for it.
             tab = self.agent_tab
             self._return_agent_sidebar(tab)
             if len(self.tabs) > 1:
                 self._close_tab(self.tabs.index(tab))
+            self.status_bar.showMessage(
+                "Your agent chats moved from their tab to the sidebar.", 5000
+            )
         if self.agent_sidebar is None and visible:
             from ui.agent_sidebar import AgentSidebar
 
@@ -3536,7 +3563,7 @@ class BrowserWindow(QMainWindow):
         if self.profile_manager.current_profile_name == "search":
             self.status_bar.showMessage("Agents are not available in incognito.", 5000)
             return
-        self._toggle_agent_sidebar(True)
+        self._show_agent_panel()
         if self.agent_sidebar is not None:
             self.agent_sidebar.add_assistant()
 
@@ -9861,7 +9888,7 @@ class BrowserWindow(QMainWindow):
             and params[0][1] in ("local", "key", "coding", "website", "cloud")
         ):
             # Welcome → Bring an assistant: straight into that setup.
-            self._toggle_agent_sidebar(True)
+            self._show_agent_panel()
             if self.agent_sidebar is not None:
                 self.agent_sidebar._assistant_chosen(params[0][1], None)
         elif (
@@ -9898,7 +9925,7 @@ class BrowserWindow(QMainWindow):
             elif action == "bookmarks":
                 self._manage_bookmarks()
             elif action == "agents":
-                self._toggle_agent_sidebar(True)
+                self._show_agent_panel()
             elif action == "library":
                 self._open_file_library()
             elif action == "import":

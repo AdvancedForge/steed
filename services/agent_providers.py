@@ -24,6 +24,12 @@ from services.task_store import ACTIVE_STATUSES
 
 # Retained per conversation so the UI can say when the agent last reported.
 REPORTED_LIMIT = 256
+# Chats Steed runs at once. One nothing was sent in yet does not hold a place.
+CHAT_LIMIT = 2
+LIMIT_MESSAGE = (
+    "You already have two chats going, the most Steed runs at once. Open one "
+    "from Chats and choose Stop chat, then start the new one."
+)
 
 
 def provider_callback(method):
@@ -88,6 +94,12 @@ class AgentProviders(QObject):
         self.reported = {}
         self.model_reports = {}
         self.agent_names = {}
+        # Chats that ended because their agent was not signed in (task ->
+        # agent), and agents whose last chat did, with what to do (this run).
+        self.signin = {}
+        self.signed_out = {}
+        # The latest note for a chat (its Steed tools failing to start).
+        self.notes = {}
         self.service.user_message_sent.connect(self._send)
         self.service.conversation_cleared.connect(self._clear)
         self.service.changed.connect(self._check_tasks)
@@ -298,10 +310,11 @@ class AgentProviders(QObject):
             raise RuntimeError(
                 "Install requirements/mcp.txt in Steed's environment first."
             )
-        if len(self.chats) >= 2:
-            raise ValueError(
-                "Cancel an existing agent chat before starting another (limit: two)."
-            )
+        if self.full():
+            raise ValueError(LIMIT_MESSAGE)
+        if len(self.chats) >= CHAT_LIMIT:
+            # A chat nothing was sent in yet makes room for this one.
+            self.close_unused(next(t for t in self.chats if self.unused(t)))
         self.registry.set_agent_access(True)
         if continues is not None:
             objective = self.service.store.get(continues).objective
@@ -364,6 +377,8 @@ class AgentProviders(QObject):
                 "activity": "connecting",
                 "agent": name,
                 "agent_key": agent,
+                # A new conversation, not one carried on from before.
+                "fresh": session is None,
             }
             self.chats[task.task_id] = chat
             self.agent_names[task.task_id] = name
@@ -394,6 +409,7 @@ class AgentProviders(QObject):
                 lambda report: self._usage(task.task_id, report)
             )
             driver.turn_done.connect(lambda: self._done(task.task_id))
+            driver.noted.connect(lambda text: self._noted(task.task_id, text))
             driver.failed.connect(lambda error: self._failed(task.task_id, error))
             self.changed.emit()
             driver.start(gateway.discovery, binding)
@@ -407,6 +423,70 @@ class AgentProviders(QObject):
                 self.service.cancel_task(task.task_id)
             raise
         return task.task_id
+
+    def unused(self, task_id):
+        """A live new chat nothing was sent in yet."""
+        chat = self.chats.get(task_id)
+        return bool(
+            chat is not None
+            and chat.get("fresh")
+            and not chat["seen"]
+            and not chat["requests"]
+        )
+
+    def unused_chat(self, agent, model=None):
+        """A live unused chat with this agent and model, to use for a new
+        chat rather than starting another."""
+        return next(
+            (
+                task_id
+                for task_id, chat in self.chats.items()
+                if self.unused(task_id)
+                and chat["agent_key"] == agent
+                and getattr(chat["driver"], "model", None) == model
+            ),
+            None,
+        )
+
+    def _noted(self, task_id, text):
+        if task_id in self.chats and isinstance(text, str) and text:
+            self.notes[task_id] = text[:400]
+            self.changed.emit()
+
+    def note(self, task_id):
+        """The chat's latest note, until dismissed."""
+        return self.notes.get(task_id, "")
+
+    def dismiss_note(self, task_id):
+        if self.notes.pop(task_id, None) is not None:
+            self.changed.emit()
+
+    def signin_needed(self, task_id):
+        """The agent (its key) a chat ended for because it was not signed
+        in, or None."""
+        return self.signin.get(task_id)
+
+    def signin_doubt(self, task_id):
+        """For a live chat whose agent was not signed in last time (and has
+        not answered since): what to do about it, else ""."""
+        chat = self.chats.get(task_id)
+        return self.signed_out.get(chat["agent_key"], "") if chat else ""
+
+    def close_unused(self, task_id):
+        """Close a chat nothing was sent in (it stays listed, stopped)."""
+        if not self.unused(task_id):
+            return
+        self.states[task_id] = f"{self.chats[task_id]['agent']} chat closed unused"
+        self.stopped[task_id] = "ended"
+        self._stop(task_id)
+        self._end_chat(task_id, False)
+        self.changed.emit()
+
+    def full(self):
+        """No room for another chat: as many going as Steed runs, each in use."""
+        return len(self.chats) >= CHAT_LIMIT and not any(
+            self.unused(task_id) for task_id in self.chats
+        )
 
     def _session_saved(self, task_id, session_id):
         chat = self.chats.get(task_id)
@@ -790,6 +870,7 @@ class AgentProviders(QObject):
             chat["activity"] = "ready"
             chat["discard_reply"] = False
             chat["items"].clear()
+            self.signed_out.pop(chat["agent_key"], None)  # It answered: signed in.
             self.states[task_id] = f"{chat['agent']} ready"
             self.changed.emit()
             self.replied.emit(task_id)
@@ -804,6 +885,9 @@ class AgentProviders(QObject):
         chat = self.chats.get(task_id)
         if chat is None:
             return
+        if getattr(chat["driver"], "signin_failed", False):
+            self.signin[task_id] = chat["agent_key"]
+            self.signed_out[chat["agent_key"]] = error
         self.stopped[task_id] = "failed"
         self.states[task_id] = error
         self._stop(task_id)

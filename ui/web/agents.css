@@ -11,8 +11,13 @@
 .workspace .rail-head .brand-mark { width: 30px; height: 30px; border-radius: 10px; }
 .workspace h1 { font-size: 16px; }
 .workspace .icon-button { display: grid; place-items: center; width: 34px; min-height: 34px; padding: 0; border-radius: 11px; }
-.workspace .icon-button svg, .workspace .send svg { width: 18px; height: 18px; fill: none; stroke: currentColor;
-  stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.workspace .icon-button svg, .workspace .send svg, .workspace .new-chat svg { width: 18px; height: 18px; fill: none;
+  stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* + says what it does: a new chat (your other chats keep going). */
+.workspace .new-chat { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 12px 0 8px;
+  border-radius: 11px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+/* A narrow sidebar makes room for its words by leaving out the mark. */
+@media (max-width: 379px) { .workspace .rail-head .brand-mark { display: none; } }
 .workspace .chats-toggle { min-height: 32px; padding: 4px 12px; border-radius: 999px; font-size: 12.5px; }
 .workspace .chats-toggle[aria-expanded=true] { background: var(--soft); border-color: var(--accent); }
 /* Narrow: the rail body drops down over the conversation. */
@@ -75,7 +80,17 @@
 
 /* Composer: the text grows with what is written; Send sits inside it. */
 .workspace .compose { padding: 8px 16px 12px; }
-.workspace .composer-box { display: flex; align-items: flex-end; gap: 6px; padding: 6px 6px 6px 4px; border-radius: 18px; }
+.workspace .composer-box { display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 6px 6px 6px 4px;
+  border-radius: 18px; }
+/* Under the text: the chat's agent (choose another for a new chat with it) and Send. */
+.workspace .composer-tools { display: flex; align-items: center; gap: 6px; min-width: 0; padding-left: 6px; }
+.workspace .composer-tools .send { margin-left: auto; }
+.workspace .agent-switch { width: auto; field-sizing: content; max-width: calc(100% - 48px); min-height: 28px; margin: 0; padding: 4px 26px 4px 11px;
+  border: 1px solid var(--border); border-radius: 999px; appearance: none; background-color: var(--surface); color: var(--ink);
+  font-size: 12px; text-overflow: ellipsis;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 52%, calc(100% - 11px) 52%; background-size: 4px 4px; background-repeat: no-repeat; }
+.workspace .agent-switch[hidden] { display: none; }
 .workspace .composer-box textarea { min-height: 38px; max-height: 220px; padding: 9px 10px; resize: none; line-height: 1.45; }
 .workspace .send { flex: none; display: grid; place-items: center; width: 36px; min-height: 36px; padding: 0; border-radius: 50%;
   border: 0; background: var(--soft); color: var(--muted); box-shadow: none; }
@@ -94,12 +109,13 @@
 /* Nothing open yet. */
 .workspace .welcome { flex: 1 1 auto; justify-content: center; align-items: flex-start; text-align: left; gap: 10px; padding: 28px 22px; }
 .workspace .welcome h2 { font-size: clamp(22px, 4vw, 28px); margin: 0; }
-.workspace .welcome .start-row { display: flex; gap: 8px; width: 100%; max-width: 380px; margin-top: 6px; }
-.workspace .welcome .start-row .primary { flex: 1; width: auto; max-width: none; margin: 0; }
-.workspace .welcome .model-row { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 380px; margin-top: 8px;
-  font-size: 12.5px; color: var(--muted); }
-.workspace .welcome .model-row .agent-pick { flex: 1; max-width: none; }
-.workspace .welcome .agent-pick { width: auto; max-width: 48%; border-radius: 999px; padding: 8px 34px 8px 14px; min-height: 38px;
+.workspace .welcome .start-row { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; max-width: 380px; margin-top: 6px; }
+.workspace .welcome .start-row .primary { flex: 1 1 120px; width: auto; max-width: none; margin: 0; }
+.workspace .welcome .model-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; max-width: 380px;
+  margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.workspace .welcome .model-row .agent-pick { flex: 1 1 180px; max-width: none; }
+/* The agent's whole name shows: a long one takes a line of its own. */
+.workspace .welcome .agent-pick { flex: 1 1 auto; width: auto; max-width: 100%; text-overflow: ellipsis; border-radius: 999px; padding: 8px 34px 8px 14px; min-height: 38px;
   appearance: none; border: 1px solid var(--border); background-color: var(--surface); color: var(--ink);
   background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
   background-position: calc(100% - 19px) 52%, calc(100% - 14px) 52%; background-size: 5px 5px; background-repeat: no-repeat; }
@@ -142,6 +158,8 @@
   background: var(--soft); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tab-chip button { border: 0; background: transparent; color: var(--muted); padding: 0 6px; min-height: 0; font-size: 14px; cursor: pointer; }
 
+.workspace .empty-chat { white-space: pre-line; }
+
 /* No chats yet: say so, rather than an empty box. */
 .workspace .chat-list:empty::before { content: "No chats yet."; display: block; padding: 10px 12px; color: var(--muted); font-size: 12.5px; }
 
@@ -155,3 +173,13 @@
 .message.user .attachment summary::before { content: "›"; transition: transform .15s; }
 .message.user .attachment[open] summary::before { transform: rotate(90deg); }
 .message.user .attachment-text { margin-top: 6px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: var(--muted); }
+
+/* Paused: the agent can still reply, but nothing it asks for runs. */
+.workspace #activity-dot[data-connection=paused] { background: var(--warning); }
+
+/* Scrolled up when a reply came: one click back to the end. */
+.workspace .new-reply { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 1;
+  min-height: 0; padding: 5px 14px; border: 0; border-radius: 999px; font-size: 12px; font-weight: 600;
+  background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow); }
+.workspace .new-reply:hover:enabled { background: var(--accent-hover); }
+.workspace .new-reply[hidden] { display: none; }

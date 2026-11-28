@@ -331,6 +331,16 @@ class ChatTests(unittest.TestCase):
         self.service.send_message(task, "files")
         self.assertEqual(self.replies(task, 6)[5], "fs refused: -32601")
         self.assertIn(task, self.manager.chats)  # Still going.
+        # Its Steed tools failing before Steed answered gets a note.
+        self.service.send_message(task, "tools")
+        self.replies(task, 8)
+        self.assertTrue(
+            self.manager.note(task).startswith(
+                "Fake ACP couldn't reach Steed's browser tools (MCP server steed: "
+                "connection closed)."
+            ),
+            self.manager.note(task),
+        )
 
     def test_acp_models_are_listed_and_the_chosen_one_is_used(self):
         from services import agent_models
@@ -385,11 +395,21 @@ class ChatTests(unittest.TestCase):
     def test_acp_sign_in_and_version_problems_end_the_chat_clearly(self):
         failures = []
         self.manager.registry.tasks.changed.connect(lambda *_: None)
-        for mode, expected in (("auth", "Sign in"), ("version", "ACP version 2")):
+        for mode, expected in (
+            ("auth", "Fake ACP isn't signed in. To sign in, open a terminal, run "),
+            ("version", "ACP version 2"),
+        ):
             task = self.acp_chat(mode)
             self.wait_for(lambda task=task: task not in self.manager.chats)
             status = self.manager.status(task) or ""
             failures.append((expected, status))
+            if mode == "auth":
+                self.assertEqual(self.manager.signin_needed(task), "acp:Fake ACP")
+                self.sidebar.select_task(task)
+                self.sidebar.refresh()
+                self.assertEqual(
+                    self.sidebar.state["activity"]["title"], "Fake ACP isn't signed in"
+                )
         for expected, status in failures:
             self.assertIn(expected, status)
 

@@ -122,15 +122,29 @@ class CollabTests(unittest.TestCase):
                 self.service.external_tasks.discard("new-task")
         send.assert_called_once_with("new-task", "Check the kettle.")
         self.assertEqual(self.sidebar.drafts[-1], "")
+        # What you had typed in the empty chat it replaced is yours again
+        # once the message has gone.
+        self.sidebar._task_id = None
+        self.sidebar.draft = "Half a thought"
+        with patch.object(self.service, "send_message") as send:
+            self.window.agent_message("Check the kettle.", send=True)
+            self.assertEqual(self.sidebar.drafts[-1], "Check the kettle.")
+            self.service.external_tasks.add("new-task")
+            try:
+                self.wait(lambda: send.called)
+            finally:
+                self.service.external_tasks.discard("new-task")
+        self.assertEqual(self.sidebar.drafts[-1], "Half a thought")
+        del self.sidebar.draft
         # A routine's run: a new conversation, even with one open.
         self.service.external_tasks.add("open-task")
         self.sidebar._task_id = "open-task"
-        self.sidebar.start_chat = lambda: setattr(self.sidebar, "_task_id", "fresh")
+        self.sidebar.start_chat = lambda: "fresh"  # The chat it started.
         with patch.object(self.window, "_send_when_ready") as later:
             self.assertEqual(
                 self.window.agent_message("Brief", send=True, new_chat=True), "fresh"
             )
-        later.assert_called_once_with("fresh", "Brief")
+        later.assert_called_once_with("fresh", "Brief", keep="")
         # No agent could start one: nothing is sent to the open conversation.
         self.sidebar._task_id = "open-task"
         self.sidebar.start_chat = lambda: None
@@ -256,6 +270,57 @@ class CollabTests(unittest.TestCase):
         self.assertIn("Steel, $40", text)
         self.assertNotIn("Glass", text)
         self.assertTrue(message.call_args.kwargs["send"])
+        # In a chat of its own, the page as an attachment (a chip in the chat).
+        self.assertTrue(message.call_args.kwargs["new_chat"])
+        self.assertIn("\n\n[Attached tab: Kettle A — https://shop.test/a]\n", text)
+
+    def test_summarising_long_pages_fits_one_message(self):
+        long = "Kettles boil water. " * 3000
+        self.pages(
+            ("Kettle A", "https://shop.test/a", long),
+            ("Kettle B", "https://shop.test/b", "Glass, $55"),
+            ("Kettle C", "https://shop.test/c", "日本語のテキスト。" * 2000),
+        )
+        dialog = CompareDialog(self.window, summarise=True)
+        with patch.object(BrowserWindow, "agent_message", return_value="t") as message:
+            dialog.compare()
+            self.wait(lambda: message.called)
+        text = message.call_args.args[0]
+        self.assertLessEqual(len(text.encode()), 8192)
+        self.assertEqual(text.count("[Attached tab: "), 3)
+        self.assertIn("Glass, $55", text)  # A short page goes whole,
+        # and the long ones share the rest, each saying it was trimmed.
+        self.assertEqual(text.count("(trimmed to fit; the page has more)"), 2)
+        self.assertGreater(len(text), 3000)
+        # A tab that does not answer in time goes with a note, not silence.
+        from browser import webengine
+        from ui.page_text import UNREAD
+
+        frozen = self.window.tabs[1]
+        self.window._switch_tab(0)
+        webengine.set_tab_state(frozen.page(), webengine.FROZEN)
+        self.wait(lambda: webengine.tab_state(frozen.page()) == webengine.FROZEN)
+        dialog = CompareDialog(self.window, summarise=True)
+        with (
+            patch.object(BrowserWindow, "agent_message", return_value="t") as message,
+            patch.object(webengine, "wake"),
+            patch("ui.page_text.READ_WAIT_MS", 300),
+        ):
+            dialog.compare()
+            self.wait(lambda: message.called)
+        text = message.call_args.args[0]
+        self.assertIn("[Attached tab: Kettle B — https://shop.test/b]\n" + UNREAD, text)
+        self.assertIn("Kettles boil water.", text)
+        # No chat could start (two already busy): the dialog says why.
+        dialog = CompareDialog(self.window, summarise=True)
+        self.window.agent_sidebar = self.sidebar
+        self.sidebar._error = "You already have two chats going."
+        with patch.object(BrowserWindow, "agent_message", return_value=None):
+            dialog.compare()
+            self.wait(lambda: dialog.go.isEnabled())
+        self.assertEqual(dialog.status.text(), "You already have two chats going.")
+        self.assertFalse(dialog.result())
+        dialog.reject()
 
 
 if __name__ == "__main__":

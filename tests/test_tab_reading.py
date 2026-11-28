@@ -102,6 +102,39 @@ class TabReadingTests(unittest.TestCase):
         self.assertEqual(self.service.store.grants(task), [])
         self.assertEqual(self.service.tab_reading.pending(task), [])
 
+    def test_a_tab_asleep_by_the_time_you_allow_it_is_woken_or_said_so(self):
+        from browser import webengine
+
+        task, client = self.open_page()
+        kettles = self.window.tabs[self.window.current_tab_index]
+
+        def ask_then_freeze(request_id):
+            self.window._switch_tab(self.window.tabs.index(kettles))
+            self.command("browser.read_tab", client=client, request_id=request_id)
+            self.window._switch_tab(0)  # You went elsewhere; it went to sleep.
+            webengine.set_tab_state(kettles.page(), webengine.FROZEN)
+            self.wait(lambda: webengine.tab_state(kettles.page()) == webengine.FROZEN)
+            (request,) = self.service.tab_reading.pending(task)
+            TabReadReviewDialog(self.service, request).apply()
+
+        def status(request_id):
+            return self.command(
+                "browser.read_tab_status", client=client, request_id=request_id
+            )
+
+        ask_then_freeze("r1")
+        self.wait(lambda: status("r1")["state"] == "answered")
+        self.assertIn("Steel kettles last longest.", status("r1")["text"])
+        # One that does not answer in time: the agent is told, not left waiting.
+        with (
+            patch.object(webengine, "wake"),
+            patch("ui.page_text.READ_WAIT_MS", 300),
+        ):
+            ask_then_freeze("r2")
+            self.wait(lambda: status("r2")["state"] == "unavailable")
+        self.assertIn("couldn't read this page in time", status("r2")["note"])
+        self.assertNotIn("text", status("r2"))
+
     def test_deny_never_and_pages_that_are_not_websites(self):
         task, client = self.open_page()
         self.command("browser.read_tab", client=client, request_id="r1")

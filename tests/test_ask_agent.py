@@ -28,9 +28,16 @@ class FakeSidebar:
         self.drafts.append(text)
         return True
 
+    def draft_of(self, task):
+        return self.drafts[-1] if self.drafts else ""
+
+    def set_draft_for(self, task, text):
+        return self.set_draft(text)
+
     def start_chat(self):
         self.started += 1
         self._task_id = "new-task"
+        return self._task_id
 
     def isVisible(self):
         return True
@@ -272,17 +279,29 @@ class AskAgentTests(unittest.TestCase):
             self.service.messages,
             "read",
             return_value={
-                "messages": [{"role": "agent", "text": "Done:\n the  tests pass."}]
+                "messages": [
+                    {"role": "agent", "text": "Done:\n1. **Horse:** the  tests pass."}
+                ]
             },
         ):
             providers.replied.emit("t1")
+        # Its Markdown as plain words, on one line.
         self.assertEqual(
-            shown[-1][:2], ("Claude Code replied", "Done: the tests pass.")
+            shown[-1][:2], ("Claude Code replied", "Done: 1. Horse: the tests pass.")
         )
         providers.requested.emit("t1", "r1", {"agent": "Claude Code"})
         self.assertEqual(shown[-1][0], "Claude Code needs your approval")
-        # Clicking brings the conversation up.
-        shown[-1][2]()
+        # Clicking brings the conversation up in the window you used last,
+        # not in whichever window happens to be listed first.
+        other = BrowserWindow()
+        other.show()
+        self.addCleanup(other.close)
+        self.registry.last_active_owner = self.window.profile_manager
+        with patch(
+            "PyQt6.QtWidgets.QApplication.topLevelWidgets",
+            return_value=[other, self.window],
+        ):
+            shown[-1][2]()
         self.assertEqual(self.sidebar._task_id, "t1")
         # Not while you are looking at that conversation (or when turned off).
         count = len(shown)

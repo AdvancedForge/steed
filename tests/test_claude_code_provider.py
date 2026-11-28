@@ -221,6 +221,66 @@ class ClaudeCodeProviderTests(unittest.TestCase):
                 self.assertIn(text, self.manager.status(task))
                 self.assertNotIn(self.service.store.get(task).status, ACTIVE_STATUSES)
 
+    def test_not_signed_in_says_how_and_offers_another_agent(self):
+        task = self.chat("signin")
+        self.assertEqual(
+            self.sidebar.state["activity"]["title"], "Claude Code is ready"
+        )
+        self.service.send_message(task, "Hi")
+        self.wait_for(lambda: task not in self.manager.chats)
+        # Its own "Not logged in · Please run /login" is not shown as a reply.
+        texts = [m["text"] for m in self.service.messages.read(task)["messages"]]
+        self.assertEqual(texts, ["Hi"])
+        agents = [("claude", "Claude Code"), ("codex", "Codex")]
+        with patch.object(self.sidebar, "_agent_choices", return_value=agents):
+            self.sidebar.refresh()
+            activity = self.sidebar.state["activity"]
+            self.assertEqual(activity["title"], "Claude Code isn't signed in")
+            self.assertTrue(
+                activity["hint"].startswith(
+                    "To sign in, open a terminal, run claude and follow its steps"
+                ),
+                activity["hint"],
+            )
+            self.assertNotIn("Receipts", activity["hint"])
+            self.assertTrue(self.sidebar.state["signin"])  # Shown, not folded.
+            self.assertEqual(
+                self.sidebar.state["switch_to"], {"id": "codex", "name": "Codex"}
+            )
+            with patch.object(self.sidebar, "start_chat") as start:
+                self.sidebar.use_other_agent()
+            start.assert_called_once()
+            self.assertEqual(self.sidebar._new_agent, "codex")
+        # A new chat with it is not called ready until it answers.
+        again = self.chat()
+        self.assertEqual(
+            self.sidebar.state["activity"]["title"],
+            "Claude Code may not be signed in",
+        )
+        self.assertIn("run claude", self.sidebar.state["activity"]["hint"])
+        self.assertEqual(self.sidebar.state["connection"]["label"], "Check sign-in")
+        self.service.send_message(again, "Hello")
+        self.assertEqual(self.agent_texts(again), ["Synthetic reply: Hello"])
+        self.wait_for(
+            lambda: self.sidebar.state["activity"]["title"] == "Claude Code is ready"
+        )
+        self.assertEqual(self.sidebar.state["connection"]["label"], "Connected")
+
+    def test_steed_tools_that_failed_to_start_get_a_note_in_the_chat(self):
+        task = self.chat("tool-error")
+        self.service.send_message(task, "Fill the form")
+        self.assertEqual(self.agent_texts(task), ["Synthetic reply: Fill the form"])
+        # The call Steed never got is noted; the one Steed refused is not
+        # (Steed shows its own refusals).
+        self.assertEqual(
+            self.sidebar.state["note"],
+            "Claude Code couldn't reach Steed's browser tools (MCP error -32000: "
+            "Connection closed). Nothing was done in the browser. If it keeps "
+            "happening, start a new chat or try another agent.",
+        )
+        self.sidebar.dismiss_note()
+        self.assertEqual(self.sidebar.state["note"], "")
+
     def test_missing_cli_explains_how_to_install(self):
         provider = ClaudeCodeProvider(command=None)
         failures = []

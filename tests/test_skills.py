@@ -91,6 +91,29 @@ class RunSkillTests(unittest.TestCase):
         self.assertIn("Order 7 delivered", text)  # What its steps read.
         self.assertEqual(message.call_args.kwargs, {"send": True})
 
+    def test_a_page_that_does_not_answer_never_holds_the_skill_up(self):
+        loaded = []
+        self.tab.loadFinished.connect(loaded.append)
+        self.tab.setHtml(
+            "<title>Mail</title><p>Lunch on Friday?</p>",
+            QUrl("https://mail.example/inbox"),
+        )
+        self.wait(lambda: loaded)
+        skill = self.window.profile_manager.registry.skills.add(
+            {"name": "Sum up", "ask": "Sum this up.", "context": "page"}
+        )
+        from ui.page_text import UNREAD
+
+        with (
+            patch.object(fixture.BrowserWindow, "agent_message") as message,
+            patch("ui.page_text.read_page_text"),  # It never answers.
+            patch("ui.page_text.READ_WAIT_MS", 300),
+        ):
+            self.window.run_skill(skill["id"])
+            self.wait(lambda: message.called)
+        text = message.call_args.args[0]
+        self.assertIn(f"[This page: Mail — https://mail.example/inbox]\n{UNREAD}", text)
+
     def test_the_editor_saves_and_writes_from_a_description(self):
         from ui.skills_dialog import SkillEditor
 
