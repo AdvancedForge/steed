@@ -314,6 +314,51 @@ class HtmlSettingsTests(unittest.TestCase):
             lambda: self.value(dialog, "document.getElementById('notice').hidden")
         )
 
+    def test_opening_a_section_ends_a_search_and_saved_stays_out_of_the_way(self):
+        window, dialog = self.loaded(section="view")
+        box = "document.getElementById('settings-search')"
+        shown = (
+            "[...document.querySelectorAll('[data-panel]')]"
+            ".filter(p => !p.hidden).map(p => p.dataset.panel)"
+        )
+        self.click(dialog, "dark_mode")
+        self.wait_for(lambda: dialog.state["dirty"])
+        self.click(dialog, "save")
+        self.wait_for(lambda: dialog.state["notice"] == "Saved.")
+        # "Saved." is said in the bar beside Save, never over the page.
+        self.wait_for(
+            lambda: self.value(dialog, "!document.getElementById('notice').hidden")
+        )
+        self.assertTrue(
+            self.value(
+                dialog,
+                "!!document.getElementById('notice').closest('.settings-footer')",
+            )
+        )
+        self.assertTrue(
+            self.value(
+                dialog,
+                "getComputedStyle(document.querySelector('.settings-footer'))"
+                ".display !== 'none'",
+            )
+        )
+        self.value(
+            dialog,
+            f"{box}.value = 'memory'; {box}.dispatchEvent(new Event('input')); true",
+        )
+        self.assertNotEqual(self.value(dialog, shown), ["profile"])
+        # New Profile… shows the profile form, not the earlier search.
+        window._create_profile()
+        self.wait_for(lambda: dialog.state["section"] == "profile")
+        self.wait_for(lambda: self.value(dialog, box + ".value") == "")
+        self.assertEqual(self.value(dialog, shown), ["profile"])
+        self.assertEqual(dialog.state["notice"], "")
+        self.wait_for(
+            lambda: (
+                self.value(dialog, "document.activeElement.id") == "new-profile-name"
+            )
+        )
+
     def test_cookies_section_in_plain_words_with_blocking_and_the_list(self):
         window, dialog = self.loaded(section="cookies")
         # Cookies is part of Privacy & security now; its old name opens it.

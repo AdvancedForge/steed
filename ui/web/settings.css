@@ -53,8 +53,11 @@ input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-o
 .footer-buttons { display: flex; gap: 7px; flex-wrap: wrap; justify-content: flex-end; }
 .footer-buttons button { font-size: 11px; padding: 8px 11px; }
 .settings-content > .notice { margin: 0 0 16px; }
-/* What Save or an edit just did stays in view while you scroll. */
-#notice, #error { position: sticky; top: 0; z-index: 1; }
+/* An error stays in view while you scroll. */
+#error { position: sticky; top: 0; z-index: 1; }
+/* What Save or a profile action did: in the bar, in place of its status. */
+.settings-footer .saved { display: block; font-size: 12px; font-weight: 600; color: var(--green); }
+.settings-footer strong[hidden] { display: none; }
 .success { background: var(--green-soft); color: var(--green); }
 .review-overlay { position: fixed; inset: 0; background: #0c152c77; display: grid; place-items: center; padding: 24px; overflow: auto; }
 .review-dialog { background: var(--surface); border: 1px solid var(--border); border-radius: 17px; padding: 28px; max-width: 480px; box-shadow: 0 10px 70px #0003; }

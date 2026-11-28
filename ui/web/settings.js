@@ -72,13 +72,15 @@ window.steedUI = {render(next) {
   text('default-status', next.default_browser ? 'Steed opens links from other apps.' : 'Open links from other apps in Steed.');
   $('make-default').hidden = !!next.default_browser;
   show('error', !!next.error); text('error', next.error);
-  show('notice', !!next.notice); text('notice', next.notice);
+  // What Save or a profile action just did shows in the bar at the bottom,
+  // beside Save, never over the page; it goes when you move on.
+  show('notice', !!next.notice); text('notice', next.notice); show('save-state', !next.notice);
   show('external', next.external_changes); show('private', next.private);
   text('effective-ua', next.effective_ua || 'The engine default is used when no override is set.');
   text('ua-warning', next.ua_warning); $('ua-warning').hidden = !next.ua_warning;
   text('save-state', next.dirty ? 'You have unsaved preferences' : 'Preferences are up to date');
   // The Save bar only when there is something to save.
-  document.body.classList.toggle('settings-clean', !next.dirty && !next.review && !next.error);
+  document.body.classList.toggle('settings-clean', !next.dirty && !next.review && !next.error && !next.notice);
   text('profile-intent', {rename: 'Choose an inactive profile below, then select Rename.', archive: 'Choose an inactive profile below, then select Archive.', switch: 'Switch here or use the Profile quick-switch shortcuts.'}[next.intent] || '');
   for (const b of document.querySelectorAll('[data-destination]')) b.dataset.unavailable = String(!next.window_links);
   $('create-profile').dataset.unavailable = String(!next.profiles_available);
@@ -95,6 +97,8 @@ window.steedUI = {render(next) {
   }
   reviewId = next.review?.id || null;
   if (lastIntent !== next.intent_revision) {
+    // A section opened (from here or a menu) starts at its top.
+    if (lastIntent !== null) $('settings-content').scrollTop = 0;
     lastIntent = next.intent_revision;
     if (next.intent === 'create') $('new-profile-name').focus();
   }
@@ -282,7 +286,12 @@ document.addEventListener('click', event => {
 }, true);
 {
   const render = window.steedUI.render;
+  let section = null;
   window.steedUI.render = next => {
+    // Settings opened at a section (New Profile…, a link from another page)
+    // shows that section, not the results of an earlier search.
+    if (section !== null && section !== next.intent_revision && query) { query = ''; searchBox.value = ''; applySearch(); }
+    section = next.intent_revision;
     const done = render(next);
     applySearch();
     if (found && found.closest('[data-panel]')?.dataset.panel === next.section) {

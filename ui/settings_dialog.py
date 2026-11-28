@@ -197,6 +197,9 @@ class SettingsDialog(QDialog):
     def open_section(self, section="general", *, intent=""):
         section = RENAMED.get(section, section)
         if section in SECTIONS:
+            # "Saved." belongs to the section it was said in: kept on
+            # another, it read as that section saving on its own.
+            self._notice = ""
             self._section = section
             self._intent = intent
             self._intent_revision += 1
@@ -490,9 +493,6 @@ class SettingsDialog(QDialog):
         self._error = ""
         try:
             if action == "navigate":
-                # "Saved." belongs to the section it was said in: kept on
-                # another, it read as that section saving on its own.
-                self._notice = ""
                 self.open_section(command["section"])
             elif action == "edit":
                 self.set_preference(

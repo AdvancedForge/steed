@@ -18,7 +18,7 @@
       </nav>
       <main id="settings-content" class="settings-content">
         <div id="error" class="notice error" role="alert" hidden></div>
-        <div id="notice" class="notice success" role="status" hidden></div>
+        
         <div id="external" class="notice warning" role="status" hidden>Saved preferences changed in another window. Your draft is kept. Save merges independent edits and stops if the same setting conflicts.</div>
         <div id="private" class="notice warning" hidden>You are browsing privately. Preferences saved here still apply across Steed.</div>
         <p id="search-none" class="notice" role="status" hidden></p>
@@ -114,7 +114,7 @@
         </section>
       </main>
     </div>
-    <footer class="settings-footer"><div><strong id="save-state" role="status">Preferences are up to date</strong><small>Preferences apply across profiles. Profile actions happen immediately.</small></div><div class="footer-buttons"><button id="reset" data-action="reset">Reload saved values</button><button id="cancel" data-action="cancel">Cancel</button><button id="save" class="primary" data-action="save">Save changes</button></div></footer>
+    <footer class="settings-footer"><div><strong id="notice" class="saved" role="status" hidden></strong><strong id="save-state" role="status">Preferences are up to date</strong><small>Preferences apply across profiles. Profile actions happen immediately.</small></div><div class="footer-buttons"><button id="reset" data-action="reset">Reload saved values</button><button id="cancel" data-action="cancel">Cancel</button><button id="save" class="primary" data-action="save">Save changes</button></div></footer>
   </div>
   <div id="review-overlay" class="review-overlay" hidden><section class="review-dialog" role="alertdialog" aria-modal="true" aria-labelledby="review-title" aria-describedby="review-description"><span class="eyebrow">Review profile change</span><h2 id="review-title"></h2><p id="review-description"></p><div class="inline-actions"><button id="cancel-review" data-action="cancel_review">Keep profile</button><button id="confirm-review" class="primary" data-action="confirm">Confirm</button></div></section></div>
   <script nonce="{{NONCE}}">{{CHANNEL}}</script>
