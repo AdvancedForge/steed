@@ -1671,7 +1671,7 @@ def raw_workflow(request, notify, foreign_session, origin, shared):
         url=origin + "/mcp-start",
     )
     call("page.wait", session_id=session["session_id"])
-    snapshot = call("page.inspect", session_id=session["session_id"])
+    snapshot = call("page.inspect", session_id=session["session_id"], detail="full")
     assert snapshot["frames"][0]["text"]
     assert "Reusable component report" in snapshot["frames"][0]["text"]
     assert "COMPONENT_PRIVATE" not in json.dumps(snapshot)
