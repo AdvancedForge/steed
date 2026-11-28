@@ -424,6 +424,47 @@ class HtmlPageTests(unittest.TestCase):
             lambda: window.tabs[window.current_tab_index].workspace_name == "layout"
         )
 
+    def test_a_page_is_drawn_at_its_size_before_it_is_shown(self):
+        from PyQt6.QtWidgets import QStackedLayout
+
+        window = BrowserWindow()
+        self.windows.append(window)
+        window.resize(1000, 700)
+        window.show()
+        tab = window._new_tab(url="steed:style", return_tab=True)
+        surface = tab.workspace_controller.surface
+        loaded = []
+
+        def ready(_generation):
+            drawing = surface.view.focusProxy()
+            loaded.append(
+                (
+                    surface.stack.currentWidget() is surface.fallback,
+                    surface.view.isVisible(),
+                    drawing.size() == surface.view.size(),
+                )
+            )
+
+        surface.bridge.ready_received.connect(ready)
+        # While "Loading…" still shows, the page is already shown under it,
+        # drawing at its size. Kept hidden, the engine's drawing widget was
+        # Qt's default 100×30 when the page was revealed: the page showed
+        # squeezed into that corner, in fragments, before it drew whole.
+        self.wait_for(lambda: loaded)
+        self.assertEqual(loaded[0], (True, True, True))
+        self.wait_for(lambda: surface.stack.currentWidget() is surface.view)
+        self.assertTrue(surface.fallback.isHidden())
+        # A see-through page (a glass menu) still waits hidden: under its
+        # see-through placeholder the engine's first white would show.
+        surface.transparent = True
+        self.assertEqual(
+            surface.stack.stackingMode(), QStackedLayout.StackingMode.StackOne
+        )
+        surface.transparent = False
+        self.assertEqual(
+            surface.stack.stackingMode(), QStackedLayout.StackingMode.StackAll
+        )
+
     def test_old_document_commands_and_duplicate_saves_are_rejected(self):
         window, _, controller = self.loaded()
         command = {
