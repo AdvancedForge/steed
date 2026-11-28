@@ -7501,23 +7501,24 @@ class BrowserWindow(QMainWindow):
         try:
             context = registry.site_permission_context(profile)
             store = registry.site_permissions
-            if store.allowed(
-                origin.toString(),
-                feature,
-                key=context["key"],
-                private=context["private"],
-            ):
+            saved = {"key": context["key"], "private": context["private"]}
+            if store.blocked(origin.toString(), feature, **saved):
+                return False  # You blocked it: the site is not asked again.
+            if store.allowed(origin.toString(), feature, **saved):
                 return True
             dialog = SitePermissionDialog(
                 origin.toString(),
                 feature,
-                context["profile"],
                 private=context["private"],
                 parent=self,
                 who=self._extension_name(origin),
             )
-            if dialog.exec() != QDialog.DialogCode.Accepted:
-                return False
+            # A bubble under the address bar, as other browsers ask.
+            field = self.address_bar.address_input
+            dialog.popup_anchor = field.mapToGlobal(field.rect().bottomLeft())
+            accepted = dialog.exec() == QDialog.DialogCode.Accepted
+            if not accepted and dialog.choice != "block":
+                return False  # Closed unanswered: refused, asked again next time.
             # A modal request can run profile deletion or window shutdown.
             if (
                 self._closing
@@ -7527,10 +7528,15 @@ class BrowserWindow(QMainWindow):
                 return False
             if registry.site_permission_context(profile) != context:
                 return False
-            mode = dialog.remember.currentData()
-            if mode != "once":
-                store.remember(origin.toString(), feature, mode, **context)
-            return True
+            if dialog.choice in ("block", "always"):
+                store.remember(
+                    origin.toString(),
+                    feature,
+                    "profile",
+                    decision="block" if dialog.choice == "block" else "allow",
+                    **context,
+                )
+            return accepted and dialog.choice in ("once", "always")
         except (OSError, ValueError):
             if not self._closing:
                 QMessageBox.warning(

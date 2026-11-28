@@ -183,7 +183,14 @@ class HtmlDialog(QDialog):
         self.timer.start()
         if not (workspace or embedded):
             self.setWindowModality(source.windowModality())
-            place_popup(self, owner, anchor)
+            # A source can open as a small bubble at a place of its own (a
+            # website's question, under the address bar).
+            place_popup(
+                self,
+                owner,
+                getattr(source, "popup_anchor", None) or anchor,
+                size=getattr(source, "popup_size", None) or (780, 640),
+            )
         self.publish()
 
     def poll(self):

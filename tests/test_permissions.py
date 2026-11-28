@@ -126,6 +126,7 @@ class PermissionTests(unittest.TestCase):
 
     def test_prompt_names_both_enum_types_and_defaults_to_no(self):
         self.window.profile_manager = Mock()
+        self.window.address_bar = Mock()  # The question opens under it.
         self.window.profile_manager.registry.site_permission_context.return_value = {
             "key": "a" * 32,
             "profile": "work",
@@ -136,12 +137,10 @@ class PermissionTests(unittest.TestCase):
             types.append(QWebEnginePermission.PermissionType)
         for enum_type in types:
             with self.subTest(enum_type=enum_type):
+                store = self.window.profile_manager.registry.site_permissions
                 with (
-                    patch.object(
-                        self.window.profile_manager.registry.site_permissions,
-                        "allowed",
-                        return_value=False,
-                    ),
+                    patch.object(store, "allowed", return_value=False),
+                    patch.object(store, "blocked", return_value=False),
                     patch("browser.browser_window.SitePermissionDialog") as question,
                 ):
                     question.return_value.exec.return_value = (

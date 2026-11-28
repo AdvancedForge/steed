@@ -1183,13 +1183,13 @@ class BrowserTests(unittest.TestCase):
         feature = QWebEnginePermission.PermissionType.MediaVideoCapture
         with patch("browser.browser_window.SitePermissionDialog") as factory:
             factory.return_value.exec.return_value = QDialog.DialogCode.Accepted
-            factory.return_value.remember.currentData.return_value = "profile"
+            factory.return_value.choice = "always"
             self.assertTrue(
                 self.window._ask_permission(QUrl("https://example.org"), feature, page)
             )
-            self.assertEqual(factory.call_args.args[2], original["profile"])
         rules = self.window.profile_manager.registry.site_permissions.rules()
         self.assertEqual(rules[0]["key"], original["key"])
+        self.assertEqual(rules[0]["profile"], original["profile"])
         with patch("browser.browser_window.SitePermissionDialog") as factory:
             self.assertTrue(
                 self.window._ask_permission(QUrl("https://example.org"), feature, page)
@@ -1197,20 +1197,45 @@ class BrowserTests(unittest.TestCase):
             factory.assert_not_called()
 
     @unittest.skipIf(QWebEnginePermission is None, "Requires Qt 6.8 permissions")
-    def test_allow_once_and_denial_never_save_website_rules(self):
+    def test_allow_once_and_closing_the_question_never_save_website_rules(self):
         feature = QWebEnginePermission.PermissionType.Notifications
         with patch("browser.browser_window.SitePermissionDialog") as factory:
             factory.return_value.exec.return_value = QDialog.DialogCode.Accepted
-            factory.return_value.remember.currentData.return_value = "once"
+            factory.return_value.choice = "once"
             self.assertTrue(
                 self.window._ask_permission(QUrl("https://example.org"), feature)
             )
+            # Closed without an answer: refused this time, asked again later.
             factory.return_value.exec.return_value = QDialog.DialogCode.Rejected
+            factory.return_value.choice = None
             self.assertFalse(
                 self.window._ask_permission(QUrl("https://example.org"), feature)
             )
             self.assertEqual(factory.call_count, 2)
         self.assertFalse(self.window.profile_manager.registry.site_permissions.rules())
+
+    @unittest.skipIf(QWebEnginePermission is None, "Requires Qt 6.8 permissions")
+    def test_a_blocked_site_is_refused_without_asking_again(self):
+        feature = QWebEnginePermission.PermissionType.Geolocation
+        page = self.window.tabs[0].page()
+        with patch("browser.browser_window.SitePermissionDialog") as factory:
+            factory.return_value.exec.return_value = QDialog.DialogCode.Rejected
+            factory.return_value.choice = "block"
+            self.assertFalse(
+                self.window._ask_permission(QUrl("https://example.org"), feature, page)
+            )
+            # It opens as a bubble under the address bar.
+            field = self.window.address_bar.address_input
+            self.assertEqual(
+                factory.return_value.popup_anchor,
+                field.mapToGlobal(field.rect().bottomLeft()),
+            )
+            self.assertFalse(
+                self.window._ask_permission(QUrl("https://example.org"), feature, page)
+            )
+            self.assertEqual(factory.call_count, 1)
+        store = self.window.profile_manager.registry.site_permissions
+        self.assertEqual(store.rules()[0]["decision"], "block")
 
     @unittest.skipIf(QWebEnginePermission is None, "Requires Qt 6.8 permissions")
     def test_website_persistence_failure_denies_engine_request(self):
@@ -1227,7 +1252,7 @@ class BrowserTests(unittest.TestCase):
             patch.object(QMessageBox, "warning"),
         ):
             factory.return_value.exec.return_value = QDialog.DialogCode.Accepted
-            factory.return_value.remember.currentData.return_value = "global"
+            factory.return_value.choice = "always"
             self.window._resolve_permission(permission, self.window.tabs[0].page())
         permission.deny.assert_called_once()
         permission.grant.assert_not_called()
@@ -1266,7 +1291,7 @@ class BrowserTests(unittest.TestCase):
         try:
             with patch("browser.browser_window.SitePermissionDialog") as factory:
                 factory.return_value.exec.side_effect = close_during_prompt
-                factory.return_value.remember.currentData.return_value = "global"
+                factory.return_value.choice = "always"
                 self.assertFalse(
                     self.window._ask_permission(QUrl("https://example.org"), feature)
                 )

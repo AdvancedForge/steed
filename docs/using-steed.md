@@ -401,24 +401,31 @@ Dark mode is available in **General → Settings**.
 
 ### Website permissions
 
-Website prompts name the exact site, requested capability and requesting tab's
-profile. **Deny** remains the default. Choose a lifetime before clicking **Allow**:
+When a site asks to use something, a small bubble opens under the address bar
+("bestbuy.ca wants to · Know your location"), as in other browsers:
 
-- **Allow once:** approve this request without saving a choice. Access can last
-  for the requesting page's lifetime; it does not end immediately after approval.
-- **Allow every time:** remember this exact site and capability across regular
-  profiles, including `global`. It excludes private browsing.
-- **Allow every time on this profile:** remember the same permission only for
+- **Block:** refuse, and remember it for this exact site and capability in this
+  profile, so the site is not asked about again.
+- **Allow this time:** approve this request without saving a choice. Access can
+  last for the requesting page's lifetime; it does not end immediately after
+  approval.
+- **Always allow:** remember the approval for this exact site and capability in
   this profile. Profile identity survives renaming; recreating a deleted profile
-  does not inherit its approval. Saved lists retain the original profile label.
+  does not inherit its choices.
 
-Private browsing offers **Allow every time in this private session** instead.
-These choices remain in memory for the shared Search profile's lifetime and
-disappear when Steed closes. Private browsing never inherits regular approvals.
-Screen sharing still requires choosing a screen or window each time.
+Notifications offer **Block** and **Allow** (both remembered), since allowing
+them once means nothing. Closing the bubble (× or Escape) refuses this time
+only. **Details** says how to change a choice and that it is for the website
+only. Approvals made earlier for every regular profile still apply.
 
-Use **General → More Tools → Website Permissions** to forget a choice and make future requests
-ask again. Forgetting does not promise to terminate an existing capture; close
+In private browsing, Block and Always allow last for the shared Search
+profile's lifetime and disappear when Steed closes. Private browsing never
+inherits regular choices. Screen sharing still requires choosing a screen or
+window each time.
+
+Use **Website Permissions** (from the icon beside the address, or **General → More
+Tools**) to forget a choice, allowed or blocked, and make future requests ask
+again. Forgetting does not promise to terminate an existing capture; close
 the tab using your camera, microphone or screen to stop it. Website approvals
 never authorize agents: task pages continue to deny engine permissions.
 

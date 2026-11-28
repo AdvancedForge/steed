@@ -2,7 +2,6 @@
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
-    QComboBox,
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -24,66 +23,84 @@ def plain_label(text):
 
 
 class SitePermissionDialog(HtmlSettingsDialog):
-    def __init__(
-        self, origin, feature, profile, *, private=False, parent=None, who=None
-    ):
+    """A site asks to use something: a small bubble under the address bar,
+    as in other browsers. Block is remembered for the site, so it is not
+    asked again; Allow lasts this time, or every time on this site.
+    choice: "block", "once" or "always" (None when closed unanswered)."""
+
+    # Where it opens (set by the window: under the address bar) and its size.
+    popup_anchor = None
+    popup_size = (420, 460)
+
+    def __init__(self, origin, feature, *, private=False, parent=None, who=None):
         super().__init__(parent)
-        self.setWindowTitle("Website Permission")
-        self.resize(470, 260)
+        from urllib.parse import urlsplit
+
+        from services.site_permissions import ASKS
+
+        self.choice = None
+        site = who or (urlsplit(origin).hostname or origin).removeprefix("www.")
+        self.setWindowTitle(f"{site} wants to")
+        self.resize(*self.popup_size)
         layout = QVBoxLayout(self)
-        title, description = FEATURES[feature]
-        layout.addWidget(
-            plain_label(
-                f"{who or origin}\nRequests: {title}\n{description}\nProfile: {profile}"
-            )
-        )
-        self.remember = QComboBox()
-        self.remember.addItem("Allow once", "once")
-        self.remember.addItem(
-            "Allow every time in this private session"
-            if private
-            else "Allow every time",
-            "global",
-        )
-        if not private:
-            self.remember.addItem("Allow every time on this profile", "profile")
-        layout.addWidget(self.remember)
-        self.notice = plain_label("")
-        layout.addWidget(self.notice)
-
-        def explain():
-            mode = self.remember.currentData()
-            where = (
-                "Only this request."
-                if mode == "once"
-                else "This private session only; forgotten when Steed closes."
-                if private
-                else "This site and capability on every regular profile. Incognito is excluded."
-                if mode == "global"
-                else f"This site and capability on profile {profile} only."
-            )
-            self.notice.setText(
-                where
-                + "\nWebsite permissions do not authorize agents."
-                + (
-                    "\nYou will still choose a screen or window each time."
-                    if feature.startswith("Desktop")
-                    else ""
-                )
-            )
-
-        self.remember.currentIndexChanged.connect(explain)
-        explain()
+        asked = plain_label(ASKS[feature])
+        asked.setProperty("role", "quote")
+        layout.addWidget(asked)
         buttons = QHBoxLayout()
-        deny = QPushButton("Deny")
-        deny.setDefault(True)
-        deny.clicked.connect(self.reject)
-        allow = QPushButton("Allow")
-        allow.setAutoDefault(False)
-        allow.clicked.connect(self.accept)
-        buttons.addWidget(deny)
-        buttons.addWidget(allow)
+        block = QPushButton("Block")
+        block.setToolTip("Don't allow it, and don't ask again on this site")
+        block.clicked.connect(lambda: self._answer("block"))
+        buttons.addWidget(block)
+        # Notifications come later, so allowing them once means nothing.
+        if feature != "Notifications":
+            once = QPushButton("Allow this time")
+            once.setAutoDefault(False)
+            once.clicked.connect(lambda: self._answer("once"))
+            buttons.addWidget(once)
+        always = QPushButton("Allow" if feature == "Notifications" else "Always allow")
+        always.setAutoDefault(False)
+        always.setToolTip(
+            "Allow it on this site until Steed closes"
+            if private
+            else "Allow it every time on this site"
+        )
+        always.clicked.connect(lambda: self._answer("always"))
+        buttons.addWidget(always)
         layout.addLayout(buttons)
+        self.details_button = QPushButton("Details")
+        self.details_button.setAutoDefault(False)
+        self.details_button.clicked.connect(self._toggle_details)
+        layout.addWidget(self.details_button)
+        kept = "your choice" if feature == "Notifications" else "Block and Always allow"
+        lines = [
+            f"Steed remembers {kept} for {site}"
+            + (
+                " until it closes (incognito)."
+                if private
+                else ": change it from the icon beside the address, under "
+                "Website Permissions."
+            ),
+            "This is for the website only: your assistants still ask you before "
+            "using it.",
+        ]
+        if feature.startswith("Desktop"):
+            lines.append("You still choose which screen or window to share.")
+        self.details = plain_label("\n".join(lines))
+        self.details.setProperty("role", "note")
+        self.details.hide()
+        layout.addWidget(self.details)
+
+    def _toggle_details(self):
+        shown = self.details.isHidden()
+        self.details.setVisible(shown)
+        self.details_button.setText("Hide details" if shown else "Details")
+
+    def _answer(self, choice):
+        self.choice = choice
+        if choice == "block":
+            self.reject()
+        else:
+            self.accept()
 
 
 def describe_site_settings(values):
@@ -108,7 +125,8 @@ class SitePermissionsDialog(HtmlSettingsDialog):
         layout = QVBoxLayout(self)
         layout.addWidget(
             plain_label(
-                "What you allowed websites to use. Forget one and the site asks again."
+                "What you allowed or blocked websites from using. Forget one and "
+                "the site asks again."
             )
         )
         self.table = QTableWidget(0, 3)
@@ -197,9 +215,10 @@ class SitePermissionsDialog(HtmlSettingsDialog):
                 if rule["mode"] == "global"
                 else rule["profile"]
             )
-            for column, value in enumerate(
-                (rule["origin"], FEATURES[rule["feature"]][0], where)
-            ):
+            what = FEATURES[rule["feature"]][0]
+            if rule.get("decision") == "block":
+                what += " (blocked)"
+            for column, value in enumerate((rule["origin"], what, where)):
                 self.table.setItem(row, column, QTableWidgetItem(value))
         self.table.resizeColumnsToContents()
 
