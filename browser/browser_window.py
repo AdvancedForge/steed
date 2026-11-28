@@ -4798,10 +4798,16 @@ class BrowserWindow(QMainWindow):
             if self.config.get("tab_previews", True):
                 previous.preview = small
         self._hide_tab_preview()
-        # Selecting a tab shown in the Mini Player brings it back.
-        mini = getattr(self.tabs[index], "mini_player", None)
-        if mini is not None and not sip.isdeleted(mini):
-            mini.close()
+        # Selecting a tab shown in the Mini Player brings it back; another
+        # tab's place no longer says it plays there.
+        for t in self.tabs:
+            mini = getattr(t, "mini_player", None)
+            if mini is None or sip.isdeleted(mini):
+                continue
+            if t is self.tabs[index] and t is not previous:
+                mini.close()
+            elif t is not self.tabs[index]:
+                mini.leave_place()
         # Show the chosen tab, and in split view the other tab of its pair.
         if self.split_pair and any(t not in self.tabs for t in self.split_pair):
             self.split_pair = None
@@ -5760,12 +5766,10 @@ class BrowserWindow(QMainWindow):
             return None
         if getattr(tab, "mini_player", None) is not None:
             return tab.mini_player
-        if tab is self.tabs[self.current_tab_index] and len(self.tabs) > 1:
-            # The window shows another tab while this one plays in the corner.
-            others = [i for i, t in enumerate(self.tabs) if t is not tab]
-            self._switch_tab(others[-1])
+        # The tab you are on stays so (its place says the video plays in the
+        # Mini Player); the player opens once it knows where the video is.
         player = media_controls.MiniPlayer(self, tab)
-        player.show()
+        player.start()
         return player
 
     def _open_import(self):

@@ -256,6 +256,7 @@ class BrowsingTests(unittest.TestCase):
         window._switch_tab(window.tabs.index(left))
         window.show_beside(right)
         player = window.open_mini_player(right)
+        self.wait(lambda: right.parentWidget() is player)
         window._switch_tab(window.tabs.index(left))
         self.app.processEvents()
         self.assertIs(right.parentWidget(), player)

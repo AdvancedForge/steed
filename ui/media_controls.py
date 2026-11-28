@@ -3,15 +3,34 @@ desktop's media keys and sound menu (MPRIS).
 
 Qt WebEngine turns the web's picture-in-picture off, so the Mini Player moves
 the playing tab into a small window that stays on top and shows only its video,
-with play/pause, back to the tab and close when you point at it; selecting the
-tab in the strip brings it back too.
+with play/pause, back to the tab and close when you point at it; it can be
+dragged and resized, and selecting the tab in the strip brings it back too.
 """
 
 import os
 
 from PyQt6 import sip
-from PyQt6.QtCore import QObject, Qt, pyqtClassInfo, pyqtProperty, pyqtSlot
-from PyQt6.QtWidgets import QHBoxLayout, QToolButton, QVBoxLayout, QWidget
+from PyQt6.QtCore import (
+    QEvent,
+    QObject,
+    QPoint,
+    QRect,
+    QSize,
+    Qt,
+    QTimer,
+    pyqtClassInfo,
+    pyqtProperty,
+    pyqtSlot,
+)
+from PyQt6.QtGui import QColor, QImage, QPainter, QPixmap
+from PyQt6.QtWidgets import (
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
 
 from browser import webengine
 
@@ -82,11 +101,6 @@ MINI_STATE = """(() => {
   const video = document.querySelector('[data-steed-mini]');
   return video ? (video.paused ? 'paused' : 'playing') : '';
 })()"""
-MINI_PAUSE = """(() => {
-  const video = document.querySelector('[data-steed-mini]');
-  if (video) video.pause();
-  return true;
-})()"""
 
 
 def run(tab, source, callback=None):
@@ -99,28 +113,283 @@ def run(tab, source, callback=None):
         )
 
 
+# Where the video is (the one the Mini Player shows: playing, else the
+# largest) and how big the page is, in its own pixels: the player opens at
+# the video's shape with its picture already in it.
+VIDEO_BOX = """(() => {
+  const videos = [...document.querySelectorAll('video')];
+  const video = videos.find(v => !v.paused) ||
+    videos.sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
+  if (!video) return null;
+  const box = video.getBoundingClientRect();
+  return [box.left, box.top, box.width, box.height, innerWidth, innerHeight,
+          video.videoWidth, video.videoHeight];
+})()"""
+# The Mini Player's width when it opens, and its smallest size.
+WIDTH = 400
+SMALLEST = (200, 112)
+
+
+def signature(image):
+    """A tiny average of a picture (8 × 8 grey levels), to tell pictures apart."""
+    small = image.scaled(8, 8).convertToFormat(QImage.Format.Format_Grayscale8)
+    return [small.pixelColor(x, y).value() for y in range(8) for x in range(8)]
+
+
+def alike(one, other):
+    return sum(abs(a - b) for a, b in zip(one, other, strict=True)) / 64 < 40
+
+
+class Grip(QWidget):
+    """Over the whole player: drag it to move the player, or its edges and
+    corners to resize it (the player has no frame of its own, as in other
+    browsers)."""
+
+    EDGE = 8
+
+    def __init__(self, player):
+        super().__init__(player)
+        self.player = player
+        self.setMouseTracking(True)
+        self.start = None
+
+    def edges(self, pos):
+        found = Qt.Edge(0)
+        if pos.x() < self.EDGE:
+            found |= Qt.Edge.LeftEdge
+        elif pos.x() >= self.width() - self.EDGE:
+            found |= Qt.Edge.RightEdge
+        if pos.y() < self.EDGE:
+            found |= Qt.Edge.TopEdge
+        elif pos.y() >= self.height() - self.EDGE:
+            found |= Qt.Edge.BottomEdge
+        return found
+
+    def cursor_for(self, edges):
+        left, right = Qt.Edge.LeftEdge, Qt.Edge.RightEdge
+        top, bottom = Qt.Edge.TopEdge, Qt.Edge.BottomEdge
+        if edges in (left | top, right | bottom):
+            return Qt.CursorShape.SizeFDiagCursor
+        if edges in (right | top, left | bottom):
+            return Qt.CursorShape.SizeBDiagCursor
+        if edges & (left | right):
+            return Qt.CursorShape.SizeHorCursor
+        if edges & (top | bottom):
+            return Qt.CursorShape.SizeVerCursor
+        return Qt.CursorShape.OpenHandCursor
+
+    def mousePressEvent(self, event):
+        if event.button() != Qt.MouseButton.LeftButton:
+            return super().mousePressEvent(event)
+        edges = self.edges(event.position().toPoint())
+        handle = self.player.windowHandle()
+        # The desktop moves or resizes it (Wayland allows nothing else);
+        # where it can't, Steed does.
+        if handle is not None and (
+            handle.startSystemResize(edges) if edges else handle.startSystemMove()
+        ):
+            return
+        self.start = (
+            event.globalPosition().toPoint(),
+            self.player.geometry(),
+            edges,
+        )
+
+    def mouseMoveEvent(self, event):
+        if self.start is None:
+            self.setCursor(self.cursor_for(self.edges(event.position().toPoint())))
+            return
+        origin, geometry, edges = self.start
+        delta = event.globalPosition().toPoint() - origin
+        if not edges:
+            self.player.move(geometry.topLeft() + delta)
+            return
+        left, top = geometry.left(), geometry.top()
+        right, bottom = geometry.right(), geometry.bottom()
+        width, height = SMALLEST
+        if edges & Qt.Edge.LeftEdge:
+            left = min(left + delta.x(), right - width)
+        if edges & Qt.Edge.RightEdge:
+            right = max(right + delta.x(), left + width)
+        if edges & Qt.Edge.TopEdge:
+            top = min(top + delta.y(), bottom - height)
+        if edges & Qt.Edge.BottomEdge:
+            bottom = max(bottom + delta.y(), top + height)
+        self.player.setGeometry(QRect(QPoint(left, top), QPoint(right, bottom)))
+
+    def mouseReleaseEvent(self, event):
+        self.start = None
+        super().mouseReleaseEvent(event)
+
+
+class Placeholder(QWidget):
+    """Where the tab was, while it plays in the Mini Player and is still the
+    tab you are on: the page as it was, dimmed, saying so."""
+
+    def __init__(self, container, picture, back):
+        super().__init__(container)
+        self.picture = picture
+        self.note = QLabel("Playing in the Mini Player", self)
+        self.button = QPushButton("Back to tab", self)
+        self.button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.button.clicked.connect(back)
+        self.setStyleSheet(
+            "QLabel { color: white; font-size: 15px; font-weight: 600;"
+            " background: transparent; }"
+            " QPushButton { color: white; background: rgba(255, 255, 255, 40);"
+            " border: 1px solid rgba(255, 255, 255, 110); border-radius: 15px;"
+            " padding: 6px 16px; }"
+            " QPushButton:hover { background: rgba(255, 255, 255, 70); }"
+        )
+        container.installEventFilter(self)
+        self.setGeometry(container.rect())
+
+    def eventFilter(self, watched, event):
+        if event.type() == QEvent.Type.Resize and watched is self.parentWidget():
+            self.setGeometry(watched.rect())
+        return False
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.note.adjustSize()
+        self.button.adjustSize()
+        middle = self.height() // 2
+        self.note.move((self.width() - self.note.width()) // 2, middle - 40)
+        self.button.move((self.width() - self.button.width()) // 2, middle)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.fillRect(self.rect(), QColor("#101216"))
+        if not self.picture.isNull():
+            painter.setOpacity(0.35)
+            painter.drawPixmap(
+                self.rect(),
+                self.picture,
+                QRect(0, 0, self.picture.width(), self.picture.height()),
+            )
+        painter.end()
+
+
 class MiniPlayer(QWidget):
-    """A small always-on-top window holding one tab's view, showing only its
-    video; pointing at it shows play/pause, back to the tab, and close."""
+    """A small window that stays on top holding one tab's view, showing only
+    its video, as other browsers' picture-in-picture: it opens at once with
+    the video's picture, the tab you are on stays the one you are on, it
+    can be dragged and resized, and pointing at it shows play/pause, back to
+    the tab and close (the video keeps playing; pause it with its button)."""
 
     def __init__(self, window, tab):
-        super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.WindowStaysOnTopHint)
+        super().__init__(
+            None,
+            Qt.WindowType.Tool
+            | Qt.WindowType.WindowStaysOnTopHint
+            | Qt.WindowType.FramelessWindowHint,
+        )
         self.window = window
         self.tab = tab
         self.setWindowTitle(f"Mini Player · {tab.title() or 'Steed'}")
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        self.setStyleSheet("MiniPlayer { background: #000; }")
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        window.tab_layout.removeWidget(tab)
-        tab.setParent(self)
-        layout.addWidget(tab)
-        tab.show()
         tab.mini_player = self
+        self.placeholder = None
+        # The video's picture, over the page until the page shows the video.
+        self.poster = QLabel(self)
+        self.poster.setScaledContents(True)
+        self.poster.hide()
+        self.grip = Grip(self)
         self._build_controls()
         self.resize(480, 270)
+        self._tries = 0
+        self._poster_signature = None
+
+    def start(self):
+        """Ask the page where its video is, then float the tab."""
+        run(self.tab, VIDEO_BOX, self._float)
+
+    def _float(self, box):
+        tab, window = self.tab, self.window
+        if (
+            sip.isdeleted(self)
+            or tab is None
+            or sip.isdeleted(tab)
+            or window._closing
+            or tab not in window.tabs
+        ):
+            if not sip.isdeleted(self):
+                self.close()
+            return
+        valid = (
+            isinstance(box, list)
+            and len(box) == 8
+            and all(isinstance(v, (int, float)) for v in box)
+            and box[2] > 0
+            and box[3] > 0
+            and box[4] > 0
+        )
+        poster = QPixmap()
+        size = QSize(480, 270)
+        if valid:
+            x, y, w, h, inner_width, _, video_width, video_height = box
+            scale = tab.width() / inner_width
+            area = QRect(
+                round(x * scale), round(y * scale), round(w * scale), round(h * scale)
+            ).intersected(tab.rect())
+            if area.width() > 8 and area.height() > 8 and tab.isVisible():
+                poster = tab.grab(area)
+            ratio = (
+                video_width / video_height if video_width and video_height else w / h
+            )
+            ratio = max(0.5, min(ratio, 3.0))
+            size = QSize(WIDTH, max(SMALLEST[1], round(WIDTH / ratio)))
+        # The tab you are on stays so: its place shows it is playing here.
+        current = window.tabs[window.current_tab_index] is tab
+        if current:
+            self.placeholder = Placeholder(
+                window.tab_container,
+                tab.grab() if tab.isVisible() else QPixmap(),
+                self.back_to_tab,
+            )
+        window.tab_layout.removeWidget(tab)
+        tab.setParent(self)
+        self.layout().addWidget(tab)
+        tab.show()
+        if current:
+            self.placeholder.show()
+            self.placeholder.raise_()
+        self.resize(size)
         screen = window.screen().availableGeometry()
-        self.move(screen.right() - 500, screen.bottom() - 300)
-        run(tab, MINI_ON)
+        self.move(
+            screen.right() - size.width() - 24, screen.bottom() - size.height() - 24
+        )
+        if not poster.isNull():
+            self.poster.setPixmap(poster)
+            self._poster_signature = signature(poster.toImage())
+            self.poster.show()
+        self._stack()
+        self.show()
+        run(tab, MINI_ON, lambda _: self._watch())
+
+    def _stack(self):
+        self.poster.setGeometry(self.rect())
+        self.grip.setGeometry(self.rect())
+        self.poster.raise_()
+        self.grip.raise_()
+        self._place_controls()
+
+    def _watch(self):
+        """The poster goes once the page shows the video (not a stale part of
+        the whole page, or black while the engine catches up)."""
+        if sip.isdeleted(self) or self.tab is None or self.poster.isHidden():
+            return
+        self._tries += 1
+        shown = signature(self.tab.grab().toImage())
+        if self._tries >= 30 or (
+            self._poster_signature is not None and alike(shown, self._poster_signature)
+        ):
+            self.poster.hide()
+            return
+        QTimer.singleShot(120, self._watch)
 
     def _build_controls(self):
         self.controls = QWidget(self)
@@ -148,7 +417,9 @@ class MiniPlayer(QWidget):
 
         self.toggle_button = button("⏸ Pause", "Pause", self.toggle)
         self.back_button = button("↩ Back to tab", "Back to tab", self.back_to_tab)
-        self.close_button = button("✕", "Close the Mini Player", self.stop)
+        self.close_button = button(
+            "✕", "Close the Mini Player (the video keeps playing in its tab)", self.stop
+        )
         self.controls.hide()
 
     def _place_controls(self):
@@ -161,7 +432,7 @@ class MiniPlayer(QWidget):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        self._place_controls()
+        self._stack()
 
     def enterEvent(self, event):
         super().enterEvent(event)
@@ -192,31 +463,46 @@ class MiniPlayer(QWidget):
         """Back in its window, selected; it keeps playing."""
         tab, window = self.tab, self.window
         if tab is not None and not window._closing and tab in window.tabs:
-            window._switch_tab(window.tabs.index(tab))  # Closes this player.
+            if window.tabs[window.current_tab_index] is tab:
+                self.close()
+            else:
+                window._switch_tab(window.tabs.index(tab))  # Closes this player.
             window.raise_()
             window.activateWindow()
         else:
             self.close()
 
     def stop(self):
-        """Closed from its own button: the video pauses, as in other browsers."""
-        run(self.tab, MINI_PAUSE, lambda _: controller().refresh())
+        """Closed from its own button: the video goes back to its tab and
+        keeps playing, as in other browsers (pause it with Pause)."""
         self.close()
 
     def release(self):
         """Give the tab back to its window."""
         tab, self.tab = self.tab, None
+        placeholder, self.placeholder = self.placeholder, None
+        if placeholder is not None and not sip.isdeleted(placeholder):
+            placeholder.hide()
+            placeholder.deleteLater()
         if tab is None or sip.isdeleted(tab):
             return None
         tab.mini_player = None
         run(tab, MINI_OFF)
         if not self.window._closing and tab in self.window.tabs:
-            self.layout().removeWidget(tab)
-            tab.setParent(self.window.tab_container)
-            self.window.tab_layout.addWidget(tab)
+            if tab.parent() is self:
+                self.layout().removeWidget(tab)
+                tab.setParent(self.window.tab_container)
+                self.window.tab_layout.addWidget(tab)
             current = self.window.tabs[self.window.current_tab_index]
             tab.setVisible(tab is current)
         return tab
+
+    def leave_place(self):
+        """You went to another tab: the placeholder for this one goes."""
+        placeholder, self.placeholder = self.placeholder, None
+        if placeholder is not None and not sip.isdeleted(placeholder):
+            placeholder.hide()
+            placeholder.deleteLater()
 
     def closeEvent(self, event):
         self.release()
