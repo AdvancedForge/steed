@@ -112,7 +112,8 @@ each Never, Ask or Always (changing one shows the area as Custom).
   connected apps; your signed-in profiles. A request needing any Never
   capability is refused with the reason, without a prompt; one needing only
   Always capabilities is approved without a prompt; anything else asks as
-  before. Settings apply to new requests. YOLO mode (Agents menu, this run only)
+  before. Settings apply to new requests. **Approve every agent request
+  (unsafe)**, at the bottom of this page (this run only, after a warning),
   still approves everything except capabilities set to Never.
 - **Local pages** (default Nothing): web data, open tabs, history and bookmarks
   for your custom New Tab and Welcome pages and panel apps, as above.

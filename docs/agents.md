@@ -7,10 +7,17 @@ chats, and local MCP access. [Documentation index](README.md).
 
 ## Every assistant in one place
 
+The **Agents** menu lists what you use every day first: the Agent Sidebar, the
+Agent Chat Tab, Watches, Agent Activity, Pause All Agents and the tour. **More
+Agent Tools** holds Skills, Automations, Data Panels, Website Chats, the Helper
+Assistant and Add an Assistant; **Agent Settings** holds Access & Permissions,
+Task Permissions, App Connections, the Agent File Library and connection setup
+for agent programs. Pointing at an item says what it does.
+
 The agent sidebar's picker lists every assistant you have set up, grouped by
 where it runs: **On this computer**, **With your API key**, **Coding agents**
 (Codex and Claude Code when installed, ACP agents) and **Chatbot websites**.
-The last entry, **Add an assistant…** (also in the Agents menu and on the
+The last entry, **Add an assistant…** (also in Agents → More Agent Tools and on the
 sidebar's start screen), opens one gallery for adding any of them. It notices
 Ollama or LM Studio already running and Codex or Claude Code already
 installed, so there is often nothing to type. **Not sure? Help me choose**
@@ -256,11 +263,13 @@ timeouts may leave an uncertain outcome and must never trigger automatic replay.
 
 ### Unsafe automatic agent approval (YOLO mode)
 
-Enable **Agents → YOLO mode: auto-approve agent requests (unsafe)** and explicitly
-confirm the warning. This affects every connected agent and profile for the
-current browser run. The status bar and sidebar mark the mode; it is off again
-after restarting Steed. Agents cannot enable it through MCP. Disable it from the
-same menu without another confirmation.
+It is not in the menus, one click away: open **Agents → Agent Settings → Access &
+Permissions…** (`steed:access`), choose **Turn on…** under **Approve every agent
+request (unsafe)** and explicitly confirm the warning. This affects every
+connected agent and profile for the current browser run. The status bar and
+sidebar mark the mode; it is off again after restarting Steed. Agents cannot
+enable it through MCP. **Turn off** on the same page disables it without another
+confirmation.
 
 While enabled, Steed automatically resolves permission grants, tab takeover,
 generated-worker execution, connector recipe installation, account payload

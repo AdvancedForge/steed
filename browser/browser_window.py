@@ -1033,10 +1033,11 @@ class BrowserWindow(QMainWindow):
             lambda: self._new_tab(url="steed:activity", return_tab=True)
         )
         agents_menu.addAction(activity_action)
+        # Not in the menu, one click away: Access & permissions turns it on,
+        # after a warning.
         self.auto_approval_action = QAction("Approve All Agent Requests (unsafe)", self)
         self.auto_approval_action.setCheckable(True)
         self.auto_approval_action.toggled.connect(self._toggle_auto_approval)
-        agents_menu.addAction(self.auto_approval_action)
         self.pause_agents_action = QAction("Pause All Agents", self)
         self.pause_agents_action.setCheckable(True)
         self.pause_agents_action.setShortcut(QKeySequence("Ctrl+Alt+P"))
@@ -3003,8 +3004,8 @@ class BrowserWindow(QMainWindow):
             if window.agent_message(text, send=True, new_chat=True) is None:
                 notifier.notify(
                     f"Routine “{routine['name']}” could not start",
-                    "No agent is set up. Agents → Access and Setup → "
-                    "Agent Connection Setup.",
+                    "No agent is set up. Choose Agents → More Agent Tools → "
+                    "Add an Assistant.",
                     kind="needs_me",
                 )
                 return
@@ -3380,7 +3381,7 @@ class BrowserWindow(QMainWindow):
                 "send or change account data, run generated packages and apply page/layout changes "
                 "without another approval. This may be unsafe: websites and agent output can "
                 "contain malicious instructions.\n\nOnly enable this for agents you trust. "
-                "You can turn it off in Agents; Take Back and Cancel still work. It does not "
+                "You can turn it off in Access & permissions; Take Back and Cancel still work. It does not "
                 "connect accounts, enable library folders, bypass validation or replay uncertain effects.",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No,

@@ -56,17 +56,10 @@ GROUPS = {
             "Clear Browsing History…",
         ),
     ),
+    # What people use every day; the rest is in two sub-menus below.
     "agents": (
-        (
-            "Agent Sidebar",
-            "Skills",
-            "Add an Assistant…",
-            "What Can My Assistant Do?",
-            "Helper Assistant",
-            "Pause All Agents",
-        ),
-        ("Automations", "Watches…", "Data Panels"),
-        ("Agent Chat Tab", "Website Chats", "Agent Activity"),
+        ("Agent Sidebar", "Agent Chat Tab", "Watches…", "Agent Activity"),
+        ("Pause All Agents", "What Can My Assistant Do?"),
     ),
 }
 # Items gathered into sub-menus near the end, out of the way of everyday use:
@@ -130,19 +123,57 @@ SUBMENUS = {
     ),
     "agents": (
         (
-            "Access and Setup",
+            "More Agent Tools",
             (
-                ("Agent Connection Setup…", "Enable Local Agent Access"),
+                ("Skills", "Automations", "Data Panels"),
+                ("Website Chats", "Helper Assistant", "Add an Assistant…"),
+            ),
+        ),
+        (
+            "Agent Settings",
+            (
                 (
                     "Access & Permissions…",
                     "Task Permissions…",
                     "App Connections…",
                     "Agent File Library…",
                 ),
-                ("Approve All Agent Requests (unsafe)",),
+                ("Agent Connection Setup…", "Enable Local Agent Access"),
             ),
         ),
     ),
+}
+# What an item does, shown when you point at it (and in the status bar).
+TIPS = {
+    "Agent Sidebar": "Open or close the chat with your assistant beside the page",
+    "Agent Chat Tab": "Open the chat with your assistant in a tab of its own",
+    "Watches…": "Pages Steed checks for you, and what it last found",
+    "Agent Activity": "What your agents did each day: pages, actions, "
+    "permissions and usage",
+    "Pause All Agents": "Stop every agent from acting until you resume",
+    "What Can My Assistant Do?": "A short tour of what your assistant can do here",
+    "More Agent Tools": "Skills, automations, panels and website chats",
+    "Skills": "Instructions you use often, saved to run in one go (type / in the chat)",
+    "Automations": "Skills and questions that run on a schedule or when "
+    "something happens",
+    "Data Panels": "Small live dashboards your agent made for you, beside the page",
+    "Website Chats": "Use a chatbot website (ChatGPT, Claude, Gemini…) in the "
+    "chat sidebar",
+    "Helper Assistant": "Which assistant answers Steed's quick questions (Help "
+    "me write, watches, tab groups)",
+    "Add an Assistant…": "Connect another assistant: a model, a coding agent or "
+    "your own",
+    "Agent Settings": "What agents may do, the permissions you gave them, "
+    "connections and files",
+    "Access & Permissions…": "Choose what agents may do: never, ask you, or always",
+    "Task Permissions…": "The permissions you gave each chat or task, their "
+    "steps and receipts; revoke them here",
+    "App Connections…": "Accounts and services agents may use through Steed",
+    "Agent File Library…": "Files and folders you share with your agents",
+    "Agent Connection Setup…": "Connect an agent program from outside Steed (an "
+    "editor or terminal agent)",
+    "Enable Local Agent Access": "Let agent programs on this computer connect to "
+    "Steed for this browser run",
 }
 LAST = ("Close Window", "Quit Steed")
 
@@ -196,7 +227,7 @@ ICONS = {
     "Routines…": "clock",
     "Website Chats": "chat",
     "Access & Permissions…": "lock",
-    "Access and Setup": "gear",
+    "Agent Settings": "gear",
     "New Profile…": "user",
     "Switch Profile…": "users",
     "Browsing History…": "clock",
@@ -211,6 +242,13 @@ def label(action):
     return text[:-3] + "…" if text.endswith("...") else text
 
 
+def tip(action):
+    """Give an item its line saying what it does, unless it has one."""
+    text = TIPS.get(label(action))
+    if text and not action.statusTip():
+        action.setStatusTip(text)
+
+
 def arrange(menus):
     """Order each named menu by GROUPS, a separator between groups."""
     for name, groups in GROUPS.items():
@@ -218,6 +256,8 @@ def arrange(menus):
         if menu is None or sip.isdeleted(menu):
             continue
         actions = [a for a in menu.actions() if not a.isSeparator()]
+        for action in actions:
+            tip(action)
         by_label = {}
         for action in actions:
             by_label.setdefault(label(action), action)
@@ -237,6 +277,7 @@ def arrange(menus):
                 sub.addActions(members)
                 placed.update(id(a) for a in members)
             if sub.actions():
+                tip(sub.menuAction())
                 subs.append(sub)
         rest = [a for a in actions if id(a) not in placed and label(a) not in LAST]
         last = [a for a in actions if id(a) not in placed and label(a) in LAST]

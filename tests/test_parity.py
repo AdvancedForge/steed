@@ -307,20 +307,43 @@ class WindowTests(unittest.TestCase):
             "en-US-10-2.bdic",
         )
 
-    def test_agent_setup_is_one_submenu(self):
-        labels = [a.text() for a in self.window._layout_menus["agents"].actions()]
-        self.assertEqual(labels[0], "Agent Sidebar")
-        self.assertIn("Access and Setup", labels)
-        sub = next(
-            a.menu()
-            for a in self.window._layout_menus["agents"].actions()
-            if a.text() == "Access and Setup"
+    def test_agents_menu_puts_everyday_items_first_and_says_what_each_does(self):
+        menu = self.window._layout_menus["agents"]
+        top = [a for a in menu.actions() if not a.isSeparator()]
+        labels = [a.text() for a in top]
+        self.assertEqual(
+            labels,
+            [
+                "Agent Sidebar",
+                "Agent Chat Tab",
+                "Watches…",
+                "Agent Activity",
+                "Pause All Agents",
+                "What Can My Assistant Do?",
+                "More Agent Tools",
+                "Agent Settings",
+            ],
         )
-        self.assertIn(self.window.auto_approval_action, sub.actions())
-        self.assertNotIn(
-            self.window.auto_approval_action,
-            self.window._layout_menus["agents"].actions(),
-        )
+        subs = {a.text(): a.menu() for a in top if a.menu() is not None}
+        more = [a.text() for a in subs["More Agent Tools"].actions()]
+        for name in ("Skills", "Data Panels", "Website Chats", "Helper Assistant"):
+            self.assertIn(name, more)
+        settings = subs["Agent Settings"].actions()
+        self.assertIn(self.window.file_library_action, settings)
+        self.assertIn(self.window.agent_access_action, settings)
+
+        # Approving every request is not one click away in any menu.
+        def every(actions):
+            for action in actions:
+                yield action
+                if action.menu() is not None:
+                    yield from every(action.menu().actions())
+
+        self.assertNotIn(self.window.auto_approval_action, list(every(menu.actions())))
+        for action in top + subs["More Agent Tools"].actions() + settings:
+            if not action.isSeparator():
+                with self.subTest(item=action.text()):
+                    self.assertTrue(action.statusTip())
 
 
 if __name__ == "__main__":
