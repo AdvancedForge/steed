@@ -135,6 +135,10 @@ class WindowTests(unittest.TestCase):
         secure = self.origin.replace("http:", "https:") + "/plain"
         tab.page().site_compatibility.upgraded = (secure, self.origin + "/plain")
         self.window._on_load_finished(tab, False)
+        # The tab shows the new address, the old page's title and no loading
+        # the moment the load is asked for, before anything reaches the site:
+        # wait for the site to be asked, then for the page to finish.
+        self.wait(lambda: "/plain" in Site.paths)
         self.wait(
             lambda: (
                 tab.url().toString() == self.origin + "/plain"
@@ -142,7 +146,6 @@ class WindowTests(unittest.TestCase):
                 and not tab.page().isLoading()
             )
         )
-        self.assertIn("/plain", Site.paths)
         self.assertIn("127.0.0.1", privacy.http_only)
 
         # A site set to be forgotten loses its cookies with its last tab.
