@@ -121,7 +121,9 @@ Open **View → Page Style** or **Settings → View → Page style**:
    legibility. Progress follows the selected website tab and clears on completion,
    stop or failure; it is hidden for maintained workspaces and fullscreen video.
 4. Click **Apply style** for this profile, or check **Apply to all profiles and
-   use for new profiles** first. Synchronization replaces other appearance
+   use for new profiles** first. The one Apply style also sets **Tabs & toolbar**
+   (tab position, style and size, control spacing and browser text), which
+   always apply to every window and profile. Synchronization replaces other appearance
    overrides in one atomic configuration write and updates open windows. It
    copies styling/bar preferences, not HTML, images, bookmarks, account data or
    toolbar layouts. Incognito edits last for this session and cannot sync outward.
@@ -129,7 +131,8 @@ Open **View → Page Style** or **Settings → View → Page style**:
 Unsaved style fields stay in the form after an error. Conflicting saves from a
 second window stop with an explanation; **Reload saved** explicitly discards that
 form draft. Reloading the interface discards unsaved style fields and does not
-repeat a save. **Reset form** fills defaults without applying them. If custom CSS
+repeat a save. **Reset form** fills defaults, Tabs & toolbar included, without
+applying them. If custom CSS
 makes a page unusable, open **☰ → View → Appearance → Reset Page Style** or press
 **Ctrl+Alt+Shift+R** to recover with a native confirmation. The confirmation uses
 native styling so custom colors cannot hide it. Existing authored HTML and

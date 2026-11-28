@@ -53,7 +53,11 @@ class HtmlPageTests(unittest.TestCase):
             $('tab-position').dispatchEvent(new Event('input'));
             $('tab-style').value = 'pill'; $('tab-vertical_width').value = '300';
             $('tab-tab_count').checked = true; $('layout-density').value = 'compact';
-            $('save-layout').click(); true""",
+            $('save').click(); true""",
+        )
+        # The page's one Apply style sets them; there is no second button.
+        self.assertTrue(
+            self.value(controller, "!document.getElementById('save-layout')")
         )
         self.wait_for(
             lambda: preferences_from_config(window.config).tabs["position"] == "left"
@@ -75,6 +79,17 @@ class HtmlPageTests(unittest.TestCase):
                 window.profile_manager.current_profile_name
             ),
             controller.base,
+        )
+        # Reset form puts Steed's defaults in the form, saving nothing;
+        # Reload saved shows what is saved again.
+        self.value(controller, "$('reset').click(); true")
+        self.assertEqual(self.value(controller, "$('tab-position').value"), "top")
+        self.assertEqual(
+            preferences_from_config(window.config).tabs["position"], "left"
+        )
+        self.value(controller, "$('reload').click(); true")
+        self.wait_for(
+            lambda: self.value(controller, "$('tab-position').value") == "left"
         )
 
     def test_routes_reuse_workspace_and_keep_canonical_saved_addresses(self):
