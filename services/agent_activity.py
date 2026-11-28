@@ -27,6 +27,7 @@ class TaskDay:
     sites: set = field(default_factory=set)
     pages_opened: int = 0
     pages_read: int = 0
+    pages_attached: int = 0  # Sent along with your messages (counted as read).
     actions: int = 0
     forms: int = 0
     downloads: int = 0
@@ -84,7 +85,7 @@ def summarize(store, day: date, *, days=1, objectives=None):
     objectives = objectives if objectives is not None else {}
     tasks = {}
     operations = {}
-    user_messages = set()
+    user_messages = {}
     for event in events:
         if event.task_id not in tasks:
             if event.task_id not in objectives:
@@ -120,7 +121,10 @@ def summarize(store, day: date, *, days=1, objectives=None):
             day_.asked_you += 1
         elif kind == "conversation.updated":
             if payload.get("role") == "user":
-                user_messages.add((event.task_id, payload.get("message_id")))
+                pages = payload.get("pages")
+                user_messages[event.task_id, payload.get("message_id")] = (
+                    pages if type(pages) is int and 0 < pages <= 20 else 0
+                )
         elif kind == "agent.usage":
             day_.agent = str(payload.get("agent") or day_.agent)[:80]
             day_.turns += 1
@@ -138,8 +142,11 @@ def summarize(store, day: date, *, days=1, objectives=None):
             day_.permissions_approved += 1
         if kind in REFUSED:
             day_.permissions_refused += 1
-    for task_id, _ in user_messages:
+    for (task_id, _), pages in user_messages.items():
         tasks[task_id].messages += 1
+        # Their text went to the agent with your message: it read them.
+        tasks[task_id].pages_attached += pages
+        tasks[task_id].pages_read += pages
     return sorted(
         tasks.values(),
         key=lambda t: (-(t.actions + t.pages_read + t.messages + t.turns), t.first),
@@ -171,7 +178,17 @@ def task_line(day: TaskDay):
             + (f" and {len(shown) - 3} more" if len(shown) > 3 else "")
         )
     if day.pages_read:
-        parts.append("read " + plural(day.pages_read, "page"))
+        parts.append(
+            "read "
+            + plural(day.pages_read, "page")
+            + (
+                f" ({day.pages_attached} you attached)"
+                if day.pages_attached and day.pages_attached < day.pages_read
+                else " you attached"
+                if day.pages_attached
+                else ""
+            )
+        )
     if day.actions:
         parts.append(
             "took "

@@ -80,6 +80,30 @@ class ActivityTests(unittest.TestCase):
             "permission 2 times (1 refused), used 14k tokens ($0.25 reported).",
         )
 
+    def test_pages_you_attach_count_as_read(self):
+        from services.task_messages import TaskMessages
+
+        chat = self.store.create("Codex conversation").task_id
+        messages = TaskMessages(self.store)
+        messages.post_user(
+            chat,
+            "Compare these\n\n[Attached tab: Kettles — https://shop.example/k]\n"
+            "Steel, 1.7 l\n\n[Attached tab: Reviews — https://reviews.example/]\n"
+            "Four stars",
+        )
+        messages.post_user(chat, "Which is cheaper?")
+        day = activity.summarize(self.store, date.today())[0]
+        self.assertEqual((day.messages, day.pages_read), (2, 2))
+        self.assertEqual(
+            activity.task_line(day), "2 messages from you; read 2 pages you attached"
+        )
+        self.assertIn("read 2 pages", activity.totals_line([day]))
+        # The journal keeps a count, never the pages' text.
+        self.assertNotIn("Kettles", repr(self.store.events_between("", "~")))
+        self.record(chat, "page.inspected", session_id="s")
+        day = activity.summarize(self.store, date.today())[0]
+        self.assertIn("read 3 pages (2 you attached)", activity.task_line(day))
+
     def test_other_days_are_empty(self):
         task = self.store.create("Task").task_id
         self.record(task, "page.inspected", session_id="s")

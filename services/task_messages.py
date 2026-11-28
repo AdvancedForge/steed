@@ -27,6 +27,18 @@ CREATE TABLE IF NOT EXISTS task_conversation_reads (
 """
 
 
+# The line Steed puts before each page it sends along with your message
+# (an @-mentioned tab, Ask Agent About This Page, a skill's pages).
+PAGE_MARK = re.compile(
+    r"^\[(?:Attached tab|This page|Read by the skill's steps): ", re.MULTILINE
+)
+
+
+def attached_pages(text):
+    """How many pages a message carries."""
+    return len(PAGE_MARK.findall(text)) if isinstance(text, str) else 0
+
+
 class TaskMessages:
     def __init__(self, store):
         self.store = store
@@ -53,7 +65,16 @@ class TaskMessages:
         }
 
     def post_user(self, task_id, text):
-        return self._post(task_id, "user", "user_" + uuid4().hex, text, 0, "complete")
+        pages = attached_pages(text)
+        return self._post(
+            task_id,
+            "user",
+            "user_" + uuid4().hex,
+            text,
+            0,
+            "complete",
+            extra={"pages": pages} if pages else None,
+        )
 
     def acknowledge(self, task_id, page):
         """Record only user messages actually returned to this task's client."""
@@ -131,7 +152,18 @@ class TaskMessages:
             raise ValueError("Provide a stable message ID")
         return self._post(task_id, "agent", message_id, text, revision, state)
 
-    def _post(self, task_id, role, message_id, text, revision, state, *, audit=None):
+    def _post(
+        self,
+        task_id,
+        role,
+        message_id,
+        text,
+        revision,
+        state,
+        *,
+        audit=None,
+        extra=None,
+    ):
         task = self.store.get(task_id)
         if task.status not in ("created", "running"):
             raise ValueError("Task is no longer active")
@@ -192,6 +224,8 @@ class TaskMessages:
                     "role": role,
                     "revision": revision,
                     "state": state,
+                    # How many pages went along (a count, never their text).
+                    **(extra or {}),
                 },
             )
             sequence = db.execute("SELECT last_insert_rowid()").fetchone()[0]
