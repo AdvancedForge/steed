@@ -983,8 +983,8 @@ for it. Off by default; existing style settings are kept when it is added.
 The top menu bar and the bottom status bar are hidden by default; the
 toolbar's ☰ button and the new tab's ☰ open the same menus, and View → Show
 Top Menu Bar (Ctrl+Shift+M) or Show Bottom Status Bar brings them back. With
-the status bar hidden, its messages (not loading progress) show for a few
-seconds at the bottom left of the window.
+the status bar hidden, its messages (not loading progress, nor which tab of how
+many is selected) show for a few seconds at the bottom left of the window.
 
 Hovering a tab shows one card: its title and site, its state (frozen,
 unloaded, kept loaded, pinned) and, with previews on, a snapshot: live for

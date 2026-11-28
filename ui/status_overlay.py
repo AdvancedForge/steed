@@ -5,6 +5,8 @@ then show as a small label at the bottom left of the window, as Chrome shows
 link addresses, and go when the message does.
 """
 
+import re
+
 from PyQt6.QtCore import QEvent, QObject, Qt, QTimer
 from PyQt6.QtWidgets import QLabel
 
@@ -13,8 +15,13 @@ HIDE_MS = 5000
 
 
 def routine(text):
-    """Progress Steed shows all the time: in the bar, not over the page."""
-    return text == "Ready" or text.startswith("Loading")
+    """What Steed shows all the time (progress, which tab of how many is
+    selected): in the bar, not over the page."""
+    return (
+        text == "Ready"
+        or text.startswith("Loading")
+        or re.fullmatch(r"Tab \d+ of \d+", text) is not None
+    )
 
 
 class StatusOverlay(QObject):
