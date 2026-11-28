@@ -4212,9 +4212,27 @@ class BrowserWindow(QMainWindow):
         else:
             win.resize(self.size())
             win.show()
+        win.focus_opened()
         self._child_windows = [w for w in self._child_windows if not sip.isdeleted(w)]
         self._child_windows.append(win)
         return win
+
+    def focus_opened(self):
+        """A window just shown: the keyboard goes to the address bar on a New
+        Tab (Ctrl+N, Ctrl+Shift+N), as Ctrl+T does, and otherwise to the
+        page; never to the first toolbar button, where typing went nowhere."""
+
+        def focus():
+            if self._closing or not self.tabs:
+                return
+            if page_name(self.tabs[self.current_tab_index].url()) == "newtab":
+                self.address_bar.focus_address()
+            else:
+                self._focus_page()
+
+        focus()
+        # Once the window and its page are shown, the keyboard is still there.
+        QTimer.singleShot(0, focus)
 
     def _show_profile_button(self):
         """The toolbar names the window's profile when there is more than one,

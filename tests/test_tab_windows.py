@@ -309,6 +309,18 @@ class TabWindowTests(unittest.TestCase):
         root.address_bar._on_suggestion(model.index(kinds["tab"], 0))
         self.assertIs(other.tabs[other.current_tab_index], target)
 
+    def test_a_new_incognito_window_has_the_keyboard_in_its_address_bar(self):
+        root = self.root()
+        root.activateWindow()
+        root._pop_out_profile_named("search")  # Ctrl+Shift+N
+        incognito = root._child_windows[-1]
+        self.windows.append(incognito)
+        field = incognito.address_bar.address_input
+        # Typing goes to the address bar, as after Ctrl+T, not to a button.
+        self.wait(lambda: incognito.focusWidget() is field)
+        self.settle()
+        self.assertIs(incognito.focusWidget(), field)
+
     def test_drag_tokens_move_tabs_and_forged_tokens_do_nothing(self):
         root = self.root()
         root._new_tab(url="about:blank#dragged")
