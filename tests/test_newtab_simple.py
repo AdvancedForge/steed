@@ -241,6 +241,32 @@ class SimpleNewTabTests(unittest.TestCase):
         for other in ("Your space.", "<header>", "<footer>"):
             self.assertNotIn(other, classic)
 
+    def test_new_tab_arrives_quickly_and_never_blurred(self):
+        self.window.config.set("visual_effects", "full")
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        self.wait(lambda: self.js(tab, "!!document.querySelector('.wordmark')"))
+        # How long each part takes to arrive (its first animation, with its
+        # delay), in seconds.
+        longest = self.js(
+            tab,
+            "Math.max(...['.wordmark', '.search', '.corner'].map(s => {"
+            " const style = getComputedStyle(document.querySelector(s));"
+            " return parseFloat(style.animationDuration)"
+            " + parseFloat(style.animationDelay); }))",
+        )
+        self.assertGreater(longest, 0)  # It does arrive (full effects)…
+        self.assertLessEqual(longest, 0.45)  # …quickly.
+        # And the name is never drawn blurred on its way in.
+        keyframes = self.js(
+            tab,
+            "[...document.styleSheets].flatMap(sheet => [...sheet.cssRules])"
+            ".filter(rule => rule instanceof CSSKeyframesRule)"
+            ".map(rule => rule.cssText).join(' ')",
+        )
+        self.assertIn("mark-in", keyframes)
+        self.assertNotIn("blur", keyframes)
+
     def test_the_photo_credit_stays_off_the_cards_in_a_narrow_window(self):
         settings = self.pages.state("global")["settings"]
         self.pages.configure("global", {**settings, "layout": "classic"})

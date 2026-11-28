@@ -1882,14 +1882,16 @@ html:not([data-effects=minimal]) body::before { transition: background-image .9s
 .more-options > summary::after { content: "›"; margin-left: 6px; display: inline-block; transition: transform .2s; }
 .more-options[open] > summary::after { transform: rotate(90deg); }
 .more-options h3 { margin: 12px 0 6px; }
-@keyframes mark-in { from { opacity: 0; transform: translateY(18px) scale(.97); letter-spacing: .02em; filter: blur(8px); } }
+/* Arrivals are quick and never blurred: a blurred name read as a page still
+   drawing. */
+@keyframes mark-in { from { opacity: 0; transform: translateY(10px) scale(.98); } }
 @keyframes field-in { from { opacity: 0; transform: translateY(14px) scaleX(.9); } }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes drift { from { transform: scale(1.0) translate3d(0, 0, 0); } to { transform: scale(1.07) translate3d(-1.2%, -.8%, 0); } }
-html[data-effects=full] .wordmark { animation: mark-in .9s cubic-bezier(.22, 1, .36, 1) both; }
-html[data-effects=full] .search { animation: field-in .8s .12s cubic-bezier(.22, 1, .36, 1) both; }
-html[data-effects=full] .corner, html[data-effects=full] .credit { animation: fade-in .8s .3s both; }
-html[data-effects=full] body::before { animation: fade-in .7s both, drift 60s 0.7s ease-in-out infinite alternate; will-change: transform; }
+html[data-effects=full] .wordmark { animation: mark-in .35s cubic-bezier(.22, 1, .36, 1) both; }
+html[data-effects=full] .search { animation: field-in .35s .05s cubic-bezier(.22, 1, .36, 1) both; }
+html[data-effects=full] .corner, html[data-effects=full] .credit { animation: fade-in .3s .1s both; }
+html[data-effects=full] body::before { animation: fade-in .25s both, drift 60s 0.25s ease-in-out infinite alternate; will-change: transform; }
 html[data-effects=balanced] .wordmark, html[data-effects=balanced] .search { animation: fade-in .35s both; }
 .panel h3, .panel h2 { text-transform: none; letter-spacing: 0; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -2000,8 +2002,8 @@ button, .button { border-radius: 999px; transition: transform .3s cubic-bezier(.
 button:active, .button:active { transform: scale(.965); }
 .search { border-radius: 22px; }
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
-html[data-effects=full] .hero { animation: rise .7s cubic-bezier(.22, 1, .36, 1) both; }
-html[data-effects=full] .cards > * { animation: rise .7s cubic-bezier(.22, 1, .36, 1) both; }
+html[data-effects=full] .hero { animation: rise .35s cubic-bezier(.22, 1, .36, 1) both; }
+html[data-effects=full] .cards > * { animation: rise .35s cubic-bezier(.22, 1, .36, 1) both; }
 html[data-effects=full] .cards > :nth-child(2) { animation-delay: .06s; }
 html[data-effects=full] .cards > :nth-child(3) { animation-delay: .12s; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
