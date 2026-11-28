@@ -256,7 +256,8 @@ command with its shortcut; **Change…** (press the new keys), **No shortcut**,
 **Steed's own** and **Reset all**. Keys another command already has are taken
 from it only if you say so: Steed asks first ("Ctrl+T is used by “New Tab”. Use
 it for … instead?"), and Cancel keeps both as they were. Changes apply to every
-window and are kept in `config.json` (`shortcuts`).
+window and are kept in `config.json` (`shortcuts`). Tooltips that name a
+shortcut, and Reader View's Exit button, show the one the command has now.
 - `Ctrl+W`: Close current tab; closing a window's last tab closes the window (and
   quits Steed if it was the last one, keeping its tabs for next start)
 - `Alt+Left` / `Alt+Right`, or the mouse's back/forward side buttons: Back / Forward

@@ -171,8 +171,16 @@ function placeGap() {
 addEventListener("resize", placeGap);
 document.addEventListener("scroll", placeGap, true);
 
+// "New tab (Ctrl+T)": a button's tip names the shortcut its command has now.
+function keyed(text, key) {
+  return typeof key === "string" && key ? `${text} (${key})` : text;
+}
+
 function render(next) {
   const strip = $("strip"), list = $("tabs");
+  const keys = next.keys || {};
+  $("new-end").title = keyed("New tab", keys.new_tab);
+  $("all-tabs").title = keyed("List all tabs", keys.search_tabs);
   const scroll = vertical() ? list.scrollTop : list.scrollLeft;
   const look = next.appearance;
   strip.className = ["strip", `pos-${look.position}`, `style-${look.style}`, `size-${look.size}`,
@@ -247,7 +255,7 @@ function render(next) {
   if (inline) {
     const button = element("button", "new-tab", "+");
     button.type = "button"; button.id = "new-inline";
-    button.setAttribute("aria-label", "New tab"); button.title = "New tab (Ctrl+T)";
+    button.setAttribute("aria-label", "New tab"); button.title = keyed("New tab", keys.new_tab);
     nodes.push(button);
   }
   const lumen = document.documentElement.classList.contains("lumen");

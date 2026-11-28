@@ -356,6 +356,23 @@ class ReaderTests(unittest.TestCase):
         self.wait(lambda: tab.reader_panel is None)
         self.assertTrue(panel.disposed)
 
+    def test_the_exit_button_names_reader_views_shortcut_now(self):
+        from browser import shortcuts
+
+        tab = self.open()
+        panel = self.reader(tab)
+
+        def label():
+            return self.js(
+                panel.surface.page, "document.getElementById('close').textContent"
+            )
+
+        self.assertEqual(label(), "Exit reader (F9)")
+        shortcuts.change(self.window, "Reader View", "Ctrl+Alt+R")
+        self.wait(lambda: label() == "Exit reader (Ctrl+Alt+R)")
+        shortcuts.change(self.window, "Reader View", "")
+        self.wait(lambda: label() == "Exit reader")
+
     def test_pages_without_an_article_say_so(self):
         tab = self.open("/short")
         self.window._toggle_reader()

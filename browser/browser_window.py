@@ -39,6 +39,7 @@ from browser.layout_preferences import (
     preferences_from_config,
 )
 from browser.profile_manager import ProfileManager
+from browser.shortcuts import with_keys
 from browser.site_settings import site_key
 from browser.tab_manager import GROUP_COLORS, TabManager, TabState
 from browser.webengine import (
@@ -625,6 +626,7 @@ class BrowserWindow(QMainWindow):
         self.layout_preferences = preferences_from_config(self.config)
         self._layout_editing = False
         self.apply_layout(self.layout_preferences)
+        self.show_shortcut_keys()
         self.profile_manager.registry.layout_changed.connect(self._layout_committed)
         self.profile_manager.registry.settings_changed.connect(self._settings_changed)
 
@@ -1219,6 +1221,8 @@ class BrowserWindow(QMainWindow):
                 lambda _=False, mode=mode: self._open_palette(mode)
             )
             view_menu.addAction(action)
+            if mode == "@":
+                search_tabs_action = action
         for label, keys, step in (
             ("Next Tab", ("Ctrl+Tab", "Ctrl+PgDown"), 1),
             ("Previous Tab", ("Ctrl+Shift+Tab", "Ctrl+PgUp"), -1),
@@ -1365,6 +1369,19 @@ class BrowserWindow(QMainWindow):
         use_global_action = QAction("Use Global Cookies for This Site…", self)
         use_global_action.triggered.connect(self._use_global_cookies)
         cookies_menu.addAction(use_global_action)
+        # Commands whose shortcut tooltips and labels name (show_shortcut_keys).
+        self._keyed_actions = {
+            "new_tab": new_tab_action,
+            "reload": self.reload_action,
+            "zoom_reset": self.zoom_reset_action,
+            "bookmark": bookmark_action,
+            "fill_login": fill_login_action,
+            "workspace": switch_space,
+            "downloads": downloads_action,
+            "search_tabs": search_tabs_action,
+            "reader": self.reader_action,
+        }
+        self.shortcut_keys = {}
         self._native_layout_actions = {
             "new_tab": new_tab_action,
             "reload": self.reload_action,
@@ -4129,6 +4146,24 @@ class BrowserWindow(QMainWindow):
         """Routines are automations now."""
         self.manage_automations()
 
+    def show_shortcut_keys(self):
+        """Tooltips and labels that name a shortcut show the one its command
+        has now (Keyboard Shortcuts can change any of them)."""
+        from browser.shortcuts import keys_text
+
+        self.shortcut_keys = {
+            name: keys_text(action)
+            for name, action in getattr(self, "_keyed_actions", {}).items()
+        }
+        if getattr(self, "bookmarks_bar", None) is None:
+            return  # Still being built: shown once the bars are.
+        self.address_bar.show_keys(self.shortcut_keys)
+        self.tab_bar.show_keys(self.shortcut_keys)
+        self.bookmarks_bar.show_keys(self.shortcut_keys)
+        for tab in getattr(self, "tabs", []):
+            if getattr(tab, "reader_panel", None) is not None:
+                tab.reader_panel.publish()
+
     def edit_shortcuts(self):
         from ui.shortcuts_dialog import ShortcutsDialog
 
@@ -5980,7 +6015,10 @@ class BrowserWindow(QMainWindow):
             self._downloads_recent.stop()
             self.address_bar.show_downloads(
                 f"↓ {round(fraction * 100)}%" if fraction is not None else "↓ …",
-                f"{count} download{'s' if count > 1 else ''} in progress (Ctrl+J)",
+                with_keys(
+                    f"{count} download{'s' if count > 1 else ''} in progress",
+                    self.shortcut_keys.get("downloads", ""),
+                ),
             )
         elif not self._downloads_recent.isActive():
             self.address_bar.hide_downloads()
@@ -5992,7 +6030,11 @@ class BrowserWindow(QMainWindow):
         self.status_bar.showMessage(f"Downloaded {record.name}", 8000)
         if not self.download_manager.active():
             self.address_bar.show_downloads(
-                "↓ Done", f"Downloaded {record.name} — open Downloads (Ctrl+J)"
+                "↓ Done",
+                with_keys(
+                    f"Downloaded {record.name} — open Downloads",
+                    self.shortcut_keys.get("downloads", ""),
+                ),
             )
             self._downloads_recent.start()
 

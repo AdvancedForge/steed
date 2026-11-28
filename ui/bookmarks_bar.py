@@ -81,10 +81,18 @@ class BookmarksBar(QWidget):
         self.more_menu = QMenu(self.more)
         self.more.setMenu(self.more_menu)
         self.empty = QToolButton(self)
-        self.empty.setText("Bookmarks you add (Ctrl+D) appear here")
         self.empty.setEnabled(False)
         self.empty.setAutoRaise(True)
+        self.show_keys({})
         self.items = []
+
+    def show_keys(self, keys):
+        """The empty bar names the shortcut Bookmark This Page has now."""
+        from browser.shortcuts import with_keys
+
+        self.empty.setText(
+            with_keys("Bookmarks you add", keys.get("bookmark", "")) + " appear here"
+        )
 
     def set_bookmarks(self, bookmarks):
         self.items = items_of(bookmarks)

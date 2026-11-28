@@ -126,6 +126,7 @@ window.steedUI = {render(next) {
     else if (image.src) image.parentElement.hidden = false;
   }
   $('images').setAttribute('aria-pressed', String(next.show_images));
+  $('close').textContent = next.exit_key ? `Exit reader (${next.exit_key})` : 'Exit reader';
   return true;
 }};
 $('smaller').onclick = () => command('size', {step: -1});

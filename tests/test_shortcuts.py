@@ -73,6 +73,25 @@ class ShortcutTests(unittest.TestCase):
         third = window.new_window()
         self.assertEqual(keys(third, "Reload"), ["Ctrl+Alt+K"])
 
+    def test_tooltips_name_the_shortcut_a_command_has_now(self):
+        window = self.window
+        bar = window.address_bar
+        self.assertEqual(bar.reload_btn.toolTip(), "Reload (Ctrl+R / F5)")
+        self.assertEqual(window.tab_bar.keys["new_tab"], "Ctrl+T")
+        shortcuts.change(window, "Reload", "Ctrl+Alt+K")
+        self.assertEqual(bar.reload_btn.toolTip(), "Reload (Ctrl+Alt+K)")
+        shortcuts.change(window, "Zoom In", "Ctrl+0")  # Taken from Reset Zoom.
+        self.assertEqual(bar.zoom_btn.toolTip(), "Reset page zoom")
+        shortcuts.change(window, "Bookmark This Page…", "Ctrl+Alt+D")
+        self.assertEqual(
+            window.bookmarks_bar.empty.text(),
+            "Bookmarks you add (Ctrl+Alt+D) appear here",
+        )
+        shortcuts.change(window, "New Tab", "")
+        self.assertEqual(window.tab_bar.keys["new_tab"], "")
+        shortcuts.reset(window)
+        self.assertEqual(bar.reload_btn.toolTip(), "Reload (Ctrl+R / F5)")
+
     def test_the_page_finds_and_clears(self):
         dialog = ShortcutsDialog(self.window)
         try:

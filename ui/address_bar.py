@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (
 
 from browser.browsing_history import HistoryEntry
 from browser.layout_preferences import TOOLBAR_ORDER, clean_toolbar_order
+from browser.shortcuts import with_keys
 from ui.chrome_style import (
     avatar,
     chrome_colors,
@@ -297,9 +298,11 @@ class AddressBar(QWidget):
         self.forward_btn.setToolTip("Forward")
         self.forward_btn.clicked.connect(self.forward_requested.emit)
 
+        # The shortcuts the window's commands have now (show_keys).
+        self.keys = {}
         self.reload_btn = QPushButton()
         self.reload_btn.setAccessibleName("Reload")
-        self.reload_btn.setToolTip("Reload (Ctrl+R / F5)")
+        self.reload_btn.setToolTip("Reload")
         self.reload_btn.clicked.connect(self.reload_requested.emit)
 
         self.home_btn = QPushButton()
@@ -343,11 +346,11 @@ class AddressBar(QWidget):
         self.site_kind = "search"
         self.passwords_btn = QPushButton()
         self.passwords_btn.setAccessibleName("Passwords")
-        self.passwords_btn.setToolTip("Passwords for this site (Ctrl+Shift+L to fill)")
+        self.passwords_btn.setToolTip("Passwords for this site")
         self.passwords_btn.clicked.connect(self.passwords_requested.emit)
         self.zoom_btn = QPushButton("100%")
         self.zoom_btn.setObjectName("TextButton")
-        self.zoom_btn.setToolTip("Reset page zoom (Ctrl+0)")
+        self.zoom_btn.setToolTip("Reset page zoom")
         self.zoom_btn.clicked.connect(self.reset_zoom_requested.emit)
         self.zoom_shown = False  # Only when a page is zoomed in or out.
         # Appears only while something downloads, and briefly afterwards.
@@ -381,7 +384,7 @@ class AddressBar(QWidget):
         self.workspace_btn.hide()
         self.workspace_btn.setObjectName("TextButton")
         self.workspace_btn.setAccessibleName("Workspace")
-        self.workspace_btn.setToolTip("Switch workspace (Ctrl+Alt+W)")
+        self.workspace_btn.setToolTip("Switch workspace")
         self.workspace_shown = False
         # Which profile this window shows, when you have more than one; in
         # incognito always, as a badge (Steed's own menu opens from it).
@@ -606,10 +609,28 @@ class AddressBar(QWidget):
             )
         )
         self.star_action.setToolTip(
-            "Edit this bookmark (Ctrl+D)"
-            if self.bookmarked
-            else "Bookmark this page (Ctrl+D)"
+            with_keys(
+                "Edit this bookmark" if self.bookmarked else "Bookmark this page",
+                self.keys.get("bookmark", ""),
+            )
         )
+
+    def show_keys(self, keys: dict) -> None:
+        """Tooltips name the shortcuts the window's commands have now ("" for
+        a command without one)."""
+        self.keys = dict(keys)
+        self.reload_btn.setToolTip(with_keys("Reload", keys.get("reload", "")))
+        fill = keys.get("fill_login", "")
+        self.passwords_btn.setToolTip(
+            "Passwords for this site" + (f" ({fill} to fill)" if fill else "")
+        )
+        self.zoom_btn.setToolTip(
+            with_keys("Reset page zoom", keys.get("zoom_reset", ""))
+        )
+        self.workspace_btn.setToolTip(
+            with_keys("Switch workspace", keys.get("workspace", ""))
+        )
+        self._update_star()
 
     def set_search_name(self, name: str) -> None:
         self.search_name = name or "the web"

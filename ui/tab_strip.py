@@ -184,6 +184,8 @@ class TabStrip(QWidget):
         self.collapsed = set()
         self.content_height = 0
         self.chrome = {"toolbar": "", "dark": False, "glass": False}
+        # The shortcuts of New Tab and Search Tabs now, for the buttons' tips.
+        self.keys = {}
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
@@ -326,6 +328,11 @@ class TabStrip(QWidget):
         self._resize()
         self.refresh()
 
+    def show_keys(self, keys: dict) -> None:
+        """The + and list-all buttons name the shortcuts they have now."""
+        self.keys = {name: keys.get(name, "") for name in ("new_tab", "search_tabs")}
+        self.refresh()
+
     def apply_appearance(self, appearance: dict) -> None:
         self.appearance = dict(appearance)
         self.content_height = 0
@@ -459,6 +466,7 @@ class TabStrip(QWidget):
                 "site_colors": sites,
                 "chrome": self.chrome,
                 "content_height": self.content_height,
+                "keys": self.keys,
             }
         )
 
