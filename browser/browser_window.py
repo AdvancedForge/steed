@@ -524,6 +524,19 @@ def unique_keys(*keys):
     return sequences
 
 
+def history_position(tab):
+    """Where a tab is in its Back/Forward history: a new page moves it, the
+    address rewritten in place does not. A tab keeps 50 pages; past them a
+    new one drops the oldest, leaving the count and place as they were, and
+    only the page to go Back to shows it moved on."""
+    history = tab.history()
+    return (
+        history.count(),
+        history.currentItemIndex(),
+        history.backItem().url().toString(),
+    )
+
+
 class BrowserWindow(QMainWindow):
     """Main browser window."""
 
@@ -6371,8 +6384,7 @@ class BrowserWindow(QMainWindow):
             if tab.reader_panel is not None and url != tab.reader_panel.url:
                 # Reader view belongs to one article; following a link leaves it.
                 tab.reader_panel.close_reader()
-            history = tab.history()
-            position = (history.count(), history.currentItemIndex())
+            position = history_position(tab)
             moved = position != getattr(tab, "history_position", None)
             tab.history_position = position
             if moved and not tab.is_loading and tab.load_succeeded:
@@ -6791,8 +6803,7 @@ class BrowserWindow(QMainWindow):
             self._focus_committed(tab)  # No title came: it committed by now.
         else:
             tab.focus_on_commit = False  # Still in the address bar to correct.
-        history = tab.history()
-        tab.history_position = (history.count(), history.currentItemIndex())
+        tab.history_position = history_position(tab)
         self.tab_bar.set_tab_state(self.tabs.index(tab), loading=False)
         waiting = getattr(tab, "reload_when_loaded", None)
         if waiting:  # A reload asked for while it loaded: now, once.

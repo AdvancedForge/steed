@@ -184,6 +184,23 @@ class SinglePageSiteTests(unittest.TestCase):
             )
         )
 
+    def test_a_long_stay_on_a_single_page_site_is_recorded_throughout(self):
+        tab = self.window._new_tab(url=self.origin + "/", return_tab=True)
+        self.wait(lambda: self.visits() == [("/", "Video site")])
+        # A tab keeps 50 pages to go Back to; past that each new one drops the
+        # oldest, so the tab's history stops growing.
+        for n in range(60):
+            webengine.run_in(tab.page(), f"history.pushState({{}}, '', '/v{n}')")
+            self.wait(lambda n=n: tab.url().path() == f"/v{n}")
+        self.assertEqual(tab.history().count(), 50)
+        self.assertEqual(len(self.visits()), 61)
+        self.assertEqual(self.visits()[0][0], "/v59")
+        # Rewriting the address in place is still no visit.
+        webengine.run_in(tab.page(), "history.replaceState({}, '', '/v59?t=5')")
+        self.wait(lambda: tab.url().query() == "t=5")
+        self.app.processEvents()
+        self.assertEqual(len(self.visits()), 61)
+
 
 if __name__ == "__main__":
     unittest.main()
