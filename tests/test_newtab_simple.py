@@ -832,7 +832,9 @@ class SimpleNewTabTests(unittest.TestCase):
         popup = window._show_html_menu(
             window._layout_menus["tabs"], window.mapToGlobal(QPoint(300, 120))
         )
-        self.wait(lambda: popup.surface._last_payload)
+        # Compared once the menu's page has drawn: until then its "Loading…"
+        # placeholder fills the panel (a busy machine can take a while).
+        self.wait(lambda: popup.surface.stack.currentWidget() is popup.surface.view)
         self.settle()
         corner = popup.grab().toImage().pixelColor(1, 1)
         self.assertEqual(corner, popup.backdrop.toImage().pixelColor(1, 1))
