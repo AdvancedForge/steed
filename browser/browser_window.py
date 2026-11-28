@@ -5168,6 +5168,50 @@ class BrowserWindow(QMainWindow):
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         return self._present_dialog(dialog, modal=False)
 
+    def import_bookmarks_file(self, path=None):
+        """Bookmarks from a file (a browser's HTML export, a Chrome-family
+        "Bookmarks" file or Firefox's places.sqlite) into this profile, chosen
+        with the file chooser unless given; returns a summary, or None."""
+        from browser import browser_import
+        from browser.bookmark_format import MAX_BOOKMARK_HTML_BYTES
+
+        if self.profile_manager.is_search_profile():
+            QMessageBox.information(
+                self, "Import", "Switch to a regular profile to import into it."
+            )
+            return None
+        if path is None:
+            path, _ = QFileDialog.getOpenFileName(
+                self, "Import a bookmarks file", "", browser_import.BOOKMARK_FILES
+            )
+            if not path:
+                return None
+        pages = self.profile_manager.registry.start_pages
+        profile = self.profile_manager.current_profile_name
+        try:
+            entries = browser_import.bookmark_file(Path(path))
+            if entries is None:
+                with Path(path).open("rb") as source:
+                    content = source.read(MAX_BOOKMARK_HTML_BYTES + 1)
+                result = pages.import_bookmarks(profile, content)
+            else:
+                result = pages.import_entries(profile, entries)
+        except (OSError, ValueError) as error:
+            summary = f"Nothing was imported. {str(error).rstrip('.')}."
+        else:
+            summary = (
+                f"Imported {result['added']} bookmarks"
+                + (
+                    f"; {result['duplicates']} were already here"
+                    if result["duplicates"]
+                    else ""
+                )
+                + (f"; skipped {result['skipped']}" if result["skipped"] else "")
+                + "."
+            )
+        self.status_bar.showMessage(summary, 8000)
+        return summary
+
     def import_from_browser(self, source, *, bookmarks=True, history=True, tabs=True):
         """Bring another browser's data into this profile; returns a summary."""
         from uuid import uuid4
@@ -9471,6 +9515,8 @@ class BrowserWindow(QMainWindow):
                 self._open_file_library()
             elif action == "import":
                 self._open_import()
+            elif action == "import-file":
+                self.import_bookmarks_file()
             elif action == "start":
                 if not self.profile_manager.is_search_profile():
                     self.config.set("welcome_completed", True)

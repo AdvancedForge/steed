@@ -1312,9 +1312,13 @@ def welcome_steps(background, glass, ready=(), given=None):
         + welcome_questions(given or {})
         + '<div class="actions"><a class="button" href="#bring">Next</a></div></section>'
         '<section id="bring" class="step"><h1>Bring your things.</h1>'
-        "<p>Bookmarks and history from another browser, and your passwords "
-        "from a file you export there.</p>"
-        '<div class="actions"><a class="button" href="steed://action/import">Import…</a>'
+        "<p>Bookmarks and history from another browser on this computer, or "
+        "a bookmarks file you exported from any browser. Passwords come from "
+        "a file you export there.</p>"
+        '<div class="actions"><a class="button" href="steed://action/import">'
+        "Import from a browser…</a>"
+        '<a class="button secondary" href="steed://action/import-file">'
+        "Import a bookmarks file…</a>"
         '<a class="button secondary" href="#agent">Not now</a></div></section>'
         '<section id="agent" class="step"><h1>Bring an assistant, or don\'t.</h1>'
         "<p>Steed works fully without one. If you would like help, any assistant "

@@ -3,12 +3,13 @@
 import json
 import sqlite3
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 from PyQt6.QtCore import QCoreApplication, QEvent
-from qt_test_support import application, keep_directory
+from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import browser_import
 
@@ -240,6 +241,64 @@ class WindowImportTests(unittest.TestCase):
         source = browser_import.discover(self.root)[0]
         again = self.window.import_from_browser(source, history=False, tabs=False)
         self.assertIn("0 bookmarks added, 2 already there", again)
+
+    def test_a_bookmarks_file_from_welcome_or_with_no_browser_found(self):
+        from PyQt6.QtCore import QUrl
+
+        from services.start_pages import welcome_steps
+        from ui.import_dialog import ImportDialog
+
+        files = self.root / "exports"
+        files.mkdir()
+        (files / "bookmarks.html").write_text(
+            "<!DOCTYPE NETSCAPE-Bookmark-file-1><DL><p>"
+            '<DT><A HREF="https://exported.example/">Exported</A>'
+            '<DT><A HREF="https://second.example/">Second</A></DL>'
+        )
+        make_chromium(files / "chrome")
+        chrome = files / "chrome/.config/chromium/Default/Bookmarks"
+        places = self.root / ".mozilla/firefox/abc.default-release/places.sqlite"
+        # Nothing to import from on this computer: the dialog is no dead end.
+        dialog = ImportDialog(self.window, sources=[])
+        self.addCleanup(dialog.deleteLater)
+        self.assertIn("bookmarks file", dialog.status.text())
+        chooser = "browser.browser_window.QFileDialog.getOpenFileName"
+        with patch(chooser, return_value=(str(files / "bookmarks.html"), "")) as pick:
+            self.assertEqual(dialog.import_file(), "Imported 2 bookmarks.")
+        self.assertIn("*.html", pick.call_args.args[3])
+        self.assertEqual(dialog.status.text(), "Imported 2 bookmarks.")
+        # Welcome's step offers the same, through the same file chooser.
+        self.assertIn(
+            'href="steed://action/import-file">Import a bookmarks file…',
+            welcome_steps("photo", False),
+        )
+        tab = self.window.tabs[self.window.current_tab_index]
+        tab.setUrl(QUrl("steed://welcome/#bring"))
+        end = time.monotonic() + WAIT_SECONDS
+        while tab.url().host() != "welcome" and time.monotonic() < end:
+            self.app.processEvents()
+            time.sleep(0.01)
+        pages = self.window.profile_manager.registry.start_pages
+        profile = self.window.profile_manager.current_profile_name
+        with patch(chooser, return_value=(str(chrome), "")):
+            self.window._start_page_action(tab, QUrl("steed://action/import-file"))
+        # A Chrome-family "Bookmarks" file, then Firefox's places.sqlite.
+        self.assertEqual(
+            self.window.import_bookmarks_file(str(places)), "Imported 2 bookmarks."
+        )
+        urls = {b["url"] for b in pages.state(profile)["bookmarks"]}
+        for url in (
+            "https://exported.example/",
+            "https://docs.example/",
+            "https://wiki.example/",
+            "https://fox.example/",
+        ):
+            self.assertIn(url, urls)
+        # A file that is none of them says so and changes nothing.
+        (files / "notes.txt").write_text("not bookmarks")
+        summary = self.window.import_bookmarks_file(str(files / "notes.txt"))
+        self.assertTrue(summary.startswith("Nothing was imported."))
+        self.assertEqual(len(pages.state(profile)["bookmarks"]), len(urls))
 
 
 if __name__ == "__main__":

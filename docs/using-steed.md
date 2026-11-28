@@ -12,7 +12,8 @@ become Global, while other explicitly selected profiles are preserved.
 `steed:welcome` is a short tour in four steps, one idea each: how Steed looks
 (a photo or colour background, marked **Chosen**, and a **Liquid glass**
 switch; both apply as you choose), three quick questions, bringing
-your bookmarks, history and passwords from another browser, and bringing an
+your bookmarks, history and passwords from another browser (or from a
+bookmarks file you exported: **Import a bookmarks file…**), and bringing an
 assistant, or not: Steed works fully without one, and five cards (on this
 computer, with your API key, a coding agent, a chatbot website, a cloud agent)
 open each setup directly, noting any coding agent already installed. Every
@@ -983,6 +984,11 @@ from Firefox" (Tabs → Saved Groups). Chromium keeps open tabs in an
 undocumented binary format, so they are not imported. Steed reads copies of the
 other browser's files in a temporary folder, so that browser may stay open and
 its files never change. Not available in incognito.
+
+**Import a bookmarks file…** (in the same dialog, and on Welcome's "Bring your
+things" step) opens the file chooser for a bookmarks file instead: the HTML
+export every browser makes, a Chrome-family `Bookmarks` file, or Firefox's
+`places.sqlite`. It works whether or not another browser was found here.
 
 ### Extensions
 
