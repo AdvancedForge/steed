@@ -4630,8 +4630,13 @@ class BrowserWindow(QMainWindow):
         QTimer.singleShot(0, self._place_card_corners)
         self.update()
 
+    # When you last pressed a key or a mouse button anywhere in Steed.
+    input_at = 0.0
+
     def eventFilter(self, watched, event):
         kind = event.type()
+        if kind in (QEvent.Type.KeyPress, QEvent.Type.MouseButtonPress):
+            BrowserWindow.input_at = monotonic()
         if (
             kind
             in (
@@ -9842,7 +9847,8 @@ class BrowserWindow(QMainWindow):
             self._reload_steed_page(tab, "photo")
 
     # Steed reloads its own pages (a layout or setting changed) at most this
-    # often per tab; more is a loop, which is stopped and logged.
+    # often per tab without you doing anything in between; more is a loop,
+    # which is stopped and logged.
     STEED_RELOADS = (4, 10.0)  # reloads, seconds
 
     def _reload_steed_page(self, tab, reason):
@@ -9865,6 +9871,10 @@ class BrowserWindow(QMainWindow):
         recent = getattr(tab, "steed_reloads", None)
         if recent is None:
             recent = tab.steed_reloads = deque(maxlen=self.STEED_RELOADS[0])
+        if recent and BrowserWindow.input_at > recent[-1]:
+            # You did something since (Welcome's answers, a setting): these
+            # reloads follow you, they are not a loop.
+            recent.clear()
         now = monotonic()
         if len(recent) == recent.maxlen and now - recent[0] < self.STEED_RELOADS[1]:
             self._log_reload_loop(tab, reason)
