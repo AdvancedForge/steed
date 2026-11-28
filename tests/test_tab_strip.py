@@ -264,16 +264,34 @@ class TabStripTests(unittest.TestCase):
         def shown(name, prop="hidden"):
             return self.js(f"document.getElementById('{name}').{prop}")
 
-        for number in range(16):
+        widths = (
+            "[...document.querySelectorAll('.tab:not(.pinned)')]"
+            ".map(t => t.offsetWidth)"
+        )
+        # A dozen tabs all fit: they shrink, keeping part of their titles,
+        # before the row scrolls (it used to scroll at about ten).
+        for number in range(11):
+            self.strip.insert_tab(self.strip.count(), f"Hacker News {number}")
+        self.wait(lambda: len(self.js(widths)) == 12)
+        # (New tabs grow in from nothing: wait out that animation.)
+        self.wait(lambda: min(self.js(widths)) >= 60)
+        self.assertLess(min(self.js(widths)), 110)
+        self.assertTrue(shown("all-tabs"))
+        self.assertTrue(
+            self.js(
+                "[...document.querySelectorAll('.tab .title')]"
+                ".every(t => t.offsetWidth > 0)"
+            )
+        )
+        # Far more than fit: each shrinks to its icon, the current one keeps
+        # its title, and the row scrolls.
+        for number in range(11, 40):
             self.strip.insert_tab(self.strip.count(), f"Hacker News {number}")
         self.wait(lambda: shown("all-tabs") is False)
-        # Tabs stop shrinking while their titles can still be read.
-        narrowest = (
-            "Math.min(...[...document.querySelectorAll('.tab:not(.pinned)')]"
-            ".map(t => t.offsetWidth))"
+        self.wait(lambda: min(self.js(widths)) >= 40)
+        self.assertGreaterEqual(
+            self.js("document.querySelector('.tab.active').offsetWidth"), 100
         )
-        # (New tabs grow in from nothing: wait out that animation.)
-        self.wait(lambda: self.js(narrowest) >= 100)
         # Arrows either side scroll the row; the + stays in reach.
         self.wait(lambda: shown("scroll-forward") is False)
         self.wait(lambda: shown("scroll-back", "disabled") is True)
@@ -300,6 +318,65 @@ class TabStripTests(unittest.TestCase):
         self.assertEqual(listed, [True])
         self.assertTrue(native.bar.usesScrollButtons())
         native.deleteLater()
+
+    def test_a_middle_click_closes_the_tab_it_was_pressed_on(self):
+        from PyQt6.QtCore import QPoint, Qt
+        from PyQt6.QtTest import QTest
+
+        for number in range(5):
+            self.window._new_tab(url="about:blank", title=f"Tab {number}")
+        self.settle(len(self.window.tabs))
+        # (New tabs grow in: wait until they have.)
+        self.wait(lambda: self.js("document.getAnimations().length") == 0)
+        others = list(self.window.tabs)
+        target = others.pop(3)
+        ident = self.rendered()[3]["id"]
+        x, y = self.js(
+            f"(b => [Math.round(b.left + b.width / 3), Math.round(b.top + b.height / 2)])"
+            f"(document.querySelector('[data-id=\"{ident}\"]').getBoundingClientRect())"
+        )
+        proxy = self.strip.surface.view.focusProxy() or self.strip.surface.view
+        point = QPoint(x, y)
+        QTest.mouseMove(proxy, point)
+        QTest.mousePress(proxy, Qt.MouseButton.MiddleButton, pos=point)
+        self.wait(lambda: self.js("document.querySelector('.tab') !== null"))
+        # Meanwhile a new tab arrives first in the row: the row doesn't move
+        # under the pointer, and the tab pressed on is the one closed.
+        arrived = self.window._new_tab(url="about:blank", index=0, return_tab=True)
+        end = time.monotonic() + 0.5
+        while time.monotonic() < end:
+            self.app.processEvents()
+            time.sleep(0.01)
+        left = self.js(
+            f"document.querySelector('[data-id=\"{ident}\"]')"
+            ".getBoundingClientRect().left"
+        )
+        self.assertLessEqual(left, x)
+        QTest.mouseRelease(proxy, Qt.MouseButton.MiddleButton, pos=point)
+        self.wait(lambda: target not in self.window.tabs)
+        self.assertEqual(self.window.tabs, [arrived, *others])
+
+    def test_after_closing_by_mouse_the_others_keep_their_widths(self):
+        for number in range(14):
+            self.strip.insert_tab(self.strip.count(), f"Hacker News {number}")
+        widths = (
+            "[...document.querySelectorAll('.tab:not(.active)')]"
+            ".map(t => Math.round(t.getBoundingClientRect().width))"
+        )
+        self.wait(lambda: len(self.js(widths)) == 14 and min(self.js(widths)) > 40)
+        self.wait(lambda: len(set(self.js(widths))) == 1)
+        before = self.js(widths)[0]
+        # Closed with its × (the strip removes it when the window says so).
+        self.strip.tab_close_requested.connect(self.strip.remove_tab)
+        self.js(
+            "[...document.querySelectorAll('.tab:not(.active)')].at(-1)"
+            ".querySelector('.close').click()"
+        )
+        self.wait(lambda: len(self.js(widths)) == 13)
+        self.assertEqual(set(self.js(widths)), {before})
+        # Once the pointer leaves the strip, they share the room again.
+        self.js("document.dispatchEvent(new MouseEvent('mouseleave'))")
+        self.wait(lambda: min(self.js(widths)) > before)
 
     def test_every_appearance_renders(self):
         for key, (choices, _) in CHOICES.items():

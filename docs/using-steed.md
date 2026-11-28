@@ -323,11 +323,16 @@ The menu bar has six categories, in this order:
   the usual items; your agent's (Ask Agent About…, Watch This Page) come after
   them.
   Tab, group and page right-click menus use Steed's own menu style.
-  Middle-click closes a tab, double-clicking empty strip space opens one, tabs
+  Middle-click closes the tab it was pressed on (the strip doesn't move while
+  the button is down), and after closing tabs with the mouse the others keep
+  their width until the pointer leaves the strip, so the next close button is
+  under it. Double-clicking empty strip space opens a tab, tabs
   drag to reorder, and the strip is keyboard navigable (arrow keys, Enter,
   Delete, Shift+F10). Clicking a tab gives its page the keyboard; choosing one
-  with Enter keeps the keyboard in the strip. With more tabs than fit, tabs stop shrinking while their
-  titles can still be read and the row scrolls (mouse wheel, or the arrows at
+  with Enter keeps the keyboard in the strip. With more tabs than fit, tabs shrink evenly, keeping
+  as much of their titles as there is room for, down to their icon (narrow
+  tabs drop their close button; the current tab keeps its title), and only
+  then the row scrolls (mouse wheel, or the arrows at
   either end); the ⌄ button at the end lists every tab to search and pick from
   (as `Ctrl+Shift+E` does), and **View → Tabs on the Side** shows them as a
   vertical list. Pinned tabs show only their site icon, stay together at
