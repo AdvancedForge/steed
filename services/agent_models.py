@@ -103,22 +103,36 @@ def list_age(config, agent):
     return time.time() - entry.get("time", 0) if isinstance(entry, dict) else None
 
 
+_codex_config = (None, None)  # (which file, as it was), the model it set
+
+
 def codex_configured_model():
     """The model your Codex config sets (config.toml's top-level model), which
-    is what Codex runs when Steed names none; None when it sets none."""
+    is what Codex runs when Steed names none; None when it sets none. The
+    file is read again only once it has changed (the agent panel asks on
+    every keystroke)."""
+    global _codex_config
     home = os.environ.get("CODEX_HOME") or str(Path.home() / ".codex")
+    path = Path(home) / "config.toml"
     try:
-        lines = (Path(home) / "config.toml").read_text(encoding="utf-8").splitlines()
+        info = path.stat()
+        seen = (str(path), info.st_ino, info.st_mtime_ns, info.st_size)
+        if _codex_config[0] == seen:
+            return _codex_config[1]
+        lines = path.read_text(encoding="utf-8").splitlines()
     except (OSError, UnicodeError):
         return None
+    model = None
     for line in lines:
         line = line.strip()
         if line.startswith("["):
             break  # Past the top level: profiles and tables set their own.
         found = re.fullmatch(r"""model\s*=\s*["']([^"']*)["']\s*(#.*)?""", line)
         if found:
-            return found.group(1) if valid(found.group(1)) else None
-    return None
+            model = found.group(1) if valid(found.group(1)) else None
+            break
+    _codex_config = (seen, model)
+    return model
 
 
 def options(config, agent, name="the agent"):

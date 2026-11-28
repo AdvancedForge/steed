@@ -86,6 +86,16 @@ class ChoiceTests(unittest.TestCase):
             options(config, "codex", "Codex")[0],
             ("", "Codex's default (GPT-6.1-Terra)"),
         )
+        # Asked again and again (each keystroke in the agent panel), the file
+        # is read only once it has changed.
+        read = Path.read_text
+        with patch.object(Path, "read_text", autospec=True, side_effect=read) as reads:
+            for _ in range(3):
+                self.assertEqual(
+                    options(config, "codex", "Codex")[0],
+                    ("", "Codex's default (GPT-6.1-Terra)"),
+                )
+        self.assertEqual(reads.call_count, 0)
         # A model Codex didn't list is named as written; none set: Codex's own.
         settings.write_text('model = "gpt-7-preview"\n')
         self.assertEqual(
