@@ -4776,7 +4776,8 @@ class BrowserWindow(QMainWindow):
         if whole_profile:
             from ui.tab_control import website_tabs
 
-            tabs = website_tabs(self)
+            # Up to ten, the first ones, as Give tab control says.
+            tabs = website_tabs(self)[:10]
         else:
             tabs = [self.tabs[self.current_tab_index]] if self.tabs else []
             if tabs and tabs[0].workspace_name:

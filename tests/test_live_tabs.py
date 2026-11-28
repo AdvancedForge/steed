@@ -668,6 +668,36 @@ class LiveTabsTests(unittest.TestCase):
         second.close()
         self.assertEqual(len(self.command("browser.tabs", task_id=task)["tabs"]), 1)
 
+    def test_all_website_tabs_gives_the_first_ten_of_more(self):
+        from PyQt6.QtWidgets import QDialog
+
+        from ui.tab_control import TabControlDialog
+
+        window, _ = self.window()
+        for _ in range(11):
+            window._new_tab(url=self.origin + "/live")
+        self.wait_for(
+            lambda: (
+                all(tab.url().scheme() == "http" for tab in window.tabs)
+                and len(window.tabs) == 12
+            )
+        )
+        task = self.task()
+        dialog = TabControlDialog(window, task, "Codex")
+        dialog.which.setCurrentIndex(1)
+        self.assertEqual(
+            dialog.which.currentText(), "All website tabs in this profile (up to 10)"
+        )
+        self.assertIn("these 10 pages", dialog.summary.text())
+        dialog.give_button.click()
+        self.assertEqual(dialog.error.text(), "")
+        self.assertEqual(dialog.result(), QDialog.DialogCode.Accepted)
+        tabs = self.command("browser.tabs", task_id=task)["tabs"]
+        self.assertEqual(
+            [tab["tab_id"] for tab in tabs],
+            [view.agent_tab_id for view in window.tabs[:10]],
+        )
+
     def test_user_navigation_returns_control_before_address_change(self):
         window, view = self.window()
         task, _, session = self.share(window)
