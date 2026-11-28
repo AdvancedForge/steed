@@ -16,6 +16,7 @@ function command(action, values = {}) {
 function send() {
   if (!state?.active || composer.disabled || pendingSend || !composer.value.trim()) return;
   pendingSend = {context, version: ++draftVersion};
+  toEnd();  // You see what you sent, and the reply to it.
   $("send").disabled = true;
   const values = {value: composer.value, version: draftVersion};
   if (attached.length) values.attach = attached.map(tab => tab.id);
@@ -293,14 +294,26 @@ function messageNode(log, previous, message, agentName) {
   log.append(node);
 }
 
+// The chat follows new replies while you are at (or near) its end. Scrolled
+// up to read, it stays where you are and "New reply ↓" says one came.
+let followEnd = true, repliesKey = null;
+const nearEnd = log => log.scrollTop + log.clientHeight >= log.scrollHeight - 48;
+function toEnd() {
+  followEnd = true;
+  $("messages").scrollTop = $("messages").scrollHeight;
+  visible("new-reply", false);
+}
+
 function renderMessages(next, reset) {
   const earlier = (next.earlier || []).map(m => ({...m, earlier: true}));
   const key = JSON.stringify([earlier, next.messages, next.agent_name]);
   if (key === messagesKey) return;
   messagesKey = key;
   const log = $("messages");
-  const position = log.scrollTop;
-  const atEnd = reset || position + log.clientHeight >= log.scrollHeight - 40;
+  const replies = JSON.stringify(next.messages.filter(m => m.role !== "user").map(m => [m.id, m.text.length]));
+  const replied = !reset && repliesKey !== null && replies !== repliesKey;
+  repliesKey = replies;
+  if (reset) followEnd = true;
   const previous = new Map([...log.children].filter(n => n.dataset.id).map(node => [node.dataset.id, node]));
   const divider = log.querySelector(".continued") || Object.assign(document.createElement("div"), {className: "continued"});
   const name = next.agent_name || "Agent";
@@ -308,7 +321,8 @@ function renderMessages(next, reset) {
   if (earlier.length) { divider.textContent = "Continued after the chat closed"; log.append(divider); } else divider.remove();
   for (const message of next.messages) messageNode(log, previous, message, name);
   for (const node of previous.values()) node.remove();
-  log.scrollTop = atEnd ? log.scrollHeight : position;
+  if (followEnd) toEnd();
+  else if (replied) visible("new-reply", true);
 }
 
 function when(stamp) {
@@ -467,6 +481,8 @@ window.steedUI = {render(next) {
   $("library").disabled = !next.can_library;
   for (const id of ["permissions", "files", "receipts", "clear"]) $(id).disabled = !next.usable;
   text("status", next.status); text("summary", next.summary);
+  // Whatever above changed size, the end of the chat stays in view.
+  if (followEnd && next.usable) toEnd();
   return true;
 }};
 
@@ -501,6 +517,13 @@ function choose(row) {
   setChatsOpen(false);
 }
 
+$("messages").addEventListener("scroll", () => {
+  followEnd = nearEnd($("messages"));
+  if (followEnd) visible("new-reply", false);
+});
+// A taller composer or header must not hide the newest lines.
+new ResizeObserver(() => { if (followEnd && state?.usable) toEnd(); }).observe($("messages"));
+$("new-reply").addEventListener("click", toEnd);
 $("activity-toggle").addEventListener("click", () => {
   if (!state) return;
   activityOpen = $("activity-toggle").getAttribute("aria-expanded") !== "true";

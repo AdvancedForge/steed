@@ -117,6 +117,59 @@ class HtmlAgentTests(unittest.TestCase):
             [4, "A paragraph."],
         )
 
+    def test_the_chat_follows_new_replies_unless_you_scrolled_up(self):
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        replies = [0]
+
+        def reply():
+            replies[0] += 1
+            self.command(
+                "conversation.reply",
+                task_id=task,
+                message_id=f"reply-{replies[0]}",
+                text=f"Reply {replies[0]}\n\n" + "A long line of text. " * 40,
+            )
+            count = replies[0]
+            self.wait_for(
+                lambda: self.value(
+                    sidebar,
+                    f"document.querySelectorAll('.message.agent').length === {count}",
+                )
+            )
+
+        at_end = "nearEnd(document.getElementById('messages'))"
+        pill = "!document.getElementById('new-reply').hidden"
+        for _ in range(6):
+            reply()
+        self.wait_for(lambda: self.value(sidebar, at_end))
+        self.assertFalse(self.value(sidebar, pill))
+        # A notice that takes room above in the same update as a reply does
+        # not leave the reply out of sight.
+        sidebar._error = "A notice that takes a few lines of room. " * 8
+        reply()
+        self.wait_for(
+            lambda: self.value(sidebar, "!document.getElementById('error').hidden")
+        )
+        self.wait_for(lambda: self.value(sidebar, at_end))
+        sidebar._error = ""
+        # Scrolled up to read: it stays put and says a reply came.
+        self.value(sidebar, "document.getElementById('messages').scrollTop = 0; true")
+        self.wait_for(lambda: self.value(sidebar, "followEnd === false"))
+        reply()
+        self.wait_for(lambda: self.value(sidebar, pill))
+        self.assertEqual(
+            self.value(sidebar, "document.getElementById('messages').scrollTop"), 0
+        )
+        self.click(sidebar, "new-reply")
+        self.wait_for(lambda: self.value(sidebar, at_end))
+        self.assertFalse(self.value(sidebar, pill))
+        # Back at the end, the next reply is followed again.
+        reply()
+        self.wait_for(lambda: self.value(sidebar, at_end))
+        self.assertFalse(self.value(sidebar, pill))
+
     def test_onboarding_real_bridge_and_collapsed_settings(self):
         _, sidebar = self.loaded()
         self.assertTrue(
