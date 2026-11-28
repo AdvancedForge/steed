@@ -7,6 +7,45 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**Everything else those three users found — November 28, 2026.** Fixed
+in five areas, each fix with its own test:
+- *Tabs and keyboard*: the keyboard follows to the page a shortcut opens
+  (History, Bookmarks… on their search box), to the tab you click, and to the
+  page you go to from the address bar once it commits; Steed's pages give
+  their `steed:` address, not about:blank; the first click in the address bar
+  selects it; Ctrl+Shift+T brings back Back and Forward; many tabs keep a
+  readable width, scroll, and can all be listed; history lists the pages
+  single-page sites show; dark site icons stay visible on dark tabs.
+- *Split view, incognito, profiles*: a split keeps its two tabs, shares the
+  width evenly with a divider to drag, and closes from its button, the tab
+  menu or by closing either tab; incognito windows are dark purple with a
+  badge and no profile photo, at their opener's size; switching back to a
+  profile selects your tab and keeps site icons; the toolbar names the
+  profile and Quick Switch checks it.
+- *Agent chats*: an agent that isn't signed in says so and how to sign in;
+  a Steed tool that failed to start gets a note; Summarise my tabs starts a
+  new chat and always fits one message; sleeping tabs are woken to be read
+  and never hold a message up; an empty chat doesn't count toward the limit;
+  the chat follows new replies; paused reads paused; "+ New chat" and the
+  chat's agent by the message box; numbered lists count; notifications show
+  plain words; the Agents tab stays put.
+- *Tab control, watches, menus*: a tab you already gave an agent needs no
+  second approval; one plain dialog to give control, with a choice to press
+  buttons and send forms yourself; the banner names the agent; the Agents
+  menu puts everyday items first and approve-all moved to Access settings;
+  watches show progress, last looked, what they found, Edit and on/paused;
+  New Tab errands ask their questions; "@" offers your assistants at once;
+  "a coding agent" sets up Codex or Claude Code instead of a protocol dialog.
+- *Settings and first run*: the dark preview is readable and Save keeps you
+  on Settings; memory modes leave the interface alone; shortcuts ask before
+  taking a key; the blocker says what it blocked; cookies in plain words,
+  with blocking third-party cookies and a way to the cookie list; Welcome
+  imports a bookmarks file and shows the bookmarks bar; Photo shows at once;
+  dialogs focus their field and Enter confirms; Reader drops footnote
+  markers; extension popups find their tab, show their words and size.
+- Smoke checks that had drifted pass again (agent MCP, task active content),
+  and the Google sign-in check shuts down the way Steed does.
+
 **Three more first-time users — November 27, 2026.** Reviewers who knew
 only that Steed is a browser (an everyday user, someone trying the AI
 features, a Firefox power user) used it in a sandbox, with Codex and Claude
