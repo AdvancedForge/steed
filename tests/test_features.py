@@ -305,11 +305,42 @@ class FeatureTests(unittest.TestCase):
             interceptor.interceptRequest(info)
         self.assertEqual(service.count, 3)
         self.assertIn(
-            "Blocked this session: 3 requests, most from "
+            "Blocked since Steed started: 3 requests, most from "
             "ads.doubleclick.net (1), securepubads.g.doubleclick.net (1), "
             "taboola.com (1).",
             shown(),
         )
+
+    def test_a_new_install_blocks_and_says_so_and_what_it_cant(self):
+        from browser.ad_blocker import LIMITS
+        from ui.adblock_dialog import AdBlockDialog
+
+        with patch("browser.ad_blocker.QNetworkAccessManager"):
+            service = AdBlocker(self.config)
+        self.assertTrue(service.applies_now())
+        self.assertTrue(
+            service.engine.blocked(
+                "https://securepubads.g.doubleclick.net/tag/js/gpt.js",
+                "https://example.org/",
+                "script",
+            )
+        )
+        page = SimpleNamespace(service=service, status=Mock(), update_button=Mock())
+        AdBlockDialog.refresh(page)
+        shown = page.status.setText.call_args.args[0]
+        # "Basic blocking only" read as off: it says it's on, with what.
+        self.assertTrue(
+            shown.startswith("Blocking is on. Using Steed's short starter list")
+        )
+        self.assertIn("Download EasyList and EasyPrivacy", shown)
+        self.config.set("adblock_enabled", False)
+        AdBlockDialog.refresh(page)
+        self.assertTrue(
+            page.status.setText.call_args.args[0].startswith("Blocking is off.")
+        )
+        # Never implying full coverage: what it can't block, in plain words.
+        self.assertIn("YouTube's video ads", LIMITS)
+        self.assertNotIn("scriptlet", LIMITS)
 
     def test_google_get_redirect_is_deferred_with_target_url(self):
         page = Mock(spec=BrowserPage)

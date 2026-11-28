@@ -70,6 +70,10 @@ class HtmlMenuTests(unittest.TestCase):
         host = self.present(source, window)
         self.assertFalse(QDialog.isVisible(source))
         self.assertTrue(host.surface.profile.isOffTheRecord())
+        # The page says what it can't block, not only what it can.
+        self.assertIn(
+            "YouTube's video ads", self.value(host, "document.body.innerText")
+        )
         key = self.control(host, source.exceptions)
         self.value(
             host,

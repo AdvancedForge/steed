@@ -9,7 +9,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from browser.ad_blocker import MAX_OWN_RULES, own_rules
+from browser.ad_blocker import LIMITS, MAX_OWN_RULES, own_rules
 from ui.html_dialog import HtmlSettingsDialog
 
 
@@ -20,9 +20,7 @@ class AdBlockDialog(HtmlSettingsDialog):
         self.setWindowTitle("Ad blocking")
         self.resize(620, 460)
         layout = QVBoxLayout(self)
-        self.enabled = QCheckBox(
-            "Enable network blocking and supported cosmetic filters"
-        )
+        self.enabled = QCheckBox("Block ads and trackers")
         self.enabled.setChecked(service.config.get("adblock_enabled", True))
         layout.addWidget(self.enabled)
         layout.addWidget(QLabel("Sites to leave alone (separate with commas)"))
@@ -44,6 +42,9 @@ class AdBlockDialog(HtmlSettingsDialog):
         self.status = QLabel()
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
+        limits = QLabel(LIMITS)
+        limits.setWordWrap(True)
+        layout.addWidget(limits)
         update = QPushButton("Download / Update EasyList and EasyPrivacy")
         self.update_button = update
         update.clicked.connect(service.update)
@@ -56,7 +57,10 @@ class AdBlockDialog(HtmlSettingsDialog):
         self.refresh()
 
     def refresh(self):
-        self.status.setText(f"{self.service.status}\n{self.service.summary()}")
+        state = "on" if self.service.applies_now() else "off"
+        self.status.setText(
+            f"Blocking is {state}. {self.service.status}\n{self.service.summary()}"
+        )
         self.update_button.setEnabled(
             not self.service.updating and not self.service.compiling
         )
