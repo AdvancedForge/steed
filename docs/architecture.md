@@ -287,7 +287,9 @@ resetting a site after Clear All opts in only that site. Inheritance records
 contain hashes instead of additional plaintext cookie values.
 
 `global_cookie_sharing_apply_on_startup` gates both sharing modes. When disabled,
-sharing stays inactive until a profile switch or explicit site opt-in.
+sharing stays inactive until a profile switch or explicit site opt-in. With
+`global_cookie_sharing_mode` set to `off` (a new install's choice), nothing is
+shared on switching either; only sites opted in from the cookie list are.
 
 ### Filter-list compilation
 

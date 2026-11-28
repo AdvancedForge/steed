@@ -61,6 +61,28 @@ class PersistenceTests(unittest.TestCase):
                 save_json(config.config_file, [])
                 self.assertEqual(Config().default_profile, "global")
 
+    def test_a_new_install_keeps_each_profiles_sign_ins_to_itself(self):
+        sharing = (
+            "global_cookie_sharing_mode",
+            "global_cookie_sharing_apply_on_startup",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            with patch("pathlib.Path.home", return_value=Path(directory)):
+                config = Config()
+                self.assertEqual([config.get(key) for key in sharing], ["off", False])
+                config.set("dark_mode", True)  # The first write keeps them.
+                self.assertEqual([Config().get(key) for key in sharing], ["off", False])
+                # A config.json from before keeps its choices; a key it never
+                # had keeps the earlier default.
+                save_json(config.config_file, {"dark_mode": True})
+                self.assertEqual(
+                    [Config().get(key) for key in sharing], ["on_switch", True]
+                )
+                save_json(
+                    config.config_file, {"global_cookie_sharing_mode": "all_profiles"}
+                )
+                self.assertEqual(Config().get(sharing[0]), "all_profiles")
+
     def test_tabs_round_trip_and_malformed_data(self):
         with tempfile.TemporaryDirectory() as directory:
             manager = TabManager(Path(directory))
@@ -307,7 +329,16 @@ class BrowserTests(unittest.TestCase):
         self.local_page = (
             Path(__file__).resolve().parents[1] / "codec_test.html"
         ).as_uri()
-        config.update({"home_page": self.local_page, "new_tab_page": self.local_page})
+        config.update(
+            {
+                "home_page": self.local_page,
+                "new_tab_page": self.local_page,
+                # These tests share Global's sign-ins, as Steed did before it
+                # left that off for new installs.
+                "global_cookie_sharing_mode": "on_switch",
+                "global_cookie_sharing_apply_on_startup": True,
+            }
+        )
         self.window = BrowserWindow("default")
 
     def tearDown(self):
@@ -640,6 +671,25 @@ class BrowserTests(unittest.TestCase):
                 timeout=60,  # A busy machine starts the engine slowly.
             )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_sharing_off_keeps_a_profile_to_itself(self):
+        manager = self.window.profile_manager
+        sharing = manager.registry.sharing
+        self.assertIn("default", sharing.enabled)
+        self.window.config.set("global_cookie_sharing_mode", "off")
+        manager.refresh_settings()
+        self.assertEqual(sharing.enabled, set())
+        self.window._switch_to_profile("global")
+        self.window._switch_to_profile("default")
+        self.assertEqual(sharing.enabled, set())
+        cookie = QNetworkCookie(b"kept", b"global")
+        cookie.setDomain(".off-fixture.example")
+        cookie.setPath("/")
+        manager.global_profile.cookieStore().setCookie(
+            cookie, QUrl("https://off-fixture.example")
+        )
+        self.wait_for(lambda: sharing.global_cookies)
+        self.assertEqual(sharing.states["default"]["inherited"], {})
 
     def test_startup_sharing_can_be_disabled(self):
         self.window.close()

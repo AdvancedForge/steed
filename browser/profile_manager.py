@@ -800,6 +800,11 @@ class ProfileRegistry(QObject):
             "global_cookie_sharing_apply_on_startup", True
         )
 
+    def sharing_off(self):
+        """Every profile keeps its own sign-ins: Global's are never copied in
+        (a site the person opts in from the cookie list still is)."""
+        return self.config.get("global_cookie_sharing_mode", "on_switch") == "off"
+
     def release(self, owner):
         self.owners.discard(owner)
         self.profile_usage_changed.emit()
@@ -933,7 +938,11 @@ class ProfileManager(QObject):
         apply_on_startup = self.config.get(
             "global_cookie_sharing_apply_on_startup", True
         )
-        if name not in ("global", "search") and (not startup or apply_on_startup):
+        if (
+            name not in ("global", "search")
+            and (not startup or apply_on_startup)
+            and not self.registry.sharing_off()
+        ):
             if self.registry.sharing_applies_to_all():
                 self.propagate_global_cookies_to_all_profiles()
             else:
@@ -1034,9 +1043,12 @@ class ProfileManager(QObject):
 
     def refresh_settings(self):
         self.registry.refresh_settings()
-        if not self.config.get("global_cookie_sharing_apply_on_startup", True):
+        if self.registry.sharing_off() or not self.config.get(
+            "global_cookie_sharing_apply_on_startup", True
+        ):
             # Automatic reconciliation is switched off. Sharing stays inactive
-            # until the user switches profile or opts a site back in.
+            # until the user switches profile (unless sharing is off) or opts
+            # a site back in.
             return
         if self.registry.sharing_applies_to_all():
             self.propagate_global_cookies_to_all_profiles()

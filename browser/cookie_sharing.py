@@ -265,6 +265,11 @@ class CookieSharing(QObject):
             or self.local(name, domain)
         ):
             return
+        opted_in = any(
+            related_domains(domain, site) for site in self.states[name]["opt_in"]
+        )
+        if not opted_in and self.config.get("global_cookie_sharing_mode") == "off":
+            return  # Sharing is off: only the sites you chose from the list.
         current = self.observed[name].get(key)
         digest = fingerprint(cookie)
         if current is not None:
@@ -274,9 +279,7 @@ class CookieSharing(QObject):
                 or existing == digest
             ):
                 return
-        elif name not in self.fresh and not any(
-            related_domains(domain, site) for site in self.states[name]["opt_in"]
-        ):
+        elif name not in self.fresh and not opted_in:
             return
         if self.pending[name].get(key) == digest:
             return

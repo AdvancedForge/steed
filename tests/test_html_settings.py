@@ -320,6 +320,28 @@ class HtmlSettingsTests(unittest.TestCase):
             self.wait_for(lambda: opened.called)
         opened.assert_called_once_with(url="steed:cookies")
 
+    def test_a_new_install_shares_no_sign_ins_until_you_choose(self):
+        window, dialog = self.loaded(section="cookies")
+        mode = "document.getElementById('global_cookie_sharing_mode')"
+        self.assertEqual(self.value(dialog, mode + ".value"), "off")
+        self.assertIn(
+            "Never: each profile keeps its own sign-ins",
+            self.value(dialog, mode + ".selectedOptions[0].textContent"),
+        )
+        # When Steed starts only matters while sign-ins are shared.
+        startup = "document.getElementById('sharing_startup_row').hidden"
+        self.assertTrue(self.value(dialog, startup))
+        self.value(
+            dialog,
+            f"{mode}.value = 'on_switch'; {mode}.dispatchEvent(new Event('change')); true",
+        )
+        self.wait_for(
+            lambda: (
+                dialog.state["preferences"]["global_cookie_sharing_mode"] == "on_switch"
+            )
+        )
+        self.assertFalse(self.value(dialog, startup))
+
     def test_create_switch_once_preserves_settings_draft_without_saving_it(self):
         window, dialog = self.loaded(section="profile")
         dialog.set_preference("home_page", "https://not-saved.example.test/")

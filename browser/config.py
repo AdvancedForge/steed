@@ -8,6 +8,14 @@ from browser.utils import load_json, save_json
 
 DEFAULT_SEARCH_ENGINE = "https://www.duckduckgo.com/?q="
 DATA_ENV = "STEED_DATA_DIR"
+# Choices a new install starts with that differ from what earlier versions
+# chose. A config.json from before keeps its choices, and a key it lacks
+# keeps the earlier default, so updating Steed never changes them.
+NEW_INSTALL = {
+    # Your other profiles keep their own sign-ins unless you share Global's.
+    "global_cookie_sharing_mode": "off",
+    "global_cookie_sharing_apply_on_startup": False,
+}
 
 
 def data_dir() -> Path:
@@ -55,9 +63,12 @@ class Config:
             "google_login_compatibility": True,
             "window_width": 1200,
             "window_height": 800,
-            "global_cookie_sharing_mode": "on_switch",  # "on_switch" or "all_profiles"
+            # "off", "on_switch" or "all_profiles"
+            "global_cookie_sharing_mode": "on_switch",
             "global_cookie_sharing_apply_on_startup": True,
         }
+        if not self.config_file.exists():
+            default_config.update(NEW_INSTALL)
 
         user_config = load_json(self.config_file, default={})
         if isinstance(user_config, dict):

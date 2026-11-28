@@ -1973,7 +1973,11 @@ Incognito windows do not save groups.
   sign-ins and embeds rely on them
 - **Share your Global profile's sign-ins** copies the Global profile's cookies
   into your other profiles when you switch to one (or all the time), and **Also
-  when Steed starts** does it as Steed opens a profile too
+  when Steed starts** does it as Steed opens a profile too. A new install starts
+  with **Never: each profile keeps its own sign-ins**; Steed from before keeps
+  the choice it had (sharing when you switch, and when Steed starts). With
+  Never, only a site you choose from the cookie list (**Use Global Cookies for
+  This Site…**) gets Global's cookies
 
 Existing profiles are migrated conservatively: pre-existing cookies remain local rather than being overwritten by the global profile. **History → Use Global Cookies for This Site…** explicitly resets the current site's baseline, after confirmation. Local changes/deletions prevent automatic reinheritance. Cookie sharing does not copy local storage or guarantee a complete signed-in session.
 

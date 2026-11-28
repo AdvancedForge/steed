@@ -423,6 +423,7 @@ class FeatureTests(unittest.TestCase):
         self.assertEqual(service.status, "Invalid cached list")
 
     def sharing(self, fresh=True):
+        self.config.set("global_cookie_sharing_mode", "on_switch")
         sharing = CookieSharing(self.config, Mock())
         profile = Mock()
         directory = self.config.profiles_dir / "work"
@@ -482,6 +483,7 @@ class FeatureTests(unittest.TestCase):
         self.assertEqual(expired.expirationDate().toSecsSinceEpoch(), 1)  # Expired.
 
     def sharing_named(self, name):
+        self.config.set("global_cookie_sharing_mode", "on_switch")
         sharing = CookieSharing(self.config, Mock())
         profile = Mock()
         directory = self.config.profiles_dir / name
@@ -503,6 +505,15 @@ class FeatureTests(unittest.TestCase):
     def test_migration_does_not_assume_existing_store_empty(self):
         sharing, store = self.sharing(fresh=False)
         sharing.global_added(cookie())
+        store.setCookie.assert_not_called()
+        sharing.use_global("work", "example.org")
+        store.setCookie.assert_called_once()
+
+    def test_sharing_off_copies_only_the_sites_you_chose(self):
+        sharing, store = self.sharing()
+        self.config.set("global_cookie_sharing_mode", "off")
+        sharing.global_added(cookie())
+        sharing.global_added(cookie(domain=".other.example"))
         store.setCookie.assert_not_called()
         sharing.use_global("work", "example.org")
         store.setCookie.assert_called_once()

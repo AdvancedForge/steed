@@ -175,3 +175,14 @@ if ($('link_rules')) {
   const render = window.steedUI.render;
   window.steedUI.render = next => { const done = render(next); syncLinkRules(); return done; };
 }
+
+// Sharing Global's sign-ins: when Steed starts only matters while sharing.
+function syncSharing() {
+  const mode = $('global_cookie_sharing_mode');
+  if (mode) $('sharing_startup_row').hidden = mode.value === 'off';
+}
+if ($('global_cookie_sharing_mode')) {
+  $('global_cookie_sharing_mode').addEventListener('change', syncSharing);
+  const render = window.steedUI.render;
+  window.steedUI.render = next => { const done = render(next); syncSharing(); return done; };
+}
