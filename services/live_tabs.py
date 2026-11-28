@@ -51,12 +51,18 @@ class LiveTabs:
             profiles.add(profile)
             url = urlsplit(view.url().toString())
             origins.add(origin_url(f"{url.scheme}://{url.netloc}"))
-            if service.backend.live_session(view) is not None:
+            # A tab this task already has joins the new request; one another
+            # task holds was refused above.
+            if service.backend.live_session(view) is not None and offer is None:
                 raise ValueError("Take back this tab before delegating it again")
             if webengine.devtools_of(view.page()) is not None:
                 raise ValueError("Close this tab's Developer Tools before delegating")
         if len(profiles) != 1:
             raise ValueError("Choose tabs from one named profile")
+        held = self.controlled(task_id)
+        if all(any(view is h for h in held) for view in views):
+            # Already this task's, under the grant you approved: ask nothing.
+            return service.store.grant(task_id, self.granted(task_id))
         profile = profiles.pop()
         previous = service.store.grants(task_id)
         if any(record.status == "requested" for record in previous):
@@ -112,6 +118,28 @@ class LiveTabs:
         self.activate(task_id)
         service.changed.emit()
         return record
+
+    def granted(self, task_id):
+        """The grant ID under which this task already controls tabs, or None."""
+        live = self.service._grants.get(task_id)
+        if live is None:
+            return None
+        return live[0]
+
+    def controlled(self, task_id):
+        """The open tabs you handed to this task under its current grant."""
+        grant_id = self.granted(task_id)
+        views = []
+        for owner, offered, reference in self.offers.values():
+            view = reference()
+            if (
+                owner == task_id
+                and offered == grant_id
+                and view is not None
+                and not sip.isdeleted(view)
+            ):
+                views.append(view)
+        return views
 
     def activate(self, task_id):
         live = self.service._grants.get(task_id)

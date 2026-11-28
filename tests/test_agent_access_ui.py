@@ -36,6 +36,7 @@ class AgentAccessUITests(unittest.TestCase):
                 "profile_selector": "existing:codex test",
                 "shared_profile_available": True,
                 "source": "active_window",
+                "controlled_tabs": 0,
             },
         )
         self.assertEqual(self.service.store.grants(task.task_id), [])

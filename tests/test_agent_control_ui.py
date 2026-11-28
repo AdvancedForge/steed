@@ -54,6 +54,52 @@ class AgentControlUITests(unittest.TestCase):
         self.assertEqual(repeat["state"], "returned")
         self.assertIsNone(self.service.backend.live_session(view))
 
+    def test_a_tab_you_already_handed_over_needs_no_second_approval(self):
+        window, view = self.window()
+        task = self.task()
+        # You give the tab from the sidebar and approve it once.
+        grant = window.delegate_tabs(task)
+        self.service.approve_grant(task, grant.grant_id)
+        self.assertIsNotNone(self.service.backend.live_session(view))
+        context = self.command("browser.context", task_id=task)
+        self.assertEqual(context["controlled_tabs"], 1)
+        # The agent then asks for the same tab: it already has it.
+        receipt = self.command(
+            "browser.request_control", task_id=task, request_id="fill-customer-1"
+        )
+        self.assertEqual(receipt["state"], "approved")
+        self.assertEqual(receipt["grant_id"], grant.grant_id)
+        self.app.processEvents()
+        self.assertIsNone(self.registry.task_approvals.dialog)
+        self.assertEqual(
+            self.command(
+                "browser.control_status", task_id=task, request_id="fill-customer-1"
+            )["state"],
+            "approved",
+        )
+        tabs = self.command("browser.tabs", task_id=task)["tabs"]
+        self.assertEqual(len(tabs), 1)
+        self.assertTrue(tabs[0]["session_id"])
+
+    def test_giving_control_of_a_tab_already_handed_over_works(self):
+        window, view = self.window()
+        task = self.task()
+        # The agent asks while a review is still open; you hand the tab over
+        # from the sidebar meanwhile.
+        self.command("browser.request_control", task_id=task, request_id="both")
+        grant = window.delegate_tabs(task)
+        self.service.approve_grant(task, grant.grant_id)
+        receipt = resolve(
+            self.service, self.service.control_requests[task, "both"], approve=True
+        )
+        self.assertEqual(receipt["state"], "approved")
+        self.assertIsNotNone(self.service.backend.live_session(view))
+        self.assertEqual(len(self.command("browser.tabs", task_id=task)["tabs"]), 1)
+        # Giving the same tab again from the sidebar asks nothing new.
+        again = window.delegate_tabs(task)
+        self.assertEqual((again.grant_id, again.status), (grant.grant_id, "approved"))
+        self.assertIsNotNone(self.service.backend.live_session(view))
+
     def test_profile_change_makes_pinned_takeover_stale(self):
         window, view = self.window()
         task = self.task()

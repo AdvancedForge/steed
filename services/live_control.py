@@ -48,6 +48,12 @@ class ControlRequest:
         }
 
 
+def already_yours(service, task_id, views):
+    """Whether you already handed every one of these tabs to this task."""
+    held = service.live_tabs.controlled(task_id)
+    return bool(views) and all(any(v is h for h in held) for v in views)
+
+
 def request(service, task_id, request_id, selection="current_tab"):
     service._active(task_id)
     if (
@@ -151,7 +157,10 @@ def request(service, task_id, request_id, selection="current_tab"):
         "browser.control_requested",
         {"request_id": request_id, "selection": selection},
     )
-    if service.auto_approve_requests and not service.always_asks(task_id):
+    if already_yours(service, task_id, views):
+        # You handed these tabs to this conversation already: no second ask.
+        resolve(service, record, approve=True)
+    elif service.auto_approve_requests and not service.always_asks(task_id):
         resolve(service, record, approve=True)
     service.changed.emit()
     return record.payload()
@@ -185,6 +194,9 @@ def resolve(service, record, *, approve=False):
             or tuple(view_origin(v) for v in views) != record.origins
         ):
             record.state = "stale"
+        elif already_yours(service, record.task_id, views):
+            record.grant_id = service.live_tabs.granted(record.task_id)
+            record.state = "approved"
         else:
             for grant in service.store.grants(record.task_id):
                 if grant.status == "requested":
