@@ -194,8 +194,11 @@ window.steedUI = {render(next) {
   $('workspace-nav').hidden = true;
   $('workspace-picker').hidden = true;
   $('scope').hidden = !next.workspace || (!next.several_profiles && next.profile !== 'search');
-  const profileName = next.profile === 'search' ? 'Incognito' : next.profile.charAt(0).toUpperCase() + next.profile.slice(1) + ' profile';
+  const profileName = next.profile === 'search' ? 'Incognito' : 'Profile: ' + next.profile.charAt(0).toUpperCase() + next.profile.slice(1);
   $('scope').textContent = next.shared ? 'All profiles' : profileName;
+  $('scope').title = next.shared ? 'This page is the same in every profile.'
+    : next.profile === 'search' ? 'Incognito windows keep nothing once the last one closes.'
+    : 'This page shows what belongs to this profile. Switch with the profile button in the toolbar.';
   $('title').textContent = next.title; $('error').textContent = next.error; $('error').hidden = !next.error;
   seen = new Set(); children($('controls'), next.children);
   emphasize();

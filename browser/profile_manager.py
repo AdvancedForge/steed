@@ -740,6 +740,16 @@ class ProfileRegistry(QObject):
             self.create(name, get_profile_path(self.config.profiles_dir, name))
         return self.profiles[name]
 
+    def profile_names(self):
+        """The profiles there are: Global and yours (never incognito)."""
+        names = {"global"}
+        names.update(
+            p.name
+            for p in self.config.profiles_dir.iterdir()
+            if p.name != "search" and self.storage.active(p.name, p)
+        )
+        return sorted(names)
+
     def _keep_session_cookies(self):
         """Keep session cookies when tabs are restored, as Chrome does."""
         return bool(self.config.get("restore_tabs_on_startup", True))
@@ -956,13 +966,7 @@ class ProfileManager(QObject):
             self.registry.schedule_search_reset()
 
     def list_profiles(self):
-        names = {"global"}
-        names.update(
-            p.name
-            for p in self.config.profiles_dir.iterdir()
-            if p.name != "search" and self.registry.storage.active(p.name, p)
-        )
-        return sorted(names)
+        return self.registry.profile_names()
 
     def _available_for_mutation(self, name):
         if name in self.registry.task_profiles:

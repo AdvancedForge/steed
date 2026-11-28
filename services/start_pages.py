@@ -106,6 +106,21 @@ def profile_title(name):
     return {"global": "Global", "search": "Incognito"}.get(name, name)
 
 
+def profile_note(profile, profiles):
+    """What New Tab says about its profile, and its tooltip: nothing while
+    there is only one profile to mean; "Profile: Work" once there are more."""
+    if profile == "search":
+        return "Incognito", ""
+    if profiles < 2:
+        return "", ""
+    name = profile_title(profile)
+    return (
+        f"Profile: {name}",
+        f"This window uses your {name} profile: its own bookmarks, history, "
+        "sign-ins and New Tab. Switch with the profile button in the toolbar.",
+    )
+
+
 MAX_YOUR_PAGES = 30
 
 
@@ -829,7 +844,9 @@ class StartPages(QObject):
                 + custom_html
             ).encode()
         private = profile == "search"
-        profile_label = "Incognito" if private else profile_title(profile)
+        profile_label, profile_help = profile_note(
+            profile, len(self.registry.profile_names())
+        )
         if name == "welcome" and profile == "global":
             profile_label = ""  # A new person has one profile; no need to name it.
         if name == "newtab" and state["settings"]["layout"] == "simple":
@@ -896,6 +913,8 @@ class StartPages(QObject):
         theme = "dark" if styles.dark(profile) else "light"
         title = "Welcome to Steed" if name == "welcome" else "New Tab"
         private_note = " · Temporary; nothing is saved" if private else ""
+        if private:
+            profile_help = ""  # Said in full beside it.
         template = Template(
             (
                 Path(__file__).resolve().parents[1]
@@ -914,6 +933,7 @@ class StartPages(QObject):
             body=body,
             menu=newtab_menu() if styles.get(profile)["newtab_menu"] else "",
             profile=escape(profile_label + private_note),
+            profile_help=escape(profile_help),
             body_class=(
                 "minimal"
                 if name == "newtab" and state["settings"]["minimal"]

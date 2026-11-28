@@ -94,6 +94,7 @@ def size(count):
     return f"{count} byte{'s' * (count != 1)}"
 
 
+COLUMNS = ["Name", "Profile", "Progress", "Status", "Destination", "Problem"]
 # What can be done with a download, by the label people see.
 ACTIONS = (
     ("Open", "open"),
@@ -108,9 +109,14 @@ ACTIONS = (
 
 
 class DownloadDialog(HtmlSettingsDialog):
-    def __init__(self, manager, parent=None, *, tasks=None, page_for=None):
+    def __init__(
+        self, manager, parent=None, *, tasks=None, page_for=None, profiles=None
+    ):
         super().__init__(parent)
         self.manager = manager
+        # Returns the profiles there are: with more than one, each download
+        # says which it came from.
+        self.profiles = profiles or (lambda: ["global"])
         # Returns a page of a profile, for trying a download again.
         self.page_for = page_for
         # Returns the task service that owns the agent file library, if any.
@@ -124,14 +130,12 @@ class DownloadDialog(HtmlSettingsDialog):
         self.search.setClearButtonEnabled(True)
         layout.addWidget(self.search)
         self.search.setFocus()  # Opening Downloads lands here.
-        self.table = QTableWidget(0, 5)
+        self.table = QTableWidget(0, len(COLUMNS))
         self.table.setProperty(
             "empty", "No downloads yet. Files you download appear here."
         )
         self.table.setProperty("row_icons", True)  # Each file's kind.
-        self.table.setHorizontalHeaderLabels(
-            ["Name / Profile", "Progress", "Status", "Destination", "Problem"]
-        )
+        self.table.setHorizontalHeaderLabels(COLUMNS)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         # Double-click opens a finished file; right-click offers the rest.
@@ -185,7 +189,8 @@ class DownloadDialog(HtmlSettingsDialog):
                 else f"{size(record.received)} (size unknown)"
             )
             values = (
-                f"{record.name} / {profile_title(record.profile)}",
+                record.name,
+                profile_title(record.profile),
                 progress,
                 "Paused" if record.paused else record.state.removeprefix("Download"),
                 record.path,
@@ -201,7 +206,14 @@ class DownloadDialog(HtmlSettingsDialog):
             # The newest download is chosen, so what it can do shows at once.
             self.table.selectRow(0)
         # What went wrong, only when something did.
-        self.table.setColumnHidden(4, not any(r.error for _, r in records))
+        self.table.setColumnHidden(
+            COLUMNS.index("Problem"), not any(r.error for _, r in records)
+        )
+        # Which profile, only when there is more than one to mean.
+        self.table.setColumnHidden(
+            COLUMNS.index("Profile"),
+            len(self.profiles()) < 2 and len({r.profile for _, r in records}) < 2,
+        )
         self.table.resizeColumnsToContents()
         self._fit_buttons()
 

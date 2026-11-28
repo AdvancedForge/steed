@@ -88,6 +88,23 @@ class StartPageTests(unittest.TestCase):
             manager.get_profile_path("global"),
         )
 
+    def test_the_profile_is_named_only_once_there_are_several(self):
+        page = self.pages.render("global", "newtab").decode()
+        # "Global" alone, beside the name, meant nothing: with one profile
+        # New Tab says nothing about it.
+        self.assertIn('<span class="profile" title=""></span>', page)
+        self.assertTrue(self.window.profile_manager.create_profile("work"))
+        page = self.pages.render("global", "newtab").decode()
+        self.assertIn(">Profile: Global</span>", page)
+        self.assertIn('title="This window uses your Global profile', page)
+        settings = self.pages.state("search")["settings"]
+        self.pages.configure("search", {**settings, "layout": "classic"})
+        page = self.pages.render("search", "newtab").decode()
+        self.assertIn(
+            '<span class="profile" title="">Incognito · Temporary; nothing is saved',
+            page,
+        )
+
     def test_fresh_global_welcome_newtab_and_separate_home(self):
         self.assertEqual(self.window.profile_manager.current_profile_name, "global")
         self.assertEqual(self.window.profile_manager.list_profiles(), ["global"])

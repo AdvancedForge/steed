@@ -447,6 +447,7 @@ def controller(window, name, source_tab=None):
             window,
             tasks=None if private else lambda: registry.tasks,
             page_for=window._download_page,
+            profiles=window.profile_manager.list_profiles,
         )
     if name == "bookmarks":
         from ui.bookmarks_dialog import BookmarksDialog

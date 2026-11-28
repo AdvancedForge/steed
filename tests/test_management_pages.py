@@ -19,7 +19,7 @@ from PyQt6.QtWidgets import (
 )
 
 from services.start_pages import WORKSPACES, workspace_name
-from ui.management_pages import PAGES
+from ui.management_pages import PAGES, SHARED_PAGES
 from ui.prompts import InputDialog, MessageBox
 
 
@@ -218,13 +218,14 @@ class ManagementPageTests(unittest.TestCase):
                 self.assertFalse(host.isWindow())
                 self.assertTrue(host.surface.profile.isOffTheRecord())
                 self.assertEqual(self.value(host, "state.workspace"), name)
-                # One page design: a centred column, no sidebar, and no
-                # profile label while there is only one profile to mean.
+                # One page design: a centred column, no sidebar, and (with
+                # Global and Work here) which profile the page shows.
                 self.assertTrue(
                     self.value(host, "document.getElementById('workspace-nav').hidden")
                 )
-                self.assertTrue(
-                    self.value(host, "document.getElementById('scope').hidden")
+                self.assertEqual(
+                    self.value(host, "document.getElementById('scope').textContent"),
+                    "All profiles" if name in SHARED_PAGES else "Profile: Global",
                 )
                 self.assertIs(
                     window._new_tab(url="steed:" + name, return_tab=True), tab
@@ -304,6 +305,21 @@ class ManagementPageTests(unittest.TestCase):
             source.open_selected()
             opened.assert_called_once_with(url="https://history.example.test/report")
         self.assertEqual(len(window.history.entries()), 2)
+
+    def test_a_second_profile_names_the_profile_a_page_belongs_to(self):
+        window, tab, host = self.opened("history")
+        self.assertEqual(window.profile_manager.list_profiles(), ["global", "work"])
+        self.wait_for(
+            lambda: (
+                self.value(host, "document.getElementById('scope').textContent")
+                == "Profile: Global"
+            )
+        )
+        self.assertFalse(self.value(host, "document.getElementById('scope').hidden"))
+        self.assertIn(
+            "belongs to this profile",
+            self.value(host, "document.getElementById('scope').title"),
+        )
 
     def test_profile_switch_disposes_pages_and_private_library_is_unavailable(self):
         window, tab, host = self.opened("library")

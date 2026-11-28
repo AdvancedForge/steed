@@ -216,8 +216,9 @@ class DownloadButtonsTests(unittest.TestCase):
             for r in range(self.dialog.table.rowCount())
             if self.dialog.table.item(r, 0).text().startswith("Notes.txt")
         )
-        self.assertEqual(self.dialog.table.item(row, 0).text(), "Notes.txt / Global")
-        self.assertEqual(self.dialog.table.item(row, 1).text(), "45 bytes")
+        self.assertEqual(self.dialog.table.item(row, 0).text(), "Notes.txt")
+        self.assertEqual(self.dialog.table.item(row, 1).text(), "Global")
+        self.assertEqual(self.dialog.table.item(row, 2).text(), "45 bytes")
         records["notes"].state = "DownloadInterrupted"
         self.dialog.refresh()
         self.assertEqual(self.shown(), {"retry", "copy_path"})
@@ -237,13 +238,13 @@ class DownloadButtonsTests(unittest.TestCase):
         self.assertTrue(self.dialog.table.property("row_icons"))
         self.assertFalse(self.dialog.table.item(0, 0).icon().isNull())
         # Nothing failed: no empty Problem column.
-        problem = self.dialog.table.horizontalHeaderItem(4).text()
+        problem = self.dialog.table.horizontalHeaderItem(5).text()
         self.assertEqual(problem, "Problem")
-        self.assertTrue(self.dialog.table.isColumnHidden(4))
+        self.assertTrue(self.dialog.table.isColumnHidden(5))
         records["budget"].state = "DownloadInterrupted"
         records["budget"].error = "Network error"
         self.dialog.refresh()
-        self.assertFalse(self.dialog.table.isColumnHidden(4))
+        self.assertFalse(self.dialog.table.isColumnHidden(5))
         # Double-click opens a finished file; right-click offers the same.
         with patch("ui.download_dialog.QDesktopServices.openUrl") as open_url:
             self.dialog.table.itemDoubleClicked.emit(self.dialog.table.item(0, 0))
@@ -259,6 +260,18 @@ class DownloadButtonsTests(unittest.TestCase):
         with patch("ui.download_dialog.QDesktopServices.openUrl") as open_url:
             self.dialog.table.itemDoubleClicked.emit(self.dialog.table.item(1, 0))
         open_url.assert_not_called()
+
+    def test_the_profile_column_shows_only_when_there_is_more_than_one(self):
+        table = self.dialog.table
+        self.assertEqual(table.horizontalHeaderItem(1).text(), "Profile")
+        # Downloads from Work and Global: which is which matters.
+        self.assertFalse(table.isColumnHidden(1))
+        del self.manager.records["budget"]
+        self.manager.changed.emit()
+        self.assertTrue(table.isColumnHidden(1))  # One profile: nothing to tell.
+        dialog = DownloadDialog(self.manager, profiles=lambda: ["global", "work"])
+        self.addCleanup(dialog.deleteLater)
+        self.assertFalse(dialog.table.isColumnHidden(1))
 
     def test_sizes_read_like_sizes(self):
         from ui.download_dialog import size
