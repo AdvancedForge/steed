@@ -524,6 +524,40 @@ def unique_keys(*keys):
     return sequences
 
 
+def history_position(tab):
+    """Where a tab is in its Back/Forward history: a new page moves it, the
+    address rewritten in place does not. A tab keeps 50 pages; past them a
+    new one drops the oldest, leaving the count and place as they were, and
+    only the page to go Back to shows it moved on."""
+    history = tab.history()
+    return (
+        history.count(),
+        history.currentItemIndex(),
+        history.backItem().url().toString(),
+    )
+
+
+def last_used_window(registry):
+    """The window you used last of this Steed's windows, else another open
+    one; never an incognito window, where agents, watches and their notes
+    are off."""
+    owner = getattr(registry, "last_active_owner", None)
+    managers = [owner] if owner is not None else []
+    managers += list(getattr(registry, "owners", ()))
+    return next(
+        (
+            window
+            for window in (manager.parent() for manager in managers)
+            if isinstance(window, BrowserWindow)
+            and not sip.isdeleted(window)
+            and not window._closing
+            and window.isVisible()
+            and not window.profile_manager.is_search_profile()
+        ),
+        None,
+    )
+
+
 class BrowserWindow(QMainWindow):
     """Main browser window."""
 
@@ -2992,11 +3026,7 @@ class BrowserWindow(QMainWindow):
         notifier = registry._watch_notifier = notifications_for(registry)
 
         def window_for(watch):
-            owner = registry.last_active_owner or next(iter(registry.owners), None)
-            window = owner.parent() if owner is not None else None
-            if window is None or sip.isdeleted(window) or window._closing:
-                return None
-            return window
+            return last_used_window(registry)
 
         def act(watch, summary):
             from services.watches import then_prompt
@@ -3319,20 +3349,7 @@ class BrowserWindow(QMainWindow):
             return False
 
         def bring_up(task):
-            # The window you used last, of this set of windows (its chats).
-            owner = registry.last_active_owner
-            managers = ([owner] if owner is not None else []) + list(registry.owners)
-            window = next(
-                (
-                    w
-                    for w in (manager.parent() for manager in managers)
-                    if isinstance(w, BrowserWindow)
-                    and not sip.isdeleted(w)
-                    and not w._closing
-                    and w.isVisible()
-                ),
-                None,
-            )
+            window = last_used_window(registry)
             if window is None:
                 return
             window.showNormal()
@@ -4778,7 +4795,8 @@ class BrowserWindow(QMainWindow):
         if whole_profile:
             from ui.tab_control import website_tabs
 
-            tabs = website_tabs(self)
+            # Up to ten, the first ones, as Give tab control says.
+            tabs = website_tabs(self)[:10]
         else:
             tabs = [self.tabs[self.current_tab_index]] if self.tabs else []
             if tabs and tabs[0].workspace_name:
@@ -6376,8 +6394,7 @@ class BrowserWindow(QMainWindow):
             if tab.reader_panel is not None and url != tab.reader_panel.url:
                 # Reader view belongs to one article; following a link leaves it.
                 tab.reader_panel.close_reader()
-            history = tab.history()
-            position = (history.count(), history.currentItemIndex())
+            position = history_position(tab)
             moved = position != getattr(tab, "history_position", None)
             tab.history_position = position
             if moved and not tab.is_loading and tab.load_succeeded:
@@ -6796,8 +6813,7 @@ class BrowserWindow(QMainWindow):
             self._focus_committed(tab)  # No title came: it committed by now.
         else:
             tab.focus_on_commit = False  # Still in the address bar to correct.
-        history = tab.history()
-        tab.history_position = (history.count(), history.currentItemIndex())
+        tab.history_position = history_position(tab)
         self.tab_bar.set_tab_state(self.tabs.index(tab), loading=False)
         waiting = getattr(tab, "reload_when_loaded", None)
         if waiting:  # A reload asked for while it loaded: now, once.

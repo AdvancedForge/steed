@@ -39,7 +39,9 @@ tools only through what you hand it: **Share instructions…** or the reviewed
 **Attaching tabs.** Type `@` in a message to list this window's open web tabs;
 pick one (or up to five) and it goes with the message as its title, address
 and text, sharing the room an 8 KiB message has (shown as chips you can remove
-before sending). Only what you attach is shared.
+before sending). A long message leaves less room: a page with none left goes as
+its title and address, and pages whose lines do not fit stay behind; your own
+words are never cut. Only what you attach is shared.
 
 **Skills.** Things you ask your assistant often, kept to run in one go:
 **Agents → Skills** lists them (each is also in the command palette), and
@@ -248,7 +250,8 @@ changed previews become `stale`. Take Back returns tabs immediately. Status beco
 never retakes them. The sidebar's **Give tab control…** remains available.
 Tabs the person already handed to the task count as given: `steed_browser_context`
 reports them as `controlled_tabs`, and a control request for them is approved at
-once with the existing grant, without a second popup.
+once with the existing grant, without a second popup. A popup already open when
+they were handed over still applies its own **Buttons and forms** choice.
 
 When DOM actions are missing, inspection includes guidance distinguishing a
 restricted page from custom/canvas controls. `steed_page_capture` returns an image
@@ -688,7 +691,8 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   starts with it. `@codex` alone opens a draft about the page.
 - **Desktop notifications**: when an agent finishes a reply or needs your
   approval while Steed is not in front (or that conversation is not showing),
-  a notification says so; clicking it brings the conversation up. Settings →
+  a notification says so; clicking it brings the conversation up in the window
+  you used last (not an incognito one, where agents are off). Settings →
   General → **Notifications** chooses where (your desktop, only inside Steed,
   or none) and how often (see [Notifications](using-steed.md#notifications));
   `"agent_notifications": false` in `~/.custom_browser/config.json` still turns

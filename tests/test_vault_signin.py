@@ -307,6 +307,23 @@ class VaultSigninTests(unittest.TestCase):
                 self.assertEqual(self.service.signin.pending(task.task_id), [])
         self.assertEqual(self.posted, [])
 
+    def test_an_incognito_window_used_last_leaves_saved_passwords_usable(self):
+        from PyQt6 import sip
+
+        from browser.profile_manager import ProfileManager
+
+        self.manager.switch_to_profile("work")
+        # You browsed in incognito last; a private session's sign-in still
+        # uses the saved logins of the profile you browse in.
+        incognito = ProfileManager(self.config, "search")
+        try:
+            self.registry.last_active_owner = incognito
+            logins = self.service.signin._vault("private").logins(self.origin)
+        finally:
+            incognito.close()
+            sip.delete(incognito)
+        self.assertEqual([login.username for login in logins], [USERNAME])
+
 
 if __name__ == "__main__":
     unittest.main()

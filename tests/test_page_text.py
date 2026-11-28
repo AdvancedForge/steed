@@ -156,5 +156,38 @@ class PageTextTests(unittest.TestCase):
         self.assertIn("eleven percent", pdf_text(Site.PDF))
 
 
+class AttachedPagesTests(unittest.TestCase):
+    """Pages sent with a message: always one message that can be sent."""
+
+    def test_a_long_request_with_long_page_lines_still_fits_one_message(self):
+        from services.task_messages import MESSAGE_BYTES
+        from ui.page_text import TRIMMED, attached_pages
+
+        pages = [
+            (
+                f"Kettle review {n}: " + "steel and glass " * 10,
+                f"https://reviews.example/{n}/" + "kettle" * 50,
+                "Kettles boil water. " * 1000,
+            )
+            for n in range(4)
+        ]
+        # (request, pages attached, pages with some of their text)
+        for request, attached, trimmed in (
+            # Room for every page's line but too little for any text.
+            ("Which one? " * 573, 4, 0),
+            # Not even room for every page's line: the last one stays behind.
+            ("Which one? " * 591, 3, 3),
+        ):
+            with self.subTest(request=len(request)):
+                message = attached_pages(request, pages)
+                self.assertLessEqual(len(message.encode()), MESSAGE_BYTES)
+                self.assertTrue(message.startswith(request.strip()))
+                self.assertEqual(message.count("[Attached tab: "), attached)
+                self.assertEqual(message.count(TRIMMED), trimmed)
+        # A request too long to send at all goes alone, as you wrote it.
+        request = "Which one? " * 750
+        self.assertEqual(attached_pages(request, pages), request.strip())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -106,6 +106,35 @@ class AgentControlUITests(unittest.TestCase):
         self.assertEqual((again.grant_id, again.status), (grant.grant_id, "approved"))
         self.assertIsNotNone(self.service.backend.live_session(view))
 
+    def test_the_button_choice_in_the_review_counts_for_a_tab_already_handed_over(
+        self,
+    ):
+        window, view = self.window()
+        task = self.task()
+        # The review is open; meanwhile you hand the tab over letting it press
+        # buttons, then answer the review keeping buttons for yourself.
+        self.command("browser.request_control", task_id=task, request_id="ask")
+        grant = window.delegate_tabs(task, send_forms=True)
+        self.service.approve_grant(task, grant.grant_id)
+        receipt = resolve(
+            self.service,
+            self.service.control_requests[task, "ask"],
+            approve=True,
+            send_forms=False,
+        )
+        self.assertEqual(receipt["state"], "approved")
+        self.assertNotEqual(receipt["grant_id"], grant.grant_id)
+        actions = self.service._grants[task][1].scope.actions
+        self.assertNotIn("submit", actions)
+        self.assertNotIn("computer", actions)
+        self.assertIsNotNone(self.service.backend.live_session(view))
+        # Asked again for the same tab, it needs no review and gains nothing.
+        receipt = self.command(
+            "browser.request_control", task_id=task, request_id="again"
+        )
+        self.assertEqual(receipt["state"], "approved")
+        self.assertNotIn("submit", self.service._grants[task][1].scope.actions)
+
     def test_profile_change_makes_pinned_takeover_stale(self):
         window, view = self.window()
         task = self.task()

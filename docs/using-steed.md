@@ -708,9 +708,9 @@ moves to another site, along with everything else it stores.
 Agents replying or needing you, watches, routines, automations and your own
 pages can notify you. Settings → General → **Notifications** chooses where:
 **On my desktop** (the default), **Only inside Steed** (a note in the
-top-right corner of the window you used last; it waits until you've had the
-window in front for ten seconds, and clicking it opens what it is about), or
-**None**. **How often**: **Every time**, **At most one every 15 minutes** or
+top-right corner of the window you used last, not counting incognito ones;
+it waits until you've had the window in front for ten seconds, and clicking
+it opens what it is about), or **None**. **How often**: **Every time**, **At most one every 15 minutes** or
 **At most one an hour** (what comes in between is gathered into one: "3
 updates from Steed"), or **Only when something needs me**. Something that
 needs you (an approval, a page an agent handed you, a watch or routine that
@@ -794,7 +794,8 @@ search for, with **Allow**, **Deny** and **Always allow searches**; **Always**
 answers at once; **Never** refuses. An answer has the matching pages' titles,
 addresses, when you read them, a snippet and up to 3,000 characters of each;
 it is kept in memory only, not in the task's records. Nothing is searchable
-unless Remember what I read is on, and never in incognito.
+unless Remember what I read is on, and never in incognito: it searches what you
+read in the window you used last, not counting incognito windows.
 
 ### Saving pages
 
@@ -1535,8 +1536,9 @@ one password, nothing about deleting, changing or paying), on its own site,
 never into a form that would send it to another site or window, and only in a
 live session (sign-in pages run their own scripts) whose task may submit forms
 on that site; if a sign-in fails, it empties what it filled. Not in
-incognito, and not while your passwords are locked. A cloud agent's sign-in
-always asks.
+incognito, and not while your passwords are locked; in a private session it
+uses the logins of the window you used last, not counting incognito windows.
+A cloud agent's sign-in always asks.
 
 **Bitwarden.** General → **Bitwarden…** unlocks your Bitwarden vault for this
 run (Steed uses the Bitwarden command line, `bw`; sign in to it once in a

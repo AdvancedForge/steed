@@ -188,6 +188,32 @@ class ReaderTests(unittest.TestCase):
         self.assertEqual(browser_import.read_source(source)["history"], [])
         self.assertEqual(browser_import.discover(self.home / "nothing"), [])
 
+    def test_a_bookmarks_file_of_another_shape_is_refused(self):
+        folder = '{"type": "folder", "children": ['
+        path = self.home / ".config/chromium/Default/Bookmarks"
+        for text in (
+            '{"roots": {"bookmark_bar": {"children": ["x"]}}}',
+            '{"roots": {"other": {"children": {"x": {}}}}}',
+            '{"roots": {"synced": {"children": [' + folder + "1]}]}}}",
+            # Folders in folders far deeper than anyone keeps them…
+            '{"roots": {"other": {"children": [' + folder * 2000 + "]}" * 2000 + "]}}}",
+            # …and nesting too deep even to read.
+            '{"roots": ' + "[" * 100000 + "]" * 100000 + "}",
+        ):
+            with self.subTest(text=text[:60]):
+                path.write_text(text)
+                with self.assertRaisesRegex(ValueError, "isn't a bookmarks file"):
+                    browser_import.bookmark_file(path)
+                # Found in the browser's folder: no bookmarks, the rest still.
+                source = next(
+                    s
+                    for s in browser_import.discover(self.home)
+                    if s["browser"] == "Chromium"
+                )
+                read = browser_import.read_source(source)
+                self.assertEqual(read["bookmarks"], [])
+                self.assertEqual(len(read["history"]), 2)
+
 
 class WindowImportTests(unittest.TestCase):
     @classmethod
@@ -301,6 +327,9 @@ class WindowImportTests(unittest.TestCase):
         # A file that is none of them says so and changes nothing.
         (files / "notes.txt").write_text("not bookmarks")
         summary = self.window.import_bookmarks_file(str(files / "notes.txt"))
+        self.assertTrue(summary.startswith("Nothing was imported."))
+        (files / "other.json").write_text('{"roots": {"other": {"children": [7]}}}')
+        summary = self.window.import_bookmarks_file(str(files / "other.json"))
         self.assertTrue(summary.startswith("Nothing was imported."))
         self.assertEqual(len(pages.state(profile)["bookmarks"]), len(urls))
 

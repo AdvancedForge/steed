@@ -70,12 +70,13 @@ class VaultSignin:
     def _vault(self, profile):
         registry = self.service.profiles
         # A shared session names its profile ("existing:work"); a private
-        # one uses the person's current profile's saved logins.
+        # one uses the saved logins of the profile you browse in (the window
+        # used last, never an incognito one: the agent's chat isn't private).
         profile = profile.removeprefix("existing:") if profile else "private"
         if profile == "private":
-            owner = getattr(registry, "last_active_owner", None) or next(
-                iter(getattr(registry, "owners", ()) or ()), None
-            )
+            from browser.profile_manager import last_used_owner
+
+            owner = last_used_owner(registry)
             profile = getattr(owner, "current_profile_name", "global") or "global"
         if profile == "search":
             raise ValueError("Saved passwords are not used in incognito.")

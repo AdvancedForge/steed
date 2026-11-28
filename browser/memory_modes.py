@@ -215,11 +215,32 @@ def effective(config):
     return current
 
 
+# Set once the interface left on by the old Memory saver has been put back.
+SAVER_INTERFACE_CHECKED = "saver_interface_checked"
+
+
+def forget_old_saver_interface(config):
+    """Once: simpler tabs and menus that Memory saver switched on, when it
+    still did (until November 2026), go back to Steed's own. Left on with
+    every mode setting still as Memory saver set them, they came with it;
+    with anything else, you chose them, and they stay."""
+    if config.get(SAVER_INTERFACE_CHECKED):
+        return
+    changes = {SAVER_INTERFACE_CHECKED: True}
+    if config.get("native_interface") is True and _stored_mode(config) == "saver":
+        changes["native_interface"] = False
+    try:
+        config.update(changes)
+    except OSError:
+        pass  # Not saved: checked again at the next start.
+
+
 def apply_process_policies(config):
     """Apply the app-wide parts; windows apply tab and palette behaviour."""
     from browser import cookie_snapshot, memory_trim
     from ui.interface_mode import set_native
 
+    forget_old_saver_interface(config)
     current = effective(config)
     cookie_snapshot.set_policy(
         current["cookie_idle_seconds"] * 1000,
