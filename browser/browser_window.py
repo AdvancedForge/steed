@@ -6561,7 +6561,7 @@ class BrowserWindow(QMainWindow):
         states = []
         if self._normalize_groups():
             self.tab_manager.save_groups()
-        for tab in self.tabs:
+        for index, tab in enumerate(self.tabs):
             group = tab.group
             url = tab.url().toString() or tab.page().requestedUrl().toString()
             if getattr(tab, "agent_panel", False):
@@ -6588,6 +6588,7 @@ class BrowserWindow(QMainWindow):
                     pinned=tab.pinned,
                     keep_loaded=getattr(tab, "keep_loaded", False),
                     scroll=self._tab_scroll(tab),
+                    active=index == self.current_tab_index,
                 )
             )
 
@@ -6652,6 +6653,7 @@ class BrowserWindow(QMainWindow):
 
         lazy = memory_modes.values(self.config)["restore_tabs_lazily"]
         self._restoring_tabs = True
+        selected = None
         try:
             if saved:
                 for state in saved:
@@ -6670,11 +6672,14 @@ class BrowserWindow(QMainWindow):
                         self.tab_bar.set_tab_state(len(self.tabs) - 1, pinned=True)
                     if state.keep_loaded:
                         self._set_keep_loaded(self.tabs[-1], True)
+                    if state.active:
+                        selected = self.tabs[-1]
             else:
                 self._new_tab(url=self._startup_page(), index=len(self.tabs))
         finally:
             self._restoring_tabs = False
-        self._switch_tab(0)
+        # The tab you were on, not the first one.
+        self._switch_tab(self.tabs.index(selected) if selected in self.tabs else 0)
         self._sync_tab_group_labels()
         # Register this window's entry in the session right away.
         self._save_current_tabs()

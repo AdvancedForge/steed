@@ -23,6 +23,8 @@ class TabState:
     keep_loaded: bool = False
     # Where the page was scrolled to, restored after the next start.
     scroll: list[float] | None = None
+    # The tab that was selected: selected again when the session returns.
+    active: bool = field(default=False, compare=False)
 
 
 # A group's own colour; "" uses the next automatic colour.
@@ -148,6 +150,7 @@ def _parse_states(raw) -> list[TabState]:
                 pinned=item.get("pinned") is True,
                 keep_loaded=item.get("keep_loaded") is True,
                 scroll=_scroll(item.get("scroll")),
+                active=item.get("active") is True,
             )
         )
     return states

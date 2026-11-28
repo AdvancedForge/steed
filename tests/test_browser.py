@@ -938,6 +938,25 @@ class BrowserTests(unittest.TestCase):
         self.window._close_tab(1)
         self.assertEqual(len(self.window.tabs), 1)
 
+    def test_switching_back_to_a_profile_selects_the_tab_you_were_on(self):
+        window = self.window
+        for path in ("/a", "/b", "/c"):
+            window._new_tab(self.origin + path)
+        selected = window.tabs.index(
+            next(t for t in window.tabs if t.url().path() == "/b")
+        )
+        window._switch_tab(selected)
+        window.profile_manager.create_profile("work")
+        window._switch_to_profile("work")
+        window._switch_to_profile("default")
+        self.assertEqual(window.current_tab_index, selected)
+        self.assertEqual(window.tab_bar.get_current_index(), selected)
+        self.assertEqual(window.tabs[selected].url().path(), "/b")
+        # Only the selected tab is marked in the saved session.
+        saved = window.tab_manager.get_saved_tabs()
+        self.assertEqual([s.active for s in saved].count(True), 1)
+        self.assertTrue(saved[selected].active)
+
     def test_incognito_does_not_save_tabs(self):
         self.window._switch_to_profile("search")
         self.assertTrue(self.window.profile_manager.current_profile.isOffTheRecord())
