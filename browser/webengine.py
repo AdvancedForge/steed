@@ -812,6 +812,12 @@ def lightest_state(page) -> str:
     return _FROM_ENGINE.get(page.recommendedState(), ACTIVE)
 
 
+def renderer_pid(page) -> int:
+    """The process a page runs in, or 0 while it has none (unloaded, or not
+    started yet). Pages of one site may share a process."""
+    return page.renderProcessPid() if page is not None else 0
+
+
 def set_tab_state(page, state: str) -> None:
     page.setLifecycleState(_TO_ENGINE[state])
 

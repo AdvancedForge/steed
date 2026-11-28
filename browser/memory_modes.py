@@ -303,14 +303,30 @@ def usage(windows):
 
     processes = _process_tree(os.getpid())
     by_kind = {}
+    pss = {}
     for pid, kind in processes:
+        pss[pid] = _pss_kb(pid)
         by_kind.setdefault(kind, [0, 0])
         by_kind[kind][0] += 1
-        by_kind[kind][1] += _pss_kb(pid)
+        by_kind[kind][1] += pss[pid]
     tabs = dict.fromkeys(webengine.TAB_STATES, 0)
+    # Which tabs use the most: each page runs in a process of its own, or
+    # one it shares with other tabs of its site; those are listed together.
+    heavy = {}
     for window in windows:
+        private = window.profile_manager.is_search_profile()
         for tab in window.tabs:
             tabs[webengine.tab_state(tab.page())] += 1
+            pid = webengine.renderer_pid(tab.page())
+            if pid not in pss or getattr(tab, "workspace_name", None):
+                continue  # Unloaded, or one of Steed's own pages.
+            group = heavy.setdefault(
+                pid, {"pid": pid, "mb": pss[pid] // 1024, "names": [], "unload": False}
+            )
+            group["names"].append(
+                "An incognito tab" if private else tab.title() or tab.url().host()
+            )
+            group["unload"] = group["unload"] or can_unload(window, tab)
     snapshots = [s for s in list(cookie_snapshot._SNAPSHOTS) if not s.closed]
     return {
         "available": len(processes) > 1 or by_kind.get("browser", [0, 0])[1] > 0,
@@ -320,6 +336,7 @@ def usage(windows):
             for kind, (count, kb) in sorted(by_kind.items())
         },
         "tabs": tabs,
+        "heavy": sorted(heavy.values(), key=lambda group: -group["mb"])[:HEAVY_SHOWN],
         "inspectors": {
             "awake": sum(not s.sleeping for s in snapshots),
             "total": len(snapshots),
@@ -327,22 +344,60 @@ def usage(windows):
     }
 
 
-def free_now(windows):
-    """Release what can be released immediately, whatever the mode."""
-    from browser import cookie_snapshot, memory_trim, webengine
+# How many of the tabs using the most memory steed:memory lists.
+HEAVY_SHOWN = 8
+
+
+def can_unload(window, tab, asked=True) -> bool:
+    """Whether this tab can be unloaded now: any tab in the background that
+    need not keep running (playing sound, shared with an agent, still
+    loading, kept loaded…), is not unloaded already and has let Steed unload
+    it before (a site that never finishes saving stays loaded).
+
+    The engine's own advice also keeps a tab that opened another, or was
+    opened by one, loaded. Steed follows it when it unloads by itself (not
+    asked); when you ask, those go too: links you open in the background are
+    such tabs, and keeping them left Free memory now unloading one tab of
+    seventeen."""
+    from browser import webengine
+
+    page = tab.page()
+    return (
+        tab in window.tabs
+        and window.tabs.index(tab) != window.current_tab_index
+        and not window._tab_keeps_running(tab)
+        and webengine.tab_state(page) != webengine.UNLOADED
+        and not getattr(tab, "unloading", False)
+        and getattr(tab, "unload_failures", 0) < 3
+        and (asked or webengine.lightest_state(page) != webengine.ACTIVE)
+    )
+
+
+def unload_tabs(windows, pid=None, asked=True):
+    """Unload the background tabs that can be (only those in process pid, if
+    given); how many."""
+    from browser import webengine
 
     unloaded = 0
     for window in windows:
-        for index, tab in enumerate(window.tabs):
-            if index == window.current_tab_index or window._tab_keeps_running(tab):
+        for tab in list(window.tabs):
+            if pid is not None and webengine.renderer_pid(tab.page()) != pid:
                 continue
-            page = tab.page()
-            if webengine.lightest_state(page) != webengine.ACTIVE and (
-                webengine.tab_state(page) != webengine.UNLOADED
-            ):
+            if can_unload(window, tab, asked):
                 # The window lets the site save its state first.
                 window._discard_tab(tab)
                 unloaded += 1
+    return unloaded
+
+
+def free_now(windows, asked=True):
+    """Release what can be released immediately, whatever the mode. asked:
+    you pressed Free memory now (not low memory, which follows the engine's
+    advice on which tabs to keep)."""
+    from browser import cookie_snapshot, memory_trim
+
+    unloaded = unload_tabs(windows, asked=asked)
+    for window in windows:
         palette = window._palette
         if palette is not None and not palette.isVisible():
             window._release_palette()

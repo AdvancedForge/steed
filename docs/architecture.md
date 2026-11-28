@@ -210,9 +210,15 @@ refreshing the cookie viewer always inspects immediately. The page also shows
 live usage in plain words — Steed's total, Steed itself without pages, web
 pages and Steed's panels (the renderers), tabs running, frozen and unloaded,
 cookie helpers (the cookie inspectors) working and resting, and how much of
-the computer's memory is free — and **Free memory now**, which unloads
-background tabs that can safely reload, rests idle cookie helpers,
-frees a closed palette and returns freed memory. In one measured session (one
+the computer's memory is free — with the tabs using the most (each page's
+renderer process, read from `/proc`; tabs of one site that share a process are
+listed together, incognito tabs without their titles), each with **Unload**,
+and **Free memory now**. That unloads every background tab except those that
+must keep running (above), including tabs that opened another or were opened by
+one, which the engine's advice (and so the timed unloading and low memory)
+keeps; it rests idle cookie helpers, frees a closed palette and returns freed
+memory, then says how many tabs went and how much memory that freed once the
+sites have saved their state. In one measured session (one
 window, four background tabs, some cookie activity) Memory saver used about
 350 MB, Balanced about 520 MB and Performance about 575 MB.
 

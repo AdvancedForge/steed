@@ -258,6 +258,88 @@ class MemoryModeTests(unittest.TestCase):
         )
         self.assertEqual(memory_modes.values(self.config), before)
 
+    def test_free_memory_now_unloads_every_background_tab_and_says_how_much(self):
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        from browser import webengine
+
+        class Pages(BaseHTTPRequestHandler):
+            def do_GET(self):
+                body = f"<title>Page {self.path}</title><p>{self.path}".encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Pages)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        base = f"http://127.0.0.1:{server.server_port}"
+        opener = self.window._new_tab(url=base + "/opener", return_tab=True)
+        self.wait(lambda: opener.title() == "Page /opener" and not opener.is_loading)
+        # A page that opens another: the engine advises keeping both loaded.
+        webengine.run_script(
+            opener.page(), "window.open('/opened')", world=webengine.PAGE_WORLD
+        )
+        self.wait(lambda: any(t.title() == "Page /opened" for t in self.window.tabs))
+        opened = next(t for t in self.window.tabs if t.title() == "Page /opened")
+        typed = self.window._new_tab(url=base + "/typed", return_tab=True)
+        self.wait(lambda: typed.title() == "Page /typed" and not typed.is_loading)
+        self.wait(lambda: not opened.is_loading)
+        self.window._switch_tab(0)
+        background = (opener, opened, typed)
+        self.wait(lambda: all(t.page().renderProcessPid() for t in background))
+        self.assertEqual(webengine.lightest_state(opener.page()), webengine.ACTIVE)
+        # The page lists the tabs using the most, by process.
+        usage = memory_modes.usage([self.window])
+        listed = [name for group in usage["heavy"] for name in group["names"]]
+        for tab in background:
+            self.assertIn(tab.title(), listed)
+        self.assertTrue(all(group["mb"] >= 0 for group in usage["heavy"]))
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        page = tab.workspace_controller
+        self.wait(lambda: page.surface.ready)
+        page.command(
+            {"context": page.context, "sequence": page.sequence + 1, "action": "free"}
+        )
+        # Every tab but the one shown (this page): the Welcome tab and the three.
+        others = len(self.window.tabs) - 1
+        self.assertIn(f"Unloading {others} background tabs", page.notice)
+        self.wait(
+            lambda: all(
+                webengine.tab_state(t.page()) == webengine.UNLOADED for t in background
+            )
+        )
+        # Then how much it freed (measured once the tabs have gone).
+        with patch.object(
+            memory_modes, "usage", return_value={**usage, "total_mb": 500}
+        ):
+            page._freed(800, {"unloaded": 3, "inspectors": 0})
+        self.assertIn("Unloaded 3 background tabs", page.notice)
+        self.assertIn("300 MB freed, Steed now uses 500 MB.", page.notice)
+        # Each listed process can be unloaded on its own.
+        self.window._switch_tab(self.window.tabs.index(typed))
+        self.wait(
+            lambda: typed.page().renderProcessPid() and not typed.page().isLoading()
+        )
+        self.window._switch_tab(self.window.tabs.index(tab))
+        page.command(
+            {
+                "context": page.context,
+                "sequence": page.sequence + 1,
+                "action": "unload",
+                "pid": typed.page().renderProcessPid(),
+            }
+        )
+        self.assertIn("Unloading 1 tab", page.notice)
+        self.wait(lambda: webengine.tab_state(typed.page()) == webengine.UNLOADED)
+
     def test_tab_strip_marks_dormant_tabs_and_keep_loaded_exempts_one(self):
         memory_modes.set_value(self.config, "tab_freeze_minutes", 2)
         self.changed()

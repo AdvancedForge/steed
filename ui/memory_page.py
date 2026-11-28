@@ -9,6 +9,8 @@ from browser import memory_modes
 from ui.html_surface import HtmlSurface
 
 REFRESH_MS = 3000
+# After the tabs Free memory now unloads have gone, their processes end.
+FREED_SETTLE_MS = 1500
 
 
 def plural(count, noun):
@@ -120,16 +122,62 @@ class MemoryPage(QWidget):
                 self.notice = "Saved."
                 self._changed()
             elif action == "free":
-                freed = memory_modes.free_now(self.windows())
+                windows = self.windows()
+                before = memory_modes.usage(windows)["total_mb"]
+                freed = memory_modes.free_now(windows)
+                helpers = plural(freed["inspectors"], "cookie helper")
+                if freed["unloaded"]:
+                    self.notice = (
+                        f"Unloading {plural(freed['unloaded'], 'background tab')} "
+                        f"and resting {helpers}…"
+                    )
+                    # Each site saves its state first (a few seconds at most);
+                    # then what it freed can be measured.
+                    from browser.page_unload import DISCARD_TIMEOUT_MS
+
+                    QTimer.singleShot(
+                        DISCARD_TIMEOUT_MS + FREED_SETTLE_MS,
+                        lambda: self._freed(before, freed),
+                    )
+                else:
+                    self.notice = (
+                        "Every background tab is unloaded already or has to keep "
+                        "running (playing sound, shared with an agent, loading or "
+                        f"kept loaded). Rested {helpers} and gave freed memory back "
+                        "to the system."
+                    )
+            elif action == "unload":
+                pid = command.get("pid")
+                if type(pid) is not int or pid <= 0:
+                    raise ValueError("Choose a tab from the list.")
+                count = memory_modes.unload_tabs(self.windows(), pid=pid)
                 self.notice = (
-                    f"Unloaded {plural(freed['unloaded'], 'background tab')}, "
-                    f"rested {plural(freed['inspectors'], 'cookie helper')} and "
-                    "gave freed memory back to the system."
+                    f"Unloading {plural(count, 'tab')}: each comes back when you "
+                    "select it."
+                    if count
+                    else "That tab has to keep running, or is unloaded already."
                 )
             elif action != "refresh":
                 raise ValueError("Unsupported memory request.")
         except ValueError as error:
             self.error = str(error)
+        self.publish()
+
+    def _freed(self, before, freed):
+        """Free memory now, done: how many tabs and how much memory."""
+        if self.disposed:
+            return
+        after = memory_modes.usage(self.windows())["total_mb"]
+        saved = before - after
+        self.notice = (
+            f"Unloaded {plural(freed['unloaded'], 'background tab')} and rested "
+            f"{plural(freed['inspectors'], 'cookie helper')}: "
+            + (
+                f"{saved} MB freed, Steed now uses {after} MB."
+                if saved > 0
+                else f"Steed uses {after} MB."
+            )
+        )
         self.publish()
 
     def dispose(self):

@@ -7282,7 +7282,7 @@ class BrowserWindow(QMainWindow):
         self._memory = memory_modes.apply_process_policies(self.config)
         self._apply_memory_policies()
         if low and self._memory["auto_saver"]:
-            memory_modes.free_now([self])
+            memory_modes.free_now([self], asked=False)
 
     def _tab_keeps_running(self, tab):
         """Tabs that must stay active whatever the memory mode says."""

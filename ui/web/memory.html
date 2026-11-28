@@ -12,7 +12,9 @@
 <p id="custom" class="hint" hidden>Custom: your settings below differ from every mode.</p></section>
 <section aria-labelledby="usage-heading"><h2 id="usage-heading">Right now</h2>
 <div id="usage" class="usage"></div>
+<h3 id="heavy-heading" hidden>Tabs using the most</h3>
+<ol id="heavy" class="heavy" aria-labelledby="heavy-heading"></ol>
 <div class="actions"><button id="free" class="primary">Free memory now</button></div>
-<p class="hint">Unloads background tabs that can safely reload, rests idle cookie helpers, frees a closed command palette and gives freed memory back to the system. Memory Steed's processes share is split between them, so the figures add up.</p></section>
+<p class="hint">Unloads every tab in the background except those playing sound, shared with an agent, loading or kept loaded; each reloads when you select it. Also rests idle cookie helpers, frees a closed command palette and gives freed memory back to the system. Memory Steed's processes share is split between them, so the figures add up; tabs of one site may share a process, and are listed together.</p></section>
 <section aria-labelledby="options-heading"><h2 id="options-heading">Settings</h2><div id="options"></div></section>
 </main><script nonce="{{NONCE}}">{{CHANNEL}}</script><script nonce="{{NONCE}}">"use strict"; const STEED_GENERATION = "{{GENERATION}}"; {{SCRIPT}}</script></body></html>
