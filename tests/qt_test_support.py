@@ -2,6 +2,8 @@
 
 import atexit
 import os
+import shutil
+import tempfile
 from pathlib import Path
 
 from PyQt6 import sip
@@ -27,6 +29,9 @@ os.environ.setdefault("STEED_NO_TIPS", "1")
 os.environ.setdefault("STEED_NO_DESKTOP_NOTIFICATIONS", "1")
 # Nor ask a real Codex for its models (test_agent_models uses a stand-in).
 os.environ.setdefault("STEED_NO_MODEL_LISTING", "1")
+# Nor read your own Codex settings (its default model): an empty Codex home.
+os.environ["CODEX_HOME"] = tempfile.mkdtemp(prefix="steed-test-codex-")
+atexit.register(shutil.rmtree, os.environ["CODEX_HOME"], True)
 
 
 def application():
@@ -50,8 +55,6 @@ def application():
         download_manager.confirm_program = lambda name, parent: True
         # Downloads saved without asking go to a folder of the test run, never
         # the person's own Downloads.
-        import tempfile
-
         _downloads = Path(tempfile.mkdtemp(prefix="steed-test-downloads-"))
         _directories.append(_TemporaryFolder(_downloads))
         download_manager.download_folder = lambda: _downloads

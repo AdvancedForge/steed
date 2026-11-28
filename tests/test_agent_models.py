@@ -1,12 +1,14 @@
 """Choosing each connected agent's model in Steed: the lists, your own
 model names, the remembered choice, and Codex's own list of its models."""
 
+import os
 import stat
 import tempfile
 import textwrap
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from qt_test_support import WAIT_SECONDS, application
 
@@ -59,6 +61,42 @@ class ChoiceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             add_own(config, "claude", "rm -rf /")
 
+    def setUp(self):
+        # Codex's own config is read for its default: an empty one here.
+        self.codex_home = tempfile.TemporaryDirectory()
+        patcher = patch.dict(os.environ, {"CODEX_HOME": self.codex_home.name})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.addCleanup(self.codex_home.cleanup)
+
+    def test_codex_default_names_the_model_your_config_sets(self):
+        config = Config()
+        remember_list(
+            config,
+            "codex",
+            [("gpt-6.2-sol", "GPT-6.2-Sol"), ("gpt-6.1-terra", "GPT-6.1-Terra")],
+            "gpt-6.2-sol",
+        )
+        settings = Path(self.codex_home.name) / "config.toml"
+        settings.write_text(
+            'model = "gpt-6.1-terra"  # cheaper\nmodel_reasoning_effort = "low"\n'
+            '[profiles.big]\nmodel = "gpt-6.2-astra"\n'
+        )
+        self.assertEqual(
+            options(config, "codex", "Codex")[0],
+            ("", "Codex's default (GPT-6.1-Terra)"),
+        )
+        # A model Codex didn't list is named as written; none set: Codex's own.
+        settings.write_text('model = "gpt-7-preview"\n')
+        self.assertEqual(
+            options(config, "codex", "Codex")[0],
+            ("", "Codex's default (gpt-7-preview)"),
+        )
+        settings.write_text('[profiles.big]\nmodel = "gpt-6.2-astra"\n')
+        self.assertEqual(
+            options(config, "codex", "Codex")[0], ("", "Codex's default (GPT-6.2-Sol)")
+        )
+
     def test_reported_lists_with_their_default(self):
         config = Config()
         self.assertEqual(options(config, "codex", "Codex"), [("", "Codex's default")])
@@ -87,6 +125,8 @@ class CodexListTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = application()
+
+    setUp = ChoiceTests.setUp  # Never your own Codex config.
 
     def test_codex_lists_its_models(self):
         import sys

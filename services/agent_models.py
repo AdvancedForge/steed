@@ -14,6 +14,7 @@ import re
 import shutil
 import tempfile
 import time
+from pathlib import Path
 
 from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QObject, QProcess, QTimer, pyqtSignal
@@ -102,6 +103,24 @@ def list_age(config, agent):
     return time.time() - entry.get("time", 0) if isinstance(entry, dict) else None
 
 
+def codex_configured_model():
+    """The model your Codex config sets (config.toml's top-level model), which
+    is what Codex runs when Steed names none; None when it sets none."""
+    home = os.environ.get("CODEX_HOME") or str(Path.home() / ".codex")
+    try:
+        lines = (Path(home) / "config.toml").read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeError):
+        return None
+    for line in lines:
+        line = line.strip()
+        if line.startswith("["):
+            break  # Past the top level: profiles and tables set their own.
+        found = re.fullmatch(r"""model\s*=\s*["']([^"']*)["']\s*(#.*)?""", line)
+        if found:
+            return found.group(1) if valid(found.group(1)) else None
+    return None
+
+
 def options(config, agent, name="the agent"):
     """[(id, label)] for an agent's model choice: its default first ("")."""
     if agent.startswith(("model:", "web:")):
@@ -113,6 +132,11 @@ def options(config, agent, name="the agent"):
         entry = _section(config, "agent_model_lists").get(agent)
         entry = entry if isinstance(entry, dict) else {}
         default = dict(reported).get(entry.get("default"))
+        if agent == "codex":
+            # What Codex really runs: your config's model, before its own.
+            configured = codex_configured_model()
+            if configured:
+                default = dict(reported).get(configured, configured)
         found = [("", f"{name}'s default" + (f" ({default})" if default else ""))]
         found += reported
     known = {model for model, _ in found}
