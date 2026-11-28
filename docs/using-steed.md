@@ -438,7 +438,9 @@ change, and at most four times in ten seconds per tab; if that limit is ever
 reached it stops and writes what asked to `~/.custom_browser/reload_loops.log`.
 Closing a tab reloads nothing unless a page lists recently closed tabs. Steed keeps the current photo in
 `~/.custom_browser/newtab/` and fetches the next in the background, so a new
-tab never waits; until the first arrives, or offline, a soft gradient shows.
+tab never waits. The first is fetched as soon as you choose Photo (on Welcome
+or in Customize); until it arrives, or offline, the page shows the dusk colours
+of Welcome's Photo tile under light text, never Colour's pale wash.
 Picsum is only contacted while a profile uses the photo background. The gear
 at the top right opens a panel on the page itself, and ☰ opens Steed's menus.
 In the panel you can choose:

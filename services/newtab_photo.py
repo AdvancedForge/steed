@@ -6,8 +6,9 @@ when it does not answer, from Wikimedia Commons' featured landscape photos
 choose (read in place) or your favourites (<config>/newtab/favourites/). Local
 photos are shown in a shuffled order, each once before any repeats. Steed keeps
 the current one in <config>/newtab/ (shared by all profiles) and gets the next
-when it is due, so a new tab never waits; until the first arrives, or offline,
-the page shows a soft gradient. Picsum is only asked when a profile uses it.
+when it is due, so a new tab never waits; the first is asked for as soon as
+Photo is chosen, and until it arrives, or offline, the page shows dusk colours
+like a photo's. Picsum is only asked when a profile uses it.
 """
 
 import json
