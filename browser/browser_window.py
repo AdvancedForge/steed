@@ -3272,9 +3272,8 @@ class BrowserWindow(QMainWindow):
                 None,
             )
         if task is None:
-            if agent is not None and hasattr(sidebar, "set_agent"):
-                sidebar.set_agent(agent)
-            task = sidebar.start_chat()
+            # The agent for new chats, unless the question named another.
+            task = sidebar.start_chat(agent) if agent else sidebar.start_chat()
             if task is None:
                 return None  # No agent could start a chat.
             # What you had typed in an empty chat it replaced came along: it

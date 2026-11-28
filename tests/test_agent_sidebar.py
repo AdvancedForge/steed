@@ -135,6 +135,43 @@ class AgentSidebarTests(unittest.TestCase):
             sidebar.set_agent("codex")  # Back: its own remembered model.
             self.assertEqual(sidebar._new_model, "gpt-6.2-sol")
 
+    def test_the_agent_for_new_chats_is_remembered_after_a_restart(self):
+        from browser.config import Config
+        from services import agent_models
+
+        choices = [("codex", "Codex"), ("claude", "Claude Code")]
+        with patch(
+            "services.agent_providers.AgentProviders.agent_choices",
+            return_value=choices,
+        ):
+            _, sidebar = self.sidebar()
+            self.assertEqual(sidebar._new_agent, "codex")  # The first, untouched.
+            # Welcome's Start: Claude Code with Sonnet.
+            sidebar.set_agent("claude")
+            sidebar.set_model("sonnet")
+            # Both are saved for the next time Steed starts…
+            saved = Config()
+            self.assertEqual(saved.get("new_chat_agent"), "claude")
+            self.assertEqual(agent_models.chosen(saved, "claude"), "sonnet")
+            # …and a sidebar opened later starts with them.
+            window, later = self.sidebar()
+            self.assertEqual(later._new_agent, "claude")
+            self.assertEqual(later._new_model, "sonnet")
+            self.assertEqual(later.state["new_agent"], "claude")
+            # Chosen in another window: this one follows.
+            later.set_agent("codex")
+            sidebar._publish()
+            self.assertEqual(sidebar._new_agent, "codex")
+            later.set_agent("claude")
+            # A question naming another agent starts a chat with it, and
+            # leaves the agent for new chats as you chose it.
+            providers = window.profile_manager.registry.agent_providers
+            with patch.object(providers, "new_chat", return_value="named") as new:
+                window.agent_message("How fast?", agent="codex")
+            self.assertEqual(new.call_args.kwargs["agent"], "codex")
+            self.assertEqual(later._new_agent, "claude")
+            self.assertEqual(window.config.get("new_chat_agent"), "claude")
+
     def connect_task(self, sidebar, objective="Synthetic external agent"):
         task = self.command("task.create", objective=objective)
         self.service.external_connection(task.task_id, True)

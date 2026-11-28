@@ -411,7 +411,11 @@ was sent in it.
 
 With nothing open, the page offers **Start** with the agent to use (Codex,
 Claude Code or an ACP agent you added), **Continue a Claude Code session** and
-**Connect another agent**. **Settings and tools** (collapsed, under the list)
+**Connect another agent**. The agent you choose there is the agent for new
+chats in every window, and stays chosen when Steed starts again (config
+`new_chat_agent`); each agent keeps the model you chose for it. A question
+that names another agent ("@codex …") starts a chat with that one and leaves
+your choice as it was. **Settings and tools** (collapsed, under the list)
 holds the agent and model for new chats, connection setup, the file library,
 sidebar/tab presentation, the open chat's permissions, files and receipts,
 detailed counts and **Clear chat**. Opening it creates no task or permission.

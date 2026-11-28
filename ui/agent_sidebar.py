@@ -21,6 +21,8 @@ from ui.task_dialog import TaskDialog
 _ERRORS = (sqlite3.Error, OSError, RuntimeError, ValueError)
 # Model choices per native agent; None keeps the agent's own default.
 OTHER_MODEL = "__other__"
+# The agent new chats start with, as you last chose it (kept across restarts).
+NEW_CHAT_AGENT = "new_chat_agent"
 _AGENT_MODELS = {
     "codex": (None, "gpt-5.4"),
     "claude": (None, "opus", "sonnet", "haiku"),
@@ -140,6 +142,7 @@ class AgentSidebar(QDockWidget):
         self._new_model = None
         self._new_agent = "codex"
         self._agent_picked = False
+        self._saved_agent = None  # The last remembered agent this sidebar took.
         self._tab_tokens = {}
         self._attached = {}  # task -> tabs to send with its next message
         self._send_result = {"context": -1, "version": -1}
@@ -280,12 +283,19 @@ class AgentSidebar(QDockWidget):
         self._publish()
 
     def set_agent(self, agent):
-        if agent in dict(self._agent_choices()) and agent != self._new_agent:
+        """The agent for new chats, remembered for next time (and for the
+        other windows)."""
+        if agent not in dict(self._agent_choices()):
+            return
+        config = self._config()
+        if config is not None and config.get(NEW_CHAT_AGENT) != agent:
+            config.set(NEW_CHAT_AGENT, agent)
+            self._saved_agent = agent
+        if agent != self._new_agent:
             from services import agent_models
 
             self._agent_picked = True
             self._new_agent = agent
-            config = self._config()
             self._new_model = (
                 agent_models.chosen(config, agent) if config is not None else None
             )
@@ -478,6 +488,17 @@ class AgentSidebar(QDockWidget):
             key: place
             for key, _, place in getattr(self.providers, "assistants", list)()
         }
+        config = self._config()
+        saved = config.get(NEW_CHAT_AGENT) if config is not None else None
+        if saved in dict(choices) and saved != self._saved_agent:
+            # The agent you chose for new chats, here or in another window.
+            from services import agent_models
+
+            self._saved_agent = saved
+            self._agent_picked = True
+            if saved != self._new_agent:
+                self._new_agent = saved
+                self._new_model = agent_models.chosen(config, saved)
         if choices and (not self._agent_picked or self._new_agent not in dict(choices)):
             # Until you pick one, new chats use the first: a model you added,
             # else Codex.
@@ -1044,10 +1065,11 @@ class AgentSidebar(QDockWidget):
         )
         dialog.show()
 
-    def start_chat(self):
-        """A new chat with the agent for new chats, shown and selected; the
-        chat's task, or None when none could start. An open chat with that
-        agent and model that nothing was sent in yet is that new chat."""
+    def start_chat(self, agent=None):
+        """A new chat with the agent for new chats (or agent, this once),
+        shown and selected; the chat's task, or None when none could start.
+        An open chat with that agent and model that nothing was sent in yet
+        is that new chat."""
         if self._private or self.providers is None or not self.state.get("available"):
             return None
         if not self._agent_choices():
@@ -1063,12 +1085,19 @@ class AgentSidebar(QDockWidget):
             )
             self._publish()
             return None
-        if self._new_agent.startswith("web:"):
+        model = self._new_model
+        if agent is None or agent not in dict(self._agent_choices()):
+            agent = self._new_agent
+        elif agent != self._new_agent:
+            from services import agent_models
+
+            model = agent_models.chosen(self._config(), agent)
+        if agent.startswith("web:"):
             site = next(
                 (
                     s
                     for s in self.providers.website_chats()
-                    if "web:" + s["name"] == self._new_agent
+                    if "web:" + s["name"] == agent
                 ),
                 None,
             )
@@ -1076,12 +1105,12 @@ class AgentSidebar(QDockWidget):
                 self.browser_window._open_website_assistant(site["url"])
             return None
         unused = getattr(self.providers, "unused_chat", None)
-        task_id = unused(self._new_agent, self._new_model) if unused else None
+        task_id = unused(agent, model) if unused else None
         before = set(getattr(self.providers, "chats", None) or ())
         try:
             if task_id is None:
                 task_id = self.providers.new_chat(
-                    model=self._new_model, agent=self._new_agent, starter=self
+                    model=model, agent=agent, starter=self
                 )
             if rule == "ask":  # This workspace asks about everything.
                 self.service.mark_always_ask(task_id)
