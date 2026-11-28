@@ -7,6 +7,15 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**A walk through before the next reviews — November 28, 2026.** Driving
+Steed by hand in the reviewers' sandbox found: a Steed page saved at a place
+in it (Welcome's Agent step) reopened as a web search; Steed's pages showed
+blank in a tab whose page had used full screen (the engine's new drawing
+surface lay over them); a tab's hover card appeared in the strip's corner
+after a click; the agent panel's tip covered the toolbar; the chat's agent and
+model were cut off by the message box; the current tab's light stayed between
+two tabs after a restart. All fixed, each with a test.
+
 **The rest of what the third reviews found — November 28, 2026.**
 - *Agents*: the agent for new chats and each chat's model survive a restart,
   and the chat's model can be changed by the message box; "@" asks your agent;
