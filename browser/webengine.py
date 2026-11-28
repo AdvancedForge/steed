@@ -759,6 +759,13 @@ def set_tab_state(page, state: str) -> None:
     page.setLifecycleState(_TO_ENGINE[state])
 
 
+def on_tab_state(page, callback) -> None:
+    """callback(ACTIVE, FROZEN or UNLOADED) whenever the page's state changes."""
+    page.lifecycleStateChanged.connect(
+        lambda state: callback(_FROM_ENGINE.get(state, ACTIVE))
+    )
+
+
 def wake(page) -> None:
     """Resume a frozen page, or reload an unloaded one."""
     if page is not None and tab_state(page) != ACTIVE:

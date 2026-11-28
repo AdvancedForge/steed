@@ -11,7 +11,7 @@ from uuid import uuid4
 
 from PyQt6 import sip
 from PyQt6.QtCore import QEvent, QPoint, QRect, Qt, QTimer, QUrl
-from PyQt6.QtGui import QAction, QKeySequence, QPalette
+from PyQt6.QtGui import QAction, QIcon, QKeySequence, QPalette
 from PyQt6.QtWidgets import (
     QApplication,
     QDialog,
@@ -332,6 +332,11 @@ class BrowserTab(webengine.View):
             profile, self, config=window.config if window is not None else None
         )
         self.setPage(page)
+        # The site icon last shown, for when the page is unloaded (see icon()).
+        self._known_icon = QIcon()
+        self._engine_icon = True  # False once the page has been unloaded.
+        self.iconChanged.connect(self._remember_icon)
+        webengine.on_tab_state(page, self._tab_state_changed)
         settings = self.settings()
         configure_web_settings(settings)
         # Local pages must not be able to read remote content. Nothing in the
@@ -425,6 +430,28 @@ class BrowserTab(webengine.View):
         else:
             menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
             menu.popup(event.globalPos())
+
+    def _remember_icon(self, icon):
+        if not icon.isNull():
+            self._known_icon = QIcon(icon)
+
+    def _tab_state_changed(self, state):
+        if state == webengine.UNLOADED:
+            self._engine_icon = False
+
+    def icon(self):
+        """The site's icon. Asking the engine for the icon of a page that was
+        ever unloaded crashes (Qt 6.11: what holds its icon is gone, even
+        after it wakes and loads again), so such a tab answers with the last
+        icon the page reported (iconChanged)."""
+        page = self.page()
+        if (
+            page is None
+            or not self._engine_icon
+            or webengine.tab_state(page) == webengine.UNLOADED
+        ):
+            return QIcon(self._known_icon)
+        return super().icon()
 
     def new_window(self, kind) -> "BrowserTab":
         window = self.browser_window

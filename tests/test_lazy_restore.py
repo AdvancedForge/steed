@@ -16,11 +16,18 @@ from browser.browser_window import BrowserWindow
 from browser.tab_manager import _parse_states
 
 LONG = b"<title>%s</title>" + b"<p>line</p>" * 1500
+# A one-pixel PNG as the page's icon.
+ICON = (
+    b"<link rel=icon href='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB"
+    b"CAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='>"
+)
 
 
 class Pages(BaseHTTPRequestHandler):
     def do_GET(self):
         body = LONG.replace(b"%s", self.path.strip("/").encode())
+        if self.path == "/iconic":
+            body = ICON + body
         self.send_response(200)
         self.send_header("Content-Type", "text/html")
         self.send_header("Content-Length", str(len(body)))
@@ -133,6 +140,25 @@ class LazyRestoreTests(unittest.TestCase):
         self.window._save_current_tabs()
         saved = self.window.tab_manager.get_saved_tabs()
         self.assertEqual(saved[-1].scroll, [0.0, 2000.0])
+
+    def test_an_unloaded_tab_keeps_its_icon_without_asking_the_engine(self):
+        # Asking the engine for an unloaded page's icon crashed Steed (every
+        # session save asks each tab), after any tab had been unloaded.
+        tab = self.window._new_tab(url=f"{self.origin}/iconic", return_tab=True)
+        self.loaded(tab, "iconic")
+        self.wait(lambda: not tab.icon().isNull())
+        self.window._switch_tab(0)
+        self.wait(lambda: webengine.lightest_state(tab.page()) != webengine.ACTIVE)
+        self.window._discard_tab(tab)
+        self.wait(lambda: webengine.tab_state(tab.page()) == webengine.UNLOADED)
+        self.assertFalse(tab.icon().isNull())
+        self.window._save_current_tabs()
+        saved = self.window.tab_manager.get_saved_tabs()
+        self.assertTrue(saved[-1].icon.startswith("data:image/png;base64,"))
+        # Opening a page saves the session again.
+        self.window._new_tab(url="steed:activity", return_tab=True)
+        self.window._switch_tab(self.window.tabs.index(tab))
+        self.loaded(tab, "iconic")
 
     def test_saved_scroll_is_validated(self):
         states = _parse_states(
