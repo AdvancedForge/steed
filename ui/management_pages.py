@@ -74,7 +74,8 @@ SHARED_PAGES = frozenset(
 
 
 class WatchesDialog(HtmlSettingsDialog):
-    """Pages Steed keeps an eye on, what you asked about, what last changed."""
+    """Pages Steed keeps an eye on: what you asked about, whether each is on,
+    when it last looked and what it found."""
 
     def __init__(self, service, parent, open_url):
         super().__init__(parent)
@@ -92,34 +93,80 @@ class WatchesDialog(HtmlSettingsDialog):
                 "with Agent. Steed looks in the background with your sign-ins."
             )
         )
-        self.items = QTableWidget(0, 5)
+        self.items = QTableWidget(0, 7)
         self.items.setProperty(
             "empty", "No watches yet. Right-click a page and choose Watch with Agent."
         )
         self.items.setHorizontalHeaderLabels(
-            ["Page", "Tell me", "Then", "How often", "Last news"]
+            [
+                "Page",
+                "Tell me",
+                "Then",
+                "How often",
+                "Status",
+                "Last looked",
+                "What it found",
+            ]
         )
         self.items.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.items.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.items.itemDoubleClicked.connect(lambda _: self.open_selected())
         body.addWidget(self.items)
+        # What Look now is doing, then what it found.
+        self.status = QLabel("")
+        self.status.setWordWrap(True)
+        self.status.setProperty("htmlStatus", True)
+        body.addWidget(self.status)
         row = QHBoxLayout()
         chosen = []
+        self.pause_button = None
         for text, callback in (
             ("Open", self.open_selected),
             ("Look now", self.check_selected),
-            ("Pause or resume", self.pause_selected),
+            ("Edit…", self.edit_selected),
+            ("Pause", self.pause_selected),
             ("Remove", self.remove_selected),
         ):
             button = QPushButton(text)
             button.clicked.connect(callback)
             row.addWidget(button)
             chosen.append(button)
+            if text == "Pause":
+                self.pause_button = button
         body.addLayout(row)
         needs_selection(self.items, chosen)
+        self.items.itemSelectionChanged.connect(self._pause_label)
+        self.looking = None  # The watch you asked to look at now.
         service.changed.connect(self.refresh)
-        self.finished.connect(lambda _: service.changed.disconnect(self.refresh))
+        service.looked.connect(self._looked)
+        self.finished.connect(lambda _: self._disconnect())
         self.refresh()
+
+    def _disconnect(self):
+        self.service.changed.disconnect(self.refresh)
+        self.service.looked.disconnect(self._looked)
+
+    def when(self, stamp):
+        if not stamp:
+            return "Not yet"
+        local = self.time.localtime(stamp)
+        if local[:3] == self.time.localtime()[:3]:
+            return "Today " + self.time.strftime("%H:%M", local)
+        return self.time.strftime("%b %d %H:%M", local)
+
+    def status_of(self, watch):
+        state = self.service.state(watch["id"])
+        if state == "looking":
+            return "Looking now…"
+        if state == "waiting":
+            return "Looking next…"
+        if watch["paused"]:
+            return "Paused" + (
+                " (couldn't read the page)" if watch.get("failures", 0) >= 5 else ""
+            )
+        if watch.get("signed_out"):
+            return "On: sign in again"
+        return "On"
 
     def refresh(self):
         selected = self.selected()
@@ -127,29 +174,18 @@ class WatchesDialog(HtmlSettingsDialog):
         for watch in self.service.list():
             row = self.items.rowCount()
             self.items.insertRow(row)
-            when = (
-                self.time.strftime(
-                    "%b %d %H:%M", self.time.localtime(watch["last_change"])
-                )
-                if watch["last_change"]
-                else "Nothing yet"
+            found = watch.get("last_result") or (
+                watch["last_summary"] if watch["last_change"] else "Nothing yet"
             )
-            news = watch["last_summary"] or when
-            if watch.get("signed_out"):
-                news = "Sign in again (the page asks you to)"
-            if watch["paused"]:
-                news = "Paused" + (
-                    " (the page could not be read)"
-                    if watch.get("failures", 0) >= 5
-                    else ""
-                )
             for column, value in enumerate(
                 (
                     watch["title"],
                     watch["instruction"] or "Any change",
                     self.then_label(watch),
                     self.labels.get(watch["every"], watch["every"]),
-                    news,
+                    self.status_of(watch),
+                    self.when(watch.get("last_looked") or 0),
+                    found,
                 )
             ):
                 item = QTableWidgetItem(value)
@@ -157,6 +193,12 @@ class WatchesDialog(HtmlSettingsDialog):
                 self.items.setItem(row, column, item)
             if watch["id"] == selected:
                 self.items.selectRow(row)
+        self._pause_label()
+
+    def _pause_label(self):
+        """Pause or Resume: what the button will do to the chosen watch."""
+        watch = self._watch()
+        self.pause_button.setText("Resume" if watch and watch["paused"] else "Pause")
 
     @staticmethod
     def then_label(watch):
@@ -179,15 +221,52 @@ class WatchesDialog(HtmlSettingsDialog):
 
     def check_selected(self):
         if watch := self._watch():
+            self.looking = watch["id"]
+            self.status.setText(f"Looking at {watch['title']}…")
             self.service.check_now(watch["id"])
+
+    def _looked(self, watch, result):
+        if watch["id"] != self.looking:
+            return
+        self.looking = None
+        self.status.setText(f"Looked at {watch['title']} just now: {result}")
+
+    def edit_selected(self):
+        from ui.watch_dialog import WatchDialog
+
+        if watch := self._watch():
+            dialog = WatchDialog(
+                self.service,
+                watch["url"],
+                watch["profile"],
+                watch["title"],
+                watch.get("selector"),
+                "",
+                parent=self,
+                editing=watch,
+            )
+            dialog.watched.connect(
+                lambda saved: self.status.setText(f"Saved {saved['title']}.")
+            )
+            owner = self.presentation_owner()
+            if owner is not None:
+                owner._present_dialog(dialog, modal=False)
+            else:
+                dialog.show()
+            return dialog
 
     def pause_selected(self):
         if watch := self._watch():
             self.service.pause(watch["id"], not watch["paused"])
+            self.status.setText(
+                f"{watch['title']} is "
+                + ("on again." if watch["paused"] else "paused: Steed won't look.")
+            )
 
     def remove_selected(self):
         if watch := self._watch():
             self.service.remove(watch["id"])
+            self.status.setText(f"Removed {watch['title']}.")
 
 
 class HistoryDialog(HtmlSettingsDialog):

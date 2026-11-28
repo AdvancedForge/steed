@@ -306,6 +306,39 @@ class AccessPageTests(unittest.TestCase):
             access_levels.preset_of(self.registry.config, "agents"), "nothing"
         )
 
+    def test_approving_every_request_is_here_after_a_warning(self):
+        from ui.prompts import MessageBox
+
+        tab = self.window._new_tab(url="steed:access", return_tab=True)
+        page = tab.workspace_controller
+        self.wait(lambda: page.surface.ready)
+        tasks = self.registry.tasks
+
+        def send(enabled, answer):
+            with patch(
+                "browser.browser_window.QMessageBox.warning", return_value=answer
+            ) as warning:
+                page.command(
+                    {
+                        "context": page.context,
+                        "sequence": page.sequence + 1,
+                        "action": "approve_all",
+                        "enabled": enabled,
+                    }
+                )
+                for _ in range(5):  # The change waits for the command to return.
+                    self.app.processEvents()
+            return warning
+
+        no, yes = MessageBox.StandardButton.No, MessageBox.StandardButton.Yes
+        self.assertTrue(send(True, no).called)  # It warns first…
+        self.assertFalse(tasks.auto_approve_requests)
+        send(True, yes)
+        self.assertTrue(tasks.auto_approve_requests)  # …and turns on when you agree.
+        self.assertTrue(self.window.auto_approval_action.isChecked())
+        self.assertFalse(send(False, no).called)  # Off needs no warning.
+        self.assertFalse(tasks.auto_approve_requests)
+
 
 if __name__ == "__main__":
     unittest.main()

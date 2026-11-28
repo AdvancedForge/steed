@@ -111,14 +111,8 @@ FILL_FORM = (
     "for anything you don't know, and don't send the form: I'll check it first."
 )
 EXTRACT_SELECTION = "Pull the key facts out of this into a short table I can copy."
-# New Tab's errands: drafts that say what to fill in.
-ERRAND_DRAFTS = {
-    "price": "Watch the price of this for me and tell me when it drops below "
-    "my price. The page: … My price: …",
-    "tabs": "",
-    "form": "Fill in a form for me from my notes, and don't send it: I'll check "
-    "it first. The form's address: … My notes: …",
-}
+# New Tab's errands (each asks its questions in a dialog of its own).
+ERRANDS = ("price", "tabs", "form")
 EXTRACT_PAGE = (
     "Pull the main facts and figures on this page into a short table I can copy."
 )
@@ -1033,10 +1027,11 @@ class BrowserWindow(QMainWindow):
             lambda: self._new_tab(url="steed:activity", return_tab=True)
         )
         agents_menu.addAction(activity_action)
+        # Not in the menu, one click away: Access & permissions turns it on,
+        # after a warning.
         self.auto_approval_action = QAction("Approve All Agent Requests (unsafe)", self)
         self.auto_approval_action.setCheckable(True)
         self.auto_approval_action.toggled.connect(self._toggle_auto_approval)
-        agents_menu.addAction(self.auto_approval_action)
         self.pause_agents_action = QAction("Pause All Agents", self)
         self.pause_agents_action.setCheckable(True)
         self.pause_agents_action.setShortcut(QKeySequence("Ctrl+Alt+P"))
@@ -1424,6 +1419,7 @@ class BrowserWindow(QMainWindow):
         self.address_bar.url_changed.connect(self._navigate_to_url)
         self.address_bar.tab_switch_requested.connect(self._switch_to_tab_key)
         self.address_bar.tab_source = self._suggestion_tabs
+        self.address_bar.agent_source = self._suggestion_agents
         self.address_bar.back_requested.connect(self._go_back)
         self.address_bar.forward_requested.connect(self._go_forward)
         self.address_bar.reload_requested.connect(self._reload)
@@ -2852,6 +2848,11 @@ class BrowserWindow(QMainWindow):
                 else "Watch This Page with Agent…",
                 menu,
             )
+            watch.setStatusTip(
+                "Steed checks "
+                + ("the part you selected" if selection else "this page")
+                + " in the background and tells you when it changes"
+            )
             watch.triggered.connect(lambda: self.watch_page(tab))
             menu.insertAction(first, watch)
 
@@ -2912,11 +2913,19 @@ class BrowserWindow(QMainWindow):
                 )
 
                 def watched(watch):
+                    from services.watches import INTERVAL_LABELS
                     from ui.assistant_choice import ensure
+                    from ui.notifications import show_toast
 
-                    self.status_bar.showMessage(
-                        f"Watching {watch['title']}. Settings → Everything → Watches.",
-                        6000,
+                    every = INTERVAL_LABELS.get(watch["every"], "").lower()
+                    asked = watch["instruction"]
+                    show_toast(
+                        self,
+                        f"Watching {watch['title'][:80]}",
+                        f"Steed looks {every} and tells you "
+                        + (f"“{asked[:80]}”." if asked else "about any change.")
+                        + " Click to see your watches.",
+                        lambda: self._new_tab(url="steed:watches", return_tab=True),
                     )
                     # Watches ask the helper in the background: settle who, now.
                     ensure(self, lambda _command: None)
@@ -3014,8 +3023,8 @@ class BrowserWindow(QMainWindow):
             if window.agent_message(text, send=True, new_chat=True) is None:
                 notifier.notify(
                     f"Routine “{routine['name']}” could not start",
-                    "No agent is set up. Agents → Access and Setup → "
-                    "Agent Connection Setup.",
+                    "No agent is set up. Choose Agents → More Agent Tools → "
+                    "Add an Assistant.",
                     kind="needs_me",
                 )
                 return
@@ -3079,8 +3088,45 @@ class BrowserWindow(QMainWindow):
 
         registry.routines.noticed.connect(routine_noticed)
 
+    def _suggestion_agents(self):
+        """[(token, name)] for "@" in the address bar: the chat's agent
+        first, then every other one set up (none in incognito)."""
+        self._agent_keys = []
+        if self._closing or self.profile_manager.current_profile_name == "search":
+            return []
+        from ui.address_bar import agent_token
+
+        providers = self.profile_manager.registry.agent_providers
+        try:
+            choices = [
+                (key, name)
+                for key, name in providers.agent_choices()
+                if not key.startswith("web:")
+            ]
+        except (OSError, ValueError, RuntimeError):
+            choices = []
+        sidebar = self.agent_sidebar
+        shown = getattr(sidebar, "_task_id", None)
+        current = providers.chats.get(shown, {}).get("agent_key")
+        choices.sort(key=lambda choice: choice[0] != current)
+        found = []
+        for key, name in choices:
+            token = agent_token(name)
+            if token and token not in dict(found):
+                found.append((token, name))
+                self._agent_keys.append((token, key))
+        return found
+
     def ask_agent(
-        self, tab, *, selection="", link="", page="", question="", send=False
+        self,
+        tab,
+        *,
+        selection="",
+        link="",
+        page="",
+        question="",
+        send=False,
+        agent=None,
     ):
         """Bring your agent in on what you are looking at: a selection or link
         if given, else the page itself, whose text goes with your message so
@@ -3109,7 +3155,7 @@ class BrowserWindow(QMainWindow):
                     return
                 page = " ".join(str(body or "").split())[:PAGE_TEXT_SHARED]
                 block = f"[This page: {title[:160]} — {address[:400]}]\n{page}"
-                self.agent_message("\n\n".join([*parts, block]), send=True)
+                self.agent_message("\n\n".join([*parts, block]), send=True, agent=agent)
 
             from ui.page_text import read_page_text
 
@@ -3124,17 +3170,18 @@ class BrowserWindow(QMainWindow):
         else:
             parts.append(source)
         text = "\n\n".join(parts) + ("" if send else "\n\n")
-        task = self.agent_message(text, send=send)
+        task = self.agent_message(text, send=send, agent=agent)
         if task is not None and web and not (selection or link):
             self.agent_sidebar.attach_tab(task, tab)
         return task
 
-    def agent_message(self, text, *, send=False, new_chat=False):
+    def agent_message(self, text, *, send=False, new_chat=False, agent=None):
         """Open the agent sidebar on a conversation (the one shown, else any
         connected one, else a new chat; new_chat: always a new one) with
         text: as a draft for you to finish, or sent. A new chat is still
         starting, so the text waits there as a draft and is sent once the
-        agent is connected."""
+        agent is connected. agent: only a chat with that agent (key), or a
+        new one with it."""
         if self._closing or self.profile_manager.current_profile_name == "search":
             self.status_bar.showMessage("Agents are not available in incognito.", 5000)
             return None
@@ -3144,13 +3191,26 @@ class BrowserWindow(QMainWindow):
             return None
         providers = self.profile_manager.registry.agent_providers
         service = self.profile_manager.registry.tasks
+
+        def wanted(task):
+            if agent is None:
+                return True
+            return providers.chats.get(task, {}).get("agent_key") == agent
+
         task = None if new_chat else sidebar._task_id
-        if not new_chat and task not in service.external_tasks:
+        if not new_chat and (task not in service.external_tasks or not wanted(task)):
             task = next(
-                (t for t in providers.chats if t in service.external_tasks), None
+                (
+                    t
+                    for t in providers.chats
+                    if t in service.external_tasks and wanted(t)
+                ),
+                None,
             )
         if task is None:
             before = sidebar._task_id
+            if agent is not None and hasattr(sidebar, "set_agent"):
+                sidebar.set_agent(agent)
             sidebar.start_chat()
             task = sidebar._task_id
             if task is None or (new_chat and task == before):
@@ -3391,7 +3451,7 @@ class BrowserWindow(QMainWindow):
                 "send or change account data, run generated packages and apply page/layout changes "
                 "without another approval. This may be unsafe: websites and agent output can "
                 "contain malicious instructions.\n\nOnly enable this for agents you trust. "
-                "You can turn it off in Agents; Take Back and Cancel still work. It does not "
+                "You can turn it off in Access & permissions; Take Back and Cancel still work. It does not "
                 "connect accounts, enable library folders, bypass validation or replay uncertain effects.",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No,
@@ -4573,9 +4633,27 @@ class BrowserWindow(QMainWindow):
         self.live_bar.setVisible(session_id is not None and not self._closing)
         if session_id is not None:
             snapshot = service.backend.inspect(session_id)
-            self.live_label.setText(
-                f"Agent task {snapshot.task_id[:8]} controls this tab · Normal website activity continues"
+            self.live_label.setText(self._live_control_text(service, snapshot.task_id))
+
+    def _live_control_text(self, service, task_id):
+        """Who is using the tab, in words: "Codex is using this tab…"."""
+        providers = self.profile_manager.registry._agent_providers
+        name = providers.agent_names.get(task_id) if providers is not None else None
+        if name:
+            who = f"{name} is using this tab"
+        else:
+            # An agent connected from elsewhere: say what it set out to do.
+            try:
+                objective = " ".join(service.store.get(task_id).objective.split())
+            except KeyError:
+                objective = ""
+            who = "An agent is using this tab" + (
+                f" for “{objective[:80]}”" if objective else ""
             )
+        live = service._grants.get(task_id)
+        if live is not None and "submit" not in live[1].scope.actions:
+            who += " (you press its buttons and send its forms)"
+        return who + ". You can keep browsing; Take Back stops it."
 
     def _take_back_tab(self, tab):
         if self._live_tasks is not None:
@@ -4587,21 +4665,14 @@ class BrowserWindow(QMainWindow):
             self._take_back_tab(tab)
             tab.setFocus()
 
-    def delegate_tabs(self, task_id, *, whole_profile=False):
+    def delegate_tabs(self, task_id, *, whole_profile=False, send_forms=True):
         if self.workspace_agents() == "never":
             raise ValueError("Agents are not allowed in this workspace.")
         service = self.profile_manager.registry.tasks
         if whole_profile:
-            name = self.profile_manager.current_profile_name
-            tabs = [
-                tab
-                for owner in service.profiles.owners
-                if owner.current_profile_name == name
-                for tab in getattr(owner.parent(), "tabs", ())
-                if not getattr(tab, "agent_panel", False)
-                and not tab.workspace_name
-                and tab.url().scheme() in ("http", "https")
-            ]
+            from ui.tab_control import website_tabs
+
+            tabs = website_tabs(self)
         else:
             tabs = [self.tabs[self.current_tab_index]] if self.tabs else []
             if tabs and tabs[0].workspace_name:
@@ -4611,7 +4682,7 @@ class BrowserWindow(QMainWindow):
                 if source not in self.tabs:
                     raise ValueError("Select a browsing tab before delegating it")
                 tabs = [source]
-        return service.live_tabs.request(task_id, tabs)
+        return service.live_tabs.request(task_id, tabs, send_forms=send_forms)
 
     def _navigate_to_url(self, url_text: str):
         tip = getattr(self, "_tip", None)
@@ -4624,9 +4695,21 @@ class BrowserWindow(QMainWindow):
     def _navigate_tab_to_url(self, tab: BrowserTab, url_text: str):
         if tab not in self.tabs or self._closing:
             return
-        if url_text.startswith("@") and url_text[1:].strip():
-            # "@ question": ask your agent about this page instead.
-            self.ask_agent(tab, question=url_text[1:].strip(), send=True)
+        if url_text.startswith("@"):
+            # "@question" asks your agent about this page instead, and
+            # "@codex question" asks Codex; "@" alone starts a draft.
+            agent, question = None, url_text[1:].strip()
+            from ui.address_bar import ask_rows
+
+            agents = self._suggestion_agents()
+            named = ask_rows(url_text, agents)
+            if len(named) == 1 and named[0][0]:
+                token, _, question = named[0]
+                agent = dict(self._agent_keys).get(token)
+            if question:
+                self.ask_agent(tab, question=question, send=True, agent=agent)
+            else:
+                self.ask_agent(tab, page="", agent=agent)
             self.address_bar.set_url(display_url(tab.url()))
             return
         tab.workspace_exit_token = None
@@ -8342,11 +8425,19 @@ class BrowserWindow(QMainWindow):
         )
 
     def start_errand(self, name):
-        """New Tab's errands: a draft to finish, or the tabs to summarise."""
+        """New Tab's errands: the tabs to summarise, or a few questions in
+        order (which page, then the rest) before your assistant starts."""
         if name == "tabs":
             self.compare_tabs(summarise=True)
-        else:
-            self.agent_message(ERRAND_DRAFTS[name])
+            return None
+        if self._closing or self.profile_manager.current_profile_name == "search":
+            self.status_bar.showMessage("Agents are not available in incognito.", 5000)
+            return None
+        from ui.errands import ErrandDialog
+
+        dialog = ErrandDialog(self, name, FILL_FORM)
+        self._present_dialog(dialog, modal=False)
+        return dialog
 
     def compare_tabs(self, summarise=False):
         """The text of the tabs you pick, in a message to your agent."""
@@ -9594,7 +9685,7 @@ class BrowserWindow(QMainWindow):
             action == "errand"
             and len(params) == 1
             and params[0][0] == "name"
-            and params[0][1] in ERRAND_DRAFTS
+            and params[0][1] in ERRANDS
         ):
             self.start_errand(params[0][1])
         elif action == "reopen" and len(params) == 1 and params[0][0] == "id":

@@ -370,7 +370,7 @@ window.steedUI = {render(next) {
   visible("welcome", !next.usable);
   visible("welcome-start-row", next.available && next.has_provider);
   text("welcome-copy", next.private ? "Agent chats are off in private browsing. Switch to a regular profile to chat." : next.available ? "Ask for anything. It keeps working while you browse." : "Agent chats are unavailable. Open Connection setup from the Agents menu to check your connection.");
-  text("welcome-note", next.yolo ? "Agent requests are approved automatically. Turn it off in Agents → Access and Setup to review access." : "Only what you send is shared. You choose what it may do.");
+  text("welcome-note", next.yolo ? "Agent requests are approved automatically. Turn it off in Access & permissions to review access." : "Only what you send is shared. You choose what it may do.");
   visible("new-chat", next.available && next.has_provider);
   visible("task-picker", next.available && next.tasks.length > 0);
   visible("chats-toggle", next.available && next.tasks.length > 0);

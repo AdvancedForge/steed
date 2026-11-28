@@ -1749,8 +1749,12 @@ class TaskService(QObject):
                 "profile_selector": None,
                 "shared_profile_available": False,
                 "source": "no_browser_window",
+                "controlled_tabs": 0,
             }
-        return self.profiles.agent_context()
+        context = dict(self.profiles.agent_context())
+        # Tabs the person already handed to this task: no request needed.
+        context["controlled_tabs"] = len(self.live_tabs.controlled(task_id))
+        return context
 
     def _capabilities(self, task_id):
         """Discover implemented authority without opening pages or issuing grants."""

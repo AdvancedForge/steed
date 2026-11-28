@@ -216,16 +216,107 @@ class WatchTests(unittest.TestCase):
         self.window._add_ask_agent_item(menu, tab, None)
         labels = [a.text() for a in menu.actions()]
         self.assertIn("Watch This Page with Agent…", labels)
+        # Pointing at it says what it does.
+        watch = next(a for a in menu.actions() if a.text().startswith("Watch This"))
+        self.assertIn("tells you when it changes", watch.statusTip())
         with patch.object(agent_once, "agent_commands", return_value={}):
             dialog = WatchDialog(
                 self.service, self.url, "global", "Kettle", None, "Price: $59"
             )
+            # The example action is a safe one, not shopping on your behalf.
+            example = dialog.then.placeholderText()
+            self.assertIn("summarise what changed", example)
+            self.assertNotIn("cart", example)
             dialog.instruction.setText("when it's back in stock")
             dialog.save()
         page = controller(self.window, "watches")
         self.assertEqual(page.items.rowCount(), 1)
         self.assertEqual(page.items.item(0, 1).text(), "when it's back in stock")
         page.deleteLater()
+
+    def test_look_now_shows_progress_and_what_it_found(self):
+        from ui.management_pages import controller
+
+        watch = self.service.add(
+            self.url, "global", "Kettle", "", "#price", "Price: $59"
+        )
+        self.service.pause(watch["id"])
+        page = controller(self.window, "watches")
+        status = lambda: page.items.item(0, 4).text()  # noqa: E731
+        self.assertEqual(status(), "Paused")
+        self.assertEqual(page.items.item(0, 5).text(), "Not yet")
+        page.items.selectRow(0)
+        self.assertEqual(page.pause_button.text(), "Resume")
+        with patch.object(agent_once, "agent_commands", return_value={}):
+            # Look now looks even at a paused watch, and says so at once.
+            page.check_selected()
+            self.assertEqual(page.status.text(), "Looking at Kettle…")
+            self.assertEqual(status(), "Looking now…")
+            self.wait(lambda: self.service.current is None)
+        self.assertEqual(page.status.text(), "Looked at Kettle just now: No change")
+        self.assertEqual(page.items.item(0, 6).text(), "No change")
+        self.assertTrue(page.items.item(0, 5).text().startswith("Today "))
+        self.assertEqual(status(), "Paused")
+        page.pause_selected()
+        self.assertEqual(status(), "On")
+        self.assertEqual(page.pause_button.text(), "Pause")
+        self.assertIn("on again", page.status.text())
+        Shop.price = "61"
+        with patch.object(agent_once, "agent_commands", return_value={}):
+            page.check_selected()
+            self.wait(lambda: self.service.current is None)
+        self.assertEqual(page.items.item(0, 6).text(), "“$59” is now “$61”.")
+        page.deleteLater()
+
+    def test_a_watch_can_be_edited_from_the_watches_page(self):
+        from ui.management_pages import controller
+
+        self.service.add(self.url, "global", "Kettle", "any change", "#price", "x")
+        page = controller(self.window, "watches")
+        page.items.selectRow(0)
+        with patch.object(agent_once, "agent_commands", return_value={}):
+            dialog = page.edit_selected()
+        self.assertEqual(dialog.windowTitle(), "Edit watch")
+        self.assertEqual(dialog.instruction.text(), "any change")
+        dialog.instruction.setText("when it's under $50")
+        dialog.every.setCurrentIndex(dialog.every.findData("daily"))
+        dialog.then.setText("summarise what changed")
+        dialog.save()
+        (saved,) = self.service.list()
+        self.assertEqual(
+            (saved["instruction"], saved["every"], saved["then"]),
+            ("when it's under $50", "daily", "summarise what changed"),
+        )
+        self.assertEqual(saved["selector"], "#price")  # Still the same part.
+        self.assertEqual(page.items.item(0, 1).text(), "when it's under $50")
+        self.assertEqual(page.items.item(0, 3).text(), "Every day")
+        page.deleteLater()
+
+    def test_making_a_watch_says_so_where_you_look(self):
+        from ui.watch_dialog import WatchDialog
+
+        self.window.show()
+        tab = self.window._new_tab(url=self.url, return_tab=True)
+        self.wait(lambda: tab.title() == "Kettle")
+        with patch.object(agent_once, "agent_commands", return_value={}):
+            self.window.watch_page(tab)
+            self.wait(
+                lambda: any(
+                    isinstance(host.source, WatchDialog)
+                    for host in self.window._html_dialogs
+                )
+            )
+            dialog = next(
+                host.source
+                for host in self.window._html_dialogs
+                if isinstance(host.source, WatchDialog)
+            )
+            dialog.instruction.setText("when it's under $50")
+            dialog.save()
+        (toast,) = self.window._toasts
+        self.assertEqual(toast.title.text(), "Watching Kettle")
+        self.assertIn("every hour", toast.body.text())
+        self.assertIn("when it's under $50", toast.body.text())
 
 
 if __name__ == "__main__":

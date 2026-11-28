@@ -126,7 +126,10 @@ class WebChatTests(unittest.TestCase):
 
         window = self.window()
         agents = window._layout_menus["agents"]
-        chats = next(a.menu() for a in agents.actions() if a.text() == "Website Chats")
+        more = next(
+            a.menu() for a in agents.actions() if a.text() == "More Agent Tools"
+        )
+        chats = next(a.menu() for a in more.actions() if a.text() == "Website Chats")
         label, url = next(iter(WEB_CHATS.items()))
         action = next(a for a in chats.actions() if a.text() == label)
         with patched.object(type(window), "_open_website_assistant") as opened:

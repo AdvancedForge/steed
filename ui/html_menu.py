@@ -178,6 +178,7 @@ class HtmlMenu(QDialog):
                     "submenu": action.menu() is not None,
                     "editor": bool(action.property("steed_editor")),
                     "shortcut": action.shortcut().toString(),
+                    "tip": action.statusTip()[:200],
                 }
             )
         self.actions = actions

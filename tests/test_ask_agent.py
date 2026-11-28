@@ -175,6 +175,41 @@ class AskAgentTests(unittest.TestCase):
         self.assertIn("Compare with Other Tabs…", errands(Request()))
         self.window._close_tab(self.window.tabs.index(other))
 
+    def test_new_tab_errands_ask_which_page_then_carry_on(self):
+        from ui.errands import ANOTHER, ErrandDialog
+
+        self.window._new_tab(url="steed:newtab")
+        # Watch a price: which page, then the watch dialog for it.
+        price = self.window.start_errand("price")
+        self.assertIsInstance(price, ErrandDialog)
+        self.assertIsNotNone(price.presentation_host())  # Steed's own dialog.
+        self.assertEqual(price.windowTitle(), "Watch a price")
+        self.assertEqual(price.page.itemText(0), "Tide pools (example.org)")
+        self.assertTrue(price.address.isHidden())  # Only for another page.
+        with patch.object(self.window, "watch_page") as watch:
+            price.go.click()
+        watch.assert_called_once_with(self.tab)
+        self.assertIs(self.window.tabs[self.window.current_tab_index], self.tab)
+        self.assertEqual(self.sidebar.drafts, [])  # No template in the chat.
+        # Another page: its address, checked, then opened and watched.
+        price = self.window.start_errand("price")
+        price.page.setCurrentIndex(price.page.findData(ANOTHER))
+        self.assertFalse(price.address.isHidden())
+        price.address.setText("not a page")
+        price.go.click()
+        self.assertEqual(price.error.text(), "Enter the address of a web page.")
+        price.reject()
+        # Fill a form: which page and your notes, then your assistant.
+        form = self.window.start_errand("form")
+        form.notes.setPlainText("Name: Sam Lee")
+        with patch.object(self.window, "ask_agent") as ask:
+            form.go.click()
+        (tab,), options = ask.call_args
+        self.assertIs(tab, self.tab)
+        self.assertTrue(options["question"].startswith("Fill in the form"))
+        self.assertTrue(options["question"].endswith("My notes:\nName: Sam Lee"))
+        self.assertTrue(options["send"])
+
     def test_at_in_the_address_bar_sends_the_question_with_the_page(self):
         self.service.external_tasks.add("connected-task")
         self.sidebar._task_id = "connected-task"
@@ -194,6 +229,29 @@ class AskAgentTests(unittest.TestCase):
             self.window.profile_manager, "current_profile_name", "search"
         ):
             self.assertIsNone(self.window.ask_agent(self.tab, page=""))
+
+    def test_at_name_in_the_address_bar_asks_that_assistant(self):
+        providers = self.registry.agent_providers
+        choices = [("codex", "Codex"), ("claude", "Claude Code")]
+        with (
+            patch.object(providers, "agent_choices", return_value=choices),
+            patch.object(self.window, "ask_agent") as ask,
+        ):
+            self.assertEqual(
+                self.window._suggestion_agents(),
+                [("codex", "Codex"), ("claude", "Claude Code")],
+            )
+            self.window._navigate_tab_to_url(self.tab, "@claude how fast?")
+            ask.assert_called_with(
+                self.tab, question="how fast?", send=True, agent="claude"
+            )
+            self.window._navigate_tab_to_url(self.tab, "@how fast?")
+            ask.assert_called_with(
+                self.tab, question="how fast?", send=True, agent=None
+            )
+            self.window._navigate_tab_to_url(self.tab, "@codex")
+            ask.assert_called_with(self.tab, page="", agent="codex")
+        self.assertEqual(self.tab.url().toString(), "https://example.org/tides")
 
     def test_desktop_notifications_when_the_agent_replies_or_needs_you(self):
         from ui.desktop_notify import DesktopNotifier

@@ -25,7 +25,7 @@
           <summary>Settings and tools <span aria-hidden="true">⌄</span></summary>
           <div class="options-content">
             <div id="model-control"><label for="agent">Agent for new chats</label><select id="agent"></select><div id="model-row"><label for="model">Model</label><select id="model"></select></div><button type="button" class="link-button" data-action="add_assistant">Add an assistant…</button></div>
-            <div class="button-grid task-tools"><button id="permissions" data-action="permissions">Permissions</button><button id="files" data-action="files">Task files</button><button id="receipts" data-action="receipts">Receipts</button><button id="clear" data-action="clear">Clear chat</button></div>
+            <div class="button-grid task-tools"><button id="permissions" data-action="permissions" title="What you allowed this chat's agent to do, and the steps it took">Permissions</button><button id="files" data-action="files" title="Files this chat's agent made, or that you shared with it">Task files</button><button id="receipts" data-action="receipts" title="What this chat's agent did in your connected apps (a message sent, a document changed) and what came of it">Receipts</button><button id="clear" data-action="clear">Clear chat</button></div>
             <div class="button-grid"><button data-action="setup">Connection setup</button><button id="library" data-action="library">File library</button><button id="open-tab" data-action="open_tab">Open as tab</button><button id="show-sidebar" data-action="show_sidebar">Show sidebar</button><button id="pause-agents" data-action="pause_agents">Pause all agents</button></div>
             <p id="status" class="status"></p><p id="summary" class="caption"></p>
           </div>
@@ -67,7 +67,7 @@
         <ul id="mentions" class="mentions" role="listbox" aria-label="Tabs to attach" hidden></ul>
         <div id="attached" class="attached-tabs" aria-label="Attached tabs"></div>
         <div class="composer-box"><textarea id="composer" placeholder="Message your agent…" rows="1" spellcheck="true"></textarea><button id="send" class="send" data-action="send" aria-label="Send" title="Send (Enter)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
-        <div class="task-actions"><span class="hint" title="Enter sends; Shift+Enter adds a line">@ adds a tab, / runs a skill</span><button id="delegate" class="text-button" data-action="delegate" hidden>Give tab control…</button><button id="cancel" class="text-button" data-action="cancel" hidden>Stop chat</button></div>
+        <div class="task-actions"><span class="hint" title="Enter sends; Shift+Enter adds a line">@ adds a tab, / runs a skill</span><button id="delegate" class="text-button" data-action="delegate" title="Let the agent use your tab: read it, scroll and fill it in. You choose whether it may press buttons and send forms." hidden>Give tab control…</button><button id="cancel" class="text-button" data-action="cancel" hidden>Stop chat</button></div>
       </section>
       <section id="ended" class="ended" aria-label="This chat has ended" hidden>
         <button id="continue-chat" class="primary" data-action="continue_chat" hidden>Continue this chat</button>

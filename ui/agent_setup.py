@@ -59,10 +59,12 @@ class AgentSetupDialog(HtmlSettingsDialog):
         self.resize(620, 580)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         layout = QVBoxLayout(self)
-        intro = QLabel(
-            "For connecting other agent programs (an editor, a terminal agent, your "
-            "own tool) to Steed. Chats in the sidebar, Codex and Claude Code need "
-            "none of this."
+        self.intro = intro = QLabel(
+            "For connecting an agent program you run yourself (an editor, a "
+            "terminal agent, your own tool) to Steed. Chats you start in the agent "
+            "sidebar, Codex and Claude Code included, are connected by Steed "
+            "itself and skip these steps. Like any agent, they still ask before "
+            "using your tabs: Give tab control in the chat hands one over."
         )
         intro.setWordWrap(True)
         intro.setProperty("role", "quote")

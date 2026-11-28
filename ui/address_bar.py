@@ -27,6 +27,7 @@ TITLE_ROLE = Qt.ItemDataRole.UserRole + 1
 KIND_ROLE = Qt.ItemDataRole.UserRole + 2
 KEY_ROLE = Qt.ItemDataRole.UserRole + 3
 KIND_ICONS = {
+    "ask": "go",
     "search": "search",
     "suggest": "search",
     "go": "go",
@@ -36,6 +37,31 @@ KIND_ICONS = {
 }
 LIMITS = {"suggest": 4, "tab": 3, "bookmark": 4, "history": 8}
 MAX_SUGGESTIONS = 10
+
+
+def ask_rows(text, agents):
+    """What "@…" offers: [(token, name, question)] for the assistant named
+    right after "@" ("@codex …"), else for each of them; with none set up,
+    one row for your assistant."""
+    body = text[1:]
+    lower = body.lower()
+    named = [
+        (token, name)
+        for token, name in agents
+        if lower == token or lower.startswith(token + " ")
+    ]
+    if named:
+        token, name = named[0]
+        return [(token, name, body[len(token) :].strip())]
+    if not agents:
+        return [("", "your assistant", body.strip())]
+    return [(token, name, body.strip()) for token, name in agents]
+
+
+def agent_token(name):
+    """How you name an assistant after "@": its first word, in lower case."""
+    word = "".join(c for c in (name.split() or [""])[0] if c.isalnum())
+    return word.lower()
 
 
 def looks_like_address(text):
@@ -108,7 +134,7 @@ class SuggestionDelegate(QStyledItemDelegate):
         url = index.data(Qt.ItemDataRole.UserRole) or ""
         if kind == "tab":
             url = "Switch to tab · " + url
-        elif kind in ("search", "go", "suggest"):
+        elif kind in ("search", "go", "suggest", "ask"):
             url = index.data(Qt.ItemDataRole.ToolTipRole) or ""
         painter.setPen(QColor(colors["ink"]))
         painter.drawText(
@@ -258,6 +284,8 @@ class AddressBar(QWidget):
         self.history_entries = []
         self.bookmark_entries = []
         self.tab_source = lambda: []
+        # [(token, name)]: the assistants "@" offers ("@codex …" asks Codex).
+        self.agent_source = lambda: []
         self.search_name = "the web"
         self.completer.popup().setItemDelegate(SuggestionDelegate(self))
         self.site_action = self.address_input.addAction(
@@ -578,7 +606,20 @@ class AddressBar(QWidget):
             rows.append((kind, title, url, key, hint))
 
         keyword = getattr(self, "keyword_source", lambda _: None)(text)
-        if keyword is not None:
+        if text.startswith("@"):
+            # "@question" or "@name question": your assistants, first.
+            for token, name, question in ask_rows(text, self.agent_source()):
+                add(
+                    "ask",
+                    f"Ask {name}: “{question}”"
+                    if question
+                    else f"Ask {name} about this page",
+                    f"@{token} {question}".rstrip() if token else text,
+                    hint="Your assistant answers, with this page",
+                )
+            # Enter asks too; a question for your assistant is never sent
+            # ahead to the search engine as you type.
+        elif keyword is not None:
             _, name, rest = keyword
             add("search", f"Search {name} for “{rest}”", text, hint="Search keyword")
         elif looks_like_address(text):

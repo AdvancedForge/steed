@@ -82,6 +82,8 @@ window.steedUI = {render(next) {
   for (const row of next.rows) {
     if (row.separator) { items.append(document.createElement('hr')); continue; }
     const button = document.createElement('button'); button.disabled = !row.enabled; button.dataset.action = row.id; button.setAttribute('role', 'menuitem');
+    // What the item does, when you point at it.
+    if (row.tip) button.title = row.tip;
     button.append(icon(row.checked ? 'check' : row.icon)); button.classList.toggle('checked', !!row.checked); for (const [cls, text] of [['mark', row.checked ? '✓' : ''], ['label', row.text], ['shortcut', row.shortcut], ['arrow', row.submenu ? '›' : '']]) { const span = document.createElement('span'); span.className = cls; span.textContent = text; button.append(span); }
     button.onclick = () => { clearTimeout(hover); command('activate', row.id, button); };
     // Only sub-menus open on hover; anything else waits for a click.

@@ -358,11 +358,11 @@ class SimpleNewTabTests(unittest.TestCase):
         self.pages.set_from_page("global", [("errands", "1")])
         tab = self.window._new_tab(url="steed:newtab", return_tab=True)
         self.loaded(tab)
-        with patch.object(self.window, "agent_message") as message:
+        with patch.object(self.window, "start_errand") as errand:
             self.window._start_page_action(
                 tab, QUrl("steed://action/errand?name=price")
             )
-        self.assertTrue(message.call_args.args[0].startswith("Watch the price"))
+        errand.assert_called_once_with("price")
         with patch.object(self.window, "compare_tabs") as compare:
             self.window._start_page_action(tab, QUrl("steed://action/errand?name=tabs"))
             self.window._start_page_action(tab, QUrl("steed://action/errand?name=x"))

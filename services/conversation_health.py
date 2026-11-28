@@ -35,7 +35,9 @@ _GUIDANCE = {
     ),
     "action_out_of_scope": (
         "Action outside approved access",
-        "Ask the agent to request the missing action and wait for approval.",
+        "The agent tried something you haven't allowed. If you chose to press "
+        "buttons and send forms yourself, it should point you to the button "
+        "instead; otherwise it can ask for the missing permission.",
         "permissions",
     ),
     "origin_out_of_scope": (

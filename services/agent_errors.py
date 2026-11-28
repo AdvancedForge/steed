@@ -105,7 +105,7 @@ OPERATION_GUIDANCE = {
     "target_not_editable": "The control is disabled, readonly, hidden or no longer editable. Inspect the current page before another attempt.",
     "focus_unavailable": "The page refused or redirected input focus. Inspect the intended control and current page; no automatic retry is performed.",
     "visible_view_required": "Show the page with session.watch before capturing its viewport.",
-    "action_out_of_scope": "This action is missing from the active grant. Read grant.list and request an updated scope; keep waiting for approval before using it.",
+    "action_out_of_scope": "This action is missing from the active grant. In a tab the person handed you where browser.tabs reports may_press_buttons=false, they press buttons and send forms themselves: fill in the form, then call browser.ask_person with reason 'confirm', a short message and the button's target so they check and press it. Otherwise read grant.list and request an updated scope; keep waiting for approval before using it.",
     "origin_out_of_scope": "This site's origin is missing from the approved scope. Request an updated scope with the exact new origin.",
     "profile_out_of_scope": "Use the exact profile selector in grant.list. For a new isolated session request profile='private'.",
     "live_tab_not_shared": "The user must select Share browser tabs in the sidebar before this tab can be adopted. Approval alone does not share tabs.",

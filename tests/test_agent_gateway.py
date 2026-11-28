@@ -407,6 +407,7 @@ class AgentGatewayTests(unittest.TestCase):
                 "profile_selector": None,
                 "shared_profile_available": False,
                 "source": "no_browser_window",
+                "controlled_tabs": 0,
             },
         )
         self.assertIn("error", self.call(socket, "browser.context", task_id="foreign"))

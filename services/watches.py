@@ -132,6 +132,7 @@ class WatchService(QObject):
     changed = pyqtSignal()
     fired = pyqtSignal(dict, str)  # the watch, what to say
     signed_out = pyqtSignal(dict)  # the watch, which now meets a sign-in page
+    looked = pyqtSignal(dict, str)  # the watch, what this look found
 
     def __init__(self, registry):
         super().__init__(registry)
@@ -147,6 +148,7 @@ class WatchService(QObject):
         self.current = None
         self.judge = None
         self.closed = False
+        self.wanted = set()  # Look now: these first, even when paused.
         self.timer = QTimer(self)
         self.timer.setInterval(TICK_MS)
         self.timer.timeout.connect(self.tick)
@@ -207,8 +209,25 @@ class WatchService(QObject):
         self._save()
         return dict(watch)
 
+    def edit(self, watch_id, instruction="", every="hourly", then="", then_mode="ask"):
+        """Change what to tell you about, how often, and what happens then."""
+        if every not in INTERVALS:
+            raise ValueError("Choose how often to look.")
+        if then_mode not in THEN_MODES:
+            raise ValueError("Choose when the agent acts.")
+        for watch in self.watches:
+            if watch["id"] == watch_id:
+                watch["instruction"] = str(instruction or "").strip()[:400]
+                watch["every"] = every
+                watch["then"] = " ".join(str(then or "").split())[:400]
+                watch["then_mode"] = then_mode
+                self._save()
+                return dict(watch)
+        raise ValueError("That watch is gone.")
+
     def remove(self, watch_id):
         self.watches = [w for w in self.watches if w["id"] != watch_id]
+        self.wanted.discard(watch_id)
         self._save()
 
     def pause(self, watch_id, paused=True):
@@ -218,10 +237,17 @@ class WatchService(QObject):
         self._save()
 
     def check_now(self, watch_id):
-        for watch in self.watches:
-            if watch["id"] == watch_id:
-                watch["last_checked"] = 0.0
+        """Look at this one next (now, unless another look is under way)."""
+        if any(watch["id"] == watch_id for watch in self.watches):
+            self.wanted.add(watch_id)
+            self.changed.emit()
         self.tick()
+
+    def state(self, watch_id):
+        """ "looking", "waiting" (Look now, after the current look) or ""."""
+        if self.current is not None and self.current["id"] == watch_id:
+            return "looking"
+        return "waiting" if watch_id in self.wanted else ""
 
     def _save(self):
         save_json(self.path, self.watches)
@@ -234,10 +260,15 @@ class WatchService(QObject):
         waiting = [
             w
             for w in self.watches
-            if not w["paused"]
+            if w["id"] in self.wanted
+            or not w["paused"]
             and now - w["last_checked"] >= INTERVALS.get(w["every"], 3600)
         ]
-        return min(waiting, key=lambda w: w["last_checked"], default=None)
+        return min(
+            waiting,
+            key=lambda w: (w["id"] not in self.wanted, w["last_checked"]),
+            default=None,
+        )
 
     def tick(self):
         if self.closed or self.current is not None:
@@ -249,7 +280,7 @@ class WatchService(QObject):
             profile = self.registry.get(watch["profile"])
         except (ValueError, OSError):
             watch["paused"] = True  # Its profile is gone.
-            self._save()
+            self._done(watch, "Paused: its profile was removed")
             return
         self.current = watch
         watch["last_checked"] = time.time()
@@ -257,6 +288,7 @@ class WatchService(QObject):
         self.page.loadFinished.connect(self._loaded)
         self.load_timer.start()
         self.page.load(QUrl(watch["url"]))
+        self.changed.emit()  # Looking now.
 
     def _loaded(self, ok):
         if self.current is None:
@@ -291,7 +323,7 @@ class WatchService(QObject):
             self._save()
             if first:
                 self.signed_out.emit(dict(watch))
-            self._next()
+            self._done(watch, "The page asks you to sign in again")
             return
         text = found.get("text")
         if not isinstance(text, str):
@@ -304,8 +336,7 @@ class WatchService(QObject):
         watch["failures"] = 0
         before, watch["last_text"] = watch["last_text"], text
         if not before or before == text:
-            self._save()
-            self._next()
+            self._done(watch, "No change" if before else "Noted how the page looks")
             return
         watch["last_change"] = time.time()
         self._save()
@@ -342,8 +373,11 @@ class WatchService(QObject):
         watch["failures"] = watch.get("failures", 0) + 1
         if watch["failures"] >= 5:
             watch["paused"] = True  # Five misses in a row: stop and show it.
-        self._save()
-        self._next()
+        self._done(
+            watch,
+            "Couldn't read the page"
+            + (" five times, so it's paused" if watch["failures"] >= 5 else ""),
+        )
 
     def _end_page(self):
         self.load_timer.stop()
@@ -356,11 +390,21 @@ class WatchService(QObject):
         self.current = None
         QTimer.singleShot(1000, self.tick)
 
+    def _done(self, watch, result):
+        """A look ended: when, and what it found, for the Watches page."""
+        watch["last_result"] = result[:200]
+        watch["last_looked"] = time.time()
+        self.wanted.discard(watch["id"])
+        self.current = None
+        self._save()
+        self.looked.emit(dict(watch), result)
+        self._next()
+
     def _fire(self, watch, summary):
         watch["last_summary"] = summary
         self._save()
         self.fired.emit(dict(watch), summary)
-        self._next()
+        self._done(watch, summary)
 
     # ----- Asking the agent -----
 
@@ -391,7 +435,7 @@ class WatchService(QObject):
             elif verdict:
                 self._fire(watch, verdict)
             else:
-                self._next()
+                self._done(watch, "Changed, but not in the way you asked about")
 
         judge.answered.connect(finished)
         judge.failed.connect(lambda _why: finished(""))

@@ -149,6 +149,43 @@ class ToolbarStyleTests(unittest.TestCase):
         self.assertEqual(self.rows("docs.example")[0][0], "go")
         self.assertEqual(self.rows("docs tab")[1][0], "tab")
 
+    def test_at_offers_your_assistants_straight_away(self):
+        self.bar.set_search_name("DuckDuckGo")
+        self.bar.agent_source = lambda: [("codex", "Codex"), ("claude", "Claude Code")]
+        rows = self.rows("@how long do horses live")
+        self.assertEqual(
+            rows,
+            [
+                (
+                    "ask",
+                    "Ask Codex: “how long do horses live”",
+                    "@codex how long do horses live",
+                ),
+                (
+                    "ask",
+                    "Ask Claude Code: “how long do horses live”",
+                    "@claude how long do horses live",
+                ),
+            ],
+        )  # Not a web search, and nothing sent to the search engine.
+        self.assertEqual(
+            self.rows("@claude how fast"),
+            [("ask", "Ask Claude Code: “how fast”", "@claude how fast")],
+        )
+        self.assertEqual(
+            self.rows("@")[0], ("ask", "Ask Codex about this page", "@codex")
+        )
+        # Nothing set up yet: one row for your assistant.
+        self.bar.agent_source = lambda: []
+        self.assertEqual(
+            self.rows("@what is this"),
+            [("ask", "Ask your assistant: “what is this”", "@what is this")],
+        )
+        navigated = []
+        self.bar.url_changed.connect(navigated.append)
+        self.bar._on_suggestion(self.bar.history_model.index(0, 0))
+        self.assertEqual(navigated, ["@what is this"])
+
     def test_choosing_a_tab_switches_instead_of_navigating(self):
         self.bar.tab_source = lambda: [("Mail", "https://mail.example/", "w:7")]
         switched, navigated = [], []

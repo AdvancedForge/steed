@@ -15,7 +15,10 @@ switch; both apply as you choose), three quick questions, bringing
 your bookmarks, history and passwords from another browser, and bringing an
 assistant, or not: Steed works fully without one, and five cards (on this
 computer, with your API key, a coding agent, a chatbot website, a cloud agent)
-open each setup directly, noting any coding agent already installed. Every
+open each setup directly, noting any coding agent already installed. **A coding
+agent** picks Codex or Claude Code for the sidebar's chats, whichever is
+installed (asking which when both are); **Use another agent…** there adds any
+other agent by its name and the command that starts it. Every
 step can be skipped; **Start browsing** (or *Skip the tour*)
 completes it, and Settings → Everything → Welcome takes it again.
 
@@ -112,7 +115,8 @@ each Never, Ask or Always (changing one shows the area as Custom).
   connected apps; your signed-in profiles. A request needing any Never
   capability is refused with the reason, without a prompt; one needing only
   Always capabilities is approved without a prompt; anything else asks as
-  before. Settings apply to new requests. YOLO mode (Agents menu, this run only)
+  before. Settings apply to new requests. **Approve every agent request
+  (unsafe)**, at the bottom of this page (this run only, after a warning),
   still approves everything except capabilities set to Never.
 - **Local pages** (default Nothing): web data, open tabs, history and bookmarks
   for your custom New Tab and Welcome pages and panel apps, as above.
@@ -463,8 +467,12 @@ In the panel you can choose:
 - **Layout**: Simple (above) or Classic (the sections: search, bookmarks,
   recently closed, history, news).
 - **Errands under the search box** (shown): three one-click starts for your
-  assistant. **Watch a price** and **Fill a form from my notes** open the
-  sidebar with a draft that says what to fill in; **Summarise my tabs** opens
+  assistant. **Watch a price** asks which page has the price (one of your
+  tabs, the last one you used first, or an address you paste), then opens the
+  same Watch with Agent dialog as the page menu, for what to tell you about
+  and how often. **Fill a form from my notes** asks which page has the form
+  and for your notes, then sends both to your assistant, which fills the form
+  in without sending it; **Summarise my tabs** opens
   the Compare dialog with your web tabs ticked (up to six; untick any you'd
   rather keep) and sends their text with a request to summarise each. Not in
   incognito.
@@ -1680,8 +1688,14 @@ changed and you said what matters, it asks your helper assistant (see below) wit
 text, run once from its command line with no browser access, whether this is
 what you asked about. If it is, or if you asked for any change (or no agent
 is installed), a desktop notification says what happened; clicking it opens
-the page. **Watches** (Settings → Everything, or `steed:watches`) lists them
-with their last news; pause, look now or remove them there. A page that
+the page. Saving a watch says so in a note at the top right of the window
+(click it to see your watches). **Watches** (Agents → Watches…, or
+`steed:watches`) lists them: what you asked about, how often, whether each is
+on or paused, when Steed last looked and what it found ("No change", what
+changed, "Couldn't read the page"). **Look now** looks straight away, even at a
+paused watch, says it is looking and then what it found; **Edit…** changes what
+to tell you about, how often and what happens then; **Pause**/**Resume** and
+**Remove** do what they say. A page that
 cannot be read five times in a row is paused. When a watched page starts
 asking you to sign in (it sends Steed to a sign-in address, or shows a
 password field it did not have before), Steed does not count that as a change:
@@ -1692,7 +1706,8 @@ watched. Watches live in `~/.custom_browser/watches.json` (with the last text
 seen, to compare with).
 
 **Then…** (optional) says what your agent should do when the watch fires:
-"add it to my cart", "email me a summary", "book the earliest slot". By
+"summarise what changed", "compare it with similar offers", "draft a reply for
+me to check". By
 default the notification says what happened and what will be done, and
 clicking it starts the agent; tick **Start without asking me first** to have it
 start at once (the notification then says it is on it). Either way the agent

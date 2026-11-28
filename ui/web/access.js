@@ -44,6 +44,9 @@ window.steedUI = {render(next) {
   document.documentElement.dataset.theme = next.dark ? 'dark' : 'light';
   for (const key of ['error', 'notice']) { $(key).textContent = next[key]; $(key).hidden = !next[key]; }
   $('yolo').hidden = !next.yolo;
+  // Turning it on asks first (a warning from Steed); turning it off doesn't.
+  $('approve-all').textContent = next.yolo ? 'Turn off' : 'Turn on…';
+  $('approve-all').onclick = () => command('approve_all', {enabled: !state.yolo});
   if (next.ack >= sequence) busy = false;
   if (!editing) $('areas').replaceChildren(...next.areas.map(area));
   return true;

@@ -7,10 +7,17 @@ chats, and local MCP access. [Documentation index](README.md).
 
 ## Every assistant in one place
 
+The **Agents** menu lists what you use every day first: the Agent Sidebar, the
+Agent Chat Tab, Watches, Agent Activity, Pause All Agents and the tour. **More
+Agent Tools** holds Skills, Automations, Data Panels, Website Chats, the Helper
+Assistant and Add an Assistant; **Agent Settings** holds Access & Permissions,
+Task Permissions, App Connections, the Agent File Library and connection setup
+for agent programs. Pointing at an item says what it does.
+
 The agent sidebar's picker lists every assistant you have set up, grouped by
 where it runs: **On this computer**, **With your API key**, **Coding agents**
 (Codex and Claude Code when installed, ACP agents) and **Chatbot websites**.
-The last entry, **Add an assistant…** (also in the Agents menu and on the
+The last entry, **Add an assistant…** (also in Agents → More Agent Tools and on the
 sidebar's start screen), opens one gallery for adding any of them. It notices
 Ollama or LM Studio already running and Codex or Claude Code already
 installed, so there is often nothing to type. **Not sure? Help me choose**
@@ -227,12 +234,17 @@ for the answer and returns the title, address and text, or check
 
 To act in the user's current tab, call `steed_browser_request_control` with a
 stable `request_id` and `selection="current_tab"` (or `profile_tabs`, up to ten
-website tabs). One popup shows the task, profile, selected tabs and sites. Poll
+website tabs). One popup, "Let Codex use your tabs?", names the tabs, says in
+plain words what the agent may do and offers the same **Buttons and forms**
+choice as Give tab control (details on request). Poll
 `steed_browser_control_status`, then use `steed_browser_tabs` and
 `steed_session_adopt` after approval. The selected profile/sites are pinned;
 changed previews become `stale`. Take Back returns tabs immediately. Status becomes
 `returned` after all selected tabs are returned, and repeating an old request ID
-never retakes them. The sidebar's **Give agent tab control…** remains available.
+never retakes them. The sidebar's **Give tab control…** remains available.
+Tabs the person already handed to the task count as given: `steed_browser_context`
+reports them as `controlled_tabs`, and a control request for them is approved at
+once with the existing grant, without a second popup.
 
 When DOM actions are missing, inspection includes guidance distinguishing a
 restricted page from custom/canvas controls. `steed_page_capture` returns an image
@@ -251,11 +263,13 @@ timeouts may leave an uncertain outcome and must never trigger automatic replay.
 
 ### Unsafe automatic agent approval (YOLO mode)
 
-Enable **Agents → YOLO mode: auto-approve agent requests (unsafe)** and explicitly
-confirm the warning. This affects every connected agent and profile for the
-current browser run. The status bar and sidebar mark the mode; it is off again
-after restarting Steed. Agents cannot enable it through MCP. Disable it from the
-same menu without another confirmation.
+It is not in the menus, one click away: open **Agents → Agent Settings → Access &
+Permissions…** (`steed:access`), choose **Turn on…** under **Approve every agent
+request (unsafe)** and explicitly confirm the warning. This affects every
+connected agent and profile for the current browser run. The status bar and
+sidebar mark the mode; it is off again after restarting Steed. Agents cannot
+enable it through MCP. **Turn off** on the same page disables it without another
+confirmation.
 
 While enabled, Steed automatically resolves permission grants, tab takeover,
 generated-worker execution, connector recipe installation, account payload
@@ -526,8 +540,8 @@ library** or connect the service in **App Connections**; discovery itself does
 not connect accounts or expose disabled folders. Enabled library folders already
 permit file access without repeated task grants.
 
-`steed_browser_tabs` has a different requirement: use **Give agent tab control…** and
-approve live/read access first. Rejection of that call does not disable library,
+`steed_browser_tabs` has a different requirement: the person uses **Give tab control…**
+(or approves `steed_browser_request_control`) first. Rejection of that call does not disable library,
 connector or capability discovery. Other browser/connector access uses
 `steed_grant_request` with the exact scope, then `steed_grant_list` to check approval.
 Failures report a known tool name and code where available; journal diagnostics
@@ -613,9 +627,15 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   This** (the selection, or the page's main facts and figures, as a table to
   copy; sent at once) and **Compare with Other Tabs…** (the Compare dialog,
   when another web page is open).
-- **Type `@` in the address bar**, then a question (`@ summarize this`), and
+- **Type `@` in the address bar**, then a question (`@summarize this`), and
   press Enter: it goes straight to your agent with the page's title, address
-  and up to 5,000 characters of its text.
+  and up to 5,000 characters of its text. As soon as you type `@` the
+  suggestions list your assistants ("Ask Codex: “summarize this”", the chat's
+  own agent first) instead of a web search, and nothing you type after `@` is
+  sent to the search engine for suggestions. Name one to ask it
+  (`@claude summarize this`, `@codex …`: the first word of its name): its chat
+  is used, or a new one starts with it. `@codex` alone opens a draft about the
+  page.
 - **Desktop notifications**: when an agent finishes a reply or needs your
   approval while Steed is not in front (or that conversation is not showing),
   a notification says so; clicking it brings the conversation up. Settings →
@@ -644,7 +664,9 @@ access still needs Steed's approval.
 #### ACP agents
 
 Agents that speak the [Agent Client Protocol](https://agentclientprotocol.com)
-can chat in the sidebar too. **Settings and tools → Add an ACP agent…** keeps a
+can chat in the sidebar too. **Settings and tools → Add an ACP agent…** (or
+**Use another agent…** after choosing **A coding agent** in Welcome or Add an
+Assistant, which otherwise just picks Codex or Claude Code) keeps a
 list of them: a name and the command that starts the agent in ACP mode (for
 example `gemini --experimental-acp`). Each then appears under **Agent for new
 chats**. Steed starts the command in a private folder, speaks ACP version 1
@@ -754,17 +776,34 @@ preserves that task page.
 #### Delegate normal live tabs
 
 1. Open the agent sidebar and select a connected task.
-2. Click **Give agent tab control…**. Choose the current tab or all currently open
-   tabs on this named profile, across its windows (maximum ten).
-3. Review the popup's profile, sites, selected tabs and actions, then approve.
-   Existing task authority is replaced by a fresh reviewed scope; prior task
-   pages close. Resolve any pending permission request first.
+2. Click **Give tab control…**. In "Let Codex use your tabs?" choose this tab or
+   all currently open website tabs on this named profile, across its windows
+   (maximum ten), and under **Buttons and forms** either **Let it press buttons
+   and send forms** or **Ask me to press buttons and send forms** (your last
+   choice is offered first). The dialog says in plain words what the agent may
+   do; **Show details** lists the profile, sites and exact actions.
+3. **Give control** is the approval; no second permission screen follows.
+   Existing task authority is replaced by a fresh scope; prior task pages
+   close. Resolve any pending permission request first. Giving a tab the task
+   already has, with the same choice, changes nothing.
+
+With **Ask me to press buttons and send forms**, the agent can read, scroll,
+follow links and fill in fields, but not press buttons, send forms or use
+screenshot clicks and key presses (`submit` and `computer` are left out of the
+grant). Steed cannot hold one particular submission for approval: on a live
+page the site's own scripts decide what any button does, so it cannot tell a
+harmless button from one that sends something, and withholds them together.
+`steed_browser_tabs` reports `may_press_buttons: false` for such tabs; the
+agent fills the form in and calls `steed_browser_ask_person` with reason
+`confirm` and the button as its target, so you check the form and press it
+yourself, then hand the page back. The banner above the tab says so too.
 4. The agent calls `steed_browser_tabs` to discover only those shared tabs and
    `steed_session_adopt` to obtain/reuse their session IDs. The selected tabs are
    also adopted automatically on approval. It uses the normal inspection/action
    tools on the same page, with the existing login, document state, JavaScript,
    cookies and ordinary background network activity.
-5. A bar above the page identifies the controlling task. **Take Back** removes
+5. A bar above the page names the agent using it ("Codex is using this tab").
+   **Take Back** removes
    that tab's authority immediately, including during pending input or loading.
    The agent cannot re-adopt it without a new explicit handoff. Address-bar
    navigation, Back, Forward and Reload also take the tab back first.
@@ -1209,7 +1248,8 @@ Restart Steed after updating the browser source to expose the new context tool.
 
 Agents → **Agent Activity** (steed:activity) shows one day at a time, today
 first, with Previous day and Next day. Each conversation or task gets one row:
-which assistant, when, the sites it visited, pages it read, actions it took
+which assistant, when, the sites it visited, pages it read (counting pages you
+attached to a message: "read 2 pages you attached"), actions it took
 (and forms it sent), files it downloaded, how often it asked you for help or
 for permission (and how many you refused), and the tokens it used. A line at
 the top adds the day up. Tokens come from each assistant's own app: Claude

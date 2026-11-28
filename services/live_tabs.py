@@ -14,14 +14,25 @@ from services.task_policy import (
     origin_url,
 )
 
+# What a tab you hand over lets the agent do. Pressing buttons and sending
+# forms is the part you can keep for yourself: in a live page the site's own
+# scripts decide what any button does, so Steed cannot tell a harmless button
+# from one that sends, and withholds both together.
+LIVE_ACTIONS = frozenset(
+    {"live", "navigate", "inspect", "read", "attach", "edit", "scroll", "visual"}
+)
+SEND_ACTIONS = frozenset({"submit", "computer"})
+
 
 class LiveTabs:
     def __init__(self, service):
         self.service = service
         self.offers = {}
 
-    def request(self, task_id, views):
-        """Trusted UI only: select actual tabs before requesting a live scope."""
+    def request(self, task_id, views, *, send_forms=True):
+        """Trusted UI only: select actual tabs before requesting a live scope.
+        send_forms=False lets the agent fill in forms but leaves pressing
+        buttons and sending forms to you."""
         service = self.service
         require_owner_thread(service)
         service._usable()
@@ -51,12 +62,20 @@ class LiveTabs:
             profiles.add(profile)
             url = urlsplit(view.url().toString())
             origins.add(origin_url(f"{url.scheme}://{url.netloc}"))
-            if service.backend.live_session(view) is not None:
+            # A tab this task already has joins the new request; one another
+            # task holds was refused above.
+            if service.backend.live_session(view) is not None and offer is None:
                 raise ValueError("Take back this tab before delegating it again")
             if webengine.devtools_of(view.page()) is not None:
                 raise ValueError("Close this tab's Developer Tools before delegating")
         if len(profiles) != 1:
             raise ValueError("Choose tabs from one named profile")
+        held = self.controlled(task_id)
+        if all(any(view is h for h in held) for view in views):
+            current = service.store.grant(task_id, self.granted(task_id))
+            if ("submit" in current.scope["actions"]) == send_forms:
+                # Already this task's, as you approved it: ask nothing.
+                return current
         profile = profiles.pop()
         previous = service.store.grants(task_id)
         if any(record.status == "requested" for record in previous):
@@ -69,19 +88,9 @@ class LiveTabs:
             profile=profile,
             origins=sorted(origins),
             actions=sorted(
-                set(values.get("actions", ()))
-                | {
-                    "live",
-                    "navigate",
-                    "inspect",
-                    "read",
-                    "attach",
-                    "edit",
-                    "scroll",
-                    "submit",
-                    "visual",
-                    "computer",
-                }
+                (set(values.get("actions", ())) | LIVE_ACTIONS | SEND_ACTIONS)
+                if send_forms
+                else (set(values.get("actions", ())) | LIVE_ACTIONS) - SEND_ACTIONS
             ),
             allow_private_network=values.get("allow_private_network", False)
             or any(network_needs_permission(origin) for origin in origins),
@@ -113,6 +122,28 @@ class LiveTabs:
         service.changed.emit()
         return record
 
+    def granted(self, task_id):
+        """The grant ID under which this task already controls tabs, or None."""
+        live = self.service._grants.get(task_id)
+        if live is None:
+            return None
+        return live[0]
+
+    def controlled(self, task_id):
+        """The open tabs you handed to this task under its current grant."""
+        grant_id = self.granted(task_id)
+        views = []
+        for owner, offered, reference in self.offers.values():
+            view = reference()
+            if (
+                owner == task_id
+                and offered == grant_id
+                and view is not None
+                and not sip.isdeleted(view)
+            ):
+                views.append(view)
+        return views
+
     def activate(self, task_id):
         live = self.service._grants.get(task_id)
         if live is None:
@@ -141,7 +172,8 @@ class LiveTabs:
         return view, profile
 
     def list(self, task_id):
-        self.service._authorize(task_id, "live").check("read")
+        grant = self.service._authorize(task_id, "live")
+        grant.check("read")
         tabs = []
         for key, offer in self.offers.items():
             if offer[0] != task_id:
@@ -158,6 +190,9 @@ class LiveTabs:
                     "url": view.url().toString(),
                     "title": view.title()[:512],
                     "session_id": self.service.backend.live_session(view),
+                    # False: the person presses buttons and sends forms
+                    # here; fill them in, then browser.ask_person.
+                    "may_press_buttons": "submit" in grant.scope.actions,
                 }
             )
         return {"tabs": tabs, "source": "user_shared_live_tabs"}

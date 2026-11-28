@@ -2,6 +2,7 @@
 
 from secrets import token_hex
 
+from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QVBoxLayout, QWidget
 
 from browser import access_levels
@@ -111,11 +112,24 @@ class AccessPage(QWidget):
                     self.config, area, command.get("capability"), command.get("policy")
                 )
                 self.notice = "Saved."
+            elif command.get("action") == "approve_all":
+                # After this command returns: turning it on shows a warning.
+                enabled = command.get("enabled") is True
+                QTimer.singleShot(0, lambda: self.approve_all(enabled))
+                self.publish()
+                return
             else:
                 raise ValueError("Unsupported access request.")
             self.registry.settings_changed.emit()
         except (ValueError, KeyError) as error:
             self.error = str(error).strip("'") or "That change could not be saved."
+        self.publish()
+
+    def approve_all(self, enabled):
+        """Approve every agent request: on only after Steed's warning."""
+        if self.disposed:
+            return
+        self.window._toggle_auto_approval(enabled)
         self.publish()
 
     def dispose(self):

@@ -429,6 +429,21 @@ class HtmlMenuTests(unittest.TestCase):
         self.assertNotIn("synthetic-secret", self.value(host, "JSON.stringify(state)"))
         self.assertTrue(self.value(host, "state.children[0].has_value"))
 
+    def test_agents_menu_items_say_what_they_do_when_pointed_at(self):
+        window = self.window()
+        menu = window._show_html_menu(
+            window._layout_menus["agents"], window.mapToGlobal(QPoint(24, 24))
+        )
+        self.ready(menu)
+        self.assertEqual(
+            self.value(
+                menu,
+                "[...document.querySelectorAll('nav button')].find(b => "
+                "b.textContent.includes('Watches')).title",
+            ),
+            "Pages Steed checks for you, and what it last found",
+        )
+
     def test_hover_opens_nothing_but_sub_menus_and_never_runs_commands(self):
         window = self.window()
         menu = window._show_html_menu(
