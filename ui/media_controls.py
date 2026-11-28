@@ -302,22 +302,26 @@ class MiniPlayer(QWidget):
         self.resize(480, 270)
         self._tries = 0
         self._poster_signature = None
+        self.floated = False
 
     def start(self):
-        """Ask the page where its video is, then float the tab."""
+        """Ask the page where its video is, then float the tab (without its
+        picture if the page doesn't answer soon)."""
         run(self.tab, VIDEO_BOX, self._float)
+        QTimer.singleShot(3000, lambda: sip.isdeleted(self) or self._float(None))
 
     def _float(self, box):
         tab, window = self.tab, self.window
+        if sip.isdeleted(self) or self.floated:
+            return
+        self.floated = True
         if (
-            sip.isdeleted(self)
-            or tab is None
+            tab is None
             or sip.isdeleted(tab)
             or window._closing
             or tab not in window.tabs
         ):
-            if not sip.isdeleted(self):
-                self.close()
+            self.close()
             return
         valid = (
             isinstance(box, list)

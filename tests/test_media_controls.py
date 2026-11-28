@@ -172,6 +172,19 @@ class MediaTests(unittest.TestCase):
             lambda: self.js(tab, "document.querySelector('[data-steed-mini]') === null")
         )
 
+    def test_the_mini_player_opens_even_if_the_page_does_not_say_where(self):
+        tab = self.playing_tab()
+        real = media_controls.run
+
+        def unanswered(target, source, callback=None):
+            if source != media_controls.VIDEO_BOX:  # The question gets no answer.
+                real(target, source, callback)
+
+        with patch.object(media_controls, "run", unanswered):
+            player = self.window.open_mini_player(tab)
+            self.wait(lambda: tab.parent() is player and player.isVisible())
+        self.assertTrue(player.poster.isHidden())  # No picture to show first.
+
     def test_the_mini_player_can_be_moved_and_resized(self):
         from PyQt6.QtCore import QPoint, QSize, Qt
         from PyQt6.QtTest import QTest
