@@ -231,7 +231,7 @@ class BrowserTests(unittest.TestCase):
                 if self.path == "/icon.png":
                     payload = icon_png
                     content_type = "image/png"
-                elif self.path == "/with-icon":
+                elif self.path.startswith("/with-icon"):
                     payload = (
                         b'<html><head><title>With icon</title><link rel="icon"'
                         b' href="/icon.png"></head><body>Icon</body></html>'
@@ -1047,6 +1047,29 @@ class BrowserTests(unittest.TestCase):
         # Saved again while still not loaded, it keeps the icon.
         window._save_current_tabs()
         self.assertTrue(window.tab_manager.get_saved_tabs()[index].icon)
+
+    def test_a_reopened_tab_keeps_its_site_icons_back_and_forward(self):
+        window = self.window
+        tab = window._new_tab(self.origin + "/with-icon", return_tab=True)
+        self.wait_for(lambda: not tab.icon().isNull())
+        tab.setUrl(QUrl(self.origin + "/with-icon?page=2"))
+        self.wait_for(lambda: tab.url().query() == "page=2" and not tab.is_loading)
+        self.wait_for(lambda: not tab.icon().isNull())
+        index = window.tabs.index(tab)
+        window._close_tab(index)
+        window._restore_closed_tab()  # Ctrl+Shift+T: its Back comes too.
+        tab = window.tabs[index]
+        self.wait_for(lambda: tab.url().query() == "page=2" and not tab.is_loading)
+
+        def shown():
+            return not tab.icon().isNull() and bool(
+                window.tab_bar.records[window.tabs.index(tab)]["icon"]
+            )
+
+        self.wait_for(shown)
+        window._go_back()  # Its site icon, not a blank globe.
+        self.wait_for(lambda: tab.url().query() == "" and not tab.is_loading)
+        self.wait_for(shown)
 
     def test_incognito_does_not_save_tabs(self):
         self.window._switch_to_profile("search")

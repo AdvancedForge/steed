@@ -302,6 +302,18 @@ def placeholder(menu, text):
     return action
 
 
+# Site icons each profile has seen, by icon address (BrowserTab.seen_icon);
+# kept in memory, at most this many per profile.
+SEEN_ICONS = 300
+
+
+def _seen_icons(profile) -> dict:
+    seen = getattr(profile, "steed_seen_icons", None)
+    if seen is None:
+        seen = profile.steed_seen_icons = {}
+    return seen
+
+
 class BrowserTab(webengine.View):
     """Represents a single browser tab."""
 
@@ -336,6 +348,8 @@ class BrowserTab(webengine.View):
         # The site icon last shown, for when the page is unloaded (see icon()).
         self._known_icon = QIcon()
         self._engine_icon = True  # False once the page has been unloaded.
+        self._icon_url = ""  # Where the page's icon comes from.
+        self.iconUrlChanged.connect(self._icon_url_changed)
         self.iconChanged.connect(self._remember_icon)
         webengine.on_tab_state(page, self._tab_state_changed)
         settings = self.settings()
@@ -432,9 +446,27 @@ class BrowserTab(webengine.View):
             menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
             menu.popup(event.globalPos())
 
+    def _icon_url_changed(self, url):
+        self._icon_url = url.toString()
+
     def _remember_icon(self, icon):
         if not icon.isNull():
             self._known_icon = QIcon(icon)
+            if self._icon_url:
+                seen = _seen_icons(self.profile)
+                seen.pop(self._icon_url, None)
+                seen[self._icon_url] = QIcon(icon)
+                while len(seen) > SEEN_ICONS:
+                    del seen[next(iter(seen))]
+
+    def seen_icon(self):
+        """The icon this profile last saw at the page's icon address. Pages
+        brought back with their Back and Forward (Reopen Closed Tab,
+        Duplicate) name their icon, but the engine never fetches it (Qt
+        6.11): without this, going back showed a blank globe."""
+        if not self._icon_url:
+            return QIcon()
+        return QIcon(_seen_icons(self.profile).get(self._icon_url, QIcon()))
 
     def _tab_state_changed(self, state):
         if state == webengine.UNLOADED:
@@ -452,7 +484,8 @@ class BrowserTab(webengine.View):
             or webengine.tab_state(page) == webengine.UNLOADED
         ):
             return QIcon(self._known_icon)
-        return super().icon()
+        found = super().icon()
+        return found if not found.isNull() else self.seen_icon()
 
     def new_window(self, kind) -> "BrowserTab":
         window = self.browser_window
@@ -6386,6 +6419,8 @@ class BrowserWindow(QMainWindow):
 
     def _on_tab_icon(self, tab, icon):
         if not self._closing and tab in self.tabs:
+            if icon.isNull():
+                icon = tab.seen_icon()
             self.tab_bar.set_tab_icon(self.tabs.index(tab), icon)
             if tab is self._current_browser_tab():
                 self._refresh_light()
