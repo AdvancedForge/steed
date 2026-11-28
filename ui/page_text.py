@@ -78,7 +78,9 @@ def attached_pages(request, pages, limit=MESSAGE_BYTES, label="Attached tab"):
     attachment (a "[label: title — address]" line, which the chat shows as a
     chip, and the page's text), all within limit bytes of UTF-8 so it can
     always be sent. Pages share the room fairly: a short page sends all of
-    itself and leaves the rest to the others; a page cut short says so.
+    itself and leaves the rest to the others; a page cut short says so, and
+    one with no room for any text goes as its line alone. When even the
+    lines do not fit, the last pages stay behind; the request is never cut.
     pages: [(title, address, text)], text None for a page that could not be
     read (read_tab_text), which says so instead."""
     head = request.strip()
@@ -90,6 +92,9 @@ def attached_pages(request, pages, limit=MESSAGE_BYTES, label="Attached tab"):
         marks.append(f"\n\n[{label}: {title} — {address}]\n")
         bodies.append(UNREAD if text is None else _sendable(text))
     room = limit - len(head.encode()) - sum(len(m.encode()) for m in marks)
+    while marks and room < 0:
+        room += len(marks.pop().encode())
+        bodies.pop()
     shares = [0] * len(bodies)
     left, waiting = room, len(bodies)
     # Smallest first: what a short page does not need goes to the rest.
@@ -103,6 +108,9 @@ def attached_pages(request, pages, limit=MESSAGE_BYTES, label="Attached tab"):
     for mark, body, share in zip(marks, bodies, shares, strict=True):
         if len(body.encode()) <= share:
             parts.append(mark + body)
+            continue
+        if share <= 0:
+            parts.append(mark)  # No room for its text, nor to say so.
             continue
         cut = _cut(body, share)
         # End on a word where one is near, not mid-word.

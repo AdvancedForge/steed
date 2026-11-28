@@ -39,7 +39,9 @@ tools only through what you hand it: **Share instructions…** or the reviewed
 **Attaching tabs.** Type `@` in a message to list this window's open web tabs;
 pick one (or up to five) and it goes with the message as its title, address
 and text, sharing the room an 8 KiB message has (shown as chips you can remove
-before sending). Only what you attach is shared.
+before sending). A long message leaves less room: a page with none left goes as
+its title and address, and pages whose lines do not fit stay behind; your own
+words are never cut. Only what you attach is shared.
 
 **Skills.** Things you ask your assistant often, kept to run in one go:
 **Agents → Skills** lists them (each is also in the command palette), and
