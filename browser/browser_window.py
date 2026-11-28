@@ -9781,7 +9781,12 @@ class BrowserWindow(QMainWindow):
         for tab in self.tabs:
             if tab.workspace_controller is controller:
                 name = tab.workspace_name
-                saved = controller.source.result() == QDialog.DialogCode.Accepted
+                # Settings' own controller is the dialog: it has no source.
+                source = getattr(controller, "source", None)
+                saved = (
+                    source is not None
+                    and source.result() == QDialog.DialogCode.Accepted
+                )
                 return_to = tab.agent_source if name == "passwords" and saved else None
                 self._detach_workspace(tab)
                 if return_to in self.tabs:
