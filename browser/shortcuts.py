@@ -92,6 +92,19 @@ def keys_text(action) -> str:
     )
 
 
+def keys_by_label(window, labels) -> dict:
+    """{command label: its shortcuts now} for the commands named, wherever
+    they are in the window (pages that mention a shortcut show these)."""
+    from PyQt6.QtGui import QAction
+
+    wanted, found = set(labels), {}
+    for action in window.findChildren(QAction):
+        name = label(action)
+        if name in wanted and name not in found:
+            found[name] = keys_text(action)
+    return found
+
+
 def with_keys(text: str, keys: str) -> str:
     """ "Reload (Ctrl+R / F5)", or the text alone for a command without one."""
     return f"{text} ({keys})" if keys else text

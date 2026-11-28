@@ -128,6 +128,17 @@ class HtmlPageTests(unittest.TestCase):
         self.assertIn("all my profiles", footer)
         self.assertIn("Tabs & toolbar, which always applies to every profile", footer)
 
+    def test_style_names_the_shortcuts_commands_have_now(self):
+        from browser import shortcuts
+
+        window, _, controller = self.loaded("style")
+        compact = "document.querySelector('[data-keys=\"Compact Mode\"]').textContent"
+        self.wait_for(lambda: self.value(controller, compact) == " (Ctrl+Shift+K)")
+        shortcuts.change(window, "Compact Mode", "")
+        controller.publish()
+        self.wait_for(lambda: self.value(controller, compact) == "")
+        shortcuts.reset(window)
+
     def test_routes_reuse_workspace_and_keep_canonical_saved_addresses(self):
         window, tab, controller = self.loaded("settings")
         count = len(window.tabs)

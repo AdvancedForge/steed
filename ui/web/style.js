@@ -112,7 +112,17 @@ function collectLayout() {
   tabs.vertical_width = Number($('tab-vertical_width').value);
   return {tabs, density: $('layout-density').value, text_size: $('layout-text_size').value};
 }
+// Shortcuts the page mentions, as they are now (they can be changed in
+// Keyboard Shortcuts): data-keys names the command; data-format places them.
+function showKeys(keys) {
+  for (const node of document.querySelectorAll('[data-keys]')) {
+    if (!keys || !(node.dataset.keys in keys)) continue;  // Unknown: keep Steed's text.
+    const shown = keys[node.dataset.keys];
+    node.textContent = shown ? (node.dataset.format || '{}').replace('{}', shown) : (node.dataset.none || '');
+  }
+}
 window.steedUI = {render(next) {
+  showKeys(next.keys);
   state = next;
   if (context !== next.context) { context = next.context; sequence = 0; fill(next.values); $('all_profiles').checked = false; }
   guide(); chromeFields(); document.documentElement.dataset.theme = next.dark ? 'dark' : 'light';

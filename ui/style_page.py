@@ -106,6 +106,8 @@ class StylePage(QWidget):
     def publish(self):
         if self.disposed:
             return
+        from browser.shortcuts import keys_by_label
+
         profile = self.manager.current_profile_name
         self.surface.publish(
             {
@@ -126,6 +128,9 @@ class StylePage(QWidget):
                 "notice": self.notice,
                 "external_changes": self.styles.get(profile) != self.base,
                 "layout": self._layout_state(),
+                "keys": keys_by_label(
+                    self.window, ("Compact Mode", "Show Top Menu Bar")
+                ),
             }
         )
 

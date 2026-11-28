@@ -41,7 +41,17 @@ function renderProfiles(profiles) {
   $('default_profile').value = selected;
   if (renameTarget && !profiles.some(p => p.id === renameTarget && p.can_mutate)) { renameTarget = null; show('rename-form', false); }
 }
+// Shortcuts the page mentions, as they are now (they can be changed in
+// Keyboard Shortcuts): data-keys names the command; data-format places them.
+function showKeys(keys) {
+  for (const node of document.querySelectorAll('[data-keys]')) {
+    if (!keys || !(node.dataset.keys in keys)) continue;  // Unknown: keep Steed's text.
+    const shown = keys[node.dataset.keys];
+    node.textContent = shown ? (node.dataset.format || '{}').replace('{}', shown) : (node.dataset.none || '');
+  }
+}
 window.steedUI = {render(next) {
+  showKeys(next.keys);
   const switched = context !== next.context;
   state = next; context = next.context; sequence = Math.max(sequence, next.ack);
   if (switched || next.ack >= busy) busy = null;

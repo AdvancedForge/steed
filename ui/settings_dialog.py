@@ -148,6 +148,17 @@ class SettingsDialog(QDialog):
             for key, fallback in DEFAULTS.items()
         }
 
+    def _keys(self):
+        """The shortcuts the page mentions, as they are now."""
+        if self.window is None or not hasattr(self.window, "_layout_menus"):
+            return {}
+        from browser.shortcuts import keys_by_label
+
+        return keys_by_label(
+            self.window,
+            ("New Window", "Search What You've Read…", "Toggle Developer Tools"),
+        )
+
     @property
     def state(self):
         return {
@@ -167,6 +178,7 @@ class SettingsDialog(QDialog):
             if self.manager
             else self.effective_ua,
             "ua_warning": user_agent_mismatch(self._draft["user_agent_override"]),
+            "keys": self._keys(),
             "profiles": list(self._profiles),
             "profiles_available": self.manager is not None,
             "current_profile": self.manager.current_profile_name

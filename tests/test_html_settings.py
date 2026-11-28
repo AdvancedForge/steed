@@ -380,6 +380,26 @@ class HtmlSettingsTests(unittest.TestCase):
             )
             self.wait_for(lambda: cleared.called)
 
+    def test_shortcuts_it_mentions_are_the_ones_commands_have_now(self):
+        from browser import shortcuts
+
+        window, dialog = self.loaded()
+        read = '[data-keys="Search What You\'ve Read…"]'
+        devtools = '[data-keys="Toggle Developer Tools"]'
+
+        def shown(selector):
+            return self.value(
+                dialog, f"document.querySelector({json.dumps(selector)}).textContent"
+            )
+
+        self.wait_for(lambda: shown(read) == " (Ctrl+Shift+F)")
+        shortcuts.change(window, "Search What You've Read…", "Ctrl+Alt+F")
+        shortcuts.change(window, "Toggle Developer Tools", "")
+        dialog._publish()
+        self.wait_for(lambda: shown(read) == " (Ctrl+Alt+F)")
+        self.assertEqual(shown(devtools), "View → Developer Tools")
+        shortcuts.reset(window)
+
     def test_search_finds_settings_by_their_words_in_every_section(self):
         window, dialog = self.loaded()
         box = "document.getElementById('settings-search')"
