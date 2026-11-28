@@ -15,8 +15,13 @@ import test_task_profiles as profiles
 from PyQt6.QtCore import Qt
 
 from browser.browser_window import BrowserWindow
-from browser.layout_preferences import MENU_ITEMS, TOOLBAR_ITEMS, LayoutPreferences
-from ui.layout_dialog import MENU_LABELS
+from browser.layout_preferences import (
+    MENU_ITEMS,
+    TOOLBAR_ITEMS,
+    TOOLBAR_ORDER,
+    LayoutPreferences,
+)
+from ui.layout_dialog import MENU_LABELS, TOOLBAR_LABELS
 
 
 class BrowserLayoutTests(unittest.TestCase):
@@ -32,6 +37,15 @@ class BrowserLayoutTests(unittest.TestCase):
 
     def _menu_titles(self, window):
         return [action.text() for action in window.menuBar().actions()]
+
+    def test_every_address_bar_button_is_listed_by_a_written_name(self):
+        # Not "downloads" or "media" beside "Reset zoom": each button by what
+        # it shows, in sentence case.
+        for name in TOOLBAR_ORDER:
+            with self.subTest(name=name):
+                label = TOOLBAR_LABELS[name]
+                self.assertNotEqual(label, name)
+                self.assertTrue(label[0].isupper())
 
     def test_a_new_window_starts_on_todays_defaults(self):
         window = self.window()

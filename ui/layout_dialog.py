@@ -38,13 +38,17 @@ from ui.layout_panel_editor import PanelEditor
 from ui.prompts import InputDialog as QInputDialog
 from ui.prompts import MessageBox as QMessageBox
 
+# Every address bar button by what it shows, written one way.
 TOOLBAR_LABELS = {
     "back": "Back",
     "forward": "Forward",
     "reload": "Reload",
     "home": "Home",
-    "zoom": "Reset zoom",
-    "passwords": "Passwords",
+    "zoom": "Zoom level (when not 100%)",
+    "passwords": "Passwords for this site",
+    "downloads": "Downloads",
+    "media": "Media controls (while something plays)",
+    "extensions": "Extensions",
     "profile": "Profile (with more than one)",
     "address": "Address and search (always visible)",
     "menu": "Browser menu (always visible)",
