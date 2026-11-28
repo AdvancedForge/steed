@@ -9926,9 +9926,14 @@ class BrowserWindow(QMainWindow):
         registry = self.profile_manager.registry
         profile = self.profile_manager.current_profile_name
         if errands is not None:
+            # Rarely or never: your most visited sites instead of errands.
             try:
                 registry.start_pages.set_from_page(
-                    profile, [("errands", "1" if errands else "0")]
+                    profile,
+                    [
+                        ("errands", "1" if errands else "0"),
+                        ("top_sites", "0" if errands else "1"),
+                    ],
                 )
             except (ValueError, OSError):
                 pass  # Already so.
@@ -9987,6 +9992,14 @@ class BrowserWindow(QMainWindow):
             self.start_errand(params[0][1])
         elif action == "reopen" and len(params) == 1 and params[0][0] == "id":
             self._restore_closed_tab(params[0][1])
+        elif action == "topsite-remove" and len(params) == 1 and params[0][0] == "site":
+            try:
+                pages.hide_site(profile, params[0][1])
+            except (ValueError, OSError):
+                return
+            self.status_bar.showMessage(
+                f"Removed {params[0][1]} from top sites. Your history keeps it.", 5000
+            )
         elif (
             action == "welcome-answer"
             and action_page(tab.url()) == "welcome"

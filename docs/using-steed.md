@@ -30,7 +30,7 @@ says which under it (all can be changed later):
 |---|---|---|
 | How often do you use AI? | Every day | Agents menu first, New Tab errands, agent notifications |
 | | Now and then | Agents menu in its place, New Tab errands, agent notifications |
-| | Rarely or never | No New Tab errands, no agent notifications |
+| | Rarely or never | Your top sites instead of New Tab errands, no agent notifications |
 | More features, or lighter on memory? | Everything on | Memory: Performance, every effect, tab previews |
 | | Balanced | Memory: Balanced, every effect, tab previews |
 | | Light on memory | Memory: Memory saver, fewer effects, no tab previews |
@@ -498,6 +498,11 @@ opening one closes the other. In the panel you can choose:
   one message has: a short page goes whole, a long one is trimmed to its
   share and says so. Not in incognito.
 
+- **Top sites** (off, unless you told Welcome you rarely use AI): your most
+  visited sites under the search box, from your history, up to eight. A site
+  counts every visit to any of its pages, and its tile opens its front page;
+  the × on a tile leaves that site out (its history stays). Not in incognito.
+  **All New Tab settings…** has the same switch.
 - **Settings button**: the gear as its own button, or *In the ☰ menu*, where
   Customize New Tab is the first row of the menu and opens the same panel in
   place (the gear stays when the New Tab ☰ menu is turned off in Style).

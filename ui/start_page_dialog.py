@@ -139,6 +139,9 @@ class StartPageDialog(HtmlSettingsDialog):
         )
         self.gear_in_menu.setChecked(settings["gear_in_menu"])
         page.addRow("", self.gear_in_menu)
+        self.top_sites = QCheckBox("Show your most visited sites under the search box")
+        self.top_sites.setChecked(settings["top_sites"])
+        page.addRow("", self.top_sites)
         form.addLayout(page)
         note = QLabel(
             "Photos are free Unsplash photos from Lorem Picsum, credited on the "
@@ -302,6 +305,10 @@ class StartPageDialog(HtmlSettingsDialog):
             self.pages.configure(
                 self.profile,
                 {
+                    # What this dialog doesn't show (errands, removed top
+                    # sites) stays as it is.
+                    **self.pages.state(self.profile)["settings"],
+                    "top_sites": self.top_sites.isChecked(),
                     "modules": modules,
                     "image": self.image,
                     "feed": self.feed.text().strip(),

@@ -50,7 +50,12 @@ DEFAULT_SETTINGS = {
     "gear_in_menu": False,
     # A few errands to start with your assistant, under the search box.
     "errands": True,
+    # Your most visited sites under the search box (on for people who said
+    # in Welcome that they rarely use AI), and the ones you removed from it.
+    "top_sites": False,
+    "hidden_sites": [],
 }
+MAX_HIDDEN_SITES = 200
 # Incognito's New Tab: its own dark purple, not a profile's photo.
 INCOGNITO_SETTINGS = {**DEFAULT_SETTINGS, "background": "color", "color": "#1d1630"}
 LAYOUTS = ("simple", "classic")
@@ -386,6 +391,16 @@ def clean_settings(value):
     errands = value.get("errands", True)
     if type(errands) is not bool:
         raise ValueError("Choose whether New Tab shows errands")
+    top_sites = value.get("top_sites", False)
+    if type(top_sites) is not bool:
+        raise ValueError("Choose whether New Tab shows your top sites")
+    hidden_sites = value.get("hidden_sites", [])
+    if (
+        not isinstance(hidden_sites, list)
+        or len(hidden_sites) > MAX_HIDDEN_SITES
+        or not all(isinstance(site, str) and site_host(site) for site in hidden_sites)
+    ):
+        raise ValueError("Choose the sites to leave out of top sites")
     if layout not in LAYOUTS or background not in BACKGROUNDS or every not in PERIODS:
         raise ValueError("Choose a layout, background and photo schedule Steed offers")
     if not isinstance(color, str) or (
@@ -404,6 +419,8 @@ def clean_settings(value):
         "match_theme": match_theme,
         "gear_in_menu": gear_in_menu,
         "errands": errands,
+        "top_sites": top_sites,
+        "hidden_sites": list(dict.fromkeys(site_host(site) for site in hidden_sites)),
         "photo_source": source,
         "photo_folder": folder,
         "photo_style": style,
@@ -987,7 +1004,10 @@ class StartPages(QObject):
                 # no errands: agents are not available there).
                 errands=INCOGNITO_NOTE
                 if private
-                else errand_links(settings, private, self.assistant_ready()),
+                else errand_links(settings, private, self.assistant_ready())
+                + top_sites_row(
+                    settings, self.registry.get_history(profile).entries(), private
+                ),
                 credit=credit,
             )
             .encode()
@@ -1112,6 +1132,7 @@ class StartPages(QObject):
             "match_theme": ("1", "0"),
             "gear_in_menu": ("1", "0"),
             "errands": ("1", "0"),
+            "top_sites": ("1", "0"),
             "photo_source": SOURCES,
             "photo_style": STYLES,
         }
@@ -1124,7 +1145,7 @@ class StartPages(QObject):
             elif key in allowed and value in allowed[key]:
                 changes[key] = (
                     value == "1"
-                    if key in ("match_theme", "gear_in_menu", "errands")
+                    if key in ("match_theme", "gear_in_menu", "errands", "top_sites")
                     else value
                 )
             else:
@@ -1143,6 +1164,17 @@ class StartPages(QObject):
             # Chosen (on Welcome, say): the photo is on its way before the
             # first New Tab asks for it.
             self.refresh_photo(settings)
+
+    def hide_site(self, profile, site):
+        """Leave a site out of New Tab's top sites (its history stays)."""
+        site = site_host(site) if isinstance(site, str) else ""
+        if not site:
+            raise ValueError("Not a site")
+        settings = self.state(profile)["settings"]
+        hidden = [s for s in settings["hidden_sites"] if s != site] + [site]
+        self.configure(
+            profile, {**settings, "hidden_sites": hidden[-MAX_HIDDEN_SITES:]}
+        )
 
     def _background(self, settings, dark):
         """(CSS, photo credit HTML, whether light text needs a scrim)."""
@@ -1491,6 +1523,8 @@ def customize_panel(
         parts.append("</div>")
     parts.append('<div class="choices look">')
     parts.append(choice("Liquid glass", "glass", "0" if glass else "1", glass))
+    shown = settings.get("top_sites", False)
+    parts.append(choice("Top sites", "top_sites", "0" if shown else "1", shown))
     parts.append("</div>")
 
     more = []
@@ -1676,6 +1710,24 @@ body.glass .browser-menu .customize summary.row { color: inherit; }
 .swatch.theme { background: linear-gradient(135deg, #dfe9ff, #f3e3f7); }
 .more { display: block; margin-top: 14px; font-size: 13px; color: var(--accent); }
 .photo-tools { margin-top: 8px; } .corner > .customize > .panel { max-height: calc(100vh - 120px); overflow-y: auto; } .panel .folder { width: 100%; margin: 2px 0 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+/* Your most visited sites: a letter tile each, removable with its ×. */
+.top-sites { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 8px; list-style: none;
+  margin: 26px auto 0; padding: 0; max-width: 640px; }
+.top-sites li { position: relative; }
+.top-sites .site { display: flex; flex-direction: column; align-items: center; gap: 7px; width: 72px;
+  color: inherit; text-decoration: none; font-size: 12.5px; }
+.top-sites .letter { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px;
+  font-size: 21px; font-weight: 700; color: var(--ink); background: color-mix(in srgb, var(--surface) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent); backdrop-filter: blur(10px);
+  box-shadow: 0 10px 26px -16px #000a; transition: transform .3s cubic-bezier(.34, 1.45, .64, 1); }
+.top-sites .site:hover .letter, .top-sites .site:focus-visible .letter { transform: translateY(-2px); }
+.top-sites .name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.scrim .top-sites .name { text-shadow: 0 1px 6px #0009; }
+.top-sites .remove { position: absolute; top: -6px; right: 4px; display: grid; place-items: center; width: 20px; height: 20px;
+  border-radius: 50%; font-size: 13px; line-height: 1; color: var(--ink); background: var(--surface); text-decoration: none;
+  box-shadow: 0 2px 6px #0004; opacity: 0; transition: opacity .15s; }
+.top-sites li:hover .remove, .top-sites li:focus-within .remove { opacity: 1; }
+.top-sites-empty { margin: 22px 0 0; font-size: 13.5px; opacity: .8; }
 """
 GEAR = (
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"'
@@ -1728,6 +1780,8 @@ body.glass .pill.on { background: var(--glass-shine); border-color: var(--glass-
   box-shadow: inset 0 1px 0 #fff, 0 2px 8px #0000002e; }
 body.glass .more { color: inherit; }
 body.glass .customize[open] > summary.icon { background: var(--glass-shine); color: #141824; }
+body.glass .top-sites .letter { color: inherit; border-color: var(--glass-edge);
+  background: linear-gradient(160deg, var(--glass), var(--glass-low)); box-shadow: inset 0 1px 0 var(--glass-shine), 0 10px 26px -16px #000a; }
 @media (prefers-reduced-motion: reduce) { body.glass .search::before { animation: none; }
   body.glass .search, body.glass .corner .icon { transition: none; } }
 """
@@ -1938,6 +1992,69 @@ ERRANDS = (
     ("tabs", "Summarise my tabs"),
     ("form", "Fill a form from my notes"),
 )
+
+
+# How many of your most visited sites New Tab shows.
+TOP_SITES = 8
+
+
+def site_host(text):
+    """A site as top sites names it: its host, without www. ("" if none)."""
+    host = QUrl(text if "//" in text else "https://" + text).host().lower()
+    return host.removeprefix("www.") if re.fullmatch(r"[a-z0-9.-]+", host) else ""
+
+
+def site_name(site):
+    """A site's short name for its tile: news.ycombinator.com is ycombinator,
+    www.bbc.co.uk is bbc (its full name shows on hover)."""
+    labels = site.split(".")
+    if re.fullmatch(r"[0-9.]+", site):
+        return site  # An address, not a name.
+    if len(labels) > 2 and len(labels[-1]) == 2 and len(labels[-2]) <= 3:
+        labels = labels[:-1]  # co.uk, com.au…
+    return labels[-2] if len(labels) > 1 else site
+
+
+def top_sites(entries, hidden=(), count=TOP_SITES):
+    """Your most visited sites, from history: [(site, address)], the site
+    with the most visits to its pages first (the latest visit breaks ties).
+    Each opens at its front page."""
+    sites = {}
+    for entry in entries:
+        site = site_host(entry.url)
+        if not site or site in hidden:
+            continue
+        visits, latest, address = sites.get(site, (0, 0.0, ""))
+        scheme = QUrl(entry.url).scheme()
+        sites[site] = (
+            visits + entry.visits,
+            max(latest, entry.time),
+            address or f"{scheme}://{QUrl(entry.url).host()}/",
+        )
+    ranked = sorted(sites.items(), key=lambda item: (-item[1][0], -item[1][1]))
+    return [(site, address) for site, (_, _, address) in ranked[:count]]
+
+
+def top_sites_row(settings, entries, private):
+    """New Tab's row of your most visited sites, each removable (×)."""
+    if private or not settings.get("top_sites"):
+        return ""
+    found = top_sites(entries, set(settings.get("hidden_sites", ())))
+    if not found:
+        return (
+            '<p class="top-sites-empty">The sites you visit most will appear here.</p>'
+        )
+    tiles = "".join(
+        f'<li><a class="site" href="{escape(address, quote=True)}"'
+        f' title="{escape(site)}"><span class="letter" aria-hidden="true">'
+        f"{escape(site_name(site)[0].upper())}</span>"
+        f'<span class="name">{escape(site_name(site))}</span></a>'
+        f'<a class="remove" href="steed://action/topsite-remove?{urlencode({"site": site})}"'
+        f' title="Remove {escape(site)} from top sites"'
+        f' aria-label="Remove {escape(site)} from top sites">×</a></li>'
+        for site, address in found
+    )
+    return f'<ul class="top-sites" aria-label="Your most visited sites">{tiles}</ul>'
 
 
 def errand_links(settings, private, ready=True):
