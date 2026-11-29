@@ -66,6 +66,40 @@ class AgentControlUITests(unittest.TestCase):
         self.assertEqual(repeat["state"], "returned")
         self.assertIsNone(self.service.backend.live_session(view))
 
+    def test_a_chat_is_offered_only_its_own_profiles_tabs(self):
+        # A chat started in another profile's window asked for "this tab" and
+        # was offered the tab of whichever window was in front.
+        from services.agent_errors import AgentRequestError
+
+        window, view = self.window()  # A Work window in front.
+        task = self.task()
+        self.service.store.record_event(task, "chat.profile", {"profile": "global"})
+        for selection in ("current_tab", "profile_tabs"):
+            with self.assertRaises(AgentRequestError) as refused:
+                self.command(
+                    "browser.request_control",
+                    task_id=task,
+                    request_id="other-" + selection.replace("_", "-"),
+                    selection=selection,
+                )
+            self.assertEqual(refused.exception.code, "other_profile")
+            self.assertIn("global", str(refused.exception))
+        self.app.processEvents()
+        self.assertIsNone(self.registry.task_approvals.dialog)
+        self.assertEqual(self.service.store.grants(task), [])
+        self.assertIsNone(self.service.backend.live_session(view))
+        # A chat of this window's own profile asks as before.
+        own = self.task()
+        self.service.store.record_event(own, "chat.profile", {"profile": "work"})
+        receipt = self.command(
+            "browser.request_control", task_id=own, request_id="own-tab"
+        )
+        self.assertEqual(receipt["state"], "requested")
+        self.wait_for(
+            lambda: isinstance(self.registry.task_approvals.dialog, LiveControlDialog)
+        )
+        self.registry.task_approvals.dialog.deny_button.click()
+
     def test_a_tab_you_already_handed_over_needs_no_second_approval(self):
         window, view = self.window()
         task = self.task()

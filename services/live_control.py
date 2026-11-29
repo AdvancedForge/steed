@@ -60,6 +60,16 @@ def presses_buttons(service, task_id):
     return live is not None and "submit" in live[1].scope.actions
 
 
+def chat_profile(service, task_id):
+    """The profile a chat belongs to (recorded when it started in a
+    profile's window), or None (an outside agent's task)."""
+    lookup = getattr(service.store, "chat_profile", None)
+    if lookup is not None:
+        return lookup(task_id)
+    found = service.store.recent_events(task_id, limit=1, kinds=("chat.profile",))
+    return found[-1].payload.get("profile") if found else None
+
+
 def request(service, task_id, request_id, selection="current_tab"):
     service._active(task_id)
     if (
@@ -121,6 +131,16 @@ def request(service, task_id, request_id, selection="current_tab"):
         raise AgentRequestError(
             "private_tab_not_shareable",
             "For isolated browsing use profile='private' and session.open(mode='live'). User incognito tabs are not implicitly shared.",
+        )
+    # A chat started in Work is never offered a Global window's tabs (the
+    # popup would sit in front of them): it asks in its own profile's window.
+    owner = chat_profile(service, task_id)
+    if owner and owner != profile:
+        raise AgentRequestError(
+            "other_profile",
+            f"This chat belongs to the {owner} profile, and the window in front "
+            f"is another profile's; ask the person to switch to a {owner} "
+            "window to hand you its tabs.",
         )
     if selection == "profile_tabs":
         views = [
