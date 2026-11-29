@@ -664,6 +664,59 @@ class HtmlMenuTests(unittest.TestCase):
         )
         self.assertEqual(len(window.tabs), count)
 
+    def test_one_click_on_an_item_beside_an_open_sub_menu_runs_it(self):
+        # The page menu: Ask Agent About Selection, then Ask Agent To ›. With
+        # Ask Agent To open, a click on Ask Agent About Selection only
+        # closed the sub-menu; it took a second click.
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtWidgets import QMenu
+
+        window = self.window()
+        menu = QMenu(window)
+        asked = []
+        menu.addAction("Ask Agent About Selection").triggered.connect(
+            lambda: asked.append(True)
+        )
+        errands = menu.addMenu("Ask Agent To")
+        errands.addAction("Extract This")
+        popup = window._show_html_menu(
+            menu, window.mapToGlobal(QPoint(40, 40)), context=True
+        )
+        self.ready(popup)
+
+        def token(host, text):
+            return next(k for k, a in host.actions.items() if a.text() == text)
+
+        def middle(host, text):
+            found = self.value(
+                host,
+                "(() => { const r = document.querySelector("
+                + selector("data-action", token(host, text))
+                + ").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()",
+            )
+            return host.surface.view.mapToGlobal(QPoint(int(found[0]), int(found[1])))
+
+        self.value(
+            popup,
+            f"document.querySelector({selector('data-action', token(popup, 'Ask Agent To'))}).click(); true",
+        )
+        self.wait_for(lambda: popup.child is not None and not popup.child.closed)
+        child = popup.child
+        self.ready(child)
+        point = middle(popup, "Ask Agent About Selection")
+        # The press reaches the open sub-menu (a popup takes every click)...
+        QTest.mousePress(
+            child, Qt.MouseButton.LeftButton, pos=child.mapFromGlobal(point)
+        )
+        self.assertTrue(child.closed)
+        # ...and the release, the menu under the pointer: one click.
+        target = popup.surface.view.focusProxy()
+        QTest.mouseRelease(
+            target, Qt.MouseButton.LeftButton, pos=target.mapFromGlobal(point)
+        )
+        self.wait_for(lambda: asked == [True])
+        self.assertTrue(popup.closed)
+
     def test_stale_rows_cannot_select_a_replacement_record(self):
         window = self.window()
         source = QDialog(window)
