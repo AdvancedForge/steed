@@ -7,6 +7,14 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**A walk through before the fifth reviews — November 28, 2026.** Driving
+the merged build by hand in the reviewers' sandbox, a site's notification
+bubble blocked the window and swallowed a message being typed to an agent.
+Website questions are now answered in the person's own time: the bubble never
+blocks the window or takes the keyboard, hides while you are in another tab
+and comes back with it, goes (refusing, saving nothing) when its tab loads
+another page or closes, and only one shows at a time.
+
 **What the fourth reviews found — November 28, 2026.** The three users rated
 Steed 5, 5 and 5 out of 10 (from 5, 4 and 5), with no crashes. Fixed:
 - *Agents*: agents and Reader View read a page's main content when its
