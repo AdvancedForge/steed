@@ -1442,12 +1442,11 @@ class AgentSidebar(QDockWidget):
 
     def _make_room(self, leaving=None):
         """True when there is room for a new chat. With as many going as
-        Steed runs, one waiting for you ends without a question when that is
-        clearly fine: leaving, the chat the new one replaces (another agent
-        for it), else the one used longest ago whose conversation is saved
-        (Continue this chat picks it up from the list, like a sleeping tab).
-        Otherwise Steed offers to end one that is waiting (the one used
-        longest ago first); when all are busy, it says so."""
+        Steed runs, it asks which chat waiting for you to close (the one used
+        longest ago first), or none (Cancel): nothing closes without your
+        say. leaving: the chat the new one replaces (another agent for it,
+        which you already chose), closed for it when it is waiting. When all
+        are busy, it says so."""
         full = getattr(self.providers, "full", None)
         if full is None or not full(self):
             return True
@@ -1456,56 +1455,35 @@ class AgentSidebar(QDockWidget):
             self._error = BUSY_MESSAGE
             self._publish()
             return False
-        saved = getattr(self.providers, "saved_session", lambda _task: None)
-        resting = (
-            leaving
-            if leaving in waiting
-            else next((task for task in waiting if saved(task)), None)
-        )
-        if resting is not None:
-            if not self.providers.end_idle(resting, self):
-                return False
-            if resting != leaving:
-                self._say_rested(resting)
-            return True
+        if leaving in waiting:
+            return self.providers.end_idle(leaving, self)
         chosen = self._choose_chat_to_end(waiting)
         return chosen is not None and self.providers.end_idle(chosen, self)
 
-    def _say_rested(self, task_id):
-        """Say which chat closed to make room, and how to pick it up."""
-        bar = getattr(self.browser_window, "status_bar", None)
-        title = next(
-            (c["title"] for c in self._choices if c["id"] == task_id), "A chat"
-        )
-        title = title if len(title) <= 40 else title[:39] + "…"
-        if bar is not None:
-            bar.showMessage(
-                f"“{title}” was waiting for you, so it closed to make room. "
-                "Open it from Chats and choose Continue this chat to pick it up.",
-                10000,
-            )
-
     def _choose_chat_to_end(self, waiting):
-        """Ask which waiting chat to end for the new one: one click on the
-        one used longest ago (the default), or another; None to keep both."""
+        """Ask which waiting chat to close for the new one, by name: Enter
+        (or a click) on the one used longest ago, or another; Cancel (Escape)
+        to keep them all. None for none."""
         from ui.prompts import MessageBox
 
         titles = {choice["id"]: choice["title"] for choice in self._choices}
         box = MessageBox(self.browser_window or self)
-        box.setWindowTitle("End a chat to start this one?")
+        box.setWindowTitle("Close a chat?")
         box.setText(
-            "Steed runs two chats at once, and yours are waiting for you. End "
-            "one to start this one: it stays in Chats, and Continue this chat "
-            "picks it up later."
+            "Steed runs two chats at once. Close one that is waiting for you to "
+            "start this one? It stays in Chats."
         )
         buttons = {}
         for task_id in waiting[:CHATS_OFFERED]:
             title = titles.get(task_id) or "Untitled chat"
             title = title if len(title) <= 40 else title[:39] + "…"
-            button = box.addButton(f"End “{title}”", MessageBox.ButtonRole.AcceptRole)
+            button = box.addButton(f"Close “{title}”", MessageBox.ButtonRole.AcceptRole)
             buttons[button] = task_id
-        box.addButton("Keep both", MessageBox.ButtonRole.RejectRole)
-        box.setDefaultButton(next(iter(buttons)))
+        cancel = box.addButton("Cancel", MessageBox.ButtonRole.RejectRole)
+        box.setEscapeButton(cancel)
+        first = next(iter(buttons))
+        first.setProperty("primary", True)
+        box.setDefaultButton(first)
         box.exec()
         return buttons.get(box.clickedButton())
 

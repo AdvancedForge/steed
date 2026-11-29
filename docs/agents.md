@@ -457,15 +457,14 @@ does not count (one with a message waiting to go once it connects, such as a
 routine's, does): **+ New chat** with the same agent and model is that chat,
 and a chat with another agent closes it to make room, taking along anything
 you had typed in it (one with nothing typed in it closes first, and one you
-are typing in, in another window, stays open). With two chats in use and
-one waiting for you whose conversation is saved, Steed ends it (the one used
-longest ago) without asking, like a sleeping tab, says so in the status bar
-and carries on with what you asked for (+ New chat, Summarise my tabs,
-Continue this chat…); the ended chat stays in the list, and **Continue this
-chat** picks it up later. Only when none of them can carry on later does it
-ask which to end (the one used longest ago first, or the other). A chat that is replying, asking you
-something or typed in another window is never offered; when both are busy,
-Steed says to wait or stop one (**Stop chat**).
+are typing in, in another window, stays open). With two chats in use, Steed
+never closes one behind your back: it asks, in one short question, which chat
+waiting for you to close, by name (**Close “Plan a trip”**, the one used
+longest ago, is the default: Enter), or **Cancel** (Escape) to start nothing.
+The closed chat stays in the list, and **Continue this chat** picks it up later
+when its conversation was saved. A chat that is replying, asking you something
+or typed in another window is never offered; when both are busy, Steed says
+to wait or stop one (**Stop chat**).
 
 Under the message box is the open chat's agent. Choose another there to start
 a new chat with it (it also becomes the agent for new chats); your unsent
