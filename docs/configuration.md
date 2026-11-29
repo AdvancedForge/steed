@@ -118,9 +118,16 @@ Open **View → Page Style** or **Settings → View → Page style**:
 1. Choose a base theme and edit individual **Theme colors** for backgrounds,
    cards, text, borders, hover states, accents and feedback. **Restore base palette
    colors** removes color overrides. Optionally edit root CSS (up to 16,000 characters).
-   All Steed pages start with `ui/web/root.css` and inherit this profile's overrides.
-   Useful tokens include `--bg`, `--surface`, `--ink`, `--muted` and `--accent`;
-   `[data-theme="dark"]` rules customize the dark palette. Custom page HTML may add
+   All Steed pages start with `ui/web/root.css` and inherit this profile's overrides:
+   New Tab, Welcome, Settings, Style, the management pages (History, Bookmarks…),
+   the agent sidebar, and the tab strip, menus and command palette, which are
+   pages too. The window's native parts (toolbar, address field) are not.
+   Useful tokens include `--bg`, `--surface`, `--ink`, `--muted` and `--accent`.
+   A plain `:root { --accent: … }` wins in both light and dark: Steed's dark palette
+   and the colours it takes from the browser or photo are written no more
+   specifically than `:root`, and your CSS comes last (on New Tab, after the
+   photo's colours too); `:root[data-theme="dark"]` rules change only the dark
+   palette. Custom page HTML may add
    its own CSS after the inherited stylesheet. Styles cannot enable external
    requests or grant browser/data permissions.
 2. Show or hide the **top menu bar** and **bottom status bar**. The address bar's
@@ -182,7 +189,7 @@ Feedback uses `--green`/`--green-soft`, `--warning`/`--warning-bg` and
 accent, explicit color overrides and finally custom CSS. For example:
 
 ```css
-:root, :root[data-theme="dark"] { --bg: #18202b; --ink: #f1f5fb; }
+:root { --bg: #18202b; --ink: #f1f5fb; }
 .search { border-radius: 24px; }
 ```
 

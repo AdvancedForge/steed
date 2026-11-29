@@ -237,6 +237,30 @@ class HtmlPageTests(unittest.TestCase):
         self.assertLess(html.index("--ink: rgb(91, 32, 67)"), html.index("--ink: blue"))
         self.assertNotIn("qwebchannel", html)
 
+    def test_own_css_wins_in_dark_mode_too(self):
+        # A reviewer's `:root { --accent: … }` changed nothing in dark mode:
+        # Steed's dark palette and the browser's colours used
+        # :root[data-theme="dark"], which outranks :root.
+        window, _, style = self.loaded("style")
+        styles = window.profile_manager.registry.page_style
+        styles.set_dark(True)
+        styles.save(
+            "global", {**styles.get("global"), "css": ":root { --accent: #e86f51; }"}
+        )
+        settings_tab = window._new_tab(url="steed:settings", return_tab=True)
+        settings = settings_tab.workspace_controller
+        self.wait_for(lambda: settings.surface.ready)
+        self.wait_for(lambda: self.value(settings, "!!state"))
+        accent = (
+            "getComputedStyle(document.documentElement)"
+            ".getPropertyValue('--accent').trim()"
+        )
+        for page in (settings, style):
+            self.assertEqual(
+                self.value(page, "document.documentElement.dataset.theme"), "dark"
+            )
+            self.wait_for(lambda page=page: self.value(page, accent) == "#e86f51")
+
     def test_newtab_background_covers_viewport_and_menu_survives_minimal(self):
         window, _, controller = self.loaded()
         path = self.config.config_dir / "background.png"

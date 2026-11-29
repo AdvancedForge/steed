@@ -7,7 +7,9 @@
   --shadow: 0 3px 16px #1c315908;
   font: 14px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
-:root[data-theme="dark"] {
+/* :where() keeps the dark palette as specific as plain :root rules, so the
+   later ones (Style's colours, your own CSS) win in both themes. */
+:root:where([data-theme="dark"]) {
   color-scheme: dark;
   --bg: #151b25; --surface: #1e2735; --ink: #e8edf6; --muted: #a6b3c8;
   --border: #344257; --accent: #8caaff; --accent-hover: #aec3ff; --on-accent: #10151f;
