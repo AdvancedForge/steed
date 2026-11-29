@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import patch
 
 import test_live_tabs as live_fixture
+from prompt_pattern import check_prompt
 from PyQt6.QtCore import QUrl
 
 from browser.layout_format import LAYOUT_EXAMPLE
@@ -36,13 +37,18 @@ class AgentControlUITests(unittest.TestCase):
         self.assertNotIn(self.origin, json.dumps(receipt))
         queue = self.registry.task_approvals
         self.wait_for(lambda: isinstance(queue.dialog, LiveControlDialog))
-        # Plain words, the same as Give tab control.
-        self.assertEqual(queue.dialog.windowTitle(), "Let the agent use your tabs?")
-        self.assertTrue(
-            queue.dialog.summary.text().startswith("The agent can read this page")
+        # Plain words, the same as Give tab control, in the pattern every
+        # agent permission uses: one question, one sentence, Allow then Deny.
+        self.assertEqual(queue.dialog.windowTitle(), "Let the agent use this tab?")
+        self.assertEqual(
+            queue.dialog.summary.text(),
+            f"The agent can see and read this page, scroll, follow links on "
+            f"{view.url().host()} and fill in forms, signed in as you, but you "
+            "press any button and send any form yourself.",
         )
-        self.assertNotIn("Profile", queue.dialog.summary.text())
-        queue.dialog.allow_button.click()
+        allow, _ = check_prompt(self, queue.dialog)
+        self.assertIs(allow, queue.dialog.allow_button)
+        allow.click()
         self.assertEqual(
             self.command("browser.control_status", task_id=task, request_id="handoff")[
                 "state"

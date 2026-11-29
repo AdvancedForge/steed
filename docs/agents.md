@@ -266,6 +266,15 @@ storage, with normal website JavaScript/background traffic in live mode. They do
 not access the user's incognito tabs. In Watch, Take control pauses the agent and
 allows direct interaction with a private live page; Return control resumes it.
 
+Every permission an agent asks for looks the same: the question is the
+popup's title ("Let Codex read this page?", "Let Claude Code use this tab?",
+"Let Claude Code open example.com to read it?"), then what it is about, one
+plain sentence on what the agent may do, **Show details** for the exact terms
+(profile, sites, each action, limits and, for a site request, **Allow once**,
+**Allow every time** or **Allow every time on this profile**), and **Allow**
+then **Deny**. Enter denies. A request with no plain sentence (files, apps,
+code) opens with its details shown.
+
 To read the page the person has open ("what is this about?"), call
 `steed_browser_read_tab` with a stable `request_id`. One popup names the page and
 says the agent gets its text once and can't click, type, navigate or see other
@@ -280,8 +289,8 @@ way.
 
 To act in the user's current tab, call `steed_browser_request_control` with a
 stable `request_id` and `selection="current_tab"` (or `profile_tabs`, up to ten
-website tabs). One popup, "Let Codex use your tabs?", names the tabs, says in
-plain words what the agent may do and offers the same **Buttons and forms**
+website tabs). One popup, "Let Codex use this tab?", names the tabs, says in
+one plain sentence what the agent may do and offers the same **Buttons and forms**
 choice as Give tab control (details on request). Poll
 `steed_browser_control_status`, then use `steed_browser_tabs` and
 `steed_session_adopt` after approval. The selected profile/sites are pinned;
@@ -394,7 +403,7 @@ process. Local access is off when the browser starts.
    Hostname network permission is included in the review when its flag is omitted;
    explicit false remains enforced because Qt cannot pin DNS routes. The named
    profile must exist. Use private for a new isolated session.
-5. Read the nonmodal approval popup and choose **Approve** or **Deny**. The client
+5. Read the nonmodal approval popup and choose **Allow** or **Deny**. The client
    polls `steed_grant_list` for the decision, then opens a session with the exact
    approved profile. You can keep browsing on that same profile.
 6. Revoke/cancel through **Agents → Task Permissions**, or disable local agent
@@ -930,9 +939,9 @@ preserves that task page.
    (maximum ten), and under **Buttons and forms** either **Ask me to press
    buttons and send forms** (chosen until you choose otherwise) or **Let it
    press buttons and send forms**; your last choice is chosen next time, here
-   and when an agent asks for your tabs. The dialog says in plain words what the agent may
-   do; **Show details** lists the profile, sites and exact actions.
-3. **Give control** is the approval; no second permission screen follows.
+   and when an agent asks for your tabs. The dialog says in one plain sentence what the
+   agent may do; **Show details** lists the profile, sites and exact actions.
+3. **Give control** (then **Cancel**) is the approval; no second permission screen follows.
    Existing task authority is replaced by a fresh scope; prior task pages
    close. Resolve any pending permission request first. Giving a tab the task
    already has, with the same choice, changes nothing.

@@ -210,21 +210,23 @@ class LiveTabsTests(unittest.TestCase):
         self.assertIsNone(window.config.get("agent_tab_buttons"))
         self.assertEqual(dialog.sending.itemData(0), "ask")
         self.assertEqual(dialog.sending.currentData(), "ask")
-        self.assertIn("can't press buttons or send forms", dialog.summary.text())
+        self.assertIn(
+            "you press any button and send any form yourself", dialog.summary.text()
+        )
         self.assertIsInstance(dialog, HtmlSettingsDialog)  # Steed's own look.
         self.assertIsNotNone(dialog.presentation_host())
         self.assertEqual(dialog.windowTitle(), "Let Codex use your tabs?")
         self.assertEqual(dialog.which.itemText(0), "This tab: Live fixture")
         # Plain words first; the exact permission is a click away.
         summary = dialog.summary.text()
-        self.assertIn("Codex can read this page", summary)
+        self.assertIn("Codex can see and read this page", summary)
         self.assertIn("127.0.0.1", summary)
         for jargon in ("Profile:", "handlers", "hidden", "private network"):
             self.assertNotIn(jargon, summary)
-        self.assertTrue(dialog.details.isHidden())
+        self.assertFalse(dialog.details.isVisibleTo(dialog))
         dialog.more.click()
-        self.assertFalse(dialog.details.isHidden())
-        self.assertIn("Profile: work", dialog.details.text())
+        self.assertTrue(dialog.details.isVisibleTo(dialog))
+        self.assertIn("Where: your work profile", dialog.details.text())
         # Giving control here is the approval: no second screen.
         dialog.give_button.click()
         self.assertEqual(dialog.result(), QDialog.DialogCode.Accepted)
@@ -242,8 +244,10 @@ class LiveTabsTests(unittest.TestCase):
         task = self.task()
         dialog = TabControlDialog(window, task, "Codex")
         self.assertEqual(dialog.sending.currentData(), "ask")
-        self.assertIn("can't press buttons or send forms", dialog.summary.text())
-        self.assertNotIn("Submit forms", dialog.details.text())
+        self.assertIn(
+            "you press any button and send any form yourself", dialog.summary.text()
+        )
+        self.assertNotIn("Send forms", dialog.details.text())
         dialog.give_button.click()
         self.assertEqual(window.config.get("agent_tab_buttons"), "ask")
         session = self.service.backend.live_session(view)

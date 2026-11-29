@@ -1,5 +1,6 @@
 """Letting an agent use your tabs: which ones, and whether it may press
-buttons and send forms, in plain words with the details a click away.
+buttons and send forms, in one plain sentence with the details a click away
+(ui.permission_prompt, the pattern every agent permission uses).
 
 Giving control is one approval, whether you start it (Give tab control…) or
 the agent asks (browser.request_control).
@@ -8,11 +9,12 @@ the agent asks (browser.request_control).
 from urllib.parse import urlsplit
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout
+from PyQt6.QtWidgets import QComboBox, QLabel, QVBoxLayout
 
 from services.agent_errors import AgentRequestError
 from services.live_tabs import LIVE_ACTIONS, SEND_ACTIONS
 from services.task_policy import network_needs_permission
+from ui import permission_prompt
 from ui.html_dialog import HtmlSettingsDialog
 
 _ERRORS = (ValueError, RuntimeError, OSError, PermissionError, KeyError)
@@ -45,56 +47,48 @@ def _origin(view):
 
 
 def plain_summary(agent, views, send_forms):
-    """What the agent may do, as a person would say it."""
+    """What the agent may do, in one sentence, as a person would say it."""
     hosts = list(dict.fromkeys(view.url().host() for view in views))
     sites = ", ".join(hosts[:3]) + (" and others" if len(hosts) > 3 else "")
-    pages = (
-        "this page and see it"
-        if len(views) <= 1
-        else f"these {len(views)} pages and see them"
+    pages = "this page" if len(views) <= 1 else f"these {len(views)} pages"
+    can = (
+        f"{capital(agent)} can see and read {pages}, scroll, follow links on "
+        f"{sites or 'these sites'} and fill in forms, signed in as you"
     )
-    text = (
-        f"{capital(agent)} can read {pages} as you do, scroll, follow links "
-        f"on {sites or 'these sites'} and fill in forms."
-    )
-    text += (
-        " It can also press buttons and send forms, which can place an order, "
-        "post something or change your account."
-        if send_forms
-        else " It can't press buttons or send forms: when one needs pressing, "
-        "it points to it on the page and you check it and press it yourself."
-    )
-    return text + (
-        " It uses your sign-ins there. You can keep browsing; Take Back above "
-        "the tab stops it at any time, and access ends after 10 minutes."
-    )
+    if send_forms:
+        return (
+            can + ", and press buttons and send forms, which can place an order, "
+            "post something or change your account."
+        )
+    return can + ", but you press any button and send any form yourself."
 
 
 def details(profile, views, send_forms):
-    """The exact permission, for anyone who wants it."""
+    """The exact permission, for anyone who wants it, in plain words."""
     from services.start_pages import profile_title
     from ui.task_approval import ACTION_LABELS
 
     actions = sorted(LIVE_ACTIONS | (SEND_ACTIONS if send_forms else set()))
     origins = sorted({_origin(view) for view in views})
     lines = [
-        f"Profile: {profile_title(profile)}",
+        f"Where: your {profile_title(profile)} profile, with its sign-ins and cookies.",
         "Sites: " + ", ".join(origins),
         "What it may do:",
         *("• " + ACTION_LABELS[action] for action in actions),
-        "Access lasts 10 minutes and up to 100 actions.",
+        "Take Back, above the tab, stops it at any time. Otherwise access ends "
+        "after 10 minutes or 100 actions.",
         "The pages keep running their own scripts while it works, so a button "
         "it presses does whatever the site makes it do.",
     ]
     if send_forms:
         lines.append(
-            "Forms send all their fields, including hidden ones the site added. "
-            "Password and file forms are left to you."
+            "A form sends everything in it, including hidden values the site "
+            "added. Password and file forms are left to you."
         )
     if any(network_needs_permission(origin) for origin in origins):
         lines.append(
-            "These sites may also reach addresses on your own network (Steed "
-            "needs this to look up a site by name)."
+            "A site's name can lead to a device on your own network, such as a "
+            "router, and Steed can't tell until it looks the name up."
         )
     lines.append("What it reads leaves out what you typed into forms.")
     return "\n".join(lines)
@@ -111,14 +105,19 @@ def capital(text):
 
 
 class TabControl(HtmlSettingsDialog):
-    """The plain approval both dialogs share: a summary, the button choice,
-    details on request, then Cancel or Give control."""
+    """The plain approval both dialogs share: what it is about, one sentence,
+    the button choice, details on request, then the main button and the one
+    that declines (Enter declines)."""
+
+    allow_text, deny_text = permission_prompt.ALLOW, permission_prompt.DENY
 
     def build(self, config, intro_widgets=()):
         self.config = config
         layout = QVBoxLayout(self)
         for widget in intro_widgets:
             layout.addWidget(widget)
+        self.summary = permission_prompt.sentence("")
+        layout.addWidget(self.summary)
         layout.addWidget(QLabel("Buttons and forms"))
         self.sending = QComboBox()
         for key, text in SEND_CHOICES:
@@ -126,31 +125,20 @@ class TabControl(HtmlSettingsDialog):
         last = config.get(SEND_KEY, "ask") if config is not None else "ask"
         self.sending.setCurrentIndex(max(0, self.sending.findData(last)))
         layout.addWidget(self.sending)
-        self.summary = QLabel()
-        self.summary.setWordWrap(True)
-        self.summary.setTextFormat(Qt.TextFormat.PlainText)
-        self.summary.setProperty("role", "note")
-        layout.addWidget(self.summary)
-        self.more = QPushButton("Show details")
-        self.more.clicked.connect(self._toggle_details)
-        layout.addWidget(self.more)
+        self.more, more = permission_prompt.details(self, layout)
         self.details = QLabel()
         self.details.setWordWrap(True)
         self.details.setTextFormat(Qt.TextFormat.PlainText)
-        self.details.hide()
-        layout.addWidget(self.details)
+        self.details.setProperty("role", "note")
+        more.addWidget(self.details)
         self.error = QLabel()
         self.error.setWordWrap(True)
         layout.addWidget(self.error)
-        buttons = QHBoxLayout()
-        self.cancel_button = QPushButton("Cancel")
-        self.cancel_button.clicked.connect(self.reject)
-        self.give_button = QPushButton("Give control")
-        self.give_button.setProperty("primary", True)
+        self.give_button, self.cancel_button = permission_prompt.decision(
+            layout, self.allow_text, self.deny_text
+        )
         self.give_button.clicked.connect(self.give)
-        buttons.addWidget(self.cancel_button)
-        buttons.addWidget(self.give_button)
-        layout.addLayout(buttons)
+        self.cancel_button.clicked.connect(self.reject)
         self.sending.currentIndexChanged.connect(lambda _: self.update_text())
 
     @property
@@ -167,11 +155,6 @@ class TabControl(HtmlSettingsDialog):
         views = self.views()
         self.summary.setText(plain_summary(self.agent, views, self.send_forms))
         self.details.setText(details(self.profile(), views, self.send_forms))
-
-    def _toggle_details(self):
-        self.details.setHidden(not self.details.isHidden())
-        self.more.setText("Show details" if self.details.isHidden() else "Hide details")
-        self._republish()
 
     def _republish(self):
         host = self.presentation_host()
@@ -201,7 +184,10 @@ class TabControl(HtmlSettingsDialog):
 
 
 class TabControlDialog(TabControl):
-    """Give tab control…: choose the tabs to hand to the chat's agent."""
+    """Give tab control…: choose the tabs to hand to the chat's agent. You
+    started it, so its buttons say what they do."""
+
+    allow_text, deny_text = "Give control", "Cancel"
 
     def __init__(self, window, task_id, agent="the agent"):
         super().__init__(window)

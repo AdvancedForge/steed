@@ -8,43 +8,57 @@ from PyQt6.QtWidgets import (
     QApplication,
     QComboBox,
     QDialog,
-    QHBoxLayout,
     QLabel,
     QLayout,
     QPlainTextEdit,
-    QPushButton,
     QScrollArea,
     QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
 
+from ui import permission_prompt
 from ui.html_dialog import HtmlSettingsDialog
 from ui.task_recovery import TaskRecoveryDialog
 
+# What each permission lets an agent do, in plain words.
 ACTION_LABELS = {
-    "computer": "Click, type and press keys in visible website contents, including embedded frames and sensitive fields. This can submit forms, send data and change accounts.",
-    "visual": "See viewport screenshots, including visible form values and embedded content from other sites (images are returned to the agent, not saved in the task journal)",
-    "live": "Use live pages with normal JavaScript and background activity (website handlers can change account data). Existing user tabs need a separate handoff; Take Back ends that access.",
+    "computer": "Click, type and press keys anywhere on these pages, including boxes from other sites and private fields: this can send forms and change your accounts",
+    "visual": "See screenshots of its pages, including what's typed in fields and boxes from other sites (shown to the agent, not kept)",
+    "live": "Use pages as you would: their own scripts keep running, so what it does there can change your account",
     "navigate": "Open links on these sites",
     "inspect": "See page addresses and titles",
-    "read": "Read page text and control labels",
-    "attach": "Show task pages in a browser view",
-    "edit": "Change text, choices, checkboxes and radio buttons",
-    "scroll": "Scroll task pages",
-    "submit": "Submit forms on these sites (can change account data)",
-    "download": "Save downloads to the exact files listed below (no overwriting)",
-    "upload": "Send the listed local files to the listed upload sites",
-    "artifact": "Save and read task notes/drafts here (kept after the task ends)",
-    "workspace": "Create and read task files, including inputs you explicitly share; stage custom integration source (no host-folder access, execution or network permission)",
-    "worker": "Request custom Python execution; each exact package needs separate approval (no direct network, host files or subprocesses)",
-    "connector": "Propose new service connections; each exact recipe needs a separate review before installation (no account or network access granted here)",
-    "app": "Use the exact app tools/destinations below (results kept here)",
+    "read": "Read page text and the names of buttons and fields",
+    "attach": "Show its pages in a browser window",
+    "edit": "Fill in text boxes, choices, checkboxes and radio buttons",
+    "scroll": "Scroll its pages",
+    "submit": "Send forms on these sites (this can change account data)",
+    "download": "Save downloads to the exact files listed below (never over an existing file)",
+    "upload": "Send the listed files from your computer to the listed sites",
+    "artifact": "Save notes and drafts here and read them back (kept after the chat ends)",
+    "workspace": "Create and read files for this chat, including ones you share with it, and prepare code for an integration (no access to your folders, no running code, no network)",
+    "worker": "Ask to run its own Python code; each package needs your separate approval (no network, your files or other programs)",
+    "connector": "Suggest new service connections; each needs your separate review before it is added (no account or network access is given here)",
+    "app": "Use the exact app tools and destinations below (results kept here)",
 }
 
 
 # Asking for these only is asking to browse sites: said in one sentence.
 BROWSING = {"read", "navigate", "inspect", "attach", "scroll", "live", "edit", "submit"}
+
+
+def requester(objective):
+    """Who asks, from the task's name ("Claude Code conversation", "Codex:
+    …"), or "the agent" for a task named for what it does."""
+    words = " ".join(objective.split())
+    agent, colon, _ = words.partition(": ")
+    if not colon:
+        agent = (
+            words.removesuffix(" conversation")
+            if words.endswith(" conversation")
+            else ""
+        )
+    return agent if agent and len(agent) <= 40 else "the agent"
 
 
 def plain_ask(objective, scope):
@@ -54,9 +68,7 @@ def plain_ask(objective, scope):
     origins = scope["origins"]
     if not origins or not actions <= BROWSING or "read" not in actions:
         return None
-    agent, _, rest = " ".join(objective.split()).partition(": ")
-    agent = agent if rest else agent.removesuffix(" conversation")
-    agent = agent if agent and len(agent) <= 40 else "The agent"
+    agent = requester(objective)
     hosts = [origin.split("://", 1)[-1] for origin in origins]
     sites = ", ".join(hosts[:3]) + (
         f" and {len(hosts) - 3} more" if len(hosts) > 3 else ""
@@ -78,15 +90,7 @@ def plain_ask(objective, scope):
         can += " and fill in forms (not send them)"
     return (
         f"Let {agent} open {sites} to read {'it' if len(hosts) == 1 else 'them'}?",
-        f"{agent} asks to use Steed to open {sites} {where}. It can {can}, "
-        f"for {minutes}. "
-        + (
-            "The site's own scripts run, as in any browser. "
-            if "live" in actions
-            else ""
-        )
-        + "Steed asks before an agent opens any site in your browser; your own "
-        "tabs stay yours.",
+        f"It opens {sites} {where}, and can {can}, for {minutes}.",
     )
 
 
@@ -109,6 +113,10 @@ class WrappedLabel(QLabel):
 
 
 class TaskApprovalDialog(HtmlSettingsDialog):
+    """An agent asks for access: the question, one plain sentence, the exact
+    terms behind Show details (open from the start when there is no plain
+    sentence for them), then Allow and Deny (ui.permission_prompt)."""
+
     def __init__(self, service, task, grant, parent=None):
         super().__init__(parent)
         self.service, self.task_id, self.grant_id = (
@@ -116,48 +124,54 @@ class TaskApprovalDialog(HtmlSettingsDialog):
             task.task_id,
             grant.grant_id,
         )
-        self.setWindowTitle("Allow access?")
         self.request_key = grant.grant_id
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.resize(500, 560)
         outer = QVBoxLayout(self)
-        # Browsing a site: one plain question first, the exact terms below.
-        plain = plain_ask(task.objective, grant.scope)
-        if plain is not None:
-            asked, why = plain
-            self.setWindowTitle(asked)
-            question = WrappedLabel(why)
-            question.setTextFormat(Qt.TextFormat.PlainText)
-            question.setWordWrap(True)
-            question.setSizePolicy(
-                QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum
-            )
-            outer.addWidget(question)
-        objective = WrappedLabel("Task: " + task.objective[:256])
-        objective.setTextFormat(Qt.TextFormat.PlainText)
-        objective.setWordWrap(True)
-        objective.setSizePolicy(
-            QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum
-        )
-        outer.addWidget(objective)
-        body = QWidget()
-        layout = QVBoxLayout(body)
-        layout.setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setWidget(body)
-        outer.addWidget(scroll)
         scope = grant.scope
         existing = scope["profile"] != "private"
         seconds = scope["duration_seconds"]
         duration = (
             f"{seconds // 60} minutes" if seconds % 60 == 0 else f"{seconds} seconds"
         )
+        # Browsing a site: one plain question first, the exact terms below.
+        plain = plain_ask(task.objective, scope)
+        if plain is not None:
+            asked, why = plain
+        else:
+            asked = f"Let {requester(task.objective)} have this access?"
+            why = f"It asks for the access below, for {duration}."
+        self.setWindowTitle(asked)
+        question = WrappedLabel(why)
+        question.setTextFormat(Qt.TextFormat.PlainText)
+        question.setWordWrap(True)
+        question.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
+        outer.addWidget(question)
+        self.more, terms = permission_prompt.details(self, outer, shown=plain is None)
+        objective = WrappedLabel("Task: " + task.objective[:256])
+        objective.setTextFormat(Qt.TextFormat.PlainText)
+        objective.setWordWrap(True)
+        objective.setSizePolicy(
+            QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum
+        )
+        terms.addWidget(objective)
+        body = QWidget()
+        layout = QVBoxLayout(body)
+        layout.setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(body)
+        terms.addWidget(scroll)
         summary = WrappedLabel(
-            "Profile: "
-            + (scope["profile"].removeprefix("existing:") if existing else "Private")
+            (
+                "Where: your "
+                + scope["profile"].removeprefix("existing:")
+                + " profile, with its sign-ins and cookies"
+                if existing
+                else "Where: a private window, with none of your sign-ins"
+            )
             + "\n"
-            + "\n".join(ACTION_LABELS[action] for action in scope["actions"])
+            + "\n".join("• " + ACTION_LABELS[action] for action in scope["actions"])
             + f"\nAccess lasts {duration}."
         )
         summary.setTextFormat(Qt.TextFormat.PlainText)
@@ -166,7 +180,7 @@ class TaskApprovalDialog(HtmlSettingsDialog):
         layout.addWidget(summary)
         if "live" in scope["actions"] and not existing:
             private_notice = WrappedLabel(
-                "Private live browsing creates new isolated pages with normal website scripts. It does not take over your existing tabs."
+                "It opens new pages of its own in a private window, where sites run their scripts as usual. It doesn't take over your tabs."
             )
             private_notice.setWordWrap(True)
             layout.addWidget(private_notice)
@@ -186,7 +200,7 @@ class TaskApprovalDialog(HtmlSettingsDialog):
                 + (
                     ", ".join(titles)
                     if titles
-                    else "None yet. Share tabs through the agent sidebar; this approval alone does not expose ordinary tabs."
+                    else "None yet. Share tabs from the agent sidebar (Give tab control…): this alone doesn't give it your tabs."
                 )
             )
             selected.setTextFormat(Qt.TextFormat.PlainText)
@@ -194,11 +208,11 @@ class TaskApprovalDialog(HtmlSettingsDialog):
             layout.addWidget(selected)
         if service.store.recovery(task.task_id)["status"] == "approved":
             recovery_notice = WrappedLabel(
-                "Follow-up task: these are fresh permissions. Previously shared drafts/evidence do not restore old access or authorize replaying completed or uncertain writes."
+                "This continues earlier work, with fresh permissions: what you shared from it doesn't bring back its old access or let it redo anything it sent."
             )
             recovery_notice.setWordWrap(True)
             layout.addWidget(recovery_notice)
-        layout.addWidget(QLabel("Allowed sites:"))
+        layout.addWidget(QLabel("Sites:"))
         self.sites = QPlainTextEdit("\n".join(scope["origins"]) or "about:blank only")
         self.sites.setReadOnly(True)
         self.sites.setMaximumHeight(100)
@@ -234,7 +248,7 @@ class TaskApprovalDialog(HtmlSettingsDialog):
             worker_notice.setWordWrap(True)
             layout.addWidget(worker_notice)
         if scope.get("connector_permissions"):
-            layout.addWidget(QLabel("Allowed app operations:"))
+            layout.addWidget(QLabel("App actions:"))
             apps = QPlainTextEdit(
                 "\n\n".join(
                     f"{p['effect'].upper()}: {app_description(service, p)}"
@@ -248,54 +262,60 @@ class TaskApprovalDialog(HtmlSettingsDialog):
             app_notice = WrappedLabel(
                 "Read-only app access to the listed tools and destinations."
                 if all(p["effect"] == "read" for p in scope["connector_permissions"])
-                else "App tools may send drafts or change external data. Only listed "
-                "destinations are allowed. Dispatched writes can still happen after cancellation."
+                else "App tools may send drafts or change data in the app, only to "
+                "the destinations listed. Cancelling can't call back what was "
+                "already sent."
             )
             app_notice.setWordWrap(True)
             layout.addWidget(app_notice)
         notice = WrappedLabel(
             (
-                "Uses your existing sign-in and site storage. You can keep browsing. "
-                "Site changes persist and may affect your signed-in session. "
+                "It uses your sign-ins and what these sites keep, and you can keep "
+                "browsing. What it changes on a site stays changed and can affect "
+                "your account. "
                 if existing
-                else "Uses a separate private session. "
+                else "It uses a private window with none of your sign-ins. "
             )
             + (
-                "These sites may reach private network addresses. "
+                "These sites may also reach devices on your own network, such as "
+                "a router or printer. "
                 if scope["allow_private_network"]
                 else ""
             )
             + (
-                "Live tabs keep normal scripts and background requests. "
+                "The sites' own scripts run, as in any browser, in the background too. "
                 if "live" in scope["actions"]
-                else "Task scripts are unavailable. "
+                else "The sites' own scripts are turned off. "
             )
             + (
-                "Forms send their current fields, including hidden site tokens. "
+                "A form sends everything in it, including hidden values the site "
+                "added. "
                 + (
-                    "Password, multi-file and folder forms are unavailable. "
+                    "Password forms, and forms with several files or a folder, are "
+                    "left to you. "
                     if "upload" in scope["actions"]
-                    else "Password and file forms are unavailable. "
+                    else "Password and file forms are left to you. "
                 )
                 if "submit" in scope["actions"]
                 else ""
             )
-            + "You can revoke access in Agents → Task Permissions."
+            + "You can take this access back in Agents → Task permissions."
         )
         notice.setWordWrap(True)
         notice.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
         layout.addWidget(notice)
-        more = QPushButton("Show limits")
         self.limits = WrappedLabel(
-            f"Up to {scope['max_operations']} operations and {scope['max_sessions']} sessions.\n"
+            f"Up to {scope['max_operations']} actions in up to "
+            f"{scope['max_sessions']} window{'s' if scope['max_sessions'] != 1 else ''}.\n"
             + (
-                "Live website background requests are not filtered or counted.\n"
+                "The sites' own background requests aren't limited or counted.\n"
                 if "live" in scope["actions"]
-                else f"Up to {scope['max_requests']} network requests. GET/HEAD can have website effects. DNS routes are not pinned.\n"
+                else f"Up to {scope['max_requests']} requests to these sites; even "
+                "opening a page can change something on some sites.\n"
             )
-            + "Form values and editable text are omitted from page reads."
+            + "What it reads leaves out what you typed into fields."
             + (
-                "\nApp tool identifiers:\n"
+                "\nApp tools:\n"
                 + "\n".join(
                     f"{p['connector']}.{p['tool']}"
                     for p in scope["connector_permissions"]
@@ -308,15 +328,7 @@ class TaskApprovalDialog(HtmlSettingsDialog):
         self.limits.setSizePolicy(
             QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum
         )
-        self.limits.hide()
-        more.clicked.connect(
-            lambda: self.limits.setVisible(not self.limits.isVisible())
-        )
-        layout.addWidget(more)
         layout.addWidget(self.limits)
-        self.error = QLabel()
-        self.error.setWordWrap(True)
-        outer.addWidget(self.error)
         self.remember = QComboBox()
         self.remember.addItem("Allow once", "once")
         self.remember.addItem("Allow every time", "global")
@@ -326,37 +338,33 @@ class TaskApprovalDialog(HtmlSettingsDialog):
         self.remember_notice = QLabel()
         self.remember_notice.setTextFormat(Qt.TextFormat.PlainText)
         self.remember_notice.setWordWrap(True)
+        self.remember_notice.setProperty("role", "note")
         self.remember.currentIndexChanged.connect(self.update_remember_notice)
-        outer.addWidget(self.remember)
-        outer.addWidget(self.remember_notice)
+        terms.addWidget(self.remember)
+        terms.addWidget(self.remember_notice)
         self.update_remember_notice()
-        buttons = QHBoxLayout()
-        self.deny_button = QPushButton("Deny")
-        self.approve_button = QPushButton("Approve")
-        # Enter should never silently approve an unexpected popup.
-        self.deny_button.setDefault(True)
-        self.approve_button.setAutoDefault(False)
+        self.error = QLabel()
+        self.error.setWordWrap(True)
+        outer.addWidget(self.error)
+        self.approve_button, self.deny_button = permission_prompt.decision(outer)
         self.deny_button.clicked.connect(lambda: self.decide(False))
         self.approve_button.clicked.connect(lambda: self.decide(True))
-        buttons.addWidget(self.deny_button)
-        buttons.addWidget(self.approve_button)
-        outer.addLayout(buttons)
 
     def update_remember_notice(self):
         mode = self.remember.currentData()
         if mode == "once":
-            message = "Approve this task only. Private tasks cannot save a profile-specific approval."
+            message = "Only this time, for this chat."
         else:
             where = (
-                "all profiles, including private tasks"
+                "in every profile, private windows included"
                 if mode == "global"
-                else "this named profile only"
+                else "in this profile only"
             )
             message = (
-                f"Automatically approve matching requests from any connected agent for {where}. "
-                "Sites, actions, files, app accounts/destinations and limits stay within this request. "
-                "Each task gets its own duration and budgets. "
-                "Remove saved approvals in Task Permissions."
+                "From now on Steed allows the same request from any agent you "
+                f"connect, {where}, without asking: the same sites, actions, files "
+                "and app destinations, never more. Each chat still gets its own "
+                "time limit. Remove it in Agents → Task permissions."
             )
         self.remember_notice.setText(message)
 
