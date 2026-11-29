@@ -20,11 +20,50 @@ class Config(dict):
         return super().get(key, default)
 
 
+# Google's answer to a search from an address it has flagged (recorded
+# 2026-11-29): the search redirects to its bot check, whose continue= holds
+# the search unencoded, and the check answers 429 with its captcha page.
+SORRY = (
+    "/sorry/index?continue=http://127.0.0.1:{port}/search%3Fq%3Dsony%2Bwh-1000xm6"
+    "%26sei%3DUHQLa7OfN4SNruEPmv2CuA0&q=EhAmB_6o9KM7AArDC8WjS2yhGNHordgGIjCPE"
+)
+SEARCH_HINTS = (
+    "Sec-CH-Prefers-Color-Scheme, Downlink, RTT, Sec-CH-UA-Form-Factors, "
+    "Sec-CH-UA-Platform, Sec-CH-UA-Platform-Version, Sec-CH-UA-Full-Version, "
+    "Sec-CH-UA-Arch, Sec-CH-UA-Model, Sec-CH-UA-Bitness, "
+    "Sec-CH-UA-Full-Version-List, Sec-CH-UA-WoW64"
+)
+CAPTCHA = (
+    b"<html><head><title>https://www.google.com/search?q=sony</title></head>"
+    b"<body><div id=infoDiv>Our systems have detected unusual traffic from your"
+    b" computer network.</div><form id=captcha-form action=index method=post>"
+    b"<div id=recaptcha class=g-recaptcha></div></form></body></html>"
+)
+
+
 class Site(BaseHTTPRequestHandler):
     paths = []
 
     def do_GET(self):
         Site.paths.append(self.path)
+        if self.path.startswith("/search"):
+            self.send_response(302)
+            port = self.server.server_port
+            self.send_header("Location", SORRY.format(port=port))
+            self.send_header("Accept-CH", SEARCH_HINTS)
+            self.send_header("Set-Cookie", "AEC=abc; Path=/; HttpOnly; SameSite=lax")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        if self.path.startswith("/sorry/"):
+            self.send_response(429)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
+            self.send_header("Server", "scaffolding on HTTPServer2")
+            self.send_header("Content-Length", str(len(CAPTCHA)))
+            self.end_headers()
+            self.wfile.write(CAPTCHA)
+            return
         body = b"<title>Site</title><p>hi"
         self.send_response(200)
         self.send_header("Content-Type", "text/html")
@@ -228,6 +267,23 @@ class WindowTests(unittest.TestCase):
         self.assertNotEqual(first, plain[0])
         self.window.config.set("resist_fingerprinting", False)
         self.window.profile_manager.refresh_settings()
+
+    def page_text(self, tab):
+        found = []
+        tab.page().toPlainText(found.append)
+        self.wait(lambda: found)
+        return found[0]
+
+    def test_a_search_turned_to_googles_bot_check_shows_the_check(self):
+        # It used to show "This site can't be reached" (ERR_FAILED) instead.
+        tab = self.window._new_tab(url=self.origin + "/search?q=sony", return_tab=True)
+        finished = []
+        tab.loadFinished.connect(finished.append)
+        self.wait(lambda: finished and "/sorry/" in tab.url().path())
+        self.assertIn("unusual traffic", self.page_text(tab))
+        # At the address Google gave, as written.
+        sorry = self.origin + SORRY.format(port=self.server.server_port)
+        self.assertEqual(tab.url().toString(), sorry)
 
     def test_a_new_incognito_session_resists_fingerprinting_too(self):
         # Closing the last incognito window starts a fresh incognito profile;
