@@ -1986,9 +1986,9 @@ hide it.
 Rename and archive show a review with the exact profile and proposed change.
 Archiving moves its complete directory to `deleted_profiles` for recovery.
 Built-in profiles cannot be renamed or archived; profiles in use by windows or
-agents must be released first. To rename/archive the saved startup profile,
-choose another startup profile and save first. These actions happen immediately;
-**Cancel** in settings only discards unsaved preferences, not profile actions.
+agents must be released first. To rename/archive the startup profile, choose
+another startup profile first. These actions, like every change in Settings,
+happen immediately.
 
 ### Incognito
 

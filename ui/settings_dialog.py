@@ -80,7 +80,9 @@ DIRECTORY = frozenset(
 
 
 class SettingsDialog(QDialog):
-    """A nonmodal workspace with explicit Save, versioned drafts and reviews."""
+    """A nonmodal workspace that saves each change as you make it (a typed
+    address or name when you leave its field), as other browsers' settings
+    do; with versioned drafts and reviews for profile changes."""
 
     applied = pyqtSignal()
 
@@ -216,7 +218,9 @@ class SettingsDialog(QDialog):
         if name in ("global", "search"):
             return "Built-in profiles cannot be renamed or archived."
         if name == self.config.default_profile:
-            return "Choose another startup profile and save before renaming or archiving this one."
+            return (
+                "Choose another startup profile before renaming or archiving this one."
+            )
         owners = sum(
             o.current_profile_name == name for o in self.manager.registry.owners
         )
@@ -266,16 +270,17 @@ class SettingsDialog(QDialog):
     def refresh(self):
         if self._closed:
             return
-        # Light or dark chosen on the Style page shows here too, unless you
-        # are changing it here.
-        saved = self.config.get("dark_mode", DEFAULTS["dark_mode"])
-        if (
-            type(saved) is bool
-            and saved != self._base["dark_mode"]
-            and self._draft["dark_mode"] == self._base["dark_mode"]
-        ):
-            self._base["dark_mode"] = self._draft["dark_mode"] = saved
-            self._version += 1
+        # What another window (or the Style page's Theme) saved shows here
+        # too, unless you are typing in that field here.
+        adopted = False
+        for key, saved in self._read_preferences().items():
+            if saved != self._base[key] and self._draft[key] == self._base[key]:
+                self._base[key] = self._draft[key] = saved
+                adopted = True
+        if adopted:
+            # No new draft version: the page, in step, shows the draft as
+            # it is; one you are typing ahead in keeps your typing.
+            self._pin_default()
         try:
             self._refresh_profiles()
         except (OSError, ValueError, RuntimeError, sqlite3.Error):
@@ -376,8 +381,10 @@ class SettingsDialog(QDialog):
         self._notice = ""
         self._publish()
 
-    def apply(self):
-        """Atomically merge edited keys; refuse conflicting edits from another window."""
+    def apply(self, keys=None):
+        """Atomically merge edited keys; refuse conflicting edits from another
+        window. keys: save just these, as you set them now (your latest choice
+        wins, as in other browsers' settings); the rest of the draft waits."""
         self._validate_values(self._draft)
         values = {
             key: value.strip() if isinstance(value, str) else value
@@ -385,9 +392,13 @@ class SettingsDialog(QDialog):
         }
         for key in ("home_page", "new_tab_page", "search_engine"):
             values[key] = values[key] or DEFAULTS[key]
-        changed = {k: v for k, v in values.items() if v != self._base[k]}
+        changed = {
+            k: v
+            for k, v in values.items()
+            if v != self._base[k] and (keys is None or k in keys)
+        }
         current = self._read_preferences()
-        if any(
+        if keys is None and any(
             current[k] != self._base[k] and current[k] != v for k, v in changed.items()
         ):
             raise ValueError(
@@ -414,8 +425,12 @@ class SettingsDialog(QDialog):
             self.config.update(changed)
         if "dark_mode" in changed and styles is not None:
             styles.changed.emit()  # The Style page shows it too.
-        self._base = self._read_preferences()
-        self._draft = dict(self._base)
+        saved = self._read_preferences()
+        if keys is None:
+            self._base, self._draft = saved, dict(saved)
+        else:
+            for key in keys:
+                self._base[key] = self._draft[key] = saved[key]
         self._pin_default()
         self.applied.emit()
 
@@ -482,6 +497,7 @@ class SettingsDialog(QDialog):
         fields = {
             "navigate": {"section"},
             "edit": {"key", "value", "version"},
+            "set": {"key", "value", "version"},
             "save": {"values", "version"},
             "cancel": set(),
             "reset": set(),
@@ -516,6 +532,13 @@ class SettingsDialog(QDialog):
                 self.set_preference(
                     command["key"], command["value"], version=command["version"]
                 )
+            elif action == "set":
+                # A switch or a choice, or a field you left: saved now.
+                self.set_preference(
+                    command["key"], command["value"], version=command["version"]
+                )
+                self.apply(keys=(command["key"],))
+                self._notice = "Saved."
             elif action == "save":
                 self._validate_values(command["values"])
                 version = command["version"]

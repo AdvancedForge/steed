@@ -49,13 +49,11 @@ input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-o
 .inline-actions button { font-size: 11px; min-height: 32px; }
 .settings-footer { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 16px 20px; border-top: 1px solid var(--border); background: var(--surface); }
 .settings-footer strong { display: block; font-size: 11px; font-weight: 600; }
-.settings-footer small { display: block; font-size: 9px; color: var(--muted); max-width: 280px; margin-top: 4px; }
-.footer-buttons { display: flex; gap: 7px; flex-wrap: wrap; justify-content: flex-end; }
-.footer-buttons button { font-size: 11px; padding: 8px 11px; }
+.settings-footer small { display: block; font-size: 9px; color: var(--muted); margin-top: 4px; }
 .settings-content > .notice { margin: 0 0 16px; }
 /* An error stays in view while you scroll. */
 #error { position: sticky; top: 0; z-index: 1; }
-/* What Save or a profile action did: in the bar, in place of its status. */
+/* What was saved or a profile action did: in the bar, in place of its status. */
 .settings-footer .saved { display: block; font-size: 12px; font-weight: 600; color: var(--green); }
 .settings-footer strong[hidden] { display: none; }
 .success { background: var(--green-soft); color: var(--green); }
@@ -64,7 +62,7 @@ input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-o
 .review-dialog h2 { font-size: 24px; margin: 10px 0 16px; overflow-wrap: anywhere; }
 .review-dialog p { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .review-dialog .inline-actions { justify-content: flex-end; margin-top: 24px; }
-@media (max-width: 680px) { .settings-nav { width: 105px; padding: 17px 7px; } .settings-nav button { padding: 9px; font-size: 12px; } .settings-content { padding: 20px 16px; } .settings-card { padding: 15px; } .settings-footer { align-items: flex-start; flex-direction: column; gap: 9px; } .footer-buttons { width: 100%; } .link-card { flex-direction: column; align-items: flex-start; } .scope-tag { display: none; } }
+@media (max-width: 680px) { .settings-nav { width: 105px; padding: 17px 7px; } .settings-nav button { padding: 9px; font-size: 12px; } .settings-content { padding: 20px 16px; } .settings-card { padding: 15px; } .settings-footer { align-items: flex-start; flex-direction: column; gap: 9px; } .link-card { flex-direction: column; align-items: flex-start; } .scope-tag { display: none; } }
 
 .warning { color: var(--ink); border-left: 3px solid var(--accent); padding-left: 10px; }
 

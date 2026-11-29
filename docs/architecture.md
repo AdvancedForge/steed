@@ -286,8 +286,9 @@ about 320 MB to about 230 MB. On non-glibc systems this does nothing.
 - **Storage**: JSON files for configuration, SQLite for cookies (via Qt)
 - **Profiles**: Isolated storage directories per profile
 
-JSON preferences and tab files are replaced atomically. Settings are saved when
-you click Save changes in the HTML preferences workspace.
+JSON preferences and tab files are replaced atomically. Settings are saved as
+you change them in the HTML preferences workspace (a typed field when you
+leave it), one setting per write.
 
 High-DPI scaling uses Qt's pass-through rounding policy. Hardware acceleration follows Qt's platform defaults. Saved tabs are restored eagerly.
 

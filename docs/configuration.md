@@ -27,16 +27,16 @@ switches shows just the matching ones, and Everything's pages are found too.
 Enter, or a section's name in the results, opens that section at the match. Agents links open the existing conversation or
 connection setup; opening them does not grant browser access.
 
-Choose **Save changes** to apply the preference draft, or **Cancel** to discard it.
-Saving keeps you on the same Settings section. Dark appearance previews inside
-settings first (the whole page, in the colours of your New Tab photo if pages
-match it); Save updates open browser windows.
+Settings has no Save button: as in Chrome and Firefox, each change is saved
+and applied to every window as you make it — a switch or a choice at once, a
+typed address or name when you leave its field or press Enter (the bar at the
+bottom says "Saved when you leave the field" while you type, then "Saved.").
+Closing Settings while typing keeps what was saved before. Dark appearance
+changes every window and Steed's pages at once.
 **Dark websites** (Settings → View) shows websites dark even when they have no
-dark look of their own (Chromium's automatic dark mode); open tabs change when
-you save.
-Independent changes from another settings window are merged. If the same setting
-was changed to a different value, Save stops and keeps the draft; **Reload saved
-values** explicitly discards preference edits and reloads saved values.
+dark look of their own (Chromium's automatic dark mode).
+What another window saves shows in this one, except in a field you are typing
+in; leaving that field saves what you typed (the last choice wins).
 
 Interface reload preserves the controller-held preference draft and clears pending
 profile reviews. It does not save preferences or repeat profile operations.
