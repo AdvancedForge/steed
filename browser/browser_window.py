@@ -3448,6 +3448,14 @@ class BrowserWindow(QMainWindow):
         if self._closing or self.profile_manager.current_profile_name == "search":
             self.status_bar.showMessage("Agents are not available in incognito.", 5000)
             return None
+        from ui import tips
+
+        # The agent tip teaches this ("choose Ask Agent"): used, it has
+        # nothing left to say, so it neither shows now nor later.
+        tips.seen(self.config, "agent")
+        shown = getattr(self, "_tip", None)
+        if shown is not None and not sip.isdeleted(shown) and shown.key == "agent":
+            shown.dismiss()
         title = (tab.title() or "").strip() if tab in self.tabs else ""
         address = tab.url().toString() if tab in self.tabs else ""
         # Which page a chat is about (its address, without a #part).
