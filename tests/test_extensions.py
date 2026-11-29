@@ -168,12 +168,27 @@ class InspectTests(unittest.TestCase):
         with patch.object(QMessageBox, "exec", look):
             confirm(None, details)
             confirm(None, {**details, "unsupported": []})
+            confirm(
+                None,
+                {
+                    **details,
+                    "name": "uBlock Origin Lite",
+                    "unsupported": ["userScripts"],
+                },
+            )
         text, buttons = shown[0]
+        # Only the parts that need them: it read as if all of it won't work.
         self.assertIn(
-            "Steed doesn't give extensions your bookmarks, your history, recently "
-            "closed tabs or your search engine yet. Vimium will install, but what it "
-            "does with them won't work.",
+            "Vimium will install and run. Steed doesn't give extensions your "
+            "bookmarks, your history, recently closed tabs or your search engine "
+            "yet, so only the parts of it that need them won't work.",
             text,
+        )
+        self.assertIn(
+            "uBlock Origin Lite will install and run. Steed doesn't give extensions "
+            "user scripts yet, so only the parts of it that need them won't work, "
+            "such as an ad blocker's own custom filters.",
+            shown[2][0],
         )
         self.assertIn("Add Anyway", buttons)
         self.assertNotIn("doesn't give", shown[1][0])

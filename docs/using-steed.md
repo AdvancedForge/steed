@@ -1158,10 +1158,13 @@ Chrome" button needs Chrome). Steed downloads the extension from the address
 Chrome itself uses, then shows what it is and asks: its name, version and icon,
 what it can do in plain words ("Read and change everything on all websites",
 "See the addresses and titles of your tabs"…) and, plainly, what Steed
-doesn't give extensions that it asks for ("Steed doesn't give extensions your
-bookmarks, your history, recently closed tabs or your search engine yet.
-Vimium will install, but what it does with them won't work"), with **Add
-Anyway** and Cancel. You can also paste a store address, or add an
+doesn't give extensions that it asks for ("Vimium will install and run. Steed
+doesn't give extensions your bookmarks, your history, recently closed tabs or
+your search engine yet, so only the parts of it that need them won't work"),
+with **Add Anyway** and Cancel. uBlock Origin Lite, for one, asks for user
+scripts: its built-in lists still block, and only its custom filters need
+them. Cancel (or a failed download) leaves the bar offering the extension
+again. You can also paste a store address, or add an
 unpacked folder, a `.zip` or a `.crx` file in Manage Extensions. Manifest V2
 extensions are refused (current Chrome no longer runs them either). The store's
 signature on a `.crx` is not checked.
