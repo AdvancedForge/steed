@@ -7,6 +7,17 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**A walk through before the seventh reviews — November 29, 2026.** On the
+merged build in the reviewers' sandbox: Claude Code, asked the horse's top
+speed on Wikipedia's Horse page, read it in two parts and quoted the right
+sentence (70.76 km/h), saying how much it had read; switching to Codex
+asked first; Ask Agent About Selection took one click and attached the
+page; Agent permissions opened in the Settings tab and Back returned; the
+find box, Ctrl+K, many tabs scrolling and the two-chat question all worked.
+Fixed, each with a test: Back to Settings came back at General rather than
+the section you left, and the Ask Agent tip popped up just after you had
+used Ask Agent.
+
 **What the sixth reviews found — November 29, 2026.** The three users rated
 Steed 5, 5.5 and 5 out of 10 (from 4, 6 and 6), with no crashes. Fixed:
 - *Agents*: a page sent to an agent says how much of it went ("characters
