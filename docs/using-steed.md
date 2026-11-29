@@ -377,7 +377,9 @@ The menu bar has six categories, in this order:
 - **Command palette and tab keys:** Ctrl+Shift+P opens a palette that runs any
   menu command or jumps to any open tab of this profile, in any window, by
   typing part of its name (fuzzy matching; `>` shows only commands, `@` only
-  tabs). It also finds this profile's bookmarks and history (newest first, up
+  tabs). Commands are also found by what they do: "theme", "dark" or "css"
+  find Page Style…, "vertical" Tabs on the Side, "task manager" Memory &
+  Performance… (`KEYWORDS` in `ui/command_palette.py`). It also finds this profile's bookmarks and history (newest first, up
   to 1,200 pages, skipping pages already open) and opens them in a new tab:
   `#` shows only history, `*` only bookmarks, and typing without a prefix ranks
   open tabs, then bookmarks, then history and commands. With nothing typed it

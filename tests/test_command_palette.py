@@ -99,6 +99,46 @@ class CommandPaletteTests(unittest.TestCase):
         self.wait(lambda: len(self.window.tabs) == before + 1)
         self.wait(lambda: not palette.isVisible())
 
+    def test_commands_are_found_by_what_they_do(self):
+        # A power user typed ">theme" and ">dark" and found nothing: Style is
+        # "Page Style…". Commands are found by the words people use too, with
+        # or without ">", and the palette says it searches everything.
+        palette = self.opened()
+
+        def titles(text):
+            self.js(
+                palette,
+                "(() => { const q = document.getElementById('query'); q.value = "
+                + repr(text)
+                + "; q.dispatchEvent(new Event('input')); return true; })()",
+            )
+            return self.js(
+                palette,
+                "[...document.querySelectorAll('#results li .title')]"
+                ".map(t => t.textContent)",
+            )
+
+        for text in (">theme", ">dark", "dark", "vertical tabs", ">task manager"):
+            found = titles(text)
+            self.assertTrue(
+                {"Page Style…", "Tabs on the Side", "Memory & Performance…"}
+                & set(found[:3]),
+                (text, found),
+            )
+        self.assertIn(
+            "search everything",
+            self.js(palette, "document.querySelector('footer').textContent").lower(),
+        )
+        from ui.command_palette import NativeCommandPalette
+
+        native = NativeCommandPalette(self.window)
+        try:
+            native.present(">theme")
+            self.assertEqual(native.results.item(0).text(), "Page Style…")
+        finally:
+            native.hide()
+            native.deleteLater()
+
     def test_tab_search_switches_to_tabs_in_other_windows(self):
         profile = self.window.profile_manager.current_profile_name
         self.window._pop_out_profile_named(profile)
