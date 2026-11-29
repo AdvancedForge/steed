@@ -256,6 +256,22 @@ class WindowTests(unittest.TestCase):
             lambda: page_name(blank.url()) == "newtab" and not blank.workspace_name
         )
 
+    def test_a_tip_goes_when_a_steed_page_takes_new_tabs_place(self):
+        # The address bar's tip stayed over History opened from New Tab.
+        from services.start_pages import page_name
+        from ui import tips
+
+        window = self.window
+        blank = window._new_tab(return_tab=True)
+        self.wait(
+            lambda: page_name(blank.url()) == "newtab" and blank.history().count() == 1
+        )
+        tip = window._tip = tips.TipBubble(window, "address", window.address_bar)
+        self.assertTrue(tip.isVisible())
+        self.assertIs(window._open_management("history"), blank)
+        self.assertFalse(tip.isVisible())
+        self.assertIsNone(window._tip)
+
     def test_steed_pages_are_named_in_their_tab(self):
         tab = self.window._new_tab(url="steed:settings", return_tab=True)
         index = self.window.tabs.index(tab)

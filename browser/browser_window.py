@@ -4650,6 +4650,11 @@ class BrowserWindow(QMainWindow):
             if blank is not None and index is None and not self._restoring_tabs:
                 # As in Chrome: opened from New Tab, a Steed page takes its
                 # place (Back returns to it) instead of adding another tab.
+                # A tip about New Tab or its address bar goes with it, as it
+                # does when you switch tabs.
+                tip = getattr(self, "_tip", None)
+                if tip is not None and not sip.isdeleted(tip):
+                    tip.dismiss()
                 self._navigate_tab_to_url(blank, url)
                 self._focus_tab_content(blank, field=True)
                 return blank if return_tab else None
