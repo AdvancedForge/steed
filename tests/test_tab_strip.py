@@ -258,7 +258,7 @@ class TabStripTests(unittest.TestCase):
         )
         self.assertFalse([p for p in hovered if p.x() - origin.x() < left - 1], hovered)
 
-    def test_many_tabs_keep_a_readable_width_scroll_and_can_be_listed(self):
+    def test_many_tabs_keep_a_readable_width_scroll_and_can_be_searched(self):
         from ui.native_tab_strip import NativeTabStrip
 
         def shown(name, prop="hidden"):
@@ -268,27 +268,25 @@ class TabStripTests(unittest.TestCase):
             "[...document.querySelectorAll('.tab:not(.pinned)')]"
             ".map(t => t.offsetWidth)"
         )
-        # A dozen tabs all fit: they shrink, keeping part of their titles,
-        # before the row scrolls (it used to scroll at about ten).
+        titles = "[...document.querySelectorAll('.tab .title')].every(t => t.offsetWidth > 20)"
+        # The tab search button (Chrome's) is there from the first tab, not
+        # only once tabs overflow.
+        self.assertFalse(shown("all-tabs"))
+        self.assertIn("Search tabs", shown("all-tabs", "title"))
+        # A dozen tabs: they shrink, keeping part of their titles.
         for number in range(11):
             self.strip.insert_tab(self.strip.count(), f"Hacker News {number}")
         self.wait(lambda: len(self.js(widths)) == 12)
         # (New tabs grow in from nothing: wait out that animation.)
-        self.wait(lambda: min(self.js(widths)) >= 60)
-        self.assertLess(min(self.js(widths)), 110)
-        self.assertTrue(shown("all-tabs"))
-        self.assertTrue(
-            self.js(
-                "[...document.querySelectorAll('.tab .title')]"
-                ".every(t => t.offsetWidth > 0)"
-            )
-        )
-        # Far more than fit: each shrinks to its icon, the current one keeps
-        # its title, and the row scrolls.
+        self.wait(lambda: min(self.js(widths)) >= 76)
+        self.assertTrue(self.js(titles))
+        # Far more than fit: never narrower than an icon and a few letters
+        # (they were icons with a letter or two); the row scrolls instead.
         for number in range(11, 40):
             self.strip.insert_tab(self.strip.count(), f"Hacker News {number}")
-        self.wait(lambda: shown("all-tabs") is False)
-        self.wait(lambda: min(self.js(widths)) >= 40)
+        self.wait(lambda: len(self.js(widths)) == self.strip.count())
+        self.wait(lambda: min(self.js(widths)) >= 76)
+        self.assertTrue(self.js(titles))
         self.assertGreaterEqual(
             self.js("document.querySelector('.tab.active').offsetWidth"), 100
         )
@@ -299,23 +297,24 @@ class TabStripTests(unittest.TestCase):
         self.js("document.getElementById('scroll-forward').click()")
         self.wait(lambda: shown("tabs", "scrollLeft") > 0)
         self.wait(lambda: shown("scroll-back", "disabled") is False)
-        # List all tabs opens the tab search (Ctrl+Shift+E).
+        # The tab search (Ctrl+Shift+E) finds any of them.
         with patch.object(self.window, "_open_palette") as palette:
             self.js("document.getElementById('all-tabs').click()")
             self.wait(lambda: palette.called)
         palette.assert_called_with("@")
-        # Once they fit again, all of it goes away.
+        # Once they fit again, the arrows go; the search stays.
         while self.strip.count() > len(self.window.tabs):
             self.strip.remove_tab(self.strip.count() - 1)
-        self.wait(lambda: shown("all-tabs") is True)
-        self.assertTrue(shown("scroll-forward"))
+        self.wait(lambda: shown("scroll-forward") is True)
+        self.assertFalse(shown("all-tabs"))
         self.assertTrue(shown("new-end"))
-        # The lighter native strip scrolls with its own arrows and lists too.
+        # The lighter native strip scrolls with its own arrows and searches too.
         native = NativeTabStrip()
         listed = []
         native.list_requested.connect(lambda: listed.append(True))
         native.list_button.click()
         self.assertEqual(listed, [True])
+        self.assertEqual(native.list_button.accessibleName(), "Search tabs")
         self.assertTrue(native.bar.usesScrollButtons())
         native.deleteLater()
 
@@ -383,14 +382,16 @@ class TabStripTests(unittest.TestCase):
         self.assertEqual(self.window.tabs, [arrived, *others])
 
     def test_after_closing_by_mouse_the_others_keep_their_widths(self):
-        for number in range(14):
+        # Enough to shrink them, not so many they reach their narrowest.
+        for number in range(8):
             self.strip.insert_tab(self.strip.count(), f"Hacker News {number}")
         widths = (
             "[...document.querySelectorAll('.tab:not(.active)')]"
             ".map(t => Math.round(t.getBoundingClientRect().width))"
         )
-        self.wait(lambda: len(self.js(widths)) == 14 and min(self.js(widths)) > 40)
+        self.wait(lambda: len(self.js(widths)) == 8 and min(self.js(widths)) > 76)
         self.wait(lambda: len(set(self.js(widths))) == 1)
+        self.assertLess(self.js(widths)[0], 200)
         before = self.js(widths)[0]
         # Closed with its × (the strip removes it when the window says so).
         self.strip.tab_close_requested.connect(self.strip.remove_tab)
@@ -398,7 +399,7 @@ class TabStripTests(unittest.TestCase):
             "[...document.querySelectorAll('.tab:not(.active)')].at(-1)"
             ".querySelector('.close').click()"
         )
-        self.wait(lambda: len(self.js(widths)) == 13)
+        self.wait(lambda: len(self.js(widths)) == 7)
         self.assertEqual(set(self.js(widths)), {before})
         # Once the pointer leaves the strip, they share the room again.
         self.js("document.dispatchEvent(new MouseEvent('mouseleave'))")

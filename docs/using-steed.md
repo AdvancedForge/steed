@@ -354,11 +354,11 @@ The menu bar has six categories, in this order:
   drag to reorder, and the strip is keyboard navigable (arrow keys, Enter,
   Delete, Shift+F10). Clicking a tab gives its page the keyboard; choosing one
   with Enter keeps the keyboard in the strip. With more tabs than fit, tabs shrink evenly, keeping
-  as much of their titles as there is room for, down to their icon (narrow
-  tabs drop their close button; the current tab keeps its title), and only
-  then the row scrolls (mouse wheel, or the arrows at
-  either end); the ⌄ button at the end lists every tab to search and pick from
-  (as `Ctrl+Shift+E` does), and **View → Tabs on the Side** shows them as a
+  as much of their titles as there is room for, down to an icon and a few
+  letters (as Firefox's narrowest; narrow tabs drop their close button; the
+  current tab keeps its title), and only then the row scrolls (mouse wheel, or
+  the arrows at either end); the ⌄ tab search button at the end, always there
+  as in Chrome, lists every tab to search and pick from (as `Ctrl+Shift+E` does), and **View → Tabs on the Side** shows them as a
   vertical list. Pinned tabs show only their site icon, stay together at
   the start of the strip (a row at the top of side tabs), never join a group,
   and are saved with the session; new tabs never open inside the pinned block.
