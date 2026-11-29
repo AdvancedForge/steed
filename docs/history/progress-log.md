@@ -7,6 +7,14 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**A walk through before the sixth reviews — November 29, 2026.** Driving the
+merged build by hand in the reviewers' sandbox found: New Tab's address-bar
+tip stayed over a Steed page that took New Tab's place; for a tab at the
+right, the group name box still ran over the agent sidebar; and a dialog
+opened without a menu, centred on the whole window, ran over the sidebar
+too. All fixed, each with a test. Google, flagging this address again, now
+shows its bot check rather than "This site can't be reached".
+
 **What the fifth reviews found — November 29, 2026.** The three users rated
 Steed 4, 6 and 6 out of 10 (from 5, 5 and 5), with no crashes. Fixed:
 - *Browsing*: a search Google sends to its bot check shows the check, not
