@@ -106,6 +106,7 @@ SUBMENUS = {
             (
                 ("Liquid Glass", "Compact Mode", "Tabs on the Side"),
                 ("Show Top Menu Bar", "Show Bottom Status Bar", "App Panel"),
+                ("Find Bar Across the Page",),
                 ("Reset Page Style…", "Recover Previous Layout"),
                 ("Import Layout…", "Export Layout…"),
             ),

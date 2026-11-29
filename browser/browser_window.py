@@ -1303,6 +1303,16 @@ class BrowserWindow(QMainWindow):
         )
         previous_match.triggered.connect(lambda: self.find_bar.find_next(True))
         view_menu.addAction(previous_match)
+        # Find as a small box over the page (as in Chrome), or as a bar across
+        # the window above the page (as in Firefox).
+        self.find_bar_across_action = QAction("Find Bar Across the Page", self)
+        self.find_bar_across_action.setCheckable(True)
+        self.find_bar_across_action.setChecked(self.config.get("find_bar") == "bar")
+        self.find_bar_across_action.setStatusTip(
+            "Find in page as a bar across the window instead of a small box"
+        )
+        self.find_bar_across_action.toggled.connect(self._set_find_bar_across)
+        view_menu.addAction(self.find_bar_across_action)
         agents_menu.addSeparator()
         self.agent_sidebar_action = QAction("Agent Sidebar", self)
         self.agent_sidebar_action.setCheckable(True)
@@ -1747,6 +1757,7 @@ class BrowserWindow(QMainWindow):
         self.find_bar = FindBar(self.navigation)
         self.find_bar.apply_style(self.address_bar.colors)
         self.find_bar.closed.connect(self._focus_page)
+        self.find_bar.shown.connect(self._place_find_box)
         layout.addWidget(self.find_bar)
         self.live_bar = QWidget()
         live_layout = QHBoxLayout(self.live_bar)
@@ -1771,6 +1782,7 @@ class BrowserWindow(QMainWindow):
         self.tab_layout = QHBoxLayout(self.tab_container)
         self.tab_layout.setContentsMargins(0, 0, 0, 0)
         self.tab_layout.setSpacing(0)
+        self._arrange_find_bar()
         # Split view: the two tabs shown side by side, [left, right]. They
         # show together whenever either is selected; any other tab shows alone.
         self.split_pair = None
@@ -5076,6 +5088,14 @@ class BrowserWindow(QMainWindow):
         if kind in (QEvent.Type.KeyPress, QEvent.Type.MouseButtonPress):
             BrowserWindow.input_at = monotonic()
         if (
+            kind in (QEvent.Type.Resize, QEvent.Type.Move)
+            and watched is getattr(self, "tab_container", None)
+            and getattr(self, "find_bar", None) is not None
+            and self.find_bar.floating
+        ):
+            # The pages' area moved (a sidebar opened): the find box follows.
+            QTimer.singleShot(0, self._place_find_box)
+        if (
             kind
             in (
                 QEvent.Type.Resize,
@@ -5502,6 +5522,41 @@ class BrowserWindow(QMainWindow):
                     host.surface.reload()
             else:
                 self.navigation.action(tab, "reload")
+
+    def _set_find_bar_across(self, across):
+        """View → Find Bar Across the Page, for every window."""
+        self.config.set("find_bar", "bar" if across else "floating")
+        for window in QApplication.topLevelWidgets():
+            if isinstance(window, BrowserWindow) and not window._closing:
+                window.find_bar_across_action.setChecked(across)
+                window._arrange_find_bar()
+
+    def _arrange_find_bar(self):
+        """The find bar as chosen: by default a small box floating over the
+        page's top right, as in Chrome (the page stays where it is); or a
+        bar across the window above the page, as in Firefox."""
+        bar, layout = self.find_bar, self.chrome_layout
+        floating = self.config.get("find_bar", "floating") != "bar"
+        shown = bar.isVisible()
+        if floating and layout.indexOf(bar) >= 0:
+            layout.removeWidget(bar)
+            bar.setParent(self)
+        elif not floating and layout.indexOf(bar) < 0:
+            layout.insertWidget(layout.indexOf(self.loading_indicator) + 1, bar)
+        bar.set_floating(floating)
+        bar.setVisible(shown)
+        self._place_find_box()
+
+    def _place_find_box(self):
+        """The floating find box: at the top right of the pages, above them."""
+        bar = getattr(self, "find_bar", None)
+        area = getattr(self, "tab_container", None)
+        if bar is None or area is None or not bar.floating or bar.isHidden():
+            return
+        width = max(240, min(460, area.width() - 24))
+        bar.resize(width, bar.sizeHint().height())
+        bar.move(area.mapTo(self, QPoint(max(0, area.width() - width - 14), 10)))
+        bar.raise_()
 
     def _open_find(self):
         if not self._closing and self.tabs:
@@ -9760,7 +9815,8 @@ class BrowserWindow(QMainWindow):
         """Everything shown around a page: the tab strip, toolbar, bookmarks
         bar and other bars, docked panels (the agent chat…), DevTools, the
         other side of a split view, and the menu and status bars."""
-        widgets = [self.menuBar(), self.statusBar(), self.tab_bar]
+        # The find box too, floating over the page outside the layouts.
+        widgets = [self.menuBar(), self.statusBar(), self.tab_bar, self.find_bar]
         for layout, page in (
             (self.chrome_layout, self.content_area),
             (self.tab_layout, view),

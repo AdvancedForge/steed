@@ -1552,10 +1552,13 @@ are stored. Incognito keeps them in memory until its session ends. Internal
 
 ### Find in page and zoom
 
-Press **Ctrl+F**, type a query, and use Enter or the Next/Previous buttons to
-move through matches. The bar shows the current match and total count, or
-**No matches**. Enable **Match case** for an exact-case search. Escape closes the
-bar and clears page highlighting. Switching tabs searches the active document;
+Press **Ctrl+F**, type a query, and use Enter or the ↑/↓ buttons to move
+through matches. Find opens as a small box over the top right of the page, as
+in Chrome, so the page stays where it is; **View → Appearance → Find Bar Across
+the Page** makes it a bar across the window above the page instead, as in
+Firefox (with worded Previous/Next buttons), for every window. It shows the
+current match and total count, or **No matches**. **Aa** (Match case) searches
+with exact case. Escape closes it and clears page highlighting. Switching tabs searches the active document;
 switching profiles clears the query. Searches refresh after page navigation.
 
 Zoom applies to the active tab, from 25% to 500%. Use the View menu or the

@@ -29,6 +29,8 @@ ICONS = {
     "go": '<path d="M5 12h14M13 6l6 6-6 6"/>',
     "download": '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
     "close": '<path d="M7 7l10 10M17 7L7 17"/>',
+    "up": '<path d="M6 15l6-6 6 6"/>',
+    "down": '<path d="M6 9l6 6 6-6"/>',
     "incognito": '<path d="M3 11h18M6 11l2-6h8l2 6"/><circle cx="7.5" cy="16" r="2.5"/>'
     '<circle cx="16.5" cy="16" r="2.5"/><path d="M10 16h4"/>',
 }

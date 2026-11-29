@@ -1705,6 +1705,49 @@ class BrowserTests(unittest.TestCase):
         self.assertFalse(bar.isVisible())
         self.assertEqual(bar.input.text(), "")
 
+    def test_find_is_a_small_box_over_the_page_or_a_bar_across_it(self):
+        bar = self._find_fixture()
+        window = self.window
+        page = window.tabs[window.current_tab_index]
+        # By default a small box at the page's top right, as in Chrome: the
+        # page keeps its place and size.
+        self.assertTrue(bar.floating)
+        self.assertIs(bar.parentWidget(), window)
+        self.assertEqual(window.chrome_layout.indexOf(bar), -1)
+        area = window.tab_container
+        box = bar.geometry()
+        corner = area.mapTo(window, area.rect().topRight())
+        self.assertLessEqual(box.width(), 460)
+        self.assertLess(abs(box.right() - corner.x()), 40)
+        self.assertLess(abs(box.top() - corner.y()), 30)
+        self.assertEqual(
+            page.mapTo(window, page.rect().topLeft()).y(),
+            area.mapTo(window, area.rect().topLeft()).y(),
+        )
+        self.assertEqual(bar.previous_button.text(), "")
+        self.assertEqual(bar.previous_button.accessibleName(), "Previous match")
+        # The pages' area narrows (a sidebar): the box follows its corner.
+        window.resize(window.width() - 200, window.height())
+        self.wait_for(
+            lambda: (
+                abs(
+                    bar.geometry().right()
+                    - area.mapTo(window, area.rect().topRight()).x()
+                )
+                < 40
+            )
+        )
+        # View → Find Bar Across the Page: a bar above the page, as in Firefox.
+        window.find_bar_across_action.trigger()
+        self.assertEqual(window.config.get("find_bar"), "bar")
+        self.assertFalse(bar.floating)
+        self.assertGreaterEqual(window.chrome_layout.indexOf(bar), 0)
+        self.assertTrue(bar.isVisible())
+        self.assertEqual(bar.previous_button.text(), "Previous")
+        window.find_bar_across_action.trigger()
+        self.assertTrue(bar.floating)
+        self.assertTrue(bar.isVisible())
+
     def test_find_in_page_hides_for_fullscreen_and_restores_search(self):
         bar = self._find_fixture()
         bar.input.setText("alpha")
