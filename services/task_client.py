@@ -112,6 +112,7 @@ CLIENT_COMMANDS = frozenset(
         "page.target",
         "page.navigate",
         "page.act",
+        "page.fill",
         "page.submit",
         "page.scroll",
         "page.wait",

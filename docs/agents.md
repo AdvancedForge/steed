@@ -1020,6 +1020,18 @@ the chosen option, checked or unchecked) with the constraint
 changed them, so an agent can check its own work without seeing yours.
 These flags describe coverage gaps, not a guarantee of completeness.
 
+`page.fill` fills a form in one call: every field from one `page.inspect`
+(text boxes and dates with `enter`, a native list with `select` and an option
+index, checkboxes and radio buttons with `activate`; up to 20). Steed sets
+each one as `page.act` would (same edit permission, same checks, each
+journalled), reads the page again itself between fields and finds the next one
+where the agent saw it; if the page changed so that it can't, it stops and
+lists the fields left. It never presses buttons or links and never sends the
+form. Before it, filling httpbin's 8-field pizza form took Claude Code 17
+model calls (an act, then a fresh inspect, per field: each action ends its
+snapshot's references) and 558k tokens; with it the form is one inspect and
+one fill.
+
 “Important” depends on the user's task. A layered observer should first extract
 text, labels, links, headings and frames deterministically; then use accessibility
 semantics and viewport images where DOM coverage is insufficient. A lightweight

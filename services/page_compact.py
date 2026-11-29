@@ -14,7 +14,8 @@ HOW_TO_READ = (
     'targets: one line each: [target_id] role "label" then, when present: '
     "-> link address, = current value, {operations}, (states and flags), "
     "!constraints, form: method action, -- description, error: message. "
-    "Use target_id with page.act, page.navigate, page.submit and the rest."
+    "Use target_id with page.act, page.navigate, page.submit and the rest; "
+    "to fill a form, give every field to page.fill in one call."
 )
 
 

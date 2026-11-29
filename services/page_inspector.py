@@ -682,6 +682,13 @@ class PageInspector(QObject):
         timer.timeout.connect(finish)
         timer.start(5000)
 
+    def snapshot(self, session_id, snapshot_id):
+        """The current snapshot, if it is still snapshot_id, else None."""
+        state = self._states.get(session_id)
+        if state is None or state.snapshot is None:
+            return None
+        return state.snapshot if state.snapshot.snapshot_id == snapshot_id else None
+
     def described(self, session_id, snapshot_id, target_id):
         """The descriptor a current snapshot gave a target, or None."""
         state = self._states.get(session_id)
