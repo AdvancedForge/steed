@@ -162,6 +162,20 @@ class TipTests(unittest.TestCase):
         self.assertTrue(area.contains(tip.geometry()), (area, tip.geometry()))
         tip.dismiss()
 
+    def test_asking_the_agent_retires_the_tip_that_teaches_it(self):
+        # The tip ("select text…, choose Ask Agent") popped up right after
+        # the person had just done exactly that.
+        from ui import tips
+
+        window = self.window
+        window.config.set("tips_seen", [])
+        tab = window._new_tab(url="about:blank", return_tab=True)
+        self.assertTrue(tips.wanted(window.config, "agent"))
+        window.ask_agent(tab, selection="The horse is a domesticated mammal.")
+        self.assertFalse(tips.wanted(window.config, "agent"))
+        tip = getattr(window, "_tip", None)
+        self.assertFalse(tip is not None and getattr(tip, "key", "") == "agent")
+
     def test_a_page_tip_shows_only_on_its_page(self):
         from ui import tips
 
