@@ -244,6 +244,23 @@ class WatchTests(unittest.TestCase):
         self.assertEqual(page.items.item(0, 1).text(), "when it's back in stock")
         page.deleteLater()
 
+    def test_making_a_watch_says_where_and_when_steed_looks(self):
+        from PyQt6.QtWidgets import QLabel
+
+        from ui.watch_dialog import WatchDialog
+
+        with patch.object(agent_once, "agent_commands", return_value={}):
+            dialog = WatchDialog(
+                self.service, self.url, "global", "Kettle", None, "Price: $59"
+            )
+        words = " ".join(label.text() for label in dialog.findChildren(QLabel))
+        # On its own, not in your tab (an agent may take the tab elsewhere),
+        # and not while Steed is closed.
+        self.assertIn("by itself in the background", words)
+        self.assertIn("This tab can go elsewhere or close", words)
+        self.assertIn("while Steed is open (not when it's closed)", words)
+        dialog.deleteLater()
+
     def test_the_watches_page_shows_a_watchs_buttons_at_once(self):
         from PyQt6.QtWidgets import QLabel, QPushButton
 
@@ -348,7 +365,7 @@ class WatchTests(unittest.TestCase):
             dialog.save()
         (toast,) = self.window._toasts
         self.assertEqual(toast.title.text(), "Watching Kettle")
-        self.assertIn("every hour", toast.body.text())
+        self.assertIn("every hour while it's open", toast.body.text())
         self.assertIn("when it's under $50", toast.body.text())
 
 

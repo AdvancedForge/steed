@@ -1828,8 +1828,10 @@ part you care about first (a price, a status, a list of replies) — and choose
 it's under $50", "when grades are posted"; empty means any change) and how
 often to look (15 minutes to daily).
 
-Steed reads the page in the background on that schedule, in the same profile,
-so your sign-ins apply, and compares the text (only the selected part, if you
+Steed reads the page in the background on that schedule, by itself (not in
+your tab, which can go elsewhere or close, even when an agent with tab control
+moves it), in the same profile, so your sign-ins apply, and only while Steed
+is open; the Watch dialog and the note after saving say so. It compares the text (only the selected part, if you
 chose one — clocks and ads elsewhere on the page don't count). When it
 changed and you said what matters, it asks your helper assistant (see below) with just the before and after
 text, run once from its command line with no browser access, whether this is

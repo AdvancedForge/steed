@@ -3155,7 +3155,7 @@ class BrowserWindow(QMainWindow):
                     show_toast(
                         self,
                         f"Watching {watch['title'][:80]}",
-                        f"Steed looks {every} and tells you "
+                        f"Steed looks {every} while it's open and tells you "
                         + (f"“{asked[:80]}”." if asked else "about any change.")
                         + " Click to see your watches.",
                         lambda: self._new_tab(url="steed:watches", return_tab=True),
