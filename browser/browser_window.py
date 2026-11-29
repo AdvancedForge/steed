@@ -3045,13 +3045,14 @@ class BrowserWindow(QMainWindow):
                 "Fill This Form" if in_field else "Fill a Form on This Page",
                 lambda: self.ask_agent(tab, question=FILL_FORM),
             )
+            # Like Ask Agent About This Page, its ask waits in the message
+            # box: you may say what to pull out before it goes.
             errands.addAction(
                 "Extract This",
                 lambda: self.ask_agent(
                     tab,
                     selection=selection,
                     question=EXTRACT_SELECTION if selection else EXTRACT_PAGE,
-                    send=True,
                 ),
             )
             others = [
@@ -3545,17 +3546,32 @@ class BrowserWindow(QMainWindow):
         registry = self.profile_manager.registry
         if getattr(registry, "_agent_notifier", None) is not None:
             return
-        from ui.notifications import notifications_for, plain_text
+        from ui.notifications import notifications_for, plain_text, settings
 
         notifier = registry._agent_notifier = notifications_for(registry)
         providers = registry.agent_providers
 
         def showing(task):
+            """Whether you can see the chat already: a window's sidebar shows
+            it. A note inside Steed would sit over that window, so it counts
+            whenever the window is on screen; on the desktop, while you are
+            in that window (or a dialog of its own in front of it)."""
+            inside = settings(self.config)[0] == "steed"
+            front = QApplication.activeWindow()
             for window in QApplication.topLevelWidgets():
+                in_front = front is not None and (
+                    front is window
+                    or (
+                        front.parentWidget() is not None
+                        and front.parentWidget().window() is window
+                    )
+                )
                 if (
                     isinstance(window, BrowserWindow)
                     and not window._closing
-                    and window.isActiveWindow()
+                    and window.isVisible()
+                    and not window.isMinimized()
+                    and (inside or in_front)
                     and window.agent_sidebar is not None
                     and window.agent_sidebar.isVisible()
                     and window.agent_sidebar._task_id == task
@@ -3577,7 +3593,13 @@ class BrowserWindow(QMainWindow):
 
         def alert(task, title, body, kind="news"):
             if self.config.get("agent_notifications", True) and not showing(task):
-                notifier.notify(title, body, on_click=lambda: bring_up(task), kind=kind)
+                notifier.notify(
+                    title,
+                    body,
+                    on_click=lambda: bring_up(task),
+                    kind=kind,
+                    about=task,
+                )
 
         def replied(task):
             name = providers.agent_label_for(task)
@@ -3602,6 +3624,19 @@ class BrowserWindow(QMainWindow):
 
         providers.replied.connect(replied)
         providers.requested.connect(requested)
+
+        def answered():
+            # A note that an agent needs you goes once nothing is waiting.
+            for window in QApplication.topLevelWidgets():
+                for toast in list(getattr(window, "_toasts", None) or ()):
+                    if (
+                        toast.stays
+                        and toast.about is not None
+                        and not providers.chats.get(toast.about, {}).get("requests")
+                    ):
+                        toast.dismiss()
+
+        providers.changed.connect(answered)
 
         def over_budget(spent, limit):
             # Always shown: you asked for it, whatever else is in front.

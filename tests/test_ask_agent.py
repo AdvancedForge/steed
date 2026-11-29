@@ -195,13 +195,18 @@ class AskAgentTests(unittest.TestCase):
         self.assertTrue(self.sidebar.drafts[-1].startswith("Fill in the form"))
         self.assertIn("(page attached)", self.sidebar.drafts[-1])
         self.assertEqual(self.sidebar.attached[-1][1], self.tab)
-        # Extracting a selection sends at once, with the selection quoted.
-        with patch.object(self.window, "agent_message") as message:
-            errands(Request(selection="Anemones: 4"))["Extract This"].trigger()
-        text = message.call_args.args[0]
-        self.assertTrue(text.startswith("Pull the key facts"))
-        self.assertIn("> Anemones: 4", text)
-        self.assertTrue(message.call_args.kwargs["send"])
+        # Extract This puts its ask in the message box, as Ask Agent About
+        # This Page does, so you can say what to pull out before it goes:
+        # the selection quoted, or the page attached.
+        errands(Request(selection="Anemones: 4"))["Extract This"].trigger()
+        self.assertTrue(self.sidebar.drafts[-1].startswith("Pull the key facts"))
+        self.assertIn("> Anemones: 4", self.sidebar.drafts[-1])
+        self.assertTrue(self.sidebar.prepared)
+        errands(Request())["Extract This"].trigger()
+        self.assertTrue(self.sidebar.drafts[-1].startswith("Pull the main facts"))
+        self.assertIn("(page attached)", self.sidebar.drafts[-1])
+        self.assertEqual(self.sidebar.attached[-1][1], self.tab)
+        self.assertTrue(self.sidebar.prepared)
         # With another web tab open, Compare is offered.
         self.window._new_tab(url="https://example.org/other")
         other = self.window.tabs[self.window.current_tab_index]
@@ -475,6 +480,36 @@ class AskAgentTests(unittest.TestCase):
         self.window.config.set("agent_notifications", False)
         providers.requested.emit("t1", "r2", {"agent": "Claude Code"})
         self.assertEqual(len(shown), count)
+
+    def test_a_reply_note_is_not_put_over_the_chat_it_is_about(self):
+        self.window.config.set("notifications_where", "steed")
+        self.window._agent_alerts()
+        providers = self.registry.agent_providers
+        providers.agent_names["t1"] = "Claude Code"
+        self.show_sidebar(True)
+        self.sidebar._task_id = "t1"
+        reply = {"messages": [{"role": "agent", "text": "Here are the summaries."}]}
+        with patch.object(self.service.messages, "read", return_value=reply):
+            # The sidebar shows the chat, with a dialog of Steed's in front
+            # (Summarise my tabs): the reply is in view, so no note over it.
+            with patch.object(self.window, "isActiveWindow", return_value=False):
+                providers.replied.emit("t1")
+            self.assertFalse(getattr(self.window, "_toasts", []))
+            # Another chat shown: a note, about that chat.
+            self.sidebar._task_id = "t2"
+            providers.replied.emit("t1")
+        (note,) = self.window._toasts
+        self.assertEqual(note.title.text(), "Claude Code replied")
+        self.assertEqual(note.about, "t1")
+        self.assertFalse(note.stays)
+        # It needs you: that note stays until the question is answered…
+        with patch.object(providers, "chats", {"t1": {"requests": {"r1": {}}}}):
+            providers.requested.emit("t1", "r1", {"agent": "Claude Code"})
+            providers.changed.emit()
+            self.assertEqual(len([t for t in self.window._toasts if t.stays]), 1)
+        # …and goes once nothing waits any more.
+        providers.changed.emit()
+        self.assertEqual([t for t in self.window._toasts if t.stays], [])
 
     def test_a_notification_click_skips_an_incognito_window_used_last(self):
         from ui.desktop_notify import DesktopNotifier

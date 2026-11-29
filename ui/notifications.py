@@ -88,14 +88,18 @@ class Notifications(QObject):
         self.clock = clock
         self.desktop = None
         self.last_sent = None
-        self.held = []  # (summary, body, on_click) waiting for the summary
+        self.held = []  # (summary, body, on_click, about) waiting for the summary
         self.timer = QTimer(self)
         self.timer.setSingleShot(True)
         self.timer.timeout.connect(self.flush)
 
-    def notify(self, summary, body="", on_click=None, replaces=0, *, kind="news"):
+    def notify(
+        self, summary, body="", on_click=None, replaces=0, *, kind="news", about=None
+    ):
         """Show (or hold, or drop) one notification, as the settings say.
-        Agents write Markdown; a notification shows it as plain text."""
+        Agents write Markdown; a notification shows it as plain text. about:
+        what it is about (a chat), so a note inside Steed can go once that is
+        in view or answered (dismiss_toasts)."""
         summary, body = plain_text(summary), plain_text(body)
         where, often = settings(self.config)
         if where == "off" or (often == "needs_me" and kind != "needs_me"):
@@ -104,13 +108,13 @@ class Notifications(QObject):
         if kind != "needs_me" and gap:
             now = self.clock()
             if self.last_sent is not None and now - self.last_sent < gap:
-                self.held.append((summary, body, on_click))
+                self.held.append((summary, body, on_click, about))
                 if not self.timer.isActive():
                     wait = gap - (now - self.last_sent)
                     self.timer.start(max(1000, int(wait * 1000)))
                 return 0
             self.last_sent = now
-        return self._deliver(where, summary, body, on_click, replaces, kind)
+        return self._deliver(where, summary, body, on_click, replaces, kind, about)
 
     def flush(self):
         """At the end of a quiet spell: what was held, as one notification."""
@@ -120,22 +124,26 @@ class Notifications(QObject):
             return
         self.last_sent = self.clock()
         if len(held) == 1:
-            summary, body, on_click = held[0]
-            self._deliver(where, summary, body, on_click, 0)
+            summary, body, on_click, about = held[0]
+            self._deliver(where, summary, body, on_click, 0, about=about)
             return
-        titles = [summary for summary, _, _ in held]
+        titles = [summary for summary, *_ in held]
         shown = "; ".join(titles[:SUMMARY_TITLES])
         if len(titles) > SUMMARY_TITLES:
             shown += f"; and {len(titles) - SUMMARY_TITLES} more"
         self._deliver(where, f"{len(held)} updates from Steed", shown, self._front, 0)
 
-    def _deliver(self, where, summary, body, on_click, replaces, kind="news"):
+    def _deliver(
+        self, where, summary, body, on_click, replaces, kind="news", about=None
+    ):
         if where == "steed":
             window = self._window()
             if window is None:
                 return 0
             # A note that needs you (an approval…) stays until you see to it.
-            show_toast(window, summary, body, on_click, stays=kind == "needs_me")
+            show_toast(
+                window, summary, body, on_click, stays=kind == "needs_me", about=about
+            )
             return 1
         if self.desktop is None:
             from ui.desktop_notify import DesktopNotifier
@@ -161,11 +169,12 @@ class Toast(QFrame):
     about; it goes after TOAST_SECONDS of you using Steed, or with ×. One
     that stays (it needs you) goes only when clicked or closed."""
 
-    def __init__(self, window, summary, body, on_click, stays=False):
+    def __init__(self, window, summary, body, on_click, stays=False, about=None):
         super().__init__(window)
         self.window_ = window
         self.on_click = on_click
         self.stays = stays
+        self.about = about
         self.left = TOAST_SECONDS
         self.setObjectName("SteedToast")
         self.setAccessibleName("Notification")
@@ -210,9 +219,16 @@ class Toast(QFrame):
         self.ticker.timeout.connect(self._tick)
         self.ticker.start()
         window.installEventFilter(self)
+        # The page area narrows as a panel docks beside it: the notes follow.
+        self.page_area = _page_area(window)
+        if self.page_area is not None:
+            self.page_area.installEventFilter(self)
 
     def eventFilter(self, watched, event):
-        if watched is self.window_ and event.type() == QEvent.Type.Resize:
+        if (
+            watched in (self.window_, self.page_area)
+            and event.type() == QEvent.Type.Resize
+        ):
             place_toasts(self.window_)
         return False
 
@@ -246,18 +262,20 @@ class Toast(QFrame):
             toasts.remove(self)
         self.ticker.stop()
         self.window_.removeEventFilter(self)
+        if self.page_area is not None and not sip.isdeleted(self.page_area):
+            self.page_area.removeEventFilter(self)
         self.hide()
         self.deleteLater()
         place_toasts(self.window_)
 
 
-def show_toast(window, summary, body="", on_click=None, *, stays=False):
+def show_toast(window, summary, body="", on_click=None, *, stays=False, about=None):
     toasts = getattr(window, "_toasts", None)
     if toasts is None:
         toasts = window._toasts = []
     while len(toasts) >= MAX_TOASTS:
         toasts[0].dismiss()
-    toast = Toast(window, summary, body, on_click, stays)
+    toast = Toast(window, summary, body, on_click, stays, about)
     toasts.append(toast)
     place_toasts(window)
     toast.show()
@@ -265,9 +283,30 @@ def show_toast(window, summary, body="", on_click=None, *, stays=False):
     return toast
 
 
+def dismiss_toasts(window, about, *, stays=None):
+    """Take down a window's notes about something (a chat) that is no longer
+    news: it is in view, or what it asked was answered. stays: only notes
+    that need you (True), or only the others (False)."""
+    for toast in list(getattr(window, "_toasts", None) or ()):
+        if toast.about == about and (stays is None or toast.stays == stays):
+            toast.dismiss()
+
+
+def _page_area(window):
+    """The window's page area (a main window's central widget), or None."""
+    central = getattr(window, "centralWidget", None)
+    area = central() if callable(central) else None
+    return area if area is not None and not sip.isdeleted(area) else None
+
+
 def place_toasts(window):
-    """Newest on top, in the top-right corner of the page area."""
-    width = min(360, max(240, window.width() - 32))
+    """Newest on top, in the top-right corner of the page area: beside a
+    panel docked on the right (the agent sidebar), never over it."""
+    right = window.width()
+    area = _page_area(window)
+    if area is not None and area.isVisible():
+        right = min(right, area.geometry().right() + 1)
+    width = min(360, max(240, right - 32))
     top = 72
     bar = getattr(window, "address_bar", None)
     if bar is not None and not sip.isdeleted(bar) and bar.isVisible():
@@ -278,5 +317,5 @@ def place_toasts(window):
         layout.activate()
         height = layout.totalHeightForWidth(width)
         toast.setFixedHeight(height if height > 0 else toast.sizeHint().height())
-        toast.move(window.width() - width - 16, top)
+        toast.move(right - width - 16, top)
         top += toast.height() + 8

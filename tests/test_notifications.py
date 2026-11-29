@@ -167,6 +167,25 @@ class InSteedTests(unittest.TestCase):
         newest = self.window._toasts[-1]
         self.assertLess(newest.y(), self.window._toasts[0].y())  # Newest on top.
 
+    def test_a_note_sits_beside_a_panel_docked_on_the_right_never_over_it(self):
+        from PyQt6.QtWidgets import QDockWidget, QWidget
+
+        registry = self.window.profile_manager.registry
+        self.window.config.set("notifications_where", "steed")
+        self.window.resize(1200, 800)
+        self.wait(lambda: self.window.width() == 1200)
+        notifications_for(registry).notify("Claude Code replied", "Done.")
+        (toast,) = self.window._toasts
+        self.assertGreater(toast.geometry().right(), 1100)  # The corner, at first.
+        # The agent sidebar docks on the right: the note moves beside it.
+        panel = QDockWidget("Agents", self.window)
+        panel.setWidget(QWidget())
+        self.window.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, panel)
+        self.window.resizeDocks([panel], [320], Qt.Orientation.Horizontal)
+        self.wait(lambda: panel.isVisible() and panel.width() >= 300)
+        self.wait(lambda: toast.geometry().right() < panel.geometry().left())
+        self.assertGreaterEqual(toast.x(), 0)
+
     def test_notes_wait_until_you_are_back_then_go_unless_they_need_you(self):
         from PyQt6 import sip
 

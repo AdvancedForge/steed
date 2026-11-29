@@ -44,6 +44,8 @@
 .workspace #model-control select { margin-bottom: 8px; }
 .workspace #model-control .link-button { margin-bottom: 4px; }
 .workspace .cost-ask select { margin-bottom: 8px; }
+.workspace .ask-cost { margin: 2px 0 0; padding: 0; min-height: 0; font-size: 11.5px; color: var(--accent); }
+.workspace .ask-cost[hidden] { display: none; }
 
 /* The conversation column. */
 .workspace .chat { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
@@ -62,6 +64,12 @@
 .workspace .message.agent .message-body { padding: 0 2px; border: 0; border-radius: 0; background: none; box-shadow: none;
   white-space: normal; font-size: 13.5px; line-height: 1.6; }
 .workspace .message.earlier { opacity: .72; }
+/* Under a reply: Copy, quiet until pointed at; not while it still arrives. */
+.workspace .message-tools { display: flex; gap: 6px; margin-top: 4px; }
+.workspace .message.streaming .message-tools { visibility: hidden; }
+.workspace .copy-reply { min-height: 0; padding: 2px 6px; margin-left: -6px; border: 0; border-radius: 6px; background: none;
+  box-shadow: none; color: var(--muted); font-size: 11.5px; font-weight: 600; cursor: pointer; }
+.workspace .copy-reply:hover:enabled { background: var(--soft); color: var(--ink); }
 .workspace .message-body p { margin: 0 0 .7em; }
 .workspace .message-body > :last-child { margin-bottom: 0; }
 .workspace .message-body :is(h3, h4, h5, h6) { margin: 1em 0 .4em; font-size: 14px; }
@@ -74,6 +82,10 @@
 .workspace .message-body .table { overflow-x: auto; margin: 0 0 .8em; }
 .workspace .message-body table { border-collapse: collapse; font-size: 12.5px; }
 .workspace .message-body :is(th, td) { padding: 5px 10px; border: 1px solid var(--border); text-align: left; vertical-align: top; }
+/* A cell wraps between words, never inside one ("Availabilit / y"): the
+   reply's own "break anywhere" would let a column shrink to a letter. A table
+   too wide for the panel scrolls sideways in its box instead. */
+.workspace .message-body :is(th, td) { overflow-wrap: normal; word-break: normal; }
 .workspace .message-body th { background: var(--soft); font-weight: 600; }
 .workspace .message-body .link { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 60%, transparent); }
 .workspace .continued { display: flex; align-items: center; gap: 10px; margin: 6px 0 20px; color: var(--muted); font-size: 11.5px; }
@@ -166,6 +178,18 @@
 .mentions strong { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mentions span { font-size: 11.5px; color: var(--muted); }
 .attached-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
+/* The page you are on, offered: a dashed chip that adds it. */
+.page-offer { display: flex; align-items: center; max-width: 100%; margin: 0 0 6px; }
+.page-offer[hidden] { display: none; }
+.page-offer #offer-page { display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 0; padding: 3px 10px;
+  border: 1px dashed var(--border); border-radius: 999px 0 0 999px; border-right: 0; background: none; box-shadow: none;
+  color: var(--muted); font-size: 12px; cursor: pointer; }
+.page-offer #offer-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-offer #offer-page:hover { color: var(--ink); border-color: var(--accent); background: var(--soft); }
+.page-offer #decline-page { min-height: 0; padding: 3px 8px; border: 1px dashed var(--border); border-left: 0;
+  border-radius: 0 999px 999px 0; background: none; box-shadow: none; color: var(--muted); font-size: 13px; cursor: pointer; }
+.page-offer #decline-page:hover { color: var(--ink); }
+.workspace .page-offer-choice select { margin-bottom: 8px; }
 .attached-tabs[hidden] { display: none; }
 .tab-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 3px 4px 3px 10px; border-radius: 999px;
   background: var(--soft); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

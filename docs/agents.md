@@ -43,6 +43,17 @@ before sending). A long message leaves less room: a page with none left goes as
 its title and address, and pages whose lines do not fit stay behind; your own
 words are never cut. Only what you attach is shared.
 
+**The page you are on.** Above the message box, a dashed chip offers the web
+page you are on in this window (the one you came from, with the chats in a
+tab): click it and the page goes with your message like an `@` tab, so a
+question about "the site I have open" needs no address; × leaves it out of
+this chat. A chat that has had a page is not offered it again, until you are
+on another page. **Settings and tools → The page you're on** chooses: **Offer
+to add it** (the default), **Add it to my message** (a chip already there,
+which you can remove), or **Don't offer it** (`agent_page_offer` in
+`~/.custom_browser/config.json`: `offer`, `attach` or `off`). Steed's own
+pages are never offered, nor anything in incognito.
+
 **Skills.** Things you ask your assistant often, kept to run in one go:
 **Agents → Skills** lists them (each is also in the command palette), and
 typing `/` at the start of a message in the agent chat lists them to pick.
@@ -398,7 +409,9 @@ can still use the task mailbox directly. Steed does not store model credentials.
 
 The Agents page has two parts: your chats and the open conversation. In a tab
 (or a wide sidebar) the chats sit in a column on the left, like other chat
-apps; in a narrow sidebar they fold behind **Chats** at the top. The list shows
+apps; in a narrow sidebar they fold behind **Chats** at the top (and fold away
+again once a chat opens, whether you picked it or Steed opened it for you, as
+Extract This does). The list shows
 your five most recent chats, newest first, each with what it was about (its
 first message, or its saved title), the agent and when it was last used; the
 rest are behind **N more**. A chat that was continued is listed once, as the
@@ -410,17 +423,21 @@ routine's, does): **+ New chat** with the same agent and model is that chat,
 and a chat with another agent closes it to make room, taking along anything
 you had typed in it (one with nothing typed in it closes first, and one you
 are typing in, in another window, stays open). With two chats in use and
-one waiting for you, Steed offers to end it (the one used longest ago first,
-or the other) and carries on with what you asked for (+ New chat, Summarise
-my tabs, Continue this chat…); the ended chat stays in the list, and
-**Continue this chat** picks it up later. A chat that is replying, asking you
+one waiting for you whose conversation is saved, Steed ends it (the one used
+longest ago) without asking, like a sleeping tab, says so in the status bar
+and carries on with what you asked for (+ New chat, Summarise my tabs,
+Continue this chat…); the ended chat stays in the list, and **Continue this
+chat** picks it up later. Only when none of them can carry on later does it
+ask which to end (the one used longest ago first, or the other). A chat that is replying, asking you
 something or typed in another window is never offered; when both are busy,
 Steed says to wait or stop one (**Stop chat**).
 
 Under the message box is the open chat's agent. Choose another there to start
 a new chat with it (it also becomes the agent for new chats); your unsent
 draft comes along, even what you type while it starts, and the chat you leave
-keeps going, or closes if nothing was sent in it. The message box keeps its
+keeps going, or closes if nothing was sent in it (or if Steed already runs as
+many chats as it can and that one is waiting for you: the new chat takes its
+place, no question asked). The message box keeps its
 shape while the new chat starts (its model shows, to change once it is
 ready), and a click anywhere in the box types in it. Beside it is the chat's model (for Codex, Claude Code and ACP
 agents that list theirs): choose another and the chat's next replies use it,
@@ -444,15 +461,22 @@ sidebar/tab presentation, the open chat's permissions, files and receipts,
 detailed counts and **Clear chat**. Opening it creates no task or permission.
 Pending approvals and unanswered agent questions stay visible above the chat.
 Private browsing hides these controls and clears regular-profile text and
-drafts. Hiding the sidebar keeps chats running; stopping one is explicit.
+drafts: the panel says chats are off there and offers no agent, model or other
+way to start one. Hiding the sidebar keeps chats running; stopping one is explicit.
 
 Your messages appear in a bubble on the right; the agent's replies are text
 with its name above. Replies are drawn as Markdown: paragraphs, headings,
-lists, tables, `code` and code blocks, bold and italic. A numbered list keeps
+lists, tables, `code` and code blocks, bold and italic. A table keeps its
+words whole: one wider than the panel scrolls sideways in its box (drag the
+panel's edge to widen it; Layout keeps a width for it). A numbered list keeps
 counting across blank lines and what is indented under an item, and one that
 resumes after a paragraph starts at its own number. They are built from
 plain text nodes, never parsed as HTML, so markup in a reply shows as text and
-links are shown, not followed. The message box grows as you type; **Enter**
+links are shown, not followed. **Copy** under a reply (or **Copy Reply** when
+you right-click it) puts it on the clipboard twice over: as the agent wrote it
+(Markdown, for plain-text places) and as shown, so a table pastes as a table
+into a document or spreadsheet. Right-click elsewhere offers Copy and Select
+All, and in the message box Cut, Copy, Paste and Undo. The message box grows as you type; **Enter**
 sends and **Shift+Enter** starts a new line (**Ctrl+Enter** also sends). In a
 draft Steed put there for you to finish, Enter starts a line until you have
 typed in it, so it never goes while you are adding to it. What you send leaves
@@ -719,7 +743,7 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   agent to fill the form from what it knows about you and ask about the rest,
   without sending it), **Extract
   This** (the selection, or the page's main facts and figures, as a table to
-  copy; sent at once) and **Compare with Other Tabs…** (the Compare dialog,
+  copy; put in the message box for you to add to and send) and **Compare with Other Tabs…** (the Compare dialog,
   when another web page is open).
 - **Type `@` in the address bar**, then a question (`@summarize this`), and
   press Enter: it goes straight to your agent (the chat shown, as a follow-up;
@@ -738,7 +762,10 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
 - **Desktop notifications**: when an agent finishes a reply or needs your
   approval while Steed is not in front (or that conversation is not showing),
   a notification says so; clicking it brings the conversation up in the window
-  you used last (not an incognito one, where agents are off). Settings →
+  you used last (not an incognito one, where agents are off). A note inside
+  Steed is never put up for a chat the sidebar is showing (a dialog of
+  Steed's in front of it included); a reply's note goes once you open its
+  chat, and a note that it needs you goes once nothing waits for you. Settings →
   General → **Notifications** chooses where (your desktop, only inside Steed,
   or none) and how often (see [Notifications](using-steed.md#notifications));
   `"agent_notifications": false` in `~/.custom_browser/config.json` still turns
@@ -1378,14 +1405,18 @@ trigger it.
 
 In the chat itself, the status card at the top says what its agent reported
 using so far and whose account it comes out of ("Used so far: 58k tokens,
-$0.16, on your own Claude account": your plan's limits, or your bill if you
-pay as you go; Steed charges nothing), counting the chat it carries on. The
+about $0.16 at API prices, on your own Claude account. Steed charges
+nothing."): the cost is the agent's price-list figure, which is your bill if
+you pay as you go, and counts toward your plan's limits if you use a
+subscription. It counts the chat it carries on. The
 tokens grow while a reply is under way (Claude Code and Codex say what each
 model call used); the cost comes when the reply ends. An agent that reports
 nothing shows nothing.
 
-**Ask me before a chat passes** (Settings and tools in the agent panel: Don't
-ask, the default, or $0.25 to $10; config `agent_chat_cost_ask`) holds a chat
+**Ask me before a chat passes** (Settings and tools in the agent panel, or
+**Ask me before it passes an amount…** under the cost while none is chosen:
+Don't ask, the default, $0.25 to $10, or **Other amount…** of your own up to
+$1,000; config `agent_chat_cost_ask`) holds a chat
 once its reported cost passes that amount: the chat says so, with **Keep
 going** and **Stop chat**, a notification says it waits for you, and what you
 send it meanwhile waits ("Waits for you to keep going"). Keep going lets it

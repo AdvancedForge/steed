@@ -896,6 +896,62 @@ class AgentProviderTests(unittest.TestCase):
             other.detach()
             other.close()
 
+    def test_another_agent_for_a_chat_takes_its_place_when_steed_runs_no_more(self):
+        self.manager.factories["claude"] = self.manager.factories["codex"]
+        first = self.chat()
+        self.send("Plan a trip")
+        self.complete(first)
+        second = self.chat()
+        self.send("Find a kettle")
+        self.complete(second)
+        # Two chats going, both waiting for you. Another agent for the one
+        # you are in starts its new chat in that one's place: no question.
+        self.sidebar.set_draft("And a cheaper one?")
+        with patch.object(self.sidebar, "_choose_chat_to_end") as asked:
+            self.sidebar.switch_agent("claude")
+        asked.assert_not_called()
+        third = self.sidebar.state["task_id"]
+        self.assertNotIn(third, (first, second))
+        self.assertEqual(self.sidebar.state["chat_agent"], "claude")
+        self.assertEqual(set(self.manager.chats), {first, third})
+        self.assertEqual(self.sidebar.draft, "And a cheaper one?")
+        # The chat you left is in the list, closed by Steed, not stopped.
+        self.assertEqual(self.service.store.get(second).status, "interrupted")
+        self.assertEqual(self.sidebar.state["error"], "")
+
+    def test_a_saved_chat_waiting_for_you_makes_room_without_asking(self):
+        first = self.chat()
+        self.send("Plan a trip")
+        self.complete(first)
+        second = self.chat()
+        self.send("Find a kettle")
+        self.complete(second)
+        # The first can carry on later (its conversation is saved): it is the
+        # one used longest ago and waiting, so it ends for the new chat,
+        # without a question, and stays in the list to continue.
+        self.service.store.record_event(
+            first,
+            "agent.session",
+            {"agent": "codex", "session_id": "thread-1", "cwd": self.directory.name},
+        )
+        with patch.object(self.sidebar, "_choose_chat_to_end") as asked:
+            third = self.sidebar.start_chat()
+        asked.assert_not_called()
+        self.assertNotIn(third, (None, first, second))
+        self.assertEqual(set(self.manager.chats), {second, third})
+        self.assertEqual(self.service.store.get(first).status, "interrupted")
+        # Without a saved conversation to carry on, Steed still asks.
+        self.sidebar.select_task(third)
+        self.wait_for(lambda: self.manager.status(third) == "Codex ready")
+        self.send("Busy too")
+        self.complete(third)
+        with patch.object(
+            self.sidebar, "_choose_chat_to_end", return_value=None
+        ) as asked:
+            self.assertIsNone(self.sidebar.start_chat())
+        asked.assert_called_once()
+        self.assertEqual(set(self.manager.chats), {second, third})
+
     def test_another_agent_for_the_open_chat_is_a_new_chat_with_the_draft(self):
         self.manager.factories["claude"] = self.manager.factories["codex"]
         first = self.chat()

@@ -131,6 +131,29 @@ def chat_usage(store, task_ids, so_far=None):
     """What the agent reported these chats (one, and those it carries on)
     used so far, as "58k tokens, $0.16"; "" when it reported nothing.
     so_far: the tokens of a reply still under way, counted in as it goes."""
+    return usage_line(chat_total(store, task_ids, so_far))
+
+
+def chat_usage_parts(store, task_ids, so_far=None):
+    """chat_usage apart, to word it: {"tokens": "58k tokens", "cost": "$0.16",
+    "partial": whether only some replies reported a cost}; {} when the agent
+    reported nothing, and cost "" when it reported tokens only."""
+    return usage_parts(chat_total(store, task_ids, so_far))
+
+
+def usage_parts(total: TaskDay):
+    """A chat_total's tokens and cost apart (chat_usage_parts)."""
+    if not total.turns:
+        return {}
+    return {
+        "tokens": tokens_text(total.tokens),
+        "cost": f"${total.cost_usd:.2f}" if total.turns_with_cost else "",
+        "partial": 0 < total.turns_with_cost < total.turns,
+    }
+
+
+def chat_total(store, task_ids, so_far=None):
+    """The reported usage of these chats, added up (a TaskDay)."""
     total = TaskDay("", "")
     for task_id in task_ids:
         for event in store.recent_events(task_id, limit=1000, kinds=("agent.usage",)):
@@ -140,7 +163,7 @@ def chat_usage(store, task_ids, so_far=None):
         add_usage(total, so_far)
         # Its cost comes when it ends: not a turn without one.
         total.turns, total.turns_with_cost = turns or 1, priced
-    return usage_line(total)
+    return total
 
 
 def summarize(store, day: date, *, days=1, objectives=None):

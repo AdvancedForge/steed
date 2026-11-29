@@ -91,6 +91,27 @@ function pickMention(tab) {
   renderAttached(); renderMentions();
   command("draft", {value: composer.value, version: ++draftVersion});
 }
+// The page you are on: offered by the message box (+ adds it, like an @),
+// or added for you to remove (Settings and tools), once per page a chat has
+// not had. × leaves it out of this chat.
+const declined = new Set(), added = new Set();
+function renderOffer() {
+  const page = state && state.current_page;
+  const key = page ? `${state.task_id} ${page.address}` : "";
+  const open = !!(page && state.usable && !state.ended && !composer.disabled && state.page_offer !== "off"
+    && !page.sent && !declined.has(key) && !attached.some(tab => tab.id === page.id)
+    && !(state.attached_pages || []).includes(page.id));
+  if (open && state.page_offer === "attach" && !added.has(key)) {
+    added.add(key);
+    if (attached.length < 5) attached.push({id: page.id, title: page.title, host: page.host});
+    renderAttached();
+    return;
+  }
+  const offered = open && state.page_offer === "offer";
+  visible("page-offer", offered);
+  text("offer-title", offered ? page.title : "");
+  $("offer-page").title = offered ? `Add this page to your message: ${page.title} (${page.host})` : "";
+}
 function renderAttached() {
   $("attached").replaceChildren(...attached.map(tab => {
     const chip = document.createElement("span");
@@ -99,11 +120,17 @@ function renderAttached() {
     const remove = document.createElement("button");
     remove.type = "button"; remove.textContent = "×";
     remove.setAttribute("aria-label", "Remove " + tab.title);
-    remove.addEventListener("click", () => { attached = attached.filter(a => a !== tab); renderAttached(); });
+    remove.addEventListener("click", () => {
+      attached = attached.filter(a => a !== tab);
+      // The page you are on, taken off: not offered again in this chat.
+      if (state?.current_page?.id === tab.id) declined.add(`${state.task_id} ${state.current_page.address}`);
+      renderAttached();
+    });
     chip.append(remove);
     return chip;
   }));
   $("attached").hidden = !attached.length;
+  renderOffer();
 }
 
 function visible(id, show) { $(id).hidden = !show; }
@@ -296,6 +323,16 @@ function messageNode(log, previous, message, agentName) {
     const body = document.createElement("div");
     body.className = "message-body";
     node.append(heading, body);
+    if (message.role !== "user") {
+      // Under a reply: Copy (its words, and as shown: a table pastes as one).
+      const tools = document.createElement("div");
+      tools.className = "message-tools";
+      const copy = document.createElement("button");
+      copy.type = "button"; copy.className = "copy-reply"; copy.textContent = "Copy";
+      copy.title = "Copy this reply";
+      tools.append(copy);
+      node.append(tools);
+    }
   }
   previous.delete(message.id);
   const user = message.role === "user";
@@ -303,13 +340,36 @@ function messageNode(log, previous, message, agentName) {
   node.firstChild.firstChild.textContent = user ? "You" : agentName;
   node.firstChild.lastChild.textContent = user ? message.delivery || "" : message.state === "complete" ? "" : (MESSAGE_STATES[message.state] || message.state);
   // Agent messages and service diagnostics are data, never HTML or commands.
+  const body = node.querySelector(".message-body");
   if (node.dataset.text !== message.text) {
     node.dataset.text = message.text;
-    if (user) userBody(node.lastChild, message.text);
-    else markdown(node.lastChild, message.text);
+    if (user) userBody(body, message.text);
+    else markdown(body, message.text);
   }
+  // A reply still arriving is copied once it is whole.
+  node.classList.toggle("streaming", message.state === "streaming");
   log.append(node);
 }
+
+// Copy a reply: its words as the agent wrote them, and as shown (so a table
+// pastes as a table). Steed puts them on the clipboard; the button says so.
+const COPY_HTML = 40000;
+function copyMessage(node) {
+  if (!node || !node.isConnected || node.classList.contains("streaming")) return;
+  const html = node.querySelector(".message-body").innerHTML;
+  command("copy", {value: node.dataset.id, html: html.length <= COPY_HTML ? html : ""});
+  const button = node.querySelector(".copy-reply");
+  if (button) {
+    button.textContent = "Copied";
+    clearTimeout(button.reset);
+    button.reset = setTimeout(() => { button.textContent = "Copy"; }, 1500);
+  }
+}
+// Right-click on a reply offers Copy Reply (HtmlSurface asks for these).
+let contextMessage = null;
+document.addEventListener("contextmenu", event => {
+  contextMessage = event.target.closest ? event.target.closest(".message.agent") : null;
+});
 
 // The chat follows new replies while you are at (or near) its end. Scrolled
 // up to read, it stays where you are and "New reply ↓" says one came.
@@ -457,6 +517,9 @@ function renderAgents(next) {
   $("welcome-start").dataset.action = current ? "new_chat" : "add_assistant";
   $("welcome-agent").hidden = !current;
   visible("continue-session", agents.some(a => a.id === "claude"));
+  // Chats are off (private browsing, or unavailable): nothing offers to
+  // start one, so no agent, model or other way in shows either.
+  visible("more-ways", next.available);
   if (!current) { visible("welcome-model-row", false); return; }
   $("agent").value = current.id;
   $("welcome-agent").value = current.id;
@@ -472,12 +535,14 @@ function renderAgents(next) {
     showChosen(id, "Model: ");
   }
   visible("model-row", current.models.length > 1);
-  visible("welcome-model-row", current.models.length > 1);
+  visible("welcome-model-row", next.available && current.models.length > 1);
 }
 
 window.steedUI = {focus() {
-  // A draft put here for you to finish: type on from its end.
+  // A draft put here for you to finish: type on from its end (the chat
+  // list, if you left it open, folds away so it does not cover the chat).
   if (composer.disabled || $("compose").hidden) return false;
+  setChatsOpen(false);
   composer.focus();
   composer.setSelectionRange(composer.value.length, composer.value.length);
   return true;
@@ -485,6 +550,9 @@ window.steedUI = {focus() {
   const switched = context !== next.context;
   state = next;
   if (switched) { context = next.context; draftVersion = next.draft_version; messagesKey = null; activityOpen = null; }
+  // Another chat shown (you picked it, or Steed opened it for you: Extract
+  // This, a notification): the chat list folds away rather than covering it.
+  if (switched) setChatsOpen(false);
   const answered = !switched && pendingSend && next.send_result.context === context && next.send_result.version >= pendingSend.version;
   // The chat went away before it was sent: it can't go now either.
   const dropped = !switched && pendingSend && !answered && !next.active;
@@ -505,6 +573,7 @@ window.steedUI = {focus() {
   visible("welcome", !next.usable);
   visible("welcome-start-row", next.available && next.has_provider);
   text("welcome-copy", next.private ? "Agent chats are off in private browsing. Switch to a regular profile to chat." : next.available ? "Ask for anything. It keeps working while you browse." : "Agent chats are unavailable. Open Connection setup from the Agents menu to check your connection.");
+  visible("welcome-note", !next.private);
   text("welcome-note", next.yolo ? "Agent requests are approved automatically. Turn it off in Access & permissions to review access." : "Only what you send is shared. You choose what it may do.");
   visible("new-chat", next.available && next.has_provider);
   visible("task-picker", next.available && next.tasks.length > 0);
@@ -517,12 +586,24 @@ window.steedUI = {focus() {
   text("running-model", next.activity.model);
   // What the agent reported using so far (growing as it replies), and
   // whose money it is.
-  text("usage", next.usage ? `Used so far: ${next.usage}, on ${next.billed}` : ""); visible("usage", !!next.usage);
+  // Tokens, and what the agent says they cost at its price list (on a plan
+  // they come out of its limits, not a bill), on whose account: not Steed's.
+  const used = next.usage_parts || {};
+  const priced = used.cost ? `, about ${used.cost} at API prices${used.partial ? " (where reported)" : ""}` : "";
+  text("usage", next.usage ? `Used so far: ${used.tokens || next.usage}${priced}, on ${next.billed}. Steed charges nothing.` : ""); visible("usage", !!next.usage);
+  // No amount to ask at yet, and this agent reports a cost: set one here.
+  visible("ask-cost", !!used.cost && !next.cost_ask);
   $("usage").title = next.usage ? `What ${next.agent_name || "the agent"} reported this chat used so far. It comes out of ${next.billed} (your plan's limits, or your bill if you pay as you go), not from Steed, which doesn't estimate it. Settings and tools can ask you before a chat passes an amount.` : "";
   // Past the amount you chose: the chat waits for your word.
   visible("cost-held", !!next.cost_held);
   text("cost-held-title", next.cost_held ? `This chat has used ${next.cost_held.spent}` : "");
   text("cost-held-text", next.cost_held ? `That's past the ${next.cost_held.limit} you chose to be asked at. Your next message waits until you say.` : "");
+  const offers = JSON.stringify(next.page_offers || []);
+  if ($("page-offer-choice").dataset.known !== offers) {
+    $("page-offer-choice").replaceChildren(...(next.page_offers || []).map(([value, label]) => option(label, value)));
+    $("page-offer-choice").dataset.known = offers;
+  }
+  $("page-offer-choice").value = next.page_offer || "offer";
   const asks = JSON.stringify(next.cost_asks || []);
   if ($("cost-ask").dataset.known !== asks) {
     $("cost-ask").replaceChildren(...(next.cost_asks || []).map(([value, label]) => option(label, value)));
@@ -588,6 +669,7 @@ window.steedUI = {focus() {
   composer.placeholder = next.active ? `Message ${next.agent_name || "your agent"}…` : "Write a draft while the agent is away…";
   fitComposer();
   renderSend();
+  renderAttached();
   visible("cancel", next.can_cancel); visible("delegate", next.can_delegate);
   visible("options", next.available);
   if (!next.available) $("options").open = false;
@@ -643,6 +725,13 @@ new ResizeObserver(() => { if (followEnd && state?.usable) toEnd(); }).observe($
 // message box would stay at its tallest: it fits again whenever the width changes.
 addEventListener("resize", () => { if (!$("compose").hidden) fitComposer(); });
 $("new-reply").addEventListener("click", toEnd);
+$("messages").addEventListener("click", event => {
+  const button = event.target.closest(".copy-reply");
+  if (button) copyMessage(button.closest(".message"));
+});
+window.steedUI.contextItems = () =>
+  contextMessage && contextMessage.isConnected && !contextMessage.classList.contains("streaming") ? ["Copy Reply"] : [];
+window.steedUI.contextAction = index => { if (index === 0) copyMessage(contextMessage); };
 $("activity-toggle").addEventListener("click", () => {
   if (!state) return;
   activityOpen = $("activity-toggle").getAttribute("aria-expanded") !== "true";
@@ -673,7 +762,35 @@ $("more-chats").addEventListener("click", () => { showAllChats = !showAllChats; 
 $("chats-toggle").addEventListener("click", () => setChatsOpen(!chatsOpen));
 $("model").addEventListener("change", () => command("model", {value: $("model").value}));
 $("chat-model").addEventListener("change", () => command("chat_model", {value: $("chat-model").value}));
-$("cost-ask").addEventListener("change", () => command("cost_ask", {value: $("cost-ask").value}));
+$("cost-ask").addEventListener("change", () => {
+  const value = $("cost-ask").value;
+  // Other amount… asks for yours; until then the list shows the one chosen.
+  if (value === "__other") $("cost-ask").value = String(state?.cost_ask || 0);
+  command("cost_ask", {value});
+});
+$("ask-cost").addEventListener("click", () => {
+  // Settings and tools, open at the amount to ask at.
+  setChatsOpen(true);
+  $("options").open = true;
+  $("cost-ask").focus();
+  $("cost-ask").scrollIntoView({block: "nearest"});
+});
+$("page-offer-choice").addEventListener("change", () => command("page_offer", {value: $("page-offer-choice").value}));
+$("offer-page").addEventListener("click", () => {
+  const page = state?.current_page;
+  if (!page || attached.length >= 5) return;
+  attached.push({id: page.id, title: page.title, host: page.host});
+  renderAttached();
+  composer.focus();
+});
+$("decline-page").addEventListener("click", () => {
+  if (state?.current_page) declined.add(`${state.task_id} ${state.current_page.address}`);
+  renderOffer();
+});
+// You came to the panel to type: the page you are on now (another tab, or a
+// page that changed meanwhile) is the one offered.
+document.documentElement.addEventListener("pointerenter", () => command("page_check"));
+composer.addEventListener("focus", () => command("page_check"));
 $("welcome-model").addEventListener("change", () => command("model", {value: $("welcome-model").value}));
 for (const id of ["agent", "welcome-agent", "chat-agent"]) $(id).addEventListener("change", () => {
   if ($(id).value === "__add") {
