@@ -1405,14 +1405,18 @@ trigger it.
 
 In the chat itself, the status card at the top says what its agent reported
 using so far and whose account it comes out of ("Used so far: 58k tokens,
-$0.16, on your own Claude account": your plan's limits, or your bill if you
-pay as you go; Steed charges nothing), counting the chat it carries on. The
+about $0.16 at API prices, on your own Claude account. Steed charges
+nothing."): the cost is the agent's price-list figure, which is your bill if
+you pay as you go, and counts toward your plan's limits if you use a
+subscription. It counts the chat it carries on. The
 tokens grow while a reply is under way (Claude Code and Codex say what each
 model call used); the cost comes when the reply ends. An agent that reports
 nothing shows nothing.
 
-**Ask me before a chat passes** (Settings and tools in the agent panel: Don't
-ask, the default, or $0.25 to $10; config `agent_chat_cost_ask`) holds a chat
+**Ask me before a chat passes** (Settings and tools in the agent panel, or
+**Ask me before it passes an amount…** under the cost while none is chosen:
+Don't ask, the default, $0.25 to $10, or **Other amount…** of your own up to
+$1,000; config `agent_chat_cost_ask`) holds a chat
 once its reported cost passes that amount: the chat says so, with **Keep
 going** and **Stop chat**, a notification says it waits for you, and what you
 send it meanwhile waits ("Waits for you to keep going"). Keep going lets it

@@ -586,7 +586,13 @@ window.steedUI = {focus() {
   text("running-model", next.activity.model);
   // What the agent reported using so far (growing as it replies), and
   // whose money it is.
-  text("usage", next.usage ? `Used so far: ${next.usage}, on ${next.billed}` : ""); visible("usage", !!next.usage);
+  // Tokens, and what the agent says they cost at its price list (on a plan
+  // they come out of its limits, not a bill), on whose account: not Steed's.
+  const used = next.usage_parts || {};
+  const priced = used.cost ? `, about ${used.cost} at API prices${used.partial ? " (where reported)" : ""}` : "";
+  text("usage", next.usage ? `Used so far: ${used.tokens || next.usage}${priced}, on ${next.billed}. Steed charges nothing.` : ""); visible("usage", !!next.usage);
+  // No amount to ask at yet, and this agent reports a cost: set one here.
+  visible("ask-cost", !!used.cost && !next.cost_ask);
   $("usage").title = next.usage ? `What ${next.agent_name || "the agent"} reported this chat used so far. It comes out of ${next.billed} (your plan's limits, or your bill if you pay as you go), not from Steed, which doesn't estimate it. Settings and tools can ask you before a chat passes an amount.` : "";
   // Past the amount you chose: the chat waits for your word.
   visible("cost-held", !!next.cost_held);
@@ -756,7 +762,19 @@ $("more-chats").addEventListener("click", () => { showAllChats = !showAllChats; 
 $("chats-toggle").addEventListener("click", () => setChatsOpen(!chatsOpen));
 $("model").addEventListener("change", () => command("model", {value: $("model").value}));
 $("chat-model").addEventListener("change", () => command("chat_model", {value: $("chat-model").value}));
-$("cost-ask").addEventListener("change", () => command("cost_ask", {value: $("cost-ask").value}));
+$("cost-ask").addEventListener("change", () => {
+  const value = $("cost-ask").value;
+  // Other amount… asks for yours; until then the list shows the one chosen.
+  if (value === "__other") $("cost-ask").value = String(state?.cost_ask || 0);
+  command("cost_ask", {value});
+});
+$("ask-cost").addEventListener("click", () => {
+  // Settings and tools, open at the amount to ask at.
+  setChatsOpen(true);
+  $("options").open = true;
+  $("cost-ask").focus();
+  $("cost-ask").scrollIntoView({block: "nearest"});
+});
 $("page-offer-choice").addEventListener("change", () => command("page_offer", {value: $("page-offer-choice").value}));
 $("offer-page").addEventListener("click", () => {
   const page = state?.current_page;

@@ -586,13 +586,41 @@ class HtmlAgentTests(unittest.TestCase):
                     "!document.getElementById('usage').hidden &&"
                     " document.getElementById('usage').textContent",
                 )
-                == "Used so far: 58k tokens, $0.16, on your own account with its maker"
+                == "Used so far: 58k tokens, about $0.16 at API prices, on your own "
+                "account with its maker. Steed charges nothing."
             )
         )
         self.assertIn("not from Steed", self.value(sidebar, "$('usage').title"))
-        # Ask me before a chat passes $N: off until you choose an amount.
+        # Ask me before a chat passes $N: off until you choose an amount, and
+        # offered by the cost itself.
         self.assertEqual(self.value(sidebar, "$('cost-ask').value"), "0")
         self.assertIn("$1", self.value(sidebar, "$('cost-ask').textContent"))
+        self.assertFalse(self.value(sidebar, "$('ask-cost').hidden"))
+        self.click(sidebar, "ask-cost")
+        self.wait_for(
+            lambda: self.value(
+                sidebar,
+                "$('options').open && document.activeElement === $('cost-ask')",
+            )
+        )
+        # An amount of your own, too.
+        with patch(
+            "ui.prompts.InputDialog.getText", return_value=("$3.50", True)
+        ) as asked:
+            self.value(
+                sidebar,
+                "$('cost-ask').value = '__other';"
+                " $('cost-ask').dispatchEvent(new Event('change')); true",
+            )
+            self.wait_for(lambda: window.config.get("agent_chat_cost_ask") == 3.5)
+        asked.assert_called_once()
+        self.wait_for(lambda: self.value(sidebar, "$('cost-ask').value") == "3.5")
+        self.assertIn("$3.50", self.value(sidebar, "$('cost-ask').textContent"))
+        self.assertTrue(self.value(sidebar, "$('ask-cost').hidden"))
+        with patch("ui.prompts.InputDialog.getText", return_value=("lots", True)):
+            sidebar.set_cost_ask("__other")
+        self.assertEqual(window.config.get("agent_chat_cost_ask"), 3.5)
+        self.assertIn("above $0", sidebar.state["error"])
         self.value(
             sidebar,
             "$('cost-ask').value = '1'; $('cost-ask').dispatchEvent(new Event('change')); true",

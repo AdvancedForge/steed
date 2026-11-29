@@ -7,7 +7,13 @@ import time
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QDockWidget
 
-from services.agent_activity import CHAT_COST_ASK, chat_cost_ask, chat_usage
+from services.agent_activity import (
+    CHAT_COST_ASK,
+    chat_cost_ask,
+    chat_total,
+    usage_line,
+    usage_parts,
+)
 from services.agent_providers import BUSY_MESSAGE, LIMIT_MESSAGE
 from services.conversation_health import (
     connection_state,
@@ -40,6 +46,9 @@ PAGE_OFFERS = (
 )
 # "Ask me before a chat passes": the amounts offered (0: don't ask).
 COST_ASKS = (0.0, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0)
+# ...or an amount of your own (Other amount…), up to this.
+OTHER_AMOUNT = "__other"
+COST_ASK_MOST = 1000.0
 
 
 def dollars(value):
@@ -606,6 +615,7 @@ class AgentSidebar(QDockWidget):
             "activity": {"title": "", "hint": "", "model": "", "busy": False},
             # What the chat's agent reported using so far ("" if nothing).
             "usage": "",
+            "usage_parts": {},
             # Whose account that comes out of, said plainly.
             "billed": "",
             # Past the amount you chose to be asked at: the chat waits for you.
@@ -693,7 +703,8 @@ class AgentSidebar(QDockWidget):
             cost_asks=[
                 [f"{amount:g}", dollars(amount) if amount else "Don't ask"]
                 for amount in sorted({*COST_ASKS, chat_cost_ask(self._config())})
-            ],
+            ]
+            + [[OTHER_AMOUNT, "Other amount…"]],
             mention_tabs=[] if self._private else self._mention_tabs(),
             # After mention_tabs, whose tokens it uses.
             current_page=None if self._private else self._current_page(),
@@ -874,6 +885,11 @@ class AgentSidebar(QDockWidget):
         ):
             status += "\nAgent fetched your sent messages"
         counts = self.service.messages.summary(task_id)
+        used = chat_total(
+            self.service.store,
+            [task_id, *self._continued(task_id)],
+            getattr(self.providers, "so_far", lambda _: None)(task_id),
+        )
         ended = {}
         if task.status not in ACTIVE_STATUSES:
             closing = self.service.store.recent_events(
@@ -985,11 +1001,9 @@ class AgentSidebar(QDockWidget):
                 other != task_id for other in getattr(self.providers, "chats", {})
             ),
             earlier=self._earlier_messages(task_id),
-            usage=chat_usage(
-                self.service.store,
-                [task_id, *self._continued(task_id)],
-                getattr(self.providers, "so_far", lambda _: None)(task_id),
-            ),
+            usage=usage_line(used),
+            # The same, apart: worded as tokens and the price list's cost.
+            usage_parts=usage_parts(used),
             billed=whose_account(self.chat_agent(task_id)),
             cost_held=self._cost_held(task_id),
         )
@@ -1187,15 +1201,44 @@ class AgentSidebar(QDockWidget):
         self.refresh()
 
     def set_cost_ask(self, value):
-        """Ask me before a chat passes: one of COST_ASKS, 0 for never."""
+        """Ask me before a chat passes: one of COST_ASKS, 0 for never, or
+        Other amount… (OTHER_AMOUNT) asks for yours."""
         config = self._config()
-        try:
-            amount = float(value)
-        except ValueError:
-            return
-        if config is not None and amount in COST_ASKS:
+        if value == OTHER_AMOUNT:
+            amount = self._own_cost_ask()
+        else:
+            try:
+                amount = float(value)
+            except ValueError:
+                return
+            amount = amount if amount in COST_ASKS else None
+        if config is not None and amount is not None:
             config.set(CHAT_COST_ASK, amount)
         self._publish()
+
+    def _own_cost_ask(self):
+        """An amount you type (in US dollars, as agents report it), or None."""
+        from ui.prompts import InputDialog
+
+        typed, ok = InputDialog.getText(
+            self.browser_window,
+            "Ask me before a chat passes",
+            "Ask before a chat's reported cost passes this many US dollars "
+            f"(up to {COST_ASK_MOST:g}):",
+        )
+        try:
+            amount = round(float(typed.strip().lstrip("$")), 2) if ok else None
+        except ValueError:
+            amount = None
+        if amount is None or not 0 < amount <= COST_ASK_MOST:
+            if ok:
+                self._error = (
+                    f"Choose an amount above $0 and up to ${COST_ASK_MOST:g}, "
+                    "such as 1.50."
+                )
+            return None
+        self._error = ""
+        return amount
 
     def dismiss_note(self):
         dismiss = getattr(self.providers, "dismiss_note", None)
