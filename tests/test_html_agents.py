@@ -281,6 +281,75 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertIn(needs, window._toasts)
         needs.dismiss()
 
+    def test_the_page_you_are_on_is_offered_to_the_chat(self):
+        window, sidebar = self.loaded()
+        tab = window.tabs[window.current_tab_index]
+        tab.setHtml(
+            "<title>Headphones</title><p>Our pick: the Sony WH-1000XM6.</p>",
+            QUrl("https://reviews.example/best"),
+        )
+        self.wait_for(lambda: tab.title() == "Headphones")
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        offered = "!$('page-offer').hidden && $('offer-title').textContent"
+        # Asked in the sidebar about "the site I have open": the message box
+        # offers that page, one click from going with the message.
+        self.wait_for(lambda: self.value(sidebar, offered) == "Headphones")
+        self.click(sidebar, "offer-page")
+        self.wait_for(lambda: self.value(sidebar, "$('page-offer').hidden"))
+        self.assertIn("@Headphones", self.value(sidebar, "$('attached').textContent"))
+        self.input(sidebar, "Which does this site rate best?")
+        self.click(sidebar, "send")
+        messages = lambda: self.service.messages.read(task)["messages"]  # noqa: E731
+        self.wait_for(lambda: len(messages()) == 1)
+        sent = messages()[0]["text"]
+        self.assertTrue(sent.startswith("Which does this site rate best?"))
+        self.assertIn("[Attached tab: Headphones — https://reviews.example/best]", sent)
+        self.assertIn("Sony WH-1000XM6", sent)
+        # This chat has it now: not offered again…
+        sidebar._publish()
+        self.wait_for(lambda: self.value(sidebar, "state.current_page.sent"))
+        self.assertTrue(self.value(sidebar, "$('page-offer').hidden"))
+        # …until you are on another page; × leaves that one out.
+        tab.setHtml(
+            "<title>Earbuds</title><p>Small.</p>", QUrl("https://reviews.example/buds")
+        )
+        self.wait_for(lambda: tab.title() == "Earbuds")
+        sidebar._publish()
+        self.wait_for(lambda: self.value(sidebar, offered) == "Earbuds")
+        self.click(sidebar, "decline-page")
+        self.wait_for(lambda: self.value(sidebar, "$('page-offer').hidden"))
+        # Settings and tools: add it for you (a chip you can remove), or not.
+        sidebar.set_page_offer("attach")
+        tab.setHtml(
+            "<title>Speakers</title><p>Loud.</p>", QUrl("https://reviews.example/loud")
+        )
+        self.wait_for(lambda: tab.title() == "Speakers")
+        sidebar._publish()
+        self.wait_for(
+            lambda: "@Speakers" in self.value(sidebar, "$('attached').textContent")
+        )
+        self.assertTrue(self.value(sidebar, "$('page-offer').hidden"))
+        sidebar.set_page_offer("off")
+        self.value(sidebar, "attached = []; renderAttached(); true")
+        tab.setHtml(
+            "<title>Radios</title><p>Old.</p>", QUrl("https://reviews.example/radio")
+        )
+        self.wait_for(lambda: tab.title() == "Radios")
+        sidebar._publish()
+        self.wait_for(
+            lambda: self.value(sidebar, "state.current_page.title") == "Radios"
+        )
+        self.assertTrue(self.value(sidebar, "$('page-offer').hidden"))
+        self.assertEqual(self.value(sidebar, "$('attached').textContent"), "")
+        self.assertEqual(window.config.get("agent_page_offer"), "off")
+        # A page of Steed's own is not offered.
+        sidebar.set_page_offer("offer")
+        tab.setHtml("<title>Notes</title>", QUrl("steed://newtab/"))
+        self.wait_for(lambda: tab.url().scheme() == "steed")
+        sidebar._publish()
+        self.wait_for(lambda: self.value(sidebar, "state.current_page === null"))
+
     def test_the_chat_follows_new_replies_unless_you_scrolled_up(self):
         _, sidebar = self.loaded()
         task = self.connect_task(sidebar)

@@ -91,6 +91,27 @@ function pickMention(tab) {
   renderAttached(); renderMentions();
   command("draft", {value: composer.value, version: ++draftVersion});
 }
+// The page you are on: offered by the message box (+ adds it, like an @),
+// or added for you to remove (Settings and tools), once per page a chat has
+// not had. × leaves it out of this chat.
+const declined = new Set(), added = new Set();
+function renderOffer() {
+  const page = state && state.current_page;
+  const key = page ? `${state.task_id} ${page.address}` : "";
+  const open = !!(page && state.usable && !state.ended && !composer.disabled && state.page_offer !== "off"
+    && !page.sent && !declined.has(key) && !attached.some(tab => tab.id === page.id)
+    && !(state.attached_pages || []).includes(page.id));
+  if (open && state.page_offer === "attach" && !added.has(key)) {
+    added.add(key);
+    if (attached.length < 5) attached.push({id: page.id, title: page.title, host: page.host});
+    renderAttached();
+    return;
+  }
+  const offered = open && state.page_offer === "offer";
+  visible("page-offer", offered);
+  text("offer-title", offered ? page.title : "");
+  $("offer-page").title = offered ? `Add this page to your message: ${page.title} (${page.host})` : "";
+}
 function renderAttached() {
   $("attached").replaceChildren(...attached.map(tab => {
     const chip = document.createElement("span");
@@ -99,11 +120,17 @@ function renderAttached() {
     const remove = document.createElement("button");
     remove.type = "button"; remove.textContent = "×";
     remove.setAttribute("aria-label", "Remove " + tab.title);
-    remove.addEventListener("click", () => { attached = attached.filter(a => a !== tab); renderAttached(); });
+    remove.addEventListener("click", () => {
+      attached = attached.filter(a => a !== tab);
+      // The page you are on, taken off: not offered again in this chat.
+      if (state?.current_page?.id === tab.id) declined.add(`${state.task_id} ${state.current_page.address}`);
+      renderAttached();
+    });
     chip.append(remove);
     return chip;
   }));
   $("attached").hidden = !attached.length;
+  renderOffer();
 }
 
 function visible(id, show) { $(id).hidden = !show; }
@@ -565,6 +592,12 @@ window.steedUI = {focus() {
   visible("cost-held", !!next.cost_held);
   text("cost-held-title", next.cost_held ? `This chat has used ${next.cost_held.spent}` : "");
   text("cost-held-text", next.cost_held ? `That's past the ${next.cost_held.limit} you chose to be asked at. Your next message waits until you say.` : "");
+  const offers = JSON.stringify(next.page_offers || []);
+  if ($("page-offer-choice").dataset.known !== offers) {
+    $("page-offer-choice").replaceChildren(...(next.page_offers || []).map(([value, label]) => option(label, value)));
+    $("page-offer-choice").dataset.known = offers;
+  }
+  $("page-offer-choice").value = next.page_offer || "offer";
   const asks = JSON.stringify(next.cost_asks || []);
   if ($("cost-ask").dataset.known !== asks) {
     $("cost-ask").replaceChildren(...(next.cost_asks || []).map(([value, label]) => option(label, value)));
@@ -630,6 +663,7 @@ window.steedUI = {focus() {
   composer.placeholder = next.active ? `Message ${next.agent_name || "your agent"}…` : "Write a draft while the agent is away…";
   fitComposer();
   renderSend();
+  renderAttached();
   visible("cancel", next.can_cancel); visible("delegate", next.can_delegate);
   visible("options", next.available);
   if (!next.available) $("options").open = false;
@@ -723,6 +757,22 @@ $("chats-toggle").addEventListener("click", () => setChatsOpen(!chatsOpen));
 $("model").addEventListener("change", () => command("model", {value: $("model").value}));
 $("chat-model").addEventListener("change", () => command("chat_model", {value: $("chat-model").value}));
 $("cost-ask").addEventListener("change", () => command("cost_ask", {value: $("cost-ask").value}));
+$("page-offer-choice").addEventListener("change", () => command("page_offer", {value: $("page-offer-choice").value}));
+$("offer-page").addEventListener("click", () => {
+  const page = state?.current_page;
+  if (!page || attached.length >= 5) return;
+  attached.push({id: page.id, title: page.title, host: page.host});
+  renderAttached();
+  composer.focus();
+});
+$("decline-page").addEventListener("click", () => {
+  if (state?.current_page) declined.add(`${state.task_id} ${state.current_page.address}`);
+  renderOffer();
+});
+// You came to the panel to type: the page you are on now (another tab, or a
+// page that changed meanwhile) is the one offered.
+document.documentElement.addEventListener("pointerenter", () => command("page_check"));
+composer.addEventListener("focus", () => command("page_check"));
 $("welcome-model").addEventListener("change", () => command("model", {value: $("welcome-model").value}));
 for (const id of ["agent", "welcome-agent", "chat-agent"]) $(id).addEventListener("change", () => {
   if ($(id).value === "__add") {

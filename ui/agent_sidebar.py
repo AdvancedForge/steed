@@ -29,6 +29,15 @@ CHATS_OFFERED = 2
 # A reply copied as shown (its HTML) up to this size (a command from the page
 # stays under HtmlSurface's limit); longer, as text only.
 COPY_HTML_LIMIT = 40000
+# The page you are on, in the message box: offered (a chip to add it to your
+# message), added (a chip you can remove), or neither. Once per page a chat
+# has not been sent yet.
+PAGE_OFFER = "agent_page_offer"
+PAGE_OFFERS = (
+    ("offer", "Offer to add it"),
+    ("attach", "Add it to my message"),
+    ("off", "Don't offer it"),
+)
 # "Ask me before a chat passes": the amounts offered (0: don't ask).
 COST_ASKS = (0.0, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0)
 
@@ -171,6 +180,7 @@ class AgentSidebar(QDockWidget):
         self._saved_agent = None  # The last remembered agent this sidebar took.
         self._tab_tokens = {}
         self._attached = {}  # task -> tabs to send with its next message
+        self._sent_pages = {}  # task -> addresses of pages sent in it here
         self._send_result = {"context": -1, "version": -1, "sent": False}
         self._error = ""
         self._load_failed = False
@@ -285,6 +295,7 @@ class AgentSidebar(QDockWidget):
     def showEvent(self, event):
         super().showEvent(event)
         self._chat_seen()
+        self._publish()  # The page you are on now, to offer.
 
     def _agent_choices(self):
         choices = getattr(self.providers, "agent_choices", None)
@@ -462,6 +473,7 @@ class AgentSidebar(QDockWidget):
             "skill": {"value"},
             "cost_ask": {"value"},
             "copy": {"value", "html"},
+            "page_offer": {"value"},
         }
         operations = {
             "new_chat": self.start_chat,
@@ -490,6 +502,8 @@ class AgentSidebar(QDockWidget):
             "open_tab": lambda: self.change_display("_open_agent_tab"),
             "show_sidebar": lambda: self.change_display("_toggle_agent_sidebar"),
             "hide_sidebar": self._hide_sidebar,
+            # You came to type: the page you are on now, if it changed.
+            "page_check": self._publish,
         }
         if (
             self._detached
@@ -542,6 +556,8 @@ class AgentSidebar(QDockWidget):
             self.set_chat_model(command["value"])
         elif action == "cost_ask" and isinstance(command["value"], str):
             self.set_cost_ask(command["value"])
+        elif action == "page_offer" and isinstance(command["value"], str):
+            self.set_page_offer(command["value"])
         elif (
             action == "copy"
             and isinstance(command["value"], str)
@@ -679,6 +695,15 @@ class AgentSidebar(QDockWidget):
                 for amount in sorted({*COST_ASKS, chat_cost_ask(self._config())})
             ],
             mention_tabs=[] if self._private else self._mention_tabs(),
+            # After mention_tabs, whose tokens it uses.
+            current_page=None if self._private else self._current_page(),
+            attached_pages=[
+                token
+                for token, tab in self._tab_tokens.items()
+                if tab in self._attached.get(self._task_id, ())
+            ],
+            page_offer=self.page_offer(),
+            page_offers=[list(choice) for choice in PAGE_OFFERS],
             skills=[] if self._private else self._skill_names(),
             docked=getattr(self.browser_window, "agent_tab", None) is None,
             # The Agent Sidebar command's shortcut now, for the close button.
@@ -1552,6 +1577,66 @@ class AgentSidebar(QDockWidget):
             for token, tab in self._tab_tokens.items()
         ]
 
+    def page_offer(self):
+        """How the page you are on comes to the message box (PAGE_OFFERS)."""
+        config = self._config()
+        value = config.get(PAGE_OFFER, "offer") if config is not None else "offer"
+        return value if value in dict(PAGE_OFFERS) else "offer"
+
+    def set_page_offer(self, value):
+        config = self._config()
+        if config is not None and value in dict(PAGE_OFFERS):
+            config.set(PAGE_OFFER, value)
+        self._publish()
+
+    @staticmethod
+    def _page_address(tab):
+        """Which page a tab shows, as a chat remembers it (no #part)."""
+        from PyQt6.QtCore import QUrl
+
+        return tab.url().adjusted(QUrl.UrlFormattingOption.RemoveFragment).toString()
+
+    def _current_page(self):
+        """The web page you are on in this window (the one you came from, when
+        the chats are in a tab), to offer to the open chat: {id, title, host,
+        address, sent}, sent once this chat has had it; None for none."""
+        window = self.browser_window
+        tabs = getattr(window, "tabs", None) or []
+        index = getattr(window, "current_tab_index", -1)
+        if not isinstance(index, int) or not 0 <= index < len(tabs):
+            return None
+        tab = tabs[index]
+        if getattr(tab, "agent_panel", False):
+            tab = getattr(tab, "agent_source", None)
+        token = next((t for t, found in self._tab_tokens.items() if found is tab), None)
+        if token is None:
+            return None
+        address = self._page_address(tab)
+        chats = getattr(self.providers, "chats", None) or {}
+        sent = address in (chats.get(self._task_id) or {}).get(
+            "pages", ()
+        ) or address in self._sent_pages.get(self._task_id, ())
+        return {
+            "id": token,
+            "title": (tab.title() or tab.url().host())[:80],
+            "host": tab.url().host(),
+            "address": address,
+            "sent": sent,
+        }
+
+    def _pages_sent(self, task_id, tabs):
+        """This chat has had these pages: they are not offered to it again
+        (and a page you ask about from the page menu goes to it)."""
+        addresses = {
+            self._page_address(tab)
+            for tab in tabs
+            if tab in getattr(self.browser_window, "tabs", [])
+        }
+        self._sent_pages.setdefault(task_id, set()).update(addresses)
+        chat = (getattr(self.providers, "chats", None) or {}).get(task_id)
+        if chat is not None:
+            chat.setdefault("pages", set()).update(addresses)
+
     def send_with_tabs(self, tokens):
         """Send the draft with the @-mentioned tabs' title, address and text,
         sharing the room an 8 KiB message has (ui.page_text.attached_pages)."""
@@ -1587,6 +1672,8 @@ class AgentSidebar(QDockWidget):
             )
             shown = self._task_id == task_id
             sent = shown and self._send_now(message, version=version)
+            if sent:
+                self._pages_sent(task_id, tabs)
             if not sent and attached:
                 # Not sent: the page you asked about waits for the next try.
                 self._attached.setdefault(task_id, attached)

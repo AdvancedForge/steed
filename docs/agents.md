@@ -43,6 +43,17 @@ before sending). A long message leaves less room: a page with none left goes as
 its title and address, and pages whose lines do not fit stay behind; your own
 words are never cut. Only what you attach is shared.
 
+**The page you are on.** Above the message box, a dashed chip offers the web
+page you are on in this window (the one you came from, with the chats in a
+tab): click it and the page goes with your message like an `@` tab, so a
+question about "the site I have open" needs no address; × leaves it out of
+this chat. A chat that has had a page is not offered it again, until you are
+on another page. **Settings and tools → The page you're on** chooses: **Offer
+to add it** (the default), **Add it to my message** (a chip already there,
+which you can remove), or **Don't offer it** (`agent_page_offer` in
+`~/.custom_browser/config.json`: `offer`, `attach` or `off`). Steed's own
+pages are never offered, nor anything in incognito.
+
 **Skills.** Things you ask your assistant often, kept to run in one go:
 **Agents → Skills** lists them (each is also in the command palette), and
 typing `/` at the start of a message in the agent chat lists them to pick.
