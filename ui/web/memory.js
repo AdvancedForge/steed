@@ -92,6 +92,7 @@ window.steedUI = {render(next) {
   $('pressure').textContent = pressure.saver_active
     ? `This computer is low on memory (${pressure.available}% available). Steed is using Memory saver until it recovers; your settings are unchanged.`
     : `This computer is low on memory (${pressure.available}% available). Automatic Memory saver is off.`;
+  $('schedule').textContent = next.schedule || '';
   modes(); usage(next.usage); heavy(next.usage); options();
   $('free').disabled = busy;
   return true;

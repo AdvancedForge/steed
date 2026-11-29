@@ -221,7 +221,9 @@ refreshing the cookie viewer always inspects immediately. The page also shows
 live usage in plain words — Steed's total, Steed itself without pages, web
 pages and Steed's panels (the renderers), tabs running, frozen and unloaded,
 cookie helpers (the cookie inspectors) working and resting, and how much of
-the computer's memory is free — with the tabs using the most (each page's
+the computer's memory is free — then when tabs left in the background freeze
+and unload with the settings in force (so none frozen a minute after opening
+tabs reads as not yet), and the tabs using the most (each page's
 renderer process, read from `/proc`; tabs of one site that share a process are
 listed together, incognito tabs without their titles), each with **Unload**,
 and **Free memory now**. That unloads every background tab except those that
