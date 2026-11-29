@@ -129,6 +129,11 @@ class HtmlDialog(QDialog):
         flags = (
             Qt.WindowType.Widget
             if workspace or embedded
+            # A bubble beside what you are doing (a website's question): a
+            # window that is never activated, so the keyboard and the window
+            # stay yours (Wayland gives it no keyboard either).
+            else Qt.WindowType.ToolTip | Qt.WindowType.FramelessWindowHint
+            if not getattr(source, "takes_keyboard", True)
             else Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
         )
         super().__init__(owner, flags)
@@ -217,7 +222,11 @@ class HtmlDialog(QDialog):
         """A dialog of its own takes the keyboard once it has drawn, as a
         native one does: what you type goes into it (its first field), not
         nowhere."""
-        if self.closed or not self.isWindow():
+        if (
+            self.closed
+            or not self.isWindow()
+            or not getattr(self.source, "takes_keyboard", True)
+        ):
             return
         focus = QApplication.focusWidget()
         if focus is None or not self.isAncestorOf(focus):

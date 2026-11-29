@@ -74,7 +74,7 @@ from ui.media_dialog import DesktopMediaDialog
 from ui.prompts import InputDialog as QInputDialog
 from ui.prompts import MessageBox as QMessageBox
 from ui.settings_dialog import SettingsDialog
-from ui.site_permissions import SitePermissionDialog
+from ui.site_permissions import PermissionBubbles
 from ui.tab_strip import TabStrip
 
 logger = logging.getLogger(__name__)
@@ -713,6 +713,8 @@ class BrowserWindow(QMainWindow):
         self._dictation_dialog = None
         self._web_speech = None
         self._html_dialogs = []
+        # Websites' questions (location, notifications…), never in your way.
+        self.permission_bubbles = PermissionBubbles(self)
         self._newtab_hover = None
         self._newtab_hover_opened = False
         self._newtab_hover_since = 0
@@ -4820,6 +4822,8 @@ class BrowserWindow(QMainWindow):
             if self.config.get("tab_previews", True):
                 previous.preview = small
         self._hide_tab_preview()
+        # A tab's website question shows while you are on that tab.
+        self.permission_bubbles.update()
         # Selecting a tab shown in the Mini Player brings it back; another
         # tab's place no longer says it plays there.
         for t in self.tabs:
@@ -5297,6 +5301,15 @@ class BrowserWindow(QMainWindow):
             manager = self.profile_manager
             if not manager._closed:
                 manager.registry.last_active_owner = manager
+        if event.type() in (
+            QEvent.Type.WindowActivate,
+            QEvent.Type.WindowDeactivate,
+            QEvent.Type.Move,
+            QEvent.Type.Resize,
+        ) and hasattr(self, "permission_bubbles"):
+            # A website's bubble stays with its window: under the address bar,
+            # and out of sight while you use another window.
+            self.permission_bubbles.update()
         return super().event(event)
 
     def _set_agent_access(self, enabled):
@@ -7529,7 +7542,9 @@ class BrowserWindow(QMainWindow):
     def _resolve_permission(self, permission, page=None):
         PermissionService.respond(
             permission,
-            lambda origin, feature: self._ask_permission(origin, feature, page),
+            lambda origin, feature, answer: self._ask_permission(
+                origin, feature, page, answer
+            ),
             lambda: self._closing,
         )
 
@@ -7543,7 +7558,9 @@ class BrowserWindow(QMainWindow):
             page,
             origin,
             feature,
-            lambda origin, feature: self._ask_permission(origin, feature, page),
+            lambda origin, feature, answer: self._ask_permission(
+                origin, feature, page, answer
+            ),
             lambda: self._closing,
         )
 
@@ -7562,7 +7579,13 @@ class BrowserWindow(QMainWindow):
         )
         return f"{name} (extension)" if name else None
 
-    def _ask_permission(self, origin, feature, page=None):
+    def _ask_permission(self, origin, feature, page=None, answer=None):
+        """Whether a site may use something (a QWebEnginePermission or page
+        feature). True or False when that is settled at once: a choice you
+        saved, a closing window. Otherwise the site is asked in a bubble under
+        the address bar that never blocks the window or takes the keyboard:
+        None is returned, and answer(allowed) is called once you choose (or
+        the question goes, refused this time: its tab moved on or closed)."""
         feature = feature.name
         if (
             self._closing
@@ -7582,45 +7605,76 @@ class BrowserWindow(QMainWindow):
                 return False  # You blocked it: the site is not asked again.
             if store.allowed(origin.toString(), feature, **saved):
                 return True
-            dialog = SitePermissionDialog(
-                origin.toString(),
-                feature,
-                private=context["private"],
-                parent=self,
-                who=self._extension_name(origin),
-            )
-            # A bubble under the address bar, as other browsers ask.
-            field = self.address_bar.address_input
-            dialog.popup_anchor = field.mapToGlobal(field.rect().bottomLeft())
-            accepted = dialog.exec() == QDialog.DialogCode.Accepted
-            if not accepted and dialog.choice != "block":
-                return False  # Closed unanswered: refused, asked again next time.
-            # A modal request can run profile deletion or window shutdown.
-            if (
-                self._closing
-                or sip.isdeleted(profile)
-                or (page is not None and sip.isdeleted(page))
-            ):
-                return False
-            if registry.site_permission_context(profile) != context:
-                return False
-            if dialog.choice in ("block", "always"):
-                store.remember(
-                    origin.toString(),
-                    feature,
-                    "profile",
-                    decision="block" if dialog.choice == "block" else "allow",
-                    **context,
-                )
-            return accepted and dialog.choice in ("once", "always")
         except (OSError, ValueError):
-            if not self._closing:
-                QMessageBox.warning(
-                    self,
-                    "Website Permission",
-                    "Could not safely read or save this permission. Access was denied.",
-                )
+            self._permission_unsafe()
             return False
+        if answer is None:
+            return False  # Nobody to tell later: refused.
+        self.permission_bubbles.ask(
+            origin, feature, page, answer, profile=profile, context=context
+        )
+        return None
+
+    def _permission_chosen(self, question, choice):
+        """You answered a site's bubble ("block", "once" or "always"), or it
+        went unanswered (None): save what is to be kept, then answer the site.
+        Nothing is saved or allowed once the window, the page or its profile
+        has gone, or the profile's identity changed meanwhile."""
+        registry = self.profile_manager.registry
+        profile, page, context = question.profile, question.page, question.context
+        current = (
+            choice is not None
+            and not self._closing
+            and not sip.isdeleted(profile)
+            and (page is None or not sip.isdeleted(page))
+        )
+        allowed = False
+        try:
+            if current and registry.site_permission_context(profile) == context:
+                if choice in ("block", "always"):
+                    registry.site_permissions.remember(
+                        question.origin.toString(),
+                        question.feature,
+                        "profile",
+                        decision="block" if choice == "block" else "allow",
+                        **context,
+                    )
+                allowed = choice in ("once", "always")
+        except (OSError, ValueError):
+            self._permission_unsafe()
+            allowed = False
+        for answer in question.answers:
+            answer(allowed)
+
+    def _permission_unsafe(self):
+        if not self._closing:
+            QMessageBox.warning(
+                self,
+                "Website Permission",
+                "Could not safely read or save this permission. Access was denied.",
+            )
+
+    def _present_bubble(self, dialog):
+        """A small window over this one that never takes the keyboard or
+        the window from you (a website's question)."""
+        from ui.html_dialog import HtmlDialog
+        from ui.interface_mode import native
+
+        if native():
+            dialog.setWindowFlags(
+                Qt.WindowType.ToolTip | Qt.WindowType.FramelessWindowHint
+            )
+            if dialog.popup_anchor is not None:
+                dialog.move(dialog.popup_anchor)
+            QDialog.show(dialog)
+            return dialog
+        host = dialog.presentation_host()
+        if host is None:
+            host = HtmlDialog(dialog, self, anchor=dialog.popup_anchor)
+            dialog._html_host = host
+            host.finished.connect(host.deleteLater)
+        host.show()
+        return host
 
     # ---------- Tab Group UI ----------
     def _tab_url(self, tab):
@@ -9209,6 +9263,7 @@ class BrowserWindow(QMainWindow):
             media_controls.controller().forget()
         tab.browser_window._take_back_tab(tab)
         window = tab.browser_window
+        window.permission_bubbles.page_gone(tab.page())
         window.devtools.close(tab)
         window._detach_workspace(tab)
         window._return_agent_sidebar(tab)
@@ -9310,6 +9365,7 @@ class BrowserWindow(QMainWindow):
             self._html_menu.close()
         for host in list(self._html_dialogs):
             host.reject()
+        self.permission_bubbles.close_all()
         if self.settings_dialog is not None:
             self.settings_dialog.reject()
         if self.data_panels_dock is not None:

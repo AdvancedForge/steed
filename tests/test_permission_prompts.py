@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
-from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, Qt, QUrl
+from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, Qt, QTimer, QUrl
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QDialog
 from qt_test_support import WAIT_SECONDS, application, keep_directory
@@ -75,14 +75,15 @@ class PermissionPromptTests(unittest.TestCase):
         self.wait(lambda: tab.title() == "copy" and not tab.page().isLoading())
         asked = []
 
-        def exec_(dialog):
+        def present(window, dialog):
+            # The bubble opens; you answer a moment later.
             asked.append(dialog)
-            source = getattr(dialog, "source", dialog)
             accepted = answer == QDialog.DialogCode.Accepted
-            source.choice = "once" if accepted else None
-            return answer
+            dialog.choice = "once" if accepted else None
+            QTimer.singleShot(50, lambda: dialog.done(answer))
+            return dialog
 
-        with patch.object(SitePermissionDialog, "exec", exec_):
+        with patch.object(BrowserWindow, "_present_bubble", present):
             QTest.mouseClick(
                 tab.focusProxy() or tab, Qt.MouseButton.LeftButton, pos=QPoint(100, 40)
             )
@@ -92,6 +93,7 @@ class PermissionPromptTests(unittest.TestCase):
     def test_clipboard_question_is_answered_and_the_copy_completes(self):
         asked, title = self.click_copy(QDialog.DialogCode.Accepted)
         self.assertEqual(len(asked), 1)
+        self.assertIsInstance(asked[0], SitePermissionDialog)
         self.assertEqual(title, "copied")
 
     def test_declining_refuses_the_copy_without_hanging(self):

@@ -1206,70 +1206,200 @@ class BrowserTests(unittest.TestCase):
         permission.grant.assert_called_once()
         permission.deny.assert_not_called()
 
+    def bubble(self, index=0):
+        """The website question shown in its bubble (the window in use)."""
+        self.window.show()
+        self.window.activateWindow()
+        self.wait_for(self.window.isActiveWindow)
+        bubbles = self.window.permission_bubbles
+        self.wait_for(
+            lambda: (
+                len(bubbles.waiting) > index
+                and bubbles.waiting[index].dialog is not None
+            )
+        )
+        return bubbles.waiting[index].dialog
+
+    def quiet_page(self, tab):
+        """A tab's page that has loaded (its questions go when it loads
+        another)."""
+        self.window.show()
+        tab.setUrl(QUrl("data:text/html,<title>quiet</title>"))
+        self.wait_for(lambda: tab.title() == "quiet" and not tab.page().isLoading())
+        return tab.page()
+
+    def choose(self, text, index=0):
+        from PyQt6.QtWidgets import QPushButton
+
+        dialog = self.bubble(index)
+        next(b for b in dialog.findChildren(QPushButton) if b.text() == text).click()
+
     @unittest.skipIf(QWebEnginePermission is None, "Requires Qt 6.8 permissions")
     def test_website_permission_uses_requesting_page_profile_and_is_reusable(self):
-        page = self.window.tabs[0].page()
+        page = self.quiet_page(self.window.tabs[0])
         original = self.window.profile_manager.registry.site_permission_context(
             page.profile()
         )
         self.window.profile_manager.create_profile("other")
         self.window.profile_manager.switch_to_profile("other")
         feature = QWebEnginePermission.PermissionType.MediaVideoCapture
-        with patch("browser.browser_window.SitePermissionDialog") as factory:
-            factory.return_value.exec.return_value = QDialog.DialogCode.Accepted
-            factory.return_value.choice = "always"
-            self.assertTrue(
-                self.window._ask_permission(QUrl("https://example.org"), feature, page)
-            )
+        answers = []
+        asked = self.window._ask_permission(
+            QUrl("https://example.org"), feature, page, answers.append
+        )
+        self.assertIsNone(asked)  # Asked in a bubble: the answer comes later.
+        self.choose("Always allow")
+        self.assertEqual(answers, [True])
         rules = self.window.profile_manager.registry.site_permissions.rules()
         self.assertEqual(rules[0]["key"], original["key"])
         self.assertEqual(rules[0]["profile"], original["profile"])
-        with patch("browser.browser_window.SitePermissionDialog") as factory:
-            self.assertTrue(
-                self.window._ask_permission(QUrl("https://example.org"), feature, page)
+        # Remembered: settled at once, without a bubble.
+        self.assertTrue(
+            self.window._ask_permission(
+                QUrl("https://example.org"), feature, page, answers.append
             )
-            factory.assert_not_called()
+        )
+        self.assertEqual(self.window.permission_bubbles.waiting, [])
 
     @unittest.skipIf(QWebEnginePermission is None, "Requires Qt 6.8 permissions")
     def test_allow_once_and_closing_the_question_never_save_website_rules(self):
-        feature = QWebEnginePermission.PermissionType.Notifications
-        with patch("browser.browser_window.SitePermissionDialog") as factory:
-            factory.return_value.exec.return_value = QDialog.DialogCode.Accepted
-            factory.return_value.choice = "once"
-            self.assertTrue(
-                self.window._ask_permission(QUrl("https://example.org"), feature)
-            )
-            # Closed without an answer: refused this time, asked again later.
-            factory.return_value.exec.return_value = QDialog.DialogCode.Rejected
-            factory.return_value.choice = None
-            self.assertFalse(
-                self.window._ask_permission(QUrl("https://example.org"), feature)
-            )
-            self.assertEqual(factory.call_count, 2)
+        feature = QWebEnginePermission.PermissionType.Geolocation
+        answers = []
+        origin = QUrl("https://example.org")
+        self.assertIsNone(
+            self.window._ask_permission(origin, feature, None, answers.append)
+        )
+        self.choose("Allow this time")
+        # Closed without an answer (its ×): refused this time, asked again.
+        self.window._ask_permission(origin, feature, None, answers.append)
+        self.bubble().reject()
+        self.assertEqual(answers, [True, False])
         self.assertFalse(self.window.profile_manager.registry.site_permissions.rules())
+        # Nobody to tell later: refused, and nothing is shown.
+        self.assertFalse(self.window._ask_permission(origin, feature))
+        self.assertEqual(self.window.permission_bubbles.waiting, [])
 
     @unittest.skipIf(QWebEnginePermission is None, "Requires Qt 6.8 permissions")
     def test_a_blocked_site_is_refused_without_asking_again(self):
         feature = QWebEnginePermission.PermissionType.Geolocation
-        page = self.window.tabs[0].page()
-        with patch("browser.browser_window.SitePermissionDialog") as factory:
-            factory.return_value.exec.return_value = QDialog.DialogCode.Rejected
-            factory.return_value.choice = "block"
-            self.assertFalse(
-                self.window._ask_permission(QUrl("https://example.org"), feature, page)
+        page = self.quiet_page(self.window.tabs[0])
+        answers = []
+        self.window._ask_permission(
+            QUrl("https://example.org"), feature, page, answers.append
+        )
+        # It opens as a bubble under the address bar.
+        field = self.window.address_bar.address_input
+        self.assertEqual(
+            self.bubble().popup_anchor, field.mapToGlobal(field.rect().bottomLeft())
+        )
+        self.choose("Block")
+        self.assertEqual(answers, [False])
+        self.assertFalse(
+            self.window._ask_permission(
+                QUrl("https://example.org"), feature, page, answers.append
             )
-            # It opens as a bubble under the address bar.
-            field = self.window.address_bar.address_input
-            self.assertEqual(
-                factory.return_value.popup_anchor,
-                field.mapToGlobal(field.rect().bottomLeft()),
-            )
-            self.assertFalse(
-                self.window._ask_permission(QUrl("https://example.org"), feature, page)
-            )
-            self.assertEqual(factory.call_count, 1)
+        )
+        self.assertEqual(self.window.permission_bubbles.waiting, [])
         store = self.window.profile_manager.registry.site_permissions
         self.assertEqual(store.rules()[0]["decision"], "block")
+
+    @unittest.skipIf(QWebEnginePermission is None, "Requires Qt 6.8 permissions")
+    def test_the_bubble_leaves_the_keyboard_and_the_window_to_you(self):
+        from PyQt6.QtWidgets import QApplication
+
+        page = self.quiet_page(self.window.tabs[0])
+        permission = Mock()
+        permission.isValid.return_value = True
+        permission.permissionType.return_value = (
+            QWebEnginePermission.PermissionType.Notifications
+        )
+        permission.origin.return_value = QUrl("https://example.org")
+        self.window.show()
+        self.window.activateWindow()
+        self.wait_for(self.window.isActiveWindow)
+        field = self.window.address_bar.address_input
+        self.window.address_bar.focus_address()
+        self.wait_for(field.hasFocus)
+        # A site asks while you are typing in the address bar.
+        self.window._resolve_permission(permission, page)
+        dialog = self.bubble()
+        host = dialog.presentation_host()
+        self.wait_for(lambda: host.isVisible() and host.surface.ready)
+        self.app.processEvents()
+        self.assertIs(QApplication.activeWindow(), self.window)
+        self.assertIs(QApplication.focusWidget(), field)
+        # Typing goes on where it was, and nothing is answered meanwhile.
+        field.selectAll()
+        QTest.keyClicks(field, "still typing")
+        self.assertEqual(field.text(), "still typing")
+        permission.grant.assert_not_called()
+        permission.deny.assert_not_called()
+        # Answered later: the site is told then.
+        self.choose("Allow")
+        permission.grant.assert_called_once()
+        permission.deny.assert_not_called()
+        self.assertFalse(host.isVisible())
+
+    @unittest.skipIf(QWebEnginePermission is None, "Requires Qt 6.8 permissions")
+    def test_a_bubble_goes_with_its_tab_and_waits_while_you_are_elsewhere(self):
+        first = self.window.tabs[0]
+        second = self.window._new_tab(url="about:blank", return_tab=True)
+        self.window._switch_tab(0)
+        page = self.quiet_page(first)
+
+        def request(feature):
+            permission = Mock()
+            permission.isValid.return_value = True
+            permission.permissionType.return_value = feature
+            permission.origin.return_value = QUrl("https://example.org")
+            return permission
+
+        types = QWebEnginePermission.PermissionType
+        location = request(types.Geolocation)
+        again = request(types.Geolocation)
+        camera = request(types.MediaVideoCapture)
+        for permission in (location, again, camera):
+            self.window._resolve_permission(permission, page)
+        bubbles = self.window.permission_bubbles
+        # One bubble at a time: the same question asked twice shares it, and
+        # the camera waits its turn.
+        self.assertEqual(len(bubbles.waiting), 2)
+        shown = self.bubble()
+        self.assertTrue(shown.isVisible())
+        self.assertIsNone(bubbles.waiting[1].dialog)
+        # Another tab: hidden until you come back.
+        self.window._switch_tab(self.window.tabs.index(second))
+        self.assertFalse(shown.isVisible())
+        self.window._switch_tab(0)
+        self.assertTrue(shown.isVisible())
+        self.choose("Allow this time")
+        location.grant.assert_called_once()
+        again.grant.assert_called_once()
+        # Then the camera's question; the tab closing refuses it, saving nothing.
+        self.assertEqual(self.bubble().windowTitle(), "example.org wants to")
+        self.window._close_tab(0)
+        camera.deny.assert_called_once()
+        camera.grant.assert_not_called()
+        self.assertEqual(bubbles.waiting, [])
+        self.assertFalse(self.window.profile_manager.registry.site_permissions.rules())
+
+    @unittest.skipIf(QWebEnginePermission is None, "Requires Qt 6.8 permissions")
+    def test_a_tab_that_loads_another_page_takes_its_question_with_it(self):
+        tab = self.window.tabs[0]
+        self.quiet_page(tab)
+        answers = []
+        self.window._ask_permission(
+            QUrl("https://example.org"),
+            QWebEnginePermission.PermissionType.Geolocation,
+            tab.page(),
+            answers.append,
+        )
+        shown = self.bubble()
+        tab.setUrl(QUrl("data:text/html,<title>two</title>"))
+        self.wait_for(lambda: answers == [False])
+        self.assertEqual(self.window.permission_bubbles.waiting, [])
+        self.assertTrue(sip.isdeleted(shown) or not shown.isVisible())
+        self.assertFalse(self.window.profile_manager.registry.site_permissions.rules())
 
     @unittest.skipIf(QWebEnginePermission is None, "Requires Qt 6.8 permissions")
     def test_website_persistence_failure_denies_engine_request(self):
@@ -1279,15 +1409,15 @@ class BrowserTests(unittest.TestCase):
         )
         permission.origin.return_value = QUrl("https://example.org")
         with (
-            patch("browser.browser_window.SitePermissionDialog") as factory,
             patch(
                 "services.site_permissions.save_json", side_effect=OSError("fixture")
             ),
             patch.object(QMessageBox, "warning"),
         ):
-            factory.return_value.exec.return_value = QDialog.DialogCode.Accepted
-            factory.return_value.choice = "always"
-            self.window._resolve_permission(permission, self.window.tabs[0].page())
+            self.window._resolve_permission(
+                permission, self.quiet_page(self.window.tabs[0])
+            )
+            self.choose("Allow")
         permission.deny.assert_called_once()
         permission.grant.assert_not_called()
         self.assertFalse(self.window.profile_manager.registry.site_permissions.rules())
@@ -1317,18 +1447,16 @@ class BrowserTests(unittest.TestCase):
     @unittest.skipIf(QWebEnginePermission is None, "Requires Qt 6.8 permissions")
     def test_shutdown_during_website_prompt_does_not_persist_choice(self):
         feature = QWebEnginePermission.PermissionType.MediaVideoCapture
-
-        def close_during_prompt():
-            self.window._closing = True
-            return QDialog.DialogCode.Accepted
-
+        answers = []
+        self.window._ask_permission(
+            QUrl("https://example.org"), feature, None, answers.append
+        )
+        dialog = self.bubble()
         try:
-            with patch("browser.browser_window.SitePermissionDialog") as factory:
-                factory.return_value.exec.side_effect = close_during_prompt
-                factory.return_value.choice = "always"
-                self.assertFalse(
-                    self.window._ask_permission(QUrl("https://example.org"), feature)
-                )
+            self.window._closing = True  # The window closes before you answer.
+            dialog.choice = "always"
+            dialog.accept()
+            self.assertEqual(answers, [False])
             self.assertFalse(
                 self.window.profile_manager.registry.site_permissions.rules()
             )

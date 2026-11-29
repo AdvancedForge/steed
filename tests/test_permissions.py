@@ -6,7 +6,6 @@ from unittest.mock import Mock, patch
 
 from PyQt6.QtCore import QUrl
 from PyQt6.QtWebEngineCore import QWebEnginePage
-from PyQt6.QtWidgets import QDialog
 
 from browser.browser_window import BrowserWindow
 from browser.webengine import Permission as QWebEnginePermission
@@ -90,6 +89,41 @@ class PermissionTests(unittest.TestCase):
         permission.grant.assert_not_called()
         permission.deny.assert_not_called()
 
+    def test_an_answer_given_later_grants_or_denies_while_still_asked(self):
+        later = []
+
+        def decide(origin, feature, answer):
+            later.append(answer)
+            return None  # Asked: the answer comes later.
+
+        for allowed in (True, False):
+            permission = Mock()
+            later.clear()
+            PermissionService.respond(permission, decide, lambda: False)
+            permission.grant.assert_not_called()
+            permission.deny.assert_not_called()
+            later[0](allowed)
+            self.assertEqual(permission.grant.call_count, int(allowed))
+            self.assertEqual(permission.deny.call_count, int(not allowed))
+        # A request no longer valid by then gets no answer.
+        permission = Mock()
+        PermissionService.respond(permission, decide, lambda: False)
+        permission.isValid.return_value = False
+        later[-1](True)
+        permission.grant.assert_not_called()
+        # Nor a page that has gone (the older requests).
+        page = Mock()
+        with patch("services.permission_service.sip.isdeleted", return_value=False):
+            PermissionService.respond_legacy(
+                page, self.origin, QWebEnginePage.Feature.Geolocation, decide, bool
+            )
+        with patch("services.permission_service.sip.isdeleted", return_value=True):
+            later[-1](True)
+        page.setFeaturePermission.assert_not_called()
+        with patch("services.permission_service.sip.isdeleted", return_value=False):
+            later[-1](True)
+        page.setFeaturePermission.assert_called_once()
+
     def test_task_policy_denies_permission_and_capture_requests(self):
         page = Mock()
         PermissionService.deny_page(page, lambda: False)
@@ -132,27 +166,38 @@ class PermissionTests(unittest.TestCase):
             "profile": "work",
             "private": False,
         }
+        self.window.permission_bubbles = Mock()
         types = [QWebEnginePage.Feature]
         if QWebEnginePermission is not None:
             types.append(QWebEnginePermission.PermissionType)
         for enum_type in types:
             with self.subTest(enum_type=enum_type):
                 store = self.window.profile_manager.registry.site_permissions
+                self.window.permission_bubbles.reset_mock()
+                answers = []
                 with (
                     patch.object(store, "allowed", return_value=False),
                     patch.object(store, "blocked", return_value=False),
-                    patch("browser.browser_window.SitePermissionDialog") as question,
                 ):
-                    question.return_value.exec.return_value = (
-                        QDialog.DialogCode.Rejected
+                    asked = BrowserWindow._ask_permission(
+                        self.window,
+                        self.origin,
+                        enum_type.MediaAudioCapture,
+                        None,
+                        answers.append,
                     )
-                    allowed = BrowserWindow._ask_permission(
+                    # Nobody to tell later: refused without a question.
+                    refused = BrowserWindow._ask_permission(
                         self.window, self.origin, enum_type.MediaAudioCapture
                     )
-                self.assertFalse(allowed)
+                # Asked in a bubble; nothing is allowed until you answer.
+                self.assertIsNone(asked)
+                self.assertFalse(refused)
+                self.assertEqual(answers, [])
+                question = self.window.permission_bubbles.ask
+                question.assert_called_once()
                 self.assertEqual(
-                    question.call_args.args[:2],
-                    ("https://example.org", "MediaAudioCapture"),
+                    question.call_args.args[:2], (self.origin, "MediaAudioCapture")
                 )
 
 

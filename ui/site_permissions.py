@@ -31,6 +31,8 @@ class SitePermissionDialog(HtmlSettingsDialog):
     # Where it opens (set by the window: under the address bar) and its size.
     popup_anchor = None
     popup_size = (420, 460)
+    # Shown beside what you are doing: the keyboard stays where it is.
+    takes_keyboard = False
 
     def __init__(self, origin, feature, *, private=False, parent=None, who=None):
         super().__init__(parent)
@@ -101,6 +103,146 @@ class SitePermissionDialog(HtmlSettingsDialog):
             self.reject()
         else:
             self.accept()
+
+
+class Question:
+    """One website question waiting for you: what is asked, by which page and
+    profile, and whom to tell (several when a page asked again meanwhile)."""
+
+    def __init__(self, origin, feature, page, answer, profile, context):
+        self.origin, self.feature, self.page = origin, feature, page
+        self.answers = [answer]
+        self.profile, self.context = profile, context
+        self.dialog = None
+
+    def same(self, origin, feature, page):
+        return (self.origin, self.feature, self.page) == (origin, feature, page)
+
+
+class PermissionBubbles:
+    """A window's website questions, each in a bubble under the address bar
+    that never blocks the window or takes the keyboard. One at a time: a tab
+    shows its first question, later ones wait their turn, and the same
+    question asked again shares its answer. Switching tabs hides a tab's
+    bubble until you come back to it (as in Chrome); a tab that loads another
+    page or closes, or a window that closes, takes its questions with it,
+    refused this time and nothing saved."""
+
+    def __init__(self, window):
+        self.window = window
+        self.waiting = []
+
+    def ask(self, origin, feature, page, answer, *, profile, context):
+        for question in self.waiting:
+            if question.same(origin, feature, page):
+                question.answers.append(answer)
+                return
+        question = Question(origin, feature, page, answer, profile, context)
+        self.waiting.append(question)
+        if page is not None:
+            from PyQt6.QtCore import QTimer
+
+            question.moved_on = lambda *_: self.drop(question)
+            page.loadStarted.connect(question.moved_on)
+            # Gone without the window saying so: once it is fully gone.
+            question.gone = lambda *_: QTimer.singleShot(0, question.moved_on)
+            page.destroyed.connect(question.gone)
+        self.update()
+
+    def shown_page(self):
+        window = self.window
+        if window._closing or not window.tabs:
+            return None
+        return window.tabs[window.current_tab_index].page()
+
+    def update(self):
+        """Show the current tab's first question, while its window is the
+        one you are using; hide the others."""
+        from PyQt6 import sip
+
+        if sip.isdeleted(self.window):
+            return
+        current = self.shown_page()
+        chosen = (
+            next((q for q in self.waiting if q.page is None or q.page is current), None)
+            if self.window.isActiveWindow()
+            else None
+        )
+        for question in self.waiting:
+            if question is not chosen and question.dialog is not None:
+                question.dialog.hide()
+        if chosen is not None and not self.window._closing:
+            self._show(chosen)
+
+    def _show(self, question):
+        window = self.window
+        field = window.address_bar.address_input
+        if question.dialog is None:
+            question.dialog = SitePermissionDialog(
+                question.origin.toString(),
+                question.feature,
+                private=question.context["private"],
+                parent=window,
+                who=window._extension_name(question.origin),
+            )
+            question.dialog.finished.connect(lambda _: self._answered(question))
+            question.dialog.finished.connect(question.dialog.deleteLater)
+        dialog = question.dialog
+        # Under the address bar, wherever the window is now.
+        dialog.popup_anchor = field.mapToGlobal(field.rect().bottomLeft())
+        host = dialog.presentation_host()
+        if host is not None:
+            host.move(dialog.popup_anchor)
+            if not host.isVisible():
+                host.show()
+        elif dialog.isVisible():  # Shown as it is (the simpler interface).
+            dialog.move(dialog.popup_anchor)
+        else:
+            window._present_bubble(dialog)
+
+    def _answered(self, question):
+        if question not in self.waiting:
+            return  # Dropped already (its page moved on).
+        self._forget(question)
+        self.window._permission_chosen(question, question.dialog.choice)
+        self.update()
+
+    def drop(self, question):
+        """Its page moved on or closed: refused this time, nothing saved."""
+        if question not in self.waiting:
+            return
+        self._forget(question)  # Its bubble closing below answers nothing.
+        dialog, question.dialog = question.dialog, None
+        if dialog is not None:
+            from PyQt6 import sip
+
+            if not sip.isdeleted(dialog):
+                dialog.reject()
+        self.window._permission_chosen(question, None)
+        self.update()
+
+    def page_gone(self, page):
+        for question in [q for q in self.waiting if q.page is page]:
+            self.drop(question)
+
+    def close_all(self):
+        for question in list(self.waiting):
+            self.drop(question)
+
+    def _forget(self, question):
+        from PyQt6 import sip
+
+        self.waiting.remove(question)
+        page = question.page
+        if page is not None and not sip.isdeleted(page):
+            for signal, slot in (
+                (page.loadStarted, question.moved_on),
+                (page.destroyed, question.gone),
+            ):
+                try:
+                    signal.disconnect(slot)
+                except (TypeError, RuntimeError):
+                    pass
 
 
 def describe_site_settings(values):
