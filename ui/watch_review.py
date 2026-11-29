@@ -14,7 +14,7 @@ from PyQt6.QtWidgets import (
 )
 
 from services.task_policy import TaskPermissionError
-from services.watches import INTERVAL_LABELS
+from services.watches import HOW_IT_LOOKS, INTERVAL_LABELS
 from ui.html_dialog import HtmlSettingsDialog
 
 
@@ -72,10 +72,13 @@ class WatchReviewDialog(HtmlSettingsDialog):
         self.profile.setVisible(len(names) > 1)
         layout.addWidget(self.profile_label)
         layout.addWidget(self.profile)
+        where = QLabel(HOW_IT_LOOKS)
+        where.setWordWrap(True)
+        where.setProperty("role", "warning")
+        layout.addWidget(where)
         note = QLabel(
-            "Steed reads this page in the background and tells you when it "
-            "changes the way you asked. Your agent still asks before it acts "
-            "on a site."
+            "Steed tells you when it changes the way you asked. Your agent "
+            "still asks before it acts on a site."
         )
         note.setWordWrap(True)
         note.setProperty("role", "note")

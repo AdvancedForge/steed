@@ -37,6 +37,17 @@ INTERVAL_LABELS = {
 }
 MAX_WATCHES = 50
 MAX_TEXT = 8000
+# Said where you make a watch and on the Watches page: whose sign-ins, and
+# when it looks.
+HOW_IT_LOOKS = (
+    "Steed looks at the page itself, with your sign-ins, and only while Steed "
+    "is open: nothing is checked while it's closed, and missed looks happen "
+    "soon after it starts."
+)
+# What the Watches page shows of each watch's last looks.
+HISTORY = 10
+# An amount with its currency, as pages and people write prices: £45, $ 1,299.99.
+AMOUNT = re.compile(r"(?P<currency>[£$€¥₹])\s?(?P<number>\d[\d,]*(?:\.\d+)?)")
 LOAD_TIMEOUT_MS = 45000
 SETTLE_MS = 2500
 JUDGE_TIMEOUT_MS = 120000
@@ -107,6 +118,21 @@ def clean_text(text):
         return ""
     lines = [" ".join(line.split()) for line in text.splitlines()]
     return "\n".join(line for line in lines if line)[:MAX_TEXT]
+
+
+def now_value(watch, text):
+    """What the watch is about, as the page shows it now: for "below £45",
+    the first amount in pounds on it (£51.77); for a part you selected, the
+    start of its text; else ""."""
+    asked = AMOUNT.search(watch.get("instruction") or "")
+    if asked:
+        for found in AMOUNT.finditer(text or ""):
+            if found["currency"] == asked["currency"]:
+                return found["currency"] + found["number"]
+        return ""
+    if watch.get("selector"):
+        return " ".join((text or "").split())[:80]
+    return ""
 
 
 def change_summary(before, after):
@@ -204,7 +230,9 @@ class WatchService(QObject):
             "last_summary": "",
             "paused": False,
             "failures": 0,
+            "history": [],
         }
+        watch["now"] = now_value(watch, watch["last_text"])
         self.watches.append(watch)
         self._save()
         return dict(watch)
@@ -218,6 +246,7 @@ class WatchService(QObject):
         for watch in self.watches:
             if watch["id"] == watch_id:
                 watch["instruction"] = str(instruction or "").strip()[:400]
+                watch["now"] = now_value(watch, watch.get("last_text", ""))
                 watch["every"] = every
                 watch["then"] = " ".join(str(then or "").split())[:400]
                 watch["then_mode"] = then_mode
@@ -280,7 +309,7 @@ class WatchService(QObject):
             profile = self.registry.get(watch["profile"])
         except (ValueError, OSError):
             watch["paused"] = True  # Its profile is gone.
-            self._done(watch, "Paused: its profile was removed")
+            self._done(watch, "Paused: its profile was removed", read=False)
             return
         self.current = watch
         watch["last_checked"] = time.time()
@@ -323,7 +352,7 @@ class WatchService(QObject):
             self._save()
             if first:
                 self.signed_out.emit(dict(watch))
-            self._done(watch, "The page asks you to sign in again")
+            self._done(watch, "The page asks you to sign in again", read=False)
             return
         text = found.get("text")
         if not isinstance(text, str):
@@ -334,6 +363,7 @@ class WatchService(QObject):
         watch.setdefault("password", bool(found.get("password")))
         text = clean_text(text)
         watch["failures"] = 0
+        watch["now"] = now_value(watch, text)
         before, watch["last_text"] = watch["last_text"], text
         if not before or before == text:
             self._done(watch, "No change" if before else "Noted how the page looks")
@@ -377,6 +407,7 @@ class WatchService(QObject):
             watch,
             "Couldn't read the page"
             + (" five times, so it's paused" if watch["failures"] >= 5 else ""),
+            read=False,
         )
 
     def _end_page(self):
@@ -390,10 +421,20 @@ class WatchService(QObject):
         self.current = None
         QTimer.singleShot(1000, self.tick)
 
-    def _done(self, watch, result):
-        """A look ended: when, and what it found, for the Watches page."""
+    def _done(self, watch, result, read=True):
+        """A look ended: when, and what it found (and the value it saw, when
+        it read the page), for the Watches page."""
         watch["last_result"] = result[:200]
         watch["last_looked"] = time.time()
+        history = watch.setdefault("history", [])
+        history.append(
+            {
+                "at": watch["last_looked"],
+                "found": result[:200],
+                "now": watch.get("now", "") if read else "",
+            }
+        )
+        del history[:-HISTORY]
         self.wanted.discard(watch["id"])
         self.current = None
         self._save()

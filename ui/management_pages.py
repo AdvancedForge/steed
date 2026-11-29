@@ -79,29 +79,31 @@ SHARED_PAGES = frozenset(
 
 
 class WatchesDialog(HtmlSettingsDialog):
-    """Pages Steed keeps an eye on: what you asked about, whether each is on,
-    when it last looked and what it found."""
+    """Pages Steed keeps an eye on: what you asked about, what the page shows
+    now (the price against yours), whether each is on, when it last looked,
+    what it found, and the chosen watch's last looks."""
 
     def __init__(self, service, parent, open_url):
         super().__init__(parent)
         import time
 
-        from services.watches import INTERVAL_LABELS
+        from services.watches import HOW_IT_LOOKS, INTERVAL_LABELS
 
         self.time, self.labels = time, INTERVAL_LABELS
         self.service, self.open_url = service, open_url
         self.setWindowTitle("Watches")
         body = QVBoxLayout(self)
+        how = QLabel(HOW_IT_LOOKS)
+        how.setWordWrap(True)
+        how.setProperty("role", "warning")
+        body.addWidget(how)
         body.addWidget(
             QLabel(
-                "Right-click a page (or a part you selected) and choose Watch "
-                "with Agent. Steed looks in the background with your sign-ins, "
-                "but only while it is open: when Steed is closed, nothing is "
-                "watched, and the looks it missed happen soon after you start it "
-                "again."
+                "To add one, right-click a page (or a part you selected) and "
+                "choose Watch with Agent."
             )
         )
-        self.items = QTableWidget(0, 7)
+        self.items = QTableWidget(0, 8)
         self.items.setProperty(
             "empty", "No watches yet. Right-click a page and choose Watch with Agent."
         )
@@ -109,6 +111,7 @@ class WatchesDialog(HtmlSettingsDialog):
             [
                 "Page",
                 "Tell me",
+                "Now",
                 "Then",
                 "How often",
                 "Status",
@@ -120,6 +123,12 @@ class WatchesDialog(HtmlSettingsDialog):
         self.items.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.items.itemDoubleClicked.connect(lambda _: self.open_selected())
         body.addWidget(self.items)
+        # The chosen watch's last looks: when, what it found, the value then.
+        self.history = QLabel("")
+        self.history.setWordWrap(True)
+        self.history.setTextFormat(Qt.TextFormat.PlainText)
+        self.history.setProperty("role", "note")
+        body.addWidget(self.history)
         # What Look now is doing, then what it found.
         self.status = QLabel("")
         self.status.setWordWrap(True)
@@ -144,6 +153,7 @@ class WatchesDialog(HtmlSettingsDialog):
         body.addLayout(row)
         needs_selection(self.items, chosen)
         self.items.itemSelectionChanged.connect(self._pause_label)
+        self.items.itemSelectionChanged.connect(self._show_history)
         self.looking = None  # The watch you asked to look at now.
         service.changed.connect(self.refresh)
         service.looked.connect(self._looked)
@@ -179,6 +189,10 @@ class WatchesDialog(HtmlSettingsDialog):
     def refresh(self):
         selected = self.selected()
         self.items.setRowCount(0)
+        # Now: only once a watch has a value to show (a price, a part's text).
+        self.items.setColumnHidden(
+            2, not any(w.get("now") for w in self.service.list())
+        )
         for watch in self.service.list():
             row = self.items.rowCount()
             self.items.insertRow(row)
@@ -189,6 +203,7 @@ class WatchesDialog(HtmlSettingsDialog):
                 (
                     watch["title"],
                     watch["instruction"] or "Any change",
+                    watch.get("now", ""),
                     self.then_label(watch),
                     self.labels.get(watch["every"], watch["every"]),
                     self.status_of(watch),
@@ -205,6 +220,22 @@ class WatchesDialog(HtmlSettingsDialog):
             # A watch is always chosen, so its buttons are there to see.
             self.items.selectRow(0)
         self._pause_label()
+        self._show_history()
+
+    def _show_history(self):
+        """The chosen watch's last looks, newest first."""
+        watch = self._watch()
+        looks = list(reversed((watch or {}).get("history") or []))
+        self.history.setText(
+            f"Last looks at {watch['title']}:\n"
+            + "\n".join(
+                f"{self.when(look.get('at') or 0)}: {look.get('found', '')}"
+                + (f" ({look['now']})" if look.get("now") else "")
+                for look in looks
+            )
+            if looks
+            else ""
+        )
 
     def _pause_label(self):
         """Pause or Resume: what the button will do to the chosen watch."""
