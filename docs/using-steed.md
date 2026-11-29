@@ -387,7 +387,7 @@ The menu bar has six categories, in this order:
   the list. Every typed word must appear in the title or address, and each
   address appears once. Your own pages are found locally. The toolbar stays a native text field, so typing, input methods and
   undo work like any other field.
-- **Command palette and tab keys:** Ctrl+Shift+P opens a palette that runs any
+- **Command palette and tab keys:** Ctrl+Shift+P (or ☰ → Command Palette…) opens a palette that runs any
   menu command or jumps to any open tab of this profile, in any window, by
   typing part of its name (fuzzy matching; `>` shows only commands, `@` only
   tabs). Commands are also found by what they do: "theme", "dark" or "css"
@@ -1090,7 +1090,7 @@ for it. Off by default; existing style settings are kept when it is added.
 The top menu bar and the bottom status bar are hidden by default; the
 toolbar's ☰ button and the new tab's ☰ open the same menus (the toolbar's ☰
 starts with New Tab, New Window, New Incognito Window, History, Downloads,
-Bookmarks and Settings, above the menus), and View → Show
+Bookmarks, Command Palette and Settings, above the menus), and View → Show
 Top Menu Bar (Ctrl+Shift+M) or Show Bottom Status Bar brings them back. With
 the status bar hidden, its messages (not loading progress, nor which tab of how
 many is selected) show for a few seconds at the bottom left of the window.

@@ -419,9 +419,15 @@ class HtmlMenuTests(unittest.TestCase):
                 "Browsing History…",
                 "Downloads…",
                 "Manage Bookmarks…",
+                "Command Palette…",
                 "Settings…",
             ],
         )
+        # The palette finds any command by name; in View alone it went
+        # unnoticed, so it sits by Settings, with its key.
+        palette = next(a for a in actions if a.text() == "Command Palette…")
+        self.assertEqual(palette.shortcut().toString(), "Ctrl+Shift+P")
+        self.assertIn(palette, window._layout_menus["view"].actions())
         self.assertEqual(
             [a.text() for a in actions if a.menu()],
             ["Tools", "Profile", "Tabs", "View", "Bookmarks and History", "Agents"],
