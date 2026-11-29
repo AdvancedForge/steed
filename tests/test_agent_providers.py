@@ -917,11 +917,16 @@ class AgentProviderTests(unittest.TestCase):
         self.send("Find a kettle")
         self.complete(second)
         # Two chats going, both waiting for you. Another agent for the one
-        # you are in starts its new chat in that one's place: no question.
+        # you are in asks once (and says that one closes for it), then starts
+        # its new chat in that one's place: no second question.
         self.sidebar.set_draft("And a cheaper one?")
-        with patch.object(self.sidebar, "_choose_chat_to_end") as asked:
+        with (
+            patch.object(self.sidebar, "_choose_chat_to_end") as asked,
+            patch.object(self.sidebar, "_ask_switch", return_value="fresh") as switch,
+        ):
             self.sidebar.switch_agent("claude")
         asked.assert_not_called()
+        switch.assert_called_once_with(second, "claude")
         third = self.sidebar.state["task_id"]
         self.assertNotIn(third, (first, second))
         self.assertEqual(self.sidebar.state["chat_agent"], "claude")
@@ -982,7 +987,8 @@ class AgentProviderTests(unittest.TestCase):
         self.send("Hello")
         self.complete(second)
         # A chat in use keeps going in the list while you start another.
-        self.sidebar.switch_agent("codex")
+        with patch.object(self.sidebar, "_ask_switch", return_value="fresh"):
+            self.sidebar.switch_agent("codex")
         third = self.sidebar.state["task_id"]
         self.assertNotIn(third, (first, second))
         self.assertIn(second, self.manager.chats)
@@ -991,6 +997,95 @@ class AgentProviderTests(unittest.TestCase):
         # The same agent, or a chat Steed does not run, changes nothing.
         self.sidebar.switch_agent("codex")
         self.assertEqual(self.sidebar.state["task_id"], third)
+
+    def test_switching_agent_asks_first_and_can_carry_the_conversation(self):
+        self.manager.factories["claude"] = self.manager.factories["codex"]
+        first = self.chat()
+        self.send("Plan a trip to Oslo")
+        self.complete(first)
+        said = [m["text"] for m in self.messages(first) if m["role"] == "agent"]
+        # Cancel: nothing changes, and the list shows Codex again.
+        with patch.object(self.sidebar, "_ask_switch", return_value=None) as asked:
+            self.sidebar.switch_agent("claude")
+        asked.assert_called_once_with(first, "claude")
+        self.assertEqual(self.sidebar.state["task_id"], first)
+        self.assertEqual(self.sidebar.state["chat_agent"], "codex")
+        self.assertEqual(self.sidebar.state["switches_cancelled"], 1)
+        self.assertEqual(self.sidebar._new_agent, "codex")
+        self.assertEqual(set(self.manager.chats), {first})
+        # Continue this conversation: a new chat with Claude Code, and what
+        # was said goes with your first message there (once).
+        with patch.object(self.sidebar, "_ask_switch", return_value="carry"):
+            self.sidebar.switch_agent("claude")
+        second = self.sidebar.state["task_id"]
+        self.assertNotEqual(second, first)
+        self.assertEqual(self.sidebar.state["chat_agent"], "claude")
+        self.assertEqual(self.sidebar.state["carried"], "Codex")
+        self.assertIn(first, self.manager.chats)  # It keeps going in the list.
+        self.wait_for(lambda: self.manager.status(second) == "Claude Code ready")
+        self.send("And a cheaper hotel?")
+        sent = self.messages(second)[0]["text"]
+        self.assertTrue(
+            sent.startswith(
+                "And a cheaper hotel?\n\n[Earlier conversation: with Codex]\n"
+            ),
+            sent[:200],
+        )
+        self.assertIn("You: Plan a trip to Oslo", sent)
+        self.assertIn(f"Codex: {said[0].strip()}", sent)
+        self.assertIsNone(self.sidebar.state["carried"])
+        self.complete(second)
+        self.send("Thanks")
+        self.assertEqual(self.messages(second)[-1]["text"], "Thanks")
+        self.complete(second, 2)
+        # Start fresh: a new chat with nothing carried.
+        with patch.object(self.sidebar, "_ask_switch", return_value="fresh"):
+            self.sidebar.switch_agent("codex")
+        self.assertNotIn(self.sidebar.state["task_id"], (first, second))
+        self.assertIsNone(self.sidebar.state["carried"])
+
+    def test_the_switch_question_is_short_and_answered_from_the_keyboard(self):
+        from ui.prompts import MessageBox
+
+        self.manager.factories["claude"] = self.manager.factories["codex"]
+        first = self.chat()
+        self.send("Plan a trip")
+        self.complete(first)
+        shown = []
+
+        def answer(box):
+            shown.append(
+                (
+                    box.windowTitle(),
+                    box.text(),
+                    [b.text() for b in box.buttons()],
+                    box.defaultButton().text(),
+                    box.escapeButton().text(),
+                )
+            )
+            box.escapeButton().click()
+            return 0
+
+        with patch.object(MessageBox, "exec", answer):
+            self.sidebar.switch_agent("claude")
+        self.assertEqual(
+            shown,
+            [
+                (
+                    "Switch to Claude Code?",
+                    "Claude Code starts a new chat. Your chat with Codex keeps "
+                    "going in Chats.",
+                    [
+                        "Continue this conversation with Claude Code",
+                        "Start fresh",
+                        "Cancel",
+                    ],
+                    "Continue this conversation with Claude Code",
+                    "Cancel",
+                )
+            ],
+        )
+        self.assertEqual(self.sidebar.state["task_id"], first)
 
     def test_trusted_model_choice_is_scoped_to_this_chat(self):
         self.sidebar.set_model("gpt-5.4")

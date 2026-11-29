@@ -11,7 +11,7 @@ let focusComposer = false;
 // Another agent for the chat starts a new chat with it: what you typed comes
 // along, even what you typed while it started (carry: that agent, then the
 // text, until the new chat has it).
-let carryTo = null, carryText = null;
+let carryTo = null, carryText = null, switchesCancelled = 0;
 const composer = $("composer");
 
 function command(action, values = {}) {
@@ -320,7 +320,7 @@ function markdown(body, source) {
 
 // What you sent with a message (a page, a skill's reading, an automation's
 // text) shows as a one-line chip you can open, not a wall of page text.
-const ATTACHMENT = /\n*\[(Attached tab|This page|Read by the skill's steps|From the automation)(?::\s*([^\]\n]*))?\]\n/g;
+const ATTACHMENT = /\n*\[(Attached tab|This page|Read by the skill's steps|From the automation|Earlier conversation)(?::\s*([^\]\n]*))?\]\n/g;
 function userBody(body, text) {
   body.replaceChildren();
   const marks = [...text.matchAll(ATTACHMENT)];
@@ -346,6 +346,7 @@ function userBody(body, text) {
     if (part) chip.classList.add("part");
     const summary = document.createElement("summary");
     summary.textContent = mark[1] === "From the automation" ? "From the automation"
+      : mark[1] === "Earlier conversation" ? `Earlier conversation ${about}`.trim()
       : `${title || "A page"} (${unread ? "couldn't be read" : part ? `part sent: ${part[1]} of ${part[2]} characters` : mark[1] === "Read by the skill's steps" ? "read by the skill" : "page attached"})`;
     if (address) summary.title = address;
     const shown = document.createElement("div");
@@ -700,6 +701,12 @@ window.steedUI = {focus() {
   text("empty-chat", "What would you like to work on?" + (next.others_live
     ? `\n${next.others_live === 1 ? "Your other chat keeps" : "Your other chats keep"} going in the chat list.` : ""));
   if (next.error && !switched) carryTo = null;  // No new chat came of it.
+  // You cancelled switching agent: nothing to carry.
+  if (next.switches_cancelled !== switchesCancelled) { switchesCancelled = next.switches_cancelled; carryTo = null; }
+  // A conversation carried over from another agent goes with your next message.
+  visible("carried", !!next.carried && !next.ended);
+  text("carried-text", next.carried ? `Earlier conversation with ${next.carried}` : "");
+  $("carried").title = next.carried ? `What was said with ${next.carried} goes with your message, so ${next.agent_name || "the agent"} can carry on.` : "";
   if (switched && carryTo) {
     // The new chat with the agent you chose: your text comes along.
     if (next.chat_agent === carryTo && composer.value.trim()) carryText = composer.value;
@@ -836,6 +843,7 @@ $("offer-page").addEventListener("click", () => {
   renderAttached();
   composer.focus();
 });
+$("drop-carried").addEventListener("click", () => command("drop_carry"));
 $("decline-page").addEventListener("click", () => {
   if (state?.current_page) declined.add(`${state.task_id} ${state.current_page.address}`);
   renderOffer();

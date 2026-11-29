@@ -20,6 +20,7 @@ from services.conversation_health import (
     delivery_label,
     latest_failure,
 )
+from services.task_messages import MESSAGE_BYTES
 from services.task_store import ACTIVE_STATUSES
 from ui.agent_request import AgentRequestDialog
 from ui.html_surface import HtmlSurface
@@ -32,6 +33,9 @@ OTHER_MODEL = "__other__"
 NEW_CHAT_AGENT = "new_chat_agent"
 # Waiting chats offered to end for a new one (Steed runs two).
 CHATS_OFFERED = 2
+# The most of a conversation carried over to another agent (of a message's
+# 8 KiB, leaving room for what you write and pages you attach).
+EARLIER_BYTES = 4000
 # A reply copied as shown (its HTML) up to this size (a command from the page
 # stays under HtmlSurface's limit); longer, as text only.
 COPY_HTML_LIMIT = 40000
@@ -190,6 +194,10 @@ class AgentSidebar(QDockWidget):
         self._tab_tokens = {}
         self._attached = {}  # task -> tabs to send with its next message
         self._sent_pages = {}  # task -> addresses of pages sent in it here
+        # task -> (agent, conversation) carried over from another agent's
+        # chat, sent with your first message there.
+        self._carried = {}
+        self._switches_cancelled = 0
         self._send_result = {"context": -1, "version": -1, "sent": False}
         self._error = ""
         self._load_failed = False
@@ -423,15 +431,26 @@ class AgentSidebar(QDockWidget):
 
     def switch_agent(self, agent):
         """Another agent for the open chat: a new chat with it (also the
-        agent for new chats), taking your unsent draft along. The chat you
-        were in keeps going in the chat list, or closes if nothing was sent
-        in it."""
+        agent for new chats), taking your unsent draft along. Once something
+        was said in the chat, Steed asks first: carry the conversation over
+        to the new agent (it goes with your first message there), start
+        fresh, or cancel. The chat you were in keeps going in the chat list,
+        or closes if nothing was sent in it (or to make room for the new one,
+        which the question says)."""
         previous = self._task_id
         if agent not in dict(self._agent_choices()) or self.chat_agent(previous) in (
             None,
             agent,
         ):
             return
+        unused = getattr(self.providers, "unused", lambda _task: False)(previous)
+        choice = "fresh" if unused else self._ask_switch(previous, agent)
+        if choice is None:
+            # Cancelled: the list by the message box shows this chat's agent.
+            self._switches_cancelled += 1
+            self._publish()
+            return
+        earlier = self._earlier_conversation(previous) if choice == "carry" else None
         draft = self.draft
         self.set_agent(agent)
         # With as many chats going as Steed runs, the new one takes the place
@@ -440,9 +459,97 @@ class AgentSidebar(QDockWidget):
         if task_id is None or task_id == previous:
             return
         self.providers.close_unused(previous, self)
+        if earlier:
+            self._carried[task_id] = earlier
         if draft.strip():
             self._drafts.pop(previous, None)
             self.set_draft(draft)
+        self._publish()
+
+    def _ask_switch(self, previous, agent):
+        """Ask before another agent takes over the open chat: "carry" (the
+        default: Enter), "fresh", or None (Cancel, Escape)."""
+        from ui.prompts import MessageBox
+
+        new = dict(self._agent_choices()).get(agent, agent)
+        old = self.state.get("agent_name") or "the agent"
+        full = getattr(self.providers, "full", None)
+        closes = (
+            full is not None
+            and full(self)
+            and previous in getattr(self.providers, "idle", lambda _s: [])(self)
+        )
+        box = MessageBox(self.browser_window or self)
+        box.setWindowTitle(f"Switch to {new}?")
+        box.setText(
+            f"{new} starts a new chat. Your chat with {old} "
+            + (
+                "closes to make room (it stays in Chats)."
+                if closes
+                else "keeps going in Chats."
+            )
+        )
+        carry = box.addButton(
+            f"Continue this conversation with {new}", MessageBox.ButtonRole.AcceptRole
+        )
+        fresh = box.addButton("Start fresh", MessageBox.ButtonRole.AcceptRole)
+        cancel = box.addButton("Cancel", MessageBox.ButtonRole.RejectRole)
+        box.setEscapeButton(cancel)
+        carry.setProperty("primary", True)
+        box.setDefaultButton(carry)
+        box.exec()
+        return {carry: "carry", fresh: "fresh"}.get(box.clickedButton())
+
+    def _earlier_conversation(self, task_id, budget=EARLIER_BYTES):
+        """The open chat's conversation, to carry over to another agent:
+        (its agent's name, what was said as plain lines, the latest within
+        budget bytes). Pages sent in it are named, not repeated."""
+        from services.task_messages import PAGE_MARK
+
+        name = self.state.get("agent_name") or "Agent"
+        lines = []
+        for m in sorted(self._messages.values(), key=lambda m: m["created_sequence"]):
+            if m["state"] == "cleared" or not m["text"].strip():
+                continue
+            if m["role"] == "user":
+                marks = len(PAGE_MARK.findall(m["text"]))
+                first = PAGE_MARK.search(m["text"])
+                typed = (m["text"][: first.start()] if first else m["text"]).strip()
+                pages = f" ({count(marks, 'page')} sent with it)" if marks else ""
+                lines.append(f"You: {typed}{pages}")
+            else:
+                lines.append(f"{name}: {m['text'].strip()}")
+        text = "\n\n".join(lines)
+        if not text:
+            return None
+        raw = text.encode()
+        if len(raw) > budget:
+            cut = raw[len(raw) - budget + 40 :].decode("utf-8", "ignore")
+            text = "(the start is left out) … " + cut
+        return name, text
+
+    def _with_earlier(self, task_id, text):
+        """Your message in a chat that carries on another agent's
+        conversation: the conversation goes along with it, after your words
+        (shown as a chip), within one message."""
+        carried = self._carried.get(task_id)
+        if not carried:
+            return text
+        name, earlier = carried
+        head = f"\n\n[Earlier conversation: with {name}]\n"
+        head += "(What was said before, for context: carry on from it.)\n"
+        room = MESSAGE_BYTES - len(text.encode()) - len(head.encode())
+        if room < 400:
+            return text  # No room this time: it goes with the next message.
+        raw = earlier.encode()
+        if len(raw) > room:
+            earlier = "… " + raw[len(raw) - room + 8 :].decode("utf-8", "ignore")
+        return text + head + earlier
+
+    def drop_carried(self):
+        """× on the chip: the earlier conversation stays behind."""
+        if self._carried.pop(self._task_id, None) is not None:
+            self._publish()
 
     def _list_codex_models(self, choices):
         """Ask Codex for its models (once a day, in the background)."""
@@ -513,6 +620,7 @@ class AgentSidebar(QDockWidget):
             "hide_sidebar": self._hide_sidebar,
             # You came to type: the page you are on now, if it changed.
             "page_check": self._publish,
+            "drop_carry": self.drop_carried,
         }
         if (
             self._detached
@@ -715,6 +823,11 @@ class AgentSidebar(QDockWidget):
             ],
             page_offer=self.page_offer(),
             page_offers=[list(choice) for choice in PAGE_OFFERS],
+            # Another agent's conversation this chat carries on: it goes with
+            # your next message (its agent's name, or None).
+            carried=(self._carried.get(self._task_id) or (None,))[0],
+            # Switching agent cancelled: the list shows this chat's agent.
+            switches_cancelled=self._switches_cancelled,
             skills=[] if self._private else self._skill_names(),
             docked=getattr(self.browser_window, "agent_tab", None) is None,
             # The Agent Sidebar command's shortcut now, for the close button.
@@ -744,6 +857,7 @@ class AgentSidebar(QDockWidget):
         if private:
             self._drafts.clear()
             self._draft_versions.clear()
+            self._carried.clear()
             self._dismissed_failures.clear()
             self._task_id = None
             self._messages = {}
@@ -1744,7 +1858,10 @@ class AgentSidebar(QDockWidget):
             if len(texts) < len(tabs):
                 return
             message = attached_pages(
-                draft, [(*about[i], texts[i]) for i in range(len(tabs))]
+                draft,
+                [(*about[i], texts[i]) for i in range(len(tabs))],
+                # Room kept for a conversation carried over from another agent.
+                limit=MESSAGE_BYTES - (2000 if self._carried.get(task_id) else 0),
             )
             shown = self._task_id == task_id
             sent = shown and self._send_now(message, version=version)
@@ -1805,9 +1922,11 @@ class AgentSidebar(QDockWidget):
             self._publish()
             return False
         text = self.draft if text is None else text
+        # A chat carrying on another agent's conversation: it goes along.
+        carried = self._with_earlier(self._task_id, text)
         sent = False
         try:
-            self.service.send_message(self._task_id, text)
+            self.service.send_message(self._task_id, carried)
         except _ERRORS:
             if not text.strip():
                 self._error = "Enter a message before sending."
@@ -1822,6 +1941,8 @@ class AgentSidebar(QDockWidget):
         else:
             if version is None or version == current:
                 self._drafts.pop(self._task_id, None)
+            if carried != text:
+                self._carried.pop(self._task_id, None)
             self._error = ""
             sent = True
         self._send_result = {

@@ -462,6 +462,56 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(lambda: self.value(sidebar, at_end))
         self.assertFalse(self.value(sidebar, pill))
 
+    def test_another_agents_chat_carries_this_conversation_as_a_chip(self):
+        _, sidebar = self.loaded()
+        agents = [("codex", "Codex"), ("claude", "Claude Code")]
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        with (
+            patch.object(sidebar, "_agent_choices", return_value=agents),
+            patch.object(sidebar, "chat_agent", return_value="codex"),
+            patch.object(sidebar, "_ask_switch", return_value=None) as asked,
+        ):
+            sidebar.refresh()
+            pick = "document.getElementById('chat-agent')"
+            self.wait_for(lambda: self.value(sidebar, f"{pick}.value === 'codex'"))
+            # Cancelled: the list shows this chat's agent again.
+            self.value(
+                sidebar,
+                f"{pick}.value = 'claude'; {pick}.dispatchEvent(new Event('change'));"
+                " true",
+            )
+            self.wait_for(lambda: asked.called)
+            self.wait_for(
+                lambda: self.value(
+                    sidebar, f"{pick}.value === 'codex' && carryTo === null"
+                )
+            )
+        # A chat carrying on another agent's conversation says so by the
+        # message box, and × leaves it out.
+        sidebar._carried[task] = ("Codex", "You: Plan a trip\n\nCodex: Oslo.")
+        sidebar._publish()
+        self.wait_for(lambda: self.value(sidebar, "!$('carried').hidden"))
+        self.assertEqual(
+            self.value(sidebar, "$('carried-text').textContent"),
+            "Earlier conversation with Codex",
+        )
+        self.click(sidebar, "drop-carried")
+        self.wait_for(lambda: self.value(sidebar, "$('carried').hidden"))
+        self.assertNotIn(task, sidebar._carried)
+        # Sent, it is a chip in your message, not a wall of text.
+        self.assertEqual(
+            self.value(
+                sidebar,
+                """(() => { const box = document.createElement('div');
+                  userBody(box, 'And a hotel?\\n\\n[Earlier conversation: with Codex]\\n'
+                    + 'You: Plan a trip');
+                  return [box.querySelector('.typed').textContent,
+                          box.querySelector('summary').textContent]; })()""",
+            ),
+            ["And a hotel?", "Earlier conversation with Codex"],
+        )
+
     def test_new_chat_is_labelled_and_the_chats_agent_is_by_the_message_box(self):
         _, sidebar = self.loaded()
         agents = [("codex", "Codex"), ("claude", "Claude Code")]

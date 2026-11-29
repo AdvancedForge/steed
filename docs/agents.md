@@ -467,11 +467,18 @@ or typed in another window is never offered; when both are busy, Steed says
 to wait or stop one (**Stop chat**).
 
 Under the message box is the open chat's agent. Choose another there to start
-a new chat with it (it also becomes the agent for new chats); your unsent
-draft comes along, even what you type while it starts, and the chat you leave
-keeps going, or closes if nothing was sent in it (or if Steed already runs as
-many chats as it can and that one is waiting for you: the new chat takes its
-place, no question asked). The message box keeps its
+a new chat with it (it also becomes the agent for new chats). Once something
+was said in the chat, Steed asks first (**Switch to Codex?**):
+**Continue this conversation with Codex** (the default, Enter) carries the
+conversation over: what was said (your words and the replies, pages named
+rather than repeated, the latest 4 KB) goes with your first message in the new
+chat, shown by the message box as **Earlier conversation with Claude Code**
+(× leaves it out) and in your message as a chip; **Start fresh** starts the
+new chat with nothing carried; **Cancel** (Escape) keeps the chat as it was.
+Your unsent draft comes along, even what you type while it starts, and the
+chat you leave keeps going, or closes if nothing was sent in it (or if Steed
+already runs as many chats as it can and that one is waiting for you: the
+question says it closes to make room). The message box keeps its
 shape while the new chat starts (its model shows, to change once it is
 ready), and a click anywhere in the box types in it. Beside it is the chat's model (for Codex, Claude Code and ACP
 agents that list theirs; the agent's own default reads as what it runs, such
