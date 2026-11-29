@@ -61,7 +61,8 @@ each a click away.
 `steed:newtab` is both the initial Home and New Tab address. Change them separately
 in **Tools → Settings**; Home uses the first setting, while Ctrl+T uses the
 second. Saved sessions continue to restore normally. The earlier double-colon
-spellings are accepted as aliases; the address bar shows one colon.
+spellings are accepted as aliases; the address bar shows one colon. On New Tab
+itself the address bar is empty, ready to type in, as in Chrome and Firefox.
 
 Open **Tools → Customize New Tab**, or click Customize on a built-in page:
 
@@ -319,7 +320,7 @@ The menu bar has six categories, in this order:
   Window…** (`Ctrl+Alt+N`) makes a profile and opens it there. Hovering each
   says which it does.
 - **Tabs:** New Tab, Restore Closed Tab, Close Tab and Reload. New Tab (`Ctrl+T`
-  or **+**) opens at the end of the strip with the cursor in the address bar;
+  or **+**) opens at the end of the strip with the cursor in the (empty) address bar;
   links you open in new tabs go next to their page. Steed's own pages (History,
   Bookmarks, Downloads, Passwords…) open with the cursor in their search box,
   and switching or closing tabs from the keyboard leaves it in the page shown.

@@ -36,6 +36,8 @@ KIND_ICONS = {
     "bookmark": "star",
     "history": "history",
 }
+# Shown as an empty box (the address New Tab has; services.start_pages.NEW_TAB).
+NEW_TAB_ADDRESS = "steed:newtab"
 LIMITS = {"suggest": 4, "tab": 3, "bookmark": 4, "history": 8}
 MAX_SUGGESTIONS = 10
 
@@ -846,6 +848,10 @@ class AddressBar(QWidget):
         """Show the current page URL unless the user is editing the field.
         requested: the address the page was asked for, when the site
         redirected (the star counts a bookmark of either)."""
+        if url == NEW_TAB_ADDRESS:
+            # New Tab leaves the box empty to type in, as in Chrome and
+            # Firefox; the tab's address stays steed:newtab underneath.
+            url = ""
         self.address_input.show_page_url(url)
         self.requested_url = requested
         scheme = QUrl(url).scheme()
