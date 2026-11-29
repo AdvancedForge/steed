@@ -339,11 +339,22 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(lambda: self.value(sidebar, "state.active"))
         offered = "!$('page-offer').hidden && $('offer-title').textContent"
         # Asked in the sidebar about "the site I have open": the message box
-        # offers that page, one click from going with the message.
+        # offers that page, one click from going with the message, and says
+        # so: it is not attached until you click.
         self.wait_for(lambda: self.value(sidebar, offered) == "Headphones")
+        self.assertEqual(
+            self.value(sidebar, "$('offer-page').innerText.replace(/\\s+/g, ' ')"),
+            "+ Attach this page: Headphones",
+        )
+        self.assertTrue(
+            self.value(sidebar, "$('offer-page').title.startsWith('Not attached yet')")
+        )
         self.click(sidebar, "offer-page")
         self.wait_for(lambda: self.value(sidebar, "$('page-offer').hidden"))
-        self.assertIn("@Headphones", self.value(sidebar, "$('attached').textContent"))
+        # Once attached, it says so.
+        self.assertIn(
+            "Attached: Headphones", self.value(sidebar, "$('attached').textContent")
+        )
         self.input(sidebar, "Which does this site rate best?")
         self.click(sidebar, "send")
         messages = lambda: self.service.messages.read(task)["messages"]  # noqa: E731
@@ -373,7 +384,9 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(lambda: tab.title() == "Speakers")
         sidebar._publish()
         self.wait_for(
-            lambda: "@Speakers" in self.value(sidebar, "$('attached').textContent")
+            lambda: (
+                "Attached: Speakers" in self.value(sidebar, "$('attached').textContent")
+            )
         )
         self.assertTrue(self.value(sidebar, "$('page-offer').hidden"))
         sidebar.set_page_offer("off")

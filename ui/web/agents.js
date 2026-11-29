@@ -148,13 +148,15 @@ function renderOffer() {
   const offered = open && state.page_offer === "offer";
   visible("page-offer", offered);
   text("offer-title", offered ? page.title : "");
-  $("offer-page").title = offered ? `Add this page to your message: ${page.title} (${page.host})` : "";
+  $("offer-page").title = offered ? `Not attached yet. Click to send this page with your message: ${page.title} (${page.host})` : "";
 }
 function renderAttached() {
   $("attached").replaceChildren(...attached.map(tab => {
     const chip = document.createElement("span");
     chip.className = "tab-chip";
-    chip.textContent = "@" + tab.title;
+    // Plainly attached: it goes with your message (× takes it off).
+    chip.textContent = "Attached: " + tab.title;
+    chip.title = `Attached: ${tab.title} goes with your message`;
     const remove = document.createElement("button");
     remove.type = "button"; remove.textContent = "×";
     remove.setAttribute("aria-label", "Remove " + tab.title);
