@@ -414,7 +414,9 @@ class AgentSidebar(QDockWidget):
             return
         draft = self.draft
         self.set_agent(agent)
-        task_id = self.start_chat()
+        # With as many chats going as Steed runs, the new one takes the place
+        # of the one you are leaving (when it is waiting for you).
+        task_id = self.start_chat(leaving=previous)
         if task_id is None or task_id == previous:
             return
         self.providers.close_unused(previous, self)
@@ -1247,11 +1249,12 @@ class AgentSidebar(QDockWidget):
         )
         dialog.show()
 
-    def start_chat(self, agent=None):
+    def start_chat(self, agent=None, leaving=None):
         """A new chat with the agent for new chats (or agent, this once),
         shown and selected; the chat's task, or None when none could start.
         An open chat with that agent and model that nothing was sent in yet
-        is that new chat."""
+        is that new chat. leaving: the chat it replaces (another agent for
+        it), the first to end when there is no room."""
         if self._private or self.providers is None or not self.state.get("available"):
             return None
         if not self._agent_choices():
@@ -1288,7 +1291,7 @@ class AgentSidebar(QDockWidget):
             return None
         unused = getattr(self.providers, "unused_chat", None)
         task_id = unused(agent, model) if unused else None
-        if task_id is None and not self._make_room():
+        if task_id is None and not self._make_room(leaving):
             return None
         before = set(getattr(self.providers, "chats", None) or ())
         try:
@@ -1314,11 +1317,14 @@ class AgentSidebar(QDockWidget):
             self._publish()
             return None
 
-    def _make_room(self):
+    def _make_room(self, leaving=None):
         """True when there is room for a new chat. With as many going as
-        Steed runs, offer to end one that is waiting for you (the one used
-        longest ago first), so what you asked for carries on; when both are
-        busy, say so."""
+        Steed runs, one waiting for you ends without a question when that is
+        clearly fine: leaving, the chat the new one replaces (another agent
+        for it), else the one used longest ago whose conversation is saved
+        (Continue this chat picks it up from the list, like a sleeping tab).
+        Otherwise Steed offers to end one that is waiting (the one used
+        longest ago first); when all are busy, it says so."""
         full = getattr(self.providers, "full", None)
         if full is None or not full(self):
             return True
@@ -1327,8 +1333,34 @@ class AgentSidebar(QDockWidget):
             self._error = BUSY_MESSAGE
             self._publish()
             return False
+        saved = getattr(self.providers, "saved_session", lambda _task: None)
+        resting = (
+            leaving
+            if leaving in waiting
+            else next((task for task in waiting if saved(task)), None)
+        )
+        if resting is not None:
+            if not self.providers.end_idle(resting, self):
+                return False
+            if resting != leaving:
+                self._say_rested(resting)
+            return True
         chosen = self._choose_chat_to_end(waiting)
         return chosen is not None and self.providers.end_idle(chosen, self)
+
+    def _say_rested(self, task_id):
+        """Say which chat closed to make room, and how to pick it up."""
+        bar = getattr(self.browser_window, "status_bar", None)
+        title = next(
+            (c["title"] for c in self._choices if c["id"] == task_id), "A chat"
+        )
+        title = title if len(title) <= 40 else title[:39] + "…"
+        if bar is not None:
+            bar.showMessage(
+                f"“{title}” was waiting for you, so it closed to make room. "
+                "Open it from Chats and choose Continue this chat to pick it up.",
+                10000,
+            )
 
     def _choose_chat_to_end(self, waiting):
         """Ask which waiting chat to end for the new one: one click on the

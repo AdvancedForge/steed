@@ -412,17 +412,21 @@ routine's, does): **+ New chat** with the same agent and model is that chat,
 and a chat with another agent closes it to make room, taking along anything
 you had typed in it (one with nothing typed in it closes first, and one you
 are typing in, in another window, stays open). With two chats in use and
-one waiting for you, Steed offers to end it (the one used longest ago first,
-or the other) and carries on with what you asked for (+ New chat, Summarise
-my tabs, Continue this chat…); the ended chat stays in the list, and
-**Continue this chat** picks it up later. A chat that is replying, asking you
+one waiting for you whose conversation is saved, Steed ends it (the one used
+longest ago) without asking, like a sleeping tab, says so in the status bar
+and carries on with what you asked for (+ New chat, Summarise my tabs,
+Continue this chat…); the ended chat stays in the list, and **Continue this
+chat** picks it up later. Only when none of them can carry on later does it
+ask which to end (the one used longest ago first, or the other). A chat that is replying, asking you
 something or typed in another window is never offered; when both are busy,
 Steed says to wait or stop one (**Stop chat**).
 
 Under the message box is the open chat's agent. Choose another there to start
 a new chat with it (it also becomes the agent for new chats); your unsent
 draft comes along, even what you type while it starts, and the chat you leave
-keeps going, or closes if nothing was sent in it. The message box keeps its
+keeps going, or closes if nothing was sent in it (or if Steed already runs as
+many chats as it can and that one is waiting for you: the new chat takes its
+place, no question asked). The message box keeps its
 shape while the new chat starts (its model shows, to change once it is
 ready), and a click anywhere in the box types in it. Beside it is the chat's model (for Codex, Claude Code and ACP
 agents that list theirs): choose another and the chat's next replies use it,
