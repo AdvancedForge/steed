@@ -419,6 +419,8 @@ class HtmlMenuTests(unittest.TestCase):
                 "Browsing History…",
                 "Downloads…",
                 "Manage Bookmarks…",
+                # Where Chrome and Firefox have it, not only under Tools.
+                "Print…",
                 "Settings…",
             ],
         )

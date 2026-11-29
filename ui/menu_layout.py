@@ -242,6 +242,7 @@ ICONS = {
 EVERYDAY = (
     ("New Tab", "New Window", "New Incognito Window"),
     ("Browsing History…", "Downloads…", "Manage Bookmarks…"),
+    ("Print…",),
     ("Settings…",),
 )
 

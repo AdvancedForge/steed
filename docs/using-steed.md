@@ -892,7 +892,7 @@ read in the window you used last, not counting incognito windows.
 
 ### Saving pages
 
-**Tools → Print…** (Ctrl+P) opens the system print dialog (printers, page
+**Print…** in the ☰ menu (also under Tools; Ctrl+P) opens the system print dialog (printers, page
 range, and Print to File for a PDF); a page's own Print button opens the same
 dialog. Right-click a selection → **Search … for "…"** searches it with your
 search engine in a tab beside the page; **Open Link in New Window** opens a real
