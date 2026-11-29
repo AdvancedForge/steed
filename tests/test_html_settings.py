@@ -438,6 +438,39 @@ class HtmlSettingsTests(unittest.TestCase):
                     )
                 )
 
+    def test_each_setting_says_what_it_does_in_one_plain_line(self):
+        # Nearly every switch had two or three lines of explanation, some of
+        # it the browser's insides ("sign-in-host workaround", "closing
+        # handlers"); a power user found it tiring. One plain line each, and
+        # the rest when you point at it, reach it or search for it.
+        window, dialog = self.loaded()
+        lines = self.value(
+            dialog,
+            "[...document.querySelectorAll('.toggle-row small, .settings-card .help')]"
+            # What a switch leaves running is said whole (Agent features).
+            ".filter(n => !n.matches('.whole'))"
+            ".map(n => { const c = n.cloneNode(true);"
+            " c.querySelectorAll('.more').forEach(m => m.remove());"
+            " return c.textContent.replace(/\\s+/g, ' ').trim(); })",
+        )
+        self.assertGreater(len(lines), 30)
+        self.assertEqual([line for line in lines if len(line) > 100], [])
+        shown = " ".join(lines).lower()
+        for inside in ("workaround", "handlers", "cookie helper", "mcp", "pypi"):
+            with self.subTest(inside=inside):
+                self.assertNotIn(inside, shown)
+        details = "document.querySelector('label[for=search_suggestions] .more')"
+        display = f"getComputedStyle({details}).display"
+        self.assertEqual(self.value(dialog, display), "none")
+        self.assertIn("without cookies", self.value(dialog, details + ".textContent"))
+        # Searching shows a setting whole: the words found may be in it.
+        box = "document.getElementById('settings-search')"
+        self.value(
+            dialog,
+            f"{box}.value = 'cookies'; {box}.dispatchEvent(new Event('input')); true",
+        )
+        self.assertNotEqual(self.value(dialog, display), "none")
+
     def test_saving_keeps_the_settings_tab_open(self):
         window, dialog = self.loaded(section="view")
         tab = window.tabs[window.current_tab_index]

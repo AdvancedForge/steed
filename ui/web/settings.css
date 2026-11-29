@@ -24,6 +24,11 @@ input[type="text"]:disabled { opacity: .6; }
 .toggle-row:first-child { padding-top: 0; border-top: none; }
 .toggle-row strong { font-weight: 600; font-size: 13.5px; }
 .toggle-row small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.5; font-weight: 400; margin-top: 5px; }
+/* One plain line for each setting; the rest shows when you point at it,
+   reach it with the keyboard, or search (the words found may be in it). */
+.more { display: none; }
+.toggle-row:is(:hover, :focus-within) .more, .settings-card:is(:hover, :focus-within) .help .more,
+body.searching .more { display: inline; }
 /* What a switch leaves running is never cut short. */
 .toggle-row small.whole { display: block; -webkit-line-clamp: unset; overflow: visible; }
 input[role="switch"] { appearance: none; flex-shrink: 0; width: 36px; height: 21px; background: var(--border); border-radius: 20px; position: relative; cursor: pointer; border: 1px solid var(--border); }
