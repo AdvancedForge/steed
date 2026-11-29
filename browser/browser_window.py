@@ -4628,6 +4628,18 @@ class BrowserWindow(QMainWindow):
             index = self.current_tab_index + 1
         # Ordinary tabs never open inside the pinned block at the start.
         index = max(self._pinned_count(), min(index, len(self.tabs)))
+        # Between two tabs of one group a tab would split it under two
+        # headers. Steed's own pages open after the group; a web page joins
+        # it (as in Chrome), unless the group is folded away.
+        inside = None if self._restoring_tabs else self._group_between(index)
+        if inside is not None and (workspace or agent_panel or inside.collapsed):
+            while (
+                index < len(self.tabs) and self.tabs[index].group_id == inside.group_id
+            ):
+                index += 1
+            inside = None
+        if inside is not None:
+            tab.group, tab.group_id = inside.name, inside.group_id
 
         self.tabs.insert(index, tab)
         self.tab_bar.insert_tab(index, title or "New Tab")
@@ -4655,6 +4667,15 @@ class BrowserWindow(QMainWindow):
             self._save_current_tabs()
         if return_tab:
             return tab
+
+    def _group_between(self, index):
+        """The group whose tabs are on both sides of index, or None."""
+        if not 0 < index < len(self.tabs):
+            return None
+        left, right = self.tabs[index - 1].group_id, self.tabs[index].group_id
+        if left is None or left != right or self.tab_manager is None:
+            return None
+        return self.tab_manager.groups.get(left)
 
     def _close_tab(self, index: int, remember: bool = True):
         if not 0 <= index < len(self.tabs):

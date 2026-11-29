@@ -60,6 +60,25 @@ class GroupTests(unittest.TestCase):
             tabs.append(tab)
         return self.window.tab_manager.ensure_group(name), tabs
 
+    def test_a_new_tab_never_splits_a_group(self):
+        window = self.window
+        group, (first, second) = self.grouped(
+            "Browsers & Linux", ["https://example.org/a", "https://example.org/b"]
+        )
+        window._switch_tab(window.tabs.index(first))
+        # Bookmarks (Ctrl+Shift+O) from the group's first tab opens after the
+        # group, outside it: it used to land inside and split it in two.
+        page = window._open_management("bookmarks")
+        self.assertEqual(window.tabs.index(page), window.tabs.index(second) + 1)
+        self.assertIsNone(page.group_id)
+        # A web page opened beside a grouped tab joins the group instead.
+        window._switch_tab(window.tabs.index(first))
+        tab = window._new_tab(url="https://example.org/c", return_tab=True)
+        self.assertEqual(tab.group_id, group.group_id)
+        members = [i for i, t in enumerate(window.tabs) if t.group_id == group.group_id]
+        self.assertEqual(members, list(range(members[0], members[-1] + 1)))
+        self.assertEqual(len(members), 3)
+
     def test_colours_are_shown_and_kept(self):
         group, _ = self.grouped("Work", ["https://example.org/a"])
         self.window.set_group_color(group.group_id, "red")

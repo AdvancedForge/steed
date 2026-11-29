@@ -2033,7 +2033,10 @@ keeps its own.
 **Tabs on the side.** View → Appearance → **Tabs on the Side** puts tabs in a
 list on the left (Style → Tabs also offers the right, and the width can be
 dragged). Groups show as a heading over their tabs; click it to collapse the
-group to its first tab with a count, and again to open it.
+group to its first tab with a count, and again to open it. A group stays one
+run of tabs: a web page opened beside a grouped tab joins its group (as in
+Chrome), while Steed's own pages (History, Bookmarks, Settings…) and tabs
+opened next to a collapsed group open after the group, outside it.
 
 **Mouse gestures** (off; Settings → General). Hold the right button over a
 page and draw: ← Back, → Forward, ↓ New tab, ↓→ Close tab, ↑↓ Reload. A plain
