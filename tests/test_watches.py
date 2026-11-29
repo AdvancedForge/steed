@@ -303,9 +303,11 @@ class WatchTests(unittest.TestCase):
             self.assertEqual(page.status.text(), "Looking at Kettle…")
             self.assertEqual(status(), "Looking now…")
             self.wait(lambda: self.service.current is None)
-        self.assertEqual(page.status.text(), "Looked at Kettle just now: No change")
         self.assertEqual(page.items.item(0, 6).text(), "No change")
         self.assertTrue(page.items.item(0, 5).text().startswith("Today "))
+        # When, said as the table says it (not "just now" beside "19:36").
+        clock = page.items.item(0, 5).text().removeprefix("Today ")
+        self.assertEqual(page.status.text(), f"Looked at Kettle at {clock}: No change")
         self.assertEqual(status(), "Paused")
         page.pause_selected()
         self.assertEqual(status(), "On")

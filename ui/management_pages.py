@@ -240,7 +240,12 @@ class WatchesDialog(HtmlSettingsDialog):
         if watch["id"] != self.looking:
             return
         self.looking = None
-        self.status.setText(f"Looked at {watch['title']} just now: {result}")
+        # The same clock time as the table's Last looked.
+        stamp = self.time.localtime(watch.get("last_looked") or self.time.time())
+        self.status.setText(
+            f"Looked at {watch['title']} at {self.time.strftime('%H:%M', stamp)}: "
+            f"{result}"
+        )
 
     def edit_selected(self):
         from ui.watch_dialog import WatchDialog
