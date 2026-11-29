@@ -727,9 +727,11 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   and as much of its text as fits in one message (8 KiB), trimmed with a note
   when the page has more. Tabs you attach with `@` in a message share that
   room the same way. A sleeping tab is woken to be read (an unloaded one loads
-  again); one that has not answered after eight seconds goes with its title
-  and address and a note that it couldn't be read, so a message never waits
-  longer than that. As soon as you type `@` the suggestions list your
+  again); one still loading after eight seconds (a news site waiting on its
+  ads) is read as it stands, since its words are there long before it
+  finishes; one that gives nothing by then goes with its title and address
+  and a note that it couldn't be read, so a message never waits much longer
+  than that. As soon as you type `@` the suggestions list your
   assistants ("Ask Codex: “summarize this”", the chat's own agent first)
   instead of a web search, and nothing you type after `@` is sent to the
   search engine for suggestions. Name one to ask it (`@claude summarize this`,
