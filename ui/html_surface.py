@@ -18,7 +18,14 @@ from PyQt6.QtCore import (
     pyqtSlot,
 )
 from PyQt6.QtGui import QColor
-from PyQt6.QtWidgets import QLabel, QPushButton, QStackedLayout, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import (
+    QLabel,
+    QMenu,
+    QPushButton,
+    QStackedLayout,
+    QVBoxLayout,
+    QWidget,
+)
 
 from browser import webengine
 from browser.config import Config
@@ -68,7 +75,19 @@ class HtmlSurface(QWidget):
     # The page has drawn in place of its "Loading…" placeholder.
     drawn = pyqtSignal()
 
-    def __init__(self, asset, parent=None, *, label="agent", command_limit=48000):
+    def __init__(
+        self,
+        asset,
+        parent=None,
+        *,
+        label="agent",
+        command_limit=48000,
+        edit_menu=False,
+    ):
+        """edit_menu: right-click offers the page's own items (its
+        steedUI.contextItems) and copying, pasting and selecting, rather than
+        nothing; the page's other menu entries (Back, Reload, View source)
+        never show."""
         super().__init__(parent)
         self.asset = asset
         self.label = label
@@ -105,7 +124,12 @@ class HtmlSurface(QWidget):
         layout.addStretch()
         self.stack.addWidget(self.fallback)
         self.view = webengine.View(self)
-        self.view.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
+        self.context_menu = None  # The right-click menu shown last.
+        if edit_menu:
+            self.view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+            self.view.customContextMenuRequested.connect(self._context_menu)
+        else:
+            self.view.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
         self.view.setAccessibleName(f"Steed {label} interface")
         self.stack.addWidget(self.view)
         self.stack.setCurrentWidget(self.fallback)
@@ -373,6 +397,52 @@ class HtmlSurface(QWidget):
         )
         webengine.run_in(
             self.page, f"window.steedUI && window.steedUI.render({payload})", rendered
+        )
+
+    def _context_menu(self, point):
+        """Right-click: what the page offers where you clicked (Copy Reply),
+        then the engine's own editing entries for a field, or Copy and Select
+        All elsewhere."""
+        if self.disposed or not self.ready:
+            return
+        where = self.view.mapToGlobal(point)
+        request = self.view.lastContextMenuRequest()
+        editable = bool(request is not None and request.isContentEditable())
+
+        def show(items):
+            if self.disposed or not self.ready:
+                return
+            menu = QMenu(self.view)
+            menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+            items = items if isinstance(items, list) else []
+            for index, label in enumerate(items[:4]):
+                if isinstance(label, str) and label:
+                    menu.addAction(label[:60]).triggered.connect(
+                        lambda _=False, index=index: webengine.run_in(
+                            self.page,
+                            "window.steedUI && steedUI.contextAction && "
+                            f"steedUI.contextAction({index})",
+                        )
+                    )
+            if menu.actions():
+                menu.addSeparator()
+            names = (
+                ("undo", "redo", None, "cut", "copy", "paste", None, "select_all")
+                if editable
+                else ("copy", None, "select_all")
+            )
+            for name in names:
+                if name is None:
+                    menu.addSeparator()
+                else:
+                    menu.addAction(webengine.menu_action(self.page, name))
+            self.context_menu = menu
+            menu.popup(where)
+
+        webengine.run_in(
+            self.page,
+            "window.steedUI && steedUI.contextItems ? steedUI.contextItems() : []",
+            show,
         )
 
     def focus_content(self, field=False):

@@ -201,6 +201,67 @@ class HtmlAgentTests(unittest.TestCase):
             "auto",
         )
 
+    def test_a_reply_copies_with_its_button_or_a_right_click(self):
+        from PyQt6.QtWidgets import QApplication
+
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        reply = (
+            "**Kettles** compared:\n\n| Kettle | Price |\n|---|---|\n| Steel | £30 |"
+        )
+        self.command("conversation.reply", task_id=task, message_id="facts", text=reply)
+        self.wait_for(
+            lambda: self.value(sidebar, "document.querySelectorAll('td').length === 2")
+        )
+        clipboard = QApplication.clipboard()
+        clipboard.clear()
+        # Copy, under the reply: the words as written, and as shown, so the
+        # table pastes as a table into a document or spreadsheet.
+        self.assertEqual(
+            self.value(
+                sidebar, "$('messages').querySelector('.copy-reply').textContent"
+            ),
+            "Copy",
+        )
+        self.value(sidebar, "$('messages').querySelector('.copy-reply').click(); true")
+        self.wait_for(lambda: clipboard.text() == reply)
+        self.assertIn("<table>", clipboard.mimeData().html())
+        self.assertIn("<strong>Kettles</strong>", clipboard.mimeData().html())
+        self.assertEqual(
+            self.value(
+                sidebar, "$('messages').querySelector('.copy-reply').textContent"
+            ),
+            "Copied",
+        )
+        # Right-click on the reply: Copy Reply, then Copy and Select All.
+        clipboard.clear()
+        view = sidebar.surface.view
+        point = self.value(
+            sidebar,
+            """(() => { const r = document.querySelector('.message.agent p')
+              .getBoundingClientRect(); return [r.left + 5, r.top + 5]; })()""",
+        )
+        from PyQt6.QtCore import QPoint
+
+        QTest.mouseClick(
+            view.focusProxy(),
+            Qt.MouseButton.RightButton,
+            Qt.KeyboardModifier.NoModifier,
+            QPoint(int(point[0]), int(point[1])),
+        )
+        self.wait_for(lambda: sidebar.surface.context_menu is not None)
+        menu = sidebar.surface.context_menu
+        labels = [a.text().replace("&", "") for a in menu.actions() if a.text()]
+        self.assertEqual(labels[0], "Copy Reply")
+        self.assertIn("Copy", labels)
+        self.assertIn("Select all", [label.capitalize() for label in labels])
+        menu.actions()[0].trigger()
+        self.wait_for(lambda: clipboard.text() == reply)
+        menu.close()
+        # Only messages of the open chat are copied.
+        self.assertFalse(sidebar.copy_message("not-a-message", ""))
+
     def test_the_chat_follows_new_replies_unless_you_scrolled_up(self):
         _, sidebar = self.loaded()
         task = self.connect_task(sidebar)

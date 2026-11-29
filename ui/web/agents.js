@@ -296,6 +296,16 @@ function messageNode(log, previous, message, agentName) {
     const body = document.createElement("div");
     body.className = "message-body";
     node.append(heading, body);
+    if (message.role !== "user") {
+      // Under a reply: Copy (its words, and as shown: a table pastes as one).
+      const tools = document.createElement("div");
+      tools.className = "message-tools";
+      const copy = document.createElement("button");
+      copy.type = "button"; copy.className = "copy-reply"; copy.textContent = "Copy";
+      copy.title = "Copy this reply";
+      tools.append(copy);
+      node.append(tools);
+    }
   }
   previous.delete(message.id);
   const user = message.role === "user";
@@ -303,13 +313,36 @@ function messageNode(log, previous, message, agentName) {
   node.firstChild.firstChild.textContent = user ? "You" : agentName;
   node.firstChild.lastChild.textContent = user ? message.delivery || "" : message.state === "complete" ? "" : (MESSAGE_STATES[message.state] || message.state);
   // Agent messages and service diagnostics are data, never HTML or commands.
+  const body = node.querySelector(".message-body");
   if (node.dataset.text !== message.text) {
     node.dataset.text = message.text;
-    if (user) userBody(node.lastChild, message.text);
-    else markdown(node.lastChild, message.text);
+    if (user) userBody(body, message.text);
+    else markdown(body, message.text);
   }
+  // A reply still arriving is copied once it is whole.
+  node.classList.toggle("streaming", message.state === "streaming");
   log.append(node);
 }
+
+// Copy a reply: its words as the agent wrote them, and as shown (so a table
+// pastes as a table). Steed puts them on the clipboard; the button says so.
+const COPY_HTML = 40000;
+function copyMessage(node) {
+  if (!node || !node.isConnected || node.classList.contains("streaming")) return;
+  const html = node.querySelector(".message-body").innerHTML;
+  command("copy", {value: node.dataset.id, html: html.length <= COPY_HTML ? html : ""});
+  const button = node.querySelector(".copy-reply");
+  if (button) {
+    button.textContent = "Copied";
+    clearTimeout(button.reset);
+    button.reset = setTimeout(() => { button.textContent = "Copy"; }, 1500);
+  }
+}
+// Right-click on a reply offers Copy Reply (HtmlSurface asks for these).
+let contextMessage = null;
+document.addEventListener("contextmenu", event => {
+  contextMessage = event.target.closest ? event.target.closest(".message.agent") : null;
+});
 
 // The chat follows new replies while you are at (or near) its end. Scrolled
 // up to read, it stays where you are and "New reply ↓" says one came.
@@ -652,6 +685,13 @@ new ResizeObserver(() => { if (followEnd && state?.usable) toEnd(); }).observe($
 // message box would stay at its tallest: it fits again whenever the width changes.
 addEventListener("resize", () => { if (!$("compose").hidden) fitComposer(); });
 $("new-reply").addEventListener("click", toEnd);
+$("messages").addEventListener("click", event => {
+  const button = event.target.closest(".copy-reply");
+  if (button) copyMessage(button.closest(".message"));
+});
+window.steedUI.contextItems = () =>
+  contextMessage && contextMessage.isConnected && !contextMessage.classList.contains("streaming") ? ["Copy Reply"] : [];
+window.steedUI.contextAction = index => { if (index === 0) copyMessage(contextMessage); };
 $("activity-toggle").addEventListener("click", () => {
   if (!state) return;
   activityOpen = $("activity-toggle").getAttribute("aria-expanded") !== "true";

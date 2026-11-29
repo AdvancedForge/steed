@@ -26,6 +26,9 @@ OTHER_MODEL = "__other__"
 NEW_CHAT_AGENT = "new_chat_agent"
 # Waiting chats offered to end for a new one (Steed runs two).
 CHATS_OFFERED = 2
+# A reply copied as shown (its HTML) up to this size (a command from the page
+# stays under HtmlSurface's limit); longer, as text only.
+COPY_HTML_LIMIT = 40000
 # "Ask me before a chat passes": the amounts offered (0: don't ask).
 COST_ASKS = (0.0, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0)
 
@@ -174,7 +177,8 @@ class AgentSidebar(QDockWidget):
         self._dismissed_failures = {}
         self._detached = False
         self._state = {}
-        self.surface = HtmlSurface("agents", self)
+        # Right-click copies (a reply, or what you selected) and pastes.
+        self.surface = HtmlSurface("agents", self, edit_menu=True)
         self.surface.command.connect(self._on_command)
         self.surface.reloading.connect(self._reload_context)
         self.setWidget(self.surface)
@@ -435,6 +439,7 @@ class AgentSidebar(QDockWidget):
             "chat_model": {"value"},
             "skill": {"value"},
             "cost_ask": {"value"},
+            "copy": {"value", "html"},
         }
         operations = {
             "new_chat": self.start_chat,
@@ -515,6 +520,12 @@ class AgentSidebar(QDockWidget):
             self.set_chat_model(command["value"])
         elif action == "cost_ask" and isinstance(command["value"], str):
             self.set_cost_ask(command["value"])
+        elif (
+            action == "copy"
+            and isinstance(command["value"], str)
+            and isinstance(command["html"], str)
+        ):
+            self.copy_message(command["value"], command["html"])
         elif action == "skill" and isinstance(command["value"], str):
             run = getattr(self.browser_window, "run_skill", None)
             if run is not None:
@@ -1605,6 +1616,36 @@ class AgentSidebar(QDockWidget):
         }
         self._publish()
         return sent
+
+    def copy_message(self, message_id, html=""):
+        """A message of the open chat on the clipboard: its words as the agent
+        wrote them (Markdown), and as shown (html: the page's drawing of it,
+        so a table pastes as a table into a document or spreadsheet). True
+        once copied."""
+        if self._private or self._detached:
+            return False
+        text = next(
+            (
+                m["text"]
+                for m in (
+                    *self.state.get("messages", ()),
+                    *self.state.get("earlier", ()),
+                )
+                if m["id"] == message_id and m["state"] != "cleared"
+            ),
+            None,
+        )
+        if text is None:
+            return False
+        from PyQt6.QtCore import QMimeData
+        from PyQt6.QtWidgets import QApplication
+
+        data = QMimeData()
+        data.setText(text)
+        if html and len(html) <= COPY_HTML_LIMIT:
+            data.setHtml(html)
+        QApplication.clipboard().setMimeData(data)
+        return True
 
     def cancel_task(self):
         if self.state.get("can_cancel"):

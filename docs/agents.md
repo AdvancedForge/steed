@@ -457,7 +457,11 @@ panel's edge to widen it; Layout keeps a width for it). A numbered list keeps
 counting across blank lines and what is indented under an item, and one that
 resumes after a paragraph starts at its own number. They are built from
 plain text nodes, never parsed as HTML, so markup in a reply shows as text and
-links are shown, not followed. The message box grows as you type; **Enter**
+links are shown, not followed. **Copy** under a reply (or **Copy Reply** when
+you right-click it) puts it on the clipboard twice over: as the agent wrote it
+(Markdown, for plain-text places) and as shown, so a table pastes as a table
+into a document or spreadsheet. Right-click elsewhere offers Copy and Select
+All, and in the message box Cut, Copy, Paste and Undo. The message box grows as you type; **Enter**
 sends and **Shift+Enter** starts a new line (**Ctrl+Enter** also sends). In a
 draft Steed put there for you to finish, Enter starts a line until you have
 typed in it, so it never goes while you are adding to it. What you send leaves
