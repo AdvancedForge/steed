@@ -107,6 +107,38 @@ class GroupTests(unittest.TestCase):
         )
         self.assertIsNone(tab.group_id)
 
+    def test_the_group_name_box_keeps_off_a_panel_beside_the_page(self):
+        # For a tab at the right it ran on over the agent sidebar.
+        from ui.html_dialog import HtmlDialog
+
+        window = self.window
+        # The page area ends well before the screen does (a sidebar docked
+        # beside it, or a narrower window): the box keeps to the page area.
+        screen = window.screen().availableGeometry()
+        size = window.size()
+        self.addCleanup(window.resize, size)
+        window.resize(max(640, screen.width() - 400), size.height())
+        window.move(screen.left(), window.y())
+        QCoreApplication.processEvents()
+        tab = window._new_tab(url="about:blank", return_tab=True)
+        index = window.tabs.index(tab)
+        strip, area = window.tab_bar, window.tab_container
+        right = area.mapToGlobal(QPoint(area.width(), 0)).x()
+        clicked = QPoint(right - 60, strip.mapToGlobal(QPoint(0, 0)).y() + 10)
+        with patch.object(window, "_show_html_menu"):
+            window._show_tab_menu(index, clicked)
+        placed = []
+
+        def shown(host):
+            placed.append(host.geometry())
+            return 0  # Cancel.
+
+        with patch.object(HtmlDialog, "exec", shown):
+            window._handle_group_rename_request(index)
+        (box,) = placed
+        self.assertEqual(box.width(), 420)
+        self.assertLessEqual(box.right(), right, (screen, window.geometry()))
+
     def test_colours_are_shown_and_kept(self):
         group, _ = self.grouped("Work", ["https://example.org/a"])
         self.window.set_group_color(group.group_id, "red")

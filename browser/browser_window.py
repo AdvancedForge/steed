@@ -8748,10 +8748,11 @@ class BrowserWindow(QMainWindow):
             for tab in list(self.tabs[self.tabs.index(anchor) + 1 :]):
                 self._close_tab_object(tab)
 
-    def _beside_tab(self, tab):
-        """Where a small box about a tab opens, as Chrome's group editor
-        does: under the tab strip at the tab (beside side tabs), not wherever
-        the menu that asked for it was."""
+    def _beside_tab(self, tab, width=420):
+        """Where a small box about a tab (width wide) opens, as Chrome's group
+        editor does: under the tab strip at the tab (beside side tabs), not
+        wherever the menu that asked for it was, and inside the page area,
+        never over a panel docked beside it (the agent sidebar)."""
         strip = self.tab_bar
         clicked = getattr(self, "_tab_menu_point", None)
         point = clicked[1] if clicked is not None and clicked[0] is tab else None
@@ -8761,10 +8762,14 @@ class BrowserWindow(QMainWindow):
                 corner.x() + strip.width() + 6,
                 (point.y() if point is not None else corner.y() + 40) - 16,
             )
+        area = self.tab_container
+        right = area.mapToGlobal(QPoint(area.width(), 0)).x() - 8
+        left = area.mapToGlobal(QPoint(0, 0)).x() + 8
+        x = point.x() - 40 if point is not None else corner.x() + strip.width() // 2
+        if point is None:
+            x -= width // 2
         return QPoint(
-            point.x() - 40
-            if point is not None
-            else corner.x() + strip.width() // 2 - 210,
+            max(left, min(x, right - width)),
             corner.y() + strip.height() + 4,
         )
 
