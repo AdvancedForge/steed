@@ -7984,6 +7984,8 @@ class BrowserWindow(QMainWindow):
         if not 0 <= index < len(self.tabs):
             return
         tab = self.tabs[index]
+        # Where it was right-clicked: a box about the tab opens there.
+        self._tab_menu_point = (tab, QPoint(position))
         web = tab.url().scheme() in ("http", "https")
         menu = QMenu(self)
         menu.addAction("New Tab to the Right", lambda: self._new_tab(index=index + 1))
@@ -8696,8 +8698,36 @@ class BrowserWindow(QMainWindow):
             for tab in list(self.tabs[self.tabs.index(anchor) + 1 :]):
                 self._close_tab_object(tab)
 
+    def _beside_tab(self, tab):
+        """Where a small box about a tab opens, as Chrome's group editor
+        does: under the tab strip at the tab (beside side tabs), not wherever
+        the menu that asked for it was."""
+        strip = self.tab_bar
+        clicked = getattr(self, "_tab_menu_point", None)
+        point = clicked[1] if clicked is not None and clicked[0] is tab else None
+        corner = strip.mapToGlobal(QPoint(0, 0))
+        if getattr(strip, "vertical", False):
+            return QPoint(
+                corner.x() + strip.width() + 6,
+                (point.y() if point is not None else corner.y() + 40) - 16,
+            )
+        return QPoint(
+            point.x() - 40
+            if point is not None
+            else corner.x() + strip.width() // 2 - 210,
+            corner.y() + strip.height() + 4,
+        )
+
     def _handle_group_rename_request(self, tab_index: int):
-        name, ok = QInputDialog.getText(self, "Tab Group", "Group name:")
+        if not 0 <= tab_index < len(self.tabs):
+            return
+        name, ok = QInputDialog.getText(
+            self,
+            "Tab Group",
+            "Group name:",
+            anchor=self._beside_tab(self.tabs[tab_index]),
+            size=(420, 240),
+        )
         if ok:
             group = name.strip() or None
             if group:

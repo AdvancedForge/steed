@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from PyQt6.QtCore import QCoreApplication, QEvent
+from PyQt6.QtCore import QCoreApplication, QEvent, QPoint
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser.browser_window import BrowserWindow
@@ -78,6 +78,34 @@ class GroupTests(unittest.TestCase):
         members = [i for i, t in enumerate(window.tabs) if t.group_id == group.group_id]
         self.assertEqual(members, list(range(members[0], members[-1] + 1)))
         self.assertEqual(len(members), 3)
+
+    def test_the_group_name_box_opens_at_its_tab(self):
+        # It opened where the menu was clicked, sized for a settings page:
+        # off to one side, half over the agent sidebar.
+        from ui.html_dialog import HtmlDialog
+
+        window = self.window
+        tab = window._new_tab(url="about:blank", return_tab=True)
+        index = window.tabs.index(tab)
+        strip = window.tab_bar
+        clicked = strip.mapToGlobal(QPoint(200, strip.height() // 2))
+        with patch.object(window, "_show_html_menu"):
+            window._show_tab_menu(index, clicked)
+        placed = []
+
+        def shown(host):
+            placed.append(host.geometry())
+            return 0  # Cancel.
+
+        with patch.object(HtmlDialog, "exec", shown):
+            window._handle_group_rename_request(index)
+        (box,) = placed
+        self.assertEqual(box.width(), 420)
+        self.assertEqual(box.left(), clicked.x() - 40)
+        self.assertEqual(
+            box.top(), strip.mapToGlobal(QPoint(0, strip.height())).y() + 4
+        )
+        self.assertIsNone(tab.group_id)
 
     def test_colours_are_shown_and_kept(self):
         group, _ = self.grouped("Work", ["https://example.org/a"])

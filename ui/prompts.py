@@ -73,7 +73,12 @@ class InputDialog(HtmlPresentation, NativeInputDialog):
         text="",
         flags=Qt.WindowType.Widget,
         inputMethodHints=Qt.InputMethodHint.ImhNone,
+        *,
+        anchor=None,
+        size=None,
     ):
+        """anchor: the screen point the box opens at (beside what it is
+        about) and size its (width, height); else Steed places it."""
         from PyQt6.QtWidgets import QLineEdit
 
         box = cls(parent)
@@ -81,6 +86,7 @@ class InputDialog(HtmlPresentation, NativeInputDialog):
         box.setLabelText(label)
         box.setTextEchoMode(QLineEdit.EchoMode(echo))
         box.setTextValue(text)
+        box.popup_anchor, box.popup_size = anchor, size
         return cls._result(box)
 
     @classmethod
