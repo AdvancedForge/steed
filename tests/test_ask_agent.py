@@ -195,13 +195,18 @@ class AskAgentTests(unittest.TestCase):
         self.assertTrue(self.sidebar.drafts[-1].startswith("Fill in the form"))
         self.assertIn("(page attached)", self.sidebar.drafts[-1])
         self.assertEqual(self.sidebar.attached[-1][1], self.tab)
-        # Extracting a selection sends at once, with the selection quoted.
-        with patch.object(self.window, "agent_message") as message:
-            errands(Request(selection="Anemones: 4"))["Extract This"].trigger()
-        text = message.call_args.args[0]
-        self.assertTrue(text.startswith("Pull the key facts"))
-        self.assertIn("> Anemones: 4", text)
-        self.assertTrue(message.call_args.kwargs["send"])
+        # Extract This puts its ask in the message box, as Ask Agent About
+        # This Page does, so you can say what to pull out before it goes:
+        # the selection quoted, or the page attached.
+        errands(Request(selection="Anemones: 4"))["Extract This"].trigger()
+        self.assertTrue(self.sidebar.drafts[-1].startswith("Pull the key facts"))
+        self.assertIn("> Anemones: 4", self.sidebar.drafts[-1])
+        self.assertTrue(self.sidebar.prepared)
+        errands(Request())["Extract This"].trigger()
+        self.assertTrue(self.sidebar.drafts[-1].startswith("Pull the main facts"))
+        self.assertIn("(page attached)", self.sidebar.drafts[-1])
+        self.assertEqual(self.sidebar.attached[-1][1], self.tab)
+        self.assertTrue(self.sidebar.prepared)
         # With another web tab open, Compare is offered.
         self.window._new_tab(url="https://example.org/other")
         other = self.window.tabs[self.window.current_tab_index]

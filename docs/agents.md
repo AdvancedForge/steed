@@ -724,7 +724,7 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   agent to fill the form from what it knows about you and ask about the rest,
   without sending it), **Extract
   This** (the selection, or the page's main facts and figures, as a table to
-  copy; sent at once) and **Compare with Other Tabs…** (the Compare dialog,
+  copy; put in the message box for you to add to and send) and **Compare with Other Tabs…** (the Compare dialog,
   when another web page is open).
 - **Type `@` in the address bar**, then a question (`@summarize this`), and
   press Enter: it goes straight to your agent (the chat shown, as a follow-up;

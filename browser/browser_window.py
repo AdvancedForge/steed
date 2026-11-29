@@ -3045,13 +3045,14 @@ class BrowserWindow(QMainWindow):
                 "Fill This Form" if in_field else "Fill a Form on This Page",
                 lambda: self.ask_agent(tab, question=FILL_FORM),
             )
+            # Like Ask Agent About This Page, its ask waits in the message
+            # box: you may say what to pull out before it goes.
             errands.addAction(
                 "Extract This",
                 lambda: self.ask_agent(
                     tab,
                     selection=selection,
                     question=EXTRACT_SELECTION if selection else EXTRACT_PAGE,
-                    send=True,
                 ),
             )
             others = [
