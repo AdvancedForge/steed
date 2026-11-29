@@ -1029,6 +1029,30 @@ class SimpleNewTabTests(unittest.TestCase):
         self.assertNotIn("frost", window.tab_bar.chrome)
         self.assertNotIn("border-image", window.address_bar.styleSheet())
 
+    def test_until_the_photo_draws_the_page_shows_its_colour_not_grey(self):
+        import re
+
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.wait(lambda: self.pages.photos.current() is not None)
+        self.loaded(tab)
+        html = self.pages.render("global", "newtab").decode()
+        rule = re.search(r"body \{ --newtab-image: url\(\"data:image/jpeg[^}]*\}", html)
+        self.assertIsNotNone(rule)
+        tone = re.search(r"--newtab-color: (#[0-9a-fA-F]{6});", rule.group(0))
+        self.assertIsNotNone(tone, "the page's grey showed before every photo")
+        self.assertEqual(tone.group(1), self.pages.theme_tint("global"))
+        # The page's background is that colour while the picture decodes.
+        self.wait(
+            lambda: (
+                self.js(
+                    tab,
+                    "getComputedStyle(document.body).getPropertyValue('--newtab-color')"
+                    ".trim()",
+                )
+                == tone.group(1)
+            )
+        )
+
     def test_glass_tabs_on_the_side_are_frosted_to_the_bottom(self):
         import base64
 

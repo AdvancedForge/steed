@@ -1231,13 +1231,7 @@ class StartPages(QObject):
                 return None
             return photo["color"] or theme_color(QImage(str(photo["path"])))
         if settings["background"] == "image" and settings["image"]:
-            image = settings["image"]
-            if image not in self._image_tints:
-                import base64
-
-                data = base64.b64decode(image.split(",", 1)[1])
-                self._image_tints = {image: theme_color(QImage.fromData(data))}
-            return self._image_tints[image]
+            return self._image_tint(settings["image"])
         return None
 
     def background_image(self, profile):
@@ -1328,7 +1322,12 @@ class StartPages(QObject):
 
         choice = settings["background"]
         if choice == "image" and settings["image"]:
-            return (f'body {{ --newtab-image: url("{settings["image"]}"); }}', "", True)
+            return (
+                f'body {{ --newtab-image: url("{settings["image"]}");'
+                f"{self._underneath(image=settings['image'])} }}",
+                "",
+                True,
+            )
         if choice == "photo":
             self.refresh_photo(settings)
             photo = self.photos.current()
@@ -1348,7 +1347,8 @@ class StartPages(QObject):
                         else f'<span class="credit">Photo: {author}</span>'
                     )
                     return (
-                        f'body {{ --newtab-image: url("data:image/jpeg;base64,{data}"); }}',
+                        f'body {{ --newtab-image: url("data:image/jpeg;base64,{data}");'
+                        f"{self._underneath(photo=photo)} }}",
                         credit,
                         True,
                     )
@@ -1359,6 +1359,36 @@ class StartPages(QObject):
         if color:
             return (f"body {{ --newtab-color: {color}; }}", "", _is_dark(color))
         return (FALLBACK_GRADIENT_DARK if dark else FALLBACK_GRADIENT, "", False)
+
+    def _underneath(self, photo=None, image=None):
+        """ " --newtab-color: #…;": the picture's own colour, shown until the
+        picture has drawn (it was the page's grey, a flash before every New
+        Tab); "" when unknown."""
+        from PyQt6.QtGui import QImage
+
+        from services.newtab_photo import theme_color
+
+        tone = None
+        if photo is not None:
+            tone = photo.get("color") or theme_color(QImage(str(photo["path"])))
+        elif image:
+            tone = self._image_tint(image)
+        if not isinstance(tone, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", tone):
+            return ""
+        return f" --newtab-color: {tone};"
+
+    def _image_tint(self, image):
+        """Your own image's colour (theme_color), kept for the last image."""
+        if image not in self._image_tints:
+            import base64
+
+            from PyQt6.QtGui import QImage
+
+            from services.newtab_photo import theme_color
+
+            data = base64.b64decode(image.split(",", 1)[1])
+            self._image_tints = {image: theme_color(QImage.fromData(data))}
+        return self._image_tints[image]
 
     def refresh_photo(self, settings, now=False):
         """A new photo when one is due, from the source these settings choose."""

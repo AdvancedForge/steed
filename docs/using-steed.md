@@ -520,7 +520,9 @@ Closing a tab reloads nothing unless a page lists recently closed tabs. Steed ke
 `~/.custom_browser/newtab/` and fetches the next in the background, so a new
 tab never waits. The first is fetched as soon as you choose Photo (on Welcome
 or in Customize); until it arrives, or offline, the page shows the dusk colours
-of Welcome's Photo tile under light text, never Colour's pale wash.
+of Welcome's Photo tile under light text, never Colour's pale wash. While a
+New Tab's photo (or your own image) is still being drawn, the page shows the
+picture's own colour, not a grey page.
 Picsum is only contacted while a profile uses the photo background. The gear
 at the top right opens a panel on the page itself, and ☰ opens Steed's menus;
 opening one closes the other, and a click elsewhere on the page or Escape
