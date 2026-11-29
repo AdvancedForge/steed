@@ -36,7 +36,8 @@ connection setup; opening them does not grant browser access.
 Settings has no Save button: as in Chrome and Firefox, each change is saved
 and applied to every window as you make it — a switch or a choice at once, a
 typed address or name when you leave its field or press Enter (the bar at the
-bottom says "Saved when you leave the field" while you type, then "Saved.").
+bottom says "Saved when you leave the field" while you type, then "Saved." for
+a moment after each change, the same in every section).
 Closing Settings while typing keeps what was saved before. Dark appearance
 changes every window and Steed's pages at once.
 **Dark websites** (Settings → View) shows websites dark even when they have no

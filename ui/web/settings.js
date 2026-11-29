@@ -1,6 +1,10 @@
 const $ = id => document.getElementById(id);
 let bridge = null, state = null, context = null, sequence = 0, version = 0, busy = null;
 let profilesKey = null, renameTarget = null, lastIntent = null, reviewId = null;
+// "Saved." is said for a moment after each change, the same in every
+// section; what a profile action did stays until you move on.
+const SAVED_MS = 2500;
+let savedAck = null, savedShown = false, savedTimer = null;
 const fields = [...document.querySelectorAll('[data-pref]')];
 function show(id, value) { $(id).hidden = !value; }
 function text(id, value) { $(id).textContent = value || ''; }
@@ -74,14 +78,19 @@ window.steedUI = {render(next) {
   show('error', !!next.error); text('error', next.error);
   // What Save or a profile action just did shows in the bar at the bottom,
   // beside Save, never over the page; it goes when you move on.
-  show('notice', !!next.notice); text('notice', next.notice); show('save-state', !next.notice);
+  if (next.notice === 'Saved.' && savedAck !== next.ack) {
+    savedAck = next.ack; savedShown = true; clearTimeout(savedTimer);
+    savedTimer = setTimeout(() => { savedShown = false; if (state) window.steedUI.render(state); }, SAVED_MS);
+  }
+  const notice = next.notice === 'Saved.' && !savedShown ? '' : next.notice;
+  show('notice', !!notice); text('notice', notice); show('save-state', !notice);
   show('external', next.external_changes); show('private', next.private);
   text('effective-ua', next.effective_ua || 'The engine default is used when no override is set.');
   text('ua-warning', next.ua_warning); $('ua-warning').hidden = !next.ua_warning;
   text('save-state', next.dirty ? 'Saved when you leave the field' : '');
   // The bar only says something: what was saved, or that typing is saved
   // when you leave the field.
-  document.body.classList.toggle('settings-clean', !next.dirty && !next.review && !next.error && !next.notice);
+  document.body.classList.toggle('settings-clean', !next.dirty && !next.review && !next.error && !notice);
   text('profile-intent', {rename: 'Choose an inactive profile below, then select Rename.', archive: 'Choose an inactive profile below, then select Archive.', switch: 'Switch here or use the Profile quick-switch shortcuts.'}[next.intent] || '');
   for (const b of document.querySelectorAll('[data-destination]')) b.dataset.unavailable = String(!next.window_links);
   $('create-profile').dataset.unavailable = String(!next.profiles_available);

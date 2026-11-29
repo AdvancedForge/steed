@@ -539,6 +539,27 @@ class HtmlSettingsTests(unittest.TestCase):
             )
         )
 
+    def test_saved_is_said_for_a_moment_the_same_in_every_section(self):
+        # "Saved." stayed in one section's bar and was missing from the
+        # others, so some sections seemed to save and others not.
+        window, dialog = self.loaded(section="view")
+        footer = (
+            "getComputedStyle(document.querySelector('.settings-footer'))"
+            ".display !== 'none'"
+        )
+        notice = "document.getElementById('notice')"
+        for section, switch in (("view", "dark_mode"), ("privacy", "strip_tracking")):
+            with self.subTest(section=section):
+                dialog.open_section(section)
+                self.wait_for(lambda: not self.value(dialog, footer))
+                self.click(dialog, switch)
+                self.wait_for(lambda: self.value(dialog, footer))
+                self.assertEqual(self.value(dialog, notice + ".textContent"), "Saved.")
+                # Then the bar goes, as it is in a section where nothing
+                # changed.
+                self.wait_for(lambda: not self.value(dialog, footer))
+                self.assertEqual(dialog.state["notice"], "Saved.")
+
     def test_cookies_section_in_plain_words_with_blocking_and_the_list(self):
         window, dialog = self.loaded(section="cookies")
         # Cookies is part of Privacy & security now; its old name opens it.
