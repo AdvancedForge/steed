@@ -474,7 +474,9 @@ many chats as it can and that one is waiting for you: the new chat takes its
 place, no question asked). The message box keeps its
 shape while the new chat starts (its model shows, to change once it is
 ready), and a click anywhere in the box types in it. Beside it is the chat's model (for Codex, Claude Code and ACP
-agents that list theirs): choose another and the chat's next replies use it,
+agents that list theirs; the agent's own default reads as what it runs, such
+as **GPT-6.1 Terra (default)**, and the agent, the model and Send keep to one
+row, a model name too long for it shortened, whole when pointed at): choose another and the chat's next replies use it,
 in the same conversation, and once the agent has taken it the chat carries on
 with it after Steed closes (one it refuses is never kept: the last one it
 took is); new chats keep the model chosen for them. Claude Code changes it at once (a model

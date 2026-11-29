@@ -99,17 +99,17 @@
 .workspace .composer-box { display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 6px 6px 6px 4px;
   border-radius: 18px; }
 /* Under the text: the chat's agent (choose another for a new chat with it) and Send. */
-.workspace .composer-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; padding-left: 6px; }
+.workspace .composer-tools { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; min-width: 0; padding-left: 6px; }
 .workspace .composer-tools .send { margin-left: auto; }
-.workspace .agent-switch { width: auto; field-sizing: content; max-width: calc(100% - 48px); min-height: 28px; margin: 0; padding: 4px 26px 4px 11px;
+.workspace .agent-switch { width: auto; field-sizing: content; max-width: calc(100% - 48px); min-height: 28px; margin: 0; padding: 4px 21px 4px 9px;
   border: 1px solid var(--border); border-radius: 999px; appearance: none; background-color: var(--surface); color: var(--ink);
   font-size: 12px; text-overflow: ellipsis;
   background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
-  background-position: calc(100% - 15px) 52%, calc(100% - 11px) 52%; background-size: 4px 4px; background-repeat: no-repeat; }
+  background-position: calc(100% - 13px) 52%, calc(100% - 9px) 52%; background-size: 4px 4px; background-repeat: no-repeat; }
 .workspace .agent-switch[hidden] { display: none; }
-/* The chat's agent and model share the row, whole: the agent's name never
-   shrinks, and a model too long for what is left goes to the next line (it
-   shortens only when longer than the whole row). */
+/* The chat's agent and model share one row with Send, as for every agent:
+   the agent's name never shrinks, and a model too long for what is left is
+   shortened (its whole name shows when pointed at). */
 .workspace .composer-tools .agent-switch { flex: 0 1 auto; min-width: 0; }
 .workspace .composer-tools #chat-agent { flex-shrink: 0; }
 .workspace .composer-box textarea { min-height: 38px; max-height: 220px; padding: 9px 10px; resize: none; line-height: 1.45; }

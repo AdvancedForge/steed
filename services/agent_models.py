@@ -161,7 +161,9 @@ def options(config, agent, name="the agent"):
             configured = codex_configured_model()
             if configured:
                 default = dict(reported).get(configured, configured)
-        found = [("", f"{name}'s default" + (f" ({default})" if default else ""))]
+        # Named first, short enough to share the message box's row with
+        # the agent's name.
+        found = [("", f"{default} (default)" if default else f"{name}'s default")]
         found += reported
     known = {model for model, _ in found}
     for model in _section(config, "agent_model_extra").get(agent, []):

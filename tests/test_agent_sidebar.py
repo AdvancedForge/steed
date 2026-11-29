@@ -101,7 +101,7 @@ class AgentSidebarTests(unittest.TestCase):
             self.assertEqual(
                 codex["models"],
                 [
-                    ["", "Codex's default (GPT-6.2-Sol)"],
+                    ["", "GPT-6.2-Sol (default)"],
                     ["gpt-6.2-sol", "GPT-6.2-Sol"],
                     [OTHER_MODEL, "Other model…"],
                 ],

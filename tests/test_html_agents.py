@@ -782,7 +782,8 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertEqual(self.value(sidebar, "composer.value"), "Plan my trip to Oslo")
 
     def test_the_chats_agent_and_model_are_shown_whole_by_the_message_box(self):
-        # In the panel's own width: "Co…" and "Codex's default (G…" before.
+        # In the panel's own width: "Co…" and "Codex's default (G…" before,
+        # then the model on a row of its own (a taller box for Codex).
         window, sidebar = self.loaded()
         providers = window.profile_manager.registry.agent_providers
         self.connect_task(sidebar)
@@ -794,7 +795,7 @@ class HtmlAgentTests(unittest.TestCase):
                 sidebar,
                 "_model_options",
                 return_value=[
-                    ("", "Codex's default (GPT-6.1 Terra)"),
+                    ("", "GPT-6.1 Terra (default)"),
                     ("gpt-6.2-sol", "GPT-6.2-Sol"),
                 ],
             ),
@@ -808,6 +809,34 @@ class HtmlAgentTests(unittest.TestCase):
                 + parseFloat(st.paddingLeft) + parseFloat(st.paddingRight) <= s.clientWidth + 1; })"""
             self.wait_for(lambda: self.value(sidebar, f"{fits}('chat-agent')"))
             self.wait_for(lambda: self.value(sidebar, f"{fits}('chat-model')"))
+            # One row: the agent, its model and Send, as for Claude Code.
+            row = """['chat-agent', 'chat-model', 'send'].map(id =>
+              Math.round(document.getElementById(id).getBoundingClientRect().top
+                + document.getElementById(id).getBoundingClientRect().height / 2))"""
+            middles = self.value(sidebar, row)
+            self.assertLessEqual(max(middles) - min(middles), 2, middles)
+        # A model name longer than the row has room for is shortened on it
+        # (whole when pointed at), not put on a row of its own.
+        with (
+            patch.object(sidebar, "chat_agent", return_value="codex"),
+            patch.object(providers, "chat_model", return_value="", create=True),
+            patch.object(
+                sidebar,
+                "_model_options",
+                return_value=[
+                    ("", "gpt-6.1-terra-experimental-long-context-preview (default)"),
+                    ("gpt-6.2-sol", "GPT-6.2-Sol"),
+                ],
+            ),
+        ):
+            sidebar.refresh()
+            self.wait_for(
+                lambda: self.value(
+                    sidebar, "$('chat-model').title.includes('long-context-preview')"
+                )
+            )
+            middles = self.value(sidebar, row)
+            self.assertLessEqual(max(middles) - min(middles), 2, middles)
 
     def test_long_agent_and_model_names_are_shown_whole(self):
         window, sidebar = self.loaded()
