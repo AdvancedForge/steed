@@ -198,6 +198,9 @@ class AddressInput(QLineEdit):
         self._select_on_release = False
         # A key pressed or a click here since the address was last entered.
         self.touched = False
+        # Web Search (Ctrl+K, Ctrl+E): what is typed is searched, never taken
+        # for an address, until it is entered or you leave the box.
+        self.search_only = False
         self.textEdited.connect(lambda _: setattr(self, "committed", False))
         self.textEdited.connect(self._complete_inline)
 
@@ -206,6 +209,7 @@ class AddressInput(QLineEdit):
         previous, self._typed = self._typed, text
         if (
             not self.autocomplete
+            or self.search_only
             or len(text) < 2
             or " " in text
             or "/" in text
@@ -227,7 +231,7 @@ class AddressInput(QLineEdit):
         self.page_url = url
         # setText clears undo/redo; a page changing its URL (redirects, SPAs)
         # must not replace what the user is editing.
-        if self.hasFocus() and self.editing():
+        if self.search_only or (self.hasFocus() and self.editing()):
             return
         if self.text() != url:
             self.setText(url)
@@ -241,9 +245,25 @@ class AddressInput(QLineEdit):
 
     def editing(self) -> bool:
         # Undoing back to the original text clears isModified() but keeps redo.
-        return not self.committed and (
-            self.isModified() or self.isUndoAvailable() or self.isRedoAvailable()
+        # An empty Web Search box stays empty while the page moves on.
+        return self.search_only or (
+            not self.committed
+            and (self.isModified() or self.isUndoAvailable() or self.isRedoAvailable())
         )
+
+    def start_search(self, engine: str) -> None:
+        """Web Search: an empty box that says what it does."""
+        if not self.search_only:
+            self.address_placeholder = self.placeholderText()
+        self.search_only = True
+        self.setPlaceholderText(f"Search {engine}")
+        self.clear()
+
+    def end_search(self) -> None:
+        """Back to the address bar (Enter, Escape, or leaving the box)."""
+        if self.search_only:
+            self.search_only = False
+            self.setPlaceholderText(getattr(self, "address_placeholder", ""))
 
     def keyPressEvent(self, event):
         # Enter itself clears this again (AddressBar._on_return_pressed).
@@ -254,6 +274,11 @@ class AddressInput(QLineEdit):
             open_list = popup is not None and popup.isVisible()
             if open_list:
                 popup.hide()
+            if self.search_only:
+                self.end_search()
+                self.setText(self.page_url)
+                self.selectAll()
+                return
             if self.editing():
                 self.setText(self.page_url)
                 self.selectAll()
@@ -285,6 +310,8 @@ class AddressInput(QLineEdit):
 
     def focusOutEvent(self, event):
         super().focusOutEvent(event)
+        if event.reason() != Qt.FocusReason.PopupFocusReason:
+            self.end_search()  # What was typed stays, as any edit does.
         if not self.editing():
             if self.text() != self.page_url:
                 self.setText(self.page_url)
@@ -632,10 +659,26 @@ class AddressBar(QWidget):
         layout.setSpacing(metrics["spacing"])
         self.setStyleSheet(toolbar_stylesheet(self.colors, self.density))
 
+    def focus_search(self) -> None:
+        """Web Search (Ctrl+K, Ctrl+E, as in Chrome and Firefox): an empty
+        box whose text goes to your search engine, even an address."""
+        self.address_input.start_search(self.search_name)
+        self.address_input.setFocus(Qt.FocusReason.ShortcutFocusReason)
+
+    def search_address(self, text: str) -> str:
+        """The search engine's address for text ("" without an engine)."""
+        from urllib.parse import quote
+
+        engine = getattr(self, "search_url", "")
+        return f"{engine}{quote(text, safe='')}" if engine else ""
+
     def _on_return_pressed(self) -> None:
         """Handle return key press."""
         text = self.address_input.text().strip()
         self.close_suggestions()
+        if self.address_input.search_only:
+            self.address_input.end_search()
+            text = self.search_address(text) or text if text else ""
         if text:
             # The edit is committed; later page URLs may replace it again.
             self.address_input.committed = True
@@ -761,7 +804,15 @@ class AddressBar(QWidget):
             )
 
         keyword = getattr(self, "keyword_source", lambda _: None)(text)
-        if text.startswith("@") and self.ask_agents:
+        searching = self.address_input.search_only
+        if searching:
+            # Web Search: the text is searched, whatever it looks like.
+            add(
+                "search",
+                f"Search {self.search_name} for “{text}”",
+                self.search_address(text) or text,
+            )
+        elif text.startswith("@") and self.ask_agents:
             # "@question" or "@name question": your assistants, first.
             for token, name, question in ask_rows(text, self.agent_source()):
                 add(
@@ -805,7 +856,7 @@ class AddressBar(QWidget):
                 break
             if matches(words, entry.title, entry.url):
                 add("history", entry.title or entry.url, entry.url)
-        completed = self._completed_site(text)
+        completed = None if searching else self._completed_site(text)
         if completed:
             # The site filled in as you typed is where Enter goes: it leads,
             # as your own page when you have one there.

@@ -289,6 +289,10 @@ shortcut, and Reader View's Exit button, show the one the command has now.
 - `Ctrl+D`: Bookmark the current page
 - `Ctrl+Shift+O`: Manage bookmarks
 - `Ctrl+R` or `F5`: Reload the current tab
+- `Ctrl+K` or `Ctrl+E`: Web Search, as in Chrome and Firefox: the address
+  bar empties and says "Search" with your engine's name; what you type there is
+  searched, even when it looks like an address (Enter goes, Escape or leaving
+  the box puts the page's address back)
 - `Ctrl+L`: Focus and select the address bar; once the page you enter there
   starts showing, the keyboard moves to it (Space and the arrow keys scroll
   it), unless you pressed a key in the address bar meanwhile

@@ -93,7 +93,7 @@ SUBMENUS = {
         (
             "Keyboard Navigation",
             (
-                ("Find Next", "Find Previous", "Go to Address Bar"),
+                ("Find Next", "Find Previous", "Go to Address Bar", "Web Search"),
                 ("Search Tabs…", "Search History…"),
                 (
                     "Follow a Link with the Keyboard",

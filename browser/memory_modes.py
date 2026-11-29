@@ -101,7 +101,7 @@ OPTIMIZATIONS = {
     "palette_keep_seconds": {
         "label": "Command palette",
         "help": "How long the palette stays loaded after you close it. Preloading "
-        "builds it when a window opens so the first Ctrl+K is instant.",
+        "builds it when a window opens, so it opens at once the first time.",
         "choices": [
             (0, "Free immediately"),
             (60, "Keep for a minute"),

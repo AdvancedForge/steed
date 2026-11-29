@@ -936,6 +936,12 @@ class BrowserWindow(QMainWindow):
         focus_address_action.setShortcut(QKeySequence("Ctrl+L"))
         focus_address_action.triggered.connect(lambda: self.address_bar.focus_address())
         view_menu.addAction(focus_address_action)
+        # Ctrl+K and Ctrl+E search from the address bar, as in Chrome and
+        # Firefox: an empty box whose text goes to your search engine.
+        web_search_action = QAction("Web Search", self)
+        web_search_action.setShortcuts([QKeySequence("Ctrl+K"), QKeySequence("Ctrl+E")])
+        web_search_action.triggered.connect(lambda: self.address_bar.focus_search())
+        view_menu.addAction(web_search_action)
         read_action = QAction("Search What You've Read…", self)
         read_action.setShortcut(QKeySequence("Ctrl+Shift+F"))
         read_action.triggered.connect(self.search_what_you_read)
@@ -7849,7 +7855,7 @@ class BrowserWindow(QMainWindow):
         if self._palette is not None:
             self._palette.keep_ms = keep * 1000
         elif keep < 0:
-            # Preload so the first Ctrl+K is instant.
+            # Preload so the palette (Ctrl+Shift+P) opens at once the first time.
             QTimer.singleShot(1500, lambda: self._closing or self._ensure_palette())
         if not hasattr(self, "_lifecycle_timer"):
             self._lifecycle_timer = QTimer(self)
