@@ -4601,6 +4601,13 @@ class BrowserWindow(QMainWindow):
                 self._switch_tab(self.tabs.index(existing))
                 self._focus_tab_content(existing, field=True)
                 return existing if return_tab else None
+            blank = self._new_tab_page_in_front()
+            if blank is not None and index is None and not self._restoring_tabs:
+                # As in Chrome: opened from New Tab, a Steed page takes its
+                # place (Back returns to it) instead of adding another tab.
+                self._navigate_tab_to_url(blank, url)
+                self._focus_tab_content(blank, field=True)
+                return blank if return_tab else None
         source_tab = self.tabs[self.current_tab_index] if self.tabs else None
         if source_tab is not None and (
             source_tab.workspace_name or getattr(source_tab, "agent_panel", False)
@@ -4667,6 +4674,20 @@ class BrowserWindow(QMainWindow):
             self._save_current_tabs()
         if return_tab:
             return tab
+
+    def _new_tab_page_in_front(self):
+        """The tab in front when it shows New Tab (a Steed page opened from
+        there replaces it), else None."""
+        tab = self._current_browser_tab()
+        if (
+            tab is None
+            or tab.workspace_name
+            or getattr(tab, "agent_panel", False)
+            or tab.pinned
+            or page_name(QUrl(self._tab_url(tab))) != "newtab"
+        ):
+            return None
+        return tab
 
     def _group_between(self, index):
         """The group whose tabs are on both sides of index, or None."""

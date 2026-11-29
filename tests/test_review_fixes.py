@@ -208,6 +208,34 @@ class WindowTests(unittest.TestCase):
         more = next(a.menu() for a in menu.actions() if a.text() == "More")
         self.assertIn("Keep This Tab Loaded", [a.text() for a in more.actions()])
 
+    def test_a_steed_page_opened_from_new_tab_takes_its_place(self):
+        # As in Chrome, rather than one more tab beside an empty New Tab.
+        from services.start_pages import page_name
+
+        window = self.window
+        blank = window._new_tab(return_tab=True)
+        self.wait(
+            lambda: page_name(blank.url()) == "newtab" and blank.history().count() == 1
+        )
+        count = len(window.tabs)
+        history = window._open_management("history")
+        self.assertIs(history, blank)
+        self.assertEqual(len(window.tabs), count)
+        self.assertEqual(blank.workspace_name, "history")
+        # From a web page a Steed page opens a tab of its own, and one already
+        # open is shown again rather than opened twice.
+        window._switch_tab(window.tabs.index(self.tab))
+        downloads = window._open_management("downloads")
+        self.assertIsNot(downloads, self.tab)
+        self.assertEqual(len(window.tabs), count + 1)
+        self.assertIs(window._open_management("history"), blank)
+        self.assertEqual(len(window.tabs), count + 1)
+        # Back returns to the New Tab it replaced.
+        window._go_back()
+        self.wait(
+            lambda: page_name(blank.url()) == "newtab" and not blank.workspace_name
+        )
+
     def test_steed_pages_are_named_in_their_tab(self):
         tab = self.window._new_tab(url="steed:settings", return_tab=True)
         index = self.window.tabs.index(tab)
