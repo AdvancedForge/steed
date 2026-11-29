@@ -10653,6 +10653,10 @@ class BrowserWindow(QMainWindow):
                     registry.commit_layout(edited, base=saved)
                 except LayoutConflict:
                     pass
+        if question == "ads":
+            self.adblock.refresh_settings()
+            if (question, answer) == welcome_questions.DOWNLOAD_LISTS:
+                self.adblock.update()  # EasyList and EasyPrivacy, now.
         self._settings_applied()
         registry.start_pages.changed.emit(profile)  # The page shows the answer.
 

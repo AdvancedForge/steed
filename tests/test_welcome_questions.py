@@ -1,4 +1,4 @@
-"""Welcome's three quick questions: optional, each answer sets a few defaults
+"""Welcome's four quick questions: optional, each answer sets a few defaults
 (and says which), all changeable later."""
 
 import unittest
@@ -34,7 +34,7 @@ class PieceTests(unittest.TestCase):
         self.assertNotIn('class="answer on"', page)
         # The note under each question is there before it is answered (empty),
         # so answering never moves the questions below.
-        self.assertEqual(page.count('<p class="sets"></p>'), 3)
+        self.assertEqual(page.count('<p class="sets"></p>'), len(QUESTIONS))
         chosen = rendered({"weight": "light"})
         self.assertEqual(chosen.count('class="answer on"'), 1)
         self.assertIn(
@@ -116,6 +116,26 @@ class WindowTests(unittest.TestCase):
         )
         html = html.decode() if isinstance(html, bytes) else str(html)
         self.assertEqual(html.count('class="answer on"'), 3)
+
+    def test_it_offers_ad_blocking_and_says_what_it_can_not_block(self):
+        # Blocking was on (with the starter list) without anyone being told,
+        # and YouTube's ads showed anyway.
+        from unittest.mock import patch
+
+        page = welcome_steps("photo", glass=False)
+        self.assertIn("Block ads and trackers?", page)
+        config, blocker = self.window.config, self.window.adblock
+        with patch.object(blocker, "update") as download:
+            self.answer("ads", "off")
+            self.assertFalse(config.get("adblock_enabled"))
+            self.assertFalse(blocker.applies_now())
+            download.assert_not_called()
+            self.answer("ads", "lists")
+            self.assertTrue(config.get("adblock_enabled"))
+            self.assertTrue(blocker.applies_now())
+            download.assert_called_once()
+        self.assertIn("YouTube", EFFECTS["ads"]["lists"][4])
+        self.assertIn("your own", EFFECTS["ads"]["starter"][4])
 
     def test_clicking_an_answer_shows_it_on_the_same_step(self):
         tab = self.window.tabs[self.window.current_tab_index]

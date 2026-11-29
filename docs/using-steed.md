@@ -11,7 +11,7 @@ become Global, while other explicitly selected profiles are preserved.
 
 `steed:welcome` is a short tour in four steps, one idea each: how Steed looks
 (a photo or colour background, marked **Chosen**, and a **Liquid glass**
-switch; both apply as you choose), three quick questions, bringing
+switch; both apply as you choose), four quick questions, bringing
 your bookmarks, history and passwords from another browser (or from a
 bookmarks file you exported: **Import a bookmarks file…**), and bringing an
 assistant, or not: Steed works fully without one, and five cards (on this
@@ -35,6 +35,13 @@ says which under it (all can be changed later):
 | | Balanced | Memory: Balanced, every effect, tab previews |
 | | Light on memory | Memory: Memory saver, fewer effects, no tab previews |
 | How should Steed tell you things? | On my desktop / Only inside Steed / Only when it needs me / Not at all | [Notifications](#notifications) |
+| Block ads and trackers? | Block most | Ad blocking on, and EasyList and EasyPrivacy downloaded at once |
+| | Only the main networks | Ad blocking on with Steed's starter list (the default) |
+| | Don't block | Ad blocking off |
+
+Blocking is on from the start either way; the answers say so, and that video
+ads a site plays from its own servers (YouTube's) still show. Tools → Ad
+Blocking takes rules of your own as well.
 
 The answers are kept in `config.json` as `welcome_answers`. After that,
 Steed teaches as you go: the first time you reach the address bar, a website,

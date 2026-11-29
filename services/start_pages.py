@@ -1334,7 +1334,7 @@ def installed_assistants():
 
 
 def welcome_questions(given):
-    """Welcome's three quick questions, with what each answer sets."""
+    """Welcome's quick questions, with what each answer sets."""
     from html import escape
 
     from services.welcome_questions import EFFECTS, QUESTIONS
@@ -1409,7 +1409,7 @@ def welcome_steps(background, glass, ready=(), given=None):
         '<span class="track"><span class="knob"></span></span>'
         f'<span class="state">{"On" if glass else "Off"}</span></a>'
         + '<div class="actions"><a class="button" href="#you">Next</a></div></section>'
-        '<section id="you" class="step"><h1>Three quick questions.</h1>'
+        '<section id="you" class="step"><h1>Four quick questions.</h1>'
         "<p>So Steed starts out the way you like. Answer any, or none; "
         "everything can be changed later in Settings.</p>"
         + welcome_questions(given or {})
