@@ -642,7 +642,7 @@ class SimpleNewTabTests(unittest.TestCase):
         toolbar = QColor(self.window.address_bar.colors["toolbar"])
         self.assertGreater(toolbar.blue() - toolbar.red(), 20)  # Not just grey.
         html = self.pages.render("global", "newtab").decode()
-        self.assertIn("html:root[data-theme] { --surface:", html)
+        self.assertIn(":root { --surface:", html)
         self.wait(
             lambda: (
                 self.js(
@@ -653,6 +653,33 @@ class SimpleNewTabTests(unittest.TestCase):
                 == self.window.address_bar.colors["toolbar"]
             )
         )
+
+    def test_own_css_has_the_last_word_over_the_photo_colours(self):
+        styles = self.window.profile_manager.registry.page_style
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.wait(lambda: self.pages.photos.current() is not None)
+        styles.save(
+            "global",
+            {
+                **styles.get("global"),
+                "theme": "dark",
+                "css": ":root { --accent: #e86f51; --surface: #203040; }",
+            },
+        )
+        self.loaded(tab)
+        html = self.pages.render("global", "newtab").decode()
+        self.assertEqual(html.count("--accent: #e86f51"), 1)  # Said once.
+        for token, mine in (("--accent", "#e86f51"), ("--surface", "#203040")):
+            self.wait(
+                lambda token=token, mine=mine: (
+                    self.js(
+                        tab,
+                        "getComputedStyle(document.documentElement)"
+                        f".getPropertyValue('{token}').trim()",
+                    )
+                    == mine
+                )
+            )
 
     def test_opening_one_corner_menu_closes_the_other(self):
         tab = self.window._new_tab(url="steed:newtab", return_tab=True)

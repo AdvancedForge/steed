@@ -274,7 +274,28 @@ class MemoryModeTests(unittest.TestCase):
                 }
             )
 
-        send("mode", mode="saver")
+        def schedule():
+            said = []
+            page.surface.page.runJavaScript(
+                "document.getElementById('schedule').textContent", said.append
+            )
+            self.wait(lambda: said)
+            return said[0]
+
+        # Beside the figures, when background tabs freeze and unload, so
+        # "0 frozen and 0 unloaded" a minute after opening tabs reads as
+        # not yet, not as not working.
+        for mode, said in (
+            ("balanced", "Tabs you leave in the background unload after 4 hours."),
+            ("performance", "Background tabs stay loaded."),
+            (
+                "saver",
+                "Tabs you leave in the background freeze after 2 minutes and "
+                "unload after 15 minutes.",
+            ),
+        ):
+            send("mode", mode=mode)
+            self.wait(lambda said=said: schedule() == said)
         self.assertEqual(memory_modes.mode(self.config), "saver")
         self.assertEqual(self.window._memory["tab_discard_minutes"], 15)
         send("set", key="tab_discard_minutes", value=60)
@@ -326,6 +347,26 @@ class MemoryModeTests(unittest.TestCase):
             {"context": "forged", "sequence": 99, "action": "mode", "mode": "balanced"}
         )
         self.assertEqual(memory_modes.values(self.config), before)
+
+    def test_shift_escape_opens_the_memory_page(self):
+        # Chrome's task manager key, from the page or the address bar.
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtTest import QTest
+
+        blank = self.window._new_tab(url="about:blank", return_tab=True)
+
+        def shown():
+            current = self.window.tabs[self.window.current_tab_index]
+            return getattr(current, "workspace_name", None) == "memory"
+
+        for target in (blank.focusProxy, lambda: self.window.address_bar.address_input):
+            self.window._switch_tab(self.window.tabs.index(blank))
+            self.assertFalse(shown())
+            widget = target()
+            widget.setFocus()
+            self.settle()
+            QTest.keyClick(widget, Qt.Key.Key_Escape, Qt.KeyboardModifier.ShiftModifier)
+            self.wait(shown)
 
     def test_free_memory_now_unloads_every_background_tab_and_says_how_much(self):
         import threading

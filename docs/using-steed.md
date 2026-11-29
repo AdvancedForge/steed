@@ -377,7 +377,9 @@ The menu bar has six categories, in this order:
 - **Command palette and tab keys:** Ctrl+Shift+P opens a palette that runs any
   menu command or jumps to any open tab of this profile, in any window, by
   typing part of its name (fuzzy matching; `>` shows only commands, `@` only
-  tabs). It also finds this profile's bookmarks and history (newest first, up
+  tabs). Commands are also found by what they do: "theme", "dark" or "css"
+  find Page Style…, "vertical" Tabs on the Side, "task manager" Memory &
+  Performance… (`KEYWORDS` in `ui/command_palette.py`). It also finds this profile's bookmarks and history (newest first, up
   to 1,200 pages, skipping pages already open) and opens them in a new tab:
   `#` shows only history, `*` only bookmarks, and typing without a prefix ranks
   open tabs, then bookmarks, then history and commands. With nothing typed it
@@ -966,10 +968,13 @@ to edge.
 once to every window and Steed's pages. It is the same setting as **Settings →
 View → Dark appearance**: change it in either place and the other shows it
 (incognito windows are always dark). Your own colours and CSS, and the browser
-colours one by one, are folded away below it as advanced. Appearance is on
-three pages that link to each other: Settings → View (dark appearance,
-animations), Style (theme, tabs, liquid glass, compact mode, colours) and
-Layout (the address bar's buttons, menu order, the agent sidebar).
+colours one by one, are folded away below it as advanced. As in Chrome
+(Settings → Appearance, then Customize Chrome), the everyday choices are in
+**Settings → View**: dark appearance, where the tabs go (along the top or
+bottom, or down the left or right side), animations and simpler tabs and
+menus. Style has the rest of the look (tab style and size, liquid glass,
+compact mode, colours, your own CSS), and Layout arranges the address bar's
+buttons, the menus and the agent sidebar; the pages link to each other.
 
 **One theme by default.** Everything takes its colours from one place: the
 New Tab photo (with *Match the background*), or else the browser colours set
@@ -1980,7 +1985,7 @@ Extension pages (popups, options and background pages) don't get this yet.
 ### Creating and Switching Profiles
 
 1. Go to **Profile → New Profile** to open the HTML settings/profile workspace.
-2. Enter a name under **A new space** and choose **Create and open in a new
+2. Enter a name under **New profile** and choose **Create and open in a new
    window**. The new profile opens in a window of its own; the window you were
    in keeps its tabs.
 3. Use **Switch** or **New window** beside a profile, or the existing quick-switch
@@ -1993,9 +1998,9 @@ hide it.
 Rename and archive show a review with the exact profile and proposed change.
 Archiving moves its complete directory to `deleted_profiles` for recovery.
 Built-in profiles cannot be renamed or archived; profiles in use by windows or
-agents must be released first. To rename/archive the saved startup profile,
-choose another startup profile and save first. These actions happen immediately;
-**Cancel** in settings only discards unsaved preferences, not profile actions.
+agents must be released first. To rename/archive the startup profile, choose
+another startup profile first. These actions, like every change in Settings,
+happen immediately.
 
 ### Incognito
 

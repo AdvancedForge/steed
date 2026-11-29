@@ -12,7 +12,9 @@ Configuration is stored in `~/.custom_browser/config.json`. You can edit this fi
 **Tabs**, **View**, **Privacy & security** and **Agents** sections. Browser preferences apply
 across profiles, including when settings is opened from private browsing.
 Home/search and website compatibility are in General; new-tab address and session
-restore are in Tabs; appearance and layout are in View. Privacy & security
+restore are in Tabs; the everyday appearance choices (dark appearance, where
+the tabs go, animations) are in View, with links to Style and Layout for the
+rest. Privacy & security
 gathers cookies (third-party blocking, the cookie list, sharing Global's
 sign-ins, cookie banners), tracking (removing tracking from addresses, resisting
 fingerprinting, ad blocking) and security (HTTPS first, dangerous sites, secure
@@ -27,16 +29,16 @@ switches shows just the matching ones, and Everything's pages are found too.
 Enter, or a section's name in the results, opens that section at the match. Agents links open the existing conversation or
 connection setup; opening them does not grant browser access.
 
-Choose **Save changes** to apply the preference draft, or **Cancel** to discard it.
-Saving keeps you on the same Settings section. Dark appearance previews inside
-settings first (the whole page, in the colours of your New Tab photo if pages
-match it); Save updates open browser windows.
+Settings has no Save button: as in Chrome and Firefox, each change is saved
+and applied to every window as you make it — a switch or a choice at once, a
+typed address or name when you leave its field or press Enter (the bar at the
+bottom says "Saved when you leave the field" while you type, then "Saved.").
+Closing Settings while typing keeps what was saved before. Dark appearance
+changes every window and Steed's pages at once.
 **Dark websites** (Settings → View) shows websites dark even when they have no
-dark look of their own (Chromium's automatic dark mode); open tabs change when
-you save.
-Independent changes from another settings window are merged. If the same setting
-was changed to a different value, Save stops and keeps the draft; **Reload saved
-values** explicitly discards preference edits and reloads saved values.
+dark look of their own (Chromium's automatic dark mode).
+What another window saves shows in this one, except in a field you are typing
+in; leaving that field saves what you typed (the last choice wins).
 
 Interface reload preserves the controller-held preference draft and clears pending
 profile reviews. It does not save preferences or repeat profile operations.
@@ -118,9 +120,16 @@ Open **View → Page Style** or **Settings → View → Page style**:
 1. Choose a base theme and edit individual **Theme colors** for backgrounds,
    cards, text, borders, hover states, accents and feedback. **Restore base palette
    colors** removes color overrides. Optionally edit root CSS (up to 16,000 characters).
-   All Steed pages start with `ui/web/root.css` and inherit this profile's overrides.
-   Useful tokens include `--bg`, `--surface`, `--ink`, `--muted` and `--accent`;
-   `[data-theme="dark"]` rules customize the dark palette. Custom page HTML may add
+   All Steed pages start with `ui/web/root.css` and inherit this profile's overrides:
+   New Tab, Welcome, Settings, Style, the management pages (History, Bookmarks…),
+   the agent sidebar, and the tab strip, menus and command palette, which are
+   pages too. The window's native parts (toolbar, address field) are not.
+   Useful tokens include `--bg`, `--surface`, `--ink`, `--muted` and `--accent`.
+   A plain `:root { --accent: … }` wins in both light and dark: Steed's dark palette
+   and the colours it takes from the browser or photo are written no more
+   specifically than `:root`, and your CSS comes last (on New Tab, after the
+   photo's colours too); `:root[data-theme="dark"]` rules change only the dark
+   palette. Custom page HTML may add
    its own CSS after the inherited stylesheet. Styles cannot enable external
    requests or grant browser/data permissions.
 2. Show or hide the **top menu bar** and **bottom status bar**. The address bar's
@@ -182,7 +191,7 @@ Feedback uses `--green`/`--green-soft`, `--warning`/`--warning-bg` and
 accent, explicit color overrides and finally custom CSS. For example:
 
 ```css
-:root, :root[data-theme="dark"] { --bg: #18202b; --ink: #f1f5fb; }
+:root { --bg: #18202b; --ink: #f1f5fb; }
 .search { border-radius: 24px; }
 ```
 

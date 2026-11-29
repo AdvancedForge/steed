@@ -191,6 +191,23 @@ def mode(config):
     return "custom"
 
 
+def schedule(current):
+    """When background tabs freeze and unload with these values, in words
+    (steed:memory says it beside its figures, so none frozen or unloaded
+    yet reads as not yet, rather than as not working)."""
+    steps = []
+    for key, verb in (
+        ("tab_freeze_minutes", "freeze"),
+        ("tab_discard_minutes", "unload"),
+    ):
+        if current[key]:
+            after = dict(OPTIMIZATIONS[key]["choices"])[current[key]]
+            steps.append(f"{verb} {after[0].lower()}{after[1:]}")
+    if not steps:
+        return "Background tabs stay loaded."
+    return "Tabs you leave in the background " + " and ".join(steps) + "."
+
+
 def apply_mode(config, name):
     if name not in MODES:
         raise ValueError("Choose memory saver, balanced or performance.")

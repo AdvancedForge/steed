@@ -25,6 +25,21 @@ MAX_ITEMS = 400
 MAX_PLACES = 1200
 # A hidden palette keeps its renderer this long for a quick reopen, then frees it.
 RELEASE_MS = 60000
+# Words people look for a command by, beyond its name (VS Code's ">theme",
+# Chrome's task manager): matched like its menu path.
+KEYWORDS = {
+    "Page Style…": "theme dark light colours colors accent css fonts appearance look",
+    "Tabs on the Side": "vertical tabs side bar sidebar layout",
+    "Layout Settings…": "toolbar buttons menu order appearance customize",
+    "Compact Mode": "hide toolbar zen focus distraction",
+    "Liquid Glass": "transparent translucent theme appearance",
+    "Memory & Performance…": "task manager ram processes sleep unload tabs saver",
+    "Settings…": "preferences options configuration",
+    "Keyboard Shortcuts…": "keys hotkeys keybindings keymap",
+    "Reader View": "reading mode article",
+    "User Scripts & Styles…": "userchrome usercontent css greasemonkey",
+    "Ad Blocking…": "adblock ublock trackers ads",
+}
 
 
 def menu_commands(menus):
@@ -38,7 +53,7 @@ def menu_commands(menus):
         for action in menu.actions():
             if action.isSeparator() or not action.isVisible():
                 continue
-            text = action.text().replace("&", "").strip()
+            text = plain(action.text())
             if not text:
                 continue
             if action.menu() is not None:
@@ -47,8 +62,20 @@ def menu_commands(menus):
                 found.append((" › ".join(path), text, action))
 
     for name, menu in menus.items():
-        walk(menu, [menu.title().replace("&", "") or name.title()])
+        if menu.menuAction().isVisible():  # Agents, with agent features off.
+            walk(menu, [plain(menu.title()) or name.title()])
     return found
+
+
+def plain(label):
+    """A menu label as shown: "&&" is an ampersand, a single "&" marks the
+    access key ("Memory && Performance…" is "Memory & Performance…")."""
+    return label.replace("&&", "\0").replace("&", "").replace("\0", "&").strip()
+
+
+def keywords(text):
+    """The words a command is also found by (see KEYWORDS)."""
+    return KEYWORDS.get(" ".join(text.split()), "")
 
 
 class CommandPalette(QDialog):
@@ -123,6 +150,7 @@ class CommandPalette(QDialog):
                     "kind": "command",
                     "title": text,
                     "detail": path,
+                    "keywords": keywords(text),
                     "shortcut": action.shortcut().toString(),
                 }
             )
@@ -280,7 +308,8 @@ class NativeCommandPalette(CommandPalette):
         self.surface = None
         self.query = QLineEdit(self)
         self.query.setPlaceholderText(
-            "Search tabs, history and commands  (> commands, @ tabs, # history, * bookmarks)"
+            "Search everything: tabs, history, bookmarks and commands"
+            "  (> only commands, @ only tabs, # only history, * only bookmarks)"
         )
         self.query.setAccessibleName("Search tabs and commands")
         self.query.textChanged.connect(self._filter)
@@ -345,7 +374,10 @@ class NativeCommandPalette(CommandPalette):
             # With nothing typed, show tabs rather than every page ever visited.
             and (kind or words or row["kind"] == "tab")
             and all(
-                word in (row["title"] + " " + row["detail"]).casefold()
+                word
+                in " ".join(
+                    (row["title"], row["detail"], row.get("keywords", ""))
+                ).casefold()
                 for word in words
             )
         ]

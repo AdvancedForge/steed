@@ -79,6 +79,7 @@ class MemoryPage(QWidget):
                     for key, spec in memory_modes.OPTIMIZATIONS.items()
                 ],
                 "usage": memory_modes.usage(self.windows()),
+                "schedule": memory_modes.schedule(memory_modes.effective(self.config)),
                 "pressure": {
                     "low": memory_modes.monitor().low,
                     "available": None

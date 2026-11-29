@@ -169,7 +169,9 @@ COLOR_FIELDS = {
 
 def palette(dark=False):
     source = ROOT_CSS.read_text(encoding="utf-8")
-    blocks = re.findall(r':root(?:\[data-theme="dark"\])?\s*\{([^}]*)\}', source)
+    blocks = re.findall(
+        r':root(?::where\(\[data-theme="dark"\]\))?\s*\{([^}]*)\}', source
+    )
     return dict(re.findall(r"--([\w-]+):\s*(#[0-9a-fA-F]{6})", blocks[int(dark)]))
 
 
@@ -404,14 +406,16 @@ class PageStyle(QObject):
         self.config.update(values)
         self.changed.emit()
 
-    def css(self, profile, *, dark=None):
+    def css(self, profile, *, dark=None, own=True):
         """The profile's page tokens; dark: the theme to colour them for
-        (Settings' unsaved preview), else the saved one."""
+        (Settings' unsaved preview), else the saved one. own: with your own
+        CSS last, so it has the last word (New Tab adds it after its photo's
+        colours itself)."""
         from ui.contrast import text_on
 
         value = self.get(profile)
         accent = (
-            ':root, :root[data-theme="dark"] { --accent: '
+            ":root { --accent: "
             + value["accent"]
             + "; --accent-hover: "
             + value["accent"]
@@ -427,8 +431,8 @@ class PageStyle(QObject):
             (accent if value["accent"] != DEFAULTS["accent"] else "")
             + lumen_css(value)
             + self._photo_css(profile, value, dark)
-            + (':root, :root[data-theme="dark"] {' + colors + "}\n" if colors else "")
-            + value["css"]
+            + (":root {" + colors + "}\n" if colors else "")
+            + (value["css"] if own else "")
         )
 
     def _photo_css(self, profile, value, dark=None):
@@ -453,8 +457,7 @@ class PageStyle(QObject):
         if not tint:
             if not dark:  # The light pages already match the light browser.
                 return (
-                    f':root, :root[data-theme="dark"] {{ --accent: {chosen};'
-                    f" --on-accent: {text_on(chosen)}; }}\n"
+                    f":root {{ --accent: {chosen}; --on-accent: {text_on(chosen)}; }}\n"
                     if chosen
                     else ""
                 )
@@ -463,7 +466,7 @@ class PageStyle(QObject):
             chosen = DARK_ACCENT  # Steed's own, not a grey from the neutral.
         palette = page_colors(tint, dark, chosen)
         return (
-            ':root, :root[data-theme="dark"] {'
+            ":root {"
             + "; ".join(f"--{key}: {color}" for key, color in palette.items())
             + "}\n"
         )

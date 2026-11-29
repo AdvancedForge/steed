@@ -19,8 +19,8 @@
       <main id="settings-content" class="settings-content">
         <div id="error" class="notice error" role="alert" hidden></div>
         
-        <div id="external" class="notice warning" role="status" hidden>Saved preferences changed in another window. Your draft is kept. Save merges independent edits and stops if the same setting conflicts.</div>
-        <div id="private" class="notice warning" hidden>You are browsing privately. Preferences saved here still apply across Steed.</div>
+        <div id="external" class="notice warning" role="status" hidden>Another window changed a setting you are typing in here. Leaving the field saves what you typed.</div>
+        <div id="private" class="notice warning" hidden>You are browsing privately. Changes here still apply to all of Steed.</div>
         <p id="search-none" class="notice" role="status" hidden></p>
         <section data-panel="general">
           <div class="section-heading"><span class="eyebrow">Your everyday browser</span><h2>General</h2><p>Choose where you start and how you search.</p></div>
@@ -53,12 +53,12 @@
           </div></details>
         </section>
         <section data-panel="profile" hidden>
-          <div class="section-heading"><span class="eyebrow">Separate spaces, shared browser</span><h2>Profiles</h2><p>Keep accounts and browsing data in their own spaces.</p></div>
+          <div class="section-heading"><span class="eyebrow">One browser, separate profiles</span><h2>Profiles</h2><p>Each profile keeps its own accounts, cookies, history and tabs.</p></div>
           <p id="profile-intent" class="help"></p>
-          <div class="settings-card"><label for="default_profile">Startup profile</label><select id="default_profile" data-pref="default_profile"></select><p class="help">Used when Steed starts without an explicit profile. This preference takes effect when you save.</p></div>
+          <div class="settings-card"><label for="default_profile">Startup profile</label><select id="default_profile" data-pref="default_profile"></select><p class="help">Used when Steed starts without a profile chosen.</p></div>
           <div id="profile-list" class="profile-list" aria-label="Browser profiles"></div>
           <div id="rename-form" class="settings-card" hidden><label for="rename-name">New profile name</label><input id="rename-name" type="text" maxlength="80" autocomplete="off"><div class="inline-actions"><button id="review-rename" class="primary" data-action="review_rename">Review rename</button><button id="cancel-rename" data-action="cancel_rename">Cancel</button></div></div>
-          <div class="settings-card"><h3>A new space</h3><label for="new-profile-name">Profile name</label><input id="new-profile-name" type="text" maxlength="80" placeholder="Work, Personal, Research…" autocomplete="off"><div class="inline-actions"><button id="create-profile" class="primary" data-action="create">Create and open in a new window</button></div><p class="help">The new profile opens in a window of its own; this window keeps its tabs. Switch above to show another profile in this window instead (its tabs are saved and come back when you switch back).</p></div>
+          <div class="settings-card"><h3>New profile</h3><label for="new-profile-name">Profile name</label><input id="new-profile-name" type="text" maxlength="80" placeholder="Work, Personal, Research…" autocomplete="off"><div class="inline-actions"><button id="create-profile" class="primary" data-action="create">Create and open in a new window</button></div><p class="help">The new profile opens in a window of its own; this window keeps its tabs. Switch above to show another profile in this window instead (its tabs are saved and come back when you switch back).</p></div>
         </section>
         <section data-panel="tabs" hidden>
           <div class="section-heading"><span class="eyebrow">A fresh place to begin</span><h2>Tabs</h2><p>Set up new tabs and pick up where you left off.</p></div>
@@ -69,13 +69,14 @@
         </section>
         <section data-panel="view" hidden>
           <div class="section-heading"><span class="eyebrow">Room for your work</span><h2>View</h2><p>Choose an appearance and arrange your browser.</p></div>
-          <div class="settings-card"><label class="toggle-row" data-keywords="dark mode night theme" for="dark_mode"><span><strong>Dark appearance</strong><small>Previewed here. The rest of Steed changes when you save. The Style page's Theme is this same setting.</small></span><input id="dark_mode" data-pref="dark_mode" type="checkbox" role="switch"></label></div>
+          <div class="settings-card"><label class="toggle-row" data-keywords="dark mode night theme" for="dark_mode"><span><strong>Dark appearance</strong><small>Applies at once, to every window and Steed's pages. The Style page's Theme is this same setting.</small></span><input id="dark_mode" data-pref="dark_mode" type="checkbox" role="switch"></label></div>
+          <div data-keywords="vertical tabs side tab bar position sidebar" class="settings-card"><label for="tab_position">Tabs</label><select id="tab_position"><option value="top">Along the top</option><option value="bottom">Along the bottom</option><option value="left">Down the left side</option><option value="right">Down the right side</option></select><p class="help">Down the side, tabs are a list with their groups, which fold away. Applies at once, to every window. Their style and size are on the Style page.</p></div>
           <div class="settings-card"><label class="toggle-row" for="dark_pages"><span><strong>Dark websites</strong><small>Show websites dark even when they have no dark look of their own.</small></span><input id="dark_pages" data-pref="dark_pages" type="checkbox" role="switch"></label></div>
           <div data-keywords="animation motion" class="settings-card"><label for="visual_effects">Animations and effects</label><select id="visual_effects" data-pref="visual_effects"><option value="full">Full: a glow in each site's colour, and tabs fade as you switch</option><option value="balanced">Balanced: the glow with simpler fades, using less memory</option><option value="minimal">Minimal: flat colours, nothing moves</option></select><p class="help">How much colour and movement Steed's window shows. Steed also follows your desktop's reduce-motion setting.</p></div>
           <div class="settings-card"><label class="toggle-row" for="native_interface"><span><strong>Simpler tabs and menus</strong><small>Plain system-style tabs, menus and dialogs. They use less memory (about 12 MB each), but tabs lose Steed's styling and can't be dragged between windows. Tabs change in new windows.</small></span><input id="native_interface" data-pref="native_interface" type="checkbox" role="switch"></label></div>
           <div class="settings-card"><label for="devtools_side">Developer Tools</label><select id="devtools_side" data-pref="devtools_side"><option value="right">Docked to the right</option><option value="bottom">Docked to the bottom</option><option value="window">In a separate window</option></select><p class="help">Where <span data-keys="Toggle Developer Tools" data-none="View → Developer Tools">F12 / Ctrl+Shift+I</span> opens DevTools. View → Developer Tools can also move them.</p></div>
           <div class="settings-card link-card"><div><h3>Layout</h3><p class="help">The address bar's buttons and their order, menu order, the agent sidebar's side and quick-action panels.</p></div><button data-action="open" data-destination="layout">Layout settings</button></div>
-          <div data-keywords="theme colours colors css fonts appearance look vertical side tabs tab bar position" class="settings-card link-card"><div><h3>Style</h3><p class="help">Light or dark, liquid glass, compact mode, tab position (along the top or down the side) and tab style, toolbar spacing, browser text, colours and your own CSS, the menu and status bars, and the loading bar.</p></div><button data-action="open" data-destination="style">Page style</button></div>
+          <div data-keywords="theme colours colors css fonts appearance look" class="settings-card link-card"><div><h3>Style</h3><p class="help">The rest of the look: liquid glass, compact mode, tab style and size, toolbar spacing, browser text, colours and your own CSS, the menu and status bars, and the loading bar.</p></div><button data-action="open" data-destination="style">Page style</button></div>
         </section>
         <section data-panel="privacy" hidden>
           <div class="section-heading"><span class="eyebrow">Yours to keep</span><h2>Privacy &amp; security</h2><p>Cookies, tracking, ad blocking, what sites may use, and keeping you safe.</p></div>
@@ -104,6 +105,7 @@
         </section>
         <section data-panel="agents" hidden>
           <div class="section-heading"><span class="eyebrow">Any assistant you like</span><h2>Agents</h2><p>Use any assistant, and keep what it may do in your hands.</p></div>
+          <div data-keywords="ai assistant hide turn off disable plain browser errands" class="settings-card"><label class="toggle-row" for="agent_features"><span><strong>Agent features</strong><small>The Agents menu, Organize and Compare Tabs with Agent, Ask Agent in the page menu, New Tab's errands, "@" questions in the address bar and the agent sidebar. Off, Steed is a plain browser: they are hidden, nothing is deleted, and watches and automations you set up keep running (pause them under Agents first to stop them).</small></span><input id="agent_features" data-pref="agent_features" type="checkbox" role="switch"></label></div>
           <div class="settings-card link-card"><div><h3>Your agent workspace</h3><p class="help">Conversations, model status, task files and permission controls.</p></div><button data-action="open" data-destination="agents">Open agents</button></div>
           <div data-keywords="access approve approval allow ask never always" class="settings-card link-card"><div><h3>What agents may do</h3><p class="help">Agent permissions (Access &amp; Permissions in the Agents menu): for each thing agents can do, such as reading pages, using your tabs or sending forms, choose never, ask you, or always.</p></div><button data-action="open_page" data-page="access">Agent permissions</button></div>
           <div data-keywords="approvals revoke take back grants steps receipts" class="settings-card link-card"><div><h3>What you allowed each chat</h3><p class="help">Task permissions: the approvals you gave each chat or task while it ran, with its steps and receipts. Take any of them back here.</p></div><button data-action="open_page" data-page="tasks">Task permissions</button></div>
@@ -117,7 +119,7 @@
         </section>
       </main>
     </div>
-    <footer class="settings-footer"><div><strong id="notice" class="saved" role="status" hidden></strong><strong id="save-state" role="status">Preferences are up to date</strong><small>Preferences apply across profiles. Profile actions happen immediately.</small></div><div class="footer-buttons"><button id="reset" data-action="reset">Reload saved values</button><button id="cancel" data-action="cancel">Cancel</button><button id="save" class="primary" data-action="save">Save changes</button></div></footer>
+    <footer class="settings-footer"><div><strong id="notice" class="saved" role="status" hidden></strong><strong id="save-state" role="status"></strong><small>Changes are saved as you make them and apply to every profile.</small></div></footer>
   </div>
   <div id="review-overlay" class="review-overlay" hidden><section class="review-dialog" role="alertdialog" aria-modal="true" aria-labelledby="review-title" aria-describedby="review-description"><span class="eyebrow">Review profile change</span><h2 id="review-title"></h2><p id="review-description"></p><div class="inline-actions"><button id="cancel-review" data-action="cancel_review">Keep profile</button><button id="confirm-review" class="primary" data-action="confirm">Confirm</button></div></section></div>
   <script nonce="{{NONCE}}">{{CHANNEL}}</script>

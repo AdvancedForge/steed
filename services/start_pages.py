@@ -19,6 +19,7 @@ from browser.bookmark_format import (
     export_bookmarks,
     parse_bookmarks,
 )
+from browser.config import agent_features
 from browser.utils import load_json, save_json
 from services.command_broker import require_owner_thread
 from services.page_api import PageApi, api_endpoint
@@ -891,7 +892,8 @@ class StartPages(QObject):
             return self.render_simple(
                 profile,
                 state["settings"],
-                root_css,
+                # Your own CSS comes after the photo's colours (live_parts).
+                ROOT_CSS.read_text(encoding="utf-8") + styles.css(profile, own=False),
                 sections=self.sections(profile, state) if classic else None,
             )
         from services.welcome_questions import answers
@@ -926,7 +928,9 @@ class StartPages(QObject):
             title="Welcome to Steed",
             css=css,
             body=body,
-            menu=newtab_menu() if styles.get(profile)["newtab_menu"] else "",
+            menu=newtab_menu(agents=agent_features(self.registry.config))
+            if styles.get(profile)["newtab_menu"]
+            else "",
             profile=escape(profile_label + private_note),
             profile_help=escape(profile_help),
             body_class="onboarding",
@@ -981,7 +985,8 @@ class StartPages(QObject):
         cards, under the search box."""
         styles = self.registry.page_style
         dark = styles.dark(profile)
-        menu = newtab_menu() if styles.get(profile)["newtab_menu"] else ""
+        agents = agent_features(self.registry.config)
+        menu = newtab_menu(agents=agents) if styles.get(profile)["newtab_menu"] else ""
         private = profile == "search"
         glass = styles.get(profile)["glass"]
         classic = sections is not None
@@ -1014,7 +1019,7 @@ class StartPages(QObject):
             more_open=profile in self.keep_more,
         )
         if in_menu:
-            menu, panel = newtab_menu(panel, open_=opened), ""
+            menu, panel = newtab_menu(panel, open_=opened, agents=agents), ""
         return (
             Template(SIMPLE_PAGE)
             .substitute(
@@ -1047,7 +1052,7 @@ class StartPages(QObject):
                 # no errands: agents are not available there).
                 errands=INCOGNITO_NOTE
                 if private
-                else errand_links(settings, private, self.assistant_ready())
+                else errand_links(settings, private, agents and self.assistant_ready())
                 + top_sites_row(
                     settings, self.registry.get_history(profile).entries(), private
                 ),
@@ -1081,20 +1086,18 @@ class StartPages(QObject):
             chosen = styles.get(profile)["chrome"]
             toolbar = chosen.get("toolbar", toolbar)
             accent = chosen.get("accent", accent)
-            # html:root[data-theme] outranks the theme's own dark palette.
+            # After the theme's own palette, so they win; your own CSS,
+            # after them, still has the last word.
             from ui.contrast import text_on
 
-            css += (
-                f"html:root[data-theme] {{ --accent: {accent};"
-                f" --on-accent: {text_on(accent)}; }}"
-            )
+            css += f":root {{ --accent: {accent}; --on-accent: {text_on(accent)}; }}"
             if dark:  # The search box and panel in the browser's colour too.
                 css += (
-                    f"html:root[data-theme] {{ --surface: {toolbar};"
+                    f":root {{ --surface: {toolbar};"
                     f" --border: {accent}66;"
                     f" --soft: color-mix(in srgb, {accent} 28%, {toolbar}); }}"
                 )
-        return css, credit, scrim
+        return css + styles.get(profile)["css"], credit, scrim
 
     def assistant_ready(self) -> bool:
         """An assistant is set up: a model, a coding agent installed here, an
@@ -2157,8 +2160,9 @@ def errand_links(settings, private, ready=True):
     )
 
 
-def newtab_menu(extra="", open_=False):
-    """The ☰ menu; extra goes first in its dropdown (the Customize row)."""
+def newtab_menu(extra="", open_=False, agents=True):
+    """The ☰ menu; extra goes first in its dropdown (the Customize row).
+    agents: Settings → Agents → Agent features is on."""
     links = "".join(
         f'<a href="steed://action/menu?name={name}">{label}</a>'
         for name, label in (
@@ -2169,6 +2173,7 @@ def newtab_menu(extra="", open_=False):
             ("cookies", "History"),
             ("agents", "Agents"),
         )
+        if agents or name != "agents"
     )
     return (
         f'<details class="browser-menu"{MENU_GROUP}{" open" if open_ else ""}>'

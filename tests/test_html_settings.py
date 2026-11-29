@@ -57,6 +57,24 @@ class HtmlSettingsTests(unittest.TestCase):
         )
         self.wait_for(lambda: dialog.state["preferences"][key] == value)
 
+    def leave(self, dialog, key, value):
+        """Type into a field, then leave it (what saves a typed setting)."""
+        self.value(
+            dialog,
+            f"(() => {{ const f = document.getElementById({json.dumps(key)});"
+            f" f.value = {json.dumps(value)}; f.dispatchEvent(new Event('input'));"
+            " f.dispatchEvent(new Event('change')); return true; })()",
+        )
+
+    def choose(self, dialog, key, value):
+        """Pick a choice from a list, as a person does."""
+        self.value(
+            dialog,
+            f"(() => {{ const f = document.getElementById({json.dumps(key)});"
+            f" f.value = {json.dumps(value)}; f.dispatchEvent(new Event('change'));"
+            " return true; })()",
+        )
+
     def native_command(self, dialog, action, **values):
         dialog._on_command(
             {
@@ -77,7 +95,7 @@ class HtmlSettingsTests(unittest.TestCase):
             f'document.querySelector(\'[data-profile="{token}"] button[data-action="{action}"]\').click(); true',
         )
 
-    def test_sections_initial_values_nonmodal_reuse_and_cancel(self):
+    def test_sections_initial_values_nonmodal_reuse_and_closing(self):
         window, dialog = self.loaded()
         self.assertEqual(dialog.windowModality(), Qt.WindowModality.NonModal)
         self.assertEqual(
@@ -104,7 +122,8 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertEqual(
             dialog.state["preferences"]["home_page"], "https://unsaved.example.test/"
         )
-        self.click(dialog, "cancel")
+        # Typing alone saves nothing: leaving the field does.
+        dialog.reject()
         self.wait_for(lambda: window.settings_dialog is None)
         self.assertEqual(self.config.config_file.read_bytes(), before)
 
@@ -143,8 +162,7 @@ class HtmlSettingsTests(unittest.TestCase):
         with patch.object(
             self.config, "save_config", wraps=self.config.save_config
         ) as save:
-            self.click(dialog, "save")
-            self.wait_for(lambda: dialog.state["notice"] == "Saved.")
+            dialog.apply()  # Many at once (an agent's proposal) is one write.
         save.assert_called_once()
         for key, value in changes.items():
             self.assertEqual(self.config.get(key), value)
@@ -185,19 +203,24 @@ class HtmlSettingsTests(unittest.TestCase):
         )
 
     def test_blank_search_engine_restores_the_configured_default(self):
+        self.config.set("search_engine", "https://search.example.test/?q=")
         window, dialog = self.loaded()
-        self.assertEqual(self.config.get("search_engine"), DEFAULT_SEARCH_ENGINE)
-        dialog.set_preference("search_engine", " ")
-        self.click(dialog, "save")
+        self.leave(dialog, "search_engine", " ")
         self.wait_for(lambda: dialog.state["notice"] == "Saved.")
         self.assertEqual(self.config.get("search_engine"), DEFAULT_SEARCH_ENGINE)
+        # The field shows what was saved.
+        self.wait_for(
+            lambda: (
+                self.value(dialog, "document.getElementById('search_engine').value")
+                == DEFAULT_SEARCH_ENGINE
+            )
+        )
 
     def test_developer_tools_dock_side_is_a_saved_preference(self):
         window, dialog = self.loaded()
         with self.assertRaises(ValueError):
             dialog.set_preference("devtools_side", "floating")
-        dialog.set_preference("devtools_side", "bottom")
-        self.click(dialog, "save")
+        self.choose(dialog, "devtools_side", "bottom")
         self.wait_for(lambda: dialog.state["notice"] == "Saved.")
         self.assertEqual(self.config.get("devtools_side"), "bottom")
         self.wait_for(lambda: window.devtools.side == "bottom")
@@ -205,9 +228,8 @@ class HtmlSettingsTests(unittest.TestCase):
     def test_failed_disk_write_keeps_saved_values_and_visible_draft(self):
         _, dialog = self.loaded()
         before = self.config.config_file.read_bytes()
-        self.input(dialog, "home_page", "https://draft.example.test/")
         with patch.object(self.config, "save_config", side_effect=OSError("synthetic")):
-            self.click(dialog, "save")
+            self.leave(dialog, "home_page", "https://draft.example.test/")
             self.wait_for(lambda: bool(dialog.state["error"]))
         self.assertEqual(self.config.config_file.read_bytes(), before)
         self.assertEqual(
@@ -238,24 +260,53 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertTrue(self.config.dark_mode)
         self.assertTrue(themed(first_window))
 
-    def test_html_preview_reload_and_cancel_do_not_save_appearance(self):
+    def test_changes_save_as_you_make_them_with_no_save_button(self):
+        # Two reviewers lost changes to a Save button that other things on
+        # the page did not need; Chrome and Firefox save as you go.
         window, dialog = self.loaded(section="view")
-        before = self.config.dark_mode
+        second = BrowserWindow()
+        self.windows.append(second)
+        for gone in ("save", "cancel", "reset"):
+            self.assertTrue(
+                self.value(dialog, f"!document.getElementById({json.dumps(gone)})")
+            )
+        # A switch: saved and applied to every window at once.
+        self.assertFalse(self.config.dark_mode)
         self.click(dialog, "dark_mode")
+        self.wait_for(lambda: self.config.dark_mode)
+        self.assertTrue(themed(window))
+        self.assertEqual(window.styleSheet(), second.styleSheet())
+        self.wait_for(lambda: dialog.state["notice"] == "Saved.")
+        self.assertFalse(dialog.state["dirty"])
+        # A choice from a list.
+        self.choose(dialog, "visual_effects", "minimal")
+        self.wait_for(lambda: self.config.get("visual_effects") == "minimal")
+        # A typed field: the draft while typing, saved when you leave it.
+        self.input(dialog, "home_page", "https://typed.example.test/")
+        self.assertTrue(dialog.state["dirty"])
         self.wait_for(
-            lambda: self.value(
-                dialog, "document.documentElement.dataset.theme === 'dark'"
+            lambda: (
+                self.value(dialog, "document.getElementById('save-state').textContent")
+                == "Saved when you leave the field"
             )
         )
-        self.assertEqual(self.config.dark_mode, before)
-        self.assertFalse(themed(window))
-        self.click(dialog, "reset")
+        self.assertNotEqual(self.config.get("home_page"), "https://typed.example.test/")
+        self.leave(dialog, "home_page", "https://typed.example.test/")
         self.wait_for(
-            lambda: self.value(
-                dialog, "document.documentElement.dataset.theme === 'light'"
+            lambda: self.config.get("home_page") == "https://typed.example.test/"
+        )
+        self.assertFalse(dialog.state["dirty"])
+        # What another window saves shows here.
+        self.config.set("restore_tabs_on_startup", False)
+        dialog.refresh()
+        self.wait_for(
+            lambda: (
+                self.value(
+                    dialog, "document.getElementById('restore_tabs_on_startup').checked"
+                )
+                is False
             )
         )
-        self.assertEqual(dialog.state["preferences"]["dark_mode"], before)
 
     def shades(self, dialog):
         """(page background, View heading) brightness, 0-255."""
@@ -287,12 +338,92 @@ class HtmlSettingsTests(unittest.TestCase):
             self.wait_for(lambda: self.shades(dialog)[0] < 80)
             self.assertGreater(self.shades(dialog)[1], 180)
 
-    def test_save_keeps_the_settings_tab_open(self):
+    def test_view_has_where_the_tabs_go(self):
+        # Vertical tabs, the setting a power user wanted most, was three
+        # steps away (View → Page style → Tabs & toolbar → Tab position).
+        from browser.layout_preferences import preferences_from_config
+
+        window, dialog = self.loaded(section="view")
+        second = BrowserWindow()
+        self.windows.append(second)
+        position = "document.getElementById('tab_position').value"
+        self.wait_for(lambda: self.value(dialog, position) == "top")
+        self.choose(dialog, "tab_position", "left")
+        self.wait_for(
+            lambda: preferences_from_config(self.config).tabs["position"] == "left"
+        )
+        for each in (window, second):
+            self.wait_for(lambda each=each: each.tab_bar.vertical)
+        self.wait_for(lambda: dialog.state["notice"] == "Saved.")
+        # Changed elsewhere (View → Tabs on the Side), it shows here.
+        window.set_side_tabs(False)
+        self.wait_for(lambda: self.value(dialog, position) == "top")
+        # Settings search finds it by the words people use.
+        box = "document.getElementById('settings-search')"
+        self.value(
+            dialog,
+            f"{box}.value = 'vertical tabs'; {box}.dispatchEvent(new Event('input')); true",
+        )
+        self.assertTrue(
+            self.value(
+                dialog,
+                "!document.getElementById('tab_position')"
+                ".closest('.settings-card').classList.contains('search-miss')",
+            )
+        )
+        self.native_command(dialog, "tab_position", position="diagonal")
+        self.assertTrue(dialog.state["error"])
+
+    def test_one_switch_hides_every_agent_feature(self):
+        # A power user found agents everywhere (New Tab errands, the Tabs
+        # menu) and no single switch to hide them.
+        from PyQt6.QtWidgets import QMenu
+
+        from ui.command_palette import menu_commands
+
+        window, dialog = self.loaded(section="agents")
+        pages = window.profile_manager.registry.start_pages
+        tab = window.tabs[window.current_tab_index]
+
+        def shown():
+            menu = QMenu()
+            window._add_ask_agent_item(menu, tab, None)
+            commands = {text for _, text, _ in menu_commands(window._layout_menus)}
+            with patch.object(type(pages), "assistant_ready", return_value=True):
+                newtab = pages.render("global", "newtab").decode()
+            found = {
+                "agents menu": window._layout_menus["agents"].menuAction().isVisible(),
+                "organize": "Organize Tabs with Agent…" in commands,
+                "sidebar": "Agent Sidebar" in commands,
+                "page menu": any("Ask Agent" in a.text() for a in menu.actions()),
+                "errands": 'class="errands"' in newtab,
+                "newtab menu": "steed://action/menu?name=agents" in newtab,
+                "@": window.address_bar.ask_agents,
+            }
+            menu.deleteLater()
+            return found
+
+        self.assertEqual(set(shown().values()), {True})
+        self.click(dialog, "agent_features")
+        self.wait_for(lambda: self.config.get("agent_features") is False)
+        self.assertEqual(shown(), dict.fromkeys(shown(), False))
+        # "@" is an ordinary search then, not a question for an agent.
+        blank = window._new_tab(url="about:blank", return_tab=True)
+        with (
+            patch.object(window, "ask_agent") as asked,
+            patch.object(window.navigation, "navigate") as went,
+        ):
+            window._navigate_tab_to_url(blank, "@hello")
+        asked.assert_not_called()
+        self.assertIn("hello", went.call_args.args[1].toString())
+        self.click(dialog, "agent_features")
+        self.wait_for(lambda: self.config.get("agent_features") is True)
+        self.assertEqual(set(shown().values()), {True})
+
+    def test_saving_keeps_the_settings_tab_open(self):
         window, dialog = self.loaded(section="view")
         tab = window.tabs[window.current_tab_index]
         self.click(dialog, "dark_mode")
-        self.wait_for(lambda: dialog.state["dirty"])
-        self.click(dialog, "save")
         self.wait_for(lambda: self.config.dark_mode)
         self.wait_for(lambda: dialog.state["notice"] == "Saved.")
         for _ in range(20):  # A closing workspace leaves on the next turn.
@@ -322,10 +453,8 @@ class HtmlSettingsTests(unittest.TestCase):
             ".filter(p => !p.hidden).map(p => p.dataset.panel)"
         )
         self.click(dialog, "dark_mode")
-        self.wait_for(lambda: dialog.state["dirty"])
-        self.click(dialog, "save")
         self.wait_for(lambda: dialog.state["notice"] == "Saved.")
-        # "Saved." is said in the bar beside Save, never over the page.
+        # "Saved." is said in the bar at the bottom, never over the page.
         self.wait_for(
             lambda: self.value(dialog, "!document.getElementById('notice').hidden")
         )
@@ -374,10 +503,6 @@ class HtmlSettingsTests(unittest.TestCase):
         checked = "document.getElementById('block_third_party_cookies').checked"
         self.assertTrue(self.value(dialog, checked))
         self.click(dialog, "block_third_party_cookies")
-        self.wait_for(
-            lambda: not dialog.state["preferences"]["block_third_party_cookies"]
-        )
-        self.click(dialog, "save")
         self.wait_for(lambda: self.config.get("block_third_party_cookies") is False)
         # The cookies sites keep are one click away, site by site.
         with patch.object(window, "_new_tab") as opened:

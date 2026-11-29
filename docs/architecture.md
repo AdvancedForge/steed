@@ -168,8 +168,8 @@ console, request and crash kind has a Steed name.
 
 ## Engine and storage internals
 
-**Memory & performance (`steed:memory`).** Open **View → Advanced → Memory & Performance…**
-or type `steed:memory`. Choose a mode on the axis from least memory to smoothest,
+**Memory & performance (`steed:memory`).** Open **View → Advanced → Memory & Performance…**,
+press **Shift+Esc** (Chrome's task manager key) or type `steed:memory`. Choose a mode on the axis from least memory to smoothest,
 then change any setting on its own (the mode then shows as Custom):
 
 | Setting | Memory saver | Balanced (default) | Performance |
@@ -221,7 +221,9 @@ refreshing the cookie viewer always inspects immediately. The page also shows
 live usage in plain words — Steed's total, Steed itself without pages, web
 pages and Steed's panels (the renderers), tabs running, frozen and unloaded,
 cookie helpers (the cookie inspectors) working and resting, and how much of
-the computer's memory is free — with the tabs using the most (each page's
+the computer's memory is free — then when tabs left in the background freeze
+and unload with the settings in force (so none frozen a minute after opening
+tabs reads as not yet), and the tabs using the most (each page's
 renderer process, read from `/proc`; tabs of one site that share a process are
 listed together, incognito tabs without their titles), each with **Unload**,
 and **Free memory now**. That unloads every background tab except those that
@@ -284,8 +286,9 @@ about 320 MB to about 230 MB. On non-glibc systems this does nothing.
 - **Storage**: JSON files for configuration, SQLite for cookies (via Qt)
 - **Profiles**: Isolated storage directories per profile
 
-JSON preferences and tab files are replaced atomically. Settings are saved when
-you click Save changes in the HTML preferences workspace.
+JSON preferences and tab files are replaced atomically. Settings are saved as
+you change them in the HTML preferences workspace (a typed field when you
+leave it), one setting per write.
 
 High-DPI scaling uses Qt's pass-through rounding policy. Hardware acceleration follows Qt's platform defaults. Saved tabs are restored eagerly.
 

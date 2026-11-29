@@ -4,7 +4,6 @@ let profilesKey = null, renameTarget = null, lastIntent = null, reviewId = null;
 const fields = [...document.querySelectorAll('[data-pref]')];
 function show(id, value) { $(id).hidden = !value; }
 function text(id, value) { $(id).textContent = value || ''; }
-function values() { return Object.fromEntries(fields.map(f => [f.dataset.pref, f.type === 'checkbox' ? f.checked : f.value])); }
 function command(action, data = {}, blocking = false) {
   if (!bridge || !state || (blocking && busy !== null)) return;
   const next = ++sequence;
@@ -69,6 +68,7 @@ window.steedUI = {render(next) {
     }
     version = next.draft_version;
   }
+  if ($('tab_position') && document.activeElement !== $('tab_position')) $('tab_position').value = next.tab_position;
   text('default-status', next.default_browser ? 'Steed opens links from other apps.' : 'Open links from other apps in Steed.');
   $('make-default').hidden = !!next.default_browser;
   show('error', !!next.error); text('error', next.error);
@@ -78,8 +78,9 @@ window.steedUI = {render(next) {
   show('external', next.external_changes); show('private', next.private);
   text('effective-ua', next.effective_ua || 'The engine default is used when no override is set.');
   text('ua-warning', next.ua_warning); $('ua-warning').hidden = !next.ua_warning;
-  text('save-state', next.dirty ? 'You have unsaved preferences' : 'Preferences are up to date');
-  // The Save bar only when there is something to save.
+  text('save-state', next.dirty ? 'Saved when you leave the field' : '');
+  // The bar only says something: what was saved, or that typing is saved
+  // when you leave the field.
   document.body.classList.toggle('settings-clean', !next.dirty && !next.review && !next.error && !next.notice);
   text('profile-intent', {rename: 'Choose an inactive profile below, then select Rename.', archive: 'Choose an inactive profile below, then select Archive.', switch: 'Switch here or use the Profile quick-switch shortcuts.'}[next.intent] || '');
   for (const b of document.querySelectorAll('[data-destination]')) b.dataset.unavailable = String(!next.window_links);
@@ -105,9 +106,16 @@ window.steedUI = {render(next) {
   lock();
   return true;
 }};
-for (const field of fields) field.addEventListener(field.type === 'checkbox' || field.tagName === 'SELECT' ? 'change' : 'input', () => {
-  command('edit', {key: field.dataset.pref, value: field.type === 'checkbox' ? field.checked : field.value, version: ++version});
-});
+// Each change is saved as you make it, as in other browsers' settings: a
+// switch or a choice at once, a typed field when you leave it (or press
+// Enter); typing only updates the draft.
+for (const field of fields) {
+  const value = () => field.type === 'checkbox' ? field.checked : field.value;
+  const typed = field.tagName === 'INPUT' && field.type !== 'checkbox';
+  if (typed) field.addEventListener('input', () => command('edit', {key: field.dataset.pref, value: value(), version: ++version}));
+  field.addEventListener('change', () => command('set', {key: field.dataset.pref, value: value(), version: ++version}));
+}
+$('tab_position').addEventListener('change', () => command('tab_position', {position: $('tab_position').value}));
 document.addEventListener('click', event => {
   const nav = event.target.closest('button[data-section]');
   if (nav) { command('navigate', {section: nav.dataset.section}); return; }
@@ -117,7 +125,6 @@ document.addEventListener('click', event => {
   if (action === 'rename_form') { renameTarget = profile; $('rename-name').value = state.profiles.find(p => p.id === profile).name; show('rename-form', true); $('rename-name').focus(); }
   else if (action === 'cancel_rename') { renameTarget = null; show('rename-form', false); }
   else if (action === 'review_rename') command('rename', {profile: renameTarget, name: $('rename-name').value}, true);
-  else if (action === 'save') command('save', {values: values(), version: ++version}, true);
   else if (action === 'create') command('create', {name: $('new-profile-name').value}, true);
   else if (action === 'confirm') command('confirm', {review: state.review.id}, true);
   else if (['switch', 'open_window', 'archive'].includes(action)) command(action, {profile}, true);
@@ -145,6 +152,7 @@ if ($('search_choice')) {
     if (choice.value !== 'custom') {
       field.value = choice.value;
       field.dispatchEvent(new Event('input'));
+      field.dispatchEvent(new Event('change'));
     }
     $('search_custom').hidden = choice.value !== 'custom';
     if (choice.value === 'custom') field.focus();
@@ -170,6 +178,7 @@ if ($('secure_dns_choice')) {
     if (choice.value !== 'custom') {
       field.value = choice.value;
       field.dispatchEvent(new Event('input'));
+      field.dispatchEvent(new Event('change'));
     }
     $('secure_dns_custom').hidden = choice.value !== 'custom';
     if (choice.value === 'custom') field.focus();

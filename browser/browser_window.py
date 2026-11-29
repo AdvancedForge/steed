@@ -733,6 +733,7 @@ class BrowserWindow(QMainWindow):
         self.show_shortcut_keys()
         self.profile_manager.registry.layout_changed.connect(self._layout_committed)
         self.profile_manager.registry.settings_changed.connect(self._settings_changed)
+        self._apply_agent_features()
 
         self._was_fullscreen = False
         self._pending_desktop_request = None
@@ -1058,10 +1059,13 @@ class BrowserWindow(QMainWindow):
         view_menu.addAction(self.reader_action)
         self.addAction(self.reader_action)
         memory_action = QAction("Memory && Performance…", self)
+        # Chrome's task manager key; it works with the menus hidden too.
+        memory_action.setShortcut(QKeySequence("Shift+Esc"))
         memory_action.triggered.connect(
             lambda: self._new_tab(url="steed:memory", return_tab=True)
         )
         view_menu.addAction(memory_action)
+        self.addAction(memory_action)
         features_action = QAction("Engine && Features…", self)
         features_action.triggered.connect(
             lambda: self._new_tab(url="steed:features", return_tab=True)
@@ -1485,6 +1489,8 @@ class BrowserWindow(QMainWindow):
         compare_action = QAction("Compare Tabs with Agent…", self)
         compare_action.triggered.connect(self.compare_tabs)
         tabs_menu.addAction(compare_action)
+        # Hidden with the rest of the agent features (_apply_agent_features).
+        self._agent_tab_actions = (organize_action, compare_action)
         view_cookies_action = QAction("View Cookies…", self)
         view_cookies_action.triggered.connect(self._view_cookies)
         cookies_menu.addAction(view_cookies_action)
@@ -3002,7 +3008,11 @@ class BrowserWindow(QMainWindow):
 
     def _add_ask_agent_item(self, menu, tab, request):
         """Ask Agent About … (selection, link or page) in the page menu."""
+        from browser.config import agent_features
+
         if self.profile_manager.current_profile_name == "search":
+            return
+        if not agent_features(self.config):
             return
         editable = getattr(request, "isContentEditable", None)
         if editable is not None and editable():
@@ -5214,7 +5224,7 @@ class BrowserWindow(QMainWindow):
     def _navigate_tab_to_url(self, tab: BrowserTab, url_text: str):
         if tab not in self.tabs or self._closing:
             return
-        if url_text.startswith("@"):
+        if url_text.startswith("@") and self.address_bar.ask_agents:
             # "@question" asks your agent about this page instead, and
             # "@codex question" asks Codex; "@" alone starts a draft.
             agent, question = None, url_text[1:].strip()
@@ -10209,7 +10219,26 @@ class BrowserWindow(QMainWindow):
             dark_pages = bool(self.config.get("dark_pages", False))
             for tab in self.tabs:
                 webengine.set_options(tab.settings(), dark_pages=dark_pages)
+            self._apply_agent_features()
             self._start_page_changed(self.profile_manager.current_profile_name)
+
+    def _apply_agent_features(self):
+        """Settings → Agents → Agent features. Off, Steed is a plain browser:
+        no Agents menu, no Organize or Compare Tabs with Agent, no Ask Agent
+        in the page menu, no New Tab errands or "@" questions, and no agent
+        sidebar (Ctrl+Shift+A). Chats, watches and automations are kept."""
+        from browser.config import agent_features
+
+        shown = agent_features(self.config)
+        menu = getattr(self, "_layout_menus", {}).get("agents")
+        if menu is not None:
+            menu.menuAction().setVisible(shown)
+        for action in (*self._agent_tab_actions, self.agent_sidebar_action):
+            action.setVisible(shown)
+        sidebar = getattr(self, "agent_sidebar", None)
+        if not shown and sidebar is not None and sidebar.isVisible():
+            self._toggle_agent_sidebar(False)
+        self.address_bar.ask_agents = shown
 
     def _startup_page(self):
         home = self.config.get("home_page", NEW_TAB) or NEW_TAB

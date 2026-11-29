@@ -32,7 +32,9 @@ function filter() {
     if (kind && row.kind !== kind && !(kind === 'bookmark' && row.kind === 'group') && !(kind === 'tab' && row.kind === 'closed')) continue;
     // With nothing typed, show tabs rather than every command or visited page.
     if (!kind && !query && row.kind !== 'tab') continue;
-    const best = Math.max(score(query, row.title) ?? -Infinity, (score(query, row.detail || '') ?? -Infinity) - 2);
+    // The words a command is known by count like its menu path.
+    const best = Math.max(score(query, row.title) ?? -Infinity, (score(query, row.detail || '') ?? -Infinity) - 2,
+      (score(query, row.keywords || '') ?? -Infinity) - 2);
     if (best === -Infinity) continue;
     ranked.push([best + ({tab: 0.5, group: 0.4, bookmark: 0.3}[row.kind] || 0), row]);
   }
