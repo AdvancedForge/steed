@@ -10235,7 +10235,10 @@ class BrowserWindow(QMainWindow):
 
     def _embed_workspace(self, tab, name):
         if name == "settings":
-            controller = self._open_settings(_dialog_only=True)
+            # Back to Settings (from a page it opened in its tab) finds it at
+            # the section you left; opened afresh, _open_settings says where.
+            section = getattr(self.settings_dialog, "_section", "general")
+            controller = self._open_settings(section, _dialog_only=True)
             if controller is None:
                 return
             controller.hide()

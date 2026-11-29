@@ -164,6 +164,20 @@ class ManagementPageTests(unittest.TestCase):
         # Agents in a tab are not one of them either.
         self.assertIsNot(window._new_tab(url="steed:agents", return_tab=True), tab)
 
+    def test_back_to_settings_finds_the_section_you_left(self):
+        window, tab, host = self.opened("settings")
+        window.settings_dialog.open_section("agents")
+        # Agent permissions, from Settings → Agents, takes the Settings tab.
+        self.assertIs(window._new_tab(url="steed:access", return_tab=True), tab)
+        self.assertEqual(tab.workspace_name, "access")
+        window._go_back()
+        self.assertEqual(tab.workspace_name, "settings")
+        # Back where you were, not at General.
+        self.assertEqual(window.settings_dialog._section, "agents")
+        # Settings opened afresh still starts where it is asked to.
+        window._open_settings("privacy")
+        self.assertEqual(window.settings_dialog._section, "privacy")
+
     def test_saved_sessions_name_steed_pages_as_their_tabs_do(self):
         window, tab, host = self.opened("tab-groups")
         window._save_current_tabs()
