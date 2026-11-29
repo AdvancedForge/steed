@@ -150,7 +150,7 @@ class WatchTests(unittest.TestCase):
             # The Watches page says what it found, not just that it changed.
             self.assertEqual(
                 self.service.list()[0]["last_result"],
-                "Changed, not the way you asked about: “$59” is now “$55”.",
+                "Something changed, but not what you asked about: “$59” is now “$55”.",
             )
             Shop.price = "44"
             self.look(watch)
@@ -244,6 +244,23 @@ class WatchTests(unittest.TestCase):
         self.assertEqual(page.items.item(0, 1).text(), "when it's back in stock")
         page.deleteLater()
 
+    def test_making_a_watch_says_where_and_when_steed_looks(self):
+        from PyQt6.QtWidgets import QLabel
+
+        from ui.watch_dialog import WatchDialog
+
+        with patch.object(agent_once, "agent_commands", return_value={}):
+            dialog = WatchDialog(
+                self.service, self.url, "global", "Kettle", None, "Price: $59"
+            )
+        words = " ".join(label.text() for label in dialog.findChildren(QLabel))
+        # On its own, not in your tab (an agent may take the tab elsewhere),
+        # and not while Steed is closed.
+        self.assertIn("by itself in the background", words)
+        self.assertIn("This tab can go elsewhere or close", words)
+        self.assertIn("while Steed is open (not when it's closed)", words)
+        dialog.deleteLater()
+
     def test_the_watches_page_shows_a_watchs_buttons_at_once(self):
         from PyQt6.QtWidgets import QLabel, QPushButton
 
@@ -286,9 +303,11 @@ class WatchTests(unittest.TestCase):
             self.assertEqual(page.status.text(), "Looking at Kettle…")
             self.assertEqual(status(), "Looking now…")
             self.wait(lambda: self.service.current is None)
-        self.assertEqual(page.status.text(), "Looked at Kettle just now: No change")
         self.assertEqual(page.items.item(0, 6).text(), "No change")
         self.assertTrue(page.items.item(0, 5).text().startswith("Today "))
+        # When, said as the table says it (not "just now" beside "19:36").
+        clock = page.items.item(0, 5).text().removeprefix("Today ")
+        self.assertEqual(page.status.text(), f"Looked at Kettle at {clock}: No change")
         self.assertEqual(status(), "Paused")
         page.pause_selected()
         self.assertEqual(status(), "On")
@@ -348,7 +367,7 @@ class WatchTests(unittest.TestCase):
             dialog.save()
         (toast,) = self.window._toasts
         self.assertEqual(toast.title.text(), "Watching Kettle")
-        self.assertIn("every hour", toast.body.text())
+        self.assertIn("every hour while it's open", toast.body.text())
         self.assertIn("when it's under $50", toast.body.text())
 
 

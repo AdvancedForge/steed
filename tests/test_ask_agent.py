@@ -322,6 +322,38 @@ class AskAgentTests(unittest.TestCase):
         self.assertTrue(options["question"].endswith("My notes:\nName: Sam Lee"))
         self.assertTrue(options["send"])
 
+    def test_a_shop_or_article_page_is_no_form_to_fill(self):
+        from ui.errands import ANOTHER
+
+        # A product page: its search box (named by its words, in no search
+        # form), a quantity, buy once or subscribe, a menu's hidden checkbox
+        # and a coupon box nobody can see. An article: its search and its
+        # menus' checkboxes. Neither is a form to fill from your notes.
+        pages = (
+            "<title>Kettle : Shop</title><div><input id=searchbox "
+            "name=field-keywords aria-label='Search Shop' placeholder='Search Shop'>"
+            "</div><select name=quantity><option>1</option></select>"
+            "<input type=radio name=buy checked><input type=radio name=buy>"
+            "<input type=checkbox style='opacity:0'><input type=number value=1>"
+            "<input name=coupon style='display:none'>"
+            "<input name=gift style='visibility:hidden'><p>A steel kettle.</p>",
+            "<title>Kettle - Wiki</title><form action=/w/index.php>"
+            "<input name=search placeholder='Search Wiki'></form>"
+            "<input type=checkbox id=menu><input type=checkbox id=tools>"
+            "<p>A kettle boils water.</p>",
+        )
+        for html in pages:
+            with self.subTest(page=html[:30]):
+                self.tab.setHtml(html, QUrl("https://shop.example/kettle"))
+                title = html[7 : html.index("</title>")]
+                self.wait(lambda t=title: self.tab.title() == t)
+                self.wait(lambda: not self.tab.is_loading)
+                form = self.window.start_errand("form")
+                self.wait(lambda form=form: form.go.isEnabled())
+                self.assertEqual(form.page.count(), 1)
+                self.assertEqual(form.page.currentData(), ANOTHER)
+                form.reject()
+
     def test_an_errand_address_that_does_not_open_says_so(self):
         from ui.errands import ANOTHER
 

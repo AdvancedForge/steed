@@ -15,6 +15,8 @@ body { background: var(--bg); --line: color-mix(in srgb, var(--border) 80%, tran
 
 /* ---- Page body ---- */
 main { padding: 16px 22px 28px; }
+/* Until the dialog has drawn what it holds (a busy engine can take seconds). */
+#controls > .loading { color: var(--muted); font-size: 13.5px; margin: 4px 0; }
 #error { background: var(--error-bg); color: var(--error); padding: 12px 14px; border-radius: 12px; margin-bottom: 14px; }
 .form-group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0; } .form-group .form-group { width: 100%; }
 .form-group > div { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

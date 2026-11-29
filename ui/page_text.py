@@ -72,6 +72,9 @@ NO_TEXT = (
 # How long a tab sent with a message may take to give its text, waking
 # included (an unloaded tab loads again first).
 READ_WAIT_MS = 8000
+# A woken tab still loading by then (a news site waiting on its ads) is read
+# as it stands; this long more for that read to answer.
+LAST_READ_MS = 2000
 
 
 def _sendable(text):
@@ -142,7 +145,10 @@ def read_tab_text(tab, config, callback, wait_ms=None):
     """Call callback once with a tab's text, or None when it could not be read
     within wait_ms. A sleeping tab is woken first, as switching to it would:
     a frozen page resumes, and an unloaded or not yet loaded one loads again
-    and is read once it has. Nothing waits longer than wait_ms."""
+    and is read once it has. One still loading when wait_ms is up (a big
+    page whose last pictures and ads are slow) is read as it stands: its
+    words are usually there long before it finishes. Nothing waits longer
+    than wait_ms and LAST_READ_MS."""
     done, waiting = [], []
 
     def finish(text):
@@ -154,7 +160,16 @@ def read_tab_text(tab, config, callback, wait_ms=None):
                 tab.loadFinished.disconnect(loaded)
         callback(text if isinstance(text, str) else None)
 
-    QTimer.singleShot(wait_ms or READ_WAIT_MS, lambda: finish(None))
+    def time_up():
+        if done:
+            return
+        if not waiting or sip.isdeleted(tab):
+            finish(None)
+            return
+        QTimer.singleShot(LAST_READ_MS, lambda: finish(None))
+        read_page_text(tab.page(), config, finish)
+
+    QTimer.singleShot(wait_ms or READ_WAIT_MS, time_up)
     if sip.isdeleted(tab):
         finish(None)
         return

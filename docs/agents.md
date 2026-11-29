@@ -14,6 +14,15 @@ Assistant and Add an Assistant; **Agent Settings** holds Access & Permissions,
 Task Permissions, App Connections, the Agent File Library and connection setup
 for agent programs. Pointing at an item says what it does.
 
+Three places say what agents may do, and Settings → Agents lists them (a
+search for "permissions" there finds them beside the website ones):
+**Access & Permissions** (Settings calls it *Agent permissions*) sets, for each
+thing agents can do, never, ask you or always; **Task Permissions** lists the
+approvals you gave each chat or task while it ran, with its steps and
+receipts, and takes them back; **Enable Local Agent Access** lets agent
+programs outside Steed (in an editor or terminal) connect for this run, still
+under those permissions.
+
 The agent sidebar's picker lists every assistant you have set up, grouped by
 where it runs: **On this computer**, **With your API key**, **Coding agents**
 (Codex and Claude Code when installed, ACP agents) and **Chatbot websites**.
@@ -751,9 +760,11 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   and as much of its text as fits in one message (8 KiB), trimmed with a note
   when the page has more. Tabs you attach with `@` in a message share that
   room the same way. A sleeping tab is woken to be read (an unloaded one loads
-  again); one that has not answered after eight seconds goes with its title
-  and address and a note that it couldn't be read, so a message never waits
-  longer than that. As soon as you type `@` the suggestions list your
+  again); one still loading after eight seconds (a news site waiting on its
+  ads) is read as it stands, since its words are there long before it
+  finishes; one that gives nothing by then goes with its title and address
+  and a note that it couldn't be read, so a message never waits much longer
+  than that. As soon as you type `@` the suggestions list your
   assistants ("Ask Codex: “summarize this”", the chat's own agent first)
   instead of a web search, and nothing you type after `@` is sent to the
   search engine for suggestions. Name one to ask it (`@claude summarize this`,
@@ -981,7 +992,12 @@ separate computer/live approval; each computer operation needs a fresh capture I
 `page.inspect` provides bounded rendered DOM text and native controls, with flags
 for truncation, inaccessible/out-of-scope frames, observed open shadow roots,
 canvas, images/video/SVG and custom widgets. It distinguishes live website
-execution from disabled scripts. Field values and editable text are omitted.
+execution from disabled scripts. Field values and editable text are omitted,
+except in fields the same session filled itself: those read back (their text,
+the chosen option, checked or unchecked) with the constraint
+`entered_value_kept` while they still hold what the agent set, or
+`entered_value_changed`, without the value, once the site or the person has
+changed them, so an agent can check its own work without seeing yours.
 These flags describe coverage gaps, not a guarantee of completeness.
 
 “Important” depends on the user's task. A layered observer should first extract
@@ -1608,7 +1624,8 @@ Results include matching text JSON and `structuredContent`, wrapped in
 `{"result": ...}`. Errors use `isError: true` and
 `{"error": {"code": ..., "message": ...}}`. The SDK also rejects invalid tool
 names/schemas. Browser errors omit exception strings and tracebacks. Page content
-is untrusted, field values are omitted, references become stale after changes,
+is untrusted, field values are omitted (except what the session entered itself,
+read back), references become stale after changes,
 and existing read/edit/submit permissions still apply. Connection loss or a
 cancelled request may follow a site effect; no operation is automatically retried.
 

@@ -79,6 +79,16 @@ class WatchDialog(QDialog):
             lambda text: self.then_now.setEnabled(bool(text.strip()))
         )
         layout.addWidget(self.then_now)
+        # Where and when it looks: on its own (not in your tab), and only
+        # while Steed runs.
+        where = QLabel(
+            "Steed looks at this address by itself in the background, while "
+            "Steed is open (not when it's closed). This tab can go elsewhere "
+            "or close."
+        )
+        where.setWordWrap(True)
+        where.setProperty("role", "note")
+        layout.addWidget(where)
         agent = service.agent()
         note = QLabel(
             f"When the page changes, {agent_name(agent)} decides whether it is what "

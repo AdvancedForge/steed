@@ -533,8 +533,10 @@ opening one closes the other. In the panel you can choose:
   and how often. A pasted address that doesn't open (a page the site no
   longer has) is said in the dialog, with the address to fix.
   **Fill a form from my notes** asks which page has the form
-  (only tabs with a form to fill are offered, not a PDF or a page with just a
-  search box; with none, it asks for the page's address)
+  (only tabs with at least two visible boxes to write your details in are
+  offered: a search box, a shop's quantity and "buy once or subscribe"
+  choices, a menu's hidden checkboxes and a PDF don't count; with none, it
+  asks for the page's address)
   and for your notes, then sends both to your assistant, which fills the form
   in without sending it; **Summarise my tabs** opens
   the Compare dialog with your web tabs ticked (up to six; untick any you'd
@@ -651,8 +653,12 @@ description's words (without fillers such as "that article last week") are
 also looked up in the text of pages you read, on this computer; those
 matches show at once and nothing more is sent.
 
-**Find with** in the same window chooses how: **Your assistant**, as above, or
-**Your embeddings service**, which searches by meaning without an assistant.
+**Find with** in the same window chooses how: one of your assistants by name
+(Claude Code, Codex, a model you added; your sidebar agent is marked), as
+above, or **Your embeddings service**, which searches by meaning without an
+assistant. The one chosen when it opens is your helper assistant, the one
+Steed's quick jobs use (Agents → Helper Assistant), which may not be your
+sidebar agent; picking another here makes it the helper.
 Give the address of any service that answers OpenAI's `/v1/embeddings`
 request (Ollama at `http://localhost:11434/v1`, LM Studio, llama.cpp's server
 or LocalAI on this computer, or a hosted one over https) and a model, such as
@@ -1823,8 +1829,10 @@ part you care about first (a price, a status, a list of replies) — and choose
 it's under $50", "when grades are posted"; empty means any change) and how
 often to look (15 minutes to daily).
 
-Steed reads the page in the background on that schedule, in the same profile,
-so your sign-ins apply, and compares the text (only the selected part, if you
+Steed reads the page in the background on that schedule, by itself (not in
+your tab, which can go elsewhere or close, even when an agent with tab control
+moves it), in the same profile, so your sign-ins apply, and only while Steed
+is open; the Watch dialog and the note after saving say so. It compares the text (only the selected part, if you
 chose one — clocks and ads elsewhere on the page don't count). When it
 changed and you said what matters, it asks your helper assistant (see below) with just the before and after
 text, run once from its command line with no browser access, whether this is

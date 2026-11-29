@@ -160,7 +160,11 @@ class HtmlDialog(QDialog):
         view = getattr(source, "view", None)
         self.embedded_view = view if webengine.is_view(view) else None
         self.surface = HtmlSurface(
-            "dialog", self, label="settings", command_limit=650000
+            "dialog",
+            self,
+            label="settings",
+            command_limit=650000,
+            title=source.windowTitle(),
         )
         layout = QVBoxLayout(self)
         layout.setContentsMargins(1, 1, 1, 1)

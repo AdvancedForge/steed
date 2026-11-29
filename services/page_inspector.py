@@ -245,7 +245,7 @@ def descriptor(target_id, frame_id, target, operations=None, constraints=None):
         target.get("invalid", False),
         target.get("error_message", ""),
         tuple(state for state in target.get("states", []) if state in TARGET_STATES),
-        str(target.get("value_text", ""))[:64],
+        str(target.get("value_text", ""))[:256],
     )
 
 

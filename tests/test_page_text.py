@@ -4,7 +4,7 @@ import tempfile
 import threading
 import time
 import unittest
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
@@ -57,6 +57,14 @@ class Site(BaseHTTPRequestHandler):
             body = GUIDE
         elif self.path == "/blank":
             body = b"<title>Drawn</title><canvas></canvas>"
+        elif self.path == "/slow":
+            # The words come at once; a picture keeps the page loading.
+            body = b"<title>Plain</title><p>Plain page words.</p><img src=/stall>"
+        elif self.path == "/stall":
+            time.sleep(4)
+            self.send_response(404)
+            self.end_headers()
+            return
         self.send_response(200)
         self.send_header("Content-Type", "application/pdf" if pdf else "text/html")
         self.send_header("Content-Length", str(len(body)))
@@ -72,7 +80,8 @@ class PageTextTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = application()
         Site.PDF = pdf_bytes()
-        cls.server = HTTPServer(("127.0.0.1", 0), Site)
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), Site)
+        cls.server.daemon_threads = True
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
         cls.origin = f"http://127.0.0.1:{cls.server.server_port}"
 
@@ -182,6 +191,15 @@ class PageTextTests(unittest.TestCase):
         self.assertIsNotNone(waiting.pending_url)
         self.assertIn("Plain page words.", self.read_tab(waiting))
         self.assertIsNone(waiting.pending_url)
+
+    def test_a_woken_tab_still_loading_when_time_is_up_gives_its_words(self):
+        # Restored without loading, it loads when read; its words are there
+        # long before its last picture, which is still coming at the end.
+        tab = self.background("/slow", defer=True)
+        started = time.monotonic()
+        self.assertIn("Plain page words.", self.read_tab(tab, wait_ms=800))
+        self.assertTrue(tab.is_loading)
+        self.assertLess(time.monotonic() - started, 3.5)
 
     def test_a_tab_that_does_not_answer_in_time_goes_without_its_text(self):
         from browser import webengine

@@ -445,6 +445,48 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertEqual(shown(devtools), "View → Developer Tools")
         shortcuts.reset(window)
 
+    def test_agent_permissions_are_found_beside_website_ones(self):
+        window, dialog = self.loaded()
+        box = "document.getElementById('settings-search')"
+        shown = (
+            "[...document.querySelectorAll('[data-panel]')]"
+            ".filter(p => !p.hidden).map(p => p.dataset.panel)"
+        )
+        access = "document.querySelector('[data-panel=agents] [data-page=access]')"
+
+        def search(text):
+            return self.value(
+                dialog,
+                f"(() => {{ {box}.value = {json.dumps(text)}; "
+                f"{box}.dispatchEvent(new Event('input')); return {shown}; }})()",
+            )
+
+        # Searching "permissions" finds what agents may do as well as what
+        # websites may, and says which is which.
+        found = search("permissions")
+        self.assertIn("privacy", found)
+        self.assertIn("agents", found)
+        self.assertTrue(self.value(dialog, access + ".offsetParent !== null"))
+        self.assertIn("agents", search("approve"))
+        words = self.value(
+            dialog, "document.querySelector('[data-panel=agents]').textContent"
+        )
+        for name in ("Access & Permissions", "Task permissions", "Local Agent Access"):
+            self.assertIn(name, words)
+        # Everything names the page for what it is.
+        self.assertIn(
+            "Agent permissions",
+            self.value(
+                dialog,
+                "document.querySelector('[data-panel=everything] "
+                "[data-page=access]').textContent",
+            ),
+        )
+        with patch.object(window, "_new_tab") as opened:
+            self.value(dialog, access + ".click(); true")
+            self.wait_for(lambda: opened.called)
+        self.assertEqual(opened.call_args.kwargs["url"], "steed:access")
+
     def test_search_finds_settings_by_their_words_in_every_section(self):
         window, dialog = self.loaded()
         box = "document.getElementById('settings-search')"
