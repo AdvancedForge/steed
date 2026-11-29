@@ -140,6 +140,7 @@ class SettingsDialog(QDialog):
             self.manager.profile_changed.connect(self._profile_changed)
             self.manager.registry.settings_changed.connect(self.refresh)
             self.manager.registry.profile_usage_changed.connect(self.refresh)
+            self.manager.registry.layout_changed.connect(self._layout_changed)
         self.refresh()
 
     def _read_preferences(self):
@@ -181,6 +182,7 @@ class SettingsDialog(QDialog):
             else self.effective_ua,
             "ua_warning": user_agent_mismatch(self._draft["user_agent_override"]),
             "keys": self._keys(),
+            "tab_position": self._tab_position(),
             "profiles": list(self._profiles),
             "profiles_available": self.manager is not None,
             "current_profile": self.manager.current_profile_name
@@ -195,6 +197,32 @@ class SettingsDialog(QDialog):
     def _publish(self):
         if not self._closed:
             self.surface.publish(self.state)
+
+    def _tab_position(self):
+        """Where the tabs go (Style → Tabs & toolbar, View → Tabs on the
+        Side): the appearance choice people look for first, here too."""
+        from browser.layout_preferences import preferences_from_config
+
+        return preferences_from_config(self.config).tabs["position"]
+
+    def _set_tab_position(self, position):
+        from browser.layout_preferences import LayoutConflict, preferences_from_config
+        from browser.tab_appearance import TAB_POSITIONS
+
+        if position not in TAB_POSITIONS or self.manager is None:
+            raise ValueError("Choose where the tabs go.")
+        saved = preferences_from_config(self.config)
+        edited = saved.copy()
+        edited.set_tabs({"position": position})
+        try:
+            self.manager.registry.commit_layout(edited, base=saved)
+        except LayoutConflict:
+            raise ValueError(
+                "The layout changed in another window. Choose again."
+            ) from None
+
+    def _layout_changed(self, _preferences):
+        self.refresh()
 
     def open_section(self, section="general", *, intent=""):
         section = RENAMED.get(section, section)
@@ -498,6 +526,7 @@ class SettingsDialog(QDialog):
             "navigate": {"section"},
             "edit": {"key", "value", "version"},
             "set": {"key", "value", "version"},
+            "tab_position": {"position"},
             "save": {"values", "version"},
             "cancel": set(),
             "reset": set(),
@@ -538,6 +567,9 @@ class SettingsDialog(QDialog):
                     command["key"], command["value"], version=command["version"]
                 )
                 self.apply(keys=(command["key"],))
+                self._notice = "Saved."
+            elif action == "tab_position":
+                self._set_tab_position(command["position"])
                 self._notice = "Saved."
             elif action == "save":
                 self._validate_values(command["values"])
@@ -664,6 +696,7 @@ class SettingsDialog(QDialog):
             self.manager.profile_changed.disconnect(self._profile_changed)
             self.manager.registry.settings_changed.disconnect(self.refresh)
             self.manager.registry.profile_usage_changed.disconnect(self.refresh)
+            self.manager.registry.layout_changed.disconnect(self._layout_changed)
         self.surface.dispose()
         super().done(result)
 

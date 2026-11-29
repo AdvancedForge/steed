@@ -338,6 +338,42 @@ class HtmlSettingsTests(unittest.TestCase):
             self.wait_for(lambda: self.shades(dialog)[0] < 80)
             self.assertGreater(self.shades(dialog)[1], 180)
 
+    def test_view_has_where_the_tabs_go(self):
+        # Vertical tabs, the setting a power user wanted most, was three
+        # steps away (View → Page style → Tabs & toolbar → Tab position).
+        from browser.layout_preferences import preferences_from_config
+
+        window, dialog = self.loaded(section="view")
+        second = BrowserWindow()
+        self.windows.append(second)
+        position = "document.getElementById('tab_position').value"
+        self.wait_for(lambda: self.value(dialog, position) == "top")
+        self.choose(dialog, "tab_position", "left")
+        self.wait_for(
+            lambda: preferences_from_config(self.config).tabs["position"] == "left"
+        )
+        for each in (window, second):
+            self.wait_for(lambda each=each: each.tab_bar.vertical)
+        self.wait_for(lambda: dialog.state["notice"] == "Saved.")
+        # Changed elsewhere (View → Tabs on the Side), it shows here.
+        window.set_side_tabs(False)
+        self.wait_for(lambda: self.value(dialog, position) == "top")
+        # Settings search finds it by the words people use.
+        box = "document.getElementById('settings-search')"
+        self.value(
+            dialog,
+            f"{box}.value = 'vertical tabs'; {box}.dispatchEvent(new Event('input')); true",
+        )
+        self.assertTrue(
+            self.value(
+                dialog,
+                "!document.getElementById('tab_position')"
+                ".closest('.settings-card').classList.contains('search-miss')",
+            )
+        )
+        self.native_command(dialog, "tab_position", position="diagonal")
+        self.assertTrue(dialog.state["error"])
+
     def test_saving_keeps_the_settings_tab_open(self):
         window, dialog = self.loaded(section="view")
         tab = window.tabs[window.current_tab_index]

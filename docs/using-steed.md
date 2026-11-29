@@ -961,10 +961,13 @@ to edge.
 once to every window and Steed's pages. It is the same setting as **Settings →
 View → Dark appearance**: change it in either place and the other shows it
 (incognito windows are always dark). Your own colours and CSS, and the browser
-colours one by one, are folded away below it as advanced. Appearance is on
-three pages that link to each other: Settings → View (dark appearance,
-animations), Style (theme, tabs, liquid glass, compact mode, colours) and
-Layout (the address bar's buttons, menu order, the agent sidebar).
+colours one by one, are folded away below it as advanced. As in Chrome
+(Settings → Appearance, then Customize Chrome), the everyday choices are in
+**Settings → View**: dark appearance, where the tabs go (along the top or
+bottom, or down the left or right side), animations and simpler tabs and
+menus. Style has the rest of the look (tab style and size, liquid glass,
+compact mode, colours, your own CSS), and Layout arranges the address bar's
+buttons, the menus and the agent sidebar; the pages link to each other.
 
 **One theme by default.** Everything takes its colours from one place: the
 New Tab photo (with *Match the background*), or else the browser colours set

@@ -12,7 +12,9 @@ Configuration is stored in `~/.custom_browser/config.json`. You can edit this fi
 **Tabs**, **View**, **Privacy & security** and **Agents** sections. Browser preferences apply
 across profiles, including when settings is opened from private browsing.
 Home/search and website compatibility are in General; new-tab address and session
-restore are in Tabs; appearance and layout are in View. Privacy & security
+restore are in Tabs; the everyday appearance choices (dark appearance, where
+the tabs go, animations) are in View, with links to Style and Layout for the
+rest. Privacy & security
 gathers cookies (third-party blocking, the cookie list, sharing Global's
 sign-ins, cookie banners), tracking (removing tracking from addresses, resisting
 fingerprinting, ad blocking) and security (HTTPS first, dangerous sites, secure
