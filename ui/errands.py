@@ -21,16 +21,28 @@ from PyQt6.QtWidgets import (
 from ui.html_dialog import HtmlSettingsDialog
 
 ANOTHER = "__address__"
-# How many fields a page has to fill in: visible text boxes, lists, choices,
-# not a search box (most sites have one) and not a PDF (no form at all).
+# How many fields a page has to write your details in: visible boxes for
+# text, an email, a phone number, a date. Not a search box (most sites have
+# one, under many names), not choices alone (a shop's quantity list and
+# "buy once or subscribe", a menu's hidden checkbox), not a password, and
+# not a PDF (no form at all).
 FIELDS = """(() => {
   if (document.contentType === 'application/pdf') return 0;
-  const skip = ['hidden', 'submit', 'button', 'image', 'reset', 'search', 'file'];
-  return [...document.querySelectorAll('input, textarea, select')].filter(field =>
-    !skip.includes((field.type || '').toLowerCase()) && !field.disabled
-    && field.getClientRects().length
-    && !field.closest('[role=search], form[action*=search i]')
-    && !/^(q|query|search)$/i.test(field.name || '')).length;
+  const typed = ['', 'text', 'email', 'tel', 'url', 'date', 'time', 'datetime-local',
+    'month', 'week'];
+  const searching = /search|query|keyword|\\bfind\\b/i;
+  return [...document.querySelectorAll('input, textarea')].filter(field => {
+    if (field.disabled || field.readOnly) return false;
+    if (field.tagName === 'INPUT' && !typed.includes((field.type || '').toLowerCase()))
+      return false;
+    const style = getComputedStyle(field), box = field.getBoundingClientRect();
+    if (style.visibility !== 'visible' || Number(style.opacity) === 0
+        || box.width < 8 || box.height < 8) return false;
+    if (field.closest('[role=search], form[action*=search i]')) return false;
+    const words = [field.name, field.id, field.placeholder,
+      field.getAttribute('aria-label'), field.getAttribute('title')].join(' ');
+    return !/^(q|s|k|query)$/i.test(field.name || '') && !searching.test(words);
+  }).length;
 })()"""
 # A page with fewer is no form to fill from your notes (a newsletter box).
 FORM_FIELDS = 2
