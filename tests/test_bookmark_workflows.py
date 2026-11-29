@@ -158,6 +158,40 @@ class BookmarkWorkflowTests(unittest.TestCase):
         self.wait(lambda: tab.url().query() == "page=2" and not tab.page().isLoading())
         self.assertFalse(bar.bookmarked)
 
+    def test_the_star_edits_the_bookmark_it_shows(self):
+        # It used to save the page again with its title and no folder, which
+        # renamed the bookmark and took it out of its folder.
+        front = self.redirecting_site()
+        self.pages.add_bookmark("global", front, "My news", folder="Daily")
+        saved = self.pages.state("global")["bookmarks"][0]
+        window = self.window
+        window.show()
+        tab = window._new_tab(url=front, return_tab=True)
+        self.wait(lambda: tab.title() == "News" and not tab.page().isLoading())
+        shown = []
+
+        def answer(dialog):
+            shown.append(dialog)
+            dialog.save()
+            return QDialog.DialogCode.Accepted
+
+        with patch.object(BookmarkDialog, "exec", answer):
+            window.address_bar.star_action.trigger()
+        dialog = shown[0]
+        self.assertEqual(dialog.windowTitle(), "Edit Bookmark")
+        self.assertEqual(dialog.url.text(), front)
+        self.assertEqual(dialog.title.text(), "My news")
+        self.assertEqual(dialog.folder.currentText(), "Daily")
+        self.assertEqual(self.pages.state("global")["bookmarks"], [saved])
+        # A page not bookmarked yet is saved as a new one, named by its title.
+        shown.clear()
+        tab.setHtml("<title>Notes</title>", QUrl("https://notes.example/"))
+        self.wait(lambda: tab.title() == "Notes")
+        with patch.object(BookmarkDialog, "exec", lambda dialog: shown.append(dialog)):
+            window._bookmark_current()
+        self.assertEqual(shown[0].windowTitle(), "Save Bookmark")
+        self.assertEqual(shown[0].title.text(), "Notes")
+
     def test_edit_keeps_identity_and_rejects_duplicate_addresses(self):
         self.pages.add_bookmark("global", "https://one.example/", "One")
         self.pages.add_bookmark("global", "https://two.example/", "Two")

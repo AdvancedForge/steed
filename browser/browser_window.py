@@ -10482,9 +10482,41 @@ class BrowserWindow(QMainWindow):
         if not self.tabs:
             return
         tab = self.tabs[self.current_tab_index]
+        saved = self._saved_bookmark(tab)
+        if saved is not None:
+            # Already bookmarked (the star is filled): edit that bookmark, its
+            # name and folder as they are, rather than save it again as new.
+            self._edit_bookmark(
+                saved["url"],
+                saved["title"],
+                identity=saved["id"],
+                folder=saved.get("folder", ""),
+            )
+            return
         self._edit_bookmark(tab.url().toString(), tab.title())
 
-    def _edit_bookmark(self, url="", title=""):
+    def _saved_bookmark(self, tab):
+        """The bookmark the star shows for a tab (its address, or the one it
+        was asked for before the site redirected), or None."""
+        from ui.address_bar import bookmarked_address
+
+        source = self._bookmarks_profile()
+        try:
+            bookmarks = (
+                self.profile_manager.registry.start_pages.state(source)["bookmarks"]
+                if source
+                else []
+            )
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+        address = bookmarked_address(
+            [bookmark["url"] for bookmark in bookmarks],
+            tab.url().toString(),
+            self._asked_address(tab, tab.url()),
+        )
+        return next((b for b in bookmarks if address and b["url"] == address), None)
+
+    def _edit_bookmark(self, url="", title="", *, identity=None, folder=""):
         from ui.bookmarks_dialog import BookmarkDialog
 
         # In incognito, to the profile it came from (its bookmarks bar shows
@@ -10494,7 +10526,13 @@ class BrowserWindow(QMainWindow):
         if profile is None:
             return
         dialog = BookmarkDialog(
-            self.profile_manager.registry.start_pages, profile, self, url, title
+            self.profile_manager.registry.start_pages,
+            profile,
+            self,
+            url,
+            title,
+            identity=identity,
+            folder=folder,
         )
         if dialog.exec() == QDialog.DialogCode.Accepted and not self._closing:
             # Saved: the star fills (bookmarks changed) and this says so.
