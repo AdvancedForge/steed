@@ -326,6 +326,12 @@ The menu bar has six categories, in this order:
   and switching or closing tabs from the keyboard leaves it in the page shown.
   One already open is shown again rather than opened twice, and one opened
   from a New Tab takes that tab's place (Back returns to it), as in Chrome.
+  Settings and the pages reached from it (Style, Layout, Memory, Ad Blocking,
+  Passwords, Access & permissions, Agent activity, Watches and the rest of
+  Settings → Everything) share one tab, as Chrome's settings pages do: opened
+  from one of them, or from a menu, a shortcut or the address bar while one is
+  open, a page takes its place in that tab, and Back and Forward go between
+  them. History, Bookmarks, Downloads and Agents keep a tab each.
 - **Bookmarks and History:** Bookmark This Page, Manage Bookmarks, Browsing
   History (with when you visited each page and its address, a long one
   shortened to a line or two; right-click a page to open, copy or remove it), Find a Page I Saw and Clear Browsing History. History also

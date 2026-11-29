@@ -265,10 +265,8 @@ class HtmlPageTests(unittest.TestCase):
         styles.save(
             "global", {**styles.get("global"), "css": ":root { --accent: #e86f51; }"}
         )
-        settings_tab = window._new_tab(url="steed:settings", return_tab=True)
-        settings = settings_tab.workspace_controller
-        self.wait_for(lambda: settings.surface.ready)
-        self.wait_for(lambda: self.value(settings, "!!state"))
+        # Settings in a window of its own: here it would take Style's place.
+        _, _, settings = self.loaded("settings")
         accent = (
             "getComputedStyle(document.documentElement)"
             ".getPropertyValue('--accent').trim()"
@@ -439,9 +437,12 @@ class HtmlPageTests(unittest.TestCase):
         window.config.set("dark_mode", True)
         styles.save("global", {**DEFAULTS, "theme": "light"})
         self.wait_for(lambda: self.value(controller, "$('theme').value") == "light")
-        dialog = window._open_settings("view")
+        # Settings in another window: in this one it would take Style's place.
+        other = BrowserWindow()
+        self.windows.append(other)
+        other.show()
+        dialog = other._open_settings("view")
         self.wait_for(lambda: dialog.surface.ready)
-        window._switch_tab(window.tabs.index(tab))
         # Dark on the Style page is Dark appearance in Settings, for every
         # profile, and Settings shows it.
         self.value(
@@ -574,7 +575,8 @@ class HtmlPageTests(unittest.TestCase):
         self.assertIn("style", [t.workspace_name for t in restored.tabs])
 
     def test_builtin_start_page_links_open_maintained_tabs(self):
-        window, _, controller = self.loaded()
+        # History has a tab of its own: Settings takes New Tab's place.
+        window, _, controller = self.loaded("history")
         tab = window._new_tab(url="steed:newtab", return_tab=True)
         result = []
 

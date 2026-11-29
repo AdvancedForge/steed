@@ -51,6 +51,7 @@ from services.permission_service import PermissionService
 from services.site_permissions import FEATURES
 from services.start_pages import (
     NEW_TAB,
+    SETTINGS_FAMILY,
     WELCOME,
     action_page,
     display_url,
@@ -4646,6 +4647,20 @@ class BrowserWindow(QMainWindow):
                 self._switch_tab(self.tabs.index(existing))
                 self._focus_tab_content(existing, field=True)
                 return existing if return_tab else None
+            family = self._settings_family_tab()
+            if (
+                workspace in SETTINGS_FAMILY
+                and family is not None
+                and index is None
+                and not self._restoring_tabs
+            ):
+                # As in Chrome: Settings' pages share its tab. Opened from
+                # one of them, or from anywhere while one is open, a page
+                # takes its place there (Back returns to it).
+                self._switch_tab(self.tabs.index(family))
+                self._show_workspace_in(family, workspace)
+                self._focus_tab_content(family, field=True)
+                return family if return_tab else None
             blank = self._new_tab_page_in_front()
             if blank is not None and index is None and not self._restoring_tabs:
                 # As in Chrome: opened from New Tab, a Steed page takes its
@@ -4724,6 +4739,46 @@ class BrowserWindow(QMainWindow):
             self._save_current_tabs()
         if return_tab:
             return tab
+
+    def _settings_family_tab(self):
+        """The tab showing a page of the Settings family (Settings, Style,
+        Memory…): the one in front, else the first; None when none does."""
+        tab = self._current_browser_tab()
+        if tab is not None and tab.workspace_name in SETTINGS_FAMILY:
+            return tab
+        return next((t for t in self.tabs if t.workspace_name in SETTINGS_FAMILY), None)
+
+    def _show_workspace_in(self, tab, name):
+        """Show Steed's page name in tab, in place of the Steed page there;
+        Back returns to that one, Forward comes back here."""
+        current = tab.workspace_name
+        if current == name:
+            return
+        if current:
+            tab.workspace_back = [*getattr(tab, "workspace_back", []), current][-50:]
+        tab.workspace_forward = []
+        self._detach_workspace(tab)
+        self._embed_workspace(tab, name)
+        self._schedule_tab_save()
+
+    def _step_workspace(self, tab, back):
+        """Back or Forward between Steed's pages shown in place in tab; False
+        when there is no such step (the tab's own history takes it)."""
+        if not tab.workspace_name:
+            return False
+        source = "workspace_back" if back else "workspace_forward"
+        other = "workspace_forward" if back else "workspace_back"
+        steps = list(getattr(tab, source, []))
+        if not steps:
+            return False
+        name = steps.pop()
+        setattr(tab, source, steps)
+        setattr(tab, other, [*getattr(tab, other, []), tab.workspace_name])
+        self._detach_workspace(tab)
+        self._embed_workspace(tab, name)
+        self._focus_tab_content(tab, field=True)
+        self._schedule_tab_save()
+        return True
 
     def _new_tab_page_in_front(self):
         """The tab in front when it shows New Tab (a Steed page opened from
@@ -5165,7 +5220,10 @@ class BrowserWindow(QMainWindow):
         overlay = bool(tab.workspace_name or getattr(tab, "agent_panel", False))
         history = tab.history()
         back = overlay or history.canGoBack()
-        forward = not overlay and history.canGoForward()
+        # Forward again to a Steed page left with Back, in its tab.
+        forward = bool(getattr(tab, "workspace_forward", None)) or (
+            not overlay and history.canGoForward()
+        )
         # Only the buttons show availability. The shortcuts stay enabled: a
         # disabled one would swallow a key press made before history updates.
         self.address_bar.set_back_enabled(back)
@@ -5334,6 +5392,16 @@ class BrowserWindow(QMainWindow):
             if existing is not None:
                 self._switch_tab(self.tabs.index(existing))
                 return
+            family = (
+                self._settings_family_tab() if workspace in SETTINGS_FAMILY else None
+            )
+            if family is not None:
+                # Settings' pages share its tab (as in Chrome), typed or not.
+                if family is not tab:
+                    self._switch_tab(self.tabs.index(family))
+                self._show_workspace_in(family, workspace)
+                self._focus_tab_content(family, field=True)
+                return
         if workspace:
             if workspace == "agents":
                 if self.agent_tab in self.tabs:
@@ -5342,14 +5410,19 @@ class BrowserWindow(QMainWindow):
                 self._detach_workspace(tab)
                 self.navigation.navigate(tab, QUrl("about:blank"))
                 self._embed_agent_sidebar(tab)
+            elif tab.workspace_name:
+                # From one of Steed's pages to another: Back returns to it.
+                self._show_workspace_in(tab, workspace)
             else:
                 if getattr(tab, "agent_panel", False):
                     self._return_agent_sidebar(tab)
+                tab.workspace_back = tab.workspace_forward = []
                 self._detach_workspace(tab)
                 self.navigation.navigate(tab, QUrl("about:blank"))
                 self._embed_workspace(tab, workspace)
             self._schedule_tab_save()
             return
+        tab.workspace_back = tab.workspace_forward = []
         self._detach_workspace(tab)
         if getattr(tab, "agent_panel", False):
             self._return_agent_sidebar(tab)
@@ -5371,6 +5444,10 @@ class BrowserWindow(QMainWindow):
             self._take_back_current_tab()
             tab = self.tabs[self.current_tab_index]
             tab.workspace_exit_token = None
+            if self._step_workspace(tab, back=True):
+                self._update_history_buttons()
+                return
+            tab.workspace_back = tab.workspace_forward = []
             self._detach_workspace(tab)
             if getattr(tab, "agent_panel", False):
                 self._return_agent_sidebar(tab)
@@ -5384,6 +5461,12 @@ class BrowserWindow(QMainWindow):
             self._take_back_current_tab()
             tab = self.tabs[self.current_tab_index]
             tab.workspace_exit_token = None
+            if self._step_workspace(tab, back=False):
+                self._update_history_buttons()
+                return
+            if tab.workspace_name:
+                return  # Nothing ahead of a Steed page shown in place.
+            tab.workspace_back = tab.workspace_forward = []
             self._detach_workspace(tab)
             if getattr(tab, "agent_panel", False):
                 self._return_agent_sidebar(tab)
