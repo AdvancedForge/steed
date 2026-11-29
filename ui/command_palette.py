@@ -62,7 +62,8 @@ def menu_commands(menus):
                 found.append((" › ".join(path), text, action))
 
     for name, menu in menus.items():
-        walk(menu, [plain(menu.title()) or name.title()])
+        if menu.menuAction().isVisible():  # Agents, with agent features off.
+            walk(menu, [plain(menu.title()) or name.title()])
     return found
 
 

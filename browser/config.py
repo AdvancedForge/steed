@@ -30,6 +30,12 @@ def data_dir() -> Path:
     return Path.home() / ".custom_browser"
 
 
+def agent_features(config) -> bool:
+    """Settings → Agents → Agent features: off, Steed shows no agent entry
+    points (menus, page menu items, New Tab errands, "@", the sidebar)."""
+    return config.get("agent_features", True) is not False
+
+
 def own_data_dir() -> bool:
     """True when this Steed runs on a folder other than the usual one."""
     return bool(os.environ.get(DATA_ENV, "").strip())

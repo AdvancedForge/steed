@@ -7,6 +7,17 @@ chats, and local MCP access. [Documentation index](README.md).
 
 ## Every assistant in one place
 
+**Agent features, on or off.** Settings → Agents → **Agent features** is one
+switch for all of them. Off, Steed is a plain browser: the Agents menu,
+Tabs → Organize and Compare Tabs with Agent, Ask Agent (and Ask Agent To,
+Help Me Write, Watch This Page) in the page menu, New Tab's errands and its
+☰ menu's Agents, "@" questions in the address bar (an "@…" there is an
+ordinary search) and the agent sidebar (Ctrl+Shift+A) are hidden, also from
+the command palette. Nothing is deleted, and watches and automations already
+set up keep running; pause them under Agents first to stop them. Finer
+choices stay where they were: New Tab's errands alone (Customize New Tab),
+the menus' order (Layout).
+
 The **Agents** menu lists what you use every day first: the Agent Sidebar, the
 Agents in a Tab, Watches, Agent Activity, Pause All Agents and the tour. **More
 Agent Tools** holds Skills, Automations, Data Panels, Website Chats, the Helper

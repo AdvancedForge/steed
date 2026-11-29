@@ -355,6 +355,8 @@ class AddressBar(QWidget):
         self.tab_source = lambda: []
         # [(token, name)]: the assistants "@" offers ("@codex …" asks Codex).
         self.agent_source = lambda: []
+        # Off with Settings → Agents → Agent features: "@…" is a search.
+        self.ask_agents = True
         self.search_name = "the web"
         self.completer.popup().setItemDelegate(SuggestionDelegate(self))
         self.site_action = self.address_input.addAction(
@@ -739,7 +741,7 @@ class AddressBar(QWidget):
             )
 
         keyword = getattr(self, "keyword_source", lambda _: None)(text)
-        if text.startswith("@"):
+        if text.startswith("@") and self.ask_agents:
             # "@question" or "@name question": your assistants, first.
             for token, name, question in ask_rows(text, self.agent_source()):
                 add(

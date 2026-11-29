@@ -24,6 +24,7 @@ DEFAULTS = {
     "open_again": "front",
     "notifications_where": "desktop",
     "notifications_often": "every",
+    "agent_features": True,
     "keep_agent_chats": True,
     "agent_replay": False,
     "remember_pages": False,

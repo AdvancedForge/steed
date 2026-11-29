@@ -374,6 +374,52 @@ class HtmlSettingsTests(unittest.TestCase):
         self.native_command(dialog, "tab_position", position="diagonal")
         self.assertTrue(dialog.state["error"])
 
+    def test_one_switch_hides_every_agent_feature(self):
+        # A power user found agents everywhere (New Tab errands, the Tabs
+        # menu) and no single switch to hide them.
+        from PyQt6.QtWidgets import QMenu
+
+        from ui.command_palette import menu_commands
+
+        window, dialog = self.loaded(section="agents")
+        pages = window.profile_manager.registry.start_pages
+        tab = window.tabs[window.current_tab_index]
+
+        def shown():
+            menu = QMenu()
+            window._add_ask_agent_item(menu, tab, None)
+            commands = {text for _, text, _ in menu_commands(window._layout_menus)}
+            with patch.object(type(pages), "assistant_ready", return_value=True):
+                newtab = pages.render("global", "newtab").decode()
+            found = {
+                "agents menu": window._layout_menus["agents"].menuAction().isVisible(),
+                "organize": "Organize Tabs with Agent…" in commands,
+                "sidebar": "Agent Sidebar" in commands,
+                "page menu": any("Ask Agent" in a.text() for a in menu.actions()),
+                "errands": 'class="errands"' in newtab,
+                "newtab menu": "steed://action/menu?name=agents" in newtab,
+                "@": window.address_bar.ask_agents,
+            }
+            menu.deleteLater()
+            return found
+
+        self.assertEqual(set(shown().values()), {True})
+        self.click(dialog, "agent_features")
+        self.wait_for(lambda: self.config.get("agent_features") is False)
+        self.assertEqual(shown(), dict.fromkeys(shown(), False))
+        # "@" is an ordinary search then, not a question for an agent.
+        blank = window._new_tab(url="about:blank", return_tab=True)
+        with (
+            patch.object(window, "ask_agent") as asked,
+            patch.object(window.navigation, "navigate") as went,
+        ):
+            window._navigate_tab_to_url(blank, "@hello")
+        asked.assert_not_called()
+        self.assertIn("hello", went.call_args.args[1].toString())
+        self.click(dialog, "agent_features")
+        self.wait_for(lambda: self.config.get("agent_features") is True)
+        self.assertEqual(set(shown().values()), {True})
+
     def test_saving_keeps_the_settings_tab_open(self):
         window, dialog = self.loaded(section="view")
         tab = window.tabs[window.current_tab_index]
