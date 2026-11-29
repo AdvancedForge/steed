@@ -822,6 +822,20 @@ class HtmlSettingsTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertIn(words, actions[name].statusTip())
 
+    def test_fingerprinting_says_a_unique_canvas_is_it_working(self):
+        # browserleaks called the canvas 99.97% unique and nothing said
+        # whether that was the protection working (each site sees its own).
+        window, dialog = self.loaded(section="privacy")
+        shown = self.value(
+            dialog,
+            "(() => { const c = document.querySelector("
+            "'label[for=resist_fingerprinting] > span').cloneNode(true);"
+            " c.querySelectorAll('.more').forEach(m => m.remove());"
+            " return c.textContent; })()",
+        )
+        self.assertIn("unique", shown)
+        self.assertIn("each site sees a different one", shown)
+
     def test_importing_has_a_home_in_settings(self):
         window, dialog = self.loaded()
         box = "document.getElementById('settings-search')"

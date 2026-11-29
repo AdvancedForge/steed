@@ -783,7 +783,9 @@ browsing data):
   same for a site however often it reads (a page that reads twice can't
   compare), differ from site to site, and change each time Steed starts, so a
   fingerprint site still calls the picture unique but sees a new one after a
-  restart. Navigator values (plugins, processor cores, memory, languages) and
+  restart. Settings says so under the switch: a test site calling the canvas
+  unique is the protection working, since each site sees a different one.
+  Navigator values (plugins, processor cores, memory, languages) and
   the graphics card's name stay as Chrome reports them: bot checks such as
   Akamai's refuse browsers whose values look made up, such as an empty plugin
   list. Incognito windows get it too. Some sites may misbehave; it applies to
