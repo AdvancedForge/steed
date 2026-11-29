@@ -136,7 +136,7 @@ class TipTests(unittest.TestCase):
         self.assertIsNotNone(tips.offer(window, "dictation"))
         self.assertIsNone(tips.offer(window, "no-such-tip"))
 
-    def test_a_tip_about_the_agent_panel_stays_inside_it(self):
+    def test_a_tip_about_the_agent_panel_stays_off_its_chat(self):
         # Wider than the panel, it spilled over the toolbar beside it and
         # covered its buttons.
         from PyQt6.QtCore import QRect
@@ -153,8 +153,13 @@ class TipTests(unittest.TestCase):
         tip = getattr(window, "_tip", None) or tips.offer(window, "agent", panel)
         self.assertIsNotNone(tip)
         self.assertEqual(tip.key, "agent")
-        inside = QRect(panel.mapTo(window, panel.rect().topLeft()), panel.size())
-        self.assertTrue(inside.contains(tip.geometry()), (inside, tip.geometry()))
+        # Not over the chat (it covered the agent's replies), nor over the
+        # toolbar: on the page, beside the panel.
+        chat = QRect(panel.mapTo(window, panel.rect().topLeft()), panel.size())
+        page = window.tab_container
+        area = QRect(page.mapTo(window, page.rect().topLeft()), page.size())
+        self.assertFalse(chat.intersects(tip.geometry()), (chat, tip.geometry()))
+        self.assertTrue(area.contains(tip.geometry()), (area, tip.geometry()))
         tip.dismiss()
 
     def test_a_page_tip_shows_only_on_its_page(self):
@@ -201,13 +206,14 @@ class TipTests(unittest.TestCase):
         self.wait(lambda: tab.url().host() == "newtab")
         window._start_page_action(tab, QUrl("steed://action/newtab-set?glass=1"))
         self.wait(lambda: window._tip is None)
-        # Beside a tall panel, near its top rather than over its bottom.
+        # Beside a tall panel, clear of it (not over its replies or its
+        # message box).
         window._toggle_agent_sidebar(True)
         sidebar = window.agent_sidebar
         self.wait(lambda: sidebar.isVisible())
         bubble = tips.offer(window, "agent", sidebar)
-        top = sidebar.mapTo(window, sidebar.rect().topLeft()).y()
-        self.assertLess(bubble.y(), top + sidebar.height() // 2)
+        left = sidebar.mapTo(window, sidebar.rect().topLeft()).x()
+        self.assertLessEqual(bubble.geometry().right(), left)
 
     def test_welcome_choices_and_links_work_on_every_step(self):
         from PyQt6.QtCore import QUrl

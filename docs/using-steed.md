@@ -46,7 +46,9 @@ Blocking takes rules of your own as well.
 The answers are kept in `config.json` as `welcome_answers`. After that,
 Steed teaches as you go: the first time you reach the address bar, a website,
 a New Tab or the agent sidebar, a small tip says one useful thing, once
-("Got it", or it fades after a while; never twice, never over the tour).
+("Got it", or it fades after a while; never twice, never over the tour). The
+agent sidebar's tip sits on the page beside the panel, by its message box,
+never over the chat.
 
 Steed starts calm: in the New Tab's ☰ menu, pointing at a section (Tools,
 Tabs…) opens its panel, while pages (Settings, Style, Customize) wait for a
