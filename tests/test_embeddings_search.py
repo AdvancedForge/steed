@@ -212,7 +212,7 @@ class FindByMeaningTests(unittest.TestCase):
         from ui.history_find import FindInHistoryDialog
 
         dialog = FindInHistoryDialog(self.window, ["fake"])
-        dialog.find_with.setCurrentIndex(1)
+        dialog.find_with.setCurrentIndex(dialog.find_with.findData("embeddings"))
         self.assertEqual(self.window.config.get("find_page_with"), "embeddings")
         self.assertFalse(dialog.setup.isHidden())
         dialog.find_with.setCurrentIndex(0)

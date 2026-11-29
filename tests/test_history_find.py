@@ -92,6 +92,44 @@ class FindDialogTests(unittest.TestCase):
             dialog.open_selected()
         self.assertEqual(len(self.window.tabs), before + 1)
 
+    def test_find_with_names_each_assistant_and_the_one_it_uses(self):
+        from ui.history_find import FindInHistoryDialog
+
+        config = self.window.config
+        config.set("watch_agent", "claude")  # Your helper,
+        config.set("new_chat_agent", "codex")  # and your sidebar agent.
+        with (
+            patch(
+                "services.agent_once.installed_agents",
+                return_value=["claude", "codex"],
+            ),
+            patch(
+                "services.agent_once.shutil.which",
+                side_effect=lambda name: "/bin/" + name,
+            ),
+        ):
+            dialog = FindInHistoryDialog(self.window, ["claude", "-p"])
+            self.assertEqual(
+                [dialog.find_with.itemText(i) for i in range(dialog.find_with.count())],
+                [
+                    "Claude Code (titles, sites and dates)",
+                    "Codex, your sidebar agent (titles, sites and dates)",
+                    "Your embeddings service (search by meaning)",
+                ],
+            )
+            self.assertEqual(dialog.find_with.currentIndex(), 0)
+            self.assertIn(
+                "Claude Code (your helper assistant) looks through", dialog.note.text()
+            )
+            # Your sidebar agent instead: it is your helper from now on.
+            dialog.find_with.setCurrentIndex(1)
+            self.assertEqual(config.get("watch_agent"), "codex")
+            self.assertEqual(dialog.command[0], "codex")
+            self.assertIn(
+                "Codex (your helper assistant) looks through", dialog.note.text()
+            )
+        dialog.close()
+
     def test_remembered_text_finds_pages_on_this_computer(self):
         class Once(fixture.FakeOnce):
             def __init__(self, command, prompt, parent=None, **_):

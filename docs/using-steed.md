@@ -653,8 +653,12 @@ description's words (without fillers such as "that article last week") are
 also looked up in the text of pages you read, on this computer; those
 matches show at once and nothing more is sent.
 
-**Find with** in the same window chooses how: **Your assistant**, as above, or
-**Your embeddings service**, which searches by meaning without an assistant.
+**Find with** in the same window chooses how: one of your assistants by name
+(Claude Code, Codex, a model you added; your sidebar agent is marked), as
+above, or **Your embeddings service**, which searches by meaning without an
+assistant. The one chosen when it opens is your helper assistant, the one
+Steed's quick jobs use (Agents → Helper Assistant), which may not be your
+sidebar agent; picking another here makes it the helper.
 Give the address of any service that answers OpenAI's `/v1/embeddings`
 request (Ollama at `http://localhost:11434/v1`, LM Studio, llama.cpp's server
 or LocalAI on this computer, or a hosted one over https) and a model, such as

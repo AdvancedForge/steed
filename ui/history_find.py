@@ -100,9 +100,6 @@ def parse_matches(reply, count):
     return found[:MAX_MATCHES]
 
 
-FIND_WITH = ("assistant", "embeddings")
-
-
 def page_text(memory, url, words=400):
     """The start of a remembered page's text, or ""."""
     if memory is None:
@@ -135,15 +132,19 @@ class FindInHistoryDialog(HtmlSettingsDialog):
         choose.addWidget(QLabel("Find with"))
         self.find_with = QComboBox()
         self.find_with.setAccessibleName("Find with")
-        self.find_with.addItem("Your assistant (titles, sites and dates)", "assistant")
+        # Each assistant by its name (your helper, which these quick jobs
+        # use, chosen; your sidebar agent said so), then your own service.
+        helper = self._add_assistants(command)
         self.find_with.addItem(
             "Your embeddings service (search by meaning)", "embeddings"
         )
         chosen = self.config.get("find_page_with", "assistant")
         self.find_with.setCurrentIndex(
-            max(0, FIND_WITH.index(chosen) if chosen in FIND_WITH else 0)
+            self.find_with.findData("embeddings")
+            if chosen == "embeddings"
+            else max(0, helper)
         )
-        self.find_with.currentIndexChanged.connect(self._mode_changed)
+        self.find_with.currentIndexChanged.connect(self._picked)
         choose.addWidget(self.find_with, 1)
         layout.addLayout(choose)
         self.note = QLabel()
@@ -214,9 +215,50 @@ class FindInHistoryDialog(HtmlSettingsDialog):
         self.finished.connect(lambda _: self.asking and self.asking.stop())
         self._mode_changed()
 
+    def _add_assistants(self, command):
+        """One choice per assistant that can help; the index of the helper
+        in use (the one command runs), or -1."""
+        from services import agent_once
+
+        choices = agent_once.helper_choices(self.config)
+        sidebar = agent_once.sidebar_helper(self.config)
+        current = agent_once.helper_chosen(self.config)
+        helper = -1
+        for key, label in choices:
+            if key == current or (
+                current is None and command and label == self.assistant_name
+            ):
+                helper = self.find_with.count()
+            mine = ", your sidebar agent" if key == sidebar else ""
+            self.find_with.addItem(
+                f"{label}{mine} (titles, sites and dates)", "assistant:" + key
+            )
+        if not choices:
+            self.find_with.addItem(
+                "Your assistant (titles, sites and dates)", "assistant"
+            )
+        return helper
+
     @property
     def mode(self):
-        return self.find_with.currentData() or "assistant"
+        return (
+            "embeddings"
+            if self.find_with.currentData() == "embeddings"
+            else "assistant"
+        )
+
+    def _picked(self, *_):
+        chosen = str(self.find_with.currentData() or "")
+        if chosen.startswith("assistant:"):
+            # The one you pick is your helper from now on (as in Agents →
+            # Helper Assistant), as the note says.
+            from services import agent_once
+            from ui.assistant_choice import choose
+
+            choose(self.config, chosen.removeprefix("assistant:"))
+            self.command = agent_once.agent_command(self.config)
+            self.assistant_name = agent_once.agent_name(self.command)
+        self._mode_changed()
 
     def _mode_changed(self, *_):
         self.config.set("find_page_with", self.mode)
@@ -228,7 +270,8 @@ class FindInHistoryDialog(HtmlSettingsDialog):
             "their text when Remember what I read is on), and Steed ranks them "
             "itself. A service on this computer keeps it all here."
             if embeddings
-            else f"Describe it and {self.assistant_name} looks through the titles, "
+            else f"Describe it and {self.assistant_name} (your helper assistant) "
+            "looks through the titles, "
             f"sites and dates of your last month ({len(self.pages)} pages: no "
             "page text, no banking, health or sign-in sites, nothing from "
             "incognito). Nothing is kept. With Remember what I read on, the "
