@@ -21,12 +21,10 @@ MODE_LABELS = {
 # key -> label, help, choices [(value, text)], preset per mode.
 OPTIMIZATIONS = {
     "cookie_idle_seconds": {
-        "label": "Cookie helper rests after",
-        "help": "Why cookie helpers: the web engine can't list the cookies a "
-        "profile has stored, so a hidden page in each profile reads them, for "
-        "sharing your Global profile's sign-ins and for the cookie list. A "
-        "helper uses about 60 MB while it works; it rests after this long "
-        "without cookie changes and wakes at the next one.",
+        "label": "Sign-in sharing rests after",
+        "help": "Sharing your Global profile's sign-ins with your other profiles "
+        "(and the cookie list) uses about 60 MB in each profile while it works; "
+        "it rests after this long without changes and wakes at the next one.",
         "choices": [
             (5, "5 seconds"),
             (30, "30 seconds"),
@@ -36,21 +34,20 @@ OPTIMIZATIONS = {
         "presets": {"saver": 5, "balanced": 30, "performance": 0},
     },
     "cookie_inspection": {
-        "label": "Cookie helpers start",
-        "help": "Only when needed starts a profile's helper when you show a "
-        "profile that shares your Global profile's sign-ins, or a site you chose "
-        "from the cookie list; while nothing is shared none run, and the cookie "
-        "list shows changes as sites make them. With Steed starts them all at "
+        "label": "Sign-in sharing starts",
+        "help": "Only when needed: when you show a profile that shares your "
+        "Global profile's sign-ins, or a site you chose from the cookie list; "
+        "while nothing is shared it doesn't run. With Steed: in every profile at "
         "once. Takes full effect at the next start.",
         "choices": [("always", "With Steed"), ("needed", "Only when needed")],
         "presets": {"saver": "needed", "balanced": "always", "performance": "always"},
     },
     "cookie_wake_interval_seconds": {
-        "label": "Cookie helper wakes",
-        "help": "Sites change cookies all the time while you browse. Waking the "
-        "helper less often lets it rest most of the time; shared sign-ins then "
+        "label": "Sign-in sharing catches up",
+        "help": "Sites change cookies all the time while you browse. Catching up "
+        "less often lets sharing rest most of the time; shared sign-ins then "
         "reach your other profiles up to this much later. Opening the cookie "
-        "list always wakes it at once.",
+        "list always catches up at once.",
         "choices": [
             (0, "At every change"),
             (20, "At most every 20 seconds"),

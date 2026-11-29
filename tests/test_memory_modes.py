@@ -303,7 +303,7 @@ class MemoryModeTests(unittest.TestCase):
         send("set", key="tab_discard_minutes", value=7)
         self.assertIn("listed", page.error)
         send("free")
-        self.assertIn("cookie helper", page.notice)
+        self.assertIn("sign-in sharing", page.notice)
         self.assertNotIn("(s)", page.notice)
         # The figures read as words, not "0 of 2 awake" or "3 / 0 / 0".
         shown = []
@@ -316,15 +316,19 @@ class MemoryModeTests(unittest.TestCase):
 
         self.wait(figures)
         text = shown[-1]
-        for plain in ("running", "unloaded to save memory", "Cookie helpers"):
+        for plain in ("running", "unloaded to save memory", "Sign-in sharing"):
             self.assertIn(plain, text)
-        # The first cookie setting says in a line why the helpers exist.
+        # The sign-in sharing settings say what they are for in plain words,
+        # not how the web engine works inside ("Why cookie helpers: the web
+        # engine can't list…" read as internals to a power user).
         options = []
         page.surface.page.runJavaScript(
             "document.getElementById('options').innerText", options.append
         )
         self.wait(lambda: options)
-        self.assertIn("Why cookie helpers: the web engine can't list", options[0])
+        self.assertIn("Sharing your Global profile's sign-ins", options[0])
+        for inside in ("ookie helper", "web engine"):
+            self.assertNotIn(inside, options[0] + text)
         for jargon in ("awake", "inspector", " / "):
             self.assertNotIn(jargon, text)
         # Beside the figures, a line each on what frozen and unloaded mean.

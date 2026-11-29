@@ -126,7 +126,7 @@ class MemoryPage(QWidget):
                 windows = self.windows()
                 before = memory_modes.usage(windows)["total_mb"]
                 freed = memory_modes.free_now(windows)
-                helpers = plural(freed["inspectors"], "cookie helper")
+                helpers = "sign-in sharing in " + plural(freed["inspectors"], "profile")
                 if freed["unloaded"]:
                     self.notice = (
                         f"Unloading {plural(freed['unloaded'], 'background tab')} "
@@ -172,7 +172,7 @@ class MemoryPage(QWidget):
         saved = before - after
         self.notice = (
             f"Unloaded {plural(freed['unloaded'], 'background tab')} and rested "
-            f"{plural(freed['inspectors'], 'cookie helper')}: "
+            f"sign-in sharing in {plural(freed['inspectors'], 'profile')}: "
             + (
                 f"{saved} MB freed, Steed now uses {after} MB."
                 if saved > 0
