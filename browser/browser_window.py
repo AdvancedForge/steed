@@ -87,6 +87,10 @@ DICTATION_TIP_AFTER = 25  # web pages loaded before the dictation tip
 # Enough to merge a redirect chain or a SPA's boot sequence into one write.
 TAB_SAVE_DEBOUNCE_MS = 750
 AGENT_CONNECT_MS = 60000  # A new chat's text waits this long to be sent.
+# Ad blocking's hiding: once a page has loaded this far, and again this long
+# after it finished (for ads added late).
+COSMETIC_EARLY_PROGRESS = 40
+COSMETIC_AGAIN_MS = 2500
 
 
 def reorder_menus(menubar, menus: dict, order) -> None:
@@ -7127,6 +7131,17 @@ class BrowserWindow(QMainWindow):
 
     def _on_load_progress(self, tab: BrowserTab, progress: int):
         tab.load_progress = max(0, min(100, progress))
+        if (
+            progress >= COSMETIC_EARLY_PROGRESS
+            and getattr(tab, "cosmetic_early", True) is False
+            and not self._closing
+            and tab.url().scheme() in ("http", "https")
+        ):
+            # Most of the page is there: what the lists hide goes now, not
+            # when its last image or ad script has loaded (the Guardian's
+            # empty ad slot stood at the top for the whole load).
+            tab.cosmetic_early = True
+            self.adblock.apply_cosmetic(tab)
         if not self._closing and self.tabs and tab == self.tabs[self.current_tab_index]:
             if progress < 100:  # 100 can come after the load has finished.
                 self.status_bar.showMessage(f"Loading… {progress}%")
@@ -7140,6 +7155,7 @@ class BrowserWindow(QMainWindow):
             # shown is still the one from before, and may need refreshing.
             tab.load_started_at = monotonic()
         tab.load_progress = 0
+        tab.cosmetic_early = False  # Ads hidden once the page shows, not at its end.
         self._clear_crash_panel(tab)
         self._navigation_event(tab, "onBeforeNavigate")
         if not self._closing and tab in self.tabs:
@@ -7623,6 +7639,19 @@ class BrowserWindow(QMainWindow):
                     profile, tab.url().toString(), tab.title()
                 )
             self.adblock.apply_cosmetic(tab)
+            # Again a little later: ads and pop-ups a page adds once it has
+            # loaded are hidden too.
+            address = tab.url()
+            QTimer.singleShot(
+                COSMETIC_AGAIN_MS,
+                lambda tab=tab, address=address: (
+                    not self._closing
+                    and not sip.isdeleted(tab)
+                    and tab in self.tabs
+                    and tab.url() == address
+                    and self.adblock.apply_cosmetic(tab)
+                ),
+            )
             if page_name(tab.url()) == "newtab":
                 from services.start_pages import LIGHT_DISMISS
 

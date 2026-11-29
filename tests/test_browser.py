@@ -293,6 +293,19 @@ class BrowserTests(unittest.TestCase):
                 elif self.path == "/frame":
                     payload = b'<html><body><div class="frame-ad">Frame ad</div><iframe src="/nested"></iframe></body></html>'
                     content_type = "text/html"
+                elif self.path == "/slow.png":
+                    time.sleep(4)  # The page's last image, still on its way.
+                    payload = icon_png
+                    content_type = "image/png"
+                elif self.path == "/slow-page":
+                    payload = (
+                        b'<html><body><div class="early-ad">Ad</div><p>Story</p>'
+                        b'<img src="/slow.png"><script>setTimeout(() => {'
+                        b" const ad = document.createElement('div');"
+                        b" ad.className = 'late-ad'; ad.textContent = 'Late ad';"
+                        b" document.body.append(ad); }, 4800)</script></body></html>"
+                    )
+                    content_type = "text/html"
                 elif self.path == "/nested":
                     payload = b'<html><body><div class="nested-ad">Nested ad</div></body></html>'
                     content_type = "text/html"
@@ -845,6 +858,21 @@ class BrowserTests(unittest.TestCase):
         self.window.tabs[0].reload()
         self.wait_for(lambda: bool(loaded))
         self.assertTrue(self.javascript("window.adLoaded === true"))
+
+    def test_cosmetic_hiding_comes_before_the_load_ends_and_after_it(self):
+        self.window.adblock.engine = FilterEngine(["##.early-ad", "##.late-ad"])
+        tab = self.window.tabs[0]
+        loaded = []
+        tab.loadFinished.connect(loaded.append)
+        tab.setUrl(QUrl(self.origin + "/slow-page"))
+        shown = "getComputedStyle(document.querySelector('.{}')).display"
+        # Hidden while the page's last image is still loading.
+        self.wait_for(lambda: self.javascript(shown.format("early-ad")) == "none")
+        self.assertFalse(loaded)
+        # An ad the page adds once it has loaded is hidden too.
+        self.wait_for(lambda: any(loaded))
+        self.wait_for(lambda: self.javascript("!!document.querySelector('.late-ad')"))
+        self.wait_for(lambda: self.javascript(shown.format("late-ad")) == "none")
 
     def load_frame_fixture(self):
         self.window.adblock.engine = FilterEngine(
