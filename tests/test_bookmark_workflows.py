@@ -1,10 +1,12 @@
 """Profile bookmark organization, inert HTML interoperability and atomic imports."""
 
+import threading
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import patch
 
 import test_start_pages as pages_fixture
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QUrl
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QDialog, QPushButton
 
@@ -24,6 +26,27 @@ SAMPLE = b"""<!DOCTYPE NETSCAPE-Bookmark-file-1><DL><p>
 <DT><A HREF="https://user:secret@example.org/">Credentials</A>
 <DT><A HREF="https://one.example/">Duplicate</A>
 </DL><p>"""
+
+
+class Redirecting(BaseHTTPRequestHandler):
+    """A news site whose front page redirects to its edition (/international)."""
+
+    def do_GET(self):
+        if self.path == "/":
+            self.send_response(301)
+            self.send_header("Location", "/international")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        body = b"<title>News</title><p>Front page"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
 
 
 class BookmarkFormatTests(unittest.TestCase):
@@ -112,6 +135,28 @@ class BookmarkWorkflowTests(unittest.TestCase):
                 self.pages.import_bookmarks("global", SAMPLE)
         self.assertEqual(self.pages.state("global"), before)
         self.assertEqual(self.pages.path("global").read_bytes(), disk)
+
+    def redirecting_site(self):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Redirecting)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        return f"http://127.0.0.1:{server.server_port}/"
+
+    def test_the_star_fills_for_a_bookmark_the_site_redirected(self):
+        front = self.redirecting_site()
+        self.pages.add_bookmark("global", front, "News", folder="Daily")
+        window, bar = self.window, self.window.address_bar
+        window.show()
+        tab = window._new_tab(url=front, return_tab=True)
+        self.wait(lambda: tab.title() == "News" and not tab.page().isLoading())
+        self.assertEqual(tab.url().path(), "/international")
+        self.assertTrue(bar.bookmarked)
+        self.assertIn("Edit this bookmark", bar.star_action.toolTip())
+        # The edition's own address, typed, is a page of its own.
+        tab.setUrl(QUrl(front + "international?page=2"))
+        self.wait(lambda: tab.url().query() == "page=2" and not tab.page().isLoading())
+        self.assertFalse(bar.bookmarked)
 
     def test_edit_keeps_identity_and_rejects_duplicate_addresses(self):
         self.pages.add_bookmark("global", "https://one.example/", "One")

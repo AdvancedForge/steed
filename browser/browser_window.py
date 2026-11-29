@@ -4883,15 +4883,14 @@ class BrowserWindow(QMainWindow):
         cur = self.tabs[index]
         self._update_page_actions()
         self._update_zoom()
-        self.address_bar.set_url(
-            "steed:agents"
-            if getattr(cur, "agent_panel", False)
-            else (
-                "steed:" + cur.workspace_name
-                if cur.workspace_name
-                else display_url(cur.url())
+        if getattr(cur, "agent_panel", False):
+            self.address_bar.set_url("steed:agents")
+        elif cur.workspace_name:
+            self.address_bar.set_url("steed:" + cur.workspace_name)
+        else:
+            self.address_bar.set_url(
+                display_url(cur.url()), self._asked_address(cur, cur.url())
             )
-        )
         self._update_history_buttons()
         self._update_window_title(cur.url())
         if follow:
@@ -6845,7 +6844,8 @@ class BrowserWindow(QMainWindow):
             and not getattr(tab, "agent_panel", False)
             and not tab.workspace_name
         ):
-            self.address_bar.set_url(display_url(url))
+            # The star also counts the address asked for before a redirect.
+            self.address_bar.set_url(display_url(url), self._asked_address(tab, url))
             self._update_window_title(url)
         if tab == self.tabs[self.current_tab_index]:
             self.store_bar.update_for(url)
@@ -7275,6 +7275,13 @@ class BrowserWindow(QMainWindow):
                     tab.setUrl(QUrl(target))
                     return
         tab.is_loading = False
+        if (
+            tab is self._current_browser_tab()
+            and not tab.workspace_name
+            and not getattr(tab, "agent_panel", False)
+        ):
+            # Committed by now: the star counts what it was asked for.
+            self.address_bar.set_requested(self._asked_address(tab, tab.url()))
         if ok:
             self._focus_committed(tab)  # No title came: it committed by now.
         else:
@@ -7706,6 +7713,12 @@ class BrowserWindow(QMainWindow):
         return host
 
     # ---------- Tab Group UI ----------
+    def _asked_address(self, tab, url) -> str:
+        """The address the page showing url was asked for, before its site
+        redirected; "" while url is still on its way (not yet the page shown)."""
+        item = tab.history().currentItem()
+        return item.originalUrl().toString() if item.url() == url else ""
+
     def _tab_url(self, tab):
         if getattr(tab, "agent_panel", False):
             return "steed:agents"

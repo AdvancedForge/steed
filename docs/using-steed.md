@@ -124,7 +124,9 @@ each Never, Ask or Always (changing one shows the area as Custom).
 
 Ctrl+D, or the star at the end of the address bar, saves an HTTP(S) page with
 an editable name and folder; the star is filled on pages you have bookmarked
-(click it to edit), and Steed says when one is saved. **Bookmarks and History →
+(click it to edit), also when the site sent you on from the bookmarked address
+(a bookmark of theguardian.com that lands on /international), and Steed says
+when one is saved. **Bookmarks and History →
 Manage Bookmarks** searches names/addresses/folders, filters by folder, and edits names,
 addresses and folder labels while preserving bookmark IDs. Type a new folder name
 when saving/editing; an empty folder means Unfiled. Changes from another window
