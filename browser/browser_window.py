@@ -3298,8 +3298,7 @@ class BrowserWindow(QMainWindow):
             if window.agent_message(text, send=True, new_chat=True) is None:
                 notifier.notify(
                     f"Routine “{routine['name']}” could not start",
-                    "No agent is set up. Choose Agents → More Agent Tools → "
-                    "Add an Assistant.",
+                    "No agent is set up. Choose Agents → Add an Assistant…",
                     kind="needs_me",
                 )
                 return
