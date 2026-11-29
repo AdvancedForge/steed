@@ -398,7 +398,9 @@ can still use the task mailbox directly. Steed does not store model credentials.
 
 The Agents page has two parts: your chats and the open conversation. In a tab
 (or a wide sidebar) the chats sit in a column on the left, like other chat
-apps; in a narrow sidebar they fold behind **Chats** at the top. The list shows
+apps; in a narrow sidebar they fold behind **Chats** at the top (and fold away
+again once a chat opens, whether you picked it or Steed opened it for you, as
+Extract This does). The list shows
 your five most recent chats, newest first, each with what it was about (its
 first message, or its saved title), the agent and when it was last used; the
 rest are behind **N more**. A chat that was continued is listed once, as the

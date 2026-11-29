@@ -476,8 +476,10 @@ function renderAgents(next) {
 }
 
 window.steedUI = {focus() {
-  // A draft put here for you to finish: type on from its end.
+  // A draft put here for you to finish: type on from its end (the chat
+  // list, if you left it open, folds away so it does not cover the chat).
   if (composer.disabled || $("compose").hidden) return false;
+  setChatsOpen(false);
   composer.focus();
   composer.setSelectionRange(composer.value.length, composer.value.length);
   return true;
@@ -485,6 +487,9 @@ window.steedUI = {focus() {
   const switched = context !== next.context;
   state = next;
   if (switched) { context = next.context; draftVersion = next.draft_version; messagesKey = null; activityOpen = null; }
+  // Another chat shown (you picked it, or Steed opened it for you: Extract
+  // This, a notification): the chat list folds away rather than covering it.
+  if (switched) setChatsOpen(false);
   const answered = !switched && pendingSend && next.send_result.context === context && next.send_result.version >= pendingSend.version;
   // The chat went away before it was sent: it can't go now either.
   const dropped = !switched && pendingSend && !answered && !next.active;

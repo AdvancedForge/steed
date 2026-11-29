@@ -247,6 +247,39 @@ class HtmlAgentTests(unittest.TestCase):
                 switch.assert_called_once_with("claude")
         self.assertEqual(sidebar.state["task_id"], task)
 
+    def test_the_chat_list_closes_when_steed_opens_a_chat_for_you(self):
+        _, sidebar = self.loaded()
+        self.connect_task(sidebar, "Codex: Plan a trip")
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        other = self.command("task.create", objective="Codex: Find a kettle")
+        self.service.external_connection(other.task_id, True)
+        opened = "document.getElementById('workspace').classList.contains('chats-open')"
+        # You looked at Chats and left the list open (the sidebar may even
+        # have been closed meanwhile)...
+        self.click(sidebar, "chats-toggle")
+        self.wait_for(lambda: self.value(sidebar, opened))
+        # ...then Extract This (or a notification) opens another chat: the
+        # list folds away, so it does not sit over the answer.
+        sidebar.select_task(other.task_id)
+        self.wait_for(
+            lambda: self.value(sidebar, f"state.task_id === '{other.task_id}'")
+        )
+        self.assertFalse(self.value(sidebar, opened))
+        self.assertEqual(
+            self.value(sidebar, "$('chats-toggle').getAttribute('aria-expanded')"),
+            "false",
+        )
+        # A draft put in the open chat for you (Ask Agent About This Page on
+        # the page it is about) closes it too: the message box takes the keys.
+        self.click(sidebar, "chats-toggle")
+        self.wait_for(lambda: self.value(sidebar, opened))
+        sidebar.set_draft("About this page\n\n", prepared=True)
+        sidebar.focus_composer()
+        self.wait_for(lambda: not self.value(sidebar, opened))
+        self.wait_for(
+            lambda: self.value(sidebar, "document.activeElement === composer")
+        )
+
     def test_a_draft_put_in_for_you_takes_the_keyboard_at_its_end(self):
         window, sidebar = self.loaded()
         self.connect_task(sidebar)
