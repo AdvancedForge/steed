@@ -1,6 +1,6 @@
 """Adding extensions: what they ask for, the store download and its page bar."""
 
-from PyQt6.QtCore import QObject, Qt, QUrl
+from PyQt6.QtCore import QObject, Qt, QUrl, pyqtSignal
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMessageBox, QPushButton
 
 from browser.extensions import icon_from, inspect, missing_words, store_id
@@ -39,6 +39,11 @@ def confirm(window, details) -> bool:
 
 class ExtensionInstaller(QObject):
     """One per window: checks, asks, then installs into the window's profile."""
+
+    # A store extension this window asked for that was not added after all
+    # (cancelled, or its download or install failed): its id and why ("" when
+    # you cancelled).
+    not_added = pyqtSignal(str, str)
 
     def __init__(self, window):
         super().__init__(window)
@@ -99,8 +104,11 @@ class ExtensionInstaller(QObject):
         self.waiting.discard((profile, extension_id))
         if error:
             self.say(error)
+            self.not_added.emit(extension_id, error)
         elif profile == self.profile:
-            self.add_path(path, store=extension_id)
+            if not self.add_path(path, store=extension_id):
+                # Cancelled, or it could not be added (the status bar says why).
+                self.not_added.emit(extension_id, "")
         # Installed or not, the download is no longer needed.
         if path:
             self.extensions.discard_download(path)
@@ -108,6 +116,7 @@ class ExtensionInstaller(QObject):
     def _failed(self, profile, message):
         if profile == self.profile:
             self.say(f"Extension not added: {message}")
+            self.not_added.emit("", message)
 
 
 class StoreBar(QFrame):
@@ -134,6 +143,7 @@ class StoreBar(QFrame):
         close.setAutoDefault(False)
         close.clicked.connect(self.hide)
         row.addWidget(close)
+        window.extension_installer.not_added.connect(self._not_added)
         self.hide()
 
     def update_for(self, url: QUrl):
@@ -172,3 +182,18 @@ class StoreBar(QFrame):
         self.add.setEnabled(True)
         self.extension_id = None
         self.update_for(self.url)
+
+    def _not_added(self, extension_id, error):
+        """Cancelled or failed: the bar offers it again (saying why it failed)
+        instead of "Downloading…" for ever."""
+        if self.add.isEnabled() or extension_id not in ("", self.extension_id):
+            return
+        try:
+            self.window.profile_manager.registry.extensions.changed.disconnect(
+                self._refresh
+            )
+        except TypeError:
+            pass
+        self._refresh()
+        if error and not self.isHidden():
+            self.label.setText(f"Not added: {error}")

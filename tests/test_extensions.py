@@ -660,6 +660,27 @@ class WindowTests(WindowBase):
         self.wait(lambda: not self.window.isVisible())
         self.assertTrue(self.window._closing)
 
+    def test_the_store_bar_offers_it_again_after_cancel_or_a_failed_download(self):
+        Pages.store = {STORE_ID: crx(write_extension(self.root / "store"))}
+        page = QUrl(f"https://chromewebstore.google.com/detail/test/{STORE_ID}")
+        bar = self.window.store_bar
+        bar.update_for(page)
+        offer = bar.label.text()
+        self.asked.return_value = False  # Cancel in the Add Extension box.
+        bar.add.click()
+        self.assertEqual(bar.label.text(), "Downloading…")
+        self.wait(lambda: self.asked.called)
+        # Not "Downloading…" for ever: the offer again, to add it later.
+        self.wait(lambda: bar.add.isEnabled())
+        self.assertEqual(bar.label.text(), offer)
+        self.assertTrue(bar.add.isVisibleTo(bar))
+        self.assertIsNone(self.extensions.from_store(self.name, STORE_ID))
+        # A download that fails says so.
+        Pages.store = {}
+        bar.add.click()
+        self.wait(lambda: bar.add.isEnabled())
+        self.assertIn("Not added:", bar.label.text())
+
     def test_add_from_the_store_page_bar_and_follow_sync(self):
         from browser import sync
 
