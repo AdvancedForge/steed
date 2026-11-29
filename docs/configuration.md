@@ -26,13 +26,18 @@ existing profile/isolation rules.
 few they go by, such as "dark mode" or "adblock") in every section at once:
 matching settings show in their sections and work there, a card of many
 switches shows just the matching ones, and Everything's pages are found too.
-Enter, or a section's name in the results, opens that section at the match. Agents links open the existing conversation or
+Enter, or a section's name in the results, opens that section at the match.
+Each setting says what it does in one plain line; the details (what is sent
+where, the exceptions) show when you point at the setting, move to it with the
+keyboard, or search. Agent features is the exception: what keeps running when
+it is off (watches and automations) is always said in full. Agents links open the existing conversation or
 connection setup; opening them does not grant browser access.
 
 Settings has no Save button: as in Chrome and Firefox, each change is saved
 and applied to every window as you make it — a switch or a choice at once, a
 typed address or name when you leave its field or press Enter (the bar at the
-bottom says "Saved when you leave the field" while you type, then "Saved.").
+bottom says "Saved when you leave the field" while you type, then "Saved." for
+a moment after each change, the same in every section).
 Closing Settings while typing keeps what was saved before. Dark appearance
 changes every window and Steed's pages at once.
 **Dark websites** (Settings → View) shows websites dark even when they have no
@@ -149,6 +154,9 @@ Open **View → Page Style** or **Settings → View → Page style**:
    overrides in one atomic configuration write and updates open windows. It
    copies styling/bar preferences, not HTML, images, bookmarks, account data or
    toolbar layouts. Incognito edits last for this session and cannot sync outward.
+   The bar at the bottom, beside the button, says "Applying…" at once and then
+   "Applied to this profile." (or to all profiles), as Settings says "Saved."
+   in its bottom bar; an error shows there too, wherever the page is scrolled.
 
 Unsaved style fields stay in the form after an error. Conflicting saves from a
 second window stop with an explanation; **Reload saved** explicitly discards that

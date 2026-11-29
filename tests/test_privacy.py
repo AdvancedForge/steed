@@ -262,6 +262,10 @@ class WindowTests(unittest.TestCase):
         self.assertTrue(same)
         self.assertTrue(untouched)
         self.assertNotEqual(picture, self.evaluate(tab, drawn)[2])
+        # Each site gets a picture of its own, so a test site finding this
+        # one unique is the protection working (Settings says so).
+        other = self.open(self.origin.replace("127.0.0.1", "localhost") + "/after")
+        self.assertNotEqual(self.evaluate(other, drawn)[2], picture)
         # Rendered sound changes too, inaudibly, the same on every read.
         audio = (
             "(() => { window.steedAudio = null;"

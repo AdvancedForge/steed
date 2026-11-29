@@ -31,4 +31,11 @@ body { display: flex; flex-direction: column; overflow: hidden; }
 .related { font-size: 13px; margin-top: 10px; }
 .related button.link { padding: 0; min-height: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
 .related button.link:hover { text-decoration: underline; }
+/* What Apply style did, in the bar you pressed it in (as Settings says
+   "Saved." in its bottom bar), never at the top of a page scrolled away. */
+.apply-bar .apply-status { grid-column: 1 / -1; margin: 4px 0 0; font-size: 12px; }
+.apply-bar .apply-status:not(:has(:not([hidden]))) { display: none; }
+.apply-bar #notice, .apply-bar #error { display: block; margin: 0; padding: 0; background: none; font-weight: 600; }
+.apply-bar #notice { color: var(--green); } .apply-bar #error { color: var(--error); }
+.apply-bar #notice[hidden], .apply-bar #error[hidden] { display: none; }
 .apply-bar .hint { color: var(--muted); } .apply-bar input[type=checkbox] { accent-color: var(--accent); }

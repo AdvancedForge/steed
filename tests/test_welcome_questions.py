@@ -44,6 +44,21 @@ class PieceTests(unittest.TestCase):
         self.assertIn("no tab previews", chosen)
         self.assertNotIn("<script", page)
 
+    def test_never_makes_steed_a_plain_browser(self):
+        # A plain browser was only found under Settings → Agents; Welcome
+        # offers it where it asks about AI.
+        page = welcome_steps("photo", glass=False)
+        self.assertIn("steed://action/welcome-answer?q=ai&amp;a=never", page)
+        self.assertEqual(EFFECTS["ai"]["never"][0]["agent_features"], False)
+        for answer in ("daily", "sometimes", "rarely"):
+            self.assertIs(EFFECTS["ai"][answer][0]["agent_features"], True)
+        # The last step then says how to bring agents back instead of
+        # offering assistants.
+        plain = welcome_steps("photo", glass=False, agents=False)
+        self.assertNotIn('class="assistants"', plain)
+        self.assertIn("Settings → Agents", plain)
+        self.assertIn('class="assistants"', page)
+
     def test_answers_are_checked(self):
         config = Config(welcome_answers={"ai": "daily", "ai2": "x", "weight": "huge"})
         self.assertEqual(answers(config), {"ai": "daily"})
@@ -116,6 +131,23 @@ class WindowTests(unittest.TestCase):
         )
         html = html.decode() if isinstance(html, bytes) else str(html)
         self.assertEqual(html.count('class="answer on"'), 3)
+
+    def test_never_hides_agent_features_and_another_answer_brings_them_back(self):
+        config = self.window.config
+        agents = self.window._layout_menus["agents"].menuAction()
+        self.answer("ai", "never")
+        self.assertFalse(config.get("agent_features"))
+        self.assertFalse(agents.isVisible())
+        self.assertFalse(self.window.agent_sidebar_action.isVisible())
+        self.assertFalse(self.errands())
+        html = self.window.profile_manager.registry.start_pages.render(
+            self.window.profile_manager.current_profile_name, "welcome"
+        )
+        html = html.decode() if isinstance(html, bytes) else str(html)
+        self.assertNotIn('class="assistants"', html)
+        self.answer("ai", "sometimes")
+        self.assertTrue(config.get("agent_features"))
+        self.assertTrue(agents.isVisible())
 
     def test_it_offers_ad_blocking_and_says_what_it_can_not_block(self):
         # Blocking was on (with the starter list) without anyone being told,

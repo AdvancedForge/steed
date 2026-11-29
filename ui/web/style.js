@@ -148,6 +148,8 @@ $('save').onclick = () => {
   // Saved values show again once they differ from what the fields show.
   const layout = collectLayout();
   layoutDirty = false;
+  // Said at once, beside the button: the new look takes a moment.
+  $('error').hidden = true; $('notice').textContent = 'Applying…'; $('notice').hidden = false;
   command('save', {values, all_profiles: $('all_profiles').checked, layout});
 };
 $('reset').onclick = () => {

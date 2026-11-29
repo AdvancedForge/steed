@@ -6,8 +6,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from PyQt6.QtCore import QCoreApplication, QEvent
+from PyQt6.QtCore import QCoreApplication, QEvent, Qt
 from PyQt6.QtGui import QKeySequence
+from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QDialog
 from qt_test_support import application, keep_directory
 
@@ -139,6 +140,42 @@ class ShortcutTests(unittest.TestCase):
                 self.assertEqual(keys(self.window, name), ["Ctrl+Alt+K"])
         finally:
             dialog.deleteLater()
+
+    def test_ctrl_k_and_ctrl_e_search_from_the_address_bar(self):
+        # Chrome and Firefox search from the address bar with Ctrl+K (and
+        # Ctrl+E); in Steed Ctrl+K did nothing.
+        window = self.window
+        self.assertEqual(keys(window, "Web Search"), ["Ctrl+K", "Ctrl+E"])
+        search = dict(shortcuts.commands(window))["Web Search"]
+        bar, field = window.address_bar, window.address_bar.address_input
+        bar.set_search_suggestions("http://127.0.0.1:9/?q=", False)
+        bar.set_search_name("Example Search")
+        bar.set_url("https://example.com/page")
+        sent = []
+        bar.url_changed.connect(sent.append)
+        search.trigger()
+        # An empty box that says what it does, kept empty while the page
+        # changes its address.
+        self.assertEqual(field.text(), "")
+        self.assertEqual(field.placeholderText(), "Search Example Search")
+        bar.set_url("https://example.com/moved")
+        self.assertEqual(field.text(), "")
+        # What you type is searched, even when it looks like an address.
+        field.setText("example.org")
+        field.setModified(True)
+        bar._on_return_pressed()
+        self.assertEqual(sent, ["http://127.0.0.1:9/?q=example.org"])
+        # Afterwards the box is the address bar again.
+        self.assertNotEqual(field.placeholderText(), "Search Example Search")
+        field.setText("example.org")
+        bar._on_return_pressed()
+        self.assertEqual(sent[-1], "example.org")
+        # Escape leaves the search, with the page's address back.
+        bar.set_url("https://example.com/page")
+        search.trigger()
+        QTest.keyClick(field, Qt.Key.Key_Escape)
+        self.assertEqual(field.text(), "https://example.com/page")
+        self.assertNotEqual(field.placeholderText(), "Search Example Search")
 
 
 if __name__ == "__main__":

@@ -18,12 +18,13 @@ set up keep running; pause them under Agents first to stop them. Finer
 choices stay where they were: New Tab's errands alone (Customize New Tab),
 the menus' order (Layout).
 
-The **Agents** menu lists what you use every day first: the Agent Sidebar, the
-Agents in a Tab, Watches, Agent Activity, Pause All Agents and the tour. **More
-Agent Tools** holds Skills, Automations, Data Panels, Website Chats, the Helper
-Assistant and Add an Assistant; **Agent Settings** holds Access & Permissions,
-Task Permissions, App Connections, the Agent File Library and connection setup
-for agent programs. Pointing at an item says what it does.
+The **Agents** menu (also ☰ → Agents) is one menu, its groups apart: what you
+use every day first (the Agent Sidebar, Agents in a Tab, Watches, Agent
+Activity, Pause All Agents and the tour), then tools (Skills, Automations, Data
+Panels, Website Chats, the Helper Assistant and Add an Assistant), then
+settings (Access & Permissions, Task Permissions, App Connections, the Agent
+File Library, and connection setup for agent programs). Pointing at an item
+says what it does.
 
 Three places say what agents may do, and Settings → Agents lists them (a
 search for "permissions" there finds them beside the website ones):
@@ -37,7 +38,7 @@ under those permissions.
 The agent sidebar's picker lists every assistant you have set up, grouped by
 where it runs: **On this computer**, **With your API key**, **Coding agents**
 (Codex and Claude Code when installed, ACP agents) and **Chatbot websites**.
-The last entry, **Add an assistant…** (also in Agents → More Agent Tools and on the
+The last entry, **Add an assistant…** (also in the Agents menu and on the
 sidebar's start screen), opens one gallery for adding any of them. It notices
 Ollama or LM Studio already running and Codex or Claude Code already
 installed, so there is often nothing to type. **Not sure? Help me choose**
@@ -325,7 +326,7 @@ timeouts may leave an uncertain outcome and must never trigger automatic replay.
 
 ### Unsafe automatic agent approval (YOLO mode)
 
-It is not in the menus, one click away: open **Agents → Agent Settings → Access &
+It is not in the menus, one click away: open **Agents → Access &
 Permissions…** (`steed:access`), choose **Turn on…** under **Approve every agent
 request (unsafe)** and explicitly confirm the warning. This affects every
 connected agent and profile for the current browser run. The status bar and

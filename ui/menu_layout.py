@@ -58,10 +58,20 @@ GROUPS = {
             "Clear Browsing History…",
         ),
     ),
-    # What people use every day; the rest is in two sub-menus below.
+    # One Agents menu (the ☰ menu read as three with sub-menus for tools and
+    # settings): what people use every day first, then tools, then settings.
     "agents": (
         ("Agent Sidebar", "Agents in a Tab", "Watches…", "Agent Activity"),
         ("Pause All Agents", "What Can My Assistant Do?"),
+        ("Skills", "Automations", "Data Panels"),
+        ("Website Chats", "Helper Assistant", "Add an Assistant…"),
+        (
+            "Access & Permissions…",
+            "Task Permissions…",
+            "App Connections…",
+            "Agent File Library…",
+        ),
+        ("Agent Connection Setup…", "Enable Local Agent Access"),
     ),
 }
 # Items gathered into sub-menus near the end, out of the way of everyday use:
@@ -93,7 +103,7 @@ SUBMENUS = {
         (
             "Keyboard Navigation",
             (
-                ("Find Next", "Find Previous", "Go to Address Bar"),
+                ("Find Next", "Find Previous", "Go to Address Bar", "Web Search"),
                 ("Search Tabs…", "Search History…"),
                 (
                     "Follow a Link with the Keyboard",
@@ -123,27 +133,6 @@ SUBMENUS = {
             ),
         ),
     ),
-    "agents": (
-        (
-            "More Agent Tools",
-            (
-                ("Skills", "Automations", "Data Panels"),
-                ("Website Chats", "Helper Assistant", "Add an Assistant…"),
-            ),
-        ),
-        (
-            "Agent Settings",
-            (
-                (
-                    "Access & Permissions…",
-                    "Task Permissions…",
-                    "App Connections…",
-                    "Agent File Library…",
-                ),
-                ("Agent Connection Setup…", "Enable Local Agent Access"),
-            ),
-        ),
-    ),
 }
 # What an item does, shown when you point at it (and in the status bar).
 TIPS = {
@@ -154,19 +143,22 @@ TIPS = {
     "permissions and usage",
     "Pause All Agents": "Stop every agent from acting until you resume",
     "What Can My Assistant Do?": "A short tour of what your assistant can do here",
-    "More Agent Tools": "Skills, automations, panels and website chats",
     "Skills": "Instructions you use often, saved to run in one go (type / in the chat)",
     "Automations": "Skills and questions that run on a schedule or when "
     "something happens",
-    "Data Panels": "Small live dashboards your agent made for you, beside the page",
+    "Data Panels": "Dashboards your agent keeps up to date, beside the page",
+    # The names alone didn't say what these are (power review).
+    "Your Pages…": "Pages of your own at steed:name (dashboards, launchers, small "
+    "tools), made by you or your agent",
+    "Packs…": "Your pages, skills and automations in one file, to share, or to "
+    "add someone else's after seeing every item",
+    "App Panel": "Show your panel apps, small HTML apps of your own, beside the page",
     "Website Chats": "Use a chatbot website (ChatGPT, Claude, Gemini…) in the "
     "chat sidebar",
     "Helper Assistant": "Which assistant answers Steed's quick questions (Help "
     "me write, watches, tab groups)",
     "Add an Assistant…": "Connect another assistant: a model, a coding agent or "
     "your own",
-    "Agent Settings": "What agents may do, the permissions you gave them, "
-    "connections and files",
     "Access & Permissions…": "Choose what agents may do: never, ask you, or always",
     "Task Permissions…": "The permissions you gave each chat or task, their "
     "steps and receipts; revoke them here",
@@ -229,7 +221,6 @@ ICONS = {
     "Routines…": "clock",
     "Website Chats": "chat",
     "Access & Permissions…": "lock",
-    "Agent Settings": "gear",
     "New Profile…": "user",
     "Switch Profile…": "users",
     "Browsing History…": "clock",
@@ -244,7 +235,7 @@ EVERYDAY = (
     ("New Tab", "New Window", "New Incognito Window"),
     ("Browsing History…", "Downloads…", "Manage Bookmarks…"),
     ("Print…",),
-    ("Settings…",),
+    ("Command Palette…", "Settings…"),
 )
 
 

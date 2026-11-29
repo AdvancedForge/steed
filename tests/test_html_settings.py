@@ -420,6 +420,57 @@ class HtmlSettingsTests(unittest.TestCase):
         self.wait_for(lambda: self.config.get("agent_features") is True)
         self.assertEqual(set(shown().values()), {True})
 
+    def test_the_agent_features_switch_says_it_all(self):
+        # Its text was cut at three lines ("pause them under…"), so whether
+        # watches stop with it went unsaid.
+        window, dialog = self.loaded(section="agents")
+        note = "document.querySelector('label[for=agent_features] small')"
+        self.wait_for(lambda: self.value(dialog, note + ".offsetHeight > 0"))
+        self.assertIn("pause them", self.value(dialog, note + ".textContent"))
+        card = "document.querySelector('label[for=agent_features]').closest('.card, .settings-card')"
+        for width in ("auto", "520px"):
+            with self.subTest(width=width):
+                self.value(dialog, f"{card}.style.width = '{width}'; true")
+                self.assertTrue(
+                    self.value(
+                        dialog,
+                        f"{note}.scrollHeight <= {note}.clientHeight + 1",
+                    )
+                )
+
+    def test_each_setting_says_what_it_does_in_one_plain_line(self):
+        # Nearly every switch had two or three lines of explanation, some of
+        # it the browser's insides ("sign-in-host workaround", "closing
+        # handlers"); a power user found it tiring. One plain line each, and
+        # the rest when you point at it, reach it or search for it.
+        window, dialog = self.loaded()
+        lines = self.value(
+            dialog,
+            "[...document.querySelectorAll('.toggle-row small, .settings-card .help')]"
+            # What a switch leaves running is said whole (Agent features).
+            ".filter(n => !n.matches('.whole'))"
+            ".map(n => { const c = n.cloneNode(true);"
+            " c.querySelectorAll('.more').forEach(m => m.remove());"
+            " return c.textContent.replace(/\\s+/g, ' ').trim(); })",
+        )
+        self.assertGreater(len(lines), 30)
+        self.assertEqual([line for line in lines if len(line) > 100], [])
+        shown = " ".join(lines).lower()
+        for inside in ("workaround", "handlers", "cookie helper", "mcp", "pypi"):
+            with self.subTest(inside=inside):
+                self.assertNotIn(inside, shown)
+        details = "document.querySelector('label[for=search_suggestions] .more')"
+        display = f"getComputedStyle({details}).display"
+        self.assertEqual(self.value(dialog, display), "none")
+        self.assertIn("without cookies", self.value(dialog, details + ".textContent"))
+        # Searching shows a setting whole: the words found may be in it.
+        box = "document.getElementById('settings-search')"
+        self.value(
+            dialog,
+            f"{box}.value = 'cookies'; {box}.dispatchEvent(new Event('input')); true",
+        )
+        self.assertNotEqual(self.value(dialog, display), "none")
+
     def test_saving_keeps_the_settings_tab_open(self):
         window, dialog = self.loaded(section="view")
         tab = window.tabs[window.current_tab_index]
@@ -487,6 +538,27 @@ class HtmlSettingsTests(unittest.TestCase):
                 self.value(dialog, "document.activeElement.id") == "new-profile-name"
             )
         )
+
+    def test_saved_is_said_for_a_moment_the_same_in_every_section(self):
+        # "Saved." stayed in one section's bar and was missing from the
+        # others, so some sections seemed to save and others not.
+        window, dialog = self.loaded(section="view")
+        footer = (
+            "getComputedStyle(document.querySelector('.settings-footer'))"
+            ".display !== 'none'"
+        )
+        notice = "document.getElementById('notice')"
+        for section, switch in (("view", "dark_mode"), ("privacy", "strip_tracking")):
+            with self.subTest(section=section):
+                dialog.open_section(section)
+                self.wait_for(lambda: not self.value(dialog, footer))
+                self.click(dialog, switch)
+                self.wait_for(lambda: self.value(dialog, footer))
+                self.assertEqual(self.value(dialog, notice + ".textContent"), "Saved.")
+                # Then the bar goes, as it is in a section where nothing
+                # changed.
+                self.wait_for(lambda: not self.value(dialog, footer))
+                self.assertEqual(dialog.state["notice"], "Saved.")
 
     def test_cookies_section_in_plain_words_with_blocking_and_the_list(self):
         window, dialog = self.loaded(section="cookies")
@@ -673,6 +745,96 @@ class HtmlSettingsTests(unittest.TestCase):
             ".click(); true",
         )
         self.wait_for(lambda: dialog.state["section"] == "general")
+
+    def test_keyboard_shortcuts_are_found_where_people_look(self):
+        # Searching Settings for "shortcut" found nothing, and Everything had
+        # no way to the shortcut editor, so a power user thought there was none.
+        window, dialog = self.loaded()
+        box = "document.getElementById('settings-search')"
+        shown = (
+            "[...document.querySelectorAll('[data-panel]')]"
+            ".filter(p => !p.hidden).map(p => p.dataset.panel)"
+        )
+
+        def search(text):
+            return self.value(
+                dialog,
+                f"(() => {{ {box}.value = {json.dumps(text)}; "
+                f"{box}.dispatchEvent(new Event('input')); return {shown}; }})()",
+            )
+
+        for words in ("shortcut", "keyboard shortcuts", "keymap", "hotkey", "keys"):
+            with self.subTest(words=words):
+                found = search(words)
+                self.assertIn("general", found)
+                self.assertIn("everything", found)
+        card = "document.getElementById('shortcuts-card')"
+        self.assertTrue(self.value(dialog, card + ".offsetParent !== null"))
+        # It says how to find any command, with the key it has now.
+        self.wait_for(
+            lambda: "Ctrl+Shift+P" in self.value(dialog, card + ".textContent")
+        )
+        self.assertIn("command palette", self.value(dialog, card + ".textContent"))
+        with patch.object(window, "edit_shortcuts") as opened:
+            self.value(dialog, card + ".querySelector('button').click(); true")
+            self.wait_for(lambda: opened.called)
+        search("")
+        with patch.object(window, "edit_shortcuts") as opened:
+            self.value(
+                dialog,
+                "document.querySelector('[data-panel=everything] "
+                "[data-destination=shortcuts]').click(); true",
+            )
+            self.wait_for(lambda: opened.called)
+
+    def test_your_own_pages_packs_and_panels_say_what_they_are(self):
+        # A power reviewer couldn't tell what Packs, Your pages, Data panels
+        # and Panel apps were from their names.
+        window, dialog = self.loaded(section="everything")
+
+        def said(page):
+            return self.value(
+                dialog,
+                "document.querySelector('[data-panel=everything] "
+                f"[data-page={page}] small').textContent",
+            )
+
+        self.assertIn("steed:", said("pages"))
+        self.assertIn("one file", said("packs"))
+        self.assertIn("agent keeps up to date", said("panels"))
+        self.assertIn("apps of your own", said("apps"))
+        from ui.menu_layout import label
+
+        actions = {
+            label(a): a
+            for menu in window._layout_menus.values()
+            for a in [
+                *menu.actions(),
+                *(b for a in menu.actions() if a.menu() for b in a.menu().actions()),
+            ]
+        }
+        for name, words in (
+            ("Your Pages…", "steed:"),
+            ("Packs…", "one file"),
+            ("Data Panels", "agent keeps up to date"),
+            ("App Panel", "apps of your own"),
+        ):
+            with self.subTest(name=name):
+                self.assertIn(words, actions[name].statusTip())
+
+    def test_fingerprinting_says_a_unique_canvas_is_it_working(self):
+        # browserleaks called the canvas 99.97% unique and nothing said
+        # whether that was the protection working (each site sees its own).
+        window, dialog = self.loaded(section="privacy")
+        shown = self.value(
+            dialog,
+            "(() => { const c = document.querySelector("
+            "'label[for=resist_fingerprinting] > span').cloneNode(true);"
+            " c.querySelectorAll('.more').forEach(m => m.remove());"
+            " return c.textContent; })()",
+        )
+        self.assertIn("unique", shown)
+        self.assertIn("each site sees a different one", shown)
 
     def test_importing_has_a_home_in_settings(self):
         window, dialog = self.loaded()

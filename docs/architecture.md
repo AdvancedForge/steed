@@ -174,9 +174,9 @@ then change any setting on its own (the mode then shows as Custom):
 
 | Setting | Memory saver | Balanced (default) | Performance |
 | --- | --- | --- | --- |
-| Cookie helpers start (cookie inspection) | only when needed | with Steed | with Steed |
-| Cookie helper rests after (inspection sleeps) | 5 s | 30 s | never rests |
-| Cookie helper wakes (inspection wake-ups) | at most every 20 s | every change | every change |
+| Sign-in sharing starts (cookie helpers; cookie inspection) | only when needed | with Steed | with Steed |
+| Sign-in sharing rests after (inspection sleeps) | 5 s | 30 s | never rests |
+| Sign-in sharing catches up (inspection wake-ups) | at most every 20 s | every change | every change |
 | Freeze background tabs | after 2 min | never | never |
 | Unload background tabs | after 15 min | after 4 h | never |
 | Restored tabs | load when selected | load when selected | load all at startup |
@@ -187,7 +187,8 @@ then change any setting on its own (the mode then shows as Custom):
 Cookie helpers exist because Qt WebEngine can't list the cookies a profile
 has stored (see `browser/cookie_snapshot.py`): a hidden page in each profile
 reads them, for sharing the Global profile's sign-ins and for the cookie list.
-The page's first cookie setting says so in a line. With sharing off (a new
+The Memory page calls them sign-in sharing and says what they cost (about
+60 MB each while working), not why they exist. With sharing off (a new
 install's choice), **Only when needed** starts none until a site is chosen from
 the cookie list (**Use Global Cookies for This Site…**) or sharing is turned
 on; the cookie list then shows cookies as sites set them, as it does for

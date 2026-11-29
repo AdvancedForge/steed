@@ -30,7 +30,8 @@ says which under it (all can be changed later):
 |---|---|---|
 | How often do you use AI? | Every day | Agents menu first, New Tab errands, agent notifications |
 | | Now and then | Agents menu in its place, New Tab errands, agent notifications |
-| | Rarely or never | Your top sites instead of New Tab errands, no agent notifications |
+| | Rarely | Your top sites instead of New Tab errands, no agent notifications |
+| | Never: a plain browser | Agent features off (Settings → Agents → Agent features): no Agents menu, agent sidebar, errands or agent notifications; Welcome's last step then says how to bring them back instead of offering assistants |
 | More features, or lighter on memory? | Everything on | Memory: Performance, every effect, tab previews |
 | | Balanced | Memory: Balanced, every effect, tab previews |
 | | Light on memory | Memory: Memory saver, fewer effects, no tab previews |
@@ -270,7 +271,9 @@ There is no general-purpose HTML app capability bridge in this milestone.
 - `Ctrl+Shift+U`: Read the selection or the article aloud (again: stop)
 - `Ctrl+Shift+F`: Search what you've read
 
-Every shortcut can be changed: **Tools → Keyboard Shortcuts…** lists every
+Every shortcut can be changed: **Tools → Keyboard Shortcuts…** (also Settings →
+General → Keyboard shortcuts, and Settings → Everything; searching Settings for
+"shortcut", "keys" or "hotkey" finds it) lists every
 command with its shortcut; **Change…** (press the new keys), **No shortcut**,
 **Steed's own** and **Reset all**. Keys another command already has are taken
 from it only if you say so: Steed asks first ("Ctrl+T is used by “New Tab”. Use
@@ -290,6 +293,10 @@ shortcut, and Reader View's Exit button, show the one the command has now.
 - `Ctrl+D`: Bookmark the current page
 - `Ctrl+Shift+O`: Manage bookmarks
 - `Ctrl+R` or `F5`: Reload the current tab
+- `Ctrl+K` or `Ctrl+E`: Web Search, as in Chrome and Firefox: the address
+  bar empties and says "Search" with your engine's name; what you type there is
+  searched, even when it looks like an address (Enter goes, Escape or leaving
+  the box puts the page's address back)
 - `Ctrl+L`: Focus and select the address bar; once the page you enter there
   starts showing, the keyboard moves to it (Space and the arrow keys scroll
   it), unless you pressed a key in the address bar meanwhile
@@ -394,7 +401,7 @@ The menu bar has six categories, in this order:
   the list. Every typed word must appear in the title or address, and each
   address appears once. Your own pages are found locally. The toolbar stays a native text field, so typing, input methods and
   undo work like any other field.
-- **Command palette and tab keys:** Ctrl+Shift+P opens a palette that runs any
+- **Command palette and tab keys:** Ctrl+Shift+P (or ☰ → Command Palette…) opens a palette that runs any
   menu command or jumps to any open tab of this profile, in any window, by
   typing part of its name (fuzzy matching; `>` shows only commands, `@` only
   tabs). Commands are also found by what they do: "theme", "dark" or "css"
@@ -794,7 +801,9 @@ browsing data):
   same for a site however often it reads (a page that reads twice can't
   compare), differ from site to site, and change each time Steed starts, so a
   fingerprint site still calls the picture unique but sees a new one after a
-  restart. Navigator values (plugins, processor cores, memory, languages) and
+  restart. Settings says so under the switch: a test site calling the canvas
+  unique is the protection working, since each site sees a different one.
+  Navigator values (plugins, processor cores, memory, languages) and
   the graphics card's name stay as Chrome reports them: bot checks such as
   Akamai's refuse browsers whose values look made up, such as an empty plugin
   list. Incognito windows get it too. Some sites may misbehave; it applies to
@@ -1057,7 +1066,11 @@ left when there is no room on the right), never over it, and a sub-menu
 (such as Extensions ›) opens as its own panel beside the section. Hovering
 only opens sub-menus; everything else (Settings, Downloads, …) needs a click.
 Rows have no boxes, and the thin scrollbar sits on the left. With Liquid
-Glass both kinds of menu are rounded and see-through.
+Glass (and Steed's own look) both kinds of menu are rounded and lit, but
+solid, so a page behind never shows through their words; Liquid Glass stays
+see-through on the bars and panels. To have see-through menus anyway, add your
+own CSS in Style, for example
+`html.glass body { background: color-mix(in srgb, var(--surface) 75%, transparent); }`.
 
 ### Compact mode
 
@@ -1106,7 +1119,7 @@ for it. Off by default; existing style settings are kept when it is added.
 The top menu bar and the bottom status bar are hidden by default; the
 toolbar's ☰ button and the new tab's ☰ open the same menus (the toolbar's ☰
 starts with New Tab, New Window, New Incognito Window, History, Downloads,
-Bookmarks and Settings, above the menus), and View → Show
+Bookmarks, Command Palette and Settings, above the menus), and View → Show
 Top Menu Bar (Ctrl+Shift+M) or Show Bottom Status Bar brings them back. With
 the status bar hidden, its messages (not loading progress, nor which tab of how
 many is selected) show for a few seconds at the bottom left of the window.

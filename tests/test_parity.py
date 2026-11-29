@@ -356,11 +356,16 @@ class WindowTests(unittest.TestCase):
         )
 
     def test_agents_menu_puts_everyday_items_first_and_says_what_each_does(self):
+        from ui.menu_layout import label
+
+        # The browser menu read as three agent menus, Agents and inside it
+        # More Agent Tools and Agent Settings (ai review): one Agents menu
+        # now, everyday items first and the rest in groups below them.
         menu = self.window._layout_menus["agents"]
         top = [a for a in menu.actions() if not a.isSeparator()]
-        labels = [a.text() for a in top]
+        labels = [label(a) for a in top]
         self.assertEqual(
-            labels,
+            labels[:6],
             [
                 "Agent Sidebar",
                 "Agents in a Tab",
@@ -368,17 +373,32 @@ class WindowTests(unittest.TestCase):
                 "Agent Activity",
                 "Pause All Agents",
                 "What Can My Assistant Do?",
-                "More Agent Tools",
-                "Agent Settings",
             ],
         )
-        subs = {a.text(): a.menu() for a in top if a.menu() is not None}
-        more = [a.text() for a in subs["More Agent Tools"].actions()]
-        for name in ("Skills", "Data Panels", "Website Chats", "Helper Assistant"):
-            self.assertIn(name, more)
-        settings = subs["Agent Settings"].actions()
-        self.assertIn(self.window.file_library_action, settings)
-        self.assertIn(self.window.agent_access_action, settings)
+        for gone in ("More Agent Tools", "Agent Settings"):
+            self.assertNotIn(gone, labels)
+        for name in (
+            "Skills",
+            "Automations",
+            "Data Panels",
+            "Website Chats",
+            "Helper Assistant",
+            "Add an Assistant…",
+            "Access & Permissions…",
+            "Task Permissions…",
+            "App Connections…",
+            "Agent File Library…",
+            "Agent Connection Setup…",
+            "Enable Local Agent Access",
+        ):
+            self.assertIn(name, labels)
+        # Only lists (your skills, automations, chats, helpers) open further.
+        self.assertLessEqual(
+            {label(a) for a in top if a.menu() is not None},
+            {"Skills", "Automations", "Website Chats", "Helper Assistant"},
+        )
+        self.assertIn(self.window.file_library_action, top)
+        self.assertIn(self.window.agent_access_action, top)
 
         # Approving every request is not one click away in any menu.
         def every(actions):
@@ -388,7 +408,7 @@ class WindowTests(unittest.TestCase):
                     yield from every(action.menu().actions())
 
         self.assertNotIn(self.window.auto_approval_action, list(every(menu.actions())))
-        for action in top + subs["More Agent Tools"].actions() + settings:
+        for action in top:
             if not action.isSeparator():
                 with self.subTest(item=action.text()):
                     self.assertTrue(action.statusTip())
