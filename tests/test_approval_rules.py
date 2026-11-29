@@ -336,7 +336,7 @@ class ApprovalRuleTests(unittest.TestCase):
         self.dialogs.append(popup)
         self.assertEqual(popup.remember.currentData(), "once")
         popup.remember.setCurrentIndex(2)
-        self.assertIn("this named profile only", popup.remember_notice.text())
+        self.assertIn("in this profile only", popup.remember_notice.text())
         popup.decide(True)
         self.assertEqual(self.service.store.approval_rules()[0].mode, "profile")
         panel = TaskDialog(self.service)
@@ -366,12 +366,15 @@ class ApprovalRuleTests(unittest.TestCase):
         first = popup.findChildren(QLabel)[0].text()
         self.assertIn("in a private window, with none of your sign-ins", first)
         self.assertIn("for 10 minutes", first)
-        self.assertIn("The site's own scripts run", first)
-        # Anything else (files, apps, code) keeps its exact terms only.
+        # The rest is behind Show details.
+        terms = " ".join(label.text() for label in popup.findChildren(QLabel))
+        self.assertIn("The sites' own scripts run, as in any browser", terms)
+        # Anything else (files, apps, code) shows its exact terms at once.
         task, grant = self.request(origins=[], actions=["artifact"])
         popup = TaskApprovalDialog(self.service, task, grant)
         self.dialogs.append(popup)
-        self.assertEqual(popup.windowTitle(), "Allow access?")
+        self.assertEqual(popup.windowTitle(), "Let the agent have this access?")
+        self.assertEqual(popup.more.text(), "Hide details")
 
     def test_private_popup_disables_profile_choice_but_allows_global(self):
         task, grant = self.request()
@@ -379,4 +382,6 @@ class ApprovalRuleTests(unittest.TestCase):
         self.dialogs.append(popup)
         self.assertFalse(popup.remember.model().item(2).isEnabled())
         popup.remember.setCurrentIndex(1)
-        self.assertIn("all profiles, including private", popup.remember_notice.text())
+        self.assertIn(
+            "in every profile, private windows included", popup.remember_notice.text()
+        )

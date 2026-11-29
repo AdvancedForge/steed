@@ -9,6 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
+from prompt_pattern import check_prompt
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
@@ -102,7 +103,11 @@ class TabReadingTests(unittest.TestCase):
         self.assertNotIn("text", receipt)
         (request,) = self.service.tab_reading.pending(task)
         dialog = TabReadReviewDialog(self.service, request)
-        dialog.apply()
+        # The pattern every agent permission uses: one question, the page,
+        # one sentence, the details tucked away, Allow then Deny.
+        self.assertEqual(dialog.windowTitle(), "Let your agent read this page?")
+        allow, _ = check_prompt(self, dialog)
+        allow.click()
         self.wait(
             lambda: (
                 self.command("browser.read_tab_status", client=client, request_id="r1")[

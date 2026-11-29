@@ -282,6 +282,15 @@ storage, with normal website JavaScript/background traffic in live mode. They do
 not access the user's incognito tabs. In Watch, Take control pauses the agent and
 allows direct interaction with a private live page; Return control resumes it.
 
+Every permission an agent asks for looks the same: the question is the
+popup's title ("Let Codex read this page?", "Let Claude Code use this tab?",
+"Let Claude Code open example.com to read it?"), then what it is about, one
+plain sentence on what the agent may do, **Show details** for the exact terms
+(profile, sites, each action, limits and, for a site request, **Allow once**,
+**Allow every time** or **Allow every time on this profile**), and **Allow**
+then **Deny**. Enter denies. A request with no plain sentence (files, apps,
+code) opens with its details shown.
+
 To read the page the person has open ("what is this about?"), call
 `steed_browser_read_tab` with a stable `request_id`. One popup names the page and
 says the agent gets its text once and can't click, type, navigate or see other
@@ -296,8 +305,8 @@ way.
 
 To act in the user's current tab, call `steed_browser_request_control` with a
 stable `request_id` and `selection="current_tab"` (or `profile_tabs`, up to ten
-website tabs). One popup, "Let Codex use your tabs?", names the tabs, says in
-plain words what the agent may do and offers the same **Buttons and forms**
+website tabs). One popup, "Let Codex use this tab?", names the tabs, says in
+one plain sentence what the agent may do and offers the same **Buttons and forms**
 choice as Give tab control (details on request). Poll
 `steed_browser_control_status`, then use `steed_browser_tabs` and
 `steed_session_adopt` after approval. The selected profile/sites are pinned;
@@ -307,7 +316,10 @@ never retakes them. The sidebar's **Give tab control…** remains available.
 Tabs the person already handed to the task count as given: `steed_browser_context`
 reports them as `controlled_tabs`, and a control request for them is approved at
 once with the existing grant, without a second popup. A popup already open when
-they were handed over still applies its own **Buttons and forms** choice.
+they were handed over still applies its own **Buttons and forms** choice. A chat
+started in one profile's window is never offered another profile's tabs: with
+another profile's window in front, the request is refused (`other_profile`) and
+the agent asks the person to switch to a window of the chat's profile.
 
 When DOM actions are missing, inspection includes guidance distinguishing a
 restricted page from custom/canvas controls. `steed_page_capture` returns an image
@@ -410,7 +422,7 @@ process. Local access is off when the browser starts.
    Hostname network permission is included in the review when its flag is omitted;
    explicit false remains enforced because Qt cannot pin DNS routes. The named
    profile must exist. Use private for a new isolated session.
-5. Read the nonmodal approval popup and choose **Approve** or **Deny**. The client
+5. Read the nonmodal approval popup and choose **Allow** or **Deny**. The client
    polls `steed_grant_list` for the decision, then opens a session with the exact
    approved profile. You can keep browsing on that same profile.
 6. Revoke/cancel through **Agents → Task Permissions**, or disable local agent
@@ -970,9 +982,9 @@ preserves that task page.
    (maximum ten), and under **Buttons and forms** either **Ask me to press
    buttons and send forms** (chosen until you choose otherwise) or **Let it
    press buttons and send forms**; your last choice is chosen next time, here
-   and when an agent asks for your tabs. The dialog says in plain words what the agent may
-   do; **Show details** lists the profile, sites and exact actions.
-3. **Give control** is the approval; no second permission screen follows.
+   and when an agent asks for your tabs. The dialog says in one plain sentence what the
+   agent may do; **Show details** lists the profile, sites and exact actions.
+3. **Give control** (then **Cancel**) is the approval; no second permission screen follows.
    Existing task authority is replaced by a fresh scope; prior task pages
    close. Resolve any pending permission request first. Giving a tab the task
    already has, with the same choice, changes nothing.
@@ -1050,6 +1062,18 @@ the chosen option, checked or unchecked) with the constraint
 `entered_value_changed`, without the value, once the site or the person has
 changed them, so an agent can check its own work without seeing yours.
 These flags describe coverage gaps, not a guarantee of completeness.
+
+`page.fill` fills a form in one call: every field from one `page.inspect`
+(text boxes and dates with `enter`, a native list with `select` and an option
+index, checkboxes and radio buttons with `activate`; up to 20). Steed sets
+each one as `page.act` would (same edit permission, same checks, each
+journalled), reads the page again itself between fields and finds the next one
+where the agent saw it; if the page changed so that it can't, it stops and
+lists the fields left. It never presses buttons or links and never sends the
+form. Before it, filling httpbin's 8-field pizza form took Claude Code 17
+model calls (an act, then a fresh inspect, per field: each action ends its
+snapshot's references) and 558k tokens; with it the form is one inspect and
+one fill.
 
 “Important” depends on the user's task. A layered observer should first extract
 text, labels, links, headings and frames deterministically; then use accessibility
@@ -1480,10 +1504,17 @@ tokens grow while a reply is under way (Claude Code and Codex say what each
 model call used); the cost comes when the reply ends. An agent that reports
 nothing shows nothing.
 
-**Ask me before a chat passes** (Settings and tools in the agent panel, or
-**Ask me before it passes an amount…** under the cost while none is chosen:
-Don't ask, the default, $0.25 to $10, or **Other amount…** of your own up to
-$1,000; config `agent_chat_cost_ask`) holds a chat
+**Settings → Agents → Spending** is the one place for both amounts: **Ask me
+before a chat passes** and **Tell me when a day passes**, each with Never, the
+amounts above or **Other amount…** of your own up to $1,000. Agent activity
+shows and sets the same two under **Spending**, and **Ask me before it passes
+an amount…** under a chat's cost (shown while none is chosen) opens Settings
+there.
+
+**Ask me before a chat passes** (Settings → Agents → Spending, Agent
+activity, or Settings and tools in the agent panel: Don't ask, the default,
+$0.25 to $10, or **Other amount…** of your own up to $1,000; config
+`agent_chat_cost_ask`) holds a chat
 once its reported cost passes that amount: the chat says so, with **Keep
 going** and **Stop chat**, a notification says it waits for you, and what you
 send it meanwhile waits ("Waits for you to keep going"). Keep going lets it

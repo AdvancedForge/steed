@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import patch
 
 import test_live_tabs as live_fixture
+from prompt_pattern import check_prompt
 from PyQt6.QtCore import QUrl
 
 from browser.layout_format import LAYOUT_EXAMPLE
@@ -36,13 +37,18 @@ class AgentControlUITests(unittest.TestCase):
         self.assertNotIn(self.origin, json.dumps(receipt))
         queue = self.registry.task_approvals
         self.wait_for(lambda: isinstance(queue.dialog, LiveControlDialog))
-        # Plain words, the same as Give tab control.
-        self.assertEqual(queue.dialog.windowTitle(), "Let the agent use your tabs?")
-        self.assertTrue(
-            queue.dialog.summary.text().startswith("The agent can read this page")
+        # Plain words, the same as Give tab control, in the pattern every
+        # agent permission uses: one question, one sentence, Allow then Deny.
+        self.assertEqual(queue.dialog.windowTitle(), "Let the agent use this tab?")
+        self.assertEqual(
+            queue.dialog.summary.text(),
+            f"The agent can see and read this page, scroll, follow links on "
+            f"{view.url().host()} and fill in forms, signed in as you, but you "
+            "press any button and send any form yourself.",
         )
-        self.assertNotIn("Profile", queue.dialog.summary.text())
-        queue.dialog.allow_button.click()
+        allow, _ = check_prompt(self, queue.dialog)
+        self.assertIs(allow, queue.dialog.allow_button)
+        allow.click()
         self.assertEqual(
             self.command("browser.control_status", task_id=task, request_id="handoff")[
                 "state"
@@ -59,6 +65,40 @@ class AgentControlUITests(unittest.TestCase):
         )
         self.assertEqual(repeat["state"], "returned")
         self.assertIsNone(self.service.backend.live_session(view))
+
+    def test_a_chat_is_offered_only_its_own_profiles_tabs(self):
+        # A chat started in another profile's window asked for "this tab" and
+        # was offered the tab of whichever window was in front.
+        from services.agent_errors import AgentRequestError
+
+        window, view = self.window()  # A Work window in front.
+        task = self.task()
+        self.service.store.record_event(task, "chat.profile", {"profile": "global"})
+        for selection in ("current_tab", "profile_tabs"):
+            with self.assertRaises(AgentRequestError) as refused:
+                self.command(
+                    "browser.request_control",
+                    task_id=task,
+                    request_id="other-" + selection.replace("_", "-"),
+                    selection=selection,
+                )
+            self.assertEqual(refused.exception.code, "other_profile")
+            self.assertIn("global", str(refused.exception))
+        self.app.processEvents()
+        self.assertIsNone(self.registry.task_approvals.dialog)
+        self.assertEqual(self.service.store.grants(task), [])
+        self.assertIsNone(self.service.backend.live_session(view))
+        # A chat of this window's own profile asks as before.
+        own = self.task()
+        self.service.store.record_event(own, "chat.profile", {"profile": "work"})
+        receipt = self.command(
+            "browser.request_control", task_id=own, request_id="own-tab"
+        )
+        self.assertEqual(receipt["state"], "requested")
+        self.wait_for(
+            lambda: isinstance(self.registry.task_approvals.dialog, LiveControlDialog)
+        )
+        self.registry.task_approvals.dialog.deny_button.click()
 
     def test_a_tab_you_already_handed_over_needs_no_second_approval(self):
         window, view = self.window()

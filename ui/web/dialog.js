@@ -218,11 +218,13 @@ window.steedUI = {render(next) {
     placed = !!field;
   }
   for (const [id, entry] of nodes) if (!seen.has(id)) { entry.list?.remove(); nodes.delete(id); }
-  // A dialog is as tall as what it holds (Steed keeps it within the screen).
+  // A dialog is as tall as what it holds (Steed keeps it within the screen):
+  // the whole page, its header, padding and the last row's margin included,
+  // so its buttons never sit below a fold you have to scroll to (the 1px
+  // frame around the page is the 2 added).
   if (!next.workspace && !next.compact && next.header !== false) requestAnimationFrame(() => {
-    const bottom = $('controls').getBoundingClientRect().bottom + document.documentElement.scrollTop;
-    const height = Math.ceil(bottom + 30);
-    if (Math.abs(height - (window.steedFitted || 0)) > 12) { window.steedFitted = height; command('fit', null, height); }
+    const height = Math.ceil(document.querySelector('.dialog-main').getBoundingClientRect().height) + 2;
+    if (Math.abs(height - (window.steedFitted || 0)) > 1) { window.steedFitted = height; command('fit', null, height); }
   });
   return true;
 }, focus() {

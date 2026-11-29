@@ -1,5 +1,6 @@
 """Actual-page handoff, normal scripts and immediate, irreversible Take Back."""
 
+import json
 import unittest
 
 import test_task_profiles as fixtures
@@ -9,6 +10,7 @@ from PyQt6.QtGui import QKeyEvent
 from PyQt6.QtWebEngineCore import QWebEngineSettings
 
 from browser.browser_window import BrowserWindow
+from services.agent_tools import json_value
 from services.page_inspector import PageInspectionError
 from services.task_client import TaskClient
 from services.task_policy import TaskPermissionError, TaskScope
@@ -25,6 +27,32 @@ HTML = """<html><title>Live fixture</title><body>
 setInterval(()=>window.ticks++, 20);
 document.querySelector('#shadow').attachShadow({mode:'open'}).innerHTML='<p>Shadow content</p>';
 </script></body></html>"""
+
+
+# httpbin.org/forms/post, the form the ai reviewer had Claude Code fill.
+PIZZA = """<html><title>Pizza order</title><body>
+<form action="/order" method="post" onsubmit="event.preventDefault(); window.sent++">
+<p><label>Customer name: <input name="custname"></label></p>
+<p><label>Telephone: <input type="tel" name="custtel"></label></p>
+<p><label>E-mail address: <input type="email" name="custemail"></label></p>
+<fieldset><legend>Pizza Size</legend>
+<p><label><input type="radio" name="size" value="small"> Small</label></p>
+<p><label><input type="radio" name="size" value="medium"> Medium</label></p>
+<p><label><input type="radio" name="size" value="large"> Large</label></p>
+</fieldset><fieldset><legend>Pizza Toppings</legend>
+<p><label><input type="checkbox" name="topping" value="bacon"> Bacon</label></p>
+<p><label><input type="checkbox" name="topping" value="cheese"> Extra Cheese</label></p>
+<p><label><input type="checkbox" name="topping" value="onion"> Onion</label></p>
+<p><label><input type="checkbox" name="topping" value="mushroom"> Mushroom</label></p>
+</fieldset>
+<p><label>Preferred delivery time: <input type="time" name="delivery"></label></p>
+<p><label>Delivery instructions: <textarea name="comments"></textarea></label></p>
+<p><button>Submit order</button></p></form>
+<script>window.sent = 0;</script></body></html>"""
+VALUES = (
+    "JSON.stringify([...document.forms[0].elements].filter(e => e.name)"
+    ".map(e => ['radio', 'checkbox'].includes(e.type) ? e.checked : e.value))"
+)
 
 
 class LiveTabsTests(unittest.TestCase):
@@ -84,6 +112,208 @@ class LiveTabsTests(unittest.TestCase):
             operation=operation,
             **extra,
         )
+
+    def pizza(self):
+        """The pizza form in a shared tab: (window, view, task, its client,
+        session, call)."""
+        window, view = self.window()
+        self.page_fixtures["/pizza"] = PIZZA.encode()
+        view.setUrl(QUrl(self.origin + "/pizza"))
+        self.wait_for(
+            lambda: view.title() == "Pizza order" and not view.page().isLoading()
+        )
+        task, _, session = self.share(window)
+        client = self.service.client(task)
+
+        def call(name, **arguments):
+            future = client.submit(name, **arguments)
+            self.wait_for(future.done)
+            return future.result()
+
+        return view, session, call
+
+    @staticmethod
+    def targets(snapshot):
+        """Label -> target id, from page.inspect's compact lines."""
+        import re
+
+        lines = snapshot["frames"][0]["targets"].splitlines()
+        return {
+            match[2]: match[1]
+            for match in (re.match(r'\[(\w+)\] \w+ "([^"]*)"', line) for line in lines)
+            if match
+        }
+
+    def order(self, ids, labels):
+        """The reviewer's order: name, phone, email, medium, cheese and
+        mushroom, 19:00, ring the bell."""
+        texts = {
+            "Customer name:": "Test Person",
+            "Telephone:": "555-0100",
+            "E-mail address:": "test@example.com",
+            "Preferred delivery time:": "19:00",
+            "Delivery instructions:": "ring the bell",
+        }
+        return [
+            {"target_id": ids[label], "operation": "enter", "text": texts[label]}
+            if label in texts
+            else {"target_id": ids[label], "operation": "activate"}
+            for label in labels
+        ]
+
+    def test_a_form_is_filled_in_one_call_and_never_sent(self):
+        # Claude Code filled the 8 fields of httpbin's pizza form with 17
+        # calls (each act made its snapshot stale, so it inspected again),
+        # 558k tokens for one form.
+        view, session, call = self.pizza()
+        snapshot = call("page.inspect", session_id=session)
+        ids = self.targets(snapshot)
+        fields = self.order(
+            ids,
+            (
+                "Customer name:",
+                "Telephone:",
+                "E-mail address:",
+                "Medium",
+                "Extra Cheese",
+                "Mushroom",
+                "Preferred delivery time:",
+                "Delivery instructions:",
+            ),
+        )
+        result = call(
+            "page.fill",
+            session_id=session,
+            snapshot_id=snapshot["snapshot_id"],
+            fields=fields,
+        )
+        self.assertEqual(result["filled"], 8)
+        self.assertEqual(result["not_filled"], [])
+        self.assertFalse(result["sent"])
+        self.assertTrue(all(f["status"] == "applied" for f in result["fields"]))
+        self.assertEqual(
+            json.loads(self.value(view.page(), VALUES)),
+            [
+                "Test Person",
+                "555-0100",
+                "test@example.com",
+                False,
+                True,
+                False,
+                False,
+                True,
+                False,
+                True,
+                "19:00",
+                "ring the bell",
+            ],
+        )
+        self.assertEqual(self.value(view.page(), "window.sent"), 0)
+        # Each field is journalled as page.act's are.
+        finished = [
+            e
+            for e in self.service.store.recent_events(self.service._sessions[session])
+            if e.kind == "page.action_finished"
+        ]
+        self.assertEqual(len(finished), 8)
+
+    def test_filling_a_form_takes_two_calls_instead_of_two_per_field(self):
+        # What the agent gets back, the old way (act, then inspect again,
+        # per field) and with page.fill (inspect, fill).
+        view, session, call = self.pizza()
+        snapshot = call("page.inspect", session_id=session)
+        inspected = len(json.dumps(json_value(snapshot)))
+        ids = self.targets(snapshot)
+        first, *rest = self.order(
+            ids, ("Customer name:", "Telephone:", "E-mail address:", "Medium")
+        )
+        acted = call(
+            "page.act",
+            session_id=session,
+            snapshot_id=snapshot["snapshot_id"],
+            operation=first["operation"],
+            target_id=first["target_id"],
+            text=first["text"],
+        )
+        acted = len(json.dumps(json_value(acted)))
+        with self.assertRaises(PageInspectionError):  # Why it took 17 calls.
+            call(
+                "page.act",
+                session_id=session,
+                snapshot_id=snapshot["snapshot_id"],
+                **rest[0],
+            )
+        snapshot = call("page.inspect", session_id=session)
+        ids = self.targets(snapshot)
+        fields = self.order(
+            ids,
+            (
+                "Telephone:",
+                "E-mail address:",
+                "Medium",
+                "Extra Cheese",
+                "Mushroom",
+                "Preferred delivery time:",
+                "Delivery instructions:",
+            ),
+        )
+        filled = call(
+            "page.fill",
+            session_id=session,
+            snapshot_id=snapshot["snapshot_id"],
+            fields=fields,
+        )
+        self.assertEqual(filled["filled"], 7)
+        filled = len(json.dumps(json_value(filled)))
+        count = 8
+        old_calls, old_bytes = 1 + 2 * count, inspected * (count + 1) + acted * count
+        new_calls, new_bytes = 2, inspected + filled
+        self.assertLess(new_calls * 8, old_calls)
+        self.assertLess(new_bytes * 3, old_bytes)
+
+    def test_fill_presses_no_buttons_and_stops_where_the_page_changed(self):
+        view, session, call = self.pizza()
+        snapshot = call("page.inspect", session_id=session)
+        ids = self.targets(snapshot)
+        for wrong in (
+            {"target_id": ids["Submit order"], "operation": "activate"},
+            {"target_id": ids["Medium"], "operation": "enter", "text": "x"},
+        ):
+            with self.assertRaises(PageInspectionError) as refused:
+                call(
+                    "page.fill",
+                    session_id=session,
+                    snapshot_id=snapshot["snapshot_id"],
+                    fields=[
+                        {
+                            "target_id": ids["Customer name:"],
+                            "operation": "enter",
+                            "text": "A",
+                        },
+                        wrong,
+                    ],
+                )
+            self.assertEqual(refused.exception.code, "control_unsupported")
+        self.assertEqual(json.loads(self.value(view.page(), VALUES))[0], "")
+        # The page drops a field once the first is filled: the fill stops
+        # there and says which were left, rather than typing somewhere else.
+        self.value(
+            view.page(),
+            "document.forms[0].custname.addEventListener('input', () => "
+            "document.forms[0].custtel.closest('p').remove()); true",
+        )
+        result = call(
+            "page.fill",
+            session_id=session,
+            snapshot_id=snapshot["snapshot_id"],
+            fields=self.order(ids, ("Customer name:", "Telephone:", "E-mail address:")),
+        )
+        self.assertEqual(result["filled"], 1)
+        self.assertEqual(
+            result["not_filled"], [ids["Telephone:"], ids["E-mail address:"]]
+        )
+        self.assertEqual(result["fields"][1]["error"], "stale_snapshot")
+        self.assertEqual(self.value(view.page(), "window.sent"), 0)
 
     def test_buttons_near_a_filled_password_or_card_are_left_to_you(self):
         window, view = self.window()
@@ -210,21 +440,23 @@ class LiveTabsTests(unittest.TestCase):
         self.assertIsNone(window.config.get("agent_tab_buttons"))
         self.assertEqual(dialog.sending.itemData(0), "ask")
         self.assertEqual(dialog.sending.currentData(), "ask")
-        self.assertIn("can't press buttons or send forms", dialog.summary.text())
+        self.assertIn(
+            "you press any button and send any form yourself", dialog.summary.text()
+        )
         self.assertIsInstance(dialog, HtmlSettingsDialog)  # Steed's own look.
         self.assertIsNotNone(dialog.presentation_host())
         self.assertEqual(dialog.windowTitle(), "Let Codex use your tabs?")
         self.assertEqual(dialog.which.itemText(0), "This tab: Live fixture")
         # Plain words first; the exact permission is a click away.
         summary = dialog.summary.text()
-        self.assertIn("Codex can read this page", summary)
+        self.assertIn("Codex can see and read this page", summary)
         self.assertIn("127.0.0.1", summary)
         for jargon in ("Profile:", "handlers", "hidden", "private network"):
             self.assertNotIn(jargon, summary)
-        self.assertTrue(dialog.details.isHidden())
+        self.assertFalse(dialog.details.isVisibleTo(dialog))
         dialog.more.click()
-        self.assertFalse(dialog.details.isHidden())
-        self.assertIn("Profile: work", dialog.details.text())
+        self.assertTrue(dialog.details.isVisibleTo(dialog))
+        self.assertIn("Where: your work profile", dialog.details.text())
         # Giving control here is the approval: no second screen.
         dialog.give_button.click()
         self.assertEqual(dialog.result(), QDialog.DialogCode.Accepted)
@@ -242,8 +474,10 @@ class LiveTabsTests(unittest.TestCase):
         task = self.task()
         dialog = TabControlDialog(window, task, "Codex")
         self.assertEqual(dialog.sending.currentData(), "ask")
-        self.assertIn("can't press buttons or send forms", dialog.summary.text())
-        self.assertNotIn("Submit forms", dialog.details.text())
+        self.assertIn(
+            "you press any button and send any form yourself", dialog.summary.text()
+        )
+        self.assertNotIn("Send forms", dialog.details.text())
         dialog.give_button.click()
         self.assertEqual(window.config.get("agent_tab_buttons"), "ask")
         session = self.service.backend.live_session(view)

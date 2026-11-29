@@ -210,7 +210,7 @@ class TaskRecoveryTests(unittest.TestCase):
         self.dialogs.append(dialog)
         self.assertEqual(dialog.remember.currentData(), "once")
         self.assertIn(
-            "Follow-up task",
+            "This continues earlier work, with fresh permissions",
             "\n".join(label.text() for label in dialog.findChildren(QLabel)),
         )
 

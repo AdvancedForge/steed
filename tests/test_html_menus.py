@@ -153,6 +153,40 @@ class HtmlMenuTests(unittest.TestCase):
         self.wait_for(lambda: source.preferences.panels[0]["title"] == "Daily tools")
         self.assertEqual(source.preferences.toolbar_order[0], "menu")
 
+    def test_a_dialog_is_as_tall_as_what_it_holds(self):
+        # Summarise Tabs with Agent was fitted to its controls plus a guess:
+        # the page under it was taller, so it scrolled inside itself and its
+        # Summarise and Cancel buttons showed only after scrolling.
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtWidgets import QListWidgetItem
+
+        from ui.compare_tabs import CompareDialog
+
+        window = self.window()
+        window.resize(1280, 800)
+        source = CompareDialog(window, summarise=True)
+        for title in ("Horse - Wikipedia", "A Light in the Attic", "Pizza form"):
+            item = QListWidgetItem(title)
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(Qt.CheckState.Checked)
+            source.list.addItem(item)
+        host = self.present(source, window)
+        self.wait_for(lambda: self.value(host, "window.steedFitted || 0") > 0)
+        self.wait_for(lambda: host.height() == self.value(host, "window.steedFitted"))
+        self.assertLessEqual(
+            self.value(host, "document.documentElement.scrollHeight"),
+            self.value(host, "innerHeight"),
+        )
+        go = self.control(host, source.go)
+        self.assertLessEqual(
+            self.value(
+                host,
+                f"document.querySelector({selector('data-control', go)})"
+                ".getBoundingClientRect().bottom",
+            ),
+            self.value(host, "innerHeight"),
+        )
+
     def test_a_dialog_without_a_trigger_opens_over_the_window(self):
         # Opened by a shortcut or a page's button, a dialog went to the
         # window's top-left corner.

@@ -14,7 +14,7 @@ from PyQt6.QtWidgets import (
 )
 
 from services.agent_once import agent_name
-from services.watches import INTERVAL_LABELS
+from services.watches import HOW_IT_LOOKS, INTERVAL_LABELS
 
 
 class WatchDialog(QDialog):
@@ -79,15 +79,11 @@ class WatchDialog(QDialog):
             lambda text: self.then_now.setEnabled(bool(text.strip()))
         )
         layout.addWidget(self.then_now)
-        # Where and when it looks: on its own (not in your tab), and only
-        # while Steed runs.
-        where = QLabel(
-            "Steed looks at this address by itself in the background, while "
-            "Steed is open (not when it's closed). This tab can go elsewhere "
-            "or close."
-        )
+        # Where and when it looks, plainly: with your sign-ins, on its own
+        # (not in your tab), and only while Steed runs.
+        where = QLabel(HOW_IT_LOOKS + " This tab can go elsewhere or close.")
         where.setWordWrap(True)
-        where.setProperty("role", "note")
+        where.setProperty("role", "warning")
         layout.addWidget(where)
         agent = service.agent()
         note = QLabel(

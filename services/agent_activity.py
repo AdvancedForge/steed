@@ -87,6 +87,54 @@ def chat_cost_ask(config):
         return 0.0
 
 
+# The amounts offered, in Settings → Agents → Spending, on Agent activity
+# and in the chat sidebar's Settings and tools; or one of your own.
+CHAT_COST_ASKS = (0.0, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0)
+DAY_COST_ALERTS = (0.0, 1.0, 2.0, 5.0, 10.0, 20.0)
+OTHER_AMOUNT = "__other"
+COST_MOST = 1000.0
+SPENDING_KEYS = {"chat": CHAT_COST_ASK, "day": "agent_cost_alert"}
+
+
+def dollars(value):
+    """$5, or $7.50 for an amount with cents."""
+    return f"${value:.0f}" if float(value).is_integer() else f"${value:.2f}"
+
+
+def spending(config):
+    """Both amounts now and the choices for each, as [value, label] pairs
+    ("0" is never): for Settings → Agents and Agent activity."""
+    now = {"chat": chat_cost_ask(config), "day": cost_alert(config)}
+    offered = {"chat": CHAT_COST_ASKS, "day": DAY_COST_ALERTS}
+    state = {}
+    for kind, amount in now.items():
+        choices = [
+            [f"{value:g}", dollars(value) if value else "Never"]
+            for value in offered[kind]
+        ]
+        if amount not in offered[kind]:
+            choices.append([f"{amount:g}", f"{dollars(amount)} (yours)"])
+        state[kind] = f"{amount:g}"
+        state[kind + "_choices"] = choices + [[OTHER_AMOUNT, "Other amount…"]]
+    return state
+
+
+def set_spending(config, kind, value):
+    """Set one of the two amounts from a choice ("2.5"), or one you typed
+    ("$2.50"); False for anything else."""
+    if kind not in SPENDING_KEYS or not isinstance(value, str):
+        return False
+    try:
+        amount = round(float(value.strip().lstrip("$")), 2)
+    except ValueError:
+        return False
+    offered = CHAT_COST_ASKS if kind == "chat" else DAY_COST_ALERTS
+    if amount not in offered and not 0 < amount <= COST_MOST:
+        return False
+    config.set(SPENDING_KEYS[kind], amount)
+    return True
+
+
 def chat_cost(store, task_id):
     """What the agent reported this chat cost so far, in US dollars."""
     total = TaskDay("", "")

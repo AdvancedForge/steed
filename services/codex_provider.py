@@ -38,7 +38,9 @@ INSTRUCTIONS = (
     "browser.read_tab (it asks once and waits). "
     + PAGE_RULE
     + " To act in user tabs use browser.request_control and "
-    "wait for browser.control_status, then browser.tabs. If DOM actions are missing, "
+    "wait for browser.control_status, then browser.tabs. To fill a form, "
+    "page.inspect once and give every field to page.fill in one call. "
+    "If DOM actions are missing, "
     "request visual/computer access, show session.watch and use page.capture then "
     "page.click/type/key. Each capture_id is single-use; verify effects on the site."
 )

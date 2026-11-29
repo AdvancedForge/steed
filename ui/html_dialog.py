@@ -646,7 +646,8 @@ class HtmlDialog(QDialog):
         tallest = getattr(self, "_opened_height", None) or self.height()
         self._opened_height = tallest
         target = max(220, min(height, tallest))
-        if abs(target - self.height()) > 12:
+        # Exactly: a few pixels short and the page scrolls inside the dialog.
+        if target != self.height():
             self.resize(self.width(), target)
 
     def command(self, command):

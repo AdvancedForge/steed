@@ -61,6 +61,7 @@ BROWSING_TOOLS = frozenset(
         "page.call_tool",
         "page.target",
         "page.act",
+        "page.fill",
         "page.click",
         "page.type",
         "page.key",

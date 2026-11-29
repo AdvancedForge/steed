@@ -9,6 +9,7 @@ from PyQt6.QtWidgets import QDialog, QVBoxLayout
 from browser.config import DEFAULT_SEARCH_ENGINE, Config
 from browser.utils import sanitize_profile_name
 from browser.webengine import user_agent_mismatch
+from services.agent_activity import COST_MOST, OTHER_AMOUNT, set_spending, spending
 from ui.html_surface import HtmlSurface
 
 DEFAULTS = {
@@ -198,6 +199,9 @@ class SettingsDialog(QDialog):
             "review": dict(self._review) if self._review else None,
             "window_links": self.manager is not None,
             "default_browser": self._default_browser,
+            # Agents → Spending: ask before a chat passes an amount, and a
+            # day's alert (the same two as on Agent activity).
+            "spending": spending(self.config),
         }
 
     def _publish(self):
@@ -226,6 +230,24 @@ class SettingsDialog(QDialog):
             raise ValueError(
                 "The layout changed in another window. Choose again."
             ) from None
+
+    def _set_spending(self, kind, value):
+        """One of the two amounts, from its list or typed (Other amount…)."""
+        if value == OTHER_AMOUNT:
+            from ui.prompts import InputDialog
+
+            typed, ok = InputDialog.getText(
+                self.window,
+                "Your own amount",
+                f"An amount in US dollars, as agents report it (up to ${COST_MOST:g}):",
+            )
+            if not ok:
+                return
+            value = typed
+        if not set_spending(self.config, kind, value):
+            raise ValueError(
+                f"Choose an amount above $0 and up to ${COST_MOST:g}, such as 1.50."
+            )
 
     def _layout_changed(self, _preferences):
         self.refresh()
@@ -546,6 +568,7 @@ class SettingsDialog(QDialog):
             "open": {"destination"},
             "open_page": {"page"},
             "make_default": set(),
+            "spending": {"kind", "value"},
         }
         if (
             self._closed
@@ -629,6 +652,9 @@ class SettingsDialog(QDialog):
                 self._confirm(command["review"])
             elif action == "cancel_review":
                 self._review = None
+            elif action == "spending":
+                self._set_spending(command["kind"], command["value"])
+                self._notice = "Saved."
             elif action == "make_default":
                 from browser import default_browser
 

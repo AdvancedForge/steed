@@ -684,6 +684,46 @@ class HtmlSettingsTests(unittest.TestCase):
             self.wait_for(lambda: opened.called)
         self.assertEqual(opened.call_args.kwargs["url"], "steed:access")
 
+    def test_spending_has_one_place_for_both_amounts(self):
+        # The amount a chat may reach before Steed asks was a small link
+        # under each chat; the day's alert was on Agent activity. Settings →
+        # Agents → Spending shows and sets both, as Agent activity does.
+        from ui.activity_page import ActivityDialog
+
+        window, dialog = self.loaded(section="agents")
+        self.assertEqual(self.value(dialog, "$('chat_cost_ask').value"), "0")
+        self.assertEqual(self.value(dialog, "$('day_cost_alert').value"), "5")
+        self.assertIn("Never", self.value(dialog, "$('chat_cost_ask').textContent"))
+        self.choose(dialog, "chat_cost_ask", "2")
+        self.wait_for(lambda: window.config.get("agent_chat_cost_ask") == 2.0)
+        self.choose(dialog, "day_cost_alert", "10")
+        self.wait_for(lambda: window.config.get("agent_cost_alert") == 10.0)
+        with patch("ui.prompts.InputDialog.getText", return_value=("$3.50", True)):
+            self.choose(dialog, "chat_cost_ask", "__other")
+            self.wait_for(lambda: window.config.get("agent_chat_cost_ask") == 3.5)
+        self.wait_for(lambda: self.value(dialog, "$('chat_cost_ask').value") == "3.5")
+        self.assertIn(
+            "$3.50 (yours)", self.value(dialog, "$('chat_cost_ask').textContent")
+        )
+        with patch("ui.prompts.InputDialog.getText", return_value=("lots", True)):
+            self.native_command(dialog, "spending", kind="chat", value="__other")
+        self.assertIn("above $0", dialog.state["error"])
+        self.assertEqual(window.config.get("agent_chat_cost_ask"), 3.5)
+        # A chat's "Ask me before it passes an amount…" opens it here.
+        window._open_settings("agents", intent="spending")
+        self.wait_for(
+            lambda: self.value(dialog, "document.activeElement === $('chat_cost_ask')")
+        )
+        # Agent activity: the same two, set there too.
+        page = ActivityDialog(self.service, window, config=window.config)
+        self.assertEqual(page.limits["chat"].currentData(), "3.5")
+        self.assertEqual(page.limits["day"].currentData(), "10")
+        page.limits["day"].setCurrentIndex(page.limits["day"].findData("20"))
+        self.assertEqual(window.config.get("agent_cost_alert"), 20.0)
+        dialog.refresh()
+        self.wait_for(lambda: self.value(dialog, "$('day_cost_alert').value") == "20")
+        page.deleteLater()
+
     def test_search_finds_settings_by_their_words_in_every_section(self):
         window, dialog = self.loaded()
         box = "document.getElementById('settings-search')"

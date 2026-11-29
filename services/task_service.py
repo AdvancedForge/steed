@@ -436,6 +436,7 @@ class TaskService(QObject):
                 "page.target": self._inspect_target,
                 "page.navigate": self._follow_link,
                 "page.act": self._act,
+                "page.fill": self._fill,
                 "page.submit": self._submit,
                 "page.scroll": self._scroll,
                 "page.wait": self._wait,
@@ -2783,6 +2784,13 @@ class TaskService(QObject):
             step = None
         self._note_step(task_id, session_id, snapshot_id, target_id, result, step)
         return result
+
+    def _fill(self, task_id, session_id, snapshot_id, fields):
+        """Several form fields at once, each as page.act does it."""
+        from services.form_fill import fill
+
+        self._action_authority(task_id, session_id, "edit")
+        return fill(self, task_id, session_id, snapshot_id, fields)
 
     def _act_on(
         self,

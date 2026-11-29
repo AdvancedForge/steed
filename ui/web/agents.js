@@ -832,13 +832,9 @@ $("cost-ask").addEventListener("change", () => {
   if (value === "__other") $("cost-ask").value = String(state?.cost_ask || 0);
   command("cost_ask", {value});
 });
-$("ask-cost").addEventListener("click", () => {
-  // Settings and tools, open at the amount to ask at.
-  setChatsOpen(true);
-  $("options").open = true;
-  $("cost-ask").focus();
-  $("cost-ask").scrollIntoView({block: "nearest"});
-});
+// Settings → Agents → Spending, where both amounts are (the one a chat may
+// reach before Steed asks, and a day's alert).
+$("ask-cost").addEventListener("click", () => command("spending"));
 $("page-offer-choice").addEventListener("change", () => command("page_offer", {value: $("page-offer-choice").value}));
 $("offer-page").addEventListener("click", () => {
   const page = state?.current_page;

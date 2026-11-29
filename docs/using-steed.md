@@ -1890,7 +1890,9 @@ often to look (15 minutes to daily).
 Steed reads the page in the background on that schedule, by itself (not in
 your tab, which can go elsewhere or close, even when an agent with tab control
 moves it), in the same profile, so your sign-ins apply, and only while Steed
-is open; the Watch dialog and the note after saving say so. It compares the text (only the selected part, if you
+is open; the Watch dialog, the Watches page and the note after saving say so
+plainly ("Steed looks at the page itself, with your sign-ins, and only while
+Steed is open"). It compares the text (only the selected part, if you
 chose one — clocks and ads elsewhere on the page don't count). When it
 changed and you said what matters, it asks your helper assistant (see below) with just the before and after
 text, run once from its command line with no browser access, whether this is
@@ -1898,10 +1900,13 @@ what you asked about. If it is, or if you asked for any change (or no agent
 is installed), a desktop notification says what happened; clicking it opens
 the page. Saving a watch says so in a note at the top right of the window
 (click it to see your watches). **Watches** (Agents → Watches…, or
-`steed:watches`) lists them: what you asked about, how often, whether each is
-on or paused, when Steed last looked and what it found ("No change", what
-changed, "Couldn't read the page"; a change that isn't what you asked about
-says what it was, such as the price before and now). **Look now** looks straight away, even at a
+`steed:watches`) lists them: what you asked about, what the page shows now
+(**Now**: for "below £45", the first amount in pounds on the page, such as
+£51.77; for a part you selected, the start of its text), how often, whether
+each is on or paused, when Steed last looked and what it found ("No change",
+what changed, "Couldn't read the page"; a change that isn't what you asked
+about says what it was, such as the price before and now). Under the list,
+the chosen watch's last ten looks: when, what each found and the value then. **Look now** looks straight away, even at a
 paused watch, says it is looking and then what it found; **Edit…** changes what
 to tell you about, how often and what happens then; **Pause**/**Resume** and
 **Remove** do what they say. A page that

@@ -977,7 +977,7 @@ TOOLS = (
     ),
     tool(
         "page.act",
-        "Edit a supported control with read/edit permission; references become stale after the attempt. enter reports text_matches (the field now holds exactly your text); page.inspect afterwards reads back what you entered (entered_value_kept). In live sessions, custom widgets (ARIA button/link/tab/menuitem/switch/checkbox/radio/option/treeitem/combobox) with the pointer_activation constraint accept activate, which needs submit permission and clicks only if the element is visible, in view, unobscured and stable; otherwise expect target_obscured, target_outside_viewport or target_moved. Open a custom combobox with activate, inspect again, then activate the option. Custom sliders and spin buttons with keyboard_adjustment accept adjust with steps (-100 to 100, positive increases): Steed focuses the control, presses the arrow key that many times and reports the resulting value_text. In live sessions, hover moves the pointer over any visible, unobscured target without clicking (needs edit permission) to reveal hover menus and tooltips; inspect again afterwards. drag with to_target_id presses on the target, moves in steps and releases on the other target (both visible main-page targets from the same snapshot; needs submit permission) — for reordering lists, moving cards between columns or dragging handles; inspect again to confirm the result. Native file drops are not supported. Date and time pickers (constraint html_date_value, html_time_value, html_datetime_local_value, html_month_value or html_week_value) accept enter with the value in the HTML format: 2026-12-24, 19:30 (24-hour), 2026-12-24T19:30, 2026-12; Steed sets it and fires the field's input and change events. In live sessions, approved cross-origin frames (constraint cross_origin_frame) are actionable like the main page except page.submit and page.upload; pointer actions work only in frames directly inside the page.",
+        "Edit a supported control with read/edit permission; references become stale after the attempt. To fill several fields, use page.fill. enter reports text_matches (the field now holds exactly your text); page.inspect afterwards reads back what you entered (entered_value_kept). In live sessions, custom widgets (ARIA button/link/tab/menuitem/switch/checkbox/radio/option/treeitem/combobox) with the pointer_activation constraint accept activate, which needs submit permission and clicks only if the element is visible, in view, unobscured and stable; otherwise expect target_obscured, target_outside_viewport or target_moved. Open a custom combobox with activate, inspect again, then activate the option. Custom sliders and spin buttons with keyboard_adjustment accept adjust with steps (-100 to 100, positive increases): Steed focuses the control, presses the arrow key that many times and reports the resulting value_text. In live sessions, hover moves the pointer over any visible, unobscured target without clicking (needs edit permission) to reveal hover menus and tooltips; inspect again afterwards. drag with to_target_id presses on the target, moves in steps and releases on the other target (both visible main-page targets from the same snapshot; needs submit permission) — for reordering lists, moving cards between columns or dragging handles; inspect again to confirm the result. Native file drops are not supported. Date and time pickers (constraint html_date_value, html_time_value, html_datetime_local_value, html_month_value or html_week_value) accept enter with the value in the HTML format: 2026-12-24, 19:30 (24-hour), 2026-12-24T19:30, 2026-12; Steed sets it and fires the field's input and change events. In live sessions, approved cross-origin frames (constraint cross_origin_frame) are actionable like the main page except page.submit and page.upload; pointer actions work only in frames directly inside the page.",
         {
             **TARGET,
             "operation": {
@@ -990,6 +990,32 @@ TOOLS = (
             "to_target_id": string(),
         },
         (*TARGET, "operation"),
+    ),
+    tool(
+        "page.fill",
+        "Fill in a form in one call: every field you want from your latest page.inspect (its snapshot_id), in order. Each field: target_id and operation enter (text boxes; dates and times in the HTML format, 2026-12-24, 19:30) with text, select (a native list) with the option index, or activate (ticks or unticks a checkbox, picks a radio button: check its (checked) state first). Steed sets each one as page.act would and finds the next field again itself; it stops at a field it can't fill and lists the rest. It never presses buttons or links and never sends the form. Needs edit permission. Returns each field's result (text_matches, checked, selected_index).",
+        {
+            **SESSION,
+            "snapshot_id": string(),
+            "fields": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 20,
+                "items": schema(
+                    {
+                        "target_id": string(),
+                        "operation": {
+                            **string(),
+                            "enum": ["enter", "select", "activate"],
+                        },
+                        "text": {"type": "string", "maxLength": 4096},
+                        "index": integer(0, 999),
+                    },
+                    ("target_id", "operation"),
+                ),
+            },
+        },
+        ("session_id", "snapshot_id", "fields"),
     ),
     tool(
         "page.submit",

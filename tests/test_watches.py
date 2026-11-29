@@ -255,10 +255,10 @@ class WatchTests(unittest.TestCase):
             )
         words = " ".join(label.text() for label in dialog.findChildren(QLabel))
         # On its own, not in your tab (an agent may take the tab elsewhere),
-        # and not while Steed is closed.
-        self.assertIn("by itself in the background", words)
+        # with your sign-ins, and not while Steed is closed: said plainly.
+        self.assertIn("Steed looks at the page itself, with your sign-ins", words)
         self.assertIn("This tab can go elsewhere or close", words)
-        self.assertIn("while Steed is open (not when it's closed)", words)
+        self.assertIn("only while Steed is open", words)
         dialog.deleteLater()
 
     def test_the_watches_page_shows_a_watchs_buttons_at_once(self):
@@ -279,9 +279,11 @@ class WatchTests(unittest.TestCase):
         page.items.selectRow(1)
         page.refresh()
         self.assertEqual(page.items.currentRow(), 1)
-        # It says plainly that nothing is watched while Steed is closed.
+        # It says plainly that watches use your sign-ins and that nothing
+        # is watched while Steed is closed.
         words = " ".join(label.text() for label in page.findChildren(QLabel))
-        self.assertIn("only while it is open", words)
+        self.assertIn("with your sign-ins", words)
+        self.assertIn("only while Steed is open", words)
         page.deleteLater()
 
     def test_look_now_shows_progress_and_what_it_found(self):
@@ -292,9 +294,9 @@ class WatchTests(unittest.TestCase):
         )
         self.service.pause(watch["id"])
         page = controller(self.window, "watches")
-        status = lambda: page.items.item(0, 4).text()  # noqa: E731
+        status = lambda: page.items.item(0, 5).text()  # noqa: E731
         self.assertEqual(status(), "Paused")
-        self.assertEqual(page.items.item(0, 5).text(), "Not yet")
+        self.assertEqual(page.items.item(0, 6).text(), "Not yet")
         page.items.selectRow(0)
         self.assertEqual(page.pause_button.text(), "Resume")
         with patch.object(agent_once, "agent_commands", return_value={}):
@@ -303,10 +305,10 @@ class WatchTests(unittest.TestCase):
             self.assertEqual(page.status.text(), "Looking at Kettle…")
             self.assertEqual(status(), "Looking now…")
             self.wait(lambda: self.service.current is None)
-        self.assertEqual(page.items.item(0, 6).text(), "No change")
-        self.assertTrue(page.items.item(0, 5).text().startswith("Today "))
+        self.assertEqual(page.items.item(0, 7).text(), "No change")
+        self.assertTrue(page.items.item(0, 6).text().startswith("Today "))
         # When, said as the table says it (not "just now" beside "19:36").
-        clock = page.items.item(0, 5).text().removeprefix("Today ")
+        clock = page.items.item(0, 6).text().removeprefix("Today ")
         self.assertEqual(page.status.text(), f"Looked at Kettle at {clock}: No change")
         self.assertEqual(status(), "Paused")
         page.pause_selected()
@@ -317,7 +319,49 @@ class WatchTests(unittest.TestCase):
         with patch.object(agent_once, "agent_commands", return_value={}):
             page.check_selected()
             self.wait(lambda: self.service.current is None)
-        self.assertEqual(page.items.item(0, 6).text(), "“$59” is now “$61”.")
+        self.assertEqual(page.items.item(0, 7).text(), "“$59” is now “$61”.")
+        page.deleteLater()
+
+    def test_the_watches_page_shows_the_price_now_against_yours_and_each_look(self):
+        # "No change", but not £51.77 against the £45 asked for, and no
+        # history of what each look found.
+        from ui.management_pages import controller
+
+        watch = self.service.add(
+            self.url, "global", "Kettle", "when the price drops below $45"
+        )
+        page = controller(self.window, "watches")
+        self.assertTrue(page.items.isColumnHidden(2))  # Nothing to show yet.
+        with patch.object(agent_once, "agent_commands", return_value={}):
+            self.look(watch)
+            self.look(watch)
+        (saved,) = self.service.list()
+        self.assertEqual(saved["now"], "$59")
+        first, second = saved["history"]
+        self.assertEqual(
+            (first["found"], first["now"]), ("Noted how the page looks", "$59")
+        )
+        self.assertEqual(second["now"], "$59")
+        self.assertFalse(page.items.isColumnHidden(2))
+        self.assertEqual(page.items.horizontalHeaderItem(2).text(), "Now")
+        self.assertEqual(page.items.item(0, 2).text(), "$59")
+        self.assertEqual(page.items.item(0, 1).text(), "when the price drops below $45")
+        lines = page.history.text().splitlines()
+        self.assertEqual(lines[0], "Last looks at Kettle:")
+        self.assertEqual(len(lines), 3)
+        self.assertTrue(lines[1].startswith("Today "))
+        self.assertTrue(lines[1].endswith("($59)"))
+        # A part you selected shows its text; a look that couldn't read the
+        # page keeps no value.
+        self.assertEqual(
+            watches.now_value({"selector": "#price"}, "Price:  $59\nnow"),
+            "Price: $59 now",
+        )
+        self.assertEqual(watches.now_value({"instruction": "under €30"}, "$59"), "")
+        Shop.broken = True
+        with patch.object(agent_once, "agent_commands", return_value={}):
+            self.look(watch)
+        self.assertEqual(self.service.list()[0]["history"][-1]["now"], "")
         page.deleteLater()
 
     def test_a_watch_can_be_edited_from_the_watches_page(self):
@@ -341,7 +385,7 @@ class WatchTests(unittest.TestCase):
         )
         self.assertEqual(saved["selector"], "#price")  # Still the same part.
         self.assertEqual(page.items.item(0, 1).text(), "when it's under $50")
-        self.assertEqual(page.items.item(0, 3).text(), "Every day")
+        self.assertEqual(page.items.item(0, 4).text(), "Every day")
         page.deleteLater()
 
     def test_making_a_watch_says_so_where_you_look(self):

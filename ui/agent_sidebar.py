@@ -629,6 +629,11 @@ class AgentSidebar(QDockWidget):
             "switch_to": self.use_other_agent,
             "dismiss_note": self.dismiss_note,
             "keep_going": self.keep_going,
+            # Ask me before it passes an amount…: the one place for both
+            # spending amounts, Settings → Agents → Spending.
+            "spending": lambda: self.browser_window._open_settings(
+                "agents", intent="spending"
+            ),
             "recover": self.recover_conversation,
             "library": self.open_library,
             "open_tab": lambda: self.change_display("_open_agent_tab"),
