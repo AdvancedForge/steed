@@ -314,6 +314,21 @@ class AgentSidebar(QDockWidget):
         self._chat_seen()
         self._publish()  # The page you are on now, to offer.
 
+    def _profile(self):
+        """The profile of this sidebar's window (None outside one)."""
+        from services.agent_providers import chat_profile_of
+
+        return chat_profile_of(self)
+
+    def owns(self, task_id):
+        """Whether this window may show a chat: one of its profile's, or an
+        outside agent's (which belongs to none)."""
+        try:
+            owner = self.service.store.chat_profile(task_id)
+        except (*_ERRORS, KeyError):
+            return False
+        return owner in (None, self._profile())
+
     def _agent_choices(self):
         choices = getattr(self.providers, "agent_choices", None)
         if choices is None:
@@ -898,6 +913,12 @@ class AgentSidebar(QDockWidget):
                 if t.task_id not in self.service.external_tasks
                 and t.task_id != self._task_id
             ]
+            # A window shows only its own profile's chats (and outside agents'
+            # tasks, which belong to none): a chat started in Work is not
+            # Global's to see or carry on.
+            owners = self.service.store.chat_profiles() if records else {}
+            mine = self._profile()
+            records = [t for t in records if owners.get(t.task_id) in (None, mine)]
             # A chat that was continued is shown as the newer one.
             continued = self.service.store.continuations() if records else {}
             records.sort(key=lambda t: t.updated_at, reverse=True)
@@ -1615,7 +1636,7 @@ class AgentSidebar(QDockWidget):
         ):
             return
         try:
-            task_id = self.providers.new_chat(continues=self._task_id)
+            task_id = self.providers.new_chat(continues=self._task_id, starter=self)
             self.refresh()
             self.select_task(task_id)
         except _ERRORS as error:

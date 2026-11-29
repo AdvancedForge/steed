@@ -819,6 +819,22 @@ class TaskStore:
                 task_id, "artifact.deleted", {"artifact_id": artifact.artifact_id}
             )
 
+    def chat_profiles(self):
+        """{chat: the profile it belongs to} for the chats started in a
+        profile's window (agent_providers records it); others belong to none."""
+        return {
+            task_id: json.loads(payload).get("profile")
+            for task_id, payload in self._db.execute(
+                "SELECT task_id, payload FROM events "
+                "WHERE kind = 'chat.profile' ORDER BY sequence"
+            )
+        }
+
+    def chat_profile(self, task_id):
+        """The profile a chat belongs to, or None (an outside agent's task)."""
+        found = self.recent_events(task_id, limit=1, kinds=("chat.profile",))
+        return found[-1].payload.get("profile") if found else None
+
     def continuations(self):
         """{closed chat: the chat that continues it}."""
         return {

@@ -260,6 +260,33 @@ class TabReadingTests(unittest.TestCase):
         self.assertEqual(sent["url"], self.url)
         self.assertIn("This is the whole page", status("r32")["note"])
 
+    def test_a_chat_reads_only_its_own_profiles_tabs(self):
+        task, client = self.open_page()
+        access_levels.set_policy(self.window.config, "agents", "browse", "always")
+        # A chat started in a Work window, with a Global window in front.
+        self.service.store.record_event(task, "chat.profile", {"profile": "work"})
+        with self.assertRaises(AgentRequestError) as refused:
+            self.command("browser.read_tab", client=client, request_id="r1")
+        self.assertEqual(refused.exception.code, "other_profile")
+        self.assertIn("work", str(refused.exception))
+        # What it is told about the browser is its own profile, so what it
+        # asks for is that profile, not the window that happens to be in front.
+        context = self.command("browser.context", client=client)
+        self.assertEqual(
+            (context["profile"], context["profile_selector"], context["source"]),
+            ("work", "existing:work", "chat_profile"),
+        )
+        self.assertIsNone(context["window_id"])  # No Work window is open.
+        # The Global chat next to it may read the Global tab as before (this
+        # local page asks first).
+        other = self.command("task.create", objective="What is this page about?")
+        self.service.store.record_event(
+            other.task_id, "chat.profile", {"profile": "global"}
+        )
+        reader = self.service.client(other.task_id)
+        receipt = self.command("browser.read_tab", client=reader, request_id="r2")
+        self.assertEqual(receipt["state"], "awaiting_approval")
+
     def test_agents_are_told_to_answer_only_from_what_they_received(self):
         from services import (
             acp_provider,

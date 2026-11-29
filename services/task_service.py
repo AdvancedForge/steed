@@ -1754,6 +1754,28 @@ class TaskService(QObject):
                 "controlled_tabs": 0,
             }
         context = dict(self.profiles.agent_context())
+        owner = self.store.chat_profile(task_id)
+        if owner and context.get("profile") != owner:
+            # A chat belongs to the profile it started in: its own profile's
+            # window is the one reported (grants ask for that profile), never
+            # another profile's window that happens to be in front.
+            window = next(
+                (
+                    o.parent()
+                    for o in self.profiles.owners
+                    if o.current_profile_name == owner
+                    and getattr(o.parent(), "browser_window_id", None) is not None
+                    and not getattr(o.parent(), "_closing", False)
+                ),
+                None,
+            )
+            context.update(
+                window_id=window.browser_window_id if window is not None else None,
+                profile=owner,
+                profile_selector="existing:" + owner,
+                shared_profile_available=True,
+                source="chat_profile",
+            )
         # Tabs the person already handed to this task: no request needed.
         context["controlled_tabs"] = len(self.live_tabs.controlled(task_id))
         return context

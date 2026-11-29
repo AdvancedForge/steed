@@ -507,6 +507,17 @@ Private browsing hides these controls and clears regular-profile text and
 drafts: the panel says chats are off there and offers no agent, model or other
 way to start one. Hiding the sidebar keeps chats running; stopping one is explicit.
 
+**Chats and profiles.** A chat belongs to the profile of the window it
+started in (recorded with it; a continued chat keeps it). Only that profile's
+windows list it, open it or carry it on; a window switched to another
+profile shows that profile's chats instead, and a notification about a chat
+opens it in one of its profile's windows. What it can reach follows: it reads
+a tab (`browser.read_tab`) only in its own profile's window (in front of
+another profile's window it is told to ask you to switch), and
+`browser.context` reports its own profile, so the access it asks for names
+that profile. Outside agents' tasks (MCP clients) belong to no profile and
+show in every window. The two-chat limit counts every profile's chats.
+
 Your messages appear in a bubble on the right; the agent's replies are text
 with its name above. Replies are drawn as Markdown: paragraphs, headings,
 lists, tables, `code` and code blocks, bold and italic. A table keeps its

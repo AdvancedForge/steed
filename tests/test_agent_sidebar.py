@@ -219,6 +219,41 @@ class AgentSidebarTests(unittest.TestCase):
         )
         self.assertNotIn("sequence", messages[0])
 
+    def test_a_chat_shows_only_in_its_own_profiles_windows(self):
+        work_window, work_sidebar = self.sidebar()
+        work_window.profile_manager.switch_to_profile("work")
+        self.wait_for(
+            lambda: work_window.profile_manager.current_profile_name == "work"
+        )
+        _, global_sidebar = self.sidebar()
+        # A chat started in the Work window belongs to Work…
+        chat = self.command("task.create", objective="Claude Code: Plan a trip")
+        self.service.store.record_event(
+            chat.task_id, "chat.profile", {"profile": "work"}
+        )
+        self.service.external_connection(chat.task_id, True)
+        # …and an outside agent's task to none: every window shows it.
+        outside = self.command("task.create", objective="Outside agent")
+        for sidebar in (work_sidebar, global_sidebar):
+            sidebar.refresh()
+        listed = lambda s: {c["id"] for c in s.state["tasks"]}  # noqa: E731
+        self.assertEqual(listed(work_sidebar), {chat.task_id, outside.task_id})
+        self.assertEqual(listed(global_sidebar), {outside.task_id})
+        self.assertTrue(work_sidebar.owns(chat.task_id))
+        self.assertFalse(global_sidebar.owns(chat.task_id))
+        # The Global window can't open it (nor carry it on), however asked.
+        global_sidebar.select_task(chat.task_id)
+        self.assertIsNone(global_sidebar.state["task_id"])
+        work_sidebar.select_task(chat.task_id)
+        self.assertEqual(work_sidebar.state["task_id"], chat.task_id)
+        # The Work window switched to Global: Work's chat leaves it.
+        work_window.profile_manager.switch_to_profile("global")
+        self.wait_for(
+            lambda: work_window.profile_manager.current_profile_name == "global"
+        )
+        self.assertIsNone(work_sidebar.state["task_id"])
+        self.assertEqual(listed(work_sidebar), {outside.task_id})
+
     def test_first_open_is_available_without_a_conversation_or_grants(self):
         _, sidebar = self.sidebar()
         self.assertTrue(sidebar.state["available"])

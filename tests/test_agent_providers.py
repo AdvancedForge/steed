@@ -1087,6 +1087,25 @@ class AgentProviderTests(unittest.TestCase):
         )
         self.assertEqual(self.sidebar.state["task_id"], first)
 
+    def test_a_chat_belongs_to_the_profile_it_started_in(self):
+        from types import SimpleNamespace as Window
+
+        self.sidebar.browser_window = Window(
+            profile_manager=Window(current_profile_name="work")
+        )
+        self.sidebar.start_chat()
+        first = self.sidebar.state["task_id"]
+        self.assertEqual(self.service.store.chat_profile(first), "work")
+        # Named outright (a session continued from another window's dialog),
+        # or carried on from a closed chat: that profile, never incognito's.
+        named = self.manager.new_chat(profile="global")
+        self.assertEqual(self.service.store.chat_profile(named), "global")
+        private = self.manager.new_chat(profile="search")
+        self.assertIsNone(self.service.store.chat_profile(private))
+        self.assertEqual(
+            self.service.store.chat_profiles(), {first: "work", named: "global"}
+        )
+
     def test_trusted_model_choice_is_scoped_to_this_chat(self):
         self.sidebar.set_model("gpt-5.4")
         self.sidebar.start_chat()

@@ -2854,6 +2854,8 @@ class BrowserWindow(QMainWindow):
 
         if self.agent_sidebar is not None:
             self.agent_sidebar.set_private(profile_name == "search")
+            # This profile's chats, not the last one's.
+            self.agent_sidebar.refresh()
 
     def _ensure_app_panel(self):
         if self.app_panel is None:
@@ -3494,11 +3496,14 @@ class BrowserWindow(QMainWindow):
 
         task = None if new_chat else sidebar._task_id
         if not new_chat and (task not in service.external_tasks or not wanted(task)):
+            # Only this window's profile's chats: another profile's is not
+            # this window's to bring a page into.
+            owns = getattr(sidebar, "owns", lambda _task: True)
             task = next(
                 (
                     t
                     for t in providers.chats
-                    if t in service.external_tasks and wanted(t)
+                    if t in service.external_tasks and wanted(t) and owns(t)
                 ),
                 None,
             )
@@ -3631,7 +3636,25 @@ class BrowserWindow(QMainWindow):
             return False
 
         def bring_up(task):
+            # The chat's own profile's window: another's doesn't show it.
             window = last_used_window(registry)
+            try:
+                profile = registry.tasks.store.chat_profile(task)
+            except (KeyError, ValueError, sqlite3.Error):
+                profile = None
+            if profile and (
+                window is None or window.profile_manager.current_profile_name != profile
+            ):
+                window = next(
+                    (
+                        w
+                        for w in QApplication.topLevelWidgets()
+                        if isinstance(w, BrowserWindow)
+                        and not w._closing
+                        and w.profile_manager.current_profile_name == profile
+                    ),
+                    window,
+                )
             if window is None:
                 return
             window.showNormal()

@@ -60,6 +60,14 @@ def provider_callback(method):
 AGENT_NAMES = {"codex": "Codex", "claude": "Claude Code"}
 
 
+def chat_profile_of(sidebar):
+    """The profile of the window a sidebar is in, or None."""
+    window = getattr(sidebar, "browser_window", None)
+    manager = getattr(window, "profile_manager", None)
+    name = getattr(manager, "current_profile_name", None)
+    return name if isinstance(name, str) else None
+
+
 _SAVED_THREADS = set()
 
 
@@ -295,13 +303,21 @@ class AgentProviders(QObject):
         return {**found, "agent": "claude", **model}
 
     def new_chat(
-        self, model=None, agent="codex", resume=None, continues=None, starter=None
+        self,
+        model=None,
+        agent="codex",
+        resume=None,
+        continues=None,
+        starter=None,
+        profile=None,
     ):
         """Start a chat. resume: a Claude Code session id to continue as a
         copy; continues: a closed Steed chat whose saved conversation (Claude
         Code session or Codex thread) carries on; starter: the sidebar
         starting it, which takes along what it had typed in a chat closed to
-        make room."""
+        make room. profile: the profile the chat belongs to (else starter's
+        window's, or the chat it continues'): only that profile's windows
+        show it, and what it reads of your tabs is that profile's."""
         require_owner_thread(self)
         self.service._usable()
         session = None
@@ -357,6 +373,13 @@ class AgentProviders(QObject):
         if continues is not None:
             self.service.store.record_event(
                 task.task_id, "conversation.continues", {"task_id": continues}
+            )
+        profile = profile or chat_profile_of(starter)
+        if profile is None and continues is not None:
+            profile = self.service.store.chat_profile(continues)
+        if profile and profile != "search":
+            self.service.store.record_event(
+                task.task_id, "chat.profile", {"profile": profile}
             )
         directory = tempfile.TemporaryDirectory(prefix="steed-codex-")
         gateway = self.registry.agent_gateway

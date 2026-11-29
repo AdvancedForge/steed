@@ -90,8 +90,9 @@ class TabReading:
         # (task, page address) -> the page's text as read, to read on in.
         self.texts = OrderedDict()
 
-    def _window(self):
-        """The window the person used last, and its profile."""
+    def _window(self, task_id=None):
+        """The window the person used last (one of the chat's own profile's:
+        a chat started in Work reads no Global tab)."""
         registry = self.service.profiles
         context = registry.agent_context()
         window = next(
@@ -112,11 +113,19 @@ class TabReading:
                 "private_tab_not_shareable",
                 "Incognito tabs are not shared with agents.",
             )
+        owner = self.service.store.chat_profile(task_id) if task_id else None
+        if owner and window.profile_manager.current_profile_name != owner:
+            raise AgentRequestError(
+                "other_profile",
+                f"This chat belongs to the {owner} profile, and the window in "
+                f"front is another profile's; ask the person to switch to a "
+                f"{owner} window to share a page from it.",
+            )
         return window
 
-    def _front_tab(self):
+    def _front_tab(self, task_id=None):
         """The tab in front of the person, in the window they used last."""
-        window = self._window()
+        window = self._window(task_id)
         view = window.tabs[window.current_tab_index]
         if getattr(view, "agent_panel", False):
             view = getattr(view, "agent_source", None)
@@ -141,10 +150,10 @@ class TabReading:
                 "The tab in front is not a web page; ask the person to open one.",
             )
 
-    def _tab_at(self, address):
+    def _tab_at(self, address, task_id=None):
         """An open tab showing this page, in the window the person used last
         or another of the same profile's windows."""
-        window = self._window()
+        window = self._window(task_id)
         profile = window.profile_manager.current_profile_name
         windows = [window] + [
             o.parent()
@@ -229,9 +238,9 @@ class TabReading:
                     "Only a page sent in this chat (or read before) can be read "
                     "by its address; for another, read the tab in front.",
                 )
-            view = self._tab_at(address)
+            view = self._tab_at(address, task_id)
         else:
-            view = self._front_tab()
+            view = self._front_tab(task_id)
         address = page_address(view.url().toString())
         entry = {
             "task_id": task_id,

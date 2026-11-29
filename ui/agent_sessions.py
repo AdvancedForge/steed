@@ -95,8 +95,12 @@ class ClaudeSessionsDialog(QDialog):
         if not 0 <= row < len(self.sessions):
             return
         try:
+            # The chat belongs to the profile of the window it starts in.
+            manager = getattr(self.parent(), "profile_manager", None)
             task_id = self.providers.new_chat(
-                agent="claude", resume=self.sessions[row]["id"]
+                agent="claude",
+                resume=self.sessions[row]["id"],
+                profile=getattr(manager, "current_profile_name", None),
             )
         except (OSError, RuntimeError, ValueError) as error:
             self.status.setText(str(error))
