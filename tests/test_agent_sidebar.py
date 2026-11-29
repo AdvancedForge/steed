@@ -178,6 +178,47 @@ class AgentSidebarTests(unittest.TestCase):
         sidebar.select_task(task.task_id)
         return task.task_id
 
+    def test_a_page_the_agent_read_shows_in_the_chat_with_how_much(self):
+        _, sidebar = self.sidebar()
+        task = self.connect_task(sidebar)
+        self.service.messages.post_user(task, "How fast can a horse run?")
+        # What browser.read_tab keeps: how much of what it read, by request.
+        self.service.tab_reading.requests[(task, "r1")] = {
+            "title": "Horse – Wikipedia",
+            "url": "https://en.example/Horse",
+            "state": "answered",
+        }
+        for request, offset, length in (("r1", 0, 20000), ("r2", 20000, 19000)):
+            self.service.store.record_event(
+                task,
+                "tab_read.answered",
+                {
+                    "request_id": request,
+                    "offset": offset,
+                    "length": length,
+                    "total": 214503 if request == "r1" else 39000,
+                },
+            )
+        sidebar.refresh()
+        messages = sidebar.state["messages"]
+        self.assertEqual(
+            [(m["role"], m["text"]) for m in messages],
+            [
+                ("user", "How fast can a horse run?"),
+                (
+                    "note",
+                    "The agent read part of “Horse – Wikipedia”: characters "
+                    "1–20,000 of 214,503; the page goes on.",
+                ),
+                (
+                    "note",
+                    "The agent read part of the page: characters 20,001–39,000 "
+                    "of 39,000.",
+                ),
+            ],
+        )
+        self.assertNotIn("sequence", messages[0])
+
     def test_first_open_is_available_without_a_conversation_or_grants(self):
         _, sidebar = self.sidebar()
         self.assertTrue(sidebar.state["available"])

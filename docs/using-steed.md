@@ -556,7 +556,8 @@ opening one closes the other. In the panel you can choose:
   rather keep) and sends a request to summarise each to a new chat, with the
   tabs attached (shown as chips under your request). The tabs share the room
   one message has: a short page goes whole, a long one is trimmed to its
-  share and says so. Not in incognito.
+  share and says how much of it went (its chip too), and the agent can read
+  on. Not in incognito.
 
 - **Top sites** (off, unless you told Welcome you rarely use AI): your most
   visited sites under the search box, from your history, up to eight. A site

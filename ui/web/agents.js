@@ -339,6 +339,15 @@ function messageNode(log, previous, message, agentName) {
   }
   previous.delete(message.id);
   const user = message.role === "user";
+  if (message.role === "note") {
+    // Steed's own note (the agent read a page): a line, not a message.
+    node.className = "message note";
+    node.querySelector(".message-tools")?.remove();
+    node.firstChild.hidden = true;
+    node.querySelector(".message-body").textContent = message.text;
+    log.append(node);
+    return;
+  }
   node.className = "message " + (user ? "user" : "agent") + (message.earlier ? " earlier" : "");
   node.firstChild.firstChild.textContent = user ? "You" : agentName;
   node.firstChild.lastChild.textContent = user ? message.delivery || "" : message.state === "complete" ? "" : (MESSAGE_STATES[message.state] || message.state);
@@ -390,7 +399,7 @@ function renderMessages(next, reset) {
   if (key === messagesKey) return;
   messagesKey = key;
   const log = $("messages");
-  const replies = JSON.stringify(next.messages.filter(m => m.role !== "user").map(m => [m.id, m.text.length]));
+  const replies = JSON.stringify(next.messages.filter(m => m.role === "agent").map(m => [m.id, m.text.length]));
   const replied = !reset && repliesKey !== null && replies !== repliesKey;
   repliesKey = replies;
   if (reset) followEnd = true;

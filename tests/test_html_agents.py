@@ -115,6 +115,36 @@ class HtmlAgentTests(unittest.TestCase):
             ["Drawn (couldn't be read)", True, NO_TEXT],
         )
 
+    def test_a_page_the_agent_read_is_a_line_in_the_chat(self):
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.service.messages.post_user(task, "How fast can a horse run?")
+        self.service.store.record_event(
+            task,
+            "tab_read.answered",
+            {"request_id": "r1", "offset": 0, "length": 20000, "total": 214503},
+        )
+        sidebar.refresh()
+        self.wait_for(
+            lambda: (
+                self.value(
+                    sidebar,
+                    "document.querySelector('.message.note')?.textContent || ''",
+                )
+                == "The agent read part of the page: characters 1–20,000 of 214,503; "
+                "the page goes on."
+            )
+        )
+        # Steed's note, not the agent's reply: nothing to copy, no name.
+        self.assertEqual(
+            self.value(
+                sidebar,
+                "[document.querySelectorAll('.message.note .copy-reply').length,"
+                " document.querySelector('.message.note .message-heading').hidden]",
+            ),
+            [0, True],
+        )
+
     def test_numbered_lists_keep_counting_across_gaps_and_nested_content(self):
         _, sidebar = self.loaded()
 

@@ -63,6 +63,20 @@ before sending). A long message leaves less room: a page with none left goes as
 its title and address, and pages whose lines do not fit stay behind; your own
 words are never cut. Only what you attach is shared.
 
+**Long pages.** A page cut short to fit says so, to the agent and to you: its
+chip reads **part sent: 7,012 of 214,503 characters**, and the agent is told
+to answer only from that part, to say when it doesn't cover the question, and
+how to read on (`browser.read_tab` with an offset and the page's address; a
+page you sent in the chat is read without asking again). Every agent Steed
+runs, and outside ones through Steed's MCP server, is told the same: answer
+about a page only from the text it received, never filling a gap from memory.
+`browser.read_tab` (the page in front, with your OK) gives at most 20,000
+characters at a time, says which part it is and how long the page is, and
+reads on from an offset without asking again; the chat shows a line for each
+read, such as **Codex read part of “Horse – Wikipedia”: characters
+1–20,000 of 214,503; the page goes on**. The task's records keep only how
+much was read, never the words or the address.
+
 **The page you are on.** Above the message box, a dashed chip offers the web
 page you are on in this window (the one you came from, with the chats in a
 tab): click it and the page goes with your message like an `@` tab, so a

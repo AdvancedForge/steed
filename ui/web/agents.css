@@ -64,6 +64,8 @@
 .workspace .message.agent .message-body { padding: 0 2px; border: 0; border-radius: 0; background: none; box-shadow: none;
   white-space: normal; font-size: 13.5px; line-height: 1.6; }
 .workspace .message.earlier { opacity: .72; }
+/* Steed's note in the chat (the agent read a page): one quiet line. */
+.workspace .message.note { margin: -8px 0 14px; color: var(--muted); font-size: 12px; text-align: center; }
 /* Under a reply: Copy, quiet until pointed at; not while it still arrives. */
 .workspace .message-tools { display: flex; gap: 6px; margin-top: 4px; }
 .workspace .message.streaming .message-tools { visibility: hidden; }

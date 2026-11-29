@@ -953,21 +953,29 @@ class AgentSidebar(QDockWidget):
             failure=latest_failure(
                 self.service.store, task_id, self._dismissed_failures.get(task_id, 0)
             ),
-            messages=[
-                {
-                    "id": m["message_id"],
-                    "role": m["role"],
-                    "text": m["text"],
-                    "state": m["state"],
-                    "delivery": delivery_label(
-                        m, read, active=active, provider=self.providers, task_id=task_id
-                    ),
-                }
-                for m in sorted(
-                    self._messages.values(), key=lambda m: m["created_sequence"]
-                )
-                if m["state"] != "cleared"
-            ],
+            messages=self._with_reads(
+                task_id,
+                [
+                    {
+                        "id": m["message_id"],
+                        "role": m["role"],
+                        "text": m["text"],
+                        "state": m["state"],
+                        "delivery": delivery_label(
+                            m,
+                            read,
+                            active=active,
+                            provider=self.providers,
+                            task_id=task_id,
+                        ),
+                        "sequence": m["created_sequence"],
+                    }
+                    for m in sorted(
+                        self._messages.values(), key=lambda m: m["created_sequence"]
+                    )
+                    if m["state"] != "cleared"
+                ],
+            ),
             pending=counts["pending"],
             requests=requests,
             can_cancel=task.status in ACTIVE_STATUSES,
@@ -1008,6 +1016,53 @@ class AgentSidebar(QDockWidget):
             cost_held=self._cost_held(task_id),
         )
         self._state = state
+
+    def _with_reads(self, task_id, messages):
+        """The chat's messages with a note where its agent read a page you
+        have open (browser.read_tab): which page, and whether it got all of
+        it or a part (how much of how much)."""
+        events = self.service.store.recent_events(
+            task_id, limit=50, kinds=("tab_read.answered",)
+        )
+        name = (
+            getattr(self.providers, "agent_name", lambda _: None)(task_id)
+            or "The agent"
+        )
+        requests = getattr(getattr(self.service, "tab_reading", None), "requests", {})
+        notes = []
+        for event in events:
+            read = event.payload
+            offset, length, total = (
+                read.get("offset", 0),
+                read.get("length", 0),
+                read.get("total", 0),
+            )
+            if not all(type(n) is int and n >= 0 for n in (offset, length, total)):
+                continue
+            title = (requests.get((task_id, read.get("request_id"))) or {}).get("title")
+            page = f"“{title[:80]}”" if title else "the page"
+            if offset == 0 and length >= total:
+                text = f"{name} read {page} (the whole page)."
+            else:
+                text = (
+                    f"{name} read part of {page}: characters {offset + 1:,}–"
+                    f"{offset + length:,} of {total:,}"
+                    + ("." if offset + length >= total else "; the page goes on.")
+                )
+            notes.append(
+                {
+                    "id": f"read-{event.sequence}",
+                    "role": "note",
+                    "text": text,
+                    "state": "complete",
+                    "delivery": "",
+                    "sequence": event.sequence,
+                }
+            )
+        return [
+            {key: value for key, value in m.items() if key != "sequence"}
+            for m in sorted(messages + notes, key=lambda m: m["sequence"])
+        ]
 
     def _continued(self, task_id, limit=10):
         """The chats this one carries on, newest first."""
