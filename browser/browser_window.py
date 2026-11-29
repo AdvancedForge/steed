@@ -3422,8 +3422,18 @@ class BrowserWindow(QMainWindow):
             source += f" ({address})"
         web = tab in self.tabs and tab.url().scheme() in ("http", "https")
         if selection:
+            # A short quote under the page's title, not its whole address:
+            # the page goes along (attached), so the agent has it all.
+            short = title if len(title) <= 60 else title[:59].rstrip() + "…"
             quoted = "\n".join("> " + line for line in selection[:4000].splitlines())
-            parts.append(f"{source}:\n{quoted}")
+            head = (
+                f"From “{short}” (page attached)"
+                if web
+                else f"On the page “{short}”"
+                if title
+                else "On the page"
+            )
+            parts.append(f"{head}:\n{quoted}")
         elif link:
             parts.append(f"About this link: {link}\n{source}")
         elif web and send:
@@ -3450,7 +3460,9 @@ class BrowserWindow(QMainWindow):
             parts.append(source)
         text = "\n\n".join(parts) + ("" if send else "\n\n")
         task = self.agent_message(text, send=send, agent=agent, about=about)
-        if task is not None and web and not (selection or link):
+        if task is not None and web and not link:
+            # The page goes with the message, as for Ask Agent About This
+            # Page: a question about a selection needs the rest of it.
             self.agent_sidebar.attach_tab(task, tab)
         return task
 

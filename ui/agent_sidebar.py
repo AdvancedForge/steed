@@ -590,6 +590,7 @@ class AgentSidebar(QDockWidget):
             "cost_ask": {"value"},
             "copy": {"value", "html"},
             "page_offer": {"value"},
+            "drop_attached": {"value"},
         }
         operations = {
             "new_chat": self.start_chat,
@@ -675,6 +676,8 @@ class AgentSidebar(QDockWidget):
             self.set_cost_ask(command["value"])
         elif action == "page_offer" and isinstance(command["value"], str):
             self.set_page_offer(command["value"])
+        elif action == "drop_attached" and isinstance(command["value"], str):
+            self.drop_attached(command["value"])
         elif (
             action == "copy"
             and isinstance(command["value"], str)
@@ -1896,6 +1899,16 @@ class AgentSidebar(QDockWidget):
         if not hasattr(self, "_attached"):
             self._attached = {}
         self._attached[task_id] = [tab]
+
+    def drop_attached(self, token):
+        """× on a page Steed attached (Ask Agent About …): it stays behind."""
+        tab = self._tab_tokens.get(token)
+        pages = self._attached.get(self._task_id, [])
+        if tab in pages:
+            pages.remove(tab)
+            if not pages:
+                self._attached.pop(self._task_id, None)
+            self._publish()
 
     def send_message(self):
         if getattr(self, "_attached", {}).get(self._task_id):

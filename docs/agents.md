@@ -775,14 +775,17 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   sidebar opens on your current conversation when it is about this page (or
   nothing was sent in it yet, or it is an outside agent's), else on a new
   chat (the other keeps going in the chat list; with two chats already in
-  use, the current one), with a draft: the selection quoted, or the page's
-  title and address, and room for your question, with the cursor in the
-  message box after it. The **Ask Agent To ▸** requests below choose their
-  chat the same way. Asking about the page itself sends its
-  text with your message (the draft says so), so the agent can answer without
-  asking for the tab. Nothing is sent until you press Send; a message that
-  can't be sent leaves your draft as you typed it, and the page goes with
-  the next try.
+  use, the current one), with a draft: the selection quoted under the page's
+  title (**From “Duterte trial” (page attached):**, a long title shortened,
+  never the whole address), or the page's title, and room for your question,
+  with the cursor in the message box after it. The **Ask Agent To ▸**
+  requests below choose their chat the same way. Asking about a selection or
+  the page itself sends the page's text with your message (the message box
+  shows it as **Attached: …**, × to leave it out), so the agent can answer
+  without asking for the tab. Nothing is sent until you press Send; a message
+  that can't be sent leaves your draft as you typed it, and the page goes
+  with the next try. One click does it, even with **Ask Agent To ▸** open
+  beside it (that click used to close the sub-menu only).
 - **Right-click a page → Ask Agent To ▸** has ready-made requests: **Fill a
   Form on This Page** (**Fill This Form** on a form field: a draft asking the
   agent to fill the form from what it knows about you and ask about the rest,

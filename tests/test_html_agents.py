@@ -409,6 +409,29 @@ class HtmlAgentTests(unittest.TestCase):
         sidebar._publish()
         self.wait_for(lambda: self.value(sidebar, "state.current_page === null"))
 
+    def test_a_page_steed_attached_is_a_chip_you_can_take_off(self):
+        window, sidebar = self.loaded()
+        tab = window.tabs[window.current_tab_index]
+        tab.setHtml(
+            "<title>Duterte trial</title><p>The Hague.</p>",
+            QUrl("https://news.example/icc"),
+        )
+        self.wait_for(lambda: tab.title() == "Duterte trial")
+        task = self.connect_task(sidebar)
+        # Ask Agent About Selection (or This Page) attaches the page: the
+        # message box says so, before you send.
+        sidebar.attach_tab(task, tab)
+        sidebar._publish()
+        self.wait_for(
+            lambda: self.value(sidebar, "$('attached').textContent").startswith(
+                "Attached: Duterte trial"
+            )
+        )
+        self.assertTrue(self.value(sidebar, "$('page-offer').hidden"))
+        self.value(sidebar, "$('attached').querySelector('button').click(); true")
+        self.wait_for(lambda: self.value(sidebar, "$('attached').hidden"))
+        self.assertNotIn(task, sidebar._attached)
+
     def test_the_chat_follows_new_replies_unless_you_scrolled_up(self):
         _, sidebar = self.loaded()
         task = self.connect_task(sidebar)

@@ -151,7 +151,10 @@ function renderOffer() {
   $("offer-page").title = offered ? `Not attached yet. Click to send this page with your message: ${page.title} (${page.host})` : "";
 }
 function renderAttached() {
-  $("attached").replaceChildren(...attached.map(tab => {
+  // Pages Steed attached for you (Ask Agent About Selection or This Page).
+  const kept = (state?.attached_pages || []).filter(id => !attached.some(tab => tab.id === id))
+    .map(id => ({id, steed: true, title: ((state.mention_tabs || []).find(tab => tab.id === id) || {}).title || "This page"}));
+  $("attached").replaceChildren(...[...kept, ...attached].map(tab => {
     const chip = document.createElement("span");
     chip.className = "tab-chip";
     // Plainly attached: it goes with your message (× takes it off).
@@ -161,6 +164,7 @@ function renderAttached() {
     remove.type = "button"; remove.textContent = "×";
     remove.setAttribute("aria-label", "Remove " + tab.title);
     remove.addEventListener("click", () => {
+      if (tab.steed) { command("drop_attached", {value: tab.id}); return; }
       attached = attached.filter(a => a !== tab);
       // The page you are on, taken off: not offered again in this chat.
       if (state?.current_page?.id === tab.id) declined.add(`${state.task_id} ${state.current_page.address}`);
@@ -169,7 +173,7 @@ function renderAttached() {
     chip.append(remove);
     return chip;
   }));
-  $("attached").hidden = !attached.length;
+  $("attached").hidden = !attached.length && !kept.length;
   renderOffer();
 }
 
