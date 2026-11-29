@@ -7551,6 +7551,12 @@ class BrowserWindow(QMainWindow):
                     profile, tab.url().toString(), tab.title()
                 )
             self.adblock.apply_cosmetic(tab)
+            if page_name(tab.url()) == "newtab":
+                from services.start_pages import LIGHT_DISMISS
+
+                webengine.run_script(
+                    tab.page(), LIGHT_DISMISS, world=webengine.STEED_WORLD
+                )
             if (
                 page_name(tab.url()) == "newtab"
                 and not self.profile_manager.registry.start_pages.state(

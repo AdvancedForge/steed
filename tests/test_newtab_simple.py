@@ -707,6 +707,27 @@ class SimpleNewTabTests(unittest.TestCase):
         self.loaded(first)
         self.assertTrue(self.js(first, rows))
 
+    def test_a_click_elsewhere_or_escape_closes_the_gear_panel(self):
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        gear = "document.querySelector('.customize')"
+        menu = "document.querySelector('.browser-menu')"
+        elsewhere = "document.querySelector('main').click();"
+        escape = (
+            "document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));"
+        )
+        # As a popup closes: a click elsewhere, or Escape (each tried until
+        # Steed's own script is in the page, which may load again meanwhile).
+        for details, action in ((gear, elsewhere), (gear, escape), (menu, elsewhere)):
+            self.wait(
+                lambda details=details, action=action: self.js(
+                    tab, f"{details}.open = true; {action} !{details}.open"
+                )
+            )
+        # A click inside the panel (its choices) keeps it open.
+        inside = f"{gear}.querySelector('.panel').click(); {gear}.open"
+        self.wait(lambda: self.js(tab, f"{gear}.open = true; {inside}"))
+
     def test_opening_one_corner_menu_closes_the_other(self):
         tab = self.window._new_tab(url="steed:newtab", return_tab=True)
         self.loaded(tab)

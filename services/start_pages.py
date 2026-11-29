@@ -1492,6 +1492,22 @@ AGENT_TOUR = (
 # The gear's panel and the ☰ menu are one group: opening one closes the
 # other (the page runs no script; <details name> does it).
 MENU_GROUP = ' name="newtab-menus"'
+# A click elsewhere or Escape closes them, as a popup closes. Steed runs this
+# in its own script world once New Tab has loaded (the page has no script).
+LIGHT_DISMISS = """(() => {
+  if (window.steedLightDismiss) return true;
+  window.steedLightDismiss = true;
+  const close = inside => {
+    for (const menu of document.querySelectorAll(
+        "details.customize[open], details.browser-menu[open]"))
+      if (!inside || !menu.contains(inside)) menu.open = false;
+  };
+  document.addEventListener("click", event => close(event.target), true);
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") close(null);
+  });
+  return true;
+})()"""
 
 
 def customize_panel(
