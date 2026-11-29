@@ -1607,6 +1607,18 @@ class AgentSidebar(QDockWidget):
         titles = {choice["id"]: choice["title"] for choice in self._choices}
         box = MessageBox(self.browser_window or self)
         box.setWindowTitle("Close a chat?")
+        for task_id in waiting:
+            if task_id not in titles:
+                # Another profile's chat (the limit counts them all): named,
+                # with its profile.
+                try:
+                    task = self.service.store.get(task_id)
+                    opener = self.service.messages.openers().get(task_id)
+                    profile = self.service.store.chat_profile(task_id)
+                except (*_ERRORS, KeyError):
+                    continue
+                title = chat_choice(task, True, opener)["title"]
+                titles[task_id] = f"{title} ({profile})" if profile else title
         box.setText(
             "Steed runs two chats at once. Close one that is waiting for you to "
             "start this one? It stays in Chats."

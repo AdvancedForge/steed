@@ -794,6 +794,33 @@ class AgentProviderTests(unittest.TestCase):
         self.sidebar.select_task(first)
         self.assertEqual(self.sidebar.state["activity"]["title"], "Chat closed")
 
+    def test_another_profiles_chat_offered_to_close_says_whose_it_is(self):
+        from ui.prompts import MessageBox
+
+        work = self.manager.new_chat(profile="work")  # In a Work window.
+        self.wait_for(lambda: self.manager.status(work) == "Codex ready")
+        self.service.send_message(work, "Plan a trip")
+        self.complete(work)
+        mine = self.chat()
+        self.send("Find a kettle")
+        self.complete(mine)
+        # This window isn't Work's: the Work chat isn't in its list, but the
+        # limit counts it, so the question names it with its profile.
+        self.assertNotIn(work, {c["id"] for c in self.sidebar.state["tasks"]})
+        shown = []
+
+        def cancel(box):
+            shown.append([b.text() for b in box.buttons()])
+            box.escapeButton().click()
+            return 0
+
+        with patch.object(MessageBox, "exec", cancel):
+            self.assertIsNone(self.sidebar.start_chat())
+        self.assertEqual(
+            shown,
+            [["Close “Plan a trip (work)”", "Close “Find a kettle”", "Cancel"]],
+        )
+
     def test_two_busy_chats_are_never_ended_for_a_new_one(self):
         first = self.chat("hang")
         self.send("Still thinking")
