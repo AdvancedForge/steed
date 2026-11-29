@@ -64,6 +64,10 @@
 .workspace .message.agent .message-body { padding: 0 2px; border: 0; border-radius: 0; background: none; box-shadow: none;
   white-space: normal; font-size: 13.5px; line-height: 1.6; }
 .workspace .message.earlier { opacity: .72; }
+.workspace .message.user.sending { opacity: .7; }
+/* Steed's note in the chat (the agent read a page): one quiet line. */
+.workspace .message.note { margin: -8px 0 14px; color: var(--muted); font-size: 12px; text-align: center; }
+.workspace .message.note .message-body { padding: 0 8px; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; }
 /* Under a reply: Copy, quiet until pointed at; not while it still arrives. */
 .workspace .message-tools { display: flex; gap: 6px; margin-top: 4px; }
 .workspace .message.streaming .message-tools { visibility: hidden; }
@@ -96,17 +100,17 @@
 .workspace .composer-box { display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 6px 6px 6px 4px;
   border-radius: 18px; }
 /* Under the text: the chat's agent (choose another for a new chat with it) and Send. */
-.workspace .composer-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; padding-left: 6px; }
+.workspace .composer-tools { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; min-width: 0; padding-left: 6px; }
 .workspace .composer-tools .send { margin-left: auto; }
-.workspace .agent-switch { width: auto; field-sizing: content; max-width: calc(100% - 48px); min-height: 28px; margin: 0; padding: 4px 26px 4px 11px;
+.workspace .agent-switch { width: auto; field-sizing: content; max-width: calc(100% - 48px); min-height: 28px; margin: 0; padding: 4px 21px 4px 9px;
   border: 1px solid var(--border); border-radius: 999px; appearance: none; background-color: var(--surface); color: var(--ink);
   font-size: 12px; text-overflow: ellipsis;
   background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
-  background-position: calc(100% - 15px) 52%, calc(100% - 11px) 52%; background-size: 4px 4px; background-repeat: no-repeat; }
+  background-position: calc(100% - 13px) 52%, calc(100% - 9px) 52%; background-size: 4px 4px; background-repeat: no-repeat; }
 .workspace .agent-switch[hidden] { display: none; }
-/* The chat's agent and model share the row, whole: the agent's name never
-   shrinks, and a model too long for what is left goes to the next line (it
-   shortens only when longer than the whole row). */
+/* The chat's agent and model share one row with Send, as for every agent:
+   the agent's name never shrinks, and a model too long for what is left is
+   shortened (its whole name shows when pointed at). */
 .workspace .composer-tools .agent-switch { flex: 0 1 auto; min-width: 0; }
 .workspace .composer-tools #chat-agent { flex-shrink: 0; }
 .workspace .composer-box textarea { min-height: 38px; max-height: 220px; padding: 9px 10px; resize: none; line-height: 1.45; }
@@ -185,6 +189,8 @@
   border: 1px dashed var(--border); border-radius: 999px 0 0 999px; border-right: 0; background: none; box-shadow: none;
   color: var(--muted); font-size: 12px; cursor: pointer; }
 .page-offer #offer-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* It reads as an offer: what clicking does comes first, never shortened. */
+.page-offer .offer-verb { flex: none; color: var(--ink); font-weight: 600; }
 .page-offer #offer-page:hover { color: var(--ink); border-color: var(--accent); background: var(--soft); }
 .page-offer #decline-page { min-height: 0; padding: 3px 8px; border: 1px dashed var(--border); border-left: 0;
   border-radius: 0 999px 999px 0; background: none; box-shadow: none; color: var(--muted); font-size: 13px; cursor: pointer; }
@@ -212,6 +218,7 @@
 .message.user .attachment-text { margin-top: 6px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: var(--muted); }
 .message.user .attachment.unread summary { border-color: var(--warning); background: var(--warning-bg); color: var(--warning); }
 .message.user .attachment.unread .attachment-text { color: var(--ink); }
+.message.user .attachment.part summary { border-style: dashed; }
 
 /* Paused: the agent can still reply, but nothing it asks for runs. */
 .workspace #activity-dot[data-connection=paused] { background: var(--warning); }

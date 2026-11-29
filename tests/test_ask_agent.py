@@ -160,19 +160,38 @@ class AskAgentTests(unittest.TestCase):
         self.window.ask_agent(self.tab, selection="Anemones and crabs.\nAnd kelp.")
         self.assertEqual(self.sidebar.started, 1)
         (draft,) = self.sidebar.drafts
+        # A short quote under the page's title (not its whole address), and
+        # the page attached, so the agent has the article it is from.
         self.assertEqual(
             draft,
-            "On the page “Tide pools” (https://example.org/tides):\n"
-            "> Anemones and crabs.\n> And kelp.\n\n",
+            "From “Tide pools” (page attached):\n> Anemones and crabs.\n> And kelp.\n\n",
         )
-        self.assertEqual(self.sidebar.attached, [])  # A selection is enough.
+        self.assertEqual(self.sidebar.attached, [("new-task", self.tab)])
+        # A long title is shortened in the quote's heading.
+        self.tab.setHtml(
+            "<title>" + "Philippines ex-president goes on trial " * 4 + "</title>",
+            QUrl("https://example.org/tides"),
+        )
+        self.wait(lambda: self.tab.title().startswith("Philippines"))
+        self.window.ask_agent(self.tab, selection="Hague")
+        heading = self.sidebar.drafts[-1].split("\n")[0]
+        self.assertEqual(
+            heading,
+            "From “Philippines ex-president goes on trial Philippines ex-presi…” "
+            "(page attached):",
+        )
+        self.tab.setHtml(
+            "<title>Tide pools</title><p>Anemones and crabs.</p>",
+            QUrl("https://example.org/tides"),
+        )
+        self.wait(lambda: self.tab.title() == "Tide pools")
         # The page itself: the draft says its text goes along, and it does.
         self.window.ask_agent(self.tab, page="")
         self.assertEqual(
             self.sidebar.drafts[-1],
             "About “Tide pools” (page attached)\n\n",
         )
-        self.assertEqual(self.sidebar.attached, [("new-task", self.tab)])
+        self.assertEqual(self.sidebar.attached[-1], ("new-task", self.tab))
 
     def test_ask_agent_to_fill_extract_and_compare(self):
         menus = []

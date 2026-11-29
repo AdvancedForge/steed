@@ -193,8 +193,10 @@ class TaskService(QObject):
                 "reading.status": lambda task_id, request_id: self._layout_action(
                     self.reading.status, task_id, request_id
                 ),
-                "browser.read_tab": lambda task_id, request_id: self._layout_action(
-                    self.tab_reading.read, task_id, request_id
+                "browser.read_tab": lambda task_id, request_id, offset=0, url=None: (
+                    self._layout_action(
+                        self.tab_reading.read, task_id, request_id, offset, url
+                    )
                 ),
                 "browser.read_tab_status": lambda task_id, request_id: (
                     self._layout_action(self.tab_reading.status, task_id, request_id)
@@ -1752,6 +1754,28 @@ class TaskService(QObject):
                 "controlled_tabs": 0,
             }
         context = dict(self.profiles.agent_context())
+        owner = self.store.chat_profile(task_id)
+        if owner and context.get("profile") != owner:
+            # A chat belongs to the profile it started in: its own profile's
+            # window is the one reported (grants ask for that profile), never
+            # another profile's window that happens to be in front.
+            window = next(
+                (
+                    o.parent()
+                    for o in self.profiles.owners
+                    if o.current_profile_name == owner
+                    and getattr(o.parent(), "browser_window_id", None) is not None
+                    and not getattr(o.parent(), "_closing", False)
+                ),
+                None,
+            )
+            context.update(
+                window_id=window.browser_window_id if window is not None else None,
+                profile=owner,
+                profile_selector="existing:" + owner,
+                shared_profile_available=True,
+                source="chat_profile",
+            )
         # Tabs the person already handed to this task: no request needed.
         context["controlled_tabs"] = len(self.live_tabs.controlled(task_id))
         return context

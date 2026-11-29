@@ -84,7 +84,7 @@ class ChoiceTests(unittest.TestCase):
         )
         self.assertEqual(
             options(config, "codex", "Codex")[0],
-            ("", "Codex's default (GPT-6.1-Terra)"),
+            ("", "GPT-6.1-Terra (default)"),
         )
         # Asked again and again (each keystroke in the agent panel), the file
         # is read only once it has changed.
@@ -93,18 +93,18 @@ class ChoiceTests(unittest.TestCase):
             for _ in range(3):
                 self.assertEqual(
                     options(config, "codex", "Codex")[0],
-                    ("", "Codex's default (GPT-6.1-Terra)"),
+                    ("", "GPT-6.1-Terra (default)"),
                 )
         self.assertEqual(reads.call_count, 0)
         # A model Codex didn't list is named as written; none set: Codex's own.
         settings.write_text('model = "gpt-7-preview"\n')
         self.assertEqual(
             options(config, "codex", "Codex")[0],
-            ("", "Codex's default (gpt-7-preview)"),
+            ("", "gpt-7-preview (default)"),
         )
         settings.write_text('[profiles.big]\nmodel = "gpt-6.2-astra"\n')
         self.assertEqual(
-            options(config, "codex", "Codex")[0], ("", "Codex's default (GPT-6.2-Sol)")
+            options(config, "codex", "Codex")[0], ("", "GPT-6.2-Sol (default)")
         )
 
     def test_reported_lists_with_their_default(self):
@@ -113,7 +113,7 @@ class ChoiceTests(unittest.TestCase):
         remember_list(config, "codex", [("gpt-6.2-sol", "GPT-6.2-Sol")], "gpt-6.2-sol")
         self.assertEqual(
             options(config, "codex", "Codex"),
-            [("", "Codex's default (GPT-6.2-Sol)"), ("gpt-6.2-sol", "GPT-6.2-Sol")],
+            [("", "GPT-6.2-Sol (default)"), ("gpt-6.2-sol", "GPT-6.2-Sol")],
         )
         self.assertEqual(options(config, "model:Local"), [])
         self.assertEqual(options(config, "web:ChatGPT"), [])
@@ -160,7 +160,7 @@ class CodexListTests(unittest.TestCase):
             [("gpt-6.2-sol", "GPT-6.2-Sol"), ("gpt-6.2-astra", "GPT-6.2-Astra")],
         )
         self.assertEqual(
-            options(config, "codex", "Codex")[0][1], "Codex's default (GPT-6.2-Sol)"
+            options(config, "codex", "Codex")[0][1], "GPT-6.2-Sol (default)"
         )
         self.assertLess(agent_models.list_age(config, "codex"), 60)
 

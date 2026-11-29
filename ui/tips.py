@@ -9,7 +9,15 @@ none while STEED_NO_TIPS is set (the tests set it).
 import os
 
 from PyQt6 import sip
-from PyQt6.QtCore import QEasingCurve, QPoint, QRectF, Qt, QTimer, QVariantAnimation
+from PyQt6.QtCore import (
+    QEasingCurve,
+    QPoint,
+    QRect,
+    QRectF,
+    Qt,
+    QTimer,
+    QVariantAnimation,
+)
 from PyQt6.QtGui import QColor, QPainter, QPainterPath
 from PyQt6.QtWidgets import (
     QGraphicsOpacityEffect,
@@ -99,12 +107,19 @@ class TipBubble(QWidget):
             and anchor.isVisible()
             and anchor.height() > window.height() // 2
         ):
-            # A tall panel (the agent sidebar): near its top, clear of its
-            # message box, and inside it (wider, it spilled over the toolbar
-            # beside the panel and covered its buttons).
-            self.setFixedWidth(max(220, min(360, anchor.width() - 24)))
+            # A tall panel (the agent sidebar): on the page beside it, by its
+            # message box. Inside the panel it covered the chat's replies;
+            # beside its top, the toolbar's buttons.
+            page = window.tab_container
+            area = QRect(page.mapTo(window, QPoint(0, 0)), page.size())
+            panel = QRect(anchor.mapTo(window, QPoint(0, 0)), anchor.size())
+            self.setFixedWidth(max(220, min(360, area.width() - 32)))
             self.adjustSize()
-            point = anchor.mapTo(window, QPoint(12, 64))
+            if panel.center().x() >= area.center().x():  # Docked on the right.
+                x = min(area.right(), panel.left()) - self.width() - 16
+            else:
+                x = max(area.left(), panel.right()) + 16
+            point = QPoint(x, area.bottom() - self.height() - 16)
         elif anchor is not None and not sip.isdeleted(anchor) and anchor.isVisible():
             point = anchor.mapTo(window, QPoint(16, anchor.height() + 8))
         else:  # About the page: inside it, left of its ☰ button.

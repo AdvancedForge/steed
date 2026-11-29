@@ -761,7 +761,14 @@ class AgentProviderTests(unittest.TestCase):
         shown = []
 
         def click_first(box):
-            shown.append((box.text(), [b.text() for b in box.buttons()]))
+            shown.append(
+                (
+                    box.text(),
+                    [b.text() for b in box.buttons()],
+                    box.defaultButton().text(),
+                    box.escapeButton().text(),
+                )
+            )
             box.defaultButton().click()
             return 0
 
@@ -770,17 +777,49 @@ class AgentProviderTests(unittest.TestCase):
         self.assertNotIn(third, (None, first, second))
         self.assertEqual(self.sidebar.state["task_id"], third)
         self.assertEqual(set(self.manager.chats), {second, third})
-        text, buttons = shown[0]
-        self.assertIn("waiting for you", text)
-        self.assertIn("Continue this chat", text)
+        text, buttons, default, escape = shown[0]
+        # Short, by name, and answered from the keyboard: Enter closes the
+        # one used longest ago, Escape cancels.
         self.assertEqual(
-            sorted(buttons),
-            sorted(["End “Plan a trip”", "End “Find a kettle”", "Keep both"]),
+            text,
+            "Steed runs two chats at once. Close one that is waiting for you to "
+            "start this one? It stays in Chats.",
         )
+        self.assertEqual(
+            buttons, ["Close “Plan a trip”", "Close “Find a kettle”", "Cancel"]
+        )
+        self.assertEqual((default, escape), ("Close “Plan a trip”", "Cancel"))
         # Ended by Steed, not stopped by you: it says so in the list.
         self.assertEqual(self.service.store.get(first).status, "interrupted")
         self.sidebar.select_task(first)
         self.assertEqual(self.sidebar.state["activity"]["title"], "Chat closed")
+
+    def test_another_profiles_chat_offered_to_close_says_whose_it_is(self):
+        from ui.prompts import MessageBox
+
+        work = self.manager.new_chat(profile="work")  # In a Work window.
+        self.wait_for(lambda: self.manager.status(work) == "Codex ready")
+        self.service.send_message(work, "Plan a trip")
+        self.complete(work)
+        mine = self.chat()
+        self.send("Find a kettle")
+        self.complete(mine)
+        # This window isn't Work's: the Work chat isn't in its list, but the
+        # limit counts it, so the question names it with its profile.
+        self.assertNotIn(work, {c["id"] for c in self.sidebar.state["tasks"]})
+        shown = []
+
+        def cancel(box):
+            shown.append([b.text() for b in box.buttons()])
+            box.escapeButton().click()
+            return 0
+
+        with patch.object(MessageBox, "exec", cancel):
+            self.assertIsNone(self.sidebar.start_chat())
+        self.assertEqual(
+            shown,
+            [["Close “Plan a trip (work)”", "Close “Find a kettle”", "Cancel"]],
+        )
 
     def test_two_busy_chats_are_never_ended_for_a_new_one(self):
         first = self.chat("hang")
@@ -905,11 +944,16 @@ class AgentProviderTests(unittest.TestCase):
         self.send("Find a kettle")
         self.complete(second)
         # Two chats going, both waiting for you. Another agent for the one
-        # you are in starts its new chat in that one's place: no question.
+        # you are in asks once (and says that one closes for it), then starts
+        # its new chat in that one's place: no second question.
         self.sidebar.set_draft("And a cheaper one?")
-        with patch.object(self.sidebar, "_choose_chat_to_end") as asked:
+        with (
+            patch.object(self.sidebar, "_choose_chat_to_end") as asked,
+            patch.object(self.sidebar, "_ask_switch", return_value="fresh") as switch,
+        ):
             self.sidebar.switch_agent("claude")
         asked.assert_not_called()
+        switch.assert_called_once_with(second, "claude")
         third = self.sidebar.state["task_id"]
         self.assertNotIn(third, (first, second))
         self.assertEqual(self.sidebar.state["chat_agent"], "claude")
@@ -919,38 +963,33 @@ class AgentProviderTests(unittest.TestCase):
         self.assertEqual(self.service.store.get(second).status, "interrupted")
         self.assertEqual(self.sidebar.state["error"], "")
 
-    def test_a_saved_chat_waiting_for_you_makes_room_without_asking(self):
+    def test_a_saved_chat_waiting_for_you_closes_only_once_you_say(self):
         first = self.chat()
         self.send("Plan a trip")
         self.complete(first)
         second = self.chat()
         self.send("Find a kettle")
         self.complete(second)
-        # The first can carry on later (its conversation is saved): it is the
-        # one used longest ago and waiting, so it ends for the new chat,
-        # without a question, and stays in the list to continue.
+        # The first could carry on later (its conversation is saved), but it
+        # is not closed for the new chat behind your back: Steed asks.
         self.service.store.record_event(
             first,
             "agent.session",
             {"agent": "codex", "session_id": "thread-1", "cwd": self.directory.name},
         )
-        with patch.object(self.sidebar, "_choose_chat_to_end") as asked:
-            third = self.sidebar.start_chat()
-        asked.assert_not_called()
-        self.assertNotIn(third, (None, first, second))
-        self.assertEqual(set(self.manager.chats), {second, third})
-        self.assertEqual(self.service.store.get(first).status, "interrupted")
-        # Without a saved conversation to carry on, Steed still asks.
-        self.sidebar.select_task(third)
-        self.wait_for(lambda: self.manager.status(third) == "Codex ready")
-        self.send("Busy too")
-        self.complete(third)
         with patch.object(
             self.sidebar, "_choose_chat_to_end", return_value=None
         ) as asked:
             self.assertIsNone(self.sidebar.start_chat())
-        asked.assert_called_once()
+        asked.assert_called_once_with([first, second])
+        self.assertEqual(set(self.manager.chats), {first, second})
+        self.assertEqual(self.sidebar.state["error"], "")
+        # You chose it: it closes, and stays in the list to continue.
+        with patch.object(self.sidebar, "_choose_chat_to_end", return_value=first):
+            third = self.sidebar.start_chat()
+        self.assertNotIn(third, (None, first, second))
         self.assertEqual(set(self.manager.chats), {second, third})
+        self.assertEqual(self.service.store.get(first).status, "interrupted")
 
     def test_another_agent_for_the_open_chat_is_a_new_chat_with_the_draft(self):
         self.manager.factories["claude"] = self.manager.factories["codex"]
@@ -975,7 +1014,8 @@ class AgentProviderTests(unittest.TestCase):
         self.send("Hello")
         self.complete(second)
         # A chat in use keeps going in the list while you start another.
-        self.sidebar.switch_agent("codex")
+        with patch.object(self.sidebar, "_ask_switch", return_value="fresh"):
+            self.sidebar.switch_agent("codex")
         third = self.sidebar.state["task_id"]
         self.assertNotIn(third, (first, second))
         self.assertIn(second, self.manager.chats)
@@ -984,6 +1024,114 @@ class AgentProviderTests(unittest.TestCase):
         # The same agent, or a chat Steed does not run, changes nothing.
         self.sidebar.switch_agent("codex")
         self.assertEqual(self.sidebar.state["task_id"], third)
+
+    def test_switching_agent_asks_first_and_can_carry_the_conversation(self):
+        self.manager.factories["claude"] = self.manager.factories["codex"]
+        first = self.chat()
+        self.send("Plan a trip to Oslo")
+        self.complete(first)
+        said = [m["text"] for m in self.messages(first) if m["role"] == "agent"]
+        # Cancel: nothing changes, and the list shows Codex again.
+        with patch.object(self.sidebar, "_ask_switch", return_value=None) as asked:
+            self.sidebar.switch_agent("claude")
+        asked.assert_called_once_with(first, "claude")
+        self.assertEqual(self.sidebar.state["task_id"], first)
+        self.assertEqual(self.sidebar.state["chat_agent"], "codex")
+        self.assertEqual(self.sidebar.state["switches_cancelled"], 1)
+        self.assertEqual(self.sidebar._new_agent, "codex")
+        self.assertEqual(set(self.manager.chats), {first})
+        # Continue this conversation: a new chat with Claude Code, and what
+        # was said goes with your first message there (once).
+        with patch.object(self.sidebar, "_ask_switch", return_value="carry"):
+            self.sidebar.switch_agent("claude")
+        second = self.sidebar.state["task_id"]
+        self.assertNotEqual(second, first)
+        self.assertEqual(self.sidebar.state["chat_agent"], "claude")
+        self.assertEqual(self.sidebar.state["carried"], "Codex")
+        self.assertIn(first, self.manager.chats)  # It keeps going in the list.
+        self.wait_for(lambda: self.manager.status(second) == "Claude Code ready")
+        self.send("And a cheaper hotel?")
+        sent = self.messages(second)[0]["text"]
+        self.assertTrue(
+            sent.startswith(
+                "And a cheaper hotel?\n\n[Earlier conversation: with Codex]\n"
+            ),
+            sent[:200],
+        )
+        self.assertIn("You: Plan a trip to Oslo", sent)
+        self.assertIn(f"Codex: {said[0].strip()}", sent)
+        self.assertIsNone(self.sidebar.state["carried"])
+        self.complete(second)
+        self.send("Thanks")
+        self.assertEqual(self.messages(second)[-1]["text"], "Thanks")
+        self.complete(second, 2)
+        # Start fresh: a new chat with nothing carried.
+        with patch.object(self.sidebar, "_ask_switch", return_value="fresh"):
+            self.sidebar.switch_agent("codex")
+        self.assertNotIn(self.sidebar.state["task_id"], (first, second))
+        self.assertIsNone(self.sidebar.state["carried"])
+
+    def test_the_switch_question_is_short_and_answered_from_the_keyboard(self):
+        from ui.prompts import MessageBox
+
+        self.manager.factories["claude"] = self.manager.factories["codex"]
+        first = self.chat()
+        self.send("Plan a trip")
+        self.complete(first)
+        shown = []
+
+        def answer(box):
+            shown.append(
+                (
+                    box.windowTitle(),
+                    box.text(),
+                    [b.text() for b in box.buttons()],
+                    box.defaultButton().text(),
+                    box.escapeButton().text(),
+                )
+            )
+            box.escapeButton().click()
+            return 0
+
+        with patch.object(MessageBox, "exec", answer):
+            self.sidebar.switch_agent("claude")
+        self.assertEqual(
+            shown,
+            [
+                (
+                    "Switch to Claude Code?",
+                    "Claude Code starts a new chat. Your chat with Codex keeps "
+                    "going in Chats.",
+                    [
+                        "Continue this conversation with Claude Code",
+                        "Start fresh",
+                        "Cancel",
+                    ],
+                    "Continue this conversation with Claude Code",
+                    "Cancel",
+                )
+            ],
+        )
+        self.assertEqual(self.sidebar.state["task_id"], first)
+
+    def test_a_chat_belongs_to_the_profile_it_started_in(self):
+        from types import SimpleNamespace as Window
+
+        self.sidebar.browser_window = Window(
+            profile_manager=Window(current_profile_name="work")
+        )
+        self.sidebar.start_chat()
+        first = self.sidebar.state["task_id"]
+        self.assertEqual(self.service.store.chat_profile(first), "work")
+        # Named outright (a session continued from another window's dialog),
+        # or carried on from a closed chat: that profile, never incognito's.
+        named = self.manager.new_chat(profile="global")
+        self.assertEqual(self.service.store.chat_profile(named), "global")
+        private = self.manager.new_chat(profile="search")
+        self.assertIsNone(self.service.store.chat_profile(private))
+        self.assertEqual(
+            self.service.store.chat_profiles(), {first: "work", named: "global"}
+        )
 
     def test_trusted_model_choice_is_scoped_to_this_chat(self):
         self.sidebar.set_model("gpt-5.4")

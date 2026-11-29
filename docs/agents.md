@@ -63,11 +63,26 @@ before sending). A long message leaves less room: a page with none left goes as
 its title and address, and pages whose lines do not fit stay behind; your own
 words are never cut. Only what you attach is shared.
 
+**Long pages.** A page cut short to fit says so, to the agent and to you: its
+chip reads **part sent: 7,012 of 214,503 characters**, and the agent is told
+to answer only from that part, to say when it doesn't cover the question, and
+how to read on (`browser.read_tab` with an offset and the page's address; a
+page you sent in the chat is read without asking again). Every agent Steed
+runs, and outside ones through Steed's MCP server, is told the same: answer
+about a page only from the text it received, never filling a gap from memory.
+`browser.read_tab` (the page in front, with your OK) gives at most 20,000
+characters at a time, says which part it is and how long the page is, and
+reads on from an offset without asking again; the chat shows a line for each
+read, such as **Codex read part of “Horse – Wikipedia”: characters
+1–20,000 of 214,503; the page goes on**. The task's records keep only how
+much was read, never the words or the address.
+
 **The page you are on.** Above the message box, a dashed chip offers the web
 page you are on in this window (the one you came from, with the chats in a
-tab): click it and the page goes with your message like an `@` tab, so a
-question about "the site I have open" needs no address; × leaves it out of
-this chat. A chat that has had a page is not offered it again, until you are
+tab): **+ Attach this page: …** (not attached until you click it). Click it
+and the page goes with your message like an `@` tab, shown as **Attached: …**
+with its × to take it off, so a question about "the site I have open" needs
+no address; × on the offer leaves it out of this chat. A chat that has had a page is not offered it again, until you are
 on another page. **Settings and tools → The page you're on** chooses: **Offer
 to add it** (the default), **Add it to my message** (a chip already there,
 which you can remove), or **Don't offer it** (`agent_page_offer` in
@@ -442,25 +457,33 @@ does not count (one with a message waiting to go once it connects, such as a
 routine's, does): **+ New chat** with the same agent and model is that chat,
 and a chat with another agent closes it to make room, taking along anything
 you had typed in it (one with nothing typed in it closes first, and one you
-are typing in, in another window, stays open). With two chats in use and
-one waiting for you whose conversation is saved, Steed ends it (the one used
-longest ago) without asking, like a sleeping tab, says so in the status bar
-and carries on with what you asked for (+ New chat, Summarise my tabs,
-Continue this chat…); the ended chat stays in the list, and **Continue this
-chat** picks it up later. Only when none of them can carry on later does it
-ask which to end (the one used longest ago first, or the other). A chat that is replying, asking you
-something or typed in another window is never offered; when both are busy,
-Steed says to wait or stop one (**Stop chat**).
+are typing in, in another window, stays open). With two chats in use, Steed
+never closes one behind your back: it asks, in one short question, which chat
+waiting for you to close, by name (**Close “Plan a trip”**, the one used
+longest ago, is the default: Enter), or **Cancel** (Escape) to start nothing.
+The closed chat stays in the list, and **Continue this chat** picks it up later
+when its conversation was saved. A chat that is replying, asking you something
+or typed in another window is never offered; when both are busy, Steed says
+to wait or stop one (**Stop chat**).
 
 Under the message box is the open chat's agent. Choose another there to start
-a new chat with it (it also becomes the agent for new chats); your unsent
-draft comes along, even what you type while it starts, and the chat you leave
-keeps going, or closes if nothing was sent in it (or if Steed already runs as
-many chats as it can and that one is waiting for you: the new chat takes its
-place, no question asked). The message box keeps its
+a new chat with it (it also becomes the agent for new chats). Once something
+was said in the chat, Steed asks first (**Switch to Codex?**):
+**Continue this conversation with Codex** (the default, Enter) carries the
+conversation over: what was said (your words and the replies, pages named
+rather than repeated, the latest 4 KB) goes with your first message in the new
+chat, shown by the message box as **Earlier conversation with Claude Code**
+(× leaves it out) and in your message as a chip; **Start fresh** starts the
+new chat with nothing carried; **Cancel** (Escape) keeps the chat as it was.
+Your unsent draft comes along, even what you type while it starts, and the
+chat you leave keeps going, or closes if nothing was sent in it (or if Steed
+already runs as many chats as it can and that one is waiting for you: the
+question says it closes to make room). The message box keeps its
 shape while the new chat starts (its model shows, to change once it is
 ready), and a click anywhere in the box types in it. Beside it is the chat's model (for Codex, Claude Code and ACP
-agents that list theirs): choose another and the chat's next replies use it,
+agents that list theirs; the agent's own default reads as what it runs, such
+as **GPT-6.1 Terra (default)**, and the agent, the model and Send keep to one
+row, a model name too long for it shortened, whole when pointed at): choose another and the chat's next replies use it,
 in the same conversation, and once the agent has taken it the chat carries on
 with it after Steed closes (one it refuses is never kept: the last one it
 took is); new chats keep the model chosen for them. Claude Code changes it at once (a model
@@ -484,6 +507,17 @@ Private browsing hides these controls and clears regular-profile text and
 drafts: the panel says chats are off there and offers no agent, model or other
 way to start one. Hiding the sidebar keeps chats running; stopping one is explicit.
 
+**Chats and profiles.** A chat belongs to the profile of the window it
+started in (recorded with it; a continued chat keeps it). Only that profile's
+windows list it, open it or carry it on; a window switched to another
+profile shows that profile's chats instead, and a notification about a chat
+opens it in one of its profile's windows. What it can reach follows: it reads
+a tab (`browser.read_tab`) only in its own profile's window (in front of
+another profile's window it is told to ask you to switch), and
+`browser.context` reports its own profile, so the access it asks for names
+that profile. Outside agents' tasks (MCP clients) belong to no profile and
+show in every window. The two-chat limit counts every profile's chats.
+
 Your messages appear in a bubble on the right; the agent's replies are text
 with its name above. Replies are drawn as Markdown: paragraphs, headings,
 lists, tables, `code` and code blocks, bold and italic. A table keeps its
@@ -500,8 +534,10 @@ All, and in the message box Cut, Copy, Paste and Undo. The message box grows as 
 sends and **Shift+Enter** starts a new line (**Ctrl+Enter** also sends). In a
 draft Steed put there for you to finish, Enter starts a line until you have
 typed in it, so it never goes while you are adding to it. What you send leaves
-the box at once (a page sent with it may take a moment to read); what you type
-meanwhile is your next message, and a message that isn't sent comes back. The
+the box at once and shows in the chat at once, marked **Sending…** with the
+busy bar (a page sent with it may take a moment to read: its chip says
+**reading the page…**), until the chat has it; what you type meanwhile is your
+next message, and a message that isn't sent comes back. The
 round Send button lights up once there is something to send. The chat follows
 new replies while you are at (or near) its end; scrolled up to read, it stays
 where you are and **New reply ↓** takes you down.
@@ -750,14 +786,17 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   sidebar opens on your current conversation when it is about this page (or
   nothing was sent in it yet, or it is an outside agent's), else on a new
   chat (the other keeps going in the chat list; with two chats already in
-  use, the current one), with a draft: the selection quoted, or the page's
-  title and address, and room for your question, with the cursor in the
-  message box after it. The **Ask Agent To ▸** requests below choose their
-  chat the same way. Asking about the page itself sends its
-  text with your message (the draft says so), so the agent can answer without
-  asking for the tab. Nothing is sent until you press Send; a message that
-  can't be sent leaves your draft as you typed it, and the page goes with
-  the next try.
+  use, the current one), with a draft: the selection quoted under the page's
+  title (**From “Duterte trial” (page attached):**, a long title shortened,
+  never the whole address), or the page's title, and room for your question,
+  with the cursor in the message box after it. The **Ask Agent To ▸**
+  requests below choose their chat the same way. Asking about a selection or
+  the page itself sends the page's text with your message (the message box
+  shows it as **Attached: …**, × to leave it out), so the agent can answer
+  without asking for the tab. Nothing is sent until you press Send; a message
+  that can't be sent leaves your draft as you typed it, and the page goes
+  with the next try. One click does it, even with **Ask Agent To ▸** open
+  beside it (that click used to close the sub-menu only).
 - **Right-click a page → Ask Agent To ▸** has ready-made requests: **Fill a
   Form on This Page** (**Fill This Form** on a form field: a draft asking the
   agent to fill the form from what it knows about you and ask about the rest,

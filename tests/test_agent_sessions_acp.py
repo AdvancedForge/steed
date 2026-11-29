@@ -366,7 +366,7 @@ class ChatTests(unittest.TestCase):
         # Reported for the next chat's choice.
         self.assertEqual(
             agent_models.options(self.config, "acp:Fake ACP", "Fake ACP"),
-            [("", "Fake ACP's default (Fast)"), ("fast-1", "Fast"), ("deep-2", "Deep")],
+            [("", "Fast (default)"), ("fast-1", "Fast"), ("deep-2", "Deep")],
         )
         self.service.send_message(task, "which model")
         self.assertEqual(

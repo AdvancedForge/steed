@@ -11,7 +11,7 @@ let focusComposer = false;
 // Another agent for the chat starts a new chat with it: what you typed comes
 // along, even what you typed while it started (carry: that agent, then the
 // text, until the new chat has it).
-let carryTo = null, carryText = null;
+let carryTo = null, carryText = null, switchesCancelled = 0;
 const composer = $("composer");
 
 function command(action, values = {}) {
@@ -21,7 +21,8 @@ function command(action, values = {}) {
 
 function send() {
   if (!state?.active || composer.disabled || pendingSend || !composer.value.trim()) return;
-  pendingSend = {context, version: ++draftVersion, text: composer.value};
+  pendingSend = {context, version: ++draftVersion, text: composer.value,
+    pages: attached.map(tab => tab.title), users: userMessages(state)};
   toEnd();  // You see what you sent, and the reply to it.
   $("send").disabled = true;
   const values = {value: composer.value, version: draftVersion};
@@ -33,6 +34,43 @@ function send() {
   // isn't sent, it comes back (render, from send_result).
   composer.value = ""; fitComposer();
   command("draft", {value: "", version: ++draftVersion});
+  renderSending(state);
+}
+
+// What you send shows in the chat at once, with "Sending…" and the busy bar,
+// until the chat has it (a page sent with it may take a moment to read).
+let sendingNode = null;
+const userMessages = next => (next?.messages || []).filter(m => m.role === "user").length;
+function renderSending(next) {
+  const waiting = pendingSend && userMessages(next) <= pendingSend.users;
+  if (!waiting) { sendingNode?.remove(); sendingNode = null; return; }
+  if (!sendingNode) {
+    sendingNode = document.createElement("article");
+    sendingNode.className = "message user sending";
+    const heading = document.createElement("div");
+    heading.className = "message-heading";
+    heading.append(document.createElement("span"), document.createElement("span"));
+    heading.firstChild.textContent = "You";
+    heading.lastChild.className = "message-state";
+    heading.lastChild.textContent = "Sending…";
+    const body = document.createElement("div");
+    body.className = "message-body";
+    userBody(body, pendingSend.text.trim());
+    for (const title of pendingSend.pages) {
+      const chip = document.createElement("details");
+      chip.className = "attachment";
+      const summary = document.createElement("summary");
+      summary.textContent = `${title} (reading the page…)`;
+      chip.append(summary); body.append(chip);
+    }
+    sendingNode.append(heading, body);
+  }
+  $("messages").append(sendingNode);
+  visible("empty-chat", false);
+  text("activity-title", "Sending…");
+  visible("progress", true);
+  $("activity-dot").classList.add("working");
+  toEnd();
 }
 
 // @ in the message lists your open tabs; a picked tab goes with the message
@@ -110,17 +148,23 @@ function renderOffer() {
   const offered = open && state.page_offer === "offer";
   visible("page-offer", offered);
   text("offer-title", offered ? page.title : "");
-  $("offer-page").title = offered ? `Add this page to your message: ${page.title} (${page.host})` : "";
+  $("offer-page").title = offered ? `Not attached yet. Click to send this page with your message: ${page.title} (${page.host})` : "";
 }
 function renderAttached() {
-  $("attached").replaceChildren(...attached.map(tab => {
+  // Pages Steed attached for you (Ask Agent About Selection or This Page).
+  const kept = (state?.attached_pages || []).filter(id => !attached.some(tab => tab.id === id))
+    .map(id => ({id, steed: true, title: ((state.mention_tabs || []).find(tab => tab.id === id) || {}).title || "This page"}));
+  $("attached").replaceChildren(...[...kept, ...attached].map(tab => {
     const chip = document.createElement("span");
     chip.className = "tab-chip";
-    chip.textContent = "@" + tab.title;
+    // Plainly attached: it goes with your message (× takes it off).
+    chip.textContent = "Attached: " + tab.title;
+    chip.title = `Attached: ${tab.title} goes with your message`;
     const remove = document.createElement("button");
     remove.type = "button"; remove.textContent = "×";
     remove.setAttribute("aria-label", "Remove " + tab.title);
     remove.addEventListener("click", () => {
+      if (tab.steed) { command("drop_attached", {value: tab.id}); return; }
       attached = attached.filter(a => a !== tab);
       // The page you are on, taken off: not offered again in this chat.
       if (state?.current_page?.id === tab.id) declined.add(`${state.task_id} ${state.current_page.address}`);
@@ -129,7 +173,7 @@ function renderAttached() {
     chip.append(remove);
     return chip;
   }));
-  $("attached").hidden = !attached.length;
+  $("attached").hidden = !attached.length && !kept.length;
   renderOffer();
 }
 
@@ -280,7 +324,7 @@ function markdown(body, source) {
 
 // What you sent with a message (a page, a skill's reading, an automation's
 // text) shows as a one-line chip you can open, not a wall of page text.
-const ATTACHMENT = /\n*\[(Attached tab|This page|Read by the skill's steps|From the automation)(?::\s*([^\]\n]*))?\]\n/g;
+const ATTACHMENT = /\n*\[(Attached tab|This page|Read by the skill's steps|From the automation|Earlier conversation)(?::\s*([^\]\n]*))?\]\n/g;
 function userBody(body, text) {
   body.replaceChildren();
   const marks = [...text.matchAll(ATTACHMENT)];
@@ -301,9 +345,13 @@ function userBody(body, text) {
     // (ui/page_text.py UNREAD and NO_TEXT), not only to the agent.
     const unread = sent.startsWith("(Steed couldn't read this page");
     if (unread) { chip.open = true; chip.classList.add("unread"); }
+    // Only part of a long page fitted (ui/page_text.py trimmed): how much.
+    const part = sent.match(/\(Only part of this page was sent: its first ([\d,]+) of ([\d,]+) characters/);
+    if (part) chip.classList.add("part");
     const summary = document.createElement("summary");
     summary.textContent = mark[1] === "From the automation" ? "From the automation"
-      : `${title || "A page"} (${unread ? "couldn't be read" : mark[1] === "Read by the skill's steps" ? "read by the skill" : "page attached"})`;
+      : mark[1] === "Earlier conversation" ? `Earlier conversation ${about}`.trim()
+      : `${title || "A page"} (${unread ? "couldn't be read" : part ? `part sent: ${part[1]} of ${part[2]} characters` : mark[1] === "Read by the skill's steps" ? "read by the skill" : "page attached"})`;
     if (address) summary.title = address;
     const shown = document.createElement("div");
     shown.className = "attachment-text"; shown.textContent = sent;
@@ -336,6 +384,15 @@ function messageNode(log, previous, message, agentName) {
   }
   previous.delete(message.id);
   const user = message.role === "user";
+  if (message.role === "note") {
+    // Steed's own note (the agent read a page): a line, not a message.
+    node.className = "message note";
+    node.querySelector(".message-tools")?.remove();
+    node.firstChild.hidden = true;
+    node.querySelector(".message-body").textContent = message.text;
+    log.append(node);
+    return;
+  }
   node.className = "message " + (user ? "user" : "agent") + (message.earlier ? " earlier" : "");
   node.firstChild.firstChild.textContent = user ? "You" : agentName;
   node.firstChild.lastChild.textContent = user ? message.delivery || "" : message.state === "complete" ? "" : (MESSAGE_STATES[message.state] || message.state);
@@ -387,7 +444,7 @@ function renderMessages(next, reset) {
   if (key === messagesKey) return;
   messagesKey = key;
   const log = $("messages");
-  const replies = JSON.stringify(next.messages.filter(m => m.role !== "user").map(m => [m.id, m.text.length]));
+  const replies = JSON.stringify(next.messages.filter(m => m.role === "agent").map(m => [m.id, m.text.length]));
   const replied = !reset && repliesKey !== null && replies !== repliesKey;
   repliesKey = replies;
   if (reset) followEnd = true;
@@ -648,6 +705,12 @@ window.steedUI = {focus() {
   text("empty-chat", "What would you like to work on?" + (next.others_live
     ? `\n${next.others_live === 1 ? "Your other chat keeps" : "Your other chats keep"} going in the chat list.` : ""));
   if (next.error && !switched) carryTo = null;  // No new chat came of it.
+  // You cancelled switching agent: nothing to carry.
+  if (next.switches_cancelled !== switchesCancelled) { switchesCancelled = next.switches_cancelled; carryTo = null; }
+  // A conversation carried over from another agent goes with your next message.
+  visible("carried", !!next.carried && !next.ended);
+  text("carried-text", next.carried ? `Earlier conversation with ${next.carried}` : "");
+  $("carried").title = next.carried ? `What was said with ${next.carried} goes with your message, so ${next.agent_name || "the agent"} can carry on.` : "";
   if (switched && carryTo) {
     // The new chat with the agent you chose: your text comes along.
     if (next.chat_agent === carryTo && composer.value.trim()) carryText = composer.value;
@@ -677,6 +740,7 @@ window.steedUI = {focus() {
   $("library").disabled = !next.can_library;
   for (const id of ["permissions", "files", "receipts", "clear"]) $(id).disabled = !next.usable;
   text("status", next.status); text("summary", next.summary);
+  renderSending(next);
   // Whatever above changed size, the end of the chat stays in view.
   if (followEnd && next.usable) toEnd();
   return true;
@@ -783,6 +847,7 @@ $("offer-page").addEventListener("click", () => {
   renderAttached();
   composer.focus();
 });
+$("drop-carried").addEventListener("click", () => command("drop_carry"));
 $("decline-page").addEventListener("click", () => {
   if (state?.current_page) declined.add(`${state.task_id} ${state.current_page.address}`);
   renderOffer();

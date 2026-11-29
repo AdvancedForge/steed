@@ -82,6 +82,22 @@ class HtmlAgentTests(unittest.TestCase):
                 "https://en.wikipedia.org/wiki/Horse",
             ],
         )
+        # Only part of a long page fitted: the chip says how much went.
+        from ui.page_text import trimmed
+
+        message = (
+            "How fast?\n\n[Attached tab: Horse — https://en.example/Horse]\nHorses."
+            + trimmed(7012, 214503)
+        )
+        self.assertEqual(
+            self.value(
+                sidebar,
+                f"""(() => {{ const box = document.createElement('div');
+                  userBody(box, {json.dumps(message)});
+                  return box.querySelector('summary').textContent; }})()""",
+            ),
+            "Horse (part sent: 7,012 of 214,503 characters)",
+        )
         # A page Steed couldn't read says so to you too, open, with why and
         # what to do: not only to the agent.
         from ui.page_text import NO_TEXT
@@ -97,6 +113,39 @@ class HtmlAgentTests(unittest.TestCase):
                           chip.querySelector('.attachment-text').textContent]; }})()""",
             ),
             ["Drawn (couldn't be read)", True, NO_TEXT],
+        )
+
+    def test_a_page_the_agent_read_is_a_line_in_the_chat(self):
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.service.messages.post_user(task, "How fast can a horse run?")
+        self.service.store.record_event(
+            task,
+            "tab_read.answered",
+            {"request_id": "r1", "offset": 0, "length": 20000, "total": 214503},
+        )
+        sidebar.refresh()
+        self.wait_for(
+            lambda: (
+                self.value(
+                    sidebar,
+                    "document.querySelector('.message.note')?.textContent || ''",
+                )
+                == "The agent read part of the page: characters 1–20,000 of 214,503; "
+                "the page goes on."
+            )
+        )
+        # Steed's note, not the agent's reply: nothing to copy, no name, and
+        # a quiet line rather than a box like a message.
+        self.assertEqual(
+            self.value(
+                sidebar,
+                "[document.querySelectorAll('.message.note .copy-reply').length,"
+                " document.querySelector('.message.note .message-heading').hidden,"
+                " getComputedStyle(document.querySelector('.message.note"
+                " .message-body')).borderTopStyle]",
+            ),
+            [0, True, "none"],
         )
 
     def test_numbered_lists_keep_counting_across_gaps_and_nested_content(self):
@@ -293,11 +342,22 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(lambda: self.value(sidebar, "state.active"))
         offered = "!$('page-offer').hidden && $('offer-title').textContent"
         # Asked in the sidebar about "the site I have open": the message box
-        # offers that page, one click from going with the message.
+        # offers that page, one click from going with the message, and says
+        # so: it is not attached until you click.
         self.wait_for(lambda: self.value(sidebar, offered) == "Headphones")
+        self.assertEqual(
+            self.value(sidebar, "$('offer-page').innerText.replace(/\\s+/g, ' ')"),
+            "+ Attach this page: Headphones",
+        )
+        self.assertTrue(
+            self.value(sidebar, "$('offer-page').title.startsWith('Not attached yet')")
+        )
         self.click(sidebar, "offer-page")
         self.wait_for(lambda: self.value(sidebar, "$('page-offer').hidden"))
-        self.assertIn("@Headphones", self.value(sidebar, "$('attached').textContent"))
+        # Once attached, it says so.
+        self.assertIn(
+            "Attached: Headphones", self.value(sidebar, "$('attached').textContent")
+        )
         self.input(sidebar, "Which does this site rate best?")
         self.click(sidebar, "send")
         messages = lambda: self.service.messages.read(task)["messages"]  # noqa: E731
@@ -327,7 +387,9 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(lambda: tab.title() == "Speakers")
         sidebar._publish()
         self.wait_for(
-            lambda: "@Speakers" in self.value(sidebar, "$('attached').textContent")
+            lambda: (
+                "Attached: Speakers" in self.value(sidebar, "$('attached').textContent")
+            )
         )
         self.assertTrue(self.value(sidebar, "$('page-offer').hidden"))
         sidebar.set_page_offer("off")
@@ -349,6 +411,29 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(lambda: tab.url().scheme() == "steed")
         sidebar._publish()
         self.wait_for(lambda: self.value(sidebar, "state.current_page === null"))
+
+    def test_a_page_steed_attached_is_a_chip_you_can_take_off(self):
+        window, sidebar = self.loaded()
+        tab = window.tabs[window.current_tab_index]
+        tab.setHtml(
+            "<title>Duterte trial</title><p>The Hague.</p>",
+            QUrl("https://news.example/icc"),
+        )
+        self.wait_for(lambda: tab.title() == "Duterte trial")
+        task = self.connect_task(sidebar)
+        # Ask Agent About Selection (or This Page) attaches the page: the
+        # message box says so, before you send.
+        sidebar.attach_tab(task, tab)
+        sidebar._publish()
+        self.wait_for(
+            lambda: self.value(sidebar, "$('attached').textContent").startswith(
+                "Attached: Duterte trial"
+            )
+        )
+        self.assertTrue(self.value(sidebar, "$('page-offer').hidden"))
+        self.value(sidebar, "$('attached').querySelector('button').click(); true")
+        self.wait_for(lambda: self.value(sidebar, "$('attached').hidden"))
+        self.assertNotIn(task, sidebar._attached)
 
     def test_the_chat_follows_new_replies_unless_you_scrolled_up(self):
         _, sidebar = self.loaded()
@@ -402,6 +487,56 @@ class HtmlAgentTests(unittest.TestCase):
         reply()
         self.wait_for(lambda: self.value(sidebar, at_end))
         self.assertFalse(self.value(sidebar, pill))
+
+    def test_another_agents_chat_carries_this_conversation_as_a_chip(self):
+        _, sidebar = self.loaded()
+        agents = [("codex", "Codex"), ("claude", "Claude Code")]
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        with (
+            patch.object(sidebar, "_agent_choices", return_value=agents),
+            patch.object(sidebar, "chat_agent", return_value="codex"),
+            patch.object(sidebar, "_ask_switch", return_value=None) as asked,
+        ):
+            sidebar.refresh()
+            pick = "document.getElementById('chat-agent')"
+            self.wait_for(lambda: self.value(sidebar, f"{pick}.value === 'codex'"))
+            # Cancelled: the list shows this chat's agent again.
+            self.value(
+                sidebar,
+                f"{pick}.value = 'claude'; {pick}.dispatchEvent(new Event('change'));"
+                " true",
+            )
+            self.wait_for(lambda: asked.called)
+            self.wait_for(
+                lambda: self.value(
+                    sidebar, f"{pick}.value === 'codex' && carryTo === null"
+                )
+            )
+        # A chat carrying on another agent's conversation says so by the
+        # message box, and × leaves it out.
+        sidebar._carried[task] = ("Codex", "You: Plan a trip\n\nCodex: Oslo.")
+        sidebar._publish()
+        self.wait_for(lambda: self.value(sidebar, "!$('carried').hidden"))
+        self.assertEqual(
+            self.value(sidebar, "$('carried-text').textContent"),
+            "Earlier conversation with Codex",
+        )
+        self.click(sidebar, "drop-carried")
+        self.wait_for(lambda: self.value(sidebar, "$('carried').hidden"))
+        self.assertNotIn(task, sidebar._carried)
+        # Sent, it is a chip in your message, not a wall of text.
+        self.assertEqual(
+            self.value(
+                sidebar,
+                """(() => { const box = document.createElement('div');
+                  userBody(box, 'And a hotel?\\n\\n[Earlier conversation: with Codex]\\n'
+                    + 'You: Plan a trip');
+                  return [box.querySelector('.typed').textContent,
+                          box.querySelector('summary').textContent]; })()""",
+            ),
+            ["And a hotel?", "Earlier conversation with Codex"],
+        )
 
     def test_new_chat_is_labelled_and_the_chats_agent_is_by_the_message_box(self):
         _, sidebar = self.loaded()
@@ -736,7 +871,8 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertEqual(self.value(sidebar, "composer.value"), "Plan my trip to Oslo")
 
     def test_the_chats_agent_and_model_are_shown_whole_by_the_message_box(self):
-        # In the panel's own width: "Co…" and "Codex's default (G…" before.
+        # In the panel's own width: "Co…" and "Codex's default (G…" before,
+        # then the model on a row of its own (a taller box for Codex).
         window, sidebar = self.loaded()
         providers = window.profile_manager.registry.agent_providers
         self.connect_task(sidebar)
@@ -748,7 +884,7 @@ class HtmlAgentTests(unittest.TestCase):
                 sidebar,
                 "_model_options",
                 return_value=[
-                    ("", "Codex's default (GPT-6.1 Terra)"),
+                    ("", "GPT-6.1 Terra (default)"),
                     ("gpt-6.2-sol", "GPT-6.2-Sol"),
                 ],
             ),
@@ -762,6 +898,34 @@ class HtmlAgentTests(unittest.TestCase):
                 + parseFloat(st.paddingLeft) + parseFloat(st.paddingRight) <= s.clientWidth + 1; })"""
             self.wait_for(lambda: self.value(sidebar, f"{fits}('chat-agent')"))
             self.wait_for(lambda: self.value(sidebar, f"{fits}('chat-model')"))
+            # One row: the agent, its model and Send, as for Claude Code.
+            row = """['chat-agent', 'chat-model', 'send'].map(id =>
+              Math.round(document.getElementById(id).getBoundingClientRect().top
+                + document.getElementById(id).getBoundingClientRect().height / 2))"""
+            middles = self.value(sidebar, row)
+            self.assertLessEqual(max(middles) - min(middles), 2, middles)
+        # A model name longer than the row has room for is shortened on it
+        # (whole when pointed at), not put on a row of its own.
+        with (
+            patch.object(sidebar, "chat_agent", return_value="codex"),
+            patch.object(providers, "chat_model", return_value="", create=True),
+            patch.object(
+                sidebar,
+                "_model_options",
+                return_value=[
+                    ("", "gpt-6.1-terra-experimental-long-context-preview (default)"),
+                    ("gpt-6.2-sol", "GPT-6.2-Sol"),
+                ],
+            ),
+        ):
+            sidebar.refresh()
+            self.wait_for(
+                lambda: self.value(
+                    sidebar, "$('chat-model').title.includes('long-context-preview')"
+                )
+            )
+            middles = self.value(sidebar, row)
+            self.assertLessEqual(max(middles) - min(middles), 2, middles)
 
     def test_long_agent_and_model_names_are_shown_whole(self):
         window, sidebar = self.loaded()
@@ -1073,6 +1237,55 @@ class HtmlAgentTests(unittest.TestCase):
         )
         self.assertEqual(self.value(sidebar, "composer.value"), "é" * 4097)
         self.assertEqual(len(self.service.messages.read(task)["messages"]), 1)
+
+    def test_what_you_send_shows_at_once_with_sending_until_the_chat_has_it(self):
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        self.input(sidebar, "Is the Sony or the Bose better for flights?")
+        # Steed is slow to take it (a page to read, a busy machine): the
+        # message is in the chat anyway, saying it is on its way.
+        with patch.object(sidebar, "send_message") as held:
+            shown = self.value(
+                sidebar,
+                """send(); [
+                  document.querySelector('.message.user.sending .typed')?.textContent,
+                  document.querySelector('.message.user.sending .message-state')?.textContent,
+                  $('activity-title').textContent, !$('progress').hidden,
+                  $('empty-chat').hidden, composer.value]""",
+            )
+            self.wait_for(lambda: held.called)
+        self.assertEqual(
+            shown,
+            [
+                "Is the Sony or the Bose better for flights?",
+                "Sending…",
+                "Sending…",
+                True,
+                True,
+                "",
+            ],
+        )
+        # A later state from Steed, before it has the message, keeps it there.
+        sidebar._publish()
+        self.wait_for(
+            lambda: self.value(sidebar, "!!document.querySelector('.message.sending')")
+        )
+        # Once the chat has it, it is the chat's own message, once.
+        self.assertTrue(
+            sidebar._send_now("Is the Sony or the Bose better for flights?")
+        )
+        self.wait_for(lambda: len(self.service.messages.read(task)["messages"]) == 1)
+        self.wait_for(
+            lambda: (
+                self.value(
+                    sidebar,
+                    "[document.querySelectorAll('.message.user').length,"
+                    " !!document.querySelector('.message.sending'), !pendingSend]",
+                )
+                == [1, False, True]
+            )
+        )
 
     def test_private_browsing_offers_no_agent_model_or_other_way_to_chat(self):
         window, sidebar = self.loaded()

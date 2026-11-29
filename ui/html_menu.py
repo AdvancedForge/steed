@@ -3,8 +3,9 @@
 from secrets import token_hex
 
 from PyQt6 import sip
-from PyQt6.QtCore import QPoint, Qt, QTimer
-from PyQt6.QtWidgets import QDialog, QVBoxLayout
+from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt, QTimer
+from PyQt6.QtGui import QMouseEvent
+from PyQt6.QtWidgets import QApplication, QDialog, QVBoxLayout
 
 from ui.html_dialog import place_popup
 from ui.html_surface import HtmlSurface
@@ -269,6 +270,39 @@ class HtmlMenu(QDialog):
         child.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.child = child
         child.show()
+
+    def mousePressEvent(self, event):
+        """A click on the menu this sub-menu came from goes to that menu
+        (an item there, such as Ask Agent About Selection beside Ask Agent
+        To): the sub-menu closes and the menu gets the press, so one click
+        does it. A popup closes on a click outside it, and Qt hands that
+        click on to nothing while another popup is still open."""
+        parent = self.parent_menu
+        point = event.globalPosition().toPoint()
+        if (
+            parent is None
+            or parent.closed
+            or self.rect().contains(event.position().toPoint())
+            or not parent.geometry().contains(point)
+        ):
+            super().mousePressEvent(event)
+            return
+        event.accept()
+        self.close()
+        view = parent.surface.view
+        target = view.focusProxy() or view
+        local = QPointF(target.mapFromGlobal(point))
+        QApplication.sendEvent(
+            target,
+            QMouseEvent(
+                QEvent.Type.MouseButtonPress,
+                local,
+                QPointF(point),
+                event.button(),
+                event.buttons(),
+                event.modifiers(),
+            ),
+        )
 
     def done(self, result):
         if self.child is not None and not self.child.closed:

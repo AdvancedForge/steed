@@ -274,6 +274,7 @@ class ConversationRecoveryDialog(HtmlSettingsDialog):
                 target = self.providers.new_chat(
                     model=self.sidebar._new_model,
                     agent=getattr(self.sidebar, "_new_agent", "codex"),
+                    starter=self.sidebar,
                 )
             except _ERRORS:
                 self.feedback(

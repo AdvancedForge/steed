@@ -1,5 +1,6 @@
 """What an agent gets from a tab: a PDF's own text, not the viewer's nothing."""
 
+import re
 import tempfile
 import threading
 import time
@@ -236,10 +237,12 @@ class AttachedPagesTests(unittest.TestCase):
         ]
         # (request, pages attached, pages with some of their text)
         for request, attached, trimmed in (
+            # Some of every page, each saying how much of it went.
+            ("Which one? " * 400, 4, 4),
             # Room for every page's line but too little for any text.
             ("Which one? " * 573, 4, 0),
             # Not even room for every page's line: the last one stays behind.
-            ("Which one? " * 591, 3, 3),
+            ("Which one? " * 591, 3, 0),
         ):
             with self.subTest(request=len(request)):
                 message = attached_pages(request, pages)
@@ -250,6 +253,30 @@ class AttachedPagesTests(unittest.TestCase):
         # A request too long to send at all goes alone, as you wrote it.
         request = "Which one? " * 750
         self.assertEqual(attached_pages(request, pages), request.strip())
+
+    def test_a_page_cut_short_says_how_much_went_and_where_to_read_on(self):
+        from ui.page_text import attached_pages, sendable
+
+        text = "\n".join(f"Line {n}:  horses   graze." for n in range(3000))
+        message = attached_pages(
+            "How fast?", [("Horse", "https://en.example/Horse", text)]
+        )
+        body = sendable(text)
+        found = re.search(
+            r"\]\n(.*) … \(Only part of this page was sent: its first ([\d,]+) of "
+            r"([\d,]+) characters\. Answer only from this part, and say so when it "
+            r"doesn't cover the question\. To read on, call browser\.read_tab with "
+            r"offset (\d+) and this page's address as url\.\)$",
+            message,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(found)
+        sent, total, offset = (int(found[n].replace(",", "")) for n in (2, 3, 4))
+        self.assertEqual(total, len(body))
+        # The offset is where the part sent ends, in the text browser.read_tab
+        # reads (services.tab_reading counts the same characters).
+        self.assertEqual(offset, sent)
+        self.assertEqual(found[1], body[:sent])
 
 
 if __name__ == "__main__":

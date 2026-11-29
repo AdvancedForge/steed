@@ -18,10 +18,25 @@ from services.agent_errors import AgentRequestError
 from services.task_policy import TaskPermissionError
 from ui.tab_read_review import TabReadReviewDialog
 
+# A long article whose answer is near its end, past the first part.
+LONG = (
+    "<meta charset=utf-8><title>Horses</title><main><article><h1>Horses</h1>"
+    + "".join(
+        f"<h2>Section {n}</h2><p>"
+        + f"Horses of herd {n} graze on open grassland for most of the day. " * 10
+        + ("The fastest recorded sprint is 70.76 km/h." if n == 59 else "")
+        + "</p>"
+        for n in range(60)
+    )
+    + "</article></main>"
+).encode()
+
 
 class Page(BaseHTTPRequestHandler):
     def do_GET(self):
         body = b"<meta charset=utf-8><title>Kettles</title><p>Steel kettles last longest.</p>"
+        if self.path == "/horses":
+            body = LONG
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
@@ -73,9 +88,9 @@ class TabReadingTests(unittest.TestCase):
         self.wait(future.done)
         return future.result()
 
-    def open_page(self):
-        tab = self.window._new_tab(url=self.url, return_tab=True)
-        self.wait(lambda: tab.title() == "Kettles" and not tab.page().isLoading())
+    def open_page(self, url=None, title="Kettles"):
+        tab = self.window._new_tab(url=url or self.url, return_tab=True)
+        self.wait(lambda: tab.title() == title and not tab.page().isLoading())
         task = self.command("task.create", objective="What is this page about?")
         return task.task_id, self.service.client(task.task_id)
 
@@ -173,6 +188,133 @@ class TabReadingTests(unittest.TestCase):
         with self.assertRaises(AgentRequestError) as refused:
             self.command("browser.read_tab", client=client, request_id="r5")
         self.assertEqual(refused.exception.code, "no_web_page")
+
+    def test_a_long_page_comes_in_parts_and_reads_on_without_asking_again(self):
+        from services.tab_reading import TEXT_LIMIT
+
+        horses = self.url.replace("/kettles", "/horses")
+        task, client = self.open_page(horses, "Horses")
+
+        def read(request_id, **arguments):
+            return self.command(
+                "browser.read_tab", client=client, request_id=request_id, **arguments
+            )
+
+        def status(request_id):
+            return self.command(
+                "browser.read_tab_status", client=client, request_id=request_id
+            )
+
+        read("r1")
+        (request,) = self.service.tab_reading.pending(task)
+        TabReadReviewDialog(self.service, request).apply()
+        self.wait(lambda: status("r1")["state"] == "answered")
+        first = status("r1")
+        # The agent is told it has a part, which part, and how to read on.
+        self.assertEqual(first["offset"], 0)
+        self.assertGreater(first["total"], TEXT_LIMIT)
+        self.assertLessEqual(len(first["text"]), TEXT_LIMIT)
+        self.assertEqual(first["next_offset"], len(first["text"]))
+        self.assertFalse("70.76" in first["text"])
+        self.assertIn(
+            f"characters 1–{len(first['text']):,} of {first['total']:,}",
+            first["note"],
+        )
+        self.assertIn("Answer only from what you have read", first["note"])
+        self.assertIn(f"offset {first['next_offset']}", first["note"])
+        # Reading on: no popup again, the next parts follow on to the end.
+        text, offset, number = first["text"], first["next_offset"], 2
+        while offset is not None:
+            part = read(f"r{number}", offset=offset)
+            self.assertEqual(part["state"], "answered")
+            self.assertEqual(part["offset"], offset)
+            text, offset, number = text + part["text"], part["next_offset"], number + 1
+        self.assertEqual(self.service.tab_reading.pending(task), [])
+        self.assertEqual(len(text), first["total"])
+        self.assertTrue("The fastest recorded sprint is 70.76 km/h." in text)
+        self.assertIn("the end of it", part["note"])
+        # The task's records keep how much was read, never the page's words
+        # or address.
+        events = self.service.store.recent_events(task, kinds=("tab_read.answered",))
+        self.assertEqual(
+            [(e.payload["offset"], e.payload["total"]) for e in events][:2],
+            [(0, first["total"]), (first["next_offset"], first["total"])],
+        )
+        self.assertNotIn("horses", str([e.payload for e in events]))
+        # A page this chat has reads by its address once it is not in front;
+        # one it never had does not.
+        self.open_page()
+        again = read("r30", offset=first["next_offset"], url=horses)
+        self.assertEqual((again["state"], again["url"]), ("answered", horses))
+        self.assertTrue(text[first["next_offset"] :].startswith(again["text"]))
+        with self.assertRaises(AgentRequestError) as refused:
+            read("r31", url=self.url)
+        self.assertEqual(refused.exception.code, "page_not_shared")
+        self.assertEqual(self.service.tab_reading.pending(task), [])
+        # One sent with a message in this chat is the chat's too.
+        self.service.messages.post_user(
+            task, f"Sum up\n\n[Attached tab: Kettles — {self.url}]\nSteel."
+        )
+        sent = read("r32", url=self.url)
+        self.wait(lambda: status("r32")["state"] == "answered")
+        self.assertEqual(sent["url"], self.url)
+        self.assertIn("This is the whole page", status("r32")["note"])
+
+    def test_a_chat_reads_only_its_own_profiles_tabs(self):
+        task, client = self.open_page()
+        access_levels.set_policy(self.window.config, "agents", "browse", "always")
+        # A chat started in a Work window, with a Global window in front.
+        self.service.store.record_event(task, "chat.profile", {"profile": "work"})
+        with self.assertRaises(AgentRequestError) as refused:
+            self.command("browser.read_tab", client=client, request_id="r1")
+        self.assertEqual(refused.exception.code, "other_profile")
+        self.assertIn("work", str(refused.exception))
+        # What it is told about the browser is its own profile, so what it
+        # asks for is that profile, not the window that happens to be in front.
+        context = self.command("browser.context", client=client)
+        self.assertEqual(
+            (context["profile"], context["profile_selector"], context["source"]),
+            ("work", "existing:work", "chat_profile"),
+        )
+        self.assertIsNone(context["window_id"])  # No Work window is open.
+        # The Global chat next to it may read the Global tab as before (this
+        # local page asks first).
+        other = self.command("task.create", objective="What is this page about?")
+        self.service.store.record_event(
+            other.task_id, "chat.profile", {"profile": "global"}
+        )
+        reader = self.service.client(other.task_id)
+        receipt = self.command("browser.read_tab", client=reader, request_id="r2")
+        self.assertEqual(receipt["state"], "awaiting_approval")
+
+    def test_agents_are_told_to_answer_only_from_what_they_received(self):
+        from services import (
+            acp_provider,
+            claude_code_provider,
+            codex_provider,
+            model_assistant,
+        )
+        from services.agent_tools import TOOLS_BY_NAME
+        from services.tab_reading import PAGE_RULE
+
+        for module in (
+            claude_code_provider,
+            codex_provider,
+            acp_provider,
+            model_assistant,
+        ):
+            with self.subTest(module=module.__name__):
+                self.assertIn(PAGE_RULE, module.INSTRUCTIONS)
+        self.assertIn("never fill the gap from memory", PAGE_RULE)
+        # Outside agents: the MCP server's guide, and the tool itself.
+        adapter = (Path(__file__).parents[1] / "agent_mcp.py").read_text()
+        self.assertIn(
+            "Answer questions about a page only from the page text you received",
+            adapter,
+        )
+        tool = TOOLS_BY_NAME["steed_browser_read_tab"]
+        self.assertIn("offset", tool.input_schema["properties"])
+        self.assertIn("Answer only from text you have read", tool.description)
 
     def test_the_tool_is_offered_to_agents(self):
         from services.agent_tools import TOOLS

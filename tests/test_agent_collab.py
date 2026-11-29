@@ -311,8 +311,10 @@ class CollabTests(unittest.TestCase):
         self.assertLessEqual(len(text.encode()), 8192)
         self.assertEqual(text.count("[Attached tab: "), 3)
         self.assertIn("Glass, $55", text)  # A short page goes whole,
-        # and the long ones share the rest, each saying it was trimmed.
-        self.assertEqual(text.count("(trimmed to fit; the page has more)"), 2)
+        # and the long ones share the rest, each saying how much of it went.
+        from ui.page_text import TRIMMED
+
+        self.assertEqual(text.count(TRIMMED), 2)
         self.assertGreater(len(text), 3000)
         # A tab that does not answer in time goes with a note, not silence.
         from browser import webengine

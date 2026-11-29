@@ -22,6 +22,7 @@ from services.agent_provider import (
 )
 from services.codex_provider import runtime_name
 from services.command_broker import require_owner_thread
+from services.tab_reading import PAGE_RULE
 
 LINE_LIMIT = 1024 * 1024
 PREVIEW_LIMIT = 32 * 1024
@@ -54,8 +55,8 @@ INSTRUCTIONS = (
     "For normal private websites request live/read/navigate/inspect/attach access "
     "and open session.open(profile='private', mode='live'); restricted pages disable "
     "website JavaScript. To read the page the person has open, use "
-    "browser.read_tab (it asks once and waits). To act in user tabs use "
-    "browser.request_control and "
+    "browser.read_tab (it asks once and waits). " + PAGE_RULE + " To act in user "
+    "tabs use browser.request_control and "
     "wait for browser.control_status, then browser.tabs. If DOM actions are missing, "
     "request visual/computer access, show session.watch and use page.capture then "
     "page.click/type/key. Each capture_id is single-use; verify effects on the site."

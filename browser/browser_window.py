@@ -2854,6 +2854,8 @@ class BrowserWindow(QMainWindow):
 
         if self.agent_sidebar is not None:
             self.agent_sidebar.set_private(profile_name == "search")
+            # This profile's chats, not the last one's.
+            self.agent_sidebar.refresh()
 
     def _ensure_app_panel(self):
         if self.app_panel is None:
@@ -3422,8 +3424,18 @@ class BrowserWindow(QMainWindow):
             source += f" ({address})"
         web = tab in self.tabs and tab.url().scheme() in ("http", "https")
         if selection:
+            # A short quote under the page's title, not its whole address:
+            # the page goes along (attached), so the agent has it all.
+            short = title if len(title) <= 60 else title[:59].rstrip() + "…"
             quoted = "\n".join("> " + line for line in selection[:4000].splitlines())
-            parts.append(f"{source}:\n{quoted}")
+            head = (
+                f"From “{short}” (page attached)"
+                if web
+                else f"On the page “{short}”"
+                if title
+                else "On the page"
+            )
+            parts.append(f"{head}:\n{quoted}")
         elif link:
             parts.append(f"About this link: {link}\n{source}")
         elif web and send:
@@ -3450,7 +3462,9 @@ class BrowserWindow(QMainWindow):
             parts.append(source)
         text = "\n\n".join(parts) + ("" if send else "\n\n")
         task = self.agent_message(text, send=send, agent=agent, about=about)
-        if task is not None and web and not (selection or link):
+        if task is not None and web and not link:
+            # The page goes with the message, as for Ask Agent About This
+            # Page: a question about a selection needs the rest of it.
             self.agent_sidebar.attach_tab(task, tab)
         return task
 
@@ -3482,11 +3496,14 @@ class BrowserWindow(QMainWindow):
 
         task = None if new_chat else sidebar._task_id
         if not new_chat and (task not in service.external_tasks or not wanted(task)):
+            # Only this window's profile's chats: another profile's is not
+            # this window's to bring a page into.
+            owns = getattr(sidebar, "owns", lambda _task: True)
             task = next(
                 (
                     t
                     for t in providers.chats
-                    if t in service.external_tasks and wanted(t)
+                    if t in service.external_tasks and wanted(t) and owns(t)
                 ),
                 None,
             )
@@ -3619,7 +3636,25 @@ class BrowserWindow(QMainWindow):
             return False
 
         def bring_up(task):
+            # The chat's own profile's window: another's doesn't show it.
             window = last_used_window(registry)
+            try:
+                profile = registry.tasks.store.chat_profile(task)
+            except (KeyError, ValueError, sqlite3.Error):
+                profile = None
+            if profile and (
+                window is None or window.profile_manager.current_profile_name != profile
+            ):
+                window = next(
+                    (
+                        w
+                        for w in QApplication.topLevelWidgets()
+                        if isinstance(w, BrowserWindow)
+                        and not w._closing
+                        and w.profile_manager.current_profile_name == profile
+                    ),
+                    window,
+                )
             if window is None:
                 return
             window.showNormal()
