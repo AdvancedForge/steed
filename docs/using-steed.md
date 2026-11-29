@@ -1045,7 +1045,11 @@ left when there is no room on the right), never over it, and a sub-menu
 (such as Extensions ›) opens as its own panel beside the section. Hovering
 only opens sub-menus; everything else (Settings, Downloads, …) needs a click.
 Rows have no boxes, and the thin scrollbar sits on the left. With Liquid
-Glass both kinds of menu are rounded and see-through.
+Glass (and Steed's own look) both kinds of menu are rounded and lit, but
+solid, so a page behind never shows through their words; Liquid Glass stays
+see-through on the bars and panels. To have see-through menus anyway, add your
+own CSS in Style, for example
+`html.glass body { background: color-mix(in srgb, var(--surface) 75%, transparent); }`.
 
 ### Compact mode
 

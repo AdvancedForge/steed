@@ -1,6 +1,7 @@
 """Real HTML menus/editors keep native controller behavior and stable targets."""
 
 import json
+import re
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -436,6 +437,32 @@ class HtmlMenuTests(unittest.TestCase):
         self.assertEqual(settings.shortcut().toString(), "Ctrl+,")
         # The same item as in Tools, so it opens Settings the same way.
         self.assertIn(settings, window._layout_menus["general"].actions())
+
+    def test_menus_over_pages_are_solid_enough_to_read(self):
+        # The tab menu's see-through glass let the page behind show through
+        # its words (power review): menus stay rounded and lit, but solid.
+        window = self.window()
+        popup = window._show_html_menu(
+            window._layout_menus["tabs"], window.mapToGlobal(QPoint(300, 120))
+        )
+        self.assertTrue(popup.glass)
+        self.ready(popup)
+        glass = "document.documentElement.classList.contains('glass')"
+        self.wait_for(lambda: self.value(popup, glass))
+        for theme in ("light", "dark"):
+            with self.subTest(theme=theme):
+                self.value(
+                    popup, f"document.documentElement.dataset.theme = '{theme}'; true"
+                )
+                fill = self.value(
+                    popup, "getComputedStyle(document.body).backgroundImage"
+                )
+                alphas = re.findall(r"/\s*([\d.]+)\)", fill) + re.findall(
+                    r"rgba\([^)]*,\s*([\d.]+)\)", fill
+                )
+                self.assertTrue(fill.startswith("linear-gradient"), fill)
+                self.assertGreaterEqual(min(map(float, alphas), default=1), 0.9, fill)
+        popup.close()
 
     def test_top_menus_stay_small_and_scroll(self):
         from ui.chrome_style import MENU_MAX_HEIGHT
