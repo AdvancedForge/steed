@@ -145,7 +145,13 @@ TIPS = {
     "Skills": "Instructions you use often, saved to run in one go (type / in the chat)",
     "Automations": "Skills and questions that run on a schedule or when "
     "something happens",
-    "Data Panels": "Small live dashboards your agent made for you, beside the page",
+    "Data Panels": "Dashboards your agent keeps up to date, beside the page",
+    # The names alone didn't say what these are (power review).
+    "Your Pages…": "Pages of your own at steed:name (dashboards, launchers, small "
+    "tools), made by you or your agent",
+    "Packs…": "Your pages, skills and automations in one file, to share, or to "
+    "add someone else's after seeing every item",
+    "App Panel": "Show your panel apps, small HTML apps of your own, beside the page",
     "Website Chats": "Use a chatbot website (ChatGPT, Claude, Gemini…) in the "
     "chat sidebar",
     "Helper Assistant": "Which assistant answers Steed's quick questions (Help "

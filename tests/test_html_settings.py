@@ -787,6 +787,41 @@ class HtmlSettingsTests(unittest.TestCase):
             )
             self.wait_for(lambda: opened.called)
 
+    def test_your_own_pages_packs_and_panels_say_what_they_are(self):
+        # A power reviewer couldn't tell what Packs, Your pages, Data panels
+        # and Panel apps were from their names.
+        window, dialog = self.loaded(section="everything")
+
+        def said(page):
+            return self.value(
+                dialog,
+                "document.querySelector('[data-panel=everything] "
+                f"[data-page={page}] small').textContent",
+            )
+
+        self.assertIn("steed:", said("pages"))
+        self.assertIn("one file", said("packs"))
+        self.assertIn("agent keeps up to date", said("panels"))
+        self.assertIn("apps of your own", said("apps"))
+        from ui.menu_layout import label
+
+        actions = {
+            label(a): a
+            for menu in window._layout_menus.values()
+            for a in [
+                *menu.actions(),
+                *(b for a in menu.actions() if a.menu() for b in a.menu().actions()),
+            ]
+        }
+        for name, words in (
+            ("Your Pages…", "steed:"),
+            ("Packs…", "one file"),
+            ("Data Panels", "agent keeps up to date"),
+            ("App Panel", "apps of your own"),
+        ):
+            with self.subTest(name=name):
+                self.assertIn(words, actions[name].statusTip())
+
     def test_importing_has_a_home_in_settings(self):
         window, dialog = self.loaded()
         box = "document.getElementById('settings-search')"
