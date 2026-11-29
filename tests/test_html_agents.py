@@ -135,14 +135,17 @@ class HtmlAgentTests(unittest.TestCase):
                 "the page goes on."
             )
         )
-        # Steed's note, not the agent's reply: nothing to copy, no name.
+        # Steed's note, not the agent's reply: nothing to copy, no name, and
+        # a quiet line rather than a box like a message.
         self.assertEqual(
             self.value(
                 sidebar,
                 "[document.querySelectorAll('.message.note .copy-reply').length,"
-                " document.querySelector('.message.note .message-heading').hidden]",
+                " document.querySelector('.message.note .message-heading').hidden,"
+                " getComputedStyle(document.querySelector('.message.note"
+                " .message-body')).borderTopStyle]",
             ),
-            [0, True],
+            [0, True, "none"],
         )
 
     def test_numbered_lists_keep_counting_across_gaps_and_nested_content(self):
