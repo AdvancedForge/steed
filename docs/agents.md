@@ -514,8 +514,10 @@ All, and in the message box Cut, Copy, Paste and Undo. The message box grows as 
 sends and **Shift+Enter** starts a new line (**Ctrl+Enter** also sends). In a
 draft Steed put there for you to finish, Enter starts a line until you have
 typed in it, so it never goes while you are adding to it. What you send leaves
-the box at once (a page sent with it may take a moment to read); what you type
-meanwhile is your next message, and a message that isn't sent comes back. The
+the box at once and shows in the chat at once, marked **Sending…** with the
+busy bar (a page sent with it may take a moment to read: its chip says
+**reading the page…**), until the chat has it; what you type meanwhile is your
+next message, and a message that isn't sent comes back. The
 round Send button lights up once there is something to send. The chat follows
 new replies while you are at (or near) its end; scrolled up to read, it stays
 where you are and **New reply ↓** takes you down.

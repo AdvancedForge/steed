@@ -1120,6 +1120,55 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertEqual(self.value(sidebar, "composer.value"), "é" * 4097)
         self.assertEqual(len(self.service.messages.read(task)["messages"]), 1)
 
+    def test_what_you_send_shows_at_once_with_sending_until_the_chat_has_it(self):
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        self.input(sidebar, "Is the Sony or the Bose better for flights?")
+        # Steed is slow to take it (a page to read, a busy machine): the
+        # message is in the chat anyway, saying it is on its way.
+        with patch.object(sidebar, "send_message") as held:
+            shown = self.value(
+                sidebar,
+                """send(); [
+                  document.querySelector('.message.user.sending .typed')?.textContent,
+                  document.querySelector('.message.user.sending .message-state')?.textContent,
+                  $('activity-title').textContent, !$('progress').hidden,
+                  $('empty-chat').hidden, composer.value]""",
+            )
+            self.wait_for(lambda: held.called)
+        self.assertEqual(
+            shown,
+            [
+                "Is the Sony or the Bose better for flights?",
+                "Sending…",
+                "Sending…",
+                True,
+                True,
+                "",
+            ],
+        )
+        # A later state from Steed, before it has the message, keeps it there.
+        sidebar._publish()
+        self.wait_for(
+            lambda: self.value(sidebar, "!!document.querySelector('.message.sending')")
+        )
+        # Once the chat has it, it is the chat's own message, once.
+        self.assertTrue(
+            sidebar._send_now("Is the Sony or the Bose better for flights?")
+        )
+        self.wait_for(lambda: len(self.service.messages.read(task)["messages"]) == 1)
+        self.wait_for(
+            lambda: (
+                self.value(
+                    sidebar,
+                    "[document.querySelectorAll('.message.user').length,"
+                    " !!document.querySelector('.message.sending'), !pendingSend]",
+                )
+                == [1, False, True]
+            )
+        )
+
     def test_private_browsing_offers_no_agent_model_or_other_way_to_chat(self):
         window, sidebar = self.loaded()
         agents = [("codex", "Codex"), ("claude", "Claude Code")]

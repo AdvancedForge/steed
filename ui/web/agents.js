@@ -21,7 +21,8 @@ function command(action, values = {}) {
 
 function send() {
   if (!state?.active || composer.disabled || pendingSend || !composer.value.trim()) return;
-  pendingSend = {context, version: ++draftVersion, text: composer.value};
+  pendingSend = {context, version: ++draftVersion, text: composer.value,
+    pages: attached.map(tab => tab.title), users: userMessages(state)};
   toEnd();  // You see what you sent, and the reply to it.
   $("send").disabled = true;
   const values = {value: composer.value, version: draftVersion};
@@ -33,6 +34,43 @@ function send() {
   // isn't sent, it comes back (render, from send_result).
   composer.value = ""; fitComposer();
   command("draft", {value: "", version: ++draftVersion});
+  renderSending(state);
+}
+
+// What you send shows in the chat at once, with "Sending…" and the busy bar,
+// until the chat has it (a page sent with it may take a moment to read).
+let sendingNode = null;
+const userMessages = next => (next?.messages || []).filter(m => m.role === "user").length;
+function renderSending(next) {
+  const waiting = pendingSend && userMessages(next) <= pendingSend.users;
+  if (!waiting) { sendingNode?.remove(); sendingNode = null; return; }
+  if (!sendingNode) {
+    sendingNode = document.createElement("article");
+    sendingNode.className = "message user sending";
+    const heading = document.createElement("div");
+    heading.className = "message-heading";
+    heading.append(document.createElement("span"), document.createElement("span"));
+    heading.firstChild.textContent = "You";
+    heading.lastChild.className = "message-state";
+    heading.lastChild.textContent = "Sending…";
+    const body = document.createElement("div");
+    body.className = "message-body";
+    userBody(body, pendingSend.text.trim());
+    for (const title of pendingSend.pages) {
+      const chip = document.createElement("details");
+      chip.className = "attachment";
+      const summary = document.createElement("summary");
+      summary.textContent = `${title} (reading the page…)`;
+      chip.append(summary); body.append(chip);
+    }
+    sendingNode.append(heading, body);
+  }
+  $("messages").append(sendingNode);
+  visible("empty-chat", false);
+  text("activity-title", "Sending…");
+  visible("progress", true);
+  $("activity-dot").classList.add("working");
+  toEnd();
 }
 
 // @ in the message lists your open tabs; a picked tab goes with the message
@@ -689,6 +727,7 @@ window.steedUI = {focus() {
   $("library").disabled = !next.can_library;
   for (const id of ["permissions", "files", "receipts", "clear"]) $(id).disabled = !next.usable;
   text("status", next.status); text("summary", next.summary);
+  renderSending(next);
   // Whatever above changed size, the end of the chat stays in view.
   if (followEnd && next.usable) toEnd();
   return true;
