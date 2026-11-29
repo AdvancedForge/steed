@@ -100,11 +100,20 @@ class HtmlSettingsDialog(HtmlPresentation, QDialog):
 
 
 def place_popup(widget, owner, anchor=None, size=(780, 640)):
-    """Keep the popup on its owner's screen, beside or below its trigger."""
-    point = anchor or owner.mapToGlobal(QPoint(24, 64))
+    """Keep the popup on its owner's screen, beside or below its trigger.
+    Without one (a shortcut, a button in a page) it opens centred over its
+    owner, below the toolbar, rather than in the corner."""
+    centre = owner.mapToGlobal(owner.rect().center())
+    point = anchor or centre
     screen = QGuiApplication.screenAt(point) or owner.screen()
     available = screen.availableGeometry().adjusted(8, 8, -8, -8)
     widget.resize(min(size[0], available.width()), min(size[1], available.height()))
+    if anchor is None:
+        top = owner.mapToGlobal(QPoint(0, 64)).y()
+        point = QPoint(
+            centre.x() - widget.width() // 2,
+            max(top, centre.y() - widget.height() // 2),
+        )
     widget.move(
         max(available.left(), min(point.x(), available.right() - widget.width() + 1)),
         max(available.top(), min(point.y(), available.bottom() - widget.height() + 1)),

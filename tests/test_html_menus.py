@@ -127,6 +127,22 @@ class HtmlMenuTests(unittest.TestCase):
         self.wait_for(lambda: source.preferences.panels[0]["title"] == "Daily tools")
         self.assertEqual(source.preferences.toolbar_order[0], "menu")
 
+    def test_a_dialog_without_a_trigger_opens_over_the_window(self):
+        # Opened by a shortcut or a page's button, a dialog went to the
+        # window's top-left corner.
+        from ui.prompts import InputDialog
+
+        window = self.window()
+        window.resize(700, 500)
+        source = InputDialog(window)
+        source.setWindowTitle("Save All Tabs")
+        source.setLabelText("Name the saved group:")
+        source.popup_size = (400, 240)
+        host = window._present_dialog(source, modal=False, force_html=True)
+        centre = window.mapToGlobal(window.rect().center())
+        self.assertLessEqual(abs(host.geometry().center().x() - centre.x()), 2)
+        self.assertGreaterEqual(host.y(), window.mapToGlobal(QPoint(0, 64)).y())
+
     def test_a_name_prompt_has_the_keyboard_and_enter_confirms_it(self):
         from PyQt6.QtWidgets import QApplication
 
