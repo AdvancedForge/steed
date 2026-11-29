@@ -237,6 +237,24 @@ class HtmlPageTests(unittest.TestCase):
         self.assertLess(html.index("--ink: rgb(91, 32, 67)"), html.index("--ink: blue"))
         self.assertNotIn("qwebchannel", html)
 
+    def test_style_and_profiles_say_it_plainly(self):
+        window, _, style = self.loaded("style")
+        self.wait_for(lambda: self.value(style, "!!$('tabs-section')"))
+        self.assertIn(
+            "Where the tabs go, and how the tabs, the toolbar and the browser's "
+            "text look.",
+            self.value(style, "$('tabs-section').textContent"),
+        )
+        settings = window._new_tab(url="steed:settings", return_tab=True)
+        settings = settings.workspace_controller
+        self.wait_for(lambda: settings.surface.ready)
+        self.wait_for(lambda: self.value(settings, "!!state"))
+        profiles = self.value(
+            settings, "document.querySelector('[data-panel=profile]').textContent"
+        )
+        self.assertIn("New profile", profiles)
+        self.assertNotIn("space", profiles)
+
     def test_own_css_wins_in_dark_mode_too(self):
         # A reviewer's `:root { --accent: … }` changed nothing in dark mode:
         # Steed's dark palette and the browser's colours used

@@ -58,7 +58,9 @@ class BookmarkDialog(HtmlSettingsDialog):
         )
         self.folder.setCurrentText(folder)
         self.folder.lineEdit().setMaxLength(200)
-        self.folder.lineEdit().setPlaceholderText("Unfiled, or type a folder name")
+        self.folder.lineEdit().setPlaceholderText(
+            "No folder: choose one, or type a name for a new one"
+        )
         form.addRow("Name", self.title)
         form.addRow("Address", self.url)
         form.addRow("Folder", self.folder)

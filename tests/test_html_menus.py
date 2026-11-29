@@ -192,8 +192,10 @@ class HtmlMenuTests(unittest.TestCase):
         # Waits: the page lays the field out after it first appears.
         self.wait_for(lambda: self.value(host, f"!!{field}"))
         self.assertEqual(self.value(host, field + ".type"), "text")
+        # Says what an empty field means and what you can do with it.
         self.assertEqual(
-            self.value(host, field + ".placeholder"), "Unfiled, or type a folder name"
+            self.value(host, field + ".placeholder"),
+            "No folder: choose one, or type a name for a new one",
         )
         self.wait_for(
             lambda: self.value(host, field + ".getBoundingClientRect().width") > 400
