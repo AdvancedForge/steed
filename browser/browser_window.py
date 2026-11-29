@@ -1058,10 +1058,13 @@ class BrowserWindow(QMainWindow):
         view_menu.addAction(self.reader_action)
         self.addAction(self.reader_action)
         memory_action = QAction("Memory && Performance…", self)
+        # Chrome's task manager key; it works with the menus hidden too.
+        memory_action.setShortcut(QKeySequence("Shift+Esc"))
         memory_action.triggered.connect(
             lambda: self._new_tab(url="steed:memory", return_tab=True)
         )
         view_menu.addAction(memory_action)
+        self.addAction(memory_action)
         features_action = QAction("Engine && Features…", self)
         features_action.triggered.connect(
             lambda: self._new_tab(url="steed:features", return_tab=True)

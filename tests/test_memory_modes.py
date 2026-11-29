@@ -327,6 +327,26 @@ class MemoryModeTests(unittest.TestCase):
         )
         self.assertEqual(memory_modes.values(self.config), before)
 
+    def test_shift_escape_opens_the_memory_page(self):
+        # Chrome's task manager key, from the page or the address bar.
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtTest import QTest
+
+        blank = self.window._new_tab(url="about:blank", return_tab=True)
+
+        def shown():
+            current = self.window.tabs[self.window.current_tab_index]
+            return getattr(current, "workspace_name", None) == "memory"
+
+        for target in (blank.focusProxy, lambda: self.window.address_bar.address_input):
+            self.window._switch_tab(self.window.tabs.index(blank))
+            self.assertFalse(shown())
+            widget = target()
+            widget.setFocus()
+            self.settle()
+            QTest.keyClick(widget, Qt.Key.Key_Escape, Qt.KeyboardModifier.ShiftModifier)
+            self.wait(shown)
+
     def test_free_memory_now_unloads_every_background_tab_and_says_how_much(self):
         import threading
         from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
