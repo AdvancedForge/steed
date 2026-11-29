@@ -196,6 +196,26 @@ class WindowTests(unittest.TestCase):
         dialog.remove_selected()
         self.assertEqual([e.url for e in history.entries()], ["https://one.test/"])
 
+    def test_history_shows_a_long_address_in_one_or_two_lines(self):
+        # Amazon's tracking address took twelve lines of the list.
+        long = (
+            "https://www.amazon.ca/Sony-WH-1000XM6-Headphones-Microphones/dp/"
+            "B0F3PQHWTZ/ref=sr_1_1?dib=" + "eyJ2IjoiMSJ9" * 20 + "&keywords=sony&th=1"
+        )
+        history = self.window.history
+        history.record(long, "Sony WH-1000XM6")
+        dialog = HistoryDialog(history, self.window, lambda url: None)
+        self.addCleanup(dialog.deleteLater)
+        shown = dialog.items.item(0, 2).text()
+        self.assertLessEqual(len(shown), 64)
+        self.assertTrue(shown.startswith("amazon.ca/Sony-WH-1000XM6"), shown)
+        self.assertTrue(shown.endswith("&th=1"), shown)
+        # Opening, copying and searching use the whole address.
+        dialog.items.selectRow(0)
+        self.assertEqual(dialog.selected(), long)
+        dialog.search.setText("eyJ2IjoiMSJ9eyJ2")
+        self.assertEqual(dialog.items.rowCount(), 1)
+
     def test_the_tab_menu_keeps_close_in_reach(self):
         self.window._new_tab(url="about:blank")
         with patch.object(self.window, "_show_html_menu") as shown:

@@ -319,8 +319,8 @@ The menu bar has six categories, in this order:
   One already open is shown again rather than opened twice, and one opened
   from a New Tab takes that tab's place (Back returns to it), as in Chrome.
 - **Bookmarks and History:** Bookmark This Page, Manage Bookmarks, Browsing
-  History (with when you visited each page; right-click a page to open, copy
-  or remove it), Find a Page I Saw and Clear Browsing History. History also
+  History (with when you visited each page and its address, a long one
+  shortened to a line or two; right-click a page to open, copy or remove it), Find a Page I Saw and Clear Browsing History. History also
   lists the pages a single-page site shows without loading a new one (a
   YouTube search, then a video), each once, under the title it gives itself.
   **Tabs → Tab Groups** assigns/removes the current tab's group, collapses/expands
