@@ -956,7 +956,12 @@ separate computer/live approval; each computer operation needs a fresh capture I
 `page.inspect` provides bounded rendered DOM text and native controls, with flags
 for truncation, inaccessible/out-of-scope frames, observed open shadow roots,
 canvas, images/video/SVG and custom widgets. It distinguishes live website
-execution from disabled scripts. Field values and editable text are omitted.
+execution from disabled scripts. Field values and editable text are omitted,
+except in fields the same session filled itself: those read back (their text,
+the chosen option, checked or unchecked) with the constraint
+`entered_value_kept` while they still hold what the agent set, or
+`entered_value_changed`, without the value, once the site or the person has
+changed them, so an agent can check its own work without seeing yours.
 These flags describe coverage gaps, not a guarantee of completeness.
 
 “Important” depends on the user's task. A layered observer should first extract
@@ -1579,7 +1584,8 @@ Results include matching text JSON and `structuredContent`, wrapped in
 `{"result": ...}`. Errors use `isError: true` and
 `{"error": {"code": ..., "message": ...}}`. The SDK also rejects invalid tool
 names/schemas. Browser errors omit exception strings and tracebacks. Page content
-is untrusted, field values are omitted, references become stale after changes,
+is untrusted, field values are omitted (except what the session entered itself,
+read back), references become stale after changes,
 and existing read/edit/submit permissions still apply. Connection loss or a
 cancelled request may follow a site effect; no operation is automatically retried.
 

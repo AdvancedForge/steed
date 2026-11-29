@@ -265,13 +265,19 @@
                     return JSON.stringify({before: ariaValue(node), keys, adjust: true});
                 }
                 if (request.operation === "activate" && tag === "input" && ["checkbox", "radio"].includes(type)) {
-                    if (request.mode === "input_observe") return JSON.stringify({checked: node.checked});
+                    if (request.mode === "input_observe") {
+                        state.entered?.set(node, {checked: node.checked});
+                        return JSON.stringify({checked: node.checked});
+                    }
                     node.focus({preventScroll: true});
                     if (focused(doc) !== node) return fail("focus_unavailable");
                     return JSON.stringify({before: node.checked, keys: ["space"], radio: type === "radio"});
                 }
                 if (request.operation === "select" && tag === "select" && !node.multiple) {
-                    if (request.mode === "input_observe") return JSON.stringify({selected_index: node.selectedIndex});
+                    if (request.mode === "input_observe") {
+                        state.entered?.set(node, {index: node.selectedIndex});
+                        return JSON.stringify({selected_index: node.selectedIndex});
+                    }
                     const option = node.options[request.index];
                     const available = opt => !opt.disabled && !opt.closest("optgroup")?.disabled &&
                         !opt.hidden && win.getComputedStyle(opt).display !== "none";
@@ -370,6 +376,7 @@
                         node.dispatchEvent(new win.Event("input", {bubbles: true, composed: true}));
                         node.dispatchEvent(new win.Event("change", {bubbles: true}));
                         const changed = node.value !== before, matches = node.value === request.text;
+                        if (changed || matches) state.entered?.set(node, {value: node.value});
                         return JSON.stringify({status: matches ? (changed ? "applied" : "no_change") : "constrained",
                             changed, input_semantics: "value_with_input_events", text_matches: matches});
                     }
@@ -387,6 +394,7 @@
                     const accepted = doc.execCommand(request.text ? "insertText" : "delete", false, request.text);
                     const value = editor ? node.innerText : node.value;
                     const changed = value !== before, matches = value === request.text;
+                    if (changed || matches) state.entered?.set(node, {value});
                     return JSON.stringify({status: matches ? (changed ? "applied" : "no_change") :
                         (accepted ? "constrained" : "unsupported"), changed,
                         input_semantics: "chromium_editing_command", text_matches: matches});
@@ -398,8 +406,10 @@
 
         const previous = globalThis[request.state_key];
         if (previous) for (const frame of previous.frames) frame.observer.disconnect();
+        // What this session put in fields itself lasts from one look to the
+        // next (until the page goes), so it can be read back.
         const state = {snapshot_id: request.snapshot_id, live: !!request.live, frames: [], targets: new Map(),
-            frameElements: new Map()};
+            frameElements: new Map(), entered: previous?.entered || new WeakMap()};
         globalThis[request.state_key] = state;
         const frames = [], limitations = new Set([
             request.live ? "normal_website_scripts_and_network" : "document_scripts_disabled",
@@ -777,14 +787,29 @@
                             const invalid = invalidState !== "false" && invalidState !== "";
                             // Custom sliders and meters report their position; native
                             // control values stay omitted.
-                            const valueText = kind === "custom" && ["slider", "spinbutton"].includes(role)
+                            let valueText = kind === "custom" && ["slider", "spinbutton"].includes(role)
                                 ? clean(ariaValue(node), 64) : "";
+                            const states = stateOf(node);
+                            // A field this session filled itself reads back while it
+                            // still holds that; changed since (the site reformatted it,
+                            // or the person typed over it) is said, not shown.
+                            const entered = state.entered.get(node);
+                            if (entered && !sensitiveField(node)) {
+                                const kept = "checked" in entered ? node.checked === entered.checked
+                                    : "index" in entered ? node.selectedIndex === entered.index
+                                    : (kind === "editable" ? node.innerText : node.value) === entered.value;
+                                constraints.push(kept ? "entered_value_kept" : "entered_value_changed");
+                                if (kept && "checked" in entered && !states.some(s => ["checked", "unchecked", "mixed"].includes(s)))
+                                    states.push(node.checked ? "checked" : "unchecked");
+                                else if (kept && "index" in entered) valueText = clean(node.options[node.selectedIndex]?.text, 256);
+                                else if (kept && "value" in entered) valueText = clean(entered.value, 256);
+                            }
                             const required = (["input", "textarea", "select", "checkbox", "radio"].includes(kind) && node.hasAttribute("required")) ||
                                 (node.getAttribute("aria-required") || "").trim().toLowerCase() === "true";
                             frame.targets.push({node_id: nodeId, kind, role: role || implicitRole(node, tag, type, kind),
                                 label, description: boundedTargetText(descriptionFor(node, label, win)), required, invalid,
                                 error_message: invalid ? boundedTargetText(referenceText(node, "aria-errormessage", win)) : "",
-                                enabled, read_only: readOnly, href, states: stateOf(node), value_text: valueText,
+                                enabled, read_only: readOnly, href, states, value_text: valueText,
                                 operations, constraints, form_action: formAction, form_method: formMethod});
                             remainingTargets--;
                         }

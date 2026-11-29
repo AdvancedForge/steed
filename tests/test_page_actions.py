@@ -192,6 +192,38 @@ class PageActionTests(unittest.TestCase):
             with self.assertRaises(PageInspectionError):
                 self.act(task_id, session_id, "Choice", "select", index=index)
 
+    def test_what_the_agent_filled_in_reads_back_and_nothing_else(self):
+        task_id, _, session_id, page = self.opened()
+        self.act(task_id, session_id, "Text", "enter", text="Test Person")
+        self.act(task_id, session_id, "Message", "enter", text="Extra\ncheese")
+        self.act(task_id, session_id, "Check", "activate")
+        self.act(task_id, session_id, "Choice", "select", index=1)
+
+        def targets():
+            snapshot = self.inspect(task_id, session_id)
+            return snapshot, {t.label: t for t in snapshot.frames[0].targets}
+
+        snapshot, found = targets()
+        self.assertEqual(found["Text"].value_text, "Test Person")
+        self.assertIn("entered_value_kept", found["Text"].constraints)
+        self.assertEqual(found["Message"].value_text, "Extra cheese")
+        self.assertIn("checked", found["Check"].states)
+        self.assertEqual(found["Choice"].value_text, "Second")
+        # What it didn't fill stays unread.
+        for label in ("Limited", "Password", "Radio"):
+            self.assertEqual(found[label].value_text, "")
+            self.assertNotIn("entered_value_kept", found[label].constraints)
+        self.assertNotIn("checked", found["Radio"].states)
+        self.assertNotIn("SECRET", repr(snapshot))
+        # Typed over since (by the person, or the site): said, not shown.
+        self.script(page, "document.getElementById('text').value='PERSON_SECRET';true")
+        snapshot, found = targets()
+        self.assertEqual(found["Text"].value_text, "")
+        self.assertIn("entered_value_changed", found["Text"].constraints)
+        self.assertNotIn("SECRET", repr(snapshot))
+        # Nothing typed goes to the task's journal.
+        self.assertNotIn("Test Person", repr(self.service.store.events(task_id)))
+
     def test_activation_uses_trusted_keyboard_and_control_events_without_a_view(self):
         task_id, _, session_id, page = self.opened()
         self.script(
