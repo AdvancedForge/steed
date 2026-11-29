@@ -91,6 +91,25 @@ class LinkRuleTests(unittest.TestCase):
             "https://a.example/x?q=4",
         )
 
+    def test_an_address_with_nothing_to_remove_stays_as_written(self):
+        # Google's bot check redirects to an address whose continue= holds the
+        # search unencoded. Rewriting it (as encoding every parameter did)
+        # changed the address of a redirect the engine was following, and the
+        # page failed with ERR_FAILED instead of showing the check.
+        sorry = (
+            "https://www.google.com/sorry/index?continue=https://www.google.com/"
+            "search%3Fq%3Dsony%2Bwh-1000xm6%26sei%3DUHQLa7&q=EhAmB_6o9KM7"
+        )
+        for rules in ({"link_rules": "steed"}, CLEARURLS):
+            self.assertEqual(clean_link(sorry, rules), sorry)
+        # Removing a tracker leaves the other parameters as the site wrote them.
+        self.assertEqual(
+            clean_link(
+                "https://example.com/a?next=https://b.example/x%3Fy&utm_source=z"
+            ),
+            "https://example.com/a?next=https://b.example/x%3Fy",
+        )
+
     def test_settings_check_the_choice(self):
         from ui.settings_dialog import DEFAULTS, SettingsDialog
 

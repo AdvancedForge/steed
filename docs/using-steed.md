@@ -11,7 +11,7 @@ become Global, while other explicitly selected profiles are preserved.
 
 `steed:welcome` is a short tour in four steps, one idea each: how Steed looks
 (a photo or colour background, marked **Chosen**, and a **Liquid glass**
-switch; both apply as you choose), three quick questions, bringing
+switch; both apply as you choose), four quick questions, bringing
 your bookmarks, history and passwords from another browser (or from a
 bookmarks file you exported: **Import a bookmarks file…**), and bringing an
 assistant, or not: Steed works fully without one, and five cards (on this
@@ -35,6 +35,13 @@ says which under it (all can be changed later):
 | | Balanced | Memory: Balanced, every effect, tab previews |
 | | Light on memory | Memory: Memory saver, fewer effects, no tab previews |
 | How should Steed tell you things? | On my desktop / Only inside Steed / Only when it needs me / Not at all | [Notifications](#notifications) |
+| Block ads and trackers? | Block most | Ad blocking on, and EasyList and EasyPrivacy downloaded at once |
+| | Only the main networks | Ad blocking on with Steed's starter list (the default) |
+| | Don't block | Ad blocking off |
+
+Blocking is on from the start either way; the answers say so, and that video
+ads a site plays from its own servers (YouTube's) still show. Tools → Ad
+Blocking takes rules of your own as well.
 
 The answers are kept in `config.json` as `welcome_answers`. After that,
 Steed teaches as you go: the first time you reach the address bar, a website,
@@ -124,7 +131,9 @@ each Never, Ask or Always (changing one shows the area as Custom).
 
 Ctrl+D, or the star at the end of the address bar, saves an HTTP(S) page with
 an editable name and folder; the star is filled on pages you have bookmarked
-(click it to edit), and Steed says when one is saved. **Bookmarks and History →
+(click it to edit), also when the site sent you on from the bookmarked address
+(a bookmark of theguardian.com that lands on /international), and Steed says
+when one is saved. **Bookmarks and History →
 Manage Bookmarks** searches names/addresses/folders, filters by folder, and edits names,
 addresses and folder labels while preserving bookmark IDs. Type a new folder name
 when saving/editing; an empty folder means Unfiled. Changes from another window
@@ -314,9 +323,11 @@ The menu bar has six categories, in this order:
   links you open in new tabs go next to their page. Steed's own pages (History,
   Bookmarks, Downloads, Passwords…) open with the cursor in their search box,
   and switching or closing tabs from the keyboard leaves it in the page shown.
+  One already open is shown again rather than opened twice, and one opened
+  from a New Tab takes that tab's place (Back returns to it), as in Chrome.
 - **Bookmarks and History:** Bookmark This Page, Manage Bookmarks, Browsing
-  History (with when you visited each page; right-click a page to open, copy
-  or remove it), Find a Page I Saw and Clear Browsing History. History also
+  History (with when you visited each page and its address, a long one
+  shortened to a line or two; right-click a page to open, copy or remove it), Find a Page I Saw and Clear Browsing History. History also
   lists the pages a single-page site shows without loading a new one (a
   YouTube search, then a video), each once, under the title it gives itself.
   **Tabs → Tab Groups** assigns/removes the current tab's group, collapses/expands
@@ -706,7 +717,12 @@ browsing data):
 
 - **Remove tracking from addresses** (on): before a page loads, parameters that
   only follow you across sites (utm_…, fbclid, gclid and others, as Copy Clean
-  Link removes) are dropped from its address. **Tracking rules** picks how:
+  Link removes) are dropped from its address; the rest of it stays exactly as
+  the site wrote it, and an address with nothing to remove is left alone
+  (Google's "unusual traffic" check, for one, failed to load when Steed
+  rewrote its address). A page a site redirects to is cleaned too: Steed
+  loads the cleaned address afresh, except after a form is sent, when the
+  redirect is followed as it is. **Tracking rules** picks how:
   Steed's short list (the default and the most cautious: the same few
   parameters on every site), **ClearURLs** (the ClearURLs project's rules,
   bundled with Steed under the LGPL-3.0: hundreds of site rules such as
@@ -2040,7 +2056,10 @@ keeps its own.
 **Tabs on the side.** View → Appearance → **Tabs on the Side** puts tabs in a
 list on the left (Style → Tabs also offers the right, and the width can be
 dragged). Groups show as a heading over their tabs; click it to collapse the
-group to its first tab with a count, and again to open it.
+group to its first tab with a count, and again to open it. A group stays one
+run of tabs: a web page opened beside a grouped tab joins its group (as in
+Chrome), while Steed's own pages (History, Bookmarks, Settings…) and tabs
+opened next to a collapsed group open after the group, outside it.
 
 **Mouse gestures** (off; Settings → General). Hold the right button over a
 page and draw: ← Back, → Forward, ↓ New tab, ↓→ Close tab, ↑↓ Reload. A plain

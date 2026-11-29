@@ -339,7 +339,8 @@ class HistoryDialog(HtmlSettingsDialog):
         for entry in entries:
             row = self.items.rowCount()
             self.items.insertRow(row)
-            for column, value in enumerate((when(entry.time), entry.title, entry.url)):
+            shown = (when(entry.time), entry.title, short_address(entry.url))
+            for column, value in enumerate(shown):
                 item = QTableWidgetItem(value)
                 item.setData(Qt.ItemDataRole.UserRole, entry.url)
                 self.items.setItem(row, column, item)
@@ -382,6 +383,17 @@ class HistoryDialog(HtmlSettingsDialog):
             self.items.viewport().mapToGlobal(pos) if pos is not None else QCursor.pos()
         )
         self.menu = menu
+
+
+def short_address(url, room=64):
+    """An address as a history row shows it: without https://, and past room
+    characters its middle elided, so a shop's tracking address is one line
+    or two, not twelve. Search, open and Copy address use the whole one."""
+    text = url.removeprefix("https://").removeprefix("www.")
+    if len(text) <= room:
+        return text
+    head = room * 2 // 3
+    return text[:head] + "…" + text[-(room - head - 1) :]
 
 
 def when(seconds):

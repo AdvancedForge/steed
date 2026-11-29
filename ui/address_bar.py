@@ -168,6 +168,22 @@ class SuggestionDelegate(QStyledItemDelegate):
         painter.restore()
 
 
+def bookmarked_address(saved, *addresses) -> str:
+    """The first of the saved bookmark addresses naming one of these pages (a
+    trailing slash aside), checked in the order given; "" if none does.
+
+    A page a site redirected to counts as bookmarked when the address it was
+    asked for is (a bookmark of theguardian.com that lands on /international),
+    so the star fills for the bookmark you opened."""
+    for address in addresses:
+        if not address:
+            continue
+        for url in saved:
+            if url.rstrip("/") == address.rstrip("/"):
+                return url
+    return ""
+
+
 class AddressInput(QLineEdit):
     """Keep the user's typing, and its undo/redo history, while pages update."""
 
@@ -366,6 +382,8 @@ class AddressBar(QWidget):
         self.site_action.triggered.connect(self.site_menu_requested.emit)
         # The star: filled when this page is bookmarked; click to save or edit.
         self.bookmarked = False
+        # The address the page was asked for, before the site redirected.
+        self.requested_url = ""
         self.star_action = self.address_input.addAction(
             icon("star", "#5d6c83", 16), QLineEdit.ActionPosition.TrailingPosition
         )
@@ -654,11 +672,13 @@ class AddressBar(QWidget):
         self.star_action.setVisible(web)
         if not web:
             return
-
-        def same(address):
-            return address.rstrip("/") == url.rstrip("/")
-
-        self.bookmarked = any(same(saved) for _, saved in self.bookmark_entries)
+        self.bookmarked = bool(
+            bookmarked_address(
+                [saved for _, saved in self.bookmark_entries],
+                url,
+                self.requested_url,
+            )
+        )
         colors = self.colors
         self.star_action.setIcon(
             icon(
@@ -822,9 +842,12 @@ class AddressBar(QWidget):
             return ""
         return text.lower().removeprefix("www.")
 
-    def set_url(self, url: str) -> None:
-        """Show the current page URL unless the user is editing the field."""
+    def set_url(self, url: str, requested: str = "") -> None:
+        """Show the current page URL unless the user is editing the field.
+        requested: the address the page was asked for, when the site
+        redirected (the star counts a bookmark of either)."""
         self.address_input.show_page_url(url)
+        self.requested_url = requested
         scheme = QUrl(url).scheme()
         kind = {"https": "lock", "http": "unlocked", "steed": "internal"}.get(
             scheme, "search"
@@ -833,6 +856,12 @@ class AddressBar(QWidget):
             self.site_kind = kind
             self._update_site_icon()
         self._update_star()
+
+    def set_requested(self, requested: str) -> None:
+        """The address the page shown was asked for (known once it loaded)."""
+        if requested != self.requested_url:
+            self.requested_url = requested
+            self._update_star()
 
     def _update_site_icon(self):
         tips = {

@@ -15,7 +15,7 @@ Your own parameter names (link_rules_extra) are removed with any of them.
 import json
 import re
 from pathlib import Path
-from urllib.parse import parse_qsl, unquote, urlencode, urlsplit, urlunsplit
+from urllib.parse import unquote, unquote_plus, urlsplit, urlunsplit
 
 # Parameters that only identify a campaign, click or sharer, never the page.
 TRACKING = frozenset(
@@ -141,15 +141,22 @@ def _providers(config):
 
 
 def _drop(url, removable):
+    """url without the parameters removable() names. The rest stay exactly as
+    the site wrote them: an address with nothing to remove is not rewritten
+    (Google's bot check sends continue=https://… unencoded, and changing the
+    address of a redirect the engine is following fails the page load)."""
     parts = urlsplit(url)
     if not parts.query:
         return url
+    pieces = parts.query.split("&")
     kept = [
-        (name, value)
-        for name, value in parse_qsl(parts.query, keep_blank_values=True)
-        if not removable(name)
+        piece
+        for piece in pieces
+        if piece and not removable(unquote_plus(piece.split("=", 1)[0]))
     ]
-    return urlunsplit(parts._replace(query=urlencode(kept, doseq=True)))
+    if len(kept) == len([piece for piece in pieces if piece]):
+        return url
+    return urlunsplit(parts._replace(query="&".join(kept)))
 
 
 def clean_link(url: str, config=None, *, follow_redirects=True) -> str:

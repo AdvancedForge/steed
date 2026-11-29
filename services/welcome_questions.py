@@ -1,5 +1,5 @@
-"""Welcome's three quick questions: how often you use AI, more features or a
-lighter Steed, and how you like notifications. Each is optional, each answer
+"""Welcome's four quick questions: how often you use AI, more features or a
+lighter Steed, how you like notifications, and how much to block ads. Each is optional, each answer
 sets a few defaults (said under the question, so nothing is hidden), and all
 of them can be changed later in Settings. The answers are kept in
 config.json as welcome_answers.
@@ -32,6 +32,15 @@ QUESTIONS = (
             ("steed", "Only inside Steed"),
             ("needs_me", "Only when it needs me"),
             ("off", "Not at all"),
+        ),
+    ),
+    (
+        "ads",
+        "Block ads and trackers?",
+        (
+            ("lists", "Block most"),
+            ("starter", "Only the main networks"),
+            ("off", "Don't block"),
         ),
     ),
 )
@@ -120,7 +129,39 @@ EFFECTS = {
             "No notifications. Steed's own bars still show what needs you.",
         ),
     },
+    # Blocking is on from the start with Steed's starter list; asking says so,
+    # and offers the full lists (or none). Your own rules: Tools → Ad Blocking.
+    "ads": {
+        "lists": (
+            {"adblock_enabled": True},
+            None,
+            None,
+            None,
+            "Steed downloads EasyList and EasyPrivacy now and keeps them up to "
+            "date. Video ads a site plays from its own servers, as YouTube does, "
+            "still show.",
+        ),
+        "starter": (
+            {"adblock_enabled": True},
+            None,
+            None,
+            None,
+            "Steed's short starter list blocks the big ad and tracker networks "
+            "(on from the start). Tools → Ad Blocking downloads fuller lists or "
+            "takes rules of your own.",
+        ),
+        "off": (
+            {"adblock_enabled": False},
+            None,
+            None,
+            None,
+            "No ad blocking. Tools → Ad Blocking turns it on again.",
+        ),
+    },
 }
+
+# Answers that also start something: the full ad-blocking lists download.
+DOWNLOAD_LISTS = ("ads", "lists")
 
 
 def answers(config):

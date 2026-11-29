@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from PyQt6.QtCore import QCoreApplication, QEvent
+from PyQt6.QtCore import QCoreApplication, QEvent, QPoint
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser.browser_window import BrowserWindow
@@ -59,6 +59,53 @@ class GroupTests(unittest.TestCase):
             self.window._set_tab_group_existing(self.window.tabs.index(tab), name)
             tabs.append(tab)
         return self.window.tab_manager.ensure_group(name), tabs
+
+    def test_a_new_tab_never_splits_a_group(self):
+        window = self.window
+        group, (first, second) = self.grouped(
+            "Browsers & Linux", ["https://example.org/a", "https://example.org/b"]
+        )
+        window._switch_tab(window.tabs.index(first))
+        # Bookmarks (Ctrl+Shift+O) from the group's first tab opens after the
+        # group, outside it: it used to land inside and split it in two.
+        page = window._open_management("bookmarks")
+        self.assertEqual(window.tabs.index(page), window.tabs.index(second) + 1)
+        self.assertIsNone(page.group_id)
+        # A web page opened beside a grouped tab joins the group instead.
+        window._switch_tab(window.tabs.index(first))
+        tab = window._new_tab(url="https://example.org/c", return_tab=True)
+        self.assertEqual(tab.group_id, group.group_id)
+        members = [i for i, t in enumerate(window.tabs) if t.group_id == group.group_id]
+        self.assertEqual(members, list(range(members[0], members[-1] + 1)))
+        self.assertEqual(len(members), 3)
+
+    def test_the_group_name_box_opens_at_its_tab(self):
+        # It opened where the menu was clicked, sized for a settings page:
+        # off to one side, half over the agent sidebar.
+        from ui.html_dialog import HtmlDialog
+
+        window = self.window
+        tab = window._new_tab(url="about:blank", return_tab=True)
+        index = window.tabs.index(tab)
+        strip = window.tab_bar
+        clicked = strip.mapToGlobal(QPoint(200, strip.height() // 2))
+        with patch.object(window, "_show_html_menu"):
+            window._show_tab_menu(index, clicked)
+        placed = []
+
+        def shown(host):
+            placed.append(host.geometry())
+            return 0  # Cancel.
+
+        with patch.object(HtmlDialog, "exec", shown):
+            window._handle_group_rename_request(index)
+        (box,) = placed
+        self.assertEqual(box.width(), 420)
+        self.assertEqual(box.left(), clicked.x() - 40)
+        self.assertEqual(
+            box.top(), strip.mapToGlobal(QPoint(0, strip.height())).y() + 4
+        )
+        self.assertIsNone(tab.group_id)
 
     def test_colours_are_shown_and_kept(self):
         group, _ = self.grouped("Work", ["https://example.org/a"])

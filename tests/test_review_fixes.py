@@ -196,6 +196,26 @@ class WindowTests(unittest.TestCase):
         dialog.remove_selected()
         self.assertEqual([e.url for e in history.entries()], ["https://one.test/"])
 
+    def test_history_shows_a_long_address_in_one_or_two_lines(self):
+        # Amazon's tracking address took twelve lines of the list.
+        long = (
+            "https://www.amazon.ca/Sony-WH-1000XM6-Headphones-Microphones/dp/"
+            "B0F3PQHWTZ/ref=sr_1_1?dib=" + "eyJ2IjoiMSJ9" * 20 + "&keywords=sony&th=1"
+        )
+        history = self.window.history
+        history.record(long, "Sony WH-1000XM6")
+        dialog = HistoryDialog(history, self.window, lambda url: None)
+        self.addCleanup(dialog.deleteLater)
+        shown = dialog.items.item(0, 2).text()
+        self.assertLessEqual(len(shown), 64)
+        self.assertTrue(shown.startswith("amazon.ca/Sony-WH-1000XM6"), shown)
+        self.assertTrue(shown.endswith("&th=1"), shown)
+        # Opening, copying and searching use the whole address.
+        dialog.items.selectRow(0)
+        self.assertEqual(dialog.selected(), long)
+        dialog.search.setText("eyJ2IjoiMSJ9eyJ2")
+        self.assertEqual(dialog.items.rowCount(), 1)
+
     def test_the_tab_menu_keeps_close_in_reach(self):
         self.window._new_tab(url="about:blank")
         with patch.object(self.window, "_show_html_menu") as shown:
@@ -207,6 +227,34 @@ class WindowTests(unittest.TestCase):
         self.assertLessEqual(len(texts), 16)
         more = next(a.menu() for a in menu.actions() if a.text() == "More")
         self.assertIn("Keep This Tab Loaded", [a.text() for a in more.actions()])
+
+    def test_a_steed_page_opened_from_new_tab_takes_its_place(self):
+        # As in Chrome, rather than one more tab beside an empty New Tab.
+        from services.start_pages import page_name
+
+        window = self.window
+        blank = window._new_tab(return_tab=True)
+        self.wait(
+            lambda: page_name(blank.url()) == "newtab" and blank.history().count() == 1
+        )
+        count = len(window.tabs)
+        history = window._open_management("history")
+        self.assertIs(history, blank)
+        self.assertEqual(len(window.tabs), count)
+        self.assertEqual(blank.workspace_name, "history")
+        # From a web page a Steed page opens a tab of its own, and one already
+        # open is shown again rather than opened twice.
+        window._switch_tab(window.tabs.index(self.tab))
+        downloads = window._open_management("downloads")
+        self.assertIsNot(downloads, self.tab)
+        self.assertEqual(len(window.tabs), count + 1)
+        self.assertIs(window._open_management("history"), blank)
+        self.assertEqual(len(window.tabs), count + 1)
+        # Back returns to the New Tab it replaced.
+        window._go_back()
+        self.wait(
+            lambda: page_name(blank.url()) == "newtab" and not blank.workspace_name
+        )
 
     def test_steed_pages_are_named_in_their_tab(self):
         tab = self.window._new_tab(url="steed:settings", return_tab=True)

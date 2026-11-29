@@ -290,7 +290,36 @@ class BrowserPage(webengine.Page):
 
             QTimer.singleShot(0, follow_redirect)
             return False
+        if is_main_frame and kind == "redirect" and url.scheme() in ("http", "https"):
+            if _load_redirect_afresh(self, url):
+                return False
+            # The request filter leaves this one as it is (see there).
+            compatibility.following = QUrl(url)
         return True
+
+
+def _load_redirect_afresh(page, url) -> bool:
+    """A site redirecting to an address Steed would change (tracking removed,
+    HTTPS first) loads that address afresh, which the request filter then
+    changes as for any page. Qt WebEngine fails a redirect whose address the
+    filter changes (ERR_FAILED, after the request went out unchanged anyway).
+    Only after a GET, so no form is sent twice or lost."""
+    from browser import privacy
+
+    compatibility = page.site_compatibility
+    asked = url.toString()
+    target = privacy.navigation(asked, compatibility.config)
+    if (
+        compatibility.last_main_method != b"GET"
+        or target == asked
+        # Never round and round: the fresh load must end where it settles.
+        or privacy.navigation(target, compatibility.config) != target
+    ):
+        return False
+    # Not a failed HTTPS upgrade of the page that redirected.
+    compatibility.upgraded = None
+    QTimer.singleShot(0, lambda: sip.isdeleted(page) or page.setUrl(QUrl(asked)))
+    return True
 
 
 def placeholder(menu, text):
@@ -4617,6 +4646,13 @@ class BrowserWindow(QMainWindow):
                 self._switch_tab(self.tabs.index(existing))
                 self._focus_tab_content(existing, field=True)
                 return existing if return_tab else None
+            blank = self._new_tab_page_in_front()
+            if blank is not None and index is None and not self._restoring_tabs:
+                # As in Chrome: opened from New Tab, a Steed page takes its
+                # place (Back returns to it) instead of adding another tab.
+                self._navigate_tab_to_url(blank, url)
+                self._focus_tab_content(blank, field=True)
+                return blank if return_tab else None
         source_tab = self.tabs[self.current_tab_index] if self.tabs else None
         if source_tab is not None and (
             source_tab.workspace_name or getattr(source_tab, "agent_panel", False)
@@ -4644,6 +4680,18 @@ class BrowserWindow(QMainWindow):
             index = self.current_tab_index + 1
         # Ordinary tabs never open inside the pinned block at the start.
         index = max(self._pinned_count(), min(index, len(self.tabs)))
+        # Between two tabs of one group a tab would split it under two
+        # headers. Steed's own pages open after the group; a web page joins
+        # it (as in Chrome), unless the group is folded away.
+        inside = None if self._restoring_tabs else self._group_between(index)
+        if inside is not None and (workspace or agent_panel or inside.collapsed):
+            while (
+                index < len(self.tabs) and self.tabs[index].group_id == inside.group_id
+            ):
+                index += 1
+            inside = None
+        if inside is not None:
+            tab.group, tab.group_id = inside.name, inside.group_id
 
         self.tabs.insert(index, tab)
         self.tab_bar.insert_tab(index, title or "New Tab")
@@ -4671,6 +4719,29 @@ class BrowserWindow(QMainWindow):
             self._save_current_tabs()
         if return_tab:
             return tab
+
+    def _new_tab_page_in_front(self):
+        """The tab in front when it shows New Tab (a Steed page opened from
+        there replaces it), else None."""
+        tab = self._current_browser_tab()
+        if (
+            tab is None
+            or tab.workspace_name
+            or getattr(tab, "agent_panel", False)
+            or tab.pinned
+            or page_name(QUrl(self._tab_url(tab))) != "newtab"
+        ):
+            return None
+        return tab
+
+    def _group_between(self, index):
+        """The group whose tabs are on both sides of index, or None."""
+        if not 0 < index < len(self.tabs):
+            return None
+        left, right = self.tabs[index - 1].group_id, self.tabs[index].group_id
+        if left is None or left != right or self.tab_manager is None:
+            return None
+        return self.tab_manager.groups.get(left)
 
     def _close_tab(self, index: int, remember: bool = True):
         if not 0 <= index < len(self.tabs):
@@ -4899,15 +4970,14 @@ class BrowserWindow(QMainWindow):
         cur = self.tabs[index]
         self._update_page_actions()
         self._update_zoom()
-        self.address_bar.set_url(
-            "steed:agents"
-            if getattr(cur, "agent_panel", False)
-            else (
-                "steed:" + cur.workspace_name
-                if cur.workspace_name
-                else display_url(cur.url())
+        if getattr(cur, "agent_panel", False):
+            self.address_bar.set_url("steed:agents")
+        elif cur.workspace_name:
+            self.address_bar.set_url("steed:" + cur.workspace_name)
+        else:
+            self.address_bar.set_url(
+                display_url(cur.url()), self._asked_address(cur, cur.url())
             )
-        )
         self._update_history_buttons()
         self._update_window_title(cur.url())
         if follow:
@@ -6861,7 +6931,8 @@ class BrowserWindow(QMainWindow):
             and not getattr(tab, "agent_panel", False)
             and not tab.workspace_name
         ):
-            self.address_bar.set_url(display_url(url))
+            # The star also counts the address asked for before a redirect.
+            self.address_bar.set_url(display_url(url), self._asked_address(tab, url))
             self._update_window_title(url)
         if tab == self.tabs[self.current_tab_index]:
             self.store_bar.update_for(url)
@@ -7291,6 +7362,13 @@ class BrowserWindow(QMainWindow):
                     tab.setUrl(QUrl(target))
                     return
         tab.is_loading = False
+        if (
+            tab is self._current_browser_tab()
+            and not tab.workspace_name
+            and not getattr(tab, "agent_panel", False)
+        ):
+            # Committed by now: the star counts what it was asked for.
+            self.address_bar.set_requested(self._asked_address(tab, tab.url()))
         if ok:
             self._focus_committed(tab)  # No title came: it committed by now.
         else:
@@ -7722,6 +7800,12 @@ class BrowserWindow(QMainWindow):
         return host
 
     # ---------- Tab Group UI ----------
+    def _asked_address(self, tab, url) -> str:
+        """The address the page showing url was asked for, before its site
+        redirected; "" while url is still on its way (not yet the page shown)."""
+        item = tab.history().currentItem()
+        return item.originalUrl().toString() if item.url() == url else ""
+
     def _tab_url(self, tab):
         if getattr(tab, "agent_panel", False):
             return "steed:agents"
@@ -7945,6 +8029,8 @@ class BrowserWindow(QMainWindow):
         if not 0 <= index < len(self.tabs):
             return
         tab = self.tabs[index]
+        # Where it was right-clicked: a box about the tab opens there.
+        self._tab_menu_point = (tab, QPoint(position))
         web = tab.url().scheme() in ("http", "https")
         menu = QMenu(self)
         menu.addAction("New Tab to the Right", lambda: self._new_tab(index=index + 1))
@@ -8657,8 +8743,36 @@ class BrowserWindow(QMainWindow):
             for tab in list(self.tabs[self.tabs.index(anchor) + 1 :]):
                 self._close_tab_object(tab)
 
+    def _beside_tab(self, tab):
+        """Where a small box about a tab opens, as Chrome's group editor
+        does: under the tab strip at the tab (beside side tabs), not wherever
+        the menu that asked for it was."""
+        strip = self.tab_bar
+        clicked = getattr(self, "_tab_menu_point", None)
+        point = clicked[1] if clicked is not None and clicked[0] is tab else None
+        corner = strip.mapToGlobal(QPoint(0, 0))
+        if getattr(strip, "vertical", False):
+            return QPoint(
+                corner.x() + strip.width() + 6,
+                (point.y() if point is not None else corner.y() + 40) - 16,
+            )
+        return QPoint(
+            point.x() - 40
+            if point is not None
+            else corner.x() + strip.width() // 2 - 210,
+            corner.y() + strip.height() + 4,
+        )
+
     def _handle_group_rename_request(self, tab_index: int):
-        name, ok = QInputDialog.getText(self, "Tab Group", "Group name:")
+        if not 0 <= tab_index < len(self.tabs):
+            return
+        name, ok = QInputDialog.getText(
+            self,
+            "Tab Group",
+            "Group name:",
+            anchor=self._beside_tab(self.tabs[tab_index]),
+            size=(420, 240),
+        )
         if ok:
             group = name.strip() or None
             if group:
@@ -10504,9 +10618,41 @@ class BrowserWindow(QMainWindow):
         if not self.tabs:
             return
         tab = self.tabs[self.current_tab_index]
+        saved = self._saved_bookmark(tab)
+        if saved is not None:
+            # Already bookmarked (the star is filled): edit that bookmark, its
+            # name and folder as they are, rather than save it again as new.
+            self._edit_bookmark(
+                saved["url"],
+                saved["title"],
+                identity=saved["id"],
+                folder=saved.get("folder", ""),
+            )
+            return
         self._edit_bookmark(tab.url().toString(), tab.title())
 
-    def _edit_bookmark(self, url="", title=""):
+    def _saved_bookmark(self, tab):
+        """The bookmark the star shows for a tab (its address, or the one it
+        was asked for before the site redirected), or None."""
+        from ui.address_bar import bookmarked_address
+
+        source = self._bookmarks_profile()
+        try:
+            bookmarks = (
+                self.profile_manager.registry.start_pages.state(source)["bookmarks"]
+                if source
+                else []
+            )
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+        address = bookmarked_address(
+            [bookmark["url"] for bookmark in bookmarks],
+            tab.url().toString(),
+            self._asked_address(tab, tab.url()),
+        )
+        return next((b for b in bookmarks if address and b["url"] == address), None)
+
+    def _edit_bookmark(self, url="", title="", *, identity=None, folder=""):
         from ui.bookmarks_dialog import BookmarkDialog
 
         # In incognito, to the profile it came from (its bookmarks bar shows
@@ -10516,7 +10662,13 @@ class BrowserWindow(QMainWindow):
         if profile is None:
             return
         dialog = BookmarkDialog(
-            self.profile_manager.registry.start_pages, profile, self, url, title
+            self.profile_manager.registry.start_pages,
+            profile,
+            self,
+            url,
+            title,
+            identity=identity,
+            folder=folder,
         )
         if dialog.exec() == QDialog.DialogCode.Accepted and not self._closing:
             # Saved: the star fills (bookmarks changed) and this says so.
@@ -10565,6 +10717,10 @@ class BrowserWindow(QMainWindow):
                     registry.commit_layout(edited, base=saved)
                 except LayoutConflict:
                     pass
+        if question == "ads":
+            self.adblock.refresh_settings()
+            if (question, answer) == welcome_questions.DOWNLOAD_LISTS:
+                self.adblock.update()  # EasyList and EasyPrivacy, now.
         self._settings_applied()
         registry.start_pages.changed.emit(profile)  # The page shows the answer.
 
