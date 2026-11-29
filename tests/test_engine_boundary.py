@@ -21,7 +21,7 @@ from qt_test_support import WAIT_SECONDS, application
 from browser import webengine
 
 ROOT = Path(__file__).resolve().parents[1]
-SKIP = {".venv", ".git", "tests", "__pycache__", ".claude", "examples"}
+SKIP = {".venv", ".git", "tests", "__pycache__", ".claude", "examples", "notes"}
 ENGINE_MODULE = "browser/webengine.py"
 # Engine names with a Steed equivalent in webengine.py.
 WRAPPED = {
