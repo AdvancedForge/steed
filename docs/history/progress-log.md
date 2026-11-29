@@ -7,6 +7,46 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**What the sixth reviews found — November 29, 2026.** The three users rated
+Steed 5, 5.5 and 5 out of 10 (from 4, 6 and 6), with no crashes. Fixed:
+- *Agents*: a page sent to an agent says how much of it went ("characters
+  1–20,000 of 214,503") and the agent can read on, without a second question
+  for a page it was already allowed; every agent is told to answer only from
+  what it received (an agent had answered from a cut-off page as if the page
+  said it); your message shows at once, marked Sending…; Ask Agent About
+  Selection works in one click and attaches the page; a chat belongs to the
+  profile it started in, shows only in that profile's windows and reads or
+  takes control of only its tabs; switching assistant asks first and can
+  carry the conversation over; at two chats Steed asks which to close, never
+  closing one by itself; the page offer reads "Attach this page"; the model
+  picker stays on one row; the agent tip keeps off the chat.
+- *Errands and permissions*: every agent permission is one plain question
+  with Allow then Deny and the terms behind Show details; page.fill fills a
+  form in one call (a 9-field form took 17 model calls and 558k tokens);
+  Summarise Tabs keeps its buttons in view (a dialog is as tall as its
+  page); Watches show the price now against yours and each look; one
+  Spending card sets the per-chat question and the daily alert.
+- *Browsing*: Steed's settings-like pages share the Settings tab, as in
+  Chrome (History, Bookmarks and Downloads keep a tab each); a new tab's
+  address bar is empty to type in; many tabs keep a readable width and
+  scroll, with tab search always in reach; find is a small box over the page
+  (or the bar across it, under View); New Tab shows site icons, redraws only
+  the tab you see, closes its gear panel on a click elsewhere and shows the
+  photo's colour, not grey, while it loads; Print is in the main menu; the
+  extension bar recovers after Cancel and names what won't work; ad hiding
+  starts while a page loads; the cookie-notice note shows once a site; glass
+  tabs on the side are frosted to the bottom.
+- *Power users*: Settings and Everything lead to the keyboard shortcuts;
+  Ctrl+K and Ctrl+E search from the address bar; the command palette is
+  beside Settings in the menu; menus over pages are solid enough to read;
+  Welcome offers a plain browser with agent features off; each setting says
+  what it does in one plain line; Apply style says Applied beside the
+  button; "Saved." shows the same in every section; one Agents menu; the
+  fingerprinting setting says a unique canvas is it working.
+Not Steed's: the incognito window "lost" behind the main window was the
+review harness's (it had no window stacking order); Split View's half-width
+page is the sandbox's slow software redraw, gone in about three seconds.
+
 **A walk through before the sixth reviews — November 29, 2026.** Driving the
 merged build by hand in the reviewers' sandbox found: New Tab's address-bar
 tip stayed over a Steed page that took New Tab's place; for a tab at the
