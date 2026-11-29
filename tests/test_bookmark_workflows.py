@@ -243,6 +243,29 @@ class BookmarkWorkflowTests(unittest.TestCase):
             dialog.close()
             dialog.deleteLater()
 
+    def test_each_bookmark_takes_two_lines(self):
+        # Name, address and "Folder: …" took three lines each.
+        self.pages.add_bookmark(
+            "global", "https://www.bbc.com/news", "BBC News", folder="News"
+        )
+        self.pages.add_bookmark("global", "https://www.wikipedia.org/", "Wikipedia")
+        dialog = BookmarksDialog(self.pages, "global")
+        try:
+            rows = [dialog.items.item(i).text() for i in range(dialog.items.count())]
+            self.assertEqual(
+                rows,
+                [
+                    "BBC News\nhttps://www.bbc.com/news  ·  News",
+                    "Wikipedia\nhttps://www.wikipedia.org/",
+                ],
+            )
+            # The folder still finds it.
+            dialog.search.setText("news")
+            self.assertEqual(dialog.items.count(), 1)
+        finally:
+            dialog.close()
+            dialog.deleteLater()
+
     def test_native_edit_updates_url_folder_and_keeps_other_profile_untouched(self):
         self.pages.add_bookmark("global", "https://one.example/", "One")
         item = self.pages.state("global")["bookmarks"][0]

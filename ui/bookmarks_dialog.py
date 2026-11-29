@@ -209,9 +209,10 @@ class BookmarksDialog(HtmlSettingsDialog):
         self.items.clear()
         query, folder = self.search.text().casefold().strip(), self.folder.currentData()
         for bookmark in self.bookmarks:
+            # Two lines: the name, then the address and its folder.
             label = bookmark["title"] + "\n" + bookmark["url"]
             if bookmark.get("folder"):
-                label += "\nFolder: " + bookmark["folder"]
+                label += "  ·  " + bookmark["folder"]
             if (folder is not None and bookmark.get("folder", "") != folder) or (
                 query and query not in label.casefold()
             ):
