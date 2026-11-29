@@ -24,6 +24,8 @@ input[type="text"]:disabled { opacity: .6; }
 .toggle-row:first-child { padding-top: 0; border-top: none; }
 .toggle-row strong { font-weight: 600; font-size: 13.5px; }
 .toggle-row small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.5; font-weight: 400; margin-top: 5px; }
+/* What a switch leaves running is never cut short. */
+.toggle-row small.whole { display: block; -webkit-line-clamp: unset; overflow: visible; }
 input[role="switch"] { appearance: none; flex-shrink: 0; width: 36px; height: 21px; background: var(--border); border-radius: 20px; position: relative; cursor: pointer; border: 1px solid var(--border); }
 input[role="switch"]::after { content: ""; position: absolute; width: 15px; height: 15px; left: 2px; top: 2px; background: var(--surface); border-radius: 50%; box-shadow: 0 1px 3px #0002; }
 input[role="switch"]:checked { background: var(--accent); border-color: var(--accent); }

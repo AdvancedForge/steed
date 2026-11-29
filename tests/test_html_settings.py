@@ -420,6 +420,24 @@ class HtmlSettingsTests(unittest.TestCase):
         self.wait_for(lambda: self.config.get("agent_features") is True)
         self.assertEqual(set(shown().values()), {True})
 
+    def test_the_agent_features_switch_says_it_all(self):
+        # Its text was cut at three lines ("pause them under…"), so whether
+        # watches stop with it went unsaid.
+        window, dialog = self.loaded(section="agents")
+        note = "document.querySelector('label[for=agent_features] small')"
+        self.wait_for(lambda: self.value(dialog, note + ".offsetHeight > 0"))
+        self.assertIn("pause them", self.value(dialog, note + ".textContent"))
+        card = "document.querySelector('label[for=agent_features]').closest('.card, .settings-card')"
+        for width in ("auto", "520px"):
+            with self.subTest(width=width):
+                self.value(dialog, f"{card}.style.width = '{width}'; true")
+                self.assertTrue(
+                    self.value(
+                        dialog,
+                        f"{note}.scrollHeight <= {note}.clientHeight + 1",
+                    )
+                )
+
     def test_saving_keeps_the_settings_tab_open(self):
         window, dialog = self.loaded(section="view")
         tab = window.tabs[window.current_tab_index]
