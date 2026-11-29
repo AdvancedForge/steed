@@ -145,8 +145,16 @@ class BrowserPage(webengine.Page):
         window = getattr(tab, "browser_window", None)
         if window is None or window._closing or tab not in window.tabs:
             return
-        if tab is window.tabs[window.current_tab_index] and said(done):
-            window.status_bar.showMessage(said(done), 3000)
+        note = said(done)
+        if tab is not window.tabs[window.current_tab_index] or not note:
+            return
+        if done.get("answer") == "unanswered":
+            # Once a site in this window, not again on each of its pages.
+            noted = window.__dict__.setdefault("_banner_left_open", set())
+            if tab.url().host() in noted:
+                return
+            noted.add(tab.url().host())
+        window.status_bar.showMessage(note, 3000)
 
     def console_message(self, level, message, line, source):
         """Steed's own messages from scripts it runs in pages go to Steed."""
