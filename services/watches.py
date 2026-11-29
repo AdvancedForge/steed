@@ -438,7 +438,9 @@ class WatchService(QObject):
                 # Not news, but the Watches page says what it found (the
                 # price now and before), in the agent's words or the change.
                 found = quiet_note(reply) or change_summary(before, after)
-                self._done(watch, f"Changed, not the way you asked about: {found}")
+                self._done(
+                    watch, f"Something changed, but not what you asked about: {found}"
+                )
 
         judge.answered.connect(finished)
         judge.failed.connect(lambda _why: finished(""))

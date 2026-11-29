@@ -150,7 +150,7 @@ class WatchTests(unittest.TestCase):
             # The Watches page says what it found, not just that it changed.
             self.assertEqual(
                 self.service.list()[0]["last_result"],
-                "Changed, not the way you asked about: “$59” is now “$55”.",
+                "Something changed, but not what you asked about: “$59” is now “$55”.",
             )
             Shop.price = "44"
             self.look(watch)
