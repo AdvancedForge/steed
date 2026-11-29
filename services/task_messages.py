@@ -34,6 +34,15 @@ PAGE_MARK = re.compile(
 )
 
 
+# The whole line: "[label: title — address]", or a page in Compare with
+# Other Tabs ("### 1. title" and its address on the next line).
+PAGE_LINE = re.compile(
+    r"^\[(?:Attached tab|This page|Read by the skill's steps): .* — (\S*)\]$"
+    r"|^### \d+\. .*\n(https?://\S+)$",
+    re.MULTILINE,
+)
+
+
 def attached_pages(text):
     """How many pages a message carries."""
     return len(PAGE_MARK.findall(text)) if isinstance(text, str) else 0
@@ -113,6 +122,21 @@ class TaskMessages:
         ):
             first[task_id] = text
         return first
+
+    def sent_pages(self, task_id):
+        """The addresses (without a #part) of the pages you sent in this chat."""
+        self.store.get(task_id)
+        found = set()
+        for (text,) in self.store._db.execute(
+            "SELECT text FROM task_messages "
+            "WHERE task_id=? AND role='user' AND state!='cleared'",
+            (task_id,),
+        ):
+            found.update(
+                (marked or listed).split("#", 1)[0]
+                for marked, listed in PAGE_LINE.findall(text)
+            )
+        return found
 
     def summary(self, task_id):
         """Counts for the trusted UI; never expose file bodies or app results."""

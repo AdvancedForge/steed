@@ -77,7 +77,7 @@ READ_WAIT_MS = 8000
 LAST_READ_MS = 2000
 
 
-def _sendable(text):
+def sendable(text):
     """Page text as lines worth sending: no blank lines, table rules or
     control characters, and single spaces."""
     lines = []
@@ -110,7 +110,7 @@ def attached_pages(request, pages, limit=MESSAGE_BYTES, label="Attached tab"):
         title = title.replace("]", ")")[:120]
         address = str(address or "").replace("]", "%5D").replace(" ", "%20")[:300]
         marks.append(f"\n\n[{label}: {title} — {address}]\n")
-        body = UNREAD if text is None else _sendable(text)
+        body = UNREAD if text is None else sendable(text)
         bodies.append(body or NO_TEXT)
     room = limit - len(head.encode()) - sum(len(m.encode()) for m in marks)
     while marks and room < 0:

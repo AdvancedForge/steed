@@ -193,8 +193,10 @@ class TaskService(QObject):
                 "reading.status": lambda task_id, request_id: self._layout_action(
                     self.reading.status, task_id, request_id
                 ),
-                "browser.read_tab": lambda task_id, request_id: self._layout_action(
-                    self.tab_reading.read, task_id, request_id
+                "browser.read_tab": lambda task_id, request_id, offset=0, url=None: (
+                    self._layout_action(
+                        self.tab_reading.read, task_id, request_id, offset, url
+                    )
                 ),
                 "browser.read_tab_status": lambda task_id, request_id: (
                     self._layout_action(self.tab_reading.status, task_id, request_id)
