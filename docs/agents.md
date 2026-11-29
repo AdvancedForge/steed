@@ -1461,10 +1461,17 @@ tokens grow while a reply is under way (Claude Code and Codex say what each
 model call used); the cost comes when the reply ends. An agent that reports
 nothing shows nothing.
 
-**Ask me before a chat passes** (Settings and tools in the agent panel, or
-**Ask me before it passes an amount…** under the cost while none is chosen:
-Don't ask, the default, $0.25 to $10, or **Other amount…** of your own up to
-$1,000; config `agent_chat_cost_ask`) holds a chat
+**Settings → Agents → Spending** is the one place for both amounts: **Ask me
+before a chat passes** and **Tell me when a day passes**, each with Never, the
+amounts above or **Other amount…** of your own up to $1,000. Agent activity
+shows and sets the same two under **Spending**, and **Ask me before it passes
+an amount…** under a chat's cost (shown while none is chosen) opens Settings
+there.
+
+**Ask me before a chat passes** (Settings → Agents → Spending, Agent
+activity, or Settings and tools in the agent panel: Don't ask, the default,
+$0.25 to $10, or **Other amount…** of your own up to $1,000; config
+`agent_chat_cost_ask`) holds a chat
 once its reported cost passes that amount: the chat says so, with **Keep
 going** and **Stop chat**, a notification says it waits for you, and what you
 send it meanwhile waits ("Waits for you to keep going"). Keep going lets it

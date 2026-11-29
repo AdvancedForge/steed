@@ -1,5 +1,6 @@
 """steed:activity: what your agents did, a day or a week at a time, what
-each assistant used, and an optional alert when a day's cost passes a limit."""
+each assistant used, and both spending limits (also in Settings → Agents):
+ask before a chat passes an amount, and an alert when a day's cost does."""
 
 import sqlite3
 from datetime import date, datetime, timedelta
@@ -7,6 +8,7 @@ from datetime import date, datetime, timedelta
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QComboBox,
+    QGroupBox,
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -16,9 +18,12 @@ from PyQt6.QtWidgets import (
 )
 
 from services.agent_activity import (
+    COST_MOST,
+    OTHER_AMOUNT,
     agents_line,
-    cost_alert,
     permissions_line,
+    set_spending,
+    spending,
     summarize,
     task_line,
     totals_line,
@@ -41,15 +46,6 @@ def local_time(stamp, *, with_day=False):
     except ValueError:
         return ""
     return moment.strftime("%a %H:%M" if with_day else "%H:%M")
-
-
-# Settings → the alert: off, or a day's reported cost in US dollars.
-ALERTS = (0.0, 1.0, 2.0, 5.0, 10.0, 20.0)
-
-
-def dollars(value):
-    """$5, or $7.50 for an amount with cents."""
-    return f"${value:.0f}" if float(value).is_integer() else f"${value:.2f}"
 
 
 class ActivityDialog(HtmlSettingsDialog):
@@ -107,22 +103,35 @@ class ActivityDialog(HtmlSettingsDialog):
         )
         self.note.setWordWrap(True)
         layout.addWidget(self.note)
-        alert = QHBoxLayout()
-        alert.addWidget(QLabel("Tell me when a day's reported cost passes"))
-        self.alert = QComboBox()
-        self.alert.setAccessibleName("Cost alert")
-        for value in ALERTS:
-            self.alert.addItem(dollars(value) if value else "Never", value)
-        # Until you choose, when a day passes $5 (COST_ALERT). A limit set
-        # some other way (config.json, an agent's proposal) is shown as it is.
-        current = cost_alert(config)
-        if current not in ALERTS:
-            self.alert.addItem(f"{dollars(current)} (yours)", current)
-        self.alert.setCurrentIndex(self.alert.findData(current))
-        self.alert.currentIndexChanged.connect(self._alert_changed)
-        alert.addWidget(self.alert)
-        alert.addStretch()
-        layout.addLayout(alert)
+        # Spending: the same two amounts as Settings → Agents → Spending.
+        limits = QGroupBox("Spending")
+        rows = QVBoxLayout(limits)
+        about = QLabel(
+            "Amounts are what each assistant's app reports at API prices; on a "
+            "plan they come out of its limits. Steed charges nothing."
+        )
+        about.setWordWrap(True)
+        about.setProperty("role", "note")
+        rows.addWidget(about)
+        self.limits = {}
+        for kind, text in (
+            ("chat", "Ask me before a chat passes"),
+            ("day", "Tell me when a day's reported cost passes"),
+        ):
+            row = QHBoxLayout()
+            row.addWidget(QLabel(text))
+            choice = QComboBox()
+            choice.setAccessibleName(text)
+            choice.currentIndexChanged.connect(
+                lambda _, kind=kind: self._limit_chosen(kind)
+            )
+            row.addWidget(choice)
+            row.addStretch()
+            rows.addLayout(row)
+            self.limits[kind] = choice
+        self.alert = self.limits["day"]
+        self._show_limits()
+        layout.addWidget(limits)
         service.changed.connect(self.refresh)
         self.finished.connect(lambda _: self._disconnect())
         self.refresh()
@@ -133,9 +142,32 @@ class ActivityDialog(HtmlSettingsDialog):
         except TypeError:
             pass
 
-    def _alert_changed(self, index):
-        if self.config is not None:
-            self.config.set("agent_cost_alert", self.alert.itemData(index))
+    def _show_limits(self):
+        """Both amounts as they are now (Settings or the sidebar may have
+        changed them), with their choices."""
+        state = spending(self.config)
+        for kind, choice in self.limits.items():
+            choice.blockSignals(True)
+            choice.clear()
+            for value, label in state[kind + "_choices"]:
+                choice.addItem(label, value)
+            choice.setCurrentIndex(max(0, choice.findData(state[kind])))
+            choice.blockSignals(False)
+
+    def _limit_chosen(self, kind):
+        value = self.limits[kind].currentData()
+        if value == OTHER_AMOUNT:
+            from ui.prompts import InputDialog
+
+            typed, ok = InputDialog.getText(
+                self,
+                "Your own amount",
+                f"An amount in US dollars, as agents report it (up to ${COST_MOST:g}):",
+            )
+            value = typed if ok else ""
+        if self.config is not None and value:
+            set_spending(self.config, kind, value)
+        self._show_limits()
 
     def _span_changed(self, index):
         self.week = index == 1

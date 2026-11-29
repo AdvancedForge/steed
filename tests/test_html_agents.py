@@ -596,13 +596,13 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertEqual(self.value(sidebar, "$('cost-ask').value"), "0")
         self.assertIn("$1", self.value(sidebar, "$('cost-ask').textContent"))
         self.assertFalse(self.value(sidebar, "$('ask-cost').hidden"))
-        self.click(sidebar, "ask-cost")
-        self.wait_for(
-            lambda: self.value(
-                sidebar,
-                "$('options').open && document.activeElement === $('cost-ask')",
-            )
-        )
+        # The link opens the one place for both amounts: Settings → Agents
+        # → Spending.
+        with patch.object(window, "_open_settings") as opened:
+            self.click(sidebar, "ask-cost")
+            self.wait_for(lambda: opened.called)
+        self.assertEqual(opened.call_args.args, ("agents",))
+        self.assertEqual(opened.call_args.kwargs, {"intent": "spending"})
         # An amount of your own, too.
         with patch(
             "ui.prompts.InputDialog.getText", return_value=("$3.50", True)
