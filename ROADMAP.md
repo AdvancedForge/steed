@@ -81,6 +81,15 @@ daily-use workflow; they do not automatically block the agent milestones.
   frame; extensions don't reach iframes yet.
 - **Tab strip:** a group's chip scrolls away with the row instead of staying at
   its edge, and switching to side tabs briefly shows an empty sidebar.
+- **Left from the fifth reviews (November 29, 2026):** a folder tree beside
+  the Bookmarks manager's list; a visible grip on the agent sidebar's edge,
+  and its dragged width remembered; watches while Steed is closed (like
+  Chrome's background apps). Extension redirect rules that change a
+  main-frame redirect's address will meet the same Qt WebEngine 6.11 failure
+  Google's bot check did (ERR_FAILED); load such a redirect afresh, as page
+  navigation now does. For the user to decide: Layout folded into Style;
+  renaming Access & Permissions and Task Permissions; whether Steed's pages
+  share one tab.
 - **Bookmarks B1 — implemented above:** per-profile search/folder labels, stable-ID
   editing and atomic HTML import/export. Hierarchical empty-folder management and
   sync remain optional follow-ups.

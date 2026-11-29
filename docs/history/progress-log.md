@@ -7,6 +7,40 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**What the fifth reviews found — November 29, 2026.** The three users rated
+Steed 4, 6 and 6 out of 10 (from 5, 5 and 5), with no crashes. Fixed:
+- *Browsing*: a search Google sends to its bot check shows the check, not
+  "This site can't be reached" (removing trackers rewrote every address it
+  saw, and Qt WebEngine fails a redirect whose address changes; a redirect
+  Steed must clean now loads afresh); the bookmark star fills after a site
+  redirects, and clicking it edits that bookmark; a Steed page opened from
+  New Tab takes its place; a Steed page never splits a tab group, and a web
+  page opened inside a group joins it; the group name box opens at its tab,
+  and a dialog opened without a menu opens over the window; History shows a
+  long address in a line or two; bookmarks take two lines each; Welcome asks
+  how much to block ads. Reddit's "Prove your humanity" is Reddit's (it asks
+  any Chromium that sends a language), and the slow tooltips were the
+  harness's timing.
+- *Agents*: the message box offers the page you are on (offer it, add it or
+  don't); every reply has Copy, and a right-click copies; tables keep their
+  words whole; Extract This waits in the box; at two chats a waiting chat
+  whose conversation is saved makes room without a question; private
+  browsing offers no agent or model; a reply's note never covers the sidebar
+  and goes once you open the chat; the cost says it is at API prices on your
+  own account, and offers to ask before an amount (your own, too); the chat
+  list folds away when a chat opens for you. Summarise my tabs reads a woken
+  tab still loading; Steed's dialogs show their own name from the first
+  frame; Fill a form skips shop and article pages; agents read back what they
+  filled in (never passwords or cards); Find a Page I Saw names the assistant
+  it asks; Settings lists agent permissions; a watch says it looks by itself
+  while Steed is open, and its results read plainly.
+- *Power users*: your own CSS wins in dark mode and on New Tab; Shift+Esc
+  opens Memory, which says when background tabs freeze and unload (the
+  reviewer's tabs were too new for either); Settings saves each change as you
+  make it, has where the tabs go, and one switch hides every agent feature;
+  the command palette finds commands by what they do; plainer words in Style,
+  Profiles and Save Bookmark.
+
 **A walk through before the fifth reviews — November 28, 2026.** Driving
 the merged build by hand in the reviewers' sandbox, a site's notification
 bubble blocked the window and swallowed a message being typed to an agent.
