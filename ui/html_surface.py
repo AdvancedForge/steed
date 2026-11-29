@@ -2,6 +2,7 @@
 
 import json
 import re
+from html import escape
 from pathlib import Path
 from secrets import token_hex
 
@@ -68,10 +69,15 @@ class HtmlSurface(QWidget):
     # The page has drawn in place of its "Loading…" placeholder.
     drawn = pyqtSignal()
 
-    def __init__(self, asset, parent=None, *, label="agent", command_limit=48000):
+    def __init__(
+        self, asset, parent=None, *, label="agent", command_limit=48000, title=""
+    ):
         super().__init__(parent)
         self.asset = asset
         self.label = label
+        # What the page is called before it has drawn its state (a dialog's
+        # title), so its first frame never shows another name.
+        self.title = title
         self.command_limit = command_limit
         self.ready = False
         self.disposed = False
@@ -214,6 +220,7 @@ class HtmlSurface(QWidget):
         nonce = token_hex(16)
         try:
             html = (assets / f"{self.asset}.html").read_text(encoding="utf-8")
+            html = html.replace("{{TITLE}}", escape(self.title or ""))
             html = html.replace(
                 "{{STYLE}}",
                 (assets / "root.css").read_text(encoding="utf-8")

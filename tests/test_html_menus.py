@@ -64,6 +64,31 @@ class HtmlMenuTests(unittest.TestCase):
             f"document.querySelector({json.dumps('[data-control=' + chr(34) + key + chr(34) + ']')}).click(); true",
         )
 
+    def test_a_dialog_is_named_from_its_first_frame(self):
+        # On a busy engine the page draws seconds before it can show what the
+        # dialog holds: meanwhile it has the dialog's own name and says it is
+        # loading, never an empty "Settings".
+        from ui.html_surface import HtmlSurface
+
+        window = self.window()
+        source = QDialog(window)
+        source.setWindowTitle("Summarise <Tabs> with Agent")
+        QVBoxLayout(source).addWidget(QPushButton("Summarise"))
+        with patch.object(HtmlSurface, "_ready"):  # It never gets that far.
+            host = window._present_dialog(source, modal=False, force_html=True)
+            loaded = []
+            host.surface.page.loadFinished.connect(loaded.append)
+            self.wait_for(lambda: loaded)
+            self.assertEqual(
+                self.value(host, "document.getElementById('title').textContent"),
+                "Summarise <Tabs> with Agent",
+            )
+            self.assertEqual(
+                self.value(host, "document.getElementById('controls').innerText"),
+                "Loading…",
+            )
+            host.reject()
+
     def test_adblock_editor_roundtrip_keeps_controller_validation_and_save(self):
         window = self.window()
         source = AdBlockDialog(window.adblock, window)
