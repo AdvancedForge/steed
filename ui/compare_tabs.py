@@ -17,7 +17,15 @@ from PyQt6.QtWidgets import (
 )
 
 from services.task_messages import MESSAGE_BYTES
-from ui.page_text import NO_TEXT, TRIMMED, UNREAD, attached_pages, read_tab_text
+from ui.page_text import (
+    NO_TEXT,
+    TRIMMED_ROOM,
+    UNREAD,
+    attached_pages,
+    read_tab_text,
+    sendable,
+    trimmed,
+)
 
 MAX_TABS = 6
 # Room a compare draft leaves for the question you add before sending.
@@ -36,17 +44,20 @@ def comparison(pages, heading="Compare these pages:"):
     for number, (title, url, _) in enumerate(pages, start=1):
         parts.append(f"### {number}. {title or url}\n{url}\n\n")
     room = MESSAGE_BYTES - QUESTION_BYTES - len("\n\n".join(parts).encode())
-    budget = max(0, room // max(1, len(pages)) - len(TRIMMED.encode()))
+    budget = max(0, room // max(1, len(pages)) - TRIMMED_ROOM)
     for number, (_, _, text) in enumerate(pages, start=1):
         if text is None:  # The tab did not answer in time.
             parts[number] += UNREAD
             continue
-        body = "\n".join(line for line in text.splitlines() if line.strip())
+        body = sendable(text)
         if not body:  # The page gave no text.
             parts[number] += NO_TEXT
             continue
         cut = body.encode()[:budget].decode("utf-8", "ignore")
-        parts[number] += cut + (TRIMMED if len(cut) < len(body) else "")
+        # Cut short: how much went, and how the agent reads on.
+        parts[number] += cut + (
+            trimmed(len(cut), len(body)) if len(cut) < len(body) else ""
+        )
     return "\n\n".join(parts) + "\n\n"
 
 

@@ -49,7 +49,21 @@ def pdf_text(data: bytes) -> str:
     return text
 
 
-TRIMMED = " … (trimmed to fit; the page has more)"
+def trimmed(sent, total):
+    """Said after a page cut short to fit a message, to the agent (and the
+    chat's chip reads it to say so to you): how much went, and how to read
+    on (services.tab_reading counts the same characters)."""
+    return (
+        f" … (Only part of this page was sent: its first {sent:,} of {total:,} "
+        "characters. Answer only from this part, and say so when it doesn't "
+        "cover the question. To read on, call browser.read_tab with offset "
+        f"{sent} and this page's address as url.)"
+    )
+
+
+# How each such note starts, and the most room one takes.
+TRIMMED = " … (Only part of this page was sent"
+TRIMMED_ROOM = len(trimmed(9_999_999, 9_999_999).encode())
 # What to do when a page can't be read: said to the agent, which passes it
 # on, and shown in the chat with the message (agents.js: "couldn't be read").
 READ_FIX = (
@@ -98,8 +112,9 @@ def attached_pages(request, pages, limit=MESSAGE_BYTES, label="Attached tab"):
     attachment (a "[label: title — address]" line, which the chat shows as a
     chip, and the page's text), all within limit bytes of UTF-8 so it can
     always be sent. Pages share the room fairly: a short page sends all of
-    itself and leaves the rest to the others; a page cut short says so, and
-    one with no room for any text goes as its line alone. When even the
+    itself and leaves the rest to the others; a page cut short says how much
+    of it went and how to read on (trimmed), and one with no room for any
+    text goes as its line alone. When even the
     lines do not fit, the last pages stay behind; the request is never cut.
     pages: [(title, address, text)], text None for a page that could not be
     read (read_tab_text) or gave no text, which says so instead."""
@@ -122,7 +137,7 @@ def attached_pages(request, pages, limit=MESSAGE_BYTES, label="Attached tab"):
     for index in sorted(range(len(bodies)), key=lambda i: len(bodies[i].encode())):
         share = max(0, left // waiting)
         size = len(bodies[index].encode())
-        shares[index] = size if size <= share else share - len(TRIMMED.encode())
+        shares[index] = size if size <= share else share - TRIMMED_ROOM
         left -= min(size, share)
         waiting -= 1
     parts = [head]
@@ -136,8 +151,8 @@ def attached_pages(request, pages, limit=MESSAGE_BYTES, label="Attached tab"):
         cut = _cut(body, share)
         # End on a word where one is near, not mid-word.
         space = max(cut.rfind(" "), cut.rfind("\n"))
-        cut = cut[:space] if space > len(cut) - 40 else cut
-        parts.append(mark + cut.rstrip() + TRIMMED)
+        cut = (cut[:space] if space > len(cut) - 40 else cut).rstrip()
+        parts.append(mark + cut + trimmed(len(cut), len(body)))
     return "".join(parts)
 
 

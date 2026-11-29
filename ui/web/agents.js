@@ -301,9 +301,12 @@ function userBody(body, text) {
     // (ui/page_text.py UNREAD and NO_TEXT), not only to the agent.
     const unread = sent.startsWith("(Steed couldn't read this page");
     if (unread) { chip.open = true; chip.classList.add("unread"); }
+    // Only part of a long page fitted (ui/page_text.py trimmed): how much.
+    const part = sent.match(/\(Only part of this page was sent: its first ([\d,]+) of ([\d,]+) characters/);
+    if (part) chip.classList.add("part");
     const summary = document.createElement("summary");
     summary.textContent = mark[1] === "From the automation" ? "From the automation"
-      : `${title || "A page"} (${unread ? "couldn't be read" : mark[1] === "Read by the skill's steps" ? "read by the skill" : "page attached"})`;
+      : `${title || "A page"} (${unread ? "couldn't be read" : part ? `part sent: ${part[1]} of ${part[2]} characters` : mark[1] === "Read by the skill's steps" ? "read by the skill" : "page attached"})`;
     if (address) summary.title = address;
     const shown = document.createElement("div");
     shown.className = "attachment-text"; shown.textContent = sent;

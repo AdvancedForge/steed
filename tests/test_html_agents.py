@@ -82,6 +82,22 @@ class HtmlAgentTests(unittest.TestCase):
                 "https://en.wikipedia.org/wiki/Horse",
             ],
         )
+        # Only part of a long page fitted: the chip says how much went.
+        from ui.page_text import trimmed
+
+        message = (
+            "How fast?\n\n[Attached tab: Horse — https://en.example/Horse]\nHorses."
+            + trimmed(7012, 214503)
+        )
+        self.assertEqual(
+            self.value(
+                sidebar,
+                f"""(() => {{ const box = document.createElement('div');
+                  userBody(box, {json.dumps(message)});
+                  return box.querySelector('summary').textContent; }})()""",
+            ),
+            "Horse (part sent: 7,012 of 214,503 characters)",
+        )
         # A page Steed couldn't read says so to you too, open, with why and
         # what to do: not only to the agent.
         from ui.page_text import NO_TEXT
