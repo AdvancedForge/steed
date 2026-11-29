@@ -168,6 +168,38 @@ class HtmlMenuTests(unittest.TestCase):
         self.assertLessEqual(abs(host.geometry().center().x() - centre.x()), 2)
         self.assertGreaterEqual(host.y(), window.mapToGlobal(QPoint(0, 64)).y())
 
+    def test_a_dialog_without_a_trigger_keeps_off_a_docked_sidebar(self):
+        # Centred on the whole window, it ran over the agent sidebar.
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtWidgets import QDockWidget, QWidget
+
+        from ui.prompts import InputDialog
+
+        window = self.window()
+        window.resize(1000, 600)
+        dock = QDockWidget("Panel", window)
+        dock.setWidget(QWidget())
+        dock.setMinimumWidth(320)
+        window.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, dock)
+        dock.show()
+        try:
+            self.wait_for(lambda: window.centralWidget().width() < 700)
+            source = InputDialog(window)
+            source.setWindowTitle("Save All Tabs")
+            source.setLabelText("Name the saved group:")
+            source.popup_size = (400, 240)
+            host = window._present_dialog(source, modal=False, force_html=True)
+            area = window.centralWidget()
+            right = area.mapToGlobal(QPoint(area.width(), 0)).x()
+            placed = host.geometry()
+            host.close()
+            self.assertLessEqual(placed.right(), right)
+            centre = area.mapToGlobal(area.rect().center())
+            self.assertLessEqual(abs(placed.center().x() - centre.x()), 2)
+        finally:
+            window.removeDockWidget(dock)
+            dock.deleteLater()
+
     def test_a_name_prompt_has_the_keyboard_and_enter_confirms_it(self):
         from PyQt6.QtWidgets import QApplication
 
