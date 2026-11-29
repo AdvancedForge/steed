@@ -160,7 +160,12 @@ class SettingsDialog(QDialog):
 
         return keys_by_label(
             self.window,
-            ("New Window", "Search What You've Read…", "Toggle Developer Tools"),
+            (
+                "New Window",
+                "Search What You've Read…",
+                "Toggle Developer Tools",
+                "Command Palette…",
+            ),
         )
 
     @property
@@ -652,6 +657,7 @@ class SettingsDialog(QDialog):
                         "style": "_open_page_style",
                         "clear_data": "_open_clear_data",
                         "import": "_open_import",
+                        "shortcuts": "edit_shortcuts",
                     }.get(command["destination"])
                     if isinstance(command["destination"], str)
                     else None

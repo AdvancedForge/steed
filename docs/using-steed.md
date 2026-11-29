@@ -267,7 +267,9 @@ There is no general-purpose HTML app capability bridge in this milestone.
 - `Ctrl+Shift+U`: Read the selection or the article aloud (again: stop)
 - `Ctrl+Shift+F`: Search what you've read
 
-Every shortcut can be changed: **Tools → Keyboard Shortcuts…** lists every
+Every shortcut can be changed: **Tools → Keyboard Shortcuts…** (also Settings →
+General → Keyboard shortcuts, and Settings → Everything; searching Settings for
+"shortcut", "keys" or "hotkey" finds it) lists every
 command with its shortcut; **Change…** (press the new keys), **No shortcut**,
 **Steed's own** and **Reset all**. Keys another command already has are taken
 from it only if you say so: Steed asks first ("Ctrl+T is used by “New Tab”. Use

@@ -674,6 +674,47 @@ class HtmlSettingsTests(unittest.TestCase):
         )
         self.wait_for(lambda: dialog.state["section"] == "general")
 
+    def test_keyboard_shortcuts_are_found_where_people_look(self):
+        # Searching Settings for "shortcut" found nothing, and Everything had
+        # no way to the shortcut editor, so a power user thought there was none.
+        window, dialog = self.loaded()
+        box = "document.getElementById('settings-search')"
+        shown = (
+            "[...document.querySelectorAll('[data-panel]')]"
+            ".filter(p => !p.hidden).map(p => p.dataset.panel)"
+        )
+
+        def search(text):
+            return self.value(
+                dialog,
+                f"(() => {{ {box}.value = {json.dumps(text)}; "
+                f"{box}.dispatchEvent(new Event('input')); return {shown}; }})()",
+            )
+
+        for words in ("shortcut", "keyboard shortcuts", "keymap", "hotkey", "keys"):
+            with self.subTest(words=words):
+                found = search(words)
+                self.assertIn("general", found)
+                self.assertIn("everything", found)
+        card = "document.getElementById('shortcuts-card')"
+        self.assertTrue(self.value(dialog, card + ".offsetParent !== null"))
+        # It says how to find any command, with the key it has now.
+        self.wait_for(
+            lambda: "Ctrl+Shift+P" in self.value(dialog, card + ".textContent")
+        )
+        self.assertIn("command palette", self.value(dialog, card + ".textContent"))
+        with patch.object(window, "edit_shortcuts") as opened:
+            self.value(dialog, card + ".querySelector('button').click(); true")
+            self.wait_for(lambda: opened.called)
+        search("")
+        with patch.object(window, "edit_shortcuts") as opened:
+            self.value(
+                dialog,
+                "document.querySelector('[data-panel=everything] "
+                "[data-destination=shortcuts]').click(); true",
+            )
+            self.wait_for(lambda: opened.called)
+
     def test_importing_has_a_home_in_settings(self):
         window, dialog = self.loaded()
         box = "document.getElementById('settings-search')"
