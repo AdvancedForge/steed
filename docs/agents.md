@@ -14,6 +14,15 @@ Assistant and Add an Assistant; **Agent Settings** holds Access & Permissions,
 Task Permissions, App Connections, the Agent File Library and connection setup
 for agent programs. Pointing at an item says what it does.
 
+Three places say what agents may do, and Settings → Agents lists them (a
+search for "permissions" there finds them beside the website ones):
+**Access & Permissions** (Settings calls it *Agent permissions*) sets, for each
+thing agents can do, never, ask you or always; **Task Permissions** lists the
+approvals you gave each chat or task while it ran, with its steps and
+receipts, and takes them back; **Enable Local Agent Access** lets agent
+programs outside Steed (in an editor or terminal) connect for this run, still
+under those permissions.
+
 The agent sidebar's picker lists every assistant you have set up, grouped by
 where it runs: **On this computer**, **With your API key**, **Coding agents**
 (Codex and Claude Code when installed, ACP agents) and **Chatbot websites**.
