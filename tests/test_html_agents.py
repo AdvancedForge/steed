@@ -148,6 +148,59 @@ class HtmlAgentTests(unittest.TestCase):
             [4, "A paragraph."],
         )
 
+    def test_a_table_in_a_narrow_sidebar_keeps_its_words_whole(self):
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        details = "Collection of poetry and drawings, described as a special edition"
+        self.command(
+            "conversation.reply",
+            task_id=task,
+            message_id="table",
+            text="| Fact | Details |\n|---|---|\n"
+            f"| Availability | {details} |\n| Reviews | 0 |\n"
+            "| UPC | a897fe39b1053632 |",
+        )
+        self.wait_for(
+            lambda: self.value(sidebar, "document.querySelectorAll('td').length === 6")
+        )
+        # The sidebar's width, as reviewers had it: narrower than the table.
+        self.value(
+            sidebar, "document.getElementById('messages').style.width = '300px'; true"
+        )
+        # Each word sits on one line: none is broken ("Availabilit / y").
+        lines = self.value(
+            sidebar,
+            """[...document.querySelectorAll('.message.agent td, .message.agent th')]
+              .filter(cell => !cell.textContent.includes(' '))
+              .map(cell => {
+                const range = document.createRange();
+                range.selectNodeContents(cell);
+                return [cell.textContent, new Set([...range.getClientRects()]
+                  .map(rect => Math.round(rect.top))).size];
+              })""",
+        )
+        self.assertEqual(
+            lines,
+            [
+                ["Fact", 1],
+                ["Details", 1],
+                ["Availability", 1],
+                ["Reviews", 1],
+                ["0", 1],
+                ["UPC", 1],
+                ["a897fe39b1053632", 1],
+            ],
+        )
+        # A table wider than the sidebar scrolls sideways in its own box.
+        self.assertEqual(
+            self.value(
+                sidebar,
+                "getComputedStyle(document.querySelector('.message-body .table')).overflowX",
+            ),
+            "auto",
+        )
+
     def test_the_chat_follows_new_replies_unless_you_scrolled_up(self):
         _, sidebar = self.loaded()
         task = self.connect_task(sidebar)

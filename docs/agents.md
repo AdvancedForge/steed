@@ -451,7 +451,9 @@ way to start one. Hiding the sidebar keeps chats running; stopping one is explic
 
 Your messages appear in a bubble on the right; the agent's replies are text
 with its name above. Replies are drawn as Markdown: paragraphs, headings,
-lists, tables, `code` and code blocks, bold and italic. A numbered list keeps
+lists, tables, `code` and code blocks, bold and italic. A table keeps its
+words whole: one wider than the panel scrolls sideways in its box (drag the
+panel's edge to widen it; Layout keeps a width for it). A numbered list keeps
 counting across blank lines and what is indented under an item, and one that
 resumes after a paragraph starts at its own number. They are built from
 plain text nodes, never parsed as HTML, so markup in a reply shows as text and

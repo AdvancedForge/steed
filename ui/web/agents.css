@@ -74,6 +74,10 @@
 .workspace .message-body .table { overflow-x: auto; margin: 0 0 .8em; }
 .workspace .message-body table { border-collapse: collapse; font-size: 12.5px; }
 .workspace .message-body :is(th, td) { padding: 5px 10px; border: 1px solid var(--border); text-align: left; vertical-align: top; }
+/* A cell wraps between words, never inside one ("Availabilit / y"): the
+   reply's own "break anywhere" would let a column shrink to a letter. A table
+   too wide for the panel scrolls sideways in its box instead. */
+.workspace .message-body :is(th, td) { overflow-wrap: normal; word-break: normal; }
 .workspace .message-body th { background: var(--soft); font-weight: 600; }
 .workspace .message-body .link { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 60%, transparent); }
 .workspace .continued { display: flex; align-items: center; gap: 10px; margin: 6px 0 20px; color: var(--muted); font-size: 11.5px; }
