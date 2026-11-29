@@ -293,6 +293,19 @@ class BrowserTests(unittest.TestCase):
                 elif self.path == "/frame":
                     payload = b'<html><body><div class="frame-ad">Frame ad</div><iframe src="/nested"></iframe></body></html>'
                     content_type = "text/html"
+                elif self.path == "/slow.png":
+                    time.sleep(4)  # The page's last image, still on its way.
+                    payload = icon_png
+                    content_type = "image/png"
+                elif self.path == "/slow-page":
+                    payload = (
+                        b'<html><body><div class="early-ad">Ad</div><p>Story</p>'
+                        b'<img src="/slow.png"><script>setTimeout(() => {'
+                        b" const ad = document.createElement('div');"
+                        b" ad.className = 'late-ad'; ad.textContent = 'Late ad';"
+                        b" document.body.append(ad); }, 4800)</script></body></html>"
+                    )
+                    content_type = "text/html"
                 elif self.path == "/nested":
                     payload = b'<html><body><div class="nested-ad">Nested ad</div></body></html>'
                     content_type = "text/html"
@@ -845,6 +858,21 @@ class BrowserTests(unittest.TestCase):
         self.window.tabs[0].reload()
         self.wait_for(lambda: bool(loaded))
         self.assertTrue(self.javascript("window.adLoaded === true"))
+
+    def test_cosmetic_hiding_comes_before_the_load_ends_and_after_it(self):
+        self.window.adblock.engine = FilterEngine(["##.early-ad", "##.late-ad"])
+        tab = self.window.tabs[0]
+        loaded = []
+        tab.loadFinished.connect(loaded.append)
+        tab.setUrl(QUrl(self.origin + "/slow-page"))
+        shown = "getComputedStyle(document.querySelector('.{}')).display"
+        # Hidden while the page's last image is still loading.
+        self.wait_for(lambda: self.javascript(shown.format("early-ad")) == "none")
+        self.assertFalse(loaded)
+        # An ad the page adds once it has loaded is hidden too.
+        self.wait_for(lambda: any(loaded))
+        self.wait_for(lambda: self.javascript("!!document.querySelector('.late-ad')"))
+        self.wait_for(lambda: self.javascript(shown.format("late-ad")) == "none")
 
     def load_frame_fixture(self):
         self.window.adblock.engine = FilterEngine(
@@ -1704,6 +1732,49 @@ class BrowserTests(unittest.TestCase):
         self.window._switch_to_profile("search")
         self.assertFalse(bar.isVisible())
         self.assertEqual(bar.input.text(), "")
+
+    def test_find_is_a_small_box_over_the_page_or_a_bar_across_it(self):
+        bar = self._find_fixture()
+        window = self.window
+        page = window.tabs[window.current_tab_index]
+        # By default a small box at the page's top right, as in Chrome: the
+        # page keeps its place and size.
+        self.assertTrue(bar.floating)
+        self.assertIs(bar.parentWidget(), window)
+        self.assertEqual(window.chrome_layout.indexOf(bar), -1)
+        area = window.tab_container
+        box = bar.geometry()
+        corner = area.mapTo(window, area.rect().topRight())
+        self.assertLessEqual(box.width(), 460)
+        self.assertLess(abs(box.right() - corner.x()), 40)
+        self.assertLess(abs(box.top() - corner.y()), 30)
+        self.assertEqual(
+            page.mapTo(window, page.rect().topLeft()).y(),
+            area.mapTo(window, area.rect().topLeft()).y(),
+        )
+        self.assertEqual(bar.previous_button.text(), "")
+        self.assertEqual(bar.previous_button.accessibleName(), "Previous match")
+        # The pages' area narrows (a sidebar): the box follows its corner.
+        window.resize(window.width() - 200, window.height())
+        self.wait_for(
+            lambda: (
+                abs(
+                    bar.geometry().right()
+                    - area.mapTo(window, area.rect().topRight()).x()
+                )
+                < 40
+            )
+        )
+        # View → Find Bar Across the Page: a bar above the page, as in Firefox.
+        window.find_bar_across_action.trigger()
+        self.assertEqual(window.config.get("find_bar"), "bar")
+        self.assertFalse(bar.floating)
+        self.assertGreaterEqual(window.chrome_layout.indexOf(bar), 0)
+        self.assertTrue(bar.isVisible())
+        self.assertEqual(bar.previous_button.text(), "Previous")
+        window.find_bar_across_action.trigger()
+        self.assertTrue(bar.floating)
+        self.assertTrue(bar.isVisible())
 
     def test_find_in_page_hides_for_fullscreen_and_restores_search(self):
         bar = self._find_fixture()

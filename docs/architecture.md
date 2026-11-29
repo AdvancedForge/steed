@@ -360,8 +360,8 @@ return to today's defaults. The first milestone covers manual editing:
   window). Choose a style (Rounded, Pills, Underline,
   Boxed or Minimal), tab size, an accent colour, when close buttons show, where
   the new-tab button sits, and whether tabs that don't fit shrink (down to
-  their icon, the current tab keeping its title, then scroll), scroll or wrap onto more rows (up to four). A row that
-  overflows gets scroll arrows, and a list-all-tabs button opens the tab search. Grouping shows your tab groups as coloured chips
+  an icon and a few letters, 76 px, the current tab keeping its title, then scroll), scroll or wrap onto more rows (up to four). A row that
+  overflows gets scroll arrows; the tab search button (⌄, always shown) opens the tab search. Grouping shows your tab groups as coloured chips
   (click to collapse, right-click for Rename, Ungroup, New Tab in Group and Close
   Group), colour-codes tabs by website (vertical tabs list each site as a
   section), or turns grouping off. Site icons and a tab count are optional;

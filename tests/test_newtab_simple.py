@@ -543,6 +543,51 @@ class SimpleNewTabTests(unittest.TestCase):
             (True, False, ["news.example"]),
         )
 
+    def test_top_sites_show_the_sites_icons_when_known(self):
+        from unittest.mock import patch
+
+        from PyQt6.QtGui import QIcon, QPixmap
+
+        from ui.tab_strip import icon_data
+
+        history = self.window.profile_manager.registry.get_history("global")
+        history.record("https://news.example/story", "Story")
+        self.pages.set_from_page("global", [("top_sites", "1")])
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        tile = (
+            "document.querySelector("
+            "'.top-sites a.site[data-site=\"news.example\"] .letter')"
+        )
+        # Its first letter while its icon is unknown...
+        self.assertEqual(self.js(tab, tile + ".textContent"), "N")
+        # ...and its icon once a tab of the site has shown it, in place.
+        pixmap = QPixmap(16, 16)
+        pixmap.fill(QColor("#d24a3c"))
+        icon = QIcon(pixmap)
+        page = self.window._new_tab(url="about:blank", return_tab=True)
+        with patch.object(page, "url", return_value=QUrl("https://news.example/a")):
+            self.window._on_tab_icon(page, icon)
+        self.window._switch_tab(self.window.tabs.index(tab))
+        self.wait(lambda: self.js(tab, f"!!{tile}.querySelector('img')"))
+        # A New Tab drawn later has it from the start, after a restart too.
+        self.pages.save_icons()
+        self.pages.site_icons.clear()
+        html = self.pages.render("global", "newtab").decode()
+        self.assertIn(
+            'data-site="news.example"><span class="letter" aria-hidden="true">'
+            '<img src="data:image/png;base64,',
+            html,
+        )
+        # Incognito keeps none.
+        self.pages.remember_icon("search", "https://news.example/", icon_data(icon))
+        self.assertNotIn("search", self.pages.site_icons)
+        # Clearing history forgets them, on disk too.
+        history.clear()
+        self.assertEqual(self.pages.icons("global"), {})
+        self.pages.site_icons.clear()
+        self.assertEqual(self.pages.icons("global"), {})
+
     def test_incognito_windows_are_purple_without_the_profiles_photo(self):
         from services.page_style import INCOGNITO_ACCENT, INCOGNITO_TOOLBAR
 
@@ -680,6 +725,53 @@ class SimpleNewTabTests(unittest.TestCase):
                     == mine
                 )
             )
+
+    def test_a_change_reloads_the_new_tab_shown_and_others_when_shown(self):
+        first = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(first)
+        second = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(second)
+        started = []
+        first.loadStarted.connect(lambda: started.append("first"))
+        second.loadStarted.connect(lambda: started.append("second"))
+        rows = "!!document.querySelector('.top-sites, .top-sites-empty')"
+        self.pages.set_from_page("global", [("top_sites", "1")])
+        self.wait(lambda: "second" in started)
+        self.loaded(second)
+        self.assertTrue(self.js(second, rows))
+        # The one out of sight did not reload with it (every open New Tab
+        # reloaded at once)...
+        end = time.monotonic() + 1
+        while time.monotonic() < end:
+            self.app.processEvents()
+            time.sleep(0.01)
+        self.assertNotIn("first", started)
+        # ...it shows the change once you go to it.
+        self.window._switch_tab(self.window.tabs.index(first))
+        self.wait(lambda: "first" in started)
+        self.loaded(first)
+        self.assertTrue(self.js(first, rows))
+
+    def test_a_click_elsewhere_or_escape_closes_the_gear_panel(self):
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        gear = "document.querySelector('.customize')"
+        menu = "document.querySelector('.browser-menu')"
+        elsewhere = "document.querySelector('main').click();"
+        escape = (
+            "document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));"
+        )
+        # As a popup closes: a click elsewhere, or Escape (each tried until
+        # Steed's own script is in the page, which may load again meanwhile).
+        for details, action in ((gear, elsewhere), (gear, escape), (menu, elsewhere)):
+            self.wait(
+                lambda details=details, action=action: self.js(
+                    tab, f"{details}.open = true; {action} !{details}.open"
+                )
+            )
+        # A click inside the panel (its choices) keeps it open.
+        inside = f"{gear}.querySelector('.panel').click(); {gear}.open"
+        self.wait(lambda: self.js(tab, f"{gear}.open = true; {inside}"))
 
     def test_opening_one_corner_menu_closes_the_other(self):
         tab = self.window._new_tab(url="steed:newtab", return_tab=True)
@@ -936,6 +1028,64 @@ class SimpleNewTabTests(unittest.TestCase):
         )
         self.assertNotIn("frost", window.tab_bar.chrome)
         self.assertNotIn("border-image", window.address_bar.styleSheet())
+
+    def test_until_the_photo_draws_the_page_shows_its_colour_not_grey(self):
+        import re
+
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.wait(lambda: self.pages.photos.current() is not None)
+        self.loaded(tab)
+        html = self.pages.render("global", "newtab").decode()
+        rule = re.search(r"body \{ --newtab-image: url\(\"data:image/jpeg[^}]*\}", html)
+        self.assertIsNotNone(rule)
+        tone = re.search(r"--newtab-color: (#[0-9a-fA-F]{6});", rule.group(0))
+        self.assertIsNotNone(tone, "the page's grey showed before every photo")
+        self.assertEqual(tone.group(1), self.pages.theme_tint("global"))
+        # The page's background is that colour while the picture decodes.
+        self.wait(
+            lambda: (
+                self.js(
+                    tab,
+                    "getComputedStyle(document.body).getPropertyValue('--newtab-color')"
+                    ".trim()",
+                )
+                == tone.group(1)
+            )
+        )
+
+    def test_glass_tabs_on_the_side_are_frosted_to_the_bottom(self):
+        import base64
+
+        from PyQt6.QtGui import QImage as Image
+
+        from browser.layout_preferences import LayoutPreferences
+
+        window = self.window
+        tab = window._new_tab(url="steed:newtab", return_tab=True)
+        self.wait(lambda: self.pages.photos.current() is not None)
+        self.loaded(tab)
+        preferences = LayoutPreferences()
+        preferences.set_tabs({"position": "left"})
+        window.apply_layout(preferences)
+        window._set_bar("glass", True)
+        self.settle()
+        window._resized()  # As once a resize settles.
+        frost = window.tab_bar.chrome["frost"]
+        strip = Image.fromData(base64.b64decode(frost.split(",", 1)[1]))
+        bottom = window.tab_bar.mapTo(window, QPoint(0, window.tab_bar.height()))
+        # The strip runs below the page's card: its picture does too, never
+        # a black band where the picture used to end (at the page).
+        self.assertGreater(
+            bottom.y(),
+            window.tab_container.mapTo(
+                window, QPoint(0, window.tab_container.height())
+            ).y(),
+        )
+        self.assertEqual(strip.height(), window.tab_bar.height())
+        for y in (strip.height() - 1, strip.height() - 3):
+            self.assertGreater(
+                strip.pixelColor(strip.width() // 2, y).lightnessF(), 0.3
+            )
 
     def test_sub_menus_open_beside_their_panel(self):
         window = self.window

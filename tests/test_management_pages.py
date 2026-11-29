@@ -129,6 +129,41 @@ class ManagementPageTests(unittest.TestCase):
             window._go_back()
             self.assertNotEqual(tab.url().toString(), "steed:" + name)
 
+    def test_settings_pages_share_one_tab_and_back_returns(self):
+        window, tab, host = self.opened("settings")
+        count = len(window.tabs)
+        # Opened from Settings (its buttons, Everything), a page takes its place.
+        self.assertIs(window._new_tab(url="steed:style", return_tab=True), tab)
+        self.assertEqual(len(window.tabs), count)
+        self.assertEqual(tab.workspace_name, "style")
+        self.assertEqual(window.address_bar.address_input.text(), "steed:style")
+        # From a web page, a menu or a typed address goes to that tab as well.
+        web = window._new_tab(url="about:blank", return_tab=True)
+        window._navigate_to_url("steed:memory")
+        self.assertIs(window.tabs[window.current_tab_index], tab)
+        self.assertEqual((tab.workspace_name, web.workspace_name), ("memory", None))
+        self.assertIs(window._new_tab(url="steed:watches", return_tab=True), tab)
+        self.assertEqual(len(window.tabs), count + 1)
+        # Back returns through them, and Forward comes back.
+        for name in ("memory", "style", "settings"):
+            window._go_back()
+            self.assertEqual(tab.workspace_name, name)
+        self.assertTrue(window.address_bar.forward_btn.isEnabled())
+        window._go_forward()
+        self.assertEqual(tab.workspace_name, "style")
+        # Typed into that tab, one of them still takes the place of another.
+        window._navigate_to_url("steed:adblock")
+        window._go_back()
+        self.assertEqual(tab.workspace_name, "style")
+        # History, Bookmarks and Downloads keep a tab each, reused when open.
+        history = window._new_tab(url="steed:history", return_tab=True)
+        self.assertIsNot(history, tab)
+        self.assertEqual(tab.workspace_name, "style")
+        window._switch_tab(window.tabs.index(web))
+        self.assertIs(window._new_tab(url="steed:history", return_tab=True), history)
+        # Agents in a tab are not one of them either.
+        self.assertIsNot(window._new_tab(url="steed:agents", return_tab=True), tab)
+
     def test_saved_sessions_name_steed_pages_as_their_tabs_do(self):
         window, tab, host = self.opened("tab-groups")
         window._save_current_tabs()

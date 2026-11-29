@@ -140,7 +140,9 @@ class StartPageTests(unittest.TestCase):
             self.wait(lambda count=count: len(completed) > count and completed[-1])
             self.loaded(tab)
             self.assertEqual(self.js("document.title", tab), "New Tab")
-            self.assertEqual(self.window.address_bar.address_input.text(), NEW_TAB)
+            # The box is empty to type in; the tab's address stays New Tab's.
+            self.assertEqual(self.window.address_bar.address_input.text(), "")
+            self.assertEqual(self.window._tab_url(tab), "steed://newtab/")
             count = len(completed)
             self.window._reload()
             self.wait(lambda count=count: len(completed) > count and completed[-1])

@@ -97,6 +97,13 @@ WORKSPACES = (
 )
 
 
+# Steed's pages that keep one tab each, reused when open. The others are the
+# Settings family: like Chrome's settings pages, they share one tab, each
+# opened from another taking its place (Back returns).
+OWN_TAB_PAGES = frozenset(("history", "bookmarks", "downloads", "agents"))
+SETTINGS_FAMILY = frozenset(WORKSPACES) - OWN_TAB_PAGES
+
+
 def workspace_name(text):
     """Resolve maintained workspaces separately from authored start pages."""
     if not isinstance(text, str):
@@ -478,6 +485,8 @@ def image_data(path):
 class StartPages(QObject):
     changed = pyqtSignal(str)
     news_changed = pyqtSignal(str)
+    # A top site's icon became known: profile, site, PNG data URL.
+    site_icon_found = pyqtSignal(str, str, str)
 
     def __init__(self, registry):
         super().__init__(registry)
@@ -499,6 +508,93 @@ class StartPages(QObject):
         # Profiles that asked for a new photo now (their new tabs show it).
         self.photo_wanted = set()
         self._image_tints = {}
+        # Sites' icons for top sites' tiles, by profile (PNG data URLs), as
+        # tabs showed them; kept beside start_page.json. (Asking the engine's
+        # own icon store, requestIconForPageURL, ends Steed: Qt 6.11.)
+        self.site_icons = {}
+        self._icons_to_save = set()
+        self._icons_timer = None
+        self._icon_history = {}  # How many pages history had, by profile.
+
+    def icons(self, profile):
+        """The site icons known for a profile's top sites: {site: data URL}."""
+        if profile not in self.site_icons:
+            path = self.path(profile)
+            raw = load_json(path.with_name("site_icons.json"), {}) if path else {}
+            self.site_icons[profile] = {
+                site: data
+                for site, data in (raw.items() if isinstance(raw, dict) else ())
+                if isinstance(site, str)
+                and site == site_host(site)
+                and isinstance(data, str)
+                and data.startswith("data:image/png;base64,")
+                and len(data) <= MAX_ICON_BYTES
+            }
+            if path is not None:
+                # Sites left out of history (cleared) lose their icons too.
+                history = self.registry.get_history(profile)
+                history.changed.connect(lambda: self._prune_icons(profile))
+                self._prune_icons(profile)
+        return self.site_icons[profile]
+
+    def _prune_icons(self, profile):
+        """Forget the icons of sites no longer in history (cleared), once
+        pages were removed from it."""
+        entries = self.registry.get_history(profile).entries()
+        before = self._icon_history.get(profile)
+        self._icon_history[profile] = len(entries)
+        icons = self.site_icons.get(profile)
+        if not icons or (before is not None and len(entries) >= before):
+            return  # Only pages added since: nothing to forget.
+        visited = {site_host(entry.url) for entry in entries}
+        gone = [site for site in icons if site not in visited]
+        for site in gone:
+            del icons[site]
+        if gone:
+            self._icons_to_save.add(profile)
+            self.save_icons()
+
+    def remember_icon(self, profile, url, data):
+        """A page of a site showed this icon (a PNG data URL)."""
+        site = site_host(url) if isinstance(url, str) else ""
+        if (
+            profile == "search"
+            or self.path(profile) is None
+            or not site
+            or not isinstance(data, str)
+            or not data.startswith("data:image/png;base64,")
+            or len(data) > MAX_ICON_BYTES
+        ):
+            return
+        icons = self.icons(profile)
+        if icons.get(site) == data:
+            return
+        icons.pop(site, None)
+        icons[site] = data
+        while len(icons) > MAX_SITE_ICONS:
+            icons.pop(next(iter(icons)))
+        self._icons_to_save.add(profile)
+        if self._icons_timer is None:
+            from PyQt6.QtCore import QTimer
+
+            self._icons_timer = QTimer(self)
+            self._icons_timer.setSingleShot(True)
+            self._icons_timer.setInterval(2000)
+            self._icons_timer.timeout.connect(self.save_icons)
+        self._icons_timer.start()
+        self.site_icon_found.emit(profile, site, data)
+
+    def save_icons(self):
+        """Write the site icons that changed (a few seconds after, at most
+        once per burst of page loads)."""
+        for profile in list(self._icons_to_save):
+            self._icons_to_save.discard(profile)
+            path = self.path(profile)
+            if path is not None and path.parent.exists():
+                try:
+                    save_json(path.with_name("site_icons.json"), self.icons(profile))
+                except OSError:
+                    pass
 
     def path(self, profile):
         if profile == "search":
@@ -1053,13 +1149,18 @@ class StartPages(QObject):
                 errands=INCOGNITO_NOTE
                 if private
                 else errand_links(settings, private, agents and self.assistant_ready())
-                + top_sites_row(
-                    settings, self.registry.get_history(profile).entries(), private
-                ),
+                + self._top_sites(profile, settings, private),
                 credit=credit,
             )
             .encode()
         )
+
+    def _top_sites(self, profile, settings, private):
+        """New Tab's top sites, with the icons known."""
+        if private or not settings.get("top_sites"):
+            return ""
+        entries = self.registry.get_history(profile).entries()
+        return top_sites_row(settings, entries, private, self.icons(profile))
 
     def live_parts(self, profile, settings=None):
         """What changes on an open New Tab without reloading it: the picture,
@@ -1130,13 +1231,7 @@ class StartPages(QObject):
                 return None
             return photo["color"] or theme_color(QImage(str(photo["path"])))
         if settings["background"] == "image" and settings["image"]:
-            image = settings["image"]
-            if image not in self._image_tints:
-                import base64
-
-                data = base64.b64decode(image.split(",", 1)[1])
-                self._image_tints = {image: theme_color(QImage.fromData(data))}
-            return self._image_tints[image]
+            return self._image_tint(settings["image"])
         return None
 
     def background_image(self, profile):
@@ -1227,7 +1322,12 @@ class StartPages(QObject):
 
         choice = settings["background"]
         if choice == "image" and settings["image"]:
-            return (f'body {{ --newtab-image: url("{settings["image"]}"); }}', "", True)
+            return (
+                f'body {{ --newtab-image: url("{settings["image"]}");'
+                f"{self._underneath(image=settings['image'])} }}",
+                "",
+                True,
+            )
         if choice == "photo":
             self.refresh_photo(settings)
             photo = self.photos.current()
@@ -1247,7 +1347,8 @@ class StartPages(QObject):
                         else f'<span class="credit">Photo: {author}</span>'
                     )
                     return (
-                        f'body {{ --newtab-image: url("data:image/jpeg;base64,{data}"); }}',
+                        f'body {{ --newtab-image: url("data:image/jpeg;base64,{data}");'
+                        f"{self._underneath(photo=photo)} }}",
                         credit,
                         True,
                     )
@@ -1258,6 +1359,36 @@ class StartPages(QObject):
         if color:
             return (f"body {{ --newtab-color: {color}; }}", "", _is_dark(color))
         return (FALLBACK_GRADIENT_DARK if dark else FALLBACK_GRADIENT, "", False)
+
+    def _underneath(self, photo=None, image=None):
+        """ " --newtab-color: #…;": the picture's own colour, shown until the
+        picture has drawn (it was the page's grey, a flash before every New
+        Tab); "" when unknown."""
+        from PyQt6.QtGui import QImage
+
+        from services.newtab_photo import theme_color
+
+        tone = None
+        if photo is not None:
+            tone = photo.get("color") or theme_color(QImage(str(photo["path"])))
+        elif image:
+            tone = self._image_tint(image)
+        if not isinstance(tone, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", tone):
+            return ""
+        return f" --newtab-color: {tone};"
+
+    def _image_tint(self, image):
+        """Your own image's colour (theme_color), kept for the last image."""
+        if image not in self._image_tints:
+            import base64
+
+            from PyQt6.QtGui import QImage
+
+            from services.newtab_photo import theme_color
+
+            data = base64.b64decode(image.split(",", 1)[1])
+            self._image_tints = {image: theme_color(QImage.fromData(data))}
+        return self._image_tints[image]
 
     def refresh_photo(self, settings, now=False):
         """A new photo when one is due, from the source these settings choose."""
@@ -1485,6 +1616,22 @@ AGENT_TOUR = (
 # The gear's panel and the ☰ menu are one group: opening one closes the
 # other (the page runs no script; <details name> does it).
 MENU_GROUP = ' name="newtab-menus"'
+# A click elsewhere or Escape closes them, as a popup closes. Steed runs this
+# in its own script world once New Tab has loaded (the page has no script).
+LIGHT_DISMISS = """(() => {
+  if (window.steedLightDismiss) return true;
+  window.steedLightDismiss = true;
+  const close = inside => {
+    for (const menu of document.querySelectorAll(
+        "details.customize[open], details.browser-menu[open]"))
+      if (!inside || !menu.contains(inside)) menu.open = false;
+  };
+  document.addEventListener("click", event => close(event.target), true);
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") close(null);
+  });
+  return true;
+})()"""
 
 
 def customize_panel(
@@ -1779,6 +1926,7 @@ body.scrim .top-sites .name { text-shadow: 0 1px 6px #0009; }
   box-shadow: 0 2px 6px #0004; opacity: 0; transition: opacity .15s; }
 .top-sites li:hover .remove, .top-sites li:focus-within .remove { opacity: 1; }
 .top-sites-empty { margin: 22px 0 0; font-size: 13.5px; opacity: .8; }
+.top-sites .letter img { width: 28px; height: 28px; border-radius: 6px; }
 """
 GEAR = (
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"'
@@ -2084,6 +2232,9 @@ ERRANDS = (
 
 # How many of your most visited sites New Tab shows.
 TOP_SITES = 8
+# Sites' icons kept for their tiles (per profile), and the largest one.
+MAX_SITE_ICONS = 200
+MAX_ICON_BYTES = 64 * 1024
 
 
 def site_host(text):
@@ -2123,8 +2274,10 @@ def top_sites(entries, hidden=(), count=TOP_SITES):
     return [(site, address) for site, (_, _, address) in ranked[:count]]
 
 
-def top_sites_row(settings, entries, private):
-    """New Tab's row of your most visited sites, each removable (×)."""
+def top_sites_row(settings, entries, private, icons=None):
+    """New Tab's row of your most visited sites, each removable (×), with
+    the site's icon when Steed knows it (icons: site to PNG data URL), else
+    its first letter."""
     if private or not settings.get("top_sites"):
         return ""
     found = top_sites(entries, set(settings.get("hidden_sites", ())))
@@ -2132,10 +2285,18 @@ def top_sites_row(settings, entries, private):
         return (
             '<p class="top-sites-empty">The sites you visit most will appear here.</p>'
         )
+    icons = icons or {}
+
+    def face(site):
+        data = icons.get(site, "")
+        if isinstance(data, str) and data.startswith("data:image/png;base64,"):
+            return f'<img src="{escape(data, quote=True)}" alt="">'
+        return escape(site_name(site)[0].upper())
+
     tiles = "".join(
         f'<li><a class="site" href="{escape(address, quote=True)}"'
-        f' title="{escape(site)}"><span class="letter" aria-hidden="true">'
-        f"{escape(site_name(site)[0].upper())}</span>"
+        f' title="{escape(site)}" data-site="{escape(site, quote=True)}">'
+        f'<span class="letter" aria-hidden="true">{face(site)}</span>'
         f'<span class="name">{escape(site_name(site))}</span></a>'
         f'<a class="remove" href="steed://action/topsite-remove?{urlencode({"site": site})}"'
         f' title="Remove {escape(site)} from top sites"'

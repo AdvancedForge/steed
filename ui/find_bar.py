@@ -2,7 +2,7 @@
 
 from PyQt6 import sip
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QKeySequence, QShortcut
+from PyQt6.QtGui import QIcon, QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
     QCheckBox,
     QHBoxLayout,
@@ -11,6 +11,8 @@ from PyQt6.QtWidgets import (
     QPushButton,
     QWidget,
 )
+
+from ui.chrome_style import icon
 
 
 class FindInput(QLineEdit):
@@ -28,10 +30,15 @@ class FindInput(QLineEdit):
 
 class FindBar(QWidget):
     closed = pyqtSignal()
+    shown = pyqtSignal()  # Opened: a floating box is placed over the page.
 
     def __init__(self, navigation, parent=None):
         super().__init__(parent)
         self.navigation = navigation
+        # A small box over the page's top right (Chrome), or a bar across the
+        # window above the page (Firefox): set_floating.
+        self.floating = False
+        self.colors = None
         self._page = None
         self._generation = 0
         self._flight = None
@@ -70,6 +77,10 @@ class FindBar(QWidget):
         self.close_button.setToolTip("Close find (Escape)")
         self.close_button.clicked.connect(self.close_find)
         layout.addWidget(self.close_button)
+        self.previous_button.setAccessibleName("Previous match")
+        self.next_button.setAccessibleName("Next match")
+        self.close_button.setAccessibleName("Close find")
+        self.match_case.setAccessibleName("Match case")
         self.setObjectName("findBar")
         escape = QShortcut(QKeySequence("Esc"), self)
         escape.setContext(Qt.ShortcutContext.WindowShortcut)
@@ -77,13 +88,53 @@ class FindBar(QWidget):
         self.hide()
         self._update_buttons()
 
+    def set_floating(self, floating):
+        """A small box floating over the page's top right, as in Chrome
+        (arrows and an Aa switch), or a bar across the window that moves
+        the page down, as in Firefox (worded buttons)."""
+        self.floating = bool(floating)
+        compact = self.floating
+        for button, words in (
+            (self.previous_button, "Previous"),
+            (self.next_button, "Next"),
+            (self.close_button, "Close"),
+        ):
+            button.setText("" if compact else words)
+            if not compact:
+                button.setIcon(QIcon())
+        self.match_case.setText("Aa" if compact else "Match case")
+        self.match_case.setToolTip("Match case")
+        self.result_label.setMinimumWidth(56 if compact else 70)
+        self.layout().setContentsMargins(
+            *((10, 5, 6, 5) if compact else (10, 6, 10, 6))
+        )
+        self.layout().setSpacing(2 if compact else 6)
+        if self.colors is not None:
+            self.apply_style(self.colors)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.shown.emit()
+
     def apply_style(self, colors):
         """The toolbar's colours and rounded controls, like the address bar."""
+        self.colors = colors
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        if self.floating:
+            for button, name in (
+                (self.previous_button, "up"),
+                (self.next_button, "down"),
+                (self.close_button, "close"),
+            ):
+                button.setIcon(icon(name, colors["ink"], 16, disabled=colors["muted"]))
+        frame = (
+            f"border: 1px solid {colors['border']}; border-radius: 12px;"
+            if self.floating
+            else f"border-bottom: 1px solid {colors['border']};"
+        )
         self.setStyleSheet(
             f"""
-            #findBar {{ background: {colors["toolbar"]};
-                border-bottom: 1px solid {colors["border"]}; }}
+            #findBar {{ background: {colors["toolbar"]}; {frame} }}
             #findBar QLabel, #findBar QCheckBox {{ color: {colors["muted"]};
                 background: transparent; }}
             #findBar QLineEdit {{ background: {colors["field"]}; color: {colors["ink"]};

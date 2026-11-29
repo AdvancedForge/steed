@@ -41,7 +41,9 @@ LIMITS = (
     "Steed blocks requests to the ad and tracker addresses on the lists and "
     "hides the parts of pages they name. It doesn't run the page scripts that "
     "blockers such as uBlock Origin use, so ads a site plays from its own "
-    "servers, such as YouTube's video ads, still show."
+    "servers, such as YouTube's video ads, still show. So can a site's own "
+    "pop-ups and offers (a sale box over an article, say) and a space a site "
+    "keeps empty for an ad: add a rule below to hide one."
 )
 
 

@@ -134,6 +134,20 @@ class ToolbarStyleTests(unittest.TestCase):
         self.bar.set_url("http://x.test/")
         self.assertIn("not encrypted", self.bar.site_action.toolTip())
 
+    def test_new_tab_shows_an_empty_box_other_steed_pages_their_address(self):
+        # As in Chrome and Firefox: nothing to delete before typing.
+        self.bar.set_url("steed:newtab")
+        field = self.bar.address_input
+        self.assertEqual(field.text(), "")
+        self.assertEqual(field.page_url, "")
+        self.assertEqual(self.bar.site_kind, "search")
+        self.assertFalse(self.bar.star_action.isVisible())
+        self.bar.focus_address()
+        self.assertEqual(field.selectedText(), "")
+        for url in ("steed:settings", "steed:welcome", "steed:history"):
+            self.bar.set_url(url)
+            self.assertEqual(field.text(), url)
+
     def test_a_long_media_title_is_cut_short_with_the_whole_in_its_tooltip(self):
         from ui.address_bar import MEDIA_TEXT_WIDTH
 

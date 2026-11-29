@@ -63,7 +63,8 @@ each a click away.
 `steed:newtab` is both the initial Home and New Tab address. Change them separately
 in **Tools → Settings**; Home uses the first setting, while Ctrl+T uses the
 second. Saved sessions continue to restore normally. The earlier double-colon
-spellings are accepted as aliases; the address bar shows one colon.
+spellings are accepted as aliases; the address bar shows one colon. On New Tab
+itself the address bar is empty, ready to type in, as in Chrome and Firefox.
 
 Open **Tools → Customize New Tab**, or click Customize on a built-in page:
 
@@ -321,12 +322,18 @@ The menu bar has six categories, in this order:
   Window…** (`Ctrl+Alt+N`) makes a profile and opens it there. Hovering each
   says which it does.
 - **Tabs:** New Tab, Restore Closed Tab, Close Tab and Reload. New Tab (`Ctrl+T`
-  or **+**) opens at the end of the strip with the cursor in the address bar;
+  or **+**) opens at the end of the strip with the cursor in the (empty) address bar;
   links you open in new tabs go next to their page. Steed's own pages (History,
   Bookmarks, Downloads, Passwords…) open with the cursor in their search box,
   and switching or closing tabs from the keyboard leaves it in the page shown.
   One already open is shown again rather than opened twice, and one opened
   from a New Tab takes that tab's place (Back returns to it), as in Chrome.
+  Settings and the pages reached from it (Style, Layout, Memory, Ad Blocking,
+  Passwords, Access & permissions, Agent activity, Watches and the rest of
+  Settings → Everything) share one tab, as Chrome's settings pages do: opened
+  from one of them, or from a menu, a shortcut or the address bar while one is
+  open, a page takes its place in that tab, and Back and Forward go between
+  them. History, Bookmarks, Downloads and Agents keep a tab each.
 - **Bookmarks and History:** Bookmark This Page, Manage Bookmarks, Browsing
   History (with when you visited each page and its address, a long one
   shortened to a line or two; right-click a page to open, copy or remove it), Find a Page I Saw and Clear Browsing History. History also
@@ -349,11 +356,11 @@ The menu bar has six categories, in this order:
   drag to reorder, and the strip is keyboard navigable (arrow keys, Enter,
   Delete, Shift+F10). Clicking a tab gives its page the keyboard; choosing one
   with Enter keeps the keyboard in the strip. With more tabs than fit, tabs shrink evenly, keeping
-  as much of their titles as there is room for, down to their icon (narrow
-  tabs drop their close button; the current tab keeps its title), and only
-  then the row scrolls (mouse wheel, or the arrows at
-  either end); the ⌄ button at the end lists every tab to search and pick from
-  (as `Ctrl+Shift+E` does), and **View → Tabs on the Side** shows them as a
+  as much of their titles as there is room for, down to an icon and a few
+  letters (as Firefox's narrowest; narrow tabs drop their close button; the
+  current tab keeps its title), and only then the row scrolls (mouse wheel, or
+  the arrows at either end); the ⌄ tab search button at the end, always there
+  as in Chrome, lists every tab to search and pick from (as `Ctrl+Shift+E` does), and **View → Tabs on the Side** shows them as a
   vertical list. Pinned tabs show only their site icon, stay together at
   the start of the strip (a row at the top of side tabs), never join a group,
   and are saved with the session; new tabs never open inside the pinned block.
@@ -508,16 +515,20 @@ taken from it) changes open New Tabs in place, cross-fading; they are never
 reloaded for it, so what you typed or opened stays. Steed reloads its own
 pages only when their layout or settings change, once per burst of changes,
 never a tab still loading (it waits) or one that began loading after the
-change, and at most four times in ten seconds per tab; if that limit is ever
+change, and at most four times in ten seconds per tab; a New Tab or Welcome
+out of sight (another tab is shown) reloads only when you go to it; if that limit is ever
 reached it stops and writes what asked to `~/.custom_browser/reload_loops.log`.
 Closing a tab reloads nothing unless a page lists recently closed tabs. Steed keeps the current photo in
 `~/.custom_browser/newtab/` and fetches the next in the background, so a new
 tab never waits. The first is fetched as soon as you choose Photo (on Welcome
 or in Customize); until it arrives, or offline, the page shows the dusk colours
-of Welcome's Photo tile under light text, never Colour's pale wash.
+of Welcome's Photo tile under light text, never Colour's pale wash. While a
+New Tab's photo (or your own image) is still being drawn, the page shows the
+picture's own colour, not a grey page.
 Picsum is only contacted while a profile uses the photo background. The gear
 at the top right opens a panel on the page itself, and ☰ opens Steed's menus;
-opening one closes the other. In the panel you can choose:
+opening one closes the other, and a click elsewhere on the page or Escape
+closes either, as a popup closes. In the panel you can choose:
 
 - **Background**: a photo, a plain colour (swatches, or the theme's gradient),
   or your own image.
@@ -564,6 +575,9 @@ opening one closes the other. In the panel you can choose:
 - **Top sites** (off, unless you told Welcome you rarely use AI): your most
   visited sites under the search box, from your history, up to eight. A site
   counts every visit to any of its pages, and its tile opens its front page;
+  a tile shows the site's icon once a tab of the site has shown it (kept in
+  the profile's `site_icons.json`, forgotten with the site's history; not in
+  incognito), its first letter until then;
   the × on a tile leaves that site out (its history stays). Not in incognito.
   **All New Tab settings…** has the same switch.
 - **Settings button**: the gear as its own button, or *In the ☰ menu*, where
@@ -750,8 +764,9 @@ browsing data):
   of its own in each web page's top frame, which the page can't see; banners
   shown only inside an embedded frame are handled when a rule for the page
   covers them. The status bar says when a banner was declined, accepted or
-  hidden, once it has gone; when it is still showing a moment after Steed's
-  answer, it says Steed couldn't answer it. In a test on 14 news and shopping sites, it declined the banner on
+  hidden, once it has gone; when the site still says it is open a moment
+  after Steed's answer, it says for a few seconds that the notice may still be
+  open and to answer it on the page (once a site, not on each of its pages). In a test on 14 news and shopping sites, it declined the banner on
   6 of the 7 that showed one.
 - **HTTPS first** (on): http:// pages load over HTTPS. When a site has no
   HTTPS, Steed loads it unencrypted after all (the status bar says so) and
@@ -888,7 +903,7 @@ read in the window you used last, not counting incognito windows.
 
 ### Saving pages
 
-**Tools → Print…** (Ctrl+P) opens the system print dialog (printers, page
+**Print…** in the ☰ menu (also under Tools; Ctrl+P) opens the system print dialog (printers, page
 range, and Print to File for a PDF); a page's own Print button opens the same
 dialog. Right-click a selection → **Search … for "…"** searches it with your
 search engine in a tab beside the page; **Open Link in New Window** opens a real
@@ -1154,10 +1169,13 @@ Chrome" button needs Chrome). Steed downloads the extension from the address
 Chrome itself uses, then shows what it is and asks: its name, version and icon,
 what it can do in plain words ("Read and change everything on all websites",
 "See the addresses and titles of your tabs"…) and, plainly, what Steed
-doesn't give extensions that it asks for ("Steed doesn't give extensions your
-bookmarks, your history, recently closed tabs or your search engine yet.
-Vimium will install, but what it does with them won't work"), with **Add
-Anyway** and Cancel. You can also paste a store address, or add an
+doesn't give extensions that it asks for ("Vimium will install and run. Steed
+doesn't give extensions your bookmarks, your history, recently closed tabs or
+your search engine yet, so only the parts of it that need them won't work"),
+with **Add Anyway** and Cancel. uBlock Origin Lite, for one, asks for user
+scripts: its built-in lists still block, and only its custom filters need
+them. Cancel (or a failed download) leaves the bar offering the extension
+again. You can also paste a store address, or add an
 unpacked folder, a `.zip` or a `.crx` file in Manage Extensions. Manifest V2
 extensions are refused (current Chrome no longer runs them either). The store's
 signature on a `.crx` is not checked.
@@ -1539,10 +1557,13 @@ are stored. Incognito keeps them in memory until its session ends. Internal
 
 ### Find in page and zoom
 
-Press **Ctrl+F**, type a query, and use Enter or the Next/Previous buttons to
-move through matches. The bar shows the current match and total count, or
-**No matches**. Enable **Match case** for an exact-case search. Escape closes the
-bar and clears page highlighting. Switching tabs searches the active document;
+Press **Ctrl+F**, type a query, and use Enter or the ↑/↓ buttons to move
+through matches. Find opens as a small box over the top right of the page, as
+in Chrome, so the page stays where it is; **View → Appearance → Find Bar Across
+the Page** makes it a bar across the window above the page instead, as in
+Firefox (with worded Previous/Next buttons), for every window. It shows the
+current match and total count, or **No matches**. **Aa** (Match case) searches
+with exact case. Escape closes it and clears page highlighting. Switching tabs searches the active document;
 switching profiles clears the query. Searches refresh after page navigation.
 
 Zoom applies to the active tab, from 25% to 500%. Use the View menu or the
@@ -2188,4 +2209,4 @@ chooses the first download still shown. Select a row and use **Copy path** to co
 its full destination path,
 including when the file is still downloading or is no longer available.
 
-Open **Tools → Ad Blocking** to download/update EasyList and EasyPrivacy, toggle filtering, add host-name exceptions, or write **your own rules**, one per line in the same syntax as the lists: `||ads.example.com^` blocks a site's requests, `example.com##.cookie-banner` hides an element there, and `@@||example.com^` lets a site through (up to 1,000 rules, kept in `adblock_rules` in `config.json`). Your rules are compiled with the lists and survive list updates. Blocking is on from the start, with a short starter list of ad and tracker networks that ships with the browser; download the full lists for broader coverage. The page says whether blocking is on and what it uses, and shows how many requests were blocked since Steed started and the sites most of them came from; pages without ads or trackers on the lists have nothing to block, and new lists apply to pages you open or reload after the download. Rule compilation runs off the GUI thread, and a failed update keeps the last working rules. Network blocking applies immediately, while cosmetic (CSS) hiding is re-applied on page load — reload pages after changing exceptions. Same-origin frames, including nested frames and `srcdoc`, receive their own CSS rules; each pass covers up to 32 documents and eight frame levels. Cross-origin frames cannot be inspected. Scriptlets and resource redirects are not enabled, and unsupported filters are not presented as full uBlock compatibility: the page says plainly that ads a site plays from its own servers, such as YouTube's video ads, still show.
+Open **Tools → Ad Blocking** to download/update EasyList and EasyPrivacy, toggle filtering, add host-name exceptions, or write **your own rules**, one per line in the same syntax as the lists: `||ads.example.com^` blocks a site's requests, `example.com##.cookie-banner` hides an element there, and `@@||example.com^` lets a site through (up to 1,000 rules, kept in `adblock_rules` in `config.json`). Your rules are compiled with the lists and survive list updates. Blocking is on from the start, with a short starter list of ad and tracker networks that ships with the browser; download the full lists for broader coverage. The page says whether blocking is on and what it uses, and shows how many requests were blocked since Steed started and the sites most of them came from; pages without ads or trackers on the lists have nothing to block, and new lists apply to pages you open or reload after the download. Rule compilation runs off the GUI thread, and a failed update keeps the last working rules. Network blocking applies immediately, while cosmetic (CSS) hiding is applied once most of a page is there (before its last images and ad scripts finish), again when it has loaded, and once more a few seconds later for ads and pop-ups the page adds afterwards — reload pages after changing exceptions. Same-origin frames, including nested frames and `srcdoc`, receive their own CSS rules; each pass covers up to 32 documents and eight frame levels. Cross-origin frames cannot be inspected. Scriptlets and resource redirects are not enabled, and unsupported filters are not presented as full uBlock compatibility: the page says plainly that ads a site plays from its own servers, such as YouTube's video ads, still show, and so can a site's own pop-ups and offers and the space it keeps empty for an ad (a rule of your own hides one).

@@ -427,5 +427,8 @@ def said(done):
         "reject": "Declined the cookie banner",
         "accept": "Accepted the cookie banner",
         "hidden": "Hid the cookie banner",
-        "unanswered": "Steed couldn't answer this site's cookie banner",
+        # Its answer was clicked but the site still says its notice is open
+        # (often a notice already gone from view): plainly, and not alarming.
+        "unanswered": "This site's cookie notice may still be open: if you see "
+        "it, answer it on the page",
     }.get(done.get("answer"), "")

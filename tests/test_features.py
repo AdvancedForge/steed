@@ -341,6 +341,10 @@ class FeatureTests(unittest.TestCase):
         # Never implying full coverage: what it can't block, in plain words.
         self.assertIn("YouTube's video ads", LIMITS)
         self.assertNotIn("scriptlet", LIMITS)
+        # A site's own pop-up over an article, and an empty ad space, were
+        # taken for blocking that did not work: it says those can show too.
+        self.assertIn("own pop-ups", LIMITS)
+        self.assertIn("keeps empty for an ad", LIMITS)
 
     def test_google_get_redirect_is_deferred_with_target_url(self):
         page = Mock(spec=BrowserPage)

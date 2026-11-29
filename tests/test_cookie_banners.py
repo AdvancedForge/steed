@@ -7,7 +7,7 @@ import time
 import unittest
 from pathlib import Path
 
-from PyQt6.QtCore import QUrl
+from PyQt6.QtCore import QCoreApplication, QUrl
 from PyQt6.QtWebEngineCore import QWebEngineProfile
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 from qt_test_support import WAIT_SECONDS, application
@@ -277,7 +277,8 @@ class LivePageTests(unittest.TestCase):
             self.assertEqual(page.answered[0]["answer"], "unanswered")
             self.assertEqual(
                 cookie_banners.said(page.answered[0]),
-                "Steed couldn't answer this site's cookie banner",
+                "This site's cookie notice may still be open: if you see it, "
+                "answer it on the page",
             )
 
     def test_the_page_cannot_forge_steeds_messages(self):
@@ -359,6 +360,35 @@ class WindowTests(unittest.TestCase):
         self.window.profile_manager.refresh_settings()
         self.assertTrue(all(self.installed()))
         self.assertEqual(tab.page().cookie_banner_settings()[0], "leave")
+
+    def test_a_notice_left_open_is_noted_once_a_site_and_goes(self):
+        from unittest.mock import patch
+
+        tab = self.window.tabs[self.window.current_tab_index]
+        bar = self.window.status_bar
+        left_open = {"tool": "Sourcepoint", "answer": "unanswered"}
+        with patch.object(bar, "showMessage", wraps=bar.showMessage) as shown:
+            for address in (
+                "https://news.test/",
+                "https://news.test/story",
+                "https://b.test/",
+            ):
+                with patch.object(tab, "url", return_value=QUrl(address)):
+                    tab.page().cookie_banner_answered(left_open)
+        # It said so on each of a site's pages, for the whole visit.
+        notes = [call.args[0] for call in shown.call_args_list]
+        self.assertEqual(len(notes), 2)
+        self.assertEqual(
+            notes[0],
+            "This site's cookie notice may still be open: if you see it, "
+            "answer it on the page",
+        )
+        # And it goes after a few seconds.
+        end = time.monotonic() + 6
+        while bar.currentMessage() and time.monotonic() < end:
+            QCoreApplication.processEvents()
+            time.sleep(0.02)
+        self.assertEqual(bar.currentMessage(), "")
 
 
 if __name__ == "__main__":

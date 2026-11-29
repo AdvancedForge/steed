@@ -51,6 +51,7 @@ from services.permission_service import PermissionService
 from services.site_permissions import FEATURES
 from services.start_pages import (
     NEW_TAB,
+    SETTINGS_FAMILY,
     WELCOME,
     action_page,
     display_url,
@@ -86,6 +87,10 @@ DICTATION_TIP_AFTER = 25  # web pages loaded before the dictation tip
 # Enough to merge a redirect chain or a SPA's boot sequence into one write.
 TAB_SAVE_DEBOUNCE_MS = 750
 AGENT_CONNECT_MS = 60000  # A new chat's text waits this long to be sent.
+# Ad blocking's hiding: once a page has loaded this far, and again this long
+# after it finished (for ads added late).
+COSMETIC_EARLY_PROGRESS = 40
+COSMETIC_AGAIN_MS = 2500
 
 
 def reorder_menus(menubar, menus: dict, order) -> None:
@@ -144,8 +149,16 @@ class BrowserPage(webengine.Page):
         window = getattr(tab, "browser_window", None)
         if window is None or window._closing or tab not in window.tabs:
             return
-        if tab is window.tabs[window.current_tab_index] and said(done):
-            window.status_bar.showMessage(said(done), 3000)
+        note = said(done)
+        if tab is not window.tabs[window.current_tab_index] or not note:
+            return
+        if done.get("answer") == "unanswered":
+            # Once a site in this window, not again on each of its pages.
+            noted = window.__dict__.setdefault("_banner_left_open", set())
+            if tab.url().host() in noted:
+                return
+            noted.add(tab.url().host())
+        window.status_bar.showMessage(note, 3000)
 
     def console_message(self, level, message, line, source):
         """Steed's own messages from scripts it runs in pages go to Steed."""
@@ -798,6 +811,9 @@ class BrowserWindow(QMainWindow):
         self.profile_manager.registry.start_pages.news_changed.connect(
             self._start_news_changed
         )
+        self.profile_manager.registry.start_pages.site_icon_found.connect(
+            self._show_site_icon
+        )
         # The initial profile was selected before the menu/signals existed.
         self._update_profile_shortcuts()
         # Initialize profile and managers
@@ -1291,6 +1307,16 @@ class BrowserWindow(QMainWindow):
         )
         previous_match.triggered.connect(lambda: self.find_bar.find_next(True))
         view_menu.addAction(previous_match)
+        # Find as a small box over the page (as in Chrome), or as a bar across
+        # the window above the page (as in Firefox).
+        self.find_bar_across_action = QAction("Find Bar Across the Page", self)
+        self.find_bar_across_action.setCheckable(True)
+        self.find_bar_across_action.setChecked(self.config.get("find_bar") == "bar")
+        self.find_bar_across_action.setStatusTip(
+            "Find in page as a bar across the window instead of a small box"
+        )
+        self.find_bar_across_action.toggled.connect(self._set_find_bar_across)
+        view_menu.addAction(self.find_bar_across_action)
         agents_menu.addSeparator()
         self.agent_sidebar_action = QAction("Agent Sidebar", self)
         self.agent_sidebar_action.setCheckable(True)
@@ -1735,6 +1761,7 @@ class BrowserWindow(QMainWindow):
         self.find_bar = FindBar(self.navigation)
         self.find_bar.apply_style(self.address_bar.colors)
         self.find_bar.closed.connect(self._focus_page)
+        self.find_bar.shown.connect(self._place_find_box)
         layout.addWidget(self.find_bar)
         self.live_bar = QWidget()
         live_layout = QHBoxLayout(self.live_bar)
@@ -1759,6 +1786,7 @@ class BrowserWindow(QMainWindow):
         self.tab_layout = QHBoxLayout(self.tab_container)
         self.tab_layout.setContentsMargins(0, 0, 0, 0)
         self.tab_layout.setSpacing(0)
+        self._arrange_find_bar()
         # Split view: the two tabs shown side by side, [left, right]. They
         # show together whenever either is selected; any other tab shows alone.
         self.split_pair = None
@@ -2361,7 +2389,12 @@ class BrowserWindow(QMainWindow):
 
         content = self.tab_container.mapTo(self, QPoint(0, 0))
         width = max(self.width(), 1)
-        height = max(content.y() + self.tab_container.height(), content.y() + 1)
+        # The whole window: tabs on the side reach below the page (its
+        # card's margin), and a picture ending at the page left them a black
+        # band there.
+        height = max(
+            self.height(), content.y() + self.tab_container.height(), content.y() + 1
+        )
         regions = {
             "menu": place(self.menuBar(), self.menuBar().isVisible()),
             "strip": place(self.tab_bar),
@@ -4681,6 +4714,20 @@ class BrowserWindow(QMainWindow):
                 self._switch_tab(self.tabs.index(existing))
                 self._focus_tab_content(existing, field=True)
                 return existing if return_tab else None
+            family = self._settings_family_tab()
+            if (
+                workspace in SETTINGS_FAMILY
+                and family is not None
+                and index is None
+                and not self._restoring_tabs
+            ):
+                # As in Chrome: Settings' pages share its tab. Opened from
+                # one of them, or from anywhere while one is open, a page
+                # takes its place there (Back returns to it).
+                self._switch_tab(self.tabs.index(family))
+                self._show_workspace_in(family, workspace)
+                self._focus_tab_content(family, field=True)
+                return family if return_tab else None
             blank = self._new_tab_page_in_front()
             if blank is not None and index is None and not self._restoring_tabs:
                 # As in Chrome: opened from New Tab, a Steed page takes its
@@ -4759,6 +4806,46 @@ class BrowserWindow(QMainWindow):
             self._save_current_tabs()
         if return_tab:
             return tab
+
+    def _settings_family_tab(self):
+        """The tab showing a page of the Settings family (Settings, Style,
+        Memory…): the one in front, else the first; None when none does."""
+        tab = self._current_browser_tab()
+        if tab is not None and tab.workspace_name in SETTINGS_FAMILY:
+            return tab
+        return next((t for t in self.tabs if t.workspace_name in SETTINGS_FAMILY), None)
+
+    def _show_workspace_in(self, tab, name):
+        """Show Steed's page name in tab, in place of the Steed page there;
+        Back returns to that one, Forward comes back here."""
+        current = tab.workspace_name
+        if current == name:
+            return
+        if current:
+            tab.workspace_back = [*getattr(tab, "workspace_back", []), current][-50:]
+        tab.workspace_forward = []
+        self._detach_workspace(tab)
+        self._embed_workspace(tab, name)
+        self._schedule_tab_save()
+
+    def _step_workspace(self, tab, back):
+        """Back or Forward between Steed's pages shown in place in tab; False
+        when there is no such step (the tab's own history takes it)."""
+        if not tab.workspace_name:
+            return False
+        source = "workspace_back" if back else "workspace_forward"
+        other = "workspace_forward" if back else "workspace_back"
+        steps = list(getattr(tab, source, []))
+        if not steps:
+            return False
+        name = steps.pop()
+        setattr(tab, source, steps)
+        setattr(tab, other, [*getattr(tab, other, []), tab.workspace_name])
+        self._detach_workspace(tab)
+        self._embed_workspace(tab, name)
+        self._focus_tab_content(tab, field=True)
+        self._schedule_tab_save()
+        return True
 
     def _new_tab_page_in_front(self):
         """The tab in front when it shows New Tab (a Steed page opened from
@@ -4996,6 +5083,8 @@ class BrowserWindow(QMainWindow):
         beside = self.split_tab
         if beside is not None and not beside.load_pending():
             webengine.wake(beside.page())
+        self._show_stale_steed_page(self.tabs[index])
+        self._show_stale_steed_page(beside)
         self._arrange_split(beside)
         self._mark_split_tabs()
         for i, t in enumerate(self.tabs):
@@ -5042,6 +5131,14 @@ class BrowserWindow(QMainWindow):
         kind = event.type()
         if kind in (QEvent.Type.KeyPress, QEvent.Type.MouseButtonPress):
             BrowserWindow.input_at = monotonic()
+        if (
+            kind in (QEvent.Type.Resize, QEvent.Type.Move)
+            and watched is getattr(self, "tab_container", None)
+            and getattr(self, "find_bar", None) is not None
+            and self.find_bar.floating
+        ):
+            # The pages' area moved (a sidebar opened): the find box follows.
+            QTimer.singleShot(0, self._place_find_box)
         if (
             kind
             in (
@@ -5200,7 +5297,10 @@ class BrowserWindow(QMainWindow):
         overlay = bool(tab.workspace_name or getattr(tab, "agent_panel", False))
         history = tab.history()
         back = overlay or history.canGoBack()
-        forward = not overlay and history.canGoForward()
+        # Forward again to a Steed page left with Back, in its tab.
+        forward = bool(getattr(tab, "workspace_forward", None)) or (
+            not overlay and history.canGoForward()
+        )
         # Only the buttons show availability. The shortcuts stay enabled: a
         # disabled one would swallow a key press made before history updates.
         self.address_bar.set_back_enabled(back)
@@ -5369,6 +5469,16 @@ class BrowserWindow(QMainWindow):
             if existing is not None:
                 self._switch_tab(self.tabs.index(existing))
                 return
+            family = (
+                self._settings_family_tab() if workspace in SETTINGS_FAMILY else None
+            )
+            if family is not None:
+                # Settings' pages share its tab (as in Chrome), typed or not.
+                if family is not tab:
+                    self._switch_tab(self.tabs.index(family))
+                self._show_workspace_in(family, workspace)
+                self._focus_tab_content(family, field=True)
+                return
         if workspace:
             if workspace == "agents":
                 if self.agent_tab in self.tabs:
@@ -5377,14 +5487,19 @@ class BrowserWindow(QMainWindow):
                 self._detach_workspace(tab)
                 self.navigation.navigate(tab, QUrl("about:blank"))
                 self._embed_agent_sidebar(tab)
+            elif tab.workspace_name:
+                # From one of Steed's pages to another: Back returns to it.
+                self._show_workspace_in(tab, workspace)
             else:
                 if getattr(tab, "agent_panel", False):
                     self._return_agent_sidebar(tab)
+                tab.workspace_back = tab.workspace_forward = []
                 self._detach_workspace(tab)
                 self.navigation.navigate(tab, QUrl("about:blank"))
                 self._embed_workspace(tab, workspace)
             self._schedule_tab_save()
             return
+        tab.workspace_back = tab.workspace_forward = []
         self._detach_workspace(tab)
         if getattr(tab, "agent_panel", False):
             self._return_agent_sidebar(tab)
@@ -5406,6 +5521,10 @@ class BrowserWindow(QMainWindow):
             self._take_back_current_tab()
             tab = self.tabs[self.current_tab_index]
             tab.workspace_exit_token = None
+            if self._step_workspace(tab, back=True):
+                self._update_history_buttons()
+                return
+            tab.workspace_back = tab.workspace_forward = []
             self._detach_workspace(tab)
             if getattr(tab, "agent_panel", False):
                 self._return_agent_sidebar(tab)
@@ -5419,6 +5538,12 @@ class BrowserWindow(QMainWindow):
             self._take_back_current_tab()
             tab = self.tabs[self.current_tab_index]
             tab.workspace_exit_token = None
+            if self._step_workspace(tab, back=False):
+                self._update_history_buttons()
+                return
+            if tab.workspace_name:
+                return  # Nothing ahead of a Steed page shown in place.
+            tab.workspace_back = tab.workspace_forward = []
             self._detach_workspace(tab)
             if getattr(tab, "agent_panel", False):
                 self._return_agent_sidebar(tab)
@@ -5441,6 +5566,41 @@ class BrowserWindow(QMainWindow):
                     host.surface.reload()
             else:
                 self.navigation.action(tab, "reload")
+
+    def _set_find_bar_across(self, across):
+        """View → Find Bar Across the Page, for every window."""
+        self.config.set("find_bar", "bar" if across else "floating")
+        for window in QApplication.topLevelWidgets():
+            if isinstance(window, BrowserWindow) and not window._closing:
+                window.find_bar_across_action.setChecked(across)
+                window._arrange_find_bar()
+
+    def _arrange_find_bar(self):
+        """The find bar as chosen: by default a small box floating over the
+        page's top right, as in Chrome (the page stays where it is); or a
+        bar across the window above the page, as in Firefox."""
+        bar, layout = self.find_bar, self.chrome_layout
+        floating = self.config.get("find_bar", "floating") != "bar"
+        shown = bar.isVisible()
+        if floating and layout.indexOf(bar) >= 0:
+            layout.removeWidget(bar)
+            bar.setParent(self)
+        elif not floating and layout.indexOf(bar) < 0:
+            layout.insertWidget(layout.indexOf(self.loading_indicator) + 1, bar)
+        bar.set_floating(floating)
+        bar.setVisible(shown)
+        self._place_find_box()
+
+    def _place_find_box(self):
+        """The floating find box: at the top right of the pages, above them."""
+        bar = getattr(self, "find_bar", None)
+        area = getattr(self, "tab_container", None)
+        if bar is None or area is None or not bar.floating or bar.isHidden():
+            return
+        width = max(240, min(460, area.width() - 24))
+        bar.resize(width, bar.sizeHint().height())
+        bar.move(area.mapTo(self, QPoint(max(0, area.width() - width - 14), 10)))
+        bar.raise_()
 
     def _open_find(self):
         if not self._closing and self.tabs:
@@ -6816,6 +6976,15 @@ class BrowserWindow(QMainWindow):
             if icon.isNull():
                 icon = tab.seen_icon()
             self.tab_bar.set_tab_icon(self.tabs.index(tab), icon)
+            if not icon.isNull() and tab.url().scheme() in ("http", "https"):
+                # New Tab's top sites show it on the site's tile.
+                from ui.tab_strip import icon_data
+
+                self.profile_manager.registry.start_pages.remember_icon(
+                    self.profile_manager.current_profile_name,
+                    tab.url().toString(),
+                    icon_data(icon),
+                )
             if tab is self._current_browser_tab():
                 self._refresh_light()
 
@@ -6997,6 +7166,17 @@ class BrowserWindow(QMainWindow):
 
     def _on_load_progress(self, tab: BrowserTab, progress: int):
         tab.load_progress = max(0, min(100, progress))
+        if (
+            progress >= COSMETIC_EARLY_PROGRESS
+            and getattr(tab, "cosmetic_early", True) is False
+            and not self._closing
+            and tab.url().scheme() in ("http", "https")
+        ):
+            # Most of the page is there: what the lists hide goes now, not
+            # when its last image or ad script has loaded (the Guardian's
+            # empty ad slot stood at the top for the whole load).
+            tab.cosmetic_early = True
+            self.adblock.apply_cosmetic(tab)
         if not self._closing and self.tabs and tab == self.tabs[self.current_tab_index]:
             if progress < 100:  # 100 can come after the load has finished.
                 self.status_bar.showMessage(f"Loading… {progress}%")
@@ -7010,6 +7190,7 @@ class BrowserWindow(QMainWindow):
             # shown is still the one from before, and may need refreshing.
             tab.load_started_at = monotonic()
         tab.load_progress = 0
+        tab.cosmetic_early = False  # Ads hidden once the page shows, not at its end.
         self._clear_crash_panel(tab)
         self._navigation_event(tab, "onBeforeNavigate")
         if not self._closing and tab in self.tabs:
@@ -7493,6 +7674,25 @@ class BrowserWindow(QMainWindow):
                     profile, tab.url().toString(), tab.title()
                 )
             self.adblock.apply_cosmetic(tab)
+            # Again a little later: ads and pop-ups a page adds once it has
+            # loaded are hidden too.
+            address = tab.url()
+            QTimer.singleShot(
+                COSMETIC_AGAIN_MS,
+                lambda tab=tab, address=address: (
+                    not self._closing
+                    and not sip.isdeleted(tab)
+                    and tab in self.tabs
+                    and tab.url() == address
+                    and self.adblock.apply_cosmetic(tab)
+                ),
+            )
+            if page_name(tab.url()) == "newtab":
+                from services.start_pages import LIGHT_DISMISS
+
+                webengine.run_script(
+                    tab.page(), LIGHT_DISMISS, world=webengine.STEED_WORLD
+                )
             if (
                 page_name(tab.url()) == "newtab"
                 and not self.profile_manager.registry.start_pages.state(
@@ -9684,7 +9884,8 @@ class BrowserWindow(QMainWindow):
         """Everything shown around a page: the tab strip, toolbar, bookmarks
         bar and other bars, docked panels (the agent chat…), DevTools, the
         other side of a split view, and the menu and status bars."""
-        widgets = [self.menuBar(), self.statusBar(), self.tab_bar]
+        # The find box too, floating over the page outside the layouts.
+        widgets = [self.menuBar(), self.statusBar(), self.tab_bar, self.find_bar]
         for layout, page in (
             (self.chrome_layout, self.content_area),
             (self.tab_layout, view),
@@ -10451,6 +10652,19 @@ class BrowserWindow(QMainWindow):
             return
         for tab in self.tabs:
             # Welcome on one of its #steps is still Welcome.
+            if action_page(tab.url()) is None:
+                continue
+            if tab.isHidden():
+                # Not shown: it shows the change when you go to it, instead
+                # of every open New Tab reloading at once.
+                tab.steed_page_stale = True
+            else:
+                self._reload_steed_page(tab, "start page changed")
+
+    def _show_stale_steed_page(self, tab):
+        """A New Tab or Welcome changed while out of sight: shown again now."""
+        if tab is not None and getattr(tab, "steed_page_stale", False):
+            tab.steed_page_stale = False
             if action_page(tab.url()) is not None:
                 self._reload_steed_page(tab, "start page changed")
 
@@ -10465,6 +10679,23 @@ class BrowserWindow(QMainWindow):
         pages.photo_wanted.discard(self.profile_manager.current_profile_name)
         # In place on every open New Tab: nothing typed or open is lost.
         self._refresh_newtabs(force=wanted or first)
+
+    def _show_site_icon(self, profile, site, data):
+        """A top site's icon became known: open New Tabs show it on its tile
+        in place (a letter until then)."""
+        if self._closing or profile != self.profile_manager.current_profile_name:
+            return
+        script = (
+            "(() => { const tiles = document.querySelectorAll("
+            f"'.top-sites a.site[data-site=\"' + CSS.escape({json.dumps(site)})"
+            " + '\"] .letter');"
+            " for (const face of tiles) { const image = document.createElement('img');"
+            f" image.src = {json.dumps(data)}; image.alt = '';"
+            " face.replaceChildren(image); } return tiles.length; })()"
+        )
+        for tab in self.tabs:
+            if page_name(tab.url()) == "newtab":
+                webengine.run_script(tab.page(), script, world=webengine.STEED_WORLD)
 
     def _newtab_photo_failed(self, message):
         """New photo now could not reach the photo service."""

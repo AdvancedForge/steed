@@ -186,7 +186,7 @@ function render(next) {
   const strip = $("strip"), list = $("tabs");
   const keys = next.keys || {};
   $("new-end").title = keyed("New tab", keys.new_tab);
-  $("all-tabs").title = keyed("List all tabs", keys.search_tabs);
+  $("all-tabs").title = keyed("Search tabs", keys.search_tabs);
   const scroll = vertical() ? list.scrollTop : list.scrollLeft;
   const look = next.appearance;
   strip.className = ["strip", `pos-${look.position}`, `style-${look.style}`, `size-${look.size}`,
@@ -333,14 +333,15 @@ function reportHeight() {
   if (Math.abs(height - state.content_height) > 1) command("size", {height});
 }
 
-// More tabs than fit (each at its narrowest): the list-all button, a +
-// outside the scrolled row, and arrows to scroll a horizontal row.
+// More tabs than fit (each at its narrowest): a + outside the scrolled row,
+// and arrows to scroll a horizontal row. The tab search button (Chrome's)
+// is always there.
 function overflow() {
   if (!state) return;
   const list = $("tabs"), strip = $("strip");
   const over = vertical() ? list.scrollHeight > list.clientHeight + 1 : list.scrollWidth > list.clientWidth + 1;
   strip.classList.toggle("overflowing", over);
-  $("all-tabs").hidden = !over;
+  $("all-tabs").hidden = false;
   if (over && state.appearance.new_tab_button === "after_tabs") $("new-end").hidden = false;
   else $("new-end").hidden = state.appearance.new_tab_button !== "end";
   const arrows = over && !vertical() && state.appearance.overflow !== "wrap";
