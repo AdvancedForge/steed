@@ -153,6 +153,9 @@ Open **View → Page Style** or **Settings → View → Page style**:
    overrides in one atomic configuration write and updates open windows. It
    copies styling/bar preferences, not HTML, images, bookmarks, account data or
    toolbar layouts. Incognito edits last for this session and cannot sync outward.
+   The bar at the bottom, beside the button, says "Applying…" at once and then
+   "Applied to this profile." (or to all profiles), as Settings says "Saved."
+   in its bottom bar; an error shows there too, wherever the page is scrolled.
 
 Unsaved style fields stay in the form after an error. Conflicting saves from a
 second window stop with an explanation; **Reload saved** explicitly discards that

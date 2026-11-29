@@ -183,9 +183,9 @@ class StylePage(QWidget):
             )
             self.base = self.styles.get(self.manager.current_profile_name)
             self.notice = (
-                "Saved for all profiles, including new profiles."
+                "Applied to all your profiles, and to new ones."
                 if command["all_profiles"]
-                else "Saved for this profile."
+                else "Applied to this profile."
             )
             if layout is not None:
                 self._commit_layout(layout)

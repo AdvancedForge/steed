@@ -92,6 +92,33 @@ class HtmlPageTests(unittest.TestCase):
             lambda: self.value(controller, "$('tab-position').value") == "left"
         )
 
+    def test_apply_style_says_applied_where_you_pressed_it(self):
+        # Scrolled down to your own CSS, Apply style changed the colours
+        # after a pause, and its "Saved" showed at the top of the page,
+        # out of sight; Settings says "Saved." in its bottom bar.
+        window, _, controller = self.loaded("style")
+        self.wait_for(lambda: self.value(controller, "!!state"))
+        self.value(
+            controller,
+            "$('advanced-colours').open = true;"
+            " $('css').value = ':root { --accent: #2ec4b6; }';"
+            " $('css').scrollIntoView(); $('save').click(); true",
+        )
+        status = "document.querySelector('footer [role=status]')"
+        self.assertTrue(self.value(controller, f"!!{status}"))
+        self.wait_for(
+            lambda: self.value(controller, f"{status}.textContent").startswith(
+                "Applied"
+            )
+        )
+        self.assertFalse(self.value(controller, f"{status}.hidden"))
+        self.assertIn(
+            "#2ec4b6",
+            window.profile_manager.registry.page_style.css(
+                window.profile_manager.current_profile_name
+            ),
+        )
+
     def test_style_apply_bar_stays_at_the_bottom_of_the_window(self):
         window, _, controller = self.loaded("style")
         self.assertEqual(
