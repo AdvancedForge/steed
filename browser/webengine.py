@@ -584,6 +584,10 @@ class SiteCompatibilityInterceptor(RequestFilter):
         self.last_main_url = QUrl()
         # (https address, the http one asked for) of the last HTTPS-first load.
         self.upgraded = None
+        # The address of a redirect the page is following: changing it here
+        # fails the load in Qt WebEngine (ERR_FAILED), so it goes as it is
+        # (pages load such a redirect afresh when it needs changing).
+        self.following = None
 
     @property
     def enabled(self):
@@ -596,7 +600,8 @@ class SiteCompatibilityInterceptor(RequestFilter):
         if request.main_frame:
             self.last_main_method = request.method
             self.last_main_url = url
-            if self.last_main_method == b"GET":
+            following, self.following = self.following, None
+            if self.last_main_method == b"GET" and url != following:
                 from browser import privacy
 
                 asked = url.toString()

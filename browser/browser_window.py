@@ -290,7 +290,36 @@ class BrowserPage(webengine.Page):
 
             QTimer.singleShot(0, follow_redirect)
             return False
+        if is_main_frame and kind == "redirect" and url.scheme() in ("http", "https"):
+            if _load_redirect_afresh(self, url):
+                return False
+            # The request filter leaves this one as it is (see there).
+            compatibility.following = QUrl(url)
         return True
+
+
+def _load_redirect_afresh(page, url) -> bool:
+    """A site redirecting to an address Steed would change (tracking removed,
+    HTTPS first) loads that address afresh, which the request filter then
+    changes as for any page. Qt WebEngine fails a redirect whose address the
+    filter changes (ERR_FAILED, after the request went out unchanged anyway).
+    Only after a GET, so no form is sent twice or lost."""
+    from browser import privacy
+
+    compatibility = page.site_compatibility
+    asked = url.toString()
+    target = privacy.navigation(asked, compatibility.config)
+    if (
+        compatibility.last_main_method != b"GET"
+        or target == asked
+        # Never round and round: the fresh load must end where it settles.
+        or privacy.navigation(target, compatibility.config) != target
+    ):
+        return False
+    # Not a failed HTTPS upgrade of the page that redirected.
+    compatibility.upgraded = None
+    QTimer.singleShot(0, lambda: sip.isdeleted(page) or page.setUrl(QUrl(asked)))
+    return True
 
 
 def placeholder(menu, text):

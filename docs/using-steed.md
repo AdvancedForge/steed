@@ -701,7 +701,9 @@ browsing data):
   Link removes) are dropped from its address; the rest of it stays exactly as
   the site wrote it, and an address with nothing to remove is left alone
   (Google's "unusual traffic" check, for one, failed to load when Steed
-  rewrote its address). **Tracking rules** picks how:
+  rewrote its address). A page a site redirects to is cleaned too: Steed
+  loads the cleaned address afresh, except after a form is sent, when the
+  redirect is followed as it is. **Tracking rules** picks how:
   Steed's short list (the default and the most cautious: the same few
   parameters on every site), **ClearURLs** (the ClearURLs project's rules,
   bundled with Steed under the LGPL-3.0: hundreds of site rules such as

@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
-from PyQt6.QtCore import QCoreApplication, QEvent
+from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import privacy, webengine
@@ -55,6 +55,21 @@ class Site(BaseHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
+        if self.path == "/go":
+            self.redirect("/landing?id=1&utm_source=news")
+            return
+        if self.path == "/send":
+            body = (
+                b"<title>Send</title><form method=post action=/sent>"
+                b"<input name=a value=1></form>"
+                b"<script>document.forms[0].submit()</script>"
+            )
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if self.path.startswith("/sorry/"):
             self.send_response(429)
             self.send_header("Content-Type", "text/html")
@@ -71,6 +86,17 @@ class Site(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    def do_POST(self):
+        Site.paths.append("POST " + self.path)
+        self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        self.redirect("/landing?id=2&utm_source=mail", 303)
+
+    def redirect(self, location, status=302):
+        self.send_response(status)
+        self.send_header("Location", location)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def log_message(self, *args):
         pass
@@ -284,6 +310,22 @@ class WindowTests(unittest.TestCase):
         # At the address Google gave, as written.
         sorry = self.origin + SORRY.format(port=self.server.server_port)
         self.assertEqual(tab.url().toString(), sorry)
+
+    def test_a_redirect_to_a_tracking_address_loads_it_cleaned(self):
+        # Changing a redirect's address as the engine followed it failed the
+        # page ("This site can't be reached", ERR_FAILED).
+        tab = self.window._new_tab(url=self.origin + "/go", return_tab=True)
+        self.wait(lambda: tab.title() == "Site" and not tab.page().isLoading())
+        self.assertEqual(tab.url().toString(), self.origin + "/landing?id=1")
+        # The tracking address never reached the site.
+        self.assertEqual(Site.paths, ["/go", "/landing?id=1"])
+        # After a form is sent the redirect is followed as it is (loading it
+        # afresh would lose the form): the page still loads.
+        Site.paths = []
+        tab.setUrl(QUrl(self.origin + "/send"))
+        self.wait(lambda: "/landing?id=2&utm_source=mail" in Site.paths)
+        self.wait(lambda: tab.title() == "Site" and not tab.page().isLoading())
+        self.assertEqual(Site.paths.count("POST /sent"), 1)
 
     def test_a_new_incognito_session_resists_fingerprinting_too(self):
         # Closing the last incognito window starts a fresh incognito profile;
