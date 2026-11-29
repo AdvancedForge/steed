@@ -681,6 +681,32 @@ class SimpleNewTabTests(unittest.TestCase):
                 )
             )
 
+    def test_a_change_reloads_the_new_tab_shown_and_others_when_shown(self):
+        first = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(first)
+        second = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(second)
+        started = []
+        first.loadStarted.connect(lambda: started.append("first"))
+        second.loadStarted.connect(lambda: started.append("second"))
+        rows = "!!document.querySelector('.top-sites, .top-sites-empty')"
+        self.pages.set_from_page("global", [("top_sites", "1")])
+        self.wait(lambda: "second" in started)
+        self.loaded(second)
+        self.assertTrue(self.js(second, rows))
+        # The one out of sight did not reload with it (every open New Tab
+        # reloaded at once)...
+        end = time.monotonic() + 1
+        while time.monotonic() < end:
+            self.app.processEvents()
+            time.sleep(0.01)
+        self.assertNotIn("first", started)
+        # ...it shows the change once you go to it.
+        self.window._switch_tab(self.window.tabs.index(first))
+        self.wait(lambda: "first" in started)
+        self.loaded(first)
+        self.assertTrue(self.js(first, rows))
+
     def test_opening_one_corner_menu_closes_the_other(self):
         tab = self.window._new_tab(url="steed:newtab", return_tab=True)
         self.loaded(tab)

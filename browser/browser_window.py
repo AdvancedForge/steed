@@ -5024,6 +5024,8 @@ class BrowserWindow(QMainWindow):
         beside = self.split_tab
         if beside is not None and not beside.load_pending():
             webengine.wake(beside.page())
+        self._show_stale_steed_page(self.tabs[index])
+        self._show_stale_steed_page(beside)
         self._arrange_split(beside)
         self._mark_split_tabs()
         for i, t in enumerate(self.tabs):
@@ -10507,6 +10509,19 @@ class BrowserWindow(QMainWindow):
             return
         for tab in self.tabs:
             # Welcome on one of its #steps is still Welcome.
+            if action_page(tab.url()) is None:
+                continue
+            if tab.isHidden():
+                # Not shown: it shows the change when you go to it, instead
+                # of every open New Tab reloading at once.
+                tab.steed_page_stale = True
+            else:
+                self._reload_steed_page(tab, "start page changed")
+
+    def _show_stale_steed_page(self, tab):
+        """A New Tab or Welcome changed while out of sight: shown again now."""
+        if tab is not None and getattr(tab, "steed_page_stale", False):
+            tab.steed_page_stale = False
             if action_page(tab.url()) is not None:
                 self._reload_steed_page(tab, "start page changed")
 

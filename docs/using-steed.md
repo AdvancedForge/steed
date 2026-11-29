@@ -513,7 +513,8 @@ taken from it) changes open New Tabs in place, cross-fading; they are never
 reloaded for it, so what you typed or opened stays. Steed reloads its own
 pages only when their layout or settings change, once per burst of changes,
 never a tab still loading (it waits) or one that began loading after the
-change, and at most four times in ten seconds per tab; if that limit is ever
+change, and at most four times in ten seconds per tab; a New Tab or Welcome
+out of sight (another tab is shown) reloads only when you go to it; if that limit is ever
 reached it stops and writes what asked to `~/.custom_browser/reload_loops.log`.
 Closing a tab reloads nothing unless a page lists recently closed tabs. Steed keeps the current photo in
 `~/.custom_browser/newtab/` and fetches the next in the background, so a new
