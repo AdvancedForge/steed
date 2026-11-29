@@ -1029,6 +1029,40 @@ class SimpleNewTabTests(unittest.TestCase):
         self.assertNotIn("frost", window.tab_bar.chrome)
         self.assertNotIn("border-image", window.address_bar.styleSheet())
 
+    def test_glass_tabs_on_the_side_are_frosted_to_the_bottom(self):
+        import base64
+
+        from PyQt6.QtGui import QImage as Image
+
+        from browser.layout_preferences import LayoutPreferences
+
+        window = self.window
+        tab = window._new_tab(url="steed:newtab", return_tab=True)
+        self.wait(lambda: self.pages.photos.current() is not None)
+        self.loaded(tab)
+        preferences = LayoutPreferences()
+        preferences.set_tabs({"position": "left"})
+        window.apply_layout(preferences)
+        window._set_bar("glass", True)
+        self.settle()
+        window._resized()  # As once a resize settles.
+        frost = window.tab_bar.chrome["frost"]
+        strip = Image.fromData(base64.b64decode(frost.split(",", 1)[1]))
+        bottom = window.tab_bar.mapTo(window, QPoint(0, window.tab_bar.height()))
+        # The strip runs below the page's card: its picture does too, never
+        # a black band where the picture used to end (at the page).
+        self.assertGreater(
+            bottom.y(),
+            window.tab_container.mapTo(
+                window, QPoint(0, window.tab_container.height())
+            ).y(),
+        )
+        self.assertEqual(strip.height(), window.tab_bar.height())
+        for y in (strip.height() - 1, strip.height() - 3):
+            self.assertGreater(
+                strip.pixelColor(strip.width() // 2, y).lightnessF(), 0.3
+            )
+
     def test_sub_menus_open_beside_their_panel(self):
         window = self.window
         self.settle()

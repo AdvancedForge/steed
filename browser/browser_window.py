@@ -2385,7 +2385,12 @@ class BrowserWindow(QMainWindow):
 
         content = self.tab_container.mapTo(self, QPoint(0, 0))
         width = max(self.width(), 1)
-        height = max(content.y() + self.tab_container.height(), content.y() + 1)
+        # The whole window: tabs on the side reach below the page (its
+        # card's margin), and a picture ending at the page left them a black
+        # band there.
+        height = max(
+            self.height(), content.y() + self.tab_container.height(), content.y() + 1
+        )
         regions = {
             "menu": place(self.menuBar(), self.menuBar().isVisible()),
             "strip": place(self.tab_bar),
