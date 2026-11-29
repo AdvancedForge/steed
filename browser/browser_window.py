@@ -807,6 +807,9 @@ class BrowserWindow(QMainWindow):
         self.profile_manager.registry.start_pages.news_changed.connect(
             self._start_news_changed
         )
+        self.profile_manager.registry.start_pages.site_icon_found.connect(
+            self._show_site_icon
+        )
         # The initial profile was selected before the menu/signals existed.
         self._update_profile_shortcuts()
         # Initialize profile and managers
@@ -6874,6 +6877,15 @@ class BrowserWindow(QMainWindow):
             if icon.isNull():
                 icon = tab.seen_icon()
             self.tab_bar.set_tab_icon(self.tabs.index(tab), icon)
+            if not icon.isNull() and tab.url().scheme() in ("http", "https"):
+                # New Tab's top sites show it on the site's tile.
+                from ui.tab_strip import icon_data
+
+                self.profile_manager.registry.start_pages.remember_icon(
+                    self.profile_manager.current_profile_name,
+                    tab.url().toString(),
+                    icon_data(icon),
+                )
             if tab is self._current_browser_tab():
                 self._refresh_light()
 
@@ -10542,6 +10554,23 @@ class BrowserWindow(QMainWindow):
         pages.photo_wanted.discard(self.profile_manager.current_profile_name)
         # In place on every open New Tab: nothing typed or open is lost.
         self._refresh_newtabs(force=wanted or first)
+
+    def _show_site_icon(self, profile, site, data):
+        """A top site's icon became known: open New Tabs show it on its tile
+        in place (a letter until then)."""
+        if self._closing or profile != self.profile_manager.current_profile_name:
+            return
+        script = (
+            "(() => { const tiles = document.querySelectorAll("
+            f"'.top-sites a.site[data-site=\"' + CSS.escape({json.dumps(site)})"
+            " + '\"] .letter');"
+            " for (const face of tiles) { const image = document.createElement('img');"
+            f" image.src = {json.dumps(data)}; image.alt = '';"
+            " face.replaceChildren(image); } return tiles.length; })()"
+        )
+        for tab in self.tabs:
+            if page_name(tab.url()) == "newtab":
+                webengine.run_script(tab.page(), script, world=webengine.STEED_WORLD)
 
     def _newtab_photo_failed(self, message):
         """New photo now could not reach the photo service."""

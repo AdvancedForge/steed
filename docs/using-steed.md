@@ -570,6 +570,9 @@ closes either, as a popup closes. In the panel you can choose:
 - **Top sites** (off, unless you told Welcome you rarely use AI): your most
   visited sites under the search box, from your history, up to eight. A site
   counts every visit to any of its pages, and its tile opens its front page;
+  a tile shows the site's icon once a tab of the site has shown it (kept in
+  the profile's `site_icons.json`, forgotten with the site's history; not in
+  incognito), its first letter until then;
   the × on a tile leaves that site out (its history stays). Not in incognito.
   **All New Tab settings…** has the same switch.
 - **Settings button**: the gear as its own button, or *In the ☰ menu*, where

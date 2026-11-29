@@ -543,6 +543,51 @@ class SimpleNewTabTests(unittest.TestCase):
             (True, False, ["news.example"]),
         )
 
+    def test_top_sites_show_the_sites_icons_when_known(self):
+        from unittest.mock import patch
+
+        from PyQt6.QtGui import QIcon, QPixmap
+
+        from ui.tab_strip import icon_data
+
+        history = self.window.profile_manager.registry.get_history("global")
+        history.record("https://news.example/story", "Story")
+        self.pages.set_from_page("global", [("top_sites", "1")])
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        tile = (
+            "document.querySelector("
+            "'.top-sites a.site[data-site=\"news.example\"] .letter')"
+        )
+        # Its first letter while its icon is unknown...
+        self.assertEqual(self.js(tab, tile + ".textContent"), "N")
+        # ...and its icon once a tab of the site has shown it, in place.
+        pixmap = QPixmap(16, 16)
+        pixmap.fill(QColor("#d24a3c"))
+        icon = QIcon(pixmap)
+        page = self.window._new_tab(url="about:blank", return_tab=True)
+        with patch.object(page, "url", return_value=QUrl("https://news.example/a")):
+            self.window._on_tab_icon(page, icon)
+        self.window._switch_tab(self.window.tabs.index(tab))
+        self.wait(lambda: self.js(tab, f"!!{tile}.querySelector('img')"))
+        # A New Tab drawn later has it from the start, after a restart too.
+        self.pages.save_icons()
+        self.pages.site_icons.clear()
+        html = self.pages.render("global", "newtab").decode()
+        self.assertIn(
+            'data-site="news.example"><span class="letter" aria-hidden="true">'
+            '<img src="data:image/png;base64,',
+            html,
+        )
+        # Incognito keeps none.
+        self.pages.remember_icon("search", "https://news.example/", icon_data(icon))
+        self.assertNotIn("search", self.pages.site_icons)
+        # Clearing history forgets them, on disk too.
+        history.clear()
+        self.assertEqual(self.pages.icons("global"), {})
+        self.pages.site_icons.clear()
+        self.assertEqual(self.pages.icons("global"), {})
+
     def test_incognito_windows_are_purple_without_the_profiles_photo(self):
         from services.page_style import INCOGNITO_ACCENT, INCOGNITO_TOOLBAR
 
