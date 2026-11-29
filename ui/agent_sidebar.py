@@ -624,7 +624,10 @@ class AgentSidebar(QDockWidget):
             draft_prepared=self.draft_prepared(),
             new_model=self._new_model,
             new_agent=self._new_agent,
-            agents=[
+            # None to choose in private browsing, where chats are off.
+            agents=[]
+            if self._private
+            else [
                 {
                     "id": key,
                     "name": name,

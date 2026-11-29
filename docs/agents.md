@@ -446,7 +446,8 @@ sidebar/tab presentation, the open chat's permissions, files and receipts,
 detailed counts and **Clear chat**. Opening it creates no task or permission.
 Pending approvals and unanswered agent questions stay visible above the chat.
 Private browsing hides these controls and clears regular-profile text and
-drafts. Hiding the sidebar keeps chats running; stopping one is explicit.
+drafts: the panel says chats are off there and offers no agent, model or other
+way to start one. Hiding the sidebar keeps chats running; stopping one is explicit.
 
 Your messages appear in a bubble on the right; the agent's replies are text
 with its name above. Replies are drawn as Markdown: paragraphs, headings,

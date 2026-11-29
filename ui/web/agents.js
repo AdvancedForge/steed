@@ -457,6 +457,9 @@ function renderAgents(next) {
   $("welcome-start").dataset.action = current ? "new_chat" : "add_assistant";
   $("welcome-agent").hidden = !current;
   visible("continue-session", agents.some(a => a.id === "claude"));
+  // Chats are off (private browsing, or unavailable): nothing offers to
+  // start one, so no agent, model or other way in shows either.
+  visible("more-ways", next.available);
   if (!current) { visible("welcome-model-row", false); return; }
   $("agent").value = current.id;
   $("welcome-agent").value = current.id;
@@ -472,7 +475,7 @@ function renderAgents(next) {
     showChosen(id, "Model: ");
   }
   visible("model-row", current.models.length > 1);
-  visible("welcome-model-row", current.models.length > 1);
+  visible("welcome-model-row", next.available && current.models.length > 1);
 }
 
 window.steedUI = {focus() {
@@ -510,6 +513,7 @@ window.steedUI = {focus() {
   visible("welcome", !next.usable);
   visible("welcome-start-row", next.available && next.has_provider);
   text("welcome-copy", next.private ? "Agent chats are off in private browsing. Switch to a regular profile to chat." : next.available ? "Ask for anything. It keeps working while you browse." : "Agent chats are unavailable. Open Connection setup from the Agents menu to check your connection.");
+  visible("welcome-note", !next.private);
   text("welcome-note", next.yolo ? "Agent requests are approved automatically. Turn it off in Access & permissions to review access." : "Only what you send is shared. You choose what it may do.");
   visible("new-chat", next.available && next.has_provider);
   visible("task-picker", next.available && next.tasks.length > 0);

@@ -844,6 +844,44 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertEqual(self.value(sidebar, "composer.value"), "é" * 4097)
         self.assertEqual(len(self.service.messages.read(task)["messages"]), 1)
 
+    def test_private_browsing_offers_no_agent_model_or_other_way_to_chat(self):
+        window, sidebar = self.loaded()
+        agents = [("codex", "Codex"), ("claude", "Claude Code")]
+        shown = """[...document.querySelectorAll(
+            '#welcome-start-row, #welcome-model-row, #more-ways, #continue-session,'
+            + ' #welcome-note, #new-chat')]
+            .filter(node => node.offsetParent !== null).map(node => node.id)"""
+        with patch.object(sidebar, "_agent_choices", return_value=agents):
+            sidebar._publish()
+            self.wait_for(lambda: self.value(sidebar, "state.agents.length === 2"))
+            # A regular profile offers them all.
+            self.assertEqual(
+                set(self.value(sidebar, shown)),
+                {
+                    "welcome-start-row",
+                    "welcome-model-row",
+                    "more-ways",
+                    "continue-session",
+                    "welcome-note",
+                    "new-chat",
+                },
+            )
+            window._switch_to_profile("search")
+            self.wait_for(lambda: self.value(sidebar, "state.private"))
+            sidebar._publish()
+            # Incognito says chats are off, and offers nothing that starts one.
+            self.wait_for(
+                lambda: self.value(
+                    sidebar, "!document.getElementById('welcome').hidden"
+                )
+            )
+            self.assertIn(
+                "off in private browsing",
+                self.value(sidebar, "$('welcome-copy').textContent"),
+            )
+            self.assertEqual(self.value(sidebar, shown), [])
+            self.assertEqual(sidebar.state["agents"], [])
+
     def test_private_transition_covers_pixels_then_scrubs_html_and_commands(self):
         window, sidebar = self.loaded()
         task = self.connect_task(sidebar)
