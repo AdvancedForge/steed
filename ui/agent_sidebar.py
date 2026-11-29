@@ -265,6 +265,26 @@ class AgentSidebar(QDockWidget):
         self._cursor = 0
         self._error = ""
         self.refresh()
+        self._chat_seen()
+
+    def _chat_seen(self):
+        """The chat shown is in view: a note that it replied is old news (one
+        that it needs you stays until that is answered)."""
+        window = self.browser_window
+        if (
+            self._task_id is None
+            or window is None
+            or not getattr(window, "_toasts", None)
+            or not self.isVisible()
+        ):
+            return
+        from ui.notifications import dismiss_toasts
+
+        dismiss_toasts(window, self._task_id, stays=False)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._chat_seen()
 
     def _agent_choices(self):
         choices = getattr(self.providers, "agent_choices", None)

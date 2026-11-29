@@ -747,7 +747,10 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
 - **Desktop notifications**: when an agent finishes a reply or needs your
   approval while Steed is not in front (or that conversation is not showing),
   a notification says so; clicking it brings the conversation up in the window
-  you used last (not an incognito one, where agents are off). Settings →
+  you used last (not an incognito one, where agents are off). A note inside
+  Steed is never put up for a chat the sidebar is showing (a dialog of
+  Steed's in front of it included); a reply's note goes once you open its
+  chat, and a note that it needs you goes once nothing waits for you. Settings →
   General → **Notifications** chooses where (your desktop, only inside Steed,
   or none) and how often (see [Notifications](using-steed.md#notifications));
   `"agent_notifications": false` in `~/.custom_browser/config.json` still turns

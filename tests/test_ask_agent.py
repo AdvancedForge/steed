@@ -481,6 +481,36 @@ class AskAgentTests(unittest.TestCase):
         providers.requested.emit("t1", "r2", {"agent": "Claude Code"})
         self.assertEqual(len(shown), count)
 
+    def test_a_reply_note_is_not_put_over_the_chat_it_is_about(self):
+        self.window.config.set("notifications_where", "steed")
+        self.window._agent_alerts()
+        providers = self.registry.agent_providers
+        providers.agent_names["t1"] = "Claude Code"
+        self.show_sidebar(True)
+        self.sidebar._task_id = "t1"
+        reply = {"messages": [{"role": "agent", "text": "Here are the summaries."}]}
+        with patch.object(self.service.messages, "read", return_value=reply):
+            # The sidebar shows the chat, with a dialog of Steed's in front
+            # (Summarise my tabs): the reply is in view, so no note over it.
+            with patch.object(self.window, "isActiveWindow", return_value=False):
+                providers.replied.emit("t1")
+            self.assertFalse(getattr(self.window, "_toasts", []))
+            # Another chat shown: a note, about that chat.
+            self.sidebar._task_id = "t2"
+            providers.replied.emit("t1")
+        (note,) = self.window._toasts
+        self.assertEqual(note.title.text(), "Claude Code replied")
+        self.assertEqual(note.about, "t1")
+        self.assertFalse(note.stays)
+        # It needs you: that note stays until the question is answered…
+        with patch.object(providers, "chats", {"t1": {"requests": {"r1": {}}}}):
+            providers.requested.emit("t1", "r1", {"agent": "Claude Code"})
+            providers.changed.emit()
+            self.assertEqual(len([t for t in self.window._toasts if t.stays]), 1)
+        # …and goes once nothing waits any more.
+        providers.changed.emit()
+        self.assertEqual([t for t in self.window._toasts if t.stays], [])
+
     def test_a_notification_click_skips_an_incognito_window_used_last(self):
         from ui.desktop_notify import DesktopNotifier
 

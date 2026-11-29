@@ -262,6 +262,25 @@ class HtmlAgentTests(unittest.TestCase):
         # Only messages of the open chat are copied.
         self.assertFalse(sidebar.copy_message("not-a-message", ""))
 
+    def test_a_note_that_a_chat_replied_goes_once_you_open_it(self):
+        from ui.notifications import show_toast
+
+        window, sidebar = self.loaded()
+        self.connect_task(sidebar, "Codex: Plan a trip")
+        other = self.command("task.create", objective="Codex: Find a kettle")
+        self.service.external_connection(other.task_id, True)
+        sidebar.refresh()
+        replied = show_toast(window, "Codex replied", "A kettle.", about=other.task_id)
+        needs = show_toast(
+            window, "Codex needs your approval", "", stays=True, about=other.task_id
+        )
+        sidebar.select_task(other.task_id)
+        self.assertEqual(sidebar.state["task_id"], other.task_id)
+        self.assertNotIn(replied, window._toasts)
+        # One that needs you stays until it is answered.
+        self.assertIn(needs, window._toasts)
+        needs.dismiss()
+
     def test_the_chat_follows_new_replies_unless_you_scrolled_up(self):
         _, sidebar = self.loaded()
         task = self.connect_task(sidebar)
