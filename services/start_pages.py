@@ -903,6 +903,7 @@ class StartPages(QObject):
             styles.get(profile)["glass"],
             installed_assistants(),
             answers(self.registry.config),
+            agents=agent_features(self.registry.config),
         )
         css = (
             Path(__file__).resolve().parents[1] / "ui" / "assets" / "start_page.css"
@@ -1365,11 +1366,11 @@ def welcome_questions(given):
     return "".join(parts)
 
 
-def welcome_steps(background, glass, ready=(), given=None):
+def welcome_steps(background, glass, ready=(), given=None, agents=True):
     """Getting started in four calm steps, one idea each: the look, a few
-    questions, your things from another browser, your agent. No script: the
-    address's #fragment picks the step (and survives the page being shown
-    again)."""
+    questions, your things from another browser, your agent (or, with agent
+    features off, how to bring them back). No script: the address's
+    #fragment picks the step (and survives the page being shown again)."""
 
     def tile(label, href, kind, on):
         state = " on" if on else ""
@@ -1426,18 +1427,34 @@ def welcome_steps(background, glass, ready=(), given=None):
         '<a class="button secondary" href="steed://action/import-file">'
         "Import a bookmarks file…</a>"
         '<a class="button secondary" href="#agent">Not now</a></div></section>'
-        '<section id="agent" class="step"><h1>Bring an assistant, or don\'t.</h1>'
-        "<p>Steed works fully without one. If you would like help, any assistant "
-        "you like works here, gets the same tools and asks you before it does "
-        "anything.</p>"
-        + assistant_cards(ready)
-        + '<div class="actions"><a class="button" href="steed://action/start">Start browsing</a>'
-        '<a class="button secondary" href="steed://action/agents">Open the agent panel</a>'
-        '<a class="button secondary" href="#tour">What can it do?</a></div></section>'
-        + AGENT_TOUR
+        + (
+            AGENT_STEP + assistant_cards(ready) + AGENT_ACTIONS + AGENT_TOUR
+            if agents
+            else PLAIN_STEP
+        )
         + '<a class="skip" href="steed://action/start">Skip the tour</a></div>'
     )
 
+
+AGENT_STEP = (
+    '<section id="agent" class="step"><h1>Bring an assistant, or don\'t.</h1>'
+    "<p>Steed works fully without one. If you would like help, any assistant "
+    "you like works here, gets the same tools and asks you before it does "
+    "anything.</p>"
+)
+AGENT_ACTIONS = (
+    '<div class="actions"><a class="button" href="steed://action/start">Start browsing</a>'
+    '<a class="button secondary" href="steed://action/agents">Open the agent panel</a>'
+    '<a class="button secondary" href="#tour">What can it do?</a></div></section>'
+)
+# Agent features off (Never, a plain browser): the way back, not assistants.
+PLAIN_STEP = (
+    '<section id="agent" class="step"><h1>A plain browser.</h1>'
+    "<p>Agent features are off: no Agents menu, agent sidebar or errands. "
+    "Settings → Agents → Agent features brings them back whenever you like.</p>"
+    '<div class="actions"><a class="button" href="steed://action/start">Start browsing</a>'
+    "</div></section>"
+)
 
 # Welcome → What can it do? (also Agents → What Can My Assistant Do?): the
 # few things worth knowing, each where you find it.

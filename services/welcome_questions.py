@@ -1,5 +1,5 @@
-"""Welcome's four quick questions: how often you use AI, more features or a
-lighter Steed, how you like notifications, and how much to block ads. Each is optional, each answer
+"""Welcome's four quick questions: how often you use AI (never: a plain
+browser, with agent features off), more features or a lighter Steed, how you like notifications, and how much to block ads. Each is optional, each answer
 sets a few defaults (said under the question, so nothing is hidden), and all
 of them can be changed later in Settings. The answers are kept in
 config.json as welcome_answers.
@@ -12,7 +12,8 @@ QUESTIONS = (
         (
             ("daily", "Every day"),
             ("sometimes", "Now and then"),
-            ("rarely", "Rarely or never"),
+            ("rarely", "Rarely"),
+            ("never", "Never: a plain browser"),
         ),
     ),
     (
@@ -50,7 +51,7 @@ QUESTIONS = (
 EFFECTS = {
     "ai": {
         "daily": (
-            {"agent_notifications": True},
+            {"agent_features": True, "agent_notifications": True},
             True,
             True,
             None,
@@ -58,7 +59,7 @@ EFFECTS = {
             "assistant, and agents tell you when they reply.",
         ),
         "sometimes": (
-            {"agent_notifications": True},
+            {"agent_features": True, "agent_notifications": True},
             True,
             False,
             None,
@@ -66,12 +67,21 @@ EFFECTS = {
             "tell you when they reply.",
         ),
         "rarely": (
-            {"agent_notifications": False},
+            {"agent_features": True, "agent_notifications": False},
             False,
             False,
             None,
             "New Tab shows your most visited sites instead of errands, and no "
             "agent notifications. Steed works fully without an assistant.",
+        ),
+        # A plain browser: Settings → Agents → Agent features, off.
+        "never": (
+            {"agent_features": False, "agent_notifications": False},
+            False,
+            False,
+            None,
+            "Agent features are hidden: no Agents menu, agent sidebar or "
+            "errands. Settings → Agents → Agent features brings them back.",
         ),
     },
     "weight": {

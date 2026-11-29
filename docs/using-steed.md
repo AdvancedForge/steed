@@ -30,7 +30,8 @@ says which under it (all can be changed later):
 |---|---|---|
 | How often do you use AI? | Every day | Agents menu first, New Tab errands, agent notifications |
 | | Now and then | Agents menu in its place, New Tab errands, agent notifications |
-| | Rarely or never | Your top sites instead of New Tab errands, no agent notifications |
+| | Rarely | Your top sites instead of New Tab errands, no agent notifications |
+| | Never: a plain browser | Agent features off (Settings → Agents → Agent features): no Agents menu, agent sidebar, errands or agent notifications; Welcome's last step then says how to bring them back instead of offering assistants |
 | More features, or lighter on memory? | Everything on | Memory: Performance, every effect, tab previews |
 | | Balanced | Memory: Balanced, every effect, tab previews |
 | | Light on memory | Memory: Memory saver, fewer effects, no tab previews |
