@@ -57,6 +57,17 @@ class VaultTests(unittest.TestCase):
         with self.assertRaises(pv.VaultLocked):
             wrong.unlock()
 
+    def test_tests_with_windows_keep_off_the_desktop_keyring(self):
+        # Tests that open pages reach the vault's key store: on the real
+        # session bus they read and wrote the person's own keyring, and a
+        # locked keyring held them at an unlock prompt on the screen.
+        import os
+
+        import qt_test_support  # noqa: F401
+
+        self.assertIn("/nonexistent/", os.environ["DBUS_SESSION_BUS_ADDRESS"])
+        self.assertIsNone(pv.KeyStore().key(create=False))
+
     def test_master_password_when_there_is_no_keyring(self):
         vault = pv.PasswordVault(self.path, NoKeyring())
         self.assertTrue(vault.needs_master_password())

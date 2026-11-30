@@ -32,6 +32,10 @@ os.environ.setdefault("STEED_NO_MODEL_LISTING", "1")
 # Nor read your own Codex settings (its default model): an empty Codex home.
 os.environ["CODEX_HOME"] = tempfile.mkdtemp(prefix="steed-test-codex-")
 atexit.register(shutil.rmtree, os.environ["CODEX_HOME"], True)
+# Nor reach your desktop's session bus: the password vault keeps its key in
+# the desktop's keyring, so tests would read and write your real keyring, and
+# a locked one stops a test at an unlock prompt on your screen.
+os.environ["DBUS_SESSION_BUS_ADDRESS"] = "unix:path=/nonexistent/steed-test-bus"
 
 
 def application():
