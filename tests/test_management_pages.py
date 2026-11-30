@@ -240,6 +240,40 @@ class ManagementPageTests(unittest.TestCase):
         self.ready(tab.workspace_controller)
         self.assertTrue(self.value(tab.workspace_controller, "$('new-tab').hidden"))
 
+    def test_middle_or_ctrl_click_in_settings_opens_a_page_in_a_new_tab(self):
+        window, tab, host = self.opened("settings")
+        count = len(window.tabs)
+
+        def press(page, event):
+            self.ready(host)
+            selector = f'button[data-action=open_page][data-page="{page}"]'
+            button = f"document.querySelector('{selector}')"
+            self.wait_for(lambda: self.value(host, f"!{button}.disabled"))
+            self.value(host, f"{button}.dispatchEvent(new MouseEvent({event})); true")
+
+        # Middle-click: a new tab beside Settings, which stays in front, as
+        # links in Chrome's settings do.
+        press("history", "'auxclick', {button: 1, bubbles: true}")
+        self.wait_for(lambda: len(window.tabs) == count + 1)
+        self.assertIs(window.tabs[window.current_tab_index], tab)
+        self.assertEqual(tab.workspace_name, "settings")
+        self.assertEqual(
+            window.tabs[window.tabs.index(tab) + 1].workspace_name, "history"
+        )
+        # Ctrl+click as well.
+        press("bookmarks", "'click', {ctrlKey: true, bubbles: true}")
+        self.wait_for(lambda: len(window.tabs) == count + 2)
+        self.assertIs(window.tabs[window.current_tab_index], tab)
+        self.assertEqual(tab.workspace_name, "settings")
+        self.assertIn("bookmarks", [t.workspace_name for t in window.tabs])
+        # One already open in a tab: that tab is shown.
+        press("history", "'auxclick', {button: 1, bubbles: true}")
+        self.wait_for(lambda: window.tabs[window.current_tab_index] is not tab)
+        self.assertEqual(len(window.tabs), count + 2)
+        self.assertEqual(
+            window.tabs[window.current_tab_index].workspace_name, "history"
+        )
+
     def test_back_to_settings_finds_the_section_you_left(self):
         window, tab, host = self.opened("settings")
         window.settings_dialog.open_section("agents")
