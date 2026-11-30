@@ -255,6 +255,8 @@ class BrowserTests(unittest.TestCase):
         buffer.open(QIODevice.OpenModeFlag.WriteOnly)
         image.save(buffer, "PNG")
         icon_png = bytes(buffer.data())
+        owner = cls
+        cls.lists_down = False  # The annoyances list's server answers with a page.
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):
@@ -276,6 +278,12 @@ class BrowserTests(unittest.TestCase):
                 elif self.path == "/filters":
                     payload = (
                         "[Adblock Plus 2.0]\n" + "||fixture-ads.example^\n" * 20
+                    ).encode()
+                    content_type = "text/plain"
+                elif self.path == "/annoyances" and not owner.lists_down:
+                    payload = (
+                        "[Adblock Plus 2.0]\n! Title: Fixture annoyances\n"
+                        + "||fixture-popup.example^\n" * 20
                     ).encode()
                     content_type = "text/plain"
                 elif self.path == "/frames":
@@ -946,6 +954,102 @@ class BrowserTests(unittest.TestCase):
             )
         )
         self.assertTrue(service.cache.exists())
+
+    def test_the_annoyances_list_is_optional_and_a_failed_download_keeps_it(self):
+        from browser.ad_blocker import extra_sources
+        from browser.utils import load_json
+
+        service = self.window.adblock
+        config = self.window.config
+        popup = (
+            "https://fixture-popup.example/offer.js",
+            "https://example.org",
+            "script",
+        )
+        ad = ("https://fixture-ads.example/ad", "https://example.org", "script")
+
+        def settled():
+            self.wait_for(lambda: not service.updating and not service.compiling)
+
+        self.addCleanup(setattr, type(self), "lists_down", False)
+        with (
+            patch("browser.ad_blocker.SOURCES", (self.origin + "/filters",)),
+            patch("browser.ad_blocker.ANNOYANCES", self.origin + "/annoyances"),
+        ):
+            # Off by default: the update fetches EasyList and EasyPrivacy alone.
+            self.assertEqual(extra_sources(config), [])
+            service.update()
+            settled()
+            self.assertTrue(service.engine.blocked(*ad))
+            self.assertFalse(service.engine.blocked(*popup))
+            # Turning it on downloads it with the others.
+            config.set("adblock_annoyances", True)
+            service.lists_changed()
+            settled()
+            self.assertTrue(service.engine.blocked(*popup))
+            self.assertTrue(service.engine.blocked(*ad))
+            # A failed download keeps its last working rules, and says so.
+            type(self).lists_down = True
+            service.update()
+            settled()
+            self.assertTrue(service.engine.blocked(*popup))
+            self.assertTrue(service.engine.blocked(*ad))
+            self.assertIn("Couldn't download", service.status)
+            # ...after a restart too: its rules are kept beside the lists'.
+            self.assertIn(
+                self.origin + "/annoyances",
+                load_json(service.extra_cache, {}),
+            )
+            type(self).lists_down = False
+            # Off removes its rules at once, downloading nothing.
+            config.set("adblock_annoyances", False)
+            with patch.object(service, "update") as update:
+                service.lists_changed()
+            update.assert_not_called()
+            settled()
+            self.assertFalse(service.engine.blocked(*popup))
+            self.assertTrue(service.engine.blocked(*ad))
+            self.assertNotIn(
+                self.origin + "/annoyances", load_json(service.extra_cache, {})
+            )
+
+    def test_the_ad_blocking_page_offers_the_annoyances_list_and_your_own(self):
+        from ui.adblock_dialog import AdBlockDialog
+
+        service = self.window.adblock
+        config = self.window.config
+        dialog = AdBlockDialog(service, self.window)
+        self.addCleanup(dialog.deleteLater)
+        self.assertFalse(dialog.annoyances.isChecked())
+        self.assertEqual(dialog.lists.text(), "")
+        # Only https addresses: the page says what is wrong and keeps it.
+        dialog.lists.setText("http://insecure.example/list.txt")
+        with patch.object(service, "lists_changed") as changed:
+            dialog.save()
+        changed.assert_not_called()
+        self.assertIn("http://insecure.example/list.txt", dialog.list_error.text())
+        self.assertFalse(dialog.list_error.isHidden())
+        self.assertIsNone(config.get("adblock_lists"))
+        dialog.annoyances.setChecked(True)
+        dialog.lists.setText(
+            "https://lists.example/mine.txt, https://lists.example/mine.txt"
+        )
+        with patch.object(service, "lists_changed") as changed:
+            dialog.save()
+        changed.assert_called_once_with()
+        self.assertTrue(config.get("adblock_annoyances"))
+        self.assertEqual(
+            config.get("adblock_lists"), ["https://lists.example/mine.txt"]
+        )
+        self.assertTrue(dialog.list_error.isHidden())
+        # Saving again without a change downloads nothing.
+        again = AdBlockDialog(service, self.window)
+        self.addCleanup(again.deleteLater)
+        self.assertTrue(again.annoyances.isChecked())
+        self.assertEqual(again.lists.text(), "https://lists.example/mine.txt")
+        with patch.object(service, "lists_changed") as changed:
+            again.save()
+        changed.assert_not_called()
 
     def test_quick_switch_available_before_first_profile_switch(self):
         manager = self.window.profile_manager
