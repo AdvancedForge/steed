@@ -672,7 +672,10 @@ class SettingsDialog(QDialog):
                 elif page == "read-aloud":
                     self.window.open_read_aloud_settings()
                 else:
-                    self.window._new_tab(url="steed:" + page)
+                    # From Settings, in its tab (Back returns here).
+                    self.window._open_from(
+                        self, lambda: self.window._new_tab(url="steed:" + page)
+                    )
             elif action == "open":
                 method = (
                     {
@@ -708,7 +711,7 @@ class SettingsDialog(QDialog):
                     if host is not None and not host.closed:
                         self.window._menu_anchor = host.pos()
                     try:
-                        getattr(self.window, method)()
+                        self.window._open_from(self, getattr(self.window, method))
                     finally:
                         self.window._menu_anchor = previous
         except ValueError as error:

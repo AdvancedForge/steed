@@ -129,47 +129,93 @@ class ManagementPageTests(unittest.TestCase):
             window._go_back()
             self.assertNotEqual(tab.url().toString(), "steed:" + name)
 
-    def test_settings_pages_share_one_tab_and_back_returns(self):
+    def from_settings(self, host, page):
+        """Click page's button in Settings (Everything, or a section's card)."""
+        self.ready(host)
+        selector = f'button[data-action=open_page][data-page="{page}"]'
+        self.wait_for(
+            lambda: self.value(host, f"!document.querySelector('{selector}').disabled")
+        )
+        self.value(host, f"document.querySelector('{selector}').click(); true")
+
+    def test_pages_from_settings_show_in_its_tab_and_others_get_their_own(self):
         window, tab, host = self.opened("settings")
-        count = len(window.tabs)
-        # Opened from Settings (its buttons, Everything), a page takes its place.
-        self.assertIs(window._new_tab(url="steed:style", return_tab=True), tab)
-        self.assertEqual(len(window.tabs), count)
-        self.assertEqual(tab.workspace_name, "style")
-        self.assertEqual(window.address_bar.address_input.text(), "steed:style")
-        # From a web page, a menu or a typed address goes to that tab as well.
         web = window._new_tab(url="about:blank", return_tab=True)
-        window._navigate_to_url("steed:memory")
-        self.assertIs(window.tabs[window.current_tab_index], tab)
-        self.assertEqual((tab.workspace_name, web.workspace_name), ("memory", None))
-        self.assertIs(window._new_tab(url="steed:watches", return_tab=True), tab)
-        self.assertEqual(len(window.tabs), count + 1)
-        # Back returns through them, and Forward comes back.
-        for name in ("memory", "style", "settings"):
-            window._go_back()
-            self.assertEqual(tab.workspace_name, name)
+        window._switch_tab(window.tabs.index(tab))
+        count = len(window.tabs)
+        # From Settings every page shows in its tab, History too, as Chrome's
+        # settings pages do.
+        self.from_settings(host, "history")
+        self.wait_for(lambda: tab.workspace_name == "history")
+        self.assertEqual(len(window.tabs), count)
+        self.assertEqual(window.address_bar.address_input.text(), "steed:history")
+        # Back returns to Settings, and Forward comes back.
+        window._go_back()
+        self.assertEqual(tab.workspace_name, "settings")
         self.assertTrue(window.address_bar.forward_btn.isEnabled())
         window._go_forward()
-        self.assertEqual(tab.workspace_name, "style")
-        # Typed into that tab, one of them still takes the place of another.
-        window._navigate_to_url("steed:adblock")
+        self.assertEqual(tab.workspace_name, "history")
         window._go_back()
-        self.assertEqual(tab.workspace_name, "style")
-        # History, Bookmarks and Downloads keep a tab each, reused when open.
-        history = window._new_tab(url="steed:history", return_tab=True)
+        # From a page shown there (Style's link to Layout), in place as well.
+        self.from_settings(host, "style")
+        self.wait_for(lambda: tab.workspace_name == "style")
+        style = tab.workspace_controller
+        self.wait_for(lambda: style.surface.ready)
+        self.wait_for(
+            lambda: self.value(style, "!!document.querySelector('[data-open=layout]')")
+        )
+        self.value(style, "document.querySelector('[data-open=layout]').click(); true")
+        self.wait_for(lambda: tab.workspace_name == "layout")
+        self.assertEqual(len(window.tabs), count)
+        # Opened on its own (a shortcut, a menu), a page gets a tab of its
+        # own even with Settings in front; that tab is reused after.
+        window._go_back()
+        window._go_back()
+        self.assertEqual(tab.workspace_name, "settings")
+        window._open_management("history")
+        history = window.tabs[window.current_tab_index]
         self.assertIsNot(history, tab)
-        self.assertEqual(tab.workspace_name, "style")
+        self.assertEqual(history.workspace_name, "history")
+        self.assertEqual(tab.workspace_name, "settings")
+        window._open_page_style()
+        style = window.tabs[window.current_tab_index]
+        self.assertNotIn(style, (tab, history))
+        self.assertEqual(len(window.tabs), count + 2)
         window._switch_tab(window.tabs.index(web))
         self.assertIs(window._new_tab(url="steed:history", return_tab=True), history)
-        # Agents in a tab are not one of them either.
-        self.assertIsNot(window._new_tab(url="steed:agents", return_tab=True), tab)
+        # Typed into a tab's address bar, it shows in that tab, as in Chrome.
+        window._switch_tab(window.tabs.index(web))
+        window._navigate_to_url("steed:memory")
+        self.assertEqual(
+            (web.workspace_name, tab.workspace_name), ("memory", "settings")
+        )
+        # Settings on its own goes back to its one tab, showing what it led to.
+        self.from_settings(host, "watches")
+        self.wait_for(lambda: tab.workspace_name == "watches")
+        window._switch_tab(window.tabs.index(web))
+        window._open_settings("privacy")
+        self.assertIs(window.tabs[window.current_tab_index], tab)
+        self.assertEqual(tab.workspace_name, "settings")
+        window._go_back()
+        self.assertEqual(tab.workspace_name, "watches")
+        window._switch_tab(window.tabs.index(web))
+        window._navigate_to_url("steed:settings")
+        self.assertIs(window.tabs[window.current_tab_index], tab)
+        self.assertEqual(
+            (web.workspace_name, tab.workspace_name), ("memory", "settings")
+        )
+        # Agents is a tab of its own, from Settings too.
+        self.from_settings(host, "agents")
+        self.wait_for(lambda: window.tabs[window.current_tab_index] is not tab)
+        self.assertTrue(window.tabs[window.current_tab_index].agent_panel)
+        self.assertEqual(tab.workspace_name, "settings")
 
     def test_back_to_settings_finds_the_section_you_left(self):
         window, tab, host = self.opened("settings")
         window.settings_dialog.open_section("agents")
         # Agent permissions, from Settings → Agents, takes the Settings tab.
-        self.assertIs(window._new_tab(url="steed:access", return_tab=True), tab)
-        self.assertEqual(tab.workspace_name, "access")
+        self.from_settings(host, "access")
+        self.wait_for(lambda: tab.workspace_name == "access")
         window._go_back()
         self.assertEqual(tab.workspace_name, "settings")
         # Back where you were, not at General.

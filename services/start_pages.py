@@ -97,13 +97,6 @@ WORKSPACES = (
 )
 
 
-# Steed's pages that keep one tab each, reused when open. The others are the
-# Settings family: like Chrome's settings pages, they share one tab, each
-# opened from another taking its place (Back returns).
-OWN_TAB_PAGES = frozenset(("history", "bookmarks", "downloads", "agents"))
-SETTINGS_FAMILY = frozenset(WORKSPACES) - OWN_TAB_PAGES
-
-
 def workspace_name(text):
     """Resolve maintained workspaces separately from authored start pages."""
     if not isinstance(text, str):

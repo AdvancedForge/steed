@@ -670,7 +670,9 @@ class HtmlDialog(QDialog):
 
                 if command.get("value") not in WORKSPACES:
                     raise ValueError("Unknown browser page.")
-                self.owner._new_tab(url="steed:" + command["value"])
+                self.owner._open_from(
+                    self, lambda: self.owner._new_tab(url="steed:" + command["value"])
+                )
                 return
             if action == "fit":
                 self._fit(command.get("value"))
