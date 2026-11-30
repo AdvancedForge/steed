@@ -188,14 +188,14 @@ class TaskDialog(HtmlSettingsDialog):
         data_body = QVBoxLayout(data_panels)
         data_body.addWidget(
             QLabel(
-                "Small panels your agent made to show its notes beside your pages, "
+                "Small dashboards your agent made to show its notes beside your pages, "
                 "in a profile you choose. Approving one lets this chat keep it up "
                 "to date; it gets no access to your data."
             )
         )
         self.data_panel_requests = QTableWidget(0, 4)
         self.data_panel_requests.setHorizontalHeaderLabels(
-            ["Panel", "State", "Profile", "Revision"]
+            ["Dashboard", "State", "Profile", "Revision"]
         )
         self.data_panel_requests.setSelectionBehavior(
             QTableWidget.SelectionBehavior.SelectRows
@@ -211,9 +211,9 @@ class TaskDialog(HtmlSettingsDialog):
         )
         data_body.addWidget(self.data_panel_requests)
         data_buttons = QHBoxLayout()
-        self.review_data_panel_button = QPushButton("Review Panel…")
+        self.review_data_panel_button = QPushButton("Review Dashboard…")
         self.review_data_panel_button.clicked.connect(self.review_data_panel)
-        self.remove_data_panel_button = QPushButton("Remove Panel")
+        self.remove_data_panel_button = QPushButton("Remove Dashboard")
         self.remove_data_panel_button.clicked.connect(self.remove_data_panel)
         data_buttons.addWidget(self.review_data_panel_button)
         data_buttons.addWidget(self.remove_data_panel_button)
@@ -222,7 +222,7 @@ class TaskDialog(HtmlSettingsDialog):
         self.data_panel_requests.itemSelectionChanged.connect(
             self.update_data_panel_actions
         )
-        self.panels.addTab(data_panels, "Panels")
+        self.panels.addTab(data_panels, "Dashboards")
         pages = QWidget()
         pages_body = QVBoxLayout(pages)
         pages_body.addWidget(
@@ -841,7 +841,7 @@ class TaskDialog(HtmlSettingsDialog):
             or self.share_workspace_button.isEnabled(),
             "App connections": bool(self._recipe_rows) or "connector" in allowed,
             "Suggested layouts": bool(self._layout_rows),
-            "Panels": bool(self._data_panel_rows),
+            "Dashboards": bool(self._data_panel_rows),
             "Page suggestions": bool(self._page_rows),
             "Programs": bool(self._worker_rows) or "worker" in allowed,
             "Downloads": bool(self._download_rows),
@@ -1175,7 +1175,9 @@ class TaskDialog(HtmlSettingsDialog):
             dialog.show()
         except (ValueError, KeyError, sqlite3.Error, OSError):
             QMessageBox.warning(
-                self, "Data panel", "This panel or its drafts are unavailable."
+                self,
+                "Agent dashboard",
+                "This dashboard or its drafts are unavailable.",
             )
 
     def remove_data_panel(self):
@@ -1185,7 +1187,9 @@ class TaskDialog(HtmlSettingsDialog):
             try:
                 self.service.data_panels.remove(receipt.task_id, receipt.request_id)
             except (ValueError, KeyError, sqlite3.Error, OSError):
-                QMessageBox.warning(self, "Data panel", "This panel is unavailable.")
+                QMessageBox.warning(
+                    self, "Agent dashboard", "This dashboard is unavailable."
+                )
             self.refresh_data_panels()
 
     def refresh_layouts(self):

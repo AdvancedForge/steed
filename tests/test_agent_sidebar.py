@@ -584,8 +584,15 @@ class AgentSidebarTests(unittest.TestCase):
         # Receipts, which you asked for.
         self.assertEqual(shown, ["Permissions", "Activity", "Steps", "Receipts"])
         every = [dialog.panels.tabText(i) for i in range(dialog.panels.count())]
-        for jargon in ("Artifacts", "Workspace", "Connector Recipes", "Data Panels"):
+        for jargon in (
+            "Artifacts",
+            "Workspace",
+            "Connector Recipes",
+            "Data Panels",
+            "Panels",
+        ):
             self.assertNotIn(jargon, every)
+        self.assertIn("Dashboards", every)  # The agent's dashboards, by name.
         # States in words, not the journal's.
         self.assertEqual(
             [dialog.table.item(0, c).text() for c in (1, 2)], ["Open", "None asked"]

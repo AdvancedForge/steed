@@ -1352,7 +1352,7 @@ class BrowserWindow(QMainWindow):
         self.app_panel_action.setCheckable(True)
         self.app_panel_action.triggered.connect(self._toggle_app_panel)
         view_menu.addAction(self.app_panel_action)
-        self.data_panels_action = QAction("Data Panels", self)
+        self.data_panels_action = QAction("Agent Dashboards", self)
         self.data_panels_action.setCheckable(True)
         self.data_panels_action.setEnabled(not self.profile_manager.is_search_profile())
         self.data_panels_action.triggered.connect(self._toggle_data_panels)

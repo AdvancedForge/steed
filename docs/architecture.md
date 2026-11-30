@@ -468,10 +468,10 @@ Reload, Find and Zoom disable on native agent-chat tabs and restore on webpages.
 Narrow panels scroll horizontally and reveal keyboard-focused controls. Panels
 remain native UI in private windows; they create no agent access or data grant.
 
-### Native data panels — implemented (first milestone)
+### Native data panels (Agent dashboards) — implemented (first milestone)
 
 The maintained display is now HTML: open `steed:panels` for a full-page dashboard,
-or **Agents → Data Panels** for the compact HTML sidebar. **Open full page** in the
+or **Agents → Agent Dashboards** (called Data Panels before) for the compact HTML sidebar. **Open full page** in the
 sidebar opens the same profile's panels in a tab. Both inherit `steed:style` and
 retain the existing reviewed panel format and backend controls. They have separate
 offline presentation engines; generated text stays literal and cannot execute
@@ -481,7 +481,7 @@ from presentation state. Account reads still require **Refresh linked sources**;
 opening or reloading either interface never fetches them. Form previews still
 require **Send to agent** before any message is delivered.
 
-Open **Agents → Data Panels** to view agent-designed dashboards in the current
+Open **Agents → Agent Dashboards** to view agent-designed dashboards in the current
 normal profile. The dock starts empty and stays closed until requested or an
 approved panel is enabled in that window. When the agent sidebar already uses the
 same dock area, the two share tabs to keep the page usable. Panel selection and
@@ -491,8 +491,8 @@ of that profile and leaves its underlying drafts intact.
 To start, ask a connected agent: “Create a dashboard with your task progress, a
 summary, and a list of next steps; keep its drafts updated as you work.” The agent
 uses the native panel tools below. Review the preview, choose the display profile,
-and click **Enable panel and draft updates**. Close defers the request; reopen it
-under **Agents → Task Permissions… → Data Panels**. Decline leaves the browser
+and click **Enable dashboard and draft updates**. Close defers the request; reopen it
+under **Agents → Task Permissions… → Dashboards**. Decline leaves the browser
 unchanged. Artifact sources need the task's existing `artifact` permission;
 sealed workspace sources need `workspace` permission. Panel
 approval neither creates nor expands website, folder, file or account permission.
@@ -607,7 +607,7 @@ it unchecked installs the panel with linked contents hidden. This gives neither
 file edits nor new agent-task access. Agents cannot enable this permission or
 change the selected paths through `panel.publish`.
 
-In **Agents → Data Panels**, **Refresh linked sources** reads the latest file
+In **Agents → Agent Dashboards**, **Refresh linked sources** reads the latest file
 revision; local library changes also refresh visible panels. **Disable linked
 reads** immediately hides linked contents. **Allow linked reads…** opens a readable
 confirmation with the exact files/profile. A disabled library folder, removed
@@ -731,7 +731,7 @@ Panel version 6 adds a native `instruction` widget. See
 ```
 
 An agent proposes the declaration through the existing `steed_panel_propose`
-review. Enabling the panel sends nothing. In **Agents → Data Panels**, click
+review. Enabling the panel sends nothing. In **Agents → Agent Dashboards**, click
 **Choose agent and review…**, select a connected conversation, inspect the exact
 instruction and click **Send to agent**. The preview names the display profile
 and recipient task; **Show message details** exposes the full queued message.

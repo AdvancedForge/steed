@@ -23,7 +23,7 @@ PAGES = {
     "connections": "App connections",
     "tasks": "Agent tasks & permissions",
     "activity": "Agent activity",
-    "panels": "Data panels",
+    "panels": "Agent dashboards",
     "passwords": "Passwords",
     "layout": "Browser layout",
     "newtab-settings": "Customize start pages",
