@@ -4736,9 +4736,16 @@ class BrowserWindow(QMainWindow):
                 self._focus_tab_content(home, field=True)
                 return home if return_tab else None
             # Opened on its own (a menu, a shortcut, New Tab…): a tab of its
-            # own, the one already showing it if there is one.
+            # own, the one already showing it if there is one. Tabs restored
+            # show what they showed, two of one page too (Settings has one).
             existing = next(
-                (t for t in self.tabs if t.workspace_name == workspace), None
+                (
+                    t
+                    for t in self.tabs
+                    if t.workspace_name == workspace
+                    and (not self._restoring_tabs or workspace == "settings")
+                ),
+                None,
             )
             if existing is not None:
                 self._switch_tab(self.tabs.index(existing))

@@ -224,6 +224,29 @@ class ManagementPageTests(unittest.TestCase):
         window._open_settings("privacy")
         self.assertEqual(window.settings_dialog._section, "privacy")
 
+    def test_restored_tabs_show_what_they_showed_two_of_a_page_too(self):
+        from browser.browser_window import BrowserWindow
+
+        window = self.window()
+        window._open_management("history")  # Ctrl+H: a tab of its own.
+        window._open_settings()
+        tab = window.tabs[window.current_tab_index]
+        # History from Settings as well, in the Settings tab.
+        self.from_settings(window.settings_dialog, "history")
+        self.wait_for(lambda: tab.workspace_name == "history")
+        window.config.set("restore_tabs_on_startup", True)
+        window._save_current_tabs()
+        saved = window.tab_manager.get_saved_tabs()
+        self.assertEqual([s.url for s in saved].count("steed:history"), 2)
+        window.close()
+        restored = BrowserWindow()
+        self.windows.append(restored)
+        # Each tab as it was, the two History tabs too.
+        self.assertEqual(
+            [(t.tab_id, t.workspace_name) for t in restored.tabs],
+            [(s.tab_id, workspace_name(s.url)) for s in saved],
+        )
+
     def test_saved_sessions_name_steed_pages_as_their_tabs_do(self):
         window, tab, host = self.opened("tab-groups")
         window._save_current_tabs()
