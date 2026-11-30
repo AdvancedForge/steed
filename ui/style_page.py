@@ -164,8 +164,13 @@ class StylePage(QWidget):
                     "destination",
                 }:
                     raise ValueError("Unsupported appearance request.")
-                # After this command's turn: opening a page can replace this one.
-                QTimer.singleShot(0, opener)
+                # After this command's turn: opening a page can replace this
+                # one (in the Settings tab, when this page is shown there).
+                tab = next(
+                    (t for t in self.window.tabs if t.workspace_controller is self),
+                    None,
+                )
+                QTimer.singleShot(0, lambda: self.window._open_from(tab, opener))
                 self.publish()
                 return
             fields = {"context", "sequence", "action", "values", "all_profiles"}

@@ -51,7 +51,6 @@ from services.permission_service import PermissionService
 from services.site_permissions import FEATURES
 from services.start_pages import (
     NEW_TAB,
-    SETTINGS_FAMILY,
     WELCOME,
     action_page,
     display_url,
@@ -741,6 +740,8 @@ class BrowserWindow(QMainWindow):
         self.file_library_dialog = None
         self.current_tab_index = 0
         self._restoring_tabs = False
+        # The tab a Steed page is being opened from (see _open_from).
+        self._opened_from = None
         self.closed_tabs = self.profile_manager.registry.closed_tabs
         self._child_windows: list[BrowserWindow] = []
         self._palette = None
@@ -4720,27 +4721,36 @@ class BrowserWindow(QMainWindow):
         workspace = workspace_name(url)
         agent_panel = workspace == "agents"
         if workspace and workspace != "agents":
+            home = self._settings_tab()
+            if (
+                home is not None
+                and index is None
+                and not self._restoring_tabs
+                and (workspace == "settings" or self._opened_from is home)
+            ):
+                # Opened from Settings, or from a page shown in its tab, a
+                # page takes its place there, as in Chrome's settings (Back
+                # returns to it). Settings itself keeps its one tab.
+                self._switch_tab(self.tabs.index(home))
+                self._show_workspace_in(home, workspace)
+                self._focus_tab_content(home, field=True)
+                return home if return_tab else None
+            # Opened on its own (a menu, a shortcut, New Tab…): a tab of its
+            # own, the one already showing it if there is one. Tabs restored
+            # show what they showed, two of one page too (Settings has one).
             existing = next(
-                (t for t in self.tabs if t.workspace_name == workspace), None
+                (
+                    t
+                    for t in self.tabs
+                    if t.workspace_name == workspace
+                    and (not self._restoring_tabs or workspace == "settings")
+                ),
+                None,
             )
             if existing is not None:
                 self._switch_tab(self.tabs.index(existing))
                 self._focus_tab_content(existing, field=True)
                 return existing if return_tab else None
-            family = self._settings_family_tab()
-            if (
-                workspace in SETTINGS_FAMILY
-                and family is not None
-                and index is None
-                and not self._restoring_tabs
-            ):
-                # As in Chrome: Settings' pages share its tab. Opened from
-                # one of them, or from anywhere while one is open, a page
-                # takes its place there (Back returns to it).
-                self._switch_tab(self.tabs.index(family))
-                self._show_workspace_in(family, workspace)
-                self._focus_tab_content(family, field=True)
-                return family if return_tab else None
             blank = self._new_tab_page_in_front()
             if blank is not None and index is None and not self._restoring_tabs:
                 # As in Chrome: opened from New Tab, a Steed page takes its
@@ -4820,13 +4830,32 @@ class BrowserWindow(QMainWindow):
         if return_tab:
             return tab
 
-    def _settings_family_tab(self):
-        """The tab showing a page of the Settings family (Settings, Style,
-        Memory…): the one in front, else the first; None when none does."""
-        tab = self._current_browser_tab()
-        if tab is not None and tab.workspace_name in SETTINGS_FAMILY:
-            return tab
-        return next((t for t in self.tabs if t.workspace_name in SETTINGS_FAMILY), None)
+    def _settings_tab(self):
+        """The Settings tab: the one showing Settings, or a page opened from
+        it in its place (Back or Forward leads to Settings); None if none."""
+        for tab in self.tabs:
+            steps = (
+                *getattr(tab, "workspace_back", ()),
+                *getattr(tab, "workspace_forward", ()),
+            )
+            if tab.workspace_name and "settings" in (tab.workspace_name, *steps):
+                return tab
+        return None
+
+    def _open_from(self, source, opener):
+        """Call opener, which opens one of Steed's pages, as asked from source
+        (a tab, or the controller of the Steed page in one). From Settings,
+        or a page shown in its tab, the page shows there in place; from
+        anywhere else it opens on its own, in a tab of its own."""
+        tab = next(
+            (t for t in self.tabs if source is t or t.workspace_controller is source),
+            None,
+        )
+        previous, self._opened_from = self._opened_from, tab
+        try:
+            return opener()
+        finally:
+            self._opened_from = previous
 
     def _show_workspace_in(self, tab, name):
         """Show Steed's page name in tab, in place of the Steed page there;
@@ -4859,6 +4888,20 @@ class BrowserWindow(QMainWindow):
         self._focus_tab_content(tab, field=True)
         self._schedule_tab_save()
         return True
+
+    def _open_in_new_tab(self, controller):
+        """Open in new tab, on a page shown in place of another (opened from
+        Settings): it moves to a tab of its own, beside, and its tab goes
+        back to the page it came from."""
+        tab = next((t for t in self.tabs if t.workspace_controller is controller), None)
+        if tab is None or not getattr(tab, "workspace_back", None):
+            return None
+        name = tab.workspace_name
+        self._step_workspace(tab, back=True)
+        # Forward no longer leads to it there: it has a tab of its own.
+        tab.workspace_forward = tab.workspace_forward[:-1]
+        self._update_history_buttons()
+        return self._new_tab(url="steed:" + name, return_tab=True)
 
     def _new_tab_page_in_front(self):
         """The tab in front when it shows New Tab (a Steed page opened from
@@ -5482,15 +5525,12 @@ class BrowserWindow(QMainWindow):
             if existing is not None:
                 self._switch_tab(self.tabs.index(existing))
                 return
-            family = (
-                self._settings_family_tab() if workspace in SETTINGS_FAMILY else None
-            )
-            if family is not None:
-                # Settings' pages share its tab (as in Chrome), typed or not.
-                if family is not tab:
-                    self._switch_tab(self.tabs.index(family))
-                self._show_workspace_in(family, workspace)
-                self._focus_tab_content(family, field=True)
+            home = self._settings_tab() if workspace == "settings" else None
+            if home is not None and home is not tab:
+                # Settings keeps its one tab: typed elsewhere, it shows there.
+                self._switch_tab(self.tabs.index(home))
+                self._show_workspace_in(home, workspace)
+                self._focus_tab_content(home, field=True)
                 return
         if workspace:
             if workspace == "agents":
@@ -10379,6 +10419,16 @@ class BrowserWindow(QMainWindow):
                         and tab in self.tabs
                         and getattr(tab, "workspace_exit_token", None) == token
                     ):
+                        back = list(getattr(tab, "workspace_back", ()))
+                        if back:
+                            # Shown in place of another of Steed's pages (from
+                            # Settings): Close goes back there.
+                            tab.workspace_exit_token = None
+                            tab.workspace_back, tab.workspace_forward = back[:-1], []
+                            self._embed_workspace(tab, back[-1])
+                            self._focus_tab_content(tab, field=True)
+                            self._schedule_tab_save()
+                            return
                         self._navigate_tab_to_url(tab, NEW_TAB)
 
                 QTimer.singleShot(0, leave)

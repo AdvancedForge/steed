@@ -335,12 +335,20 @@ The menu bar has six categories, in this order:
   and switching or closing tabs from the keyboard leaves it in the page shown.
   One already open is shown again rather than opened twice, and one opened
   from a New Tab takes that tab's place (Back returns to it), as in Chrome.
-  Settings and the pages reached from it (Style, Layout, Memory, Ad Blocking,
-  Passwords, Access & permissions, Agent activity, Watches and the rest of
-  Settings → Everything) share one tab, as Chrome's settings pages do: opened
-  from one of them, or from a menu, a shortcut or the address bar while one is
-  open, a page takes its place in that tab, and Back and Forward go between
-  them. History, Bookmarks, Downloads and Agents keep a tab each.
+  A page opened from Settings (Settings → Everything, a section's button, a
+  search result there, or a page already shown in the Settings tab) shows in
+  the Settings tab in its place, as Chrome's settings pages do, History,
+  Bookmarks and Downloads included: Back (or the page's × or Escape) returns
+  to Settings where you left it, and Forward comes back. History, Bookmarks,
+  Downloads, Files, Agent activity, Watches, Tab groups and Data panels shown
+  there have **Open in new tab** at the top: the page moves to a tab of its
+  own beside Settings, and the Settings tab goes back to Settings. Middle-click or Ctrl+click a page in
+  Settings to open it in a new tab instead, Settings staying in front, as
+  Chrome's settings links do. Opened on its own (a menu, a shortcut such as
+  Ctrl+H, the command palette, New Tab or Welcome), a page gets a tab of its
+  own, even with Settings open; typed into the address bar, it shows in the
+  tab you typed in. Settings itself always goes back to its one tab. Agents
+  keeps a tab of its own either way.
 - **Bookmarks and History:** Bookmark This Page, Manage Bookmarks, Browsing
   History (with when you visited each page and its address, a long one
   shortened to a line or two; right-click a page to open, copy or remove it), Find a Page I Saw and Clear Browsing History. History also

@@ -12,6 +12,9 @@ body { background: var(--bg); --line: color-mix(in srgb, var(--border) 80%, tran
 #close { flex: none; display: grid; place-items: center; width: 34px; height: 34px; min-height: 34px; padding: 0; border-radius: 50%;
   border-color: transparent; background: transparent; color: var(--muted); font-size: 22px; font-weight: 400; line-height: 1; }
 #close:hover:enabled { background: var(--soft); color: var(--ink); border-color: transparent; }
+#new-tab { flex: none; min-height: 34px; padding: 0 14px; border-radius: 999px; border-color: transparent;
+  background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; }
+#new-tab:hover:enabled { background: var(--soft); color: var(--ink); border-color: transparent; }
 
 /* ---- Page body ---- */
 main { padding: 16px 22px 28px; }
@@ -121,6 +124,7 @@ body.workspace-page { display: block; }
 .workspace-page .dialog-header { display: block; padding: 22px 36px 14px; }
 .workspace-page .dialog-header > div { margin: 0 auto; max-width: calc(var(--page-width) - 72px); }
 .workspace-page #close { position: absolute; top: 18px; right: 18px; }
+.workspace-page #new-tab { position: absolute; top: 18px; right: 60px; }
 /* A footer left with nothing but its (hidden) Close button. */
 .workspace-page [data-footer=true]:not(:has(button.control:not([data-tone=close]), input, select, textarea, .form-label:not(:empty))) { display: none; }
 .workspace-page main { margin: 0 auto; padding: 18px 36px 40px; }

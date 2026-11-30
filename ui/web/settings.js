@@ -138,8 +138,19 @@ document.addEventListener('click', event => {
   else if (action === 'confirm') command('confirm', {review: state.review.id}, true);
   else if (['switch', 'open_window', 'archive'].includes(action)) command(action, {profile}, true);
   else if (action === 'open') command('open', {destination: button.dataset.destination}, true);
-  else if (action === 'open_page') command('open_page', {page: button.dataset.page}, true);
+  else if (action === 'open_page') command(event.ctrlKey || event.metaKey ? 'open_page_tab' : 'open_page', {page: button.dataset.page}, true);
   else command(action, {}, true);
+});
+// Middle-click (or Ctrl+click) on a page's button opens it in a new tab, as
+// links do in Chrome's settings; a click shows it here.
+document.addEventListener('mousedown', event => {
+  if (event.button === 1 && event.target.closest('button[data-action=open_page]')) event.preventDefault();
+});
+document.addEventListener('auxclick', event => {
+  const button = event.target.closest('button[data-action=open_page]');
+  if (event.button !== 1 || !button || button.disabled) return;
+  event.preventDefault();
+  command('open_page_tab', {page: button.dataset.page}, true);
 });
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && state?.review) { event.preventDefault(); command('cancel_review', {}, true); }

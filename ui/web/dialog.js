@@ -208,6 +208,8 @@ window.steedUI = {render(next) {
     : next.profile === 'search' ? 'Incognito windows keep nothing once the last one closes.'
     : 'This page shows what belongs to this profile. Switch with the profile button in the toolbar.';
   $('title').textContent = next.title; $('error').textContent = next.error; $('error').hidden = !next.error;
+  // Shown in the Settings tab: Open in new tab moves it to a tab of its own.
+  $('new-tab').hidden = !next.new_tab;
   seen = new Set(); children($('controls'), next.children);
   emphasize();
   // A dialog's first text field has the keyboard, its text selected, as in
@@ -233,6 +235,7 @@ window.steedUI = {render(next) {
   if (field) { field.focus(); field.select?.(); }
 }};
 $('close').onclick = () => command('close');
+$('new-tab').onclick = () => command('new_tab');
 $('workspace-picker').onchange = event => command('workspace', null, event.target.value);
 document.addEventListener('keydown', event => { if (event.key === 'Escape') command('close'); });
 new QWebChannel(qt.webChannelTransport, channel => { bridge = channel.objects.interface; bridge.ready(STEED_GENERATION); });

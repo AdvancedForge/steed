@@ -567,6 +567,7 @@ class SettingsDialog(QDialog):
             "cancel_review": set(),
             "open": {"destination"},
             "open_page": {"page"},
+            "open_page_tab": {"page"},
             "make_default": set(),
             "spending": {"kind", "value"},
         }
@@ -663,7 +664,7 @@ class SettingsDialog(QDialog):
                 except OSError as error:
                     raise ValueError(str(error)) from None
                 self._default_browser = default_browser.is_default()
-            elif action == "open_page":
+            elif action in ("open_page", "open_page_tab"):
                 page = command["page"]
                 if page not in DIRECTORY or self.window is None:
                     raise ValueError("That is not a Steed page.")
@@ -671,8 +672,20 @@ class SettingsDialog(QDialog):
                     self.window.open_dictation_settings()
                 elif page == "read-aloud":
                     self.window.open_read_aloud_settings()
+                elif action == "open_page_tab":
+                    # Middle-click or Ctrl+click: a new tab, Settings staying
+                    # in front, as links in Chrome's settings; a page already
+                    # in a tab of its own is shown there.
+                    window = self.window
+                    tabs, current = list(window.tabs), window._current_browser_tab()
+                    opened = window._new_tab(url="steed:" + page, return_tab=True)
+                    if opened not in tabs and current in window.tabs:
+                        window._switch_tab(window.tabs.index(current))
                 else:
-                    self.window._new_tab(url="steed:" + page)
+                    # From Settings, in its tab (Back returns here).
+                    self.window._open_from(
+                        self, lambda: self.window._new_tab(url="steed:" + page)
+                    )
             elif action == "open":
                 method = (
                     {
@@ -708,7 +721,7 @@ class SettingsDialog(QDialog):
                     if host is not None and not host.closed:
                         self.window._menu_anchor = host.pos()
                     try:
-                        getattr(self.window, method)()
+                        self.window._open_from(self, getattr(self.window, method))
                     finally:
                         self.window._menu_anchor = previous
         except ValueError as error:
