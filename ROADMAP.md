@@ -90,12 +90,13 @@ daily-use workflow; they do not automatically block the agent milestones.
   navigation now does. For the user to decide: Layout folded into Style;
   renaming Access & Permissions and Task Permissions.
 - **Left from the sixth reviews (November 29, 2026):** answers that link to
-  the spot on the page they came from ("show me where"); an optional
-  annoyances list for ad blocking (sites' own pop-ups); a brand-new window's
-  white flash before its first page. For the user to
-  decide: top sites on New Tab for everyone; the frosted photo behind side
-  tabs on every page; "Data panels" renamed; whether File library keeps its
-  own tab.
+  the spot on the page they came from ("show me where"); a brand-new
+  window's white flash before its first page. With the desktop's keyring
+  locked, Steed stops at the first page load until it is unlocked (the
+  password vault's key is fetched on the GUI thread): fetch it off that
+  thread, or only when passwords are needed. Profiles that saved New Tab
+  settings before November 30 keep top sites off (the old default can't be
+  told from a choice).
 - **Bookmarks B1 — implemented above:** per-profile search/folder labels, stable-ID
   editing and atomic HTML import/export. Hierarchical empty-folder management and
   sync remain optional follow-ups.

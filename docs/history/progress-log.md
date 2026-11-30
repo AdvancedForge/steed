@@ -7,6 +7,23 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**Your calls before the seventh reviews — November 30, 2026.** New Tab
+shows your top sites for everyone (a line says where they will appear until
+there are some), and its search box says what it is for ("Search or enter a
+web address"; Customize → More options hides it). "Data panels" are "Agent
+dashboards" wherever people see them (a shortcut saved under the old name
+carries over, and searching for it still finds them). Steed's own pages
+choose their tab by where you opened them: from Settings they show in its
+tab, History, Bookmarks and Downloads too, with Back to Settings and an Open
+in new tab button on pages you may keep open (middle-click or Ctrl+click in
+Settings opens one in the background); opened on their own, from a menu, a
+shortcut or New Tab, they get a tab of their own. Closing a page in the
+Settings tab goes back to Settings, and two tabs of one page both come back
+after a restart. Ad blocking offers Fanboy's Annoyance List (off by default)
+for sites' own pop-ups and newsletter boxes, and up to five lists of your
+own by address. Tests no longer reach the desktop's keyring (a locked one
+held them at an unlock prompt).
+
 **A walk through before the seventh reviews — November 29, 2026.** On the
 merged build in the reviewers' sandbox: Claude Code, asked the horse's top
 speed on Wikipedia's Horse page, read it in two parts and quoted the right
