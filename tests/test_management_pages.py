@@ -274,6 +274,18 @@ class ManagementPageTests(unittest.TestCase):
             window.tabs[window.current_tab_index].workspace_name, "history"
         )
 
+    def test_closing_a_page_in_the_settings_tab_goes_back_to_settings(self):
+        window, tab, host = self.opened("settings")
+        self.from_settings(host, "tab-groups")
+        self.wait_for(lambda: tab.workspace_name == "tab-groups")
+        page = tab.workspace_controller
+        self.ready(page)
+        # Its × (or Escape) goes back to Settings, not to a New Tab.
+        self.value(page, "$('close').click(); true")
+        self.wait_for(lambda: tab.workspace_name == "settings")
+        self.assertEqual((tab.workspace_back, tab.workspace_forward), ([], []))
+        self.assertEqual(window.address_bar.address_input.text(), "steed:settings")
+
     def test_back_to_settings_finds_the_section_you_left(self):
         window, tab, host = self.opened("settings")
         window.settings_dialog.open_section("agents")

@@ -10419,6 +10419,16 @@ class BrowserWindow(QMainWindow):
                         and tab in self.tabs
                         and getattr(tab, "workspace_exit_token", None) == token
                     ):
+                        back = list(getattr(tab, "workspace_back", ()))
+                        if back:
+                            # Shown in place of another of Steed's pages (from
+                            # Settings): Close goes back there.
+                            tab.workspace_exit_token = None
+                            tab.workspace_back, tab.workspace_forward = back[:-1], []
+                            self._embed_workspace(tab, back[-1])
+                            self._focus_tab_content(tab, field=True)
+                            self._schedule_tab_save()
+                            return
                         self._navigate_tab_to_url(tab, NEW_TAB)
 
                 QTimer.singleShot(0, leave)

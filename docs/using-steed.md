@@ -338,11 +338,11 @@ The menu bar has six categories, in this order:
   A page opened from Settings (Settings → Everything, a section's button, a
   search result there, or a page already shown in the Settings tab) shows in
   the Settings tab in its place, as Chrome's settings pages do, History,
-  Bookmarks and Downloads included: Back returns to Settings where you left
-  it, and Forward comes back. History, Bookmarks, Downloads, Files, Agent
-  activity, Watches, Tab groups and Data panels shown there have **Open in new
-  tab** at the top: the page moves to a tab of its own beside Settings, and
-  the Settings tab goes back to Settings. Middle-click or Ctrl+click a page in
+  Bookmarks and Downloads included: Back (or the page's × or Escape) returns
+  to Settings where you left it, and Forward comes back. History, Bookmarks,
+  Downloads, Files, Agent activity, Watches, Tab groups and Data panels shown
+  there have **Open in new tab** at the top: the page moves to a tab of its
+  own beside Settings, and the Settings tab goes back to Settings. Middle-click or Ctrl+click a page in
   Settings to open it in a new tab instead, Settings staying in front, as
   Chrome's settings links do. Opened on its own (a menu, a shortcut such as
   Ctrl+H, the command palette, New Tab or Welcome), a page gets a tab of its
