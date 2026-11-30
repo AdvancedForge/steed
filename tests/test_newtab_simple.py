@@ -146,14 +146,17 @@ class SimpleNewTabTests(unittest.TestCase):
         self.wait(lambda: found)
         return found[0]
 
-    def test_the_name_an_empty_search_box_and_a_photo_that_changes(self):
+    def test_the_name_a_search_box_and_a_photo_that_changes(self):
         tab = self.window._new_tab(url="steed:newtab", return_tab=True)
         self.wait(lambda: tab.title() == "New Tab" and not tab.page().isLoading())
         self.assertEqual(
             self.js(tab, "document.querySelector('.wordmark').textContent"), "Steed"
         )
+        # The box says what it is for (reviewers in three rounds found an
+        # empty box over the photo); More options hides the hint.
         self.assertEqual(
-            self.js(tab, "document.querySelector('#query').placeholder"), ""
+            self.js(tab, "document.querySelector('#query').placeholder"),
+            "Search or enter a web address",
         )
         self.assertTrue(
             self.js(tab, "!!document.querySelector('.corner a[href*=customize]')")
@@ -181,6 +184,32 @@ class SimpleNewTabTests(unittest.TestCase):
         asked = len(Picsum.asked)
         self.pages.photos.refresh("6h")
         self.assertEqual(len(Picsum.asked), asked)
+        from services.start_pages import customize_panel
+
+        settings = self.pages.state("global")["settings"]
+        more = customize_panel(settings).split('class="more-options"', 1)[1]
+        self.assertIn("search_hint=0", more)
+        self.pages.set_from_page("global", [("search_hint", "0")])
+        self.assertFalse(self.pages.state("global")["settings"]["search_hint"])
+        self.assertIn(
+            '<input id="query" name="q" autocomplete',
+            self.pages.render("global", "newtab").decode(),
+        )
+        # Incognito's box keeps its hint either way.
+        self.pages.set_from_page("search", [("search_hint", "0")])
+        self.assertIn(
+            'placeholder="Search or enter a web address"',
+            self.pages.render("search", "newtab").decode(),
+        )
+        # All New Tab settings has the same switch.
+        from ui.start_page_dialog import StartPageDialog
+
+        dialog = StartPageDialog(self.pages, "global", self.window)
+        self.addCleanup(dialog.deleteLater)
+        self.assertFalse(dialog.search_hint.isChecked())
+        dialog.search_hint.setChecked(True)
+        dialog.save()
+        self.assertTrue(self.pages.state("global")["settings"]["search_hint"])
 
     def test_choosing_photo_fetches_it_and_shows_a_photo_like_placeholder(self):
         settings = self.pages.state("global")["settings"]
@@ -474,6 +503,12 @@ class SimpleNewTabTests(unittest.TestCase):
         from services.start_pages import customize_panel, top_sites
 
         history = self.window.profile_manager.registry.get_history("global")
+        # On from the start: with no history yet it says what will show there
+        # (reviewers kept finding New Tab bare).
+        self.assertIn(
+            "The sites you visit most will appear here.",
+            self.pages.render("global", "newtab").decode(),
+        )
         for url in (
             "https://news.example/a",
             "https://www.docs.example/guide",
@@ -499,13 +534,14 @@ class SimpleNewTabTests(unittest.TestCase):
             top_sites([HistoryEntry("https://x.example/", "X", 5.0, 9)], {"x.example"}),
             [],
         )
-        # Off unless you ask (or said in Welcome that you rarely use AI);
-        # Customize offers it beside Liquid glass.
+        # Shown by default; Customize turns it off beside Liquid glass.
+        settings = self.pages.state("global")["settings"]
+        self.assertTrue(settings["top_sites"])
+        self.assertIn("top_sites=0", customize_panel(settings))
+        self.pages.set_from_page("global", [("top_sites", "0")])
         self.assertNotIn(
             'class="top-sites"', self.pages.render("global", "newtab").decode()
         )
-        settings = self.pages.state("global")["settings"]
-        self.assertIn("top_sites=1", customize_panel(settings))
         self.pages.set_from_page("global", [("top_sites", "1")])
         html = self.pages.render("global", "newtab").decode()
         self.assertIn('href="https://news.example/"', html)
@@ -735,10 +771,11 @@ class SimpleNewTabTests(unittest.TestCase):
         first.loadStarted.connect(lambda: started.append("first"))
         second.loadStarted.connect(lambda: started.append("second"))
         rows = "!!document.querySelector('.top-sites, .top-sites-empty')"
-        self.pages.set_from_page("global", [("top_sites", "1")])
+        self.assertTrue(self.js(second, rows))  # Top sites are on by default.
+        self.pages.set_from_page("global", [("top_sites", "0")])
         self.wait(lambda: "second" in started)
         self.loaded(second)
-        self.assertTrue(self.js(second, rows))
+        self.assertFalse(self.js(second, rows))
         # The one out of sight did not reload with it (every open New Tab
         # reloaded at once)...
         end = time.monotonic() + 1
@@ -750,7 +787,7 @@ class SimpleNewTabTests(unittest.TestCase):
         self.window._switch_tab(self.window.tabs.index(first))
         self.wait(lambda: "first" in started)
         self.loaded(first)
-        self.assertTrue(self.js(first, rows))
+        self.assertFalse(self.js(first, rows))
 
     def test_a_click_elsewhere_or_escape_closes_the_gear_panel(self):
         tab = self.window._new_tab(url="steed:newtab", return_tab=True)

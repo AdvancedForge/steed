@@ -829,7 +829,7 @@ class HtmlSettingsTests(unittest.TestCase):
 
     def test_your_own_pages_packs_and_panels_say_what_they_are(self):
         # A power reviewer couldn't tell what Packs, Your pages, Data panels
-        # and Panel apps were from their names.
+        # (now Agent dashboards) and Panel apps were from their names.
         window, dialog = self.loaded(section="everything")
 
         def said(page):
@@ -842,6 +842,23 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertIn("steed:", said("pages"))
         self.assertIn("one file", said("packs"))
         self.assertIn("agent keeps up to date", said("panels"))
+        entry = "document.querySelector('[data-panel=everything] [data-page=panels]')"
+        self.assertEqual(
+            self.value(dialog, entry + ".querySelector('strong').textContent"),
+            "Agent dashboards",
+        )
+        # Searching by the old name still finds them.
+        box = "document.getElementById('settings-search')"
+        self.value(
+            dialog,
+            f"{box}.value = 'data panels'; {box}.dispatchEvent(new Event('input')); true",
+        )
+        self.assertFalse(
+            self.value(dialog, entry + ".classList.contains('search-miss')")
+        )
+        self.value(
+            dialog, f"{box}.value = ''; {box}.dispatchEvent(new Event('input')); true"
+        )
         self.assertIn("apps of your own", said("apps"))
         from ui.menu_layout import label
 
@@ -856,7 +873,7 @@ class HtmlSettingsTests(unittest.TestCase):
         for name, words in (
             ("Your Pages…", "steed:"),
             ("Packs…", "one file"),
-            ("Data Panels", "agent keeps up to date"),
+            ("Agent Dashboards", "agent keeps up to date"),
             ("App Panel", "apps of your own"),
         ):
             with self.subTest(name=name):

@@ -20,8 +20,8 @@ the menus' order (Layout).
 
 The **Agents** menu (also ☰ → Agents) is one menu, its groups apart: what you
 use every day first (the Agent Sidebar, Agents in a Tab, Watches, Agent
-Activity, Pause All Agents and the tour), then tools (Skills, Automations, Data
-Panels, Website Chats, the Helper Assistant and Add an Assistant), then
+Activity, Pause All Agents and the tour), then tools (Skills, Automations, Agent
+Dashboards, Website Chats, the Helper Assistant and Add an Assistant), then
 settings (Access & Permissions, Task Permissions, App Connections, the Agent
 File Library, and connection setup for agent programs). Pointing at an item
 says what it does.

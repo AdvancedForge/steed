@@ -234,7 +234,7 @@ class DataPanelController(HtmlSettingsDialog):
 
     def __init__(self, service, browser):
         super().__init__(browser)
-        self.setWindowTitle("Data panels")
+        self.setWindowTitle("Agent dashboards")
         self._closed = False
         self.service, self.browser = service, browser
         self.setObjectName("steedDataPanels")
@@ -248,7 +248,7 @@ class DataPanelController(HtmlSettingsDialog):
         body.addWidget(self.profile_label)
         row = QHBoxLayout()
         self.selector = QComboBox()
-        self.selector.setAccessibleName("Data panel")
+        self.selector.setAccessibleName("Dashboard")
         self.selector.currentIndexChanged.connect(self.refresh_content)
         row.addWidget(self.selector, 1)
         self.remove_button = QPushButton("Remove")
@@ -350,7 +350,7 @@ class DataPanelController(HtmlSettingsDialog):
             self.remove_button.setEnabled(False)
             self.access_button.setEnabled(False)
             self.refresh_button.setEnabled(False)
-            self.status.setText("Data panels are unavailable.")
+            self.status.setText("Agent dashboards are unavailable.")
             return
         key = self.selector.currentData()
         self.remove_button.setEnabled(
@@ -361,9 +361,9 @@ class DataPanelController(HtmlSettingsDialog):
             self.access_button.setVisible(False)
             self.refresh_button.setVisible(False)
             self.status.setText(
-                "Panels are unavailable in private browsing."
+                "Agent dashboards are unavailable in private browsing."
                 if self.browser.profile_manager.is_search_profile()
-                else "No panels in this profile. Ask an agent to propose a task dashboard."
+                else "No dashboards in this profile yet. Ask an agent to propose one."
             )
             return
         try:
@@ -446,7 +446,7 @@ class DataPanelController(HtmlSettingsDialog):
             self.access_button.setEnabled(False)
             self.refresh_button.setEnabled(False)
             self.status.setText(
-                "This panel's saved drafts are unavailable. You can remove the panel; no data is fetched elsewhere."
+                "This dashboard's saved drafts are unavailable. You can remove the dashboard; no data is fetched elsewhere."
             )
 
     def change_source_access(self):
@@ -466,10 +466,10 @@ class DataPanelController(HtmlSettingsDialog):
                 panels.set_source_access(*key, profile_key=profile_key, enabled=False)
             else:
                 prompt = QMessageBox(self)
-                prompt.setWindowTitle("Allow this panel to read linked sources?")
+                prompt.setWindowTitle("Allow this dashboard to read linked sources?")
                 prompt.setTextFormat(Qt.TextFormat.PlainText)
                 prompt.setText(
-                    f"Panel: {definition.name}\nProfile: {profile}\nSelected sources:\n{sources}\n\n"
+                    f"Dashboard: {definition.name}\nProfile: {profile}\nSelected sources:\n{sources}\n\n"
                     "Files can refresh when viewed; account reads run only when you click Refresh. "
                     "Permission lasts after task end. Folder/account read access must stay enabled. "
                     "Disable linked reads here at any time. This grants no edits, sends or agent-task access."
@@ -499,7 +499,7 @@ class DataPanelController(HtmlSettingsDialog):
             self.refresh_content()
         except (ValueError, KeyError, AccountError, sqlite3.Error, OSError):
             self.status.setText(
-                "Linked access could not be changed; check the panel and profile."
+                "Linked access could not be changed; check the dashboard and profile."
             )
 
     def refresh_sources(self):
@@ -527,7 +527,7 @@ class DataPanelController(HtmlSettingsDialog):
             try:
                 self.service.data_panels.remove(*key)
             except (ValueError, KeyError, AccountError, sqlite3.Error, OSError):
-                self.status.setText("The panel could not be removed.")
+                self.status.setText("The dashboard could not be removed.")
             self.refresh()
 
     def done(self, result):
@@ -543,7 +543,7 @@ class DataPanelDock(QDockWidget):
     """Dock geometry around maintained HTML; controller fields stay compatible."""
 
     def __init__(self, service, browser):
-        super().__init__("Data Panels", browser)
+        super().__init__("Agent Dashboards", browser)
         self.setObjectName("steedDataPanels")
         self.setMinimumWidth(300)
         self.controller = DataPanelController(service, browser)
@@ -583,10 +583,10 @@ class DataPanelReviewDialog(HtmlSettingsDialog):
         self.task_id = receipt.task_id
         self.request_key = receipt.request_key
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        self.setWindowTitle("Review data panel")
+        self.setWindowTitle("Review agent dashboard")
         self.resize(680, 600)
         body = QVBoxLayout(self)
-        body.addWidget(label("Panel: " + receipt.name))
+        body.addWidget(label("Dashboard: " + receipt.name))
         body.addWidget(
             label(
                 "Enable these native widgets in one normal profile. Saved reports remain after task end; updates need artifact/workspace permission. Linked sources need separate read permission and hide when access is disabled. Forms send to the owning task; reusable instruction buttons let you choose a connected conversation. Both require a message preview and Send to agent. Website and account access remain separate."
@@ -612,7 +612,7 @@ class DataPanelReviewDialog(HtmlSettingsDialog):
         body.addWidget(self.preview, 1)
         definition = service.data_panels.definition(receipt.task_id, receipt.request_id)
         self.linked_access = QCheckBox(
-            "Allow this panel to read the selected linked sources in this profile, including after task end"
+            "Allow this dashboard to read the selected linked sources in this profile, including after task end"
         )
         self.linked_access.setStyleSheet(
             "QCheckBox { background-color: #fff6d8; color: #18202c; padding: 5px; }"
@@ -643,7 +643,7 @@ class DataPanelReviewDialog(HtmlSettingsDialog):
         body.addWidget(self.error)
         buttons = QDialogButtonBox()
         self.approve_button = buttons.addButton(
-            "Enable panel and draft updates", QDialogButtonBox.ButtonRole.AcceptRole
+            "Enable dashboard and draft updates", QDialogButtonBox.ButtonRole.AcceptRole
         )
         self.approve_button.setAutoDefault(False)
         self.approve_button.clicked.connect(self.approve)
@@ -715,7 +715,7 @@ class DataPanelReviewDialog(HtmlSettingsDialog):
             )
         except (ValueError, KeyError, AccountError, sqlite3.Error, OSError):
             self.error.setText(
-                "The panel or profile changed, permission expired, or a draft is unavailable. Review the profile again; changed drafts need a new proposal."
+                "The dashboard or profile changed, permission expired, or a draft is unavailable. Review the profile again; changed drafts need a new proposal."
             )
             self._load_profiles()
             return

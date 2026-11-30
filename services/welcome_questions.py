@@ -71,7 +71,7 @@ EFFECTS = {
             False,
             False,
             None,
-            "New Tab shows your most visited sites instead of errands, and no "
+            "New Tab shows your most visited sites without errands, and no "
             "agent notifications. Steed works fully without an assistant.",
         ),
         # A plain browser: Settings → Agents → Agent features, off.

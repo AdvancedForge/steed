@@ -30,7 +30,7 @@ says which under it (all can be changed later):
 |---|---|---|
 | How often do you use AI? | Every day | Agents menu first, New Tab errands, agent notifications |
 | | Now and then | Agents menu in its place, New Tab errands, agent notifications |
-| | Rarely | Your top sites instead of New Tab errands, no agent notifications |
+| | Rarely | No New Tab errands (your top sites stay), no agent notifications |
 | | Never: a plain browser | Agent features off (Settings → Agents → Agent features): no Agents menu, agent sidebar, errands or agent notifications; Welcome's last step then says how to bring them back instead of offering assistants |
 | More features, or lighter on memory? | Everything on | Memory: Performance, every effect, tab previews |
 | | Balanced | Memory: Balanced, every effect, tab previews |
@@ -510,8 +510,9 @@ loaded or reloaded afterwards. Incognito windows run none.
 
 ### The new tab page
 
-By default a new tab shows just **Steed** and an empty search box over a photo
-that changes every six hours: free Unsplash photos from Lorem Picsum, with the
+By default a new tab shows **Steed**, a search box (it says *Search or enter a
+web address*) and your most visited sites over a photo that changes every six
+hours: free Unsplash photos from Lorem Picsum, with the
 photographer credited at the bottom left. When Picsum does not answer (it was
 down for hours in November 2026), Steed asks Wikimedia Commons for one of its
 featured landscape photos instead, credited with the photographer and its
@@ -579,14 +580,19 @@ closes either, as a popup closes. In the panel you can choose:
   share and says how much of it went (its chip too), and the agent can read
   on. Not in incognito.
 
-- **Top sites** (off, unless you told Welcome you rarely use AI): your most
-  visited sites under the search box, from your history, up to eight. A site
+- **Top sites** (on; Welcome's AI question leaves them on whatever you
+  answer): your most visited sites under the search box, from your history,
+  up to eight; until you have visited some, a line says they will appear
+  there. A site
   counts every visit to any of its pages, and its tile opens its front page;
   a tile shows the site's icon once a tab of the site has shown it (kept in
   the profile's `site_icons.json`, forgotten with the site's history; not in
   incognito), its first letter until then;
   the × on a tile leaves that site out (its history stays). Not in incognito.
   **All New Tab settings…** has the same switch.
+- **Hint in the search box** (shown): *Search or enter a web address* in the
+  box until you type; *Hidden* leaves it empty over the picture. Incognito's
+  box always says it. **All New Tab settings…** has the same switch.
 - **Settings button**: the gear as its own button, or *In the ☰ menu*, where
   Customize New Tab is the first row of the menu and opens the same panel in
   place (the gear stays when the New Tab ☰ menu is turned off in Style).
@@ -2227,4 +2233,4 @@ chooses the first download still shown. Select a row and use **Copy path** to co
 its full destination path,
 including when the file is still downloading or is no longer available.
 
-Open **Tools → Ad Blocking** to download/update EasyList and EasyPrivacy, toggle filtering, add host-name exceptions, or write **your own rules**, one per line in the same syntax as the lists: `||ads.example.com^` blocks a site's requests, `example.com##.cookie-banner` hides an element there, and `@@||example.com^` lets a site through (up to 1,000 rules, kept in `adblock_rules` in `config.json`). Your rules are compiled with the lists and survive list updates. Blocking is on from the start, with a short starter list of ad and tracker networks that ships with the browser; download the full lists for broader coverage. The page says whether blocking is on and what it uses, and shows how many requests were blocked since Steed started and the sites most of them came from; pages without ads or trackers on the lists have nothing to block, and new lists apply to pages you open or reload after the download. Rule compilation runs off the GUI thread, and a failed update keeps the last working rules. Network blocking applies immediately, while cosmetic (CSS) hiding is applied once most of a page is there (before its last images and ad scripts finish), again when it has loaded, and once more a few seconds later for ads and pop-ups the page adds afterwards — reload pages after changing exceptions. Same-origin frames, including nested frames and `srcdoc`, receive their own CSS rules; each pass covers up to 32 documents and eight frame levels. Cross-origin frames cannot be inspected. Scriptlets and resource redirects are not enabled, and unsupported filters are not presented as full uBlock compatibility: the page says plainly that ads a site plays from its own servers, such as YouTube's video ads, still show, and so can a site's own pop-ups and offers and the space it keeps empty for an ad (a rule of your own hides one).
+Open **Tools → Ad Blocking** to download/update EasyList and EasyPrivacy, toggle filtering, add host-name exceptions, turn on the **annoyances list** (off by default: Fanboy's Annoyance List from easylist.to, `https://easylist.to/easylist/fanboy-annoyance.txt`, which hides what EasyList leaves alone: a site's own pop-ups and promotions, newsletter boxes, cookie notices, which it includes from the EasyList Cookie List, and social buttons), give the https addresses of **other lists** to download with them (up to five, in `adblock_lists`), or write **your own rules**, one per line in the same syntax as the lists: `||ads.example.com^` blocks a site's requests, `example.com##.cookie-banner` hides an element there, and `@@||example.com^` lets a site through (up to 1,000 rules, kept in `adblock_rules` in `config.json`). Your rules are compiled with the lists and survive list updates. Blocking is on from the start, with a short starter list of ad and tracker networks that ships with the browser; download the full lists for broader coverage. The page says whether blocking is on and what it uses, and shows how many requests were blocked since Steed started and the sites most of them came from; pages without ads or trackers on the lists have nothing to block, and new lists apply to pages you open or reload after the download. Turning the annoyances list or a list of your own on downloads it with EasyList and EasyPrivacy at once; turning one off removes its rules at once, downloading nothing. Rule compilation runs off the GUI thread, and a failed update keeps the last working rules: when EasyList or EasyPrivacy can't be downloaded nothing changes, and when an optional list can't be, the others update and it keeps its last copy (the page says which). Network blocking applies immediately, while cosmetic (CSS) hiding is applied once most of a page is there (before its last images and ad scripts finish), again when it has loaded, and once more a few seconds later for ads and pop-ups the page adds afterwards — reload pages after changing exceptions. Same-origin frames, including nested frames and `srcdoc`, receive their own CSS rules; each pass covers up to 32 documents and eight frame levels. Cross-origin frames cannot be inspected. Scriptlets and resource redirects are not enabled, and unsupported filters are not presented as full uBlock compatibility: the page says plainly that ads a site plays from its own servers, such as YouTube's video ads, still show, and so can a site's own pop-ups and offers and the space it keeps empty for an ad (the annoyances list hides many such pop-ups; a rule of your own hides one).

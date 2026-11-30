@@ -63,7 +63,7 @@ GROUPS = {
     "agents": (
         ("Agent Sidebar", "Agents in a Tab", "Watches…", "Agent Activity"),
         ("Pause All Agents", "What Can My Assistant Do?"),
-        ("Skills", "Automations", "Data Panels"),
+        ("Skills", "Automations", "Agent Dashboards"),
         ("Website Chats", "Helper Assistant", "Add an Assistant…"),
         (
             "Access & Permissions…",
@@ -146,7 +146,7 @@ TIPS = {
     "Skills": "Instructions you use often, saved to run in one go (type / in the chat)",
     "Automations": "Skills and questions that run on a schedule or when "
     "something happens",
-    "Data Panels": "Dashboards your agent keeps up to date, beside the page",
+    "Agent Dashboards": "Dashboards your agent keeps up to date, beside the page",
     # The names alone didn't say what these are (power review).
     "Your Pages…": "Pages of your own at steed:name (dashboards, launchers, small "
     "tools), made by you or your agent",

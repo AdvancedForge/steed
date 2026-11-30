@@ -97,7 +97,9 @@ class PanelInstruction(QWidget):
                 task_id, request_id, self.definition["id"]
             )
         except (ValueError, KeyError, OSError, sqlite3.Error):
-            self.notice.setText("Instruction unavailable; check the panel and profile.")
+            self.notice.setText(
+                "Instruction unavailable; check the dashboard and profile."
+            )
             return
         dialog = HtmlSettingsDialog(self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -116,7 +118,7 @@ class PanelInstruction(QWidget):
         body.addWidget(recipient_label)
         body.addWidget(
             plain_label(
-                "Only this instruction is sent. Panel contents are not attached. The agent can act using its own tools; Steed access keeps its existing permissions and effect reviews."
+                "Only this instruction is sent. Dashboard contents are not attached. The agent can act using its own tools; Steed access keeps its existing permissions and effect reviews."
             )
         )
         content = QPlainTextEdit()

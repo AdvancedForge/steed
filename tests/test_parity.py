@@ -380,7 +380,7 @@ class WindowTests(unittest.TestCase):
         for name in (
             "Skills",
             "Automations",
-            "Data Panels",
+            "Agent Dashboards",
             "Website Chats",
             "Helper Assistant",
             "Add an Assistant…",
@@ -392,6 +392,21 @@ class WindowTests(unittest.TestCase):
             "Enable Local Agent Access",
         ):
             self.assertIn(name, labels)
+        # "Data Panels" said nothing to reviewers: they are the agent's
+        # dashboards. A shortcut kept under the old name still works, and the
+        # command palette still finds them by it.
+        from browser import shortcuts
+        from ui.command_palette import keywords
+        from ui.management_pages import page_title
+
+        self.assertNotIn("Data Panels", labels)
+        self.window.config.set("shortcuts", {"Data Panels": "Ctrl+Alt+D"})
+        self.assertEqual(
+            shortcuts.overrides(self.window.config), {"Agent Dashboards": "Ctrl+Alt+D"}
+        )
+        self.window.config.set("shortcuts", {})
+        self.assertIn("data panels", keywords("Agent Dashboards"))
+        self.assertEqual(page_title("panels"), "Agent dashboards")
         # Only lists (your skills, automations, chats, helpers) open further.
         self.assertLessEqual(
             {label(a) for a in top if a.menu() is not None},

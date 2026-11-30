@@ -346,6 +346,64 @@ class FeatureTests(unittest.TestCase):
         self.assertIn("own pop-ups", LIMITS)
         self.assertIn("keeps empty for an ad", LIMITS)
 
+    def test_extra_lists_are_off_by_default_and_only_https(self):
+        from browser.ad_blocker import (
+            ANNOYANCES,
+            MAX_OWN_LISTS,
+            SOURCES,
+            extra_sources,
+            list_address,
+            own_lists,
+        )
+
+        # The annoyances list (sites' own pop-ups and promotions, which
+        # EasyList leaves alone) comes from easylist.to, beside the others.
+        self.assertEqual(
+            ANNOYANCES, "https://easylist.to/easylist/fanboy-annoyance.txt"
+        )
+        self.assertEqual(extra_sources(self.config), [])
+        self.config.set("adblock_annoyances", True)
+        self.assertEqual(extra_sources(self.config), [ANNOYANCES])
+        # Lists of your own: https addresses only, each once, a few at most.
+        self.assertEqual(
+            list_address(" https://lists.example/mine.txt "),
+            "https://lists.example/mine.txt",
+        )
+        for wrong in (
+            "http://lists.example/mine.txt",
+            "ftp://lists.example/mine.txt",
+            "javascript:alert(1)",
+            "https://user:secret@lists.example/mine.txt",
+            "https:///mine.txt",
+            "lists.example/mine.txt",
+            "",
+            "https://" + "a" * 3000 + ".example/",
+        ):
+            with self.subTest(address=wrong):
+                self.assertEqual(list_address(wrong), "")
+        self.config.set(
+            "adblock_lists",
+            [
+                "https://lists.example/mine.txt",
+                "https://lists.example/mine.txt",
+                "http://insecure.example/list.txt",
+                5,
+                ANNOYANCES,
+                SOURCES[0],
+            ]
+            + [f"https://lists.example/{n}.txt" for n in range(10)],
+        )
+        # EasyList, EasyPrivacy and the annoyances list are never yours twice.
+        self.assertEqual(
+            own_lists(self.config),
+            ["https://lists.example/mine.txt"]
+            + [f"https://lists.example/{n}.txt" for n in range(MAX_OWN_LISTS - 1)],
+        )
+        self.assertEqual(
+            extra_sources(self.config), [ANNOYANCES, *own_lists(self.config)]
+        )
+        self.assertEqual(own_lists({"adblock_lists": "https://x.example/a"}), [])
+
     def test_google_get_redirect_is_deferred_with_target_url(self):
         page = Mock(spec=BrowserPage)
         page.site_compatibility = SiteCompatibilityInterceptor(self.config)

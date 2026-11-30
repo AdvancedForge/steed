@@ -89,7 +89,7 @@ class PanelForm(QWidget):
             )
         else:
             available = True
-            text = f"Send only to this panel's owning agent • profile {profile}"
+            text = f"Send only to this dashboard's owning agent • profile {profile}"
         self.send.setEnabled(available and self.preview is None)
         if self.preview_send is not None:
             self.preview_send.setEnabled(available)

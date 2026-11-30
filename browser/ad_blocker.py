@@ -14,6 +14,14 @@ SOURCES = (
     "https://easylist.to/easylist/easylist.txt",
     "https://easylist.to/easylist/easyprivacy.txt",
 )
+# Optional (config "adblock_annoyances", off by default): Fanboy's Annoyance
+# List, from easylist.to beside the others. It hides what EasyList leaves
+# alone: sites' own pop-ups and promotions, newsletter boxes, cookie notices
+# (it includes the EasyList Cookie List) and social buttons.
+ANNOYANCES = "https://easylist.to/easylist/fanboy-annoyance.txt"
+# Other lists of your own, by address (config "adblock_lists"): https only.
+MAX_OWN_LISTS = 5
+MAX_LIST_ADDRESS = 2000
 BOOTSTRAP = [
     "||doubleclick.net^",
     "||googlesyndication.com^",
@@ -43,7 +51,8 @@ LIMITS = (
     "blockers such as uBlock Origin use, so ads a site plays from its own "
     "servers, such as YouTube's video ads, still show. So can a site's own "
     "pop-ups and offers (a sale box over an article, say) and a space a site "
-    "keeps empty for an ad: add a rule below to hide one."
+    "keeps empty for an ad: the annoyances list hides many of those pop-ups, "
+    "and a rule of your own hides any one."
 )
 
 
@@ -65,6 +74,57 @@ def own_rules(config):
             if "\n" not in line and line not in found:
                 found.append(line)
     return found[:MAX_OWN_RULES]
+
+
+def list_address(text):
+    """A filter list's address as Steed keeps it, or "" unless it is a plain
+    https address (no user name or password)."""
+    if not isinstance(text, str) or len(text.strip()) > MAX_LIST_ADDRESS:
+        return ""
+    url = QUrl(text.strip(), QUrl.ParsingMode.StrictMode)
+    if not url.isValid() or url.scheme() != "https" or not url.host() or url.userInfo():
+        return ""
+    return url.toString()
+
+
+def own_lists(config):
+    """Your other lists' addresses, cleaned: https, each once, none of
+    Steed's own, at most MAX_OWN_LISTS."""
+    raw = config.get("adblock_lists", []) if config is not None else []
+    if not isinstance(raw, list):
+        return []
+    found = []
+    for text in raw:
+        address = list_address(text)
+        if address and address not in found and address not in (*SOURCES, ANNOYANCES):
+            found.append(address)
+    return found[:MAX_OWN_LISTS]
+
+
+def extra_sources(config):
+    """The lists downloaded beside EasyList and EasyPrivacy: the annoyances
+    list when it is on, then yours."""
+    on = config is not None and config.get("adblock_annoyances", False) is True
+    return ([ANNOYANCES] if on else []) + own_lists(config)
+
+
+def list_rules(payload):
+    """A list's rules: no comments, headers or blank lines."""
+    return [
+        line.strip()
+        for line in payload.splitlines()
+        if line.strip() and not line.startswith(("!", "["))
+    ]
+
+
+def usable_list(payload):
+    """Whether a download looks like a filter list (not a web page, not
+    huge, not nearly empty)."""
+    return not (
+        len(payload) > 10_000_000
+        or payload.lstrip().startswith("<")
+        or len(payload.splitlines()) < 10
+    )
 
 
 class FilterEngine:
@@ -124,13 +184,22 @@ class FilterInterceptor(webengine.RequestFilter):
 
 class AdBlocker(QObject):
     changed = pyqtSignal()
-    compiled = pyqtSignal(object, object)
+    compiled = pyqtSignal(object, object, object)
     compilation_failed = pyqtSignal(str)
 
     def __init__(self, config, parent=None):
         super().__init__(parent)
         self.config = config
         self.cache = config.config_dir / "filter_lists.json"
+        # The optional lists' rules by address (the annoyances list, yours),
+        # kept apart so turning one off drops its rules at once.
+        self.extra_cache = config.config_dir / "filter_lists_extra.json"
+        self.extra_rules = self._load_extras()
+        self._update_pending = False
+        self._sources = SOURCES
+        self._required = len(SOURCES)
+        self._fetched_extras = {}
+        self._list_failures = []
         cached = load_json(self.cache, [])
         valid = (
             isinstance(cached, list)
@@ -164,16 +233,39 @@ class AdBlocker(QObject):
         self.compilation_failed.connect(self.fail)
         # Initialize state and connect both outcomes before starting a worker:
         # even a tiny cached list can finish before __init__ returns.
-        if valid or own_rules(config):
+        if valid or own_rules(config) or self._extra_now():
             self._compile_async(self.base_rules, self.status)
 
-    def _compile_async(self, rules, success_status):
-        """Compile rules (and your own) off the GUI thread and install them
-        via the event loop. rules are the lists only; they are what is cached."""
+    def _load_extras(self):
+        raw = load_json(self.extra_cache, {})
+        if not isinstance(raw, dict):
+            return {}
+        return {
+            address: rules
+            for address, rules in raw.items()
+            if isinstance(address, str)
+            and isinstance(rules, list)
+            and all(isinstance(rule, str) for rule in rules)
+        }
+
+    def _extra_now(self, extras=None):
+        """The rules of the optional lists that are on."""
+        extras = self.extra_rules if extras is None else extras
+        return [
+            rule
+            for address in extra_sources(self.config)
+            for rule in extras.get(address, ())
+        ]
+
+    def _compile_async(self, rules, success_status, extras=None):
+        """Compile rules (with the optional lists that are on, and your own)
+        off the GUI thread and install them via the event loop. rules are
+        EasyList and EasyPrivacy; they and extras are what is cached."""
         self.compiling = True
         self.status = "Compiling filter lists..."
         self.changed.emit()
-        everything = list(rules) + own_rules(self.config)
+        extras = dict(self.extra_rules if extras is None else extras)
+        everything = list(rules) + self._extra_now(extras) + own_rules(self.config)
 
         def compile_rules():
             try:
@@ -185,7 +277,7 @@ class AdBlocker(QObject):
                     pass  # Application was closed while compilation ran.
                 return
             try:
-                self.compiled.emit(engine, rules)
+                self.compiled.emit(engine, rules, extras)
             except RuntimeError:
                 pass  # Application was closed while compilation ran.
 
@@ -272,12 +364,39 @@ class AdBlocker(QObject):
 
     def update(self):
         if self.updating or self.compiling:
+            # Asked while busy (Welcome's answer during the first compile,
+            # a list turned on during a download): it runs next.
+            self._update_pending = True
             return
         self.updating = True
         self.payloads = []
+        # EasyList and EasyPrivacy must arrive; an optional list that fails
+        # keeps its last copy.
+        self._sources = (*SOURCES, *extra_sources(self.config))
+        self._required = len(SOURCES)
+        self._fetched_extras = {}
+        self._list_failures = []
         self.status = "Downloading filter lists..."
         self.changed.emit()
         self.fetch(0)
+
+    def lists_changed(self):
+        """The annoyances list or your own lists changed: download a new one
+        with the others; drop the rules of one turned off, downloading
+        nothing."""
+        wanted = extra_sources(self.config)
+        gone = [address for address in self.extra_rules if address not in wanted]
+        for address in gone:
+            del self.extra_rules[address]
+        if gone:
+            try:
+                save_json(self.extra_cache, self.extra_rules)
+            except OSError:
+                pass  # Rules not cached are only compiled while turned on.
+        if any(address not in self.extra_rules for address in wanted):
+            self.update()
+        else:
+            self.refresh_rules()
 
     def refresh_rules(self):
         """Your own rules changed: compile them with the lists again."""
@@ -292,18 +411,15 @@ class AdBlocker(QObject):
         self.changed.emit()
 
     def fetch(self, index):
-        if index == len(SOURCES):
+        if index == len(self._sources):
             self.status = "Compiling filter lists..."
             self.changed.emit()
-            rules = [
-                line.strip()
-                for payload in self.payloads
-                for line in payload.splitlines()
-                if line.strip() and not line.startswith(("!", "["))
-            ]
-            self._compile_async(rules, None)
+            rules = [rule for payload in self.payloads for rule in list_rules(payload)]
+            self._compile_async(rules, None, self._fetched_extras)
             return
-        request = QNetworkRequest(QUrl(SOURCES[index]))
+        address = self._sources[index]
+        required = index < self._required
+        request = QNetworkRequest(QUrl(address))
         request.setTransferTimeout(20_000)
         reply = self.network.get(request)
         self.replies.append(reply)
@@ -314,36 +430,55 @@ class AdBlocker(QObject):
         def finished():
             if reply in self.replies:
                 self.replies.remove(reply)
-            if reply.error() != QNetworkReply.NetworkError.NoError:
-                self.fail("Filter download failed; previous rules retained.")
-            else:
-                payload = bytes(reply.readAll()).decode("utf-8", errors="replace")
-                if (
-                    len(payload) > 10_000_000
-                    or payload.lstrip().startswith("<")
-                    or len(payload.splitlines()) < 10
-                ):
-                    self.fail("Invalid filter list; previous rules retained.")
-                else:
-                    self.payloads.append(payload)
-                    self.fetch(index + 1)
+            failed = reply.error() != QNetworkReply.NetworkError.NoError
+            payload = (
+                "" if failed else bytes(reply.readAll()).decode("utf-8", "replace")
+            )
             reply.deleteLater()
+            if not failed and usable_list(payload):
+                if required:
+                    self.payloads.append(payload)
+                else:
+                    self._fetched_extras[address] = list_rules(payload)
+            elif required:
+                self.fail(
+                    "Filter download failed; previous rules retained."
+                    if failed
+                    else "Invalid filter list; previous rules retained."
+                )
+                return
+            else:
+                # An optional list keeps its last copy, and the rest go on.
+                kept = address in self.extra_rules
+                if kept:
+                    self._fetched_extras[address] = self.extra_rules[address]
+                self._list_failures.append((QUrl(address).host(), kept))
+            self.fetch(index + 1)
 
         reply.finished.connect(finished)
 
-    def install(self, engine, rules):
+    def install(self, engine, rules, extras=None):
         self.compiling = False
         self._pending_rules = None
+        wanted = extra_sources(self.config)
+        extras = {
+            address: found
+            for address, found in (extras or {}).items()
+            if address in wanted
+        }
         if self.updating:
-            # Compiled rules are always written back to the same cache file.
+            # Compiled rules are always written back to the same cache files.
             try:
                 save_json(self.cache, rules)
+                save_json(self.extra_cache, extras)
             except OSError:
                 self.fail("Could not save updated rules; previous rules retained.")
                 return
         self.engine = engine
         self.base_rules = rules
+        self.extra_rules = extras
         downloaded, self.updating = self.updating, False
+        failures, self._list_failures = self._list_failures, []
         own = len(own_rules(self.config))
         mine = f" and {own:,} of your own" if own else ""
         if rules == BOOTSTRAP:
@@ -351,7 +486,7 @@ class AdBlocker(QObject):
             self.status = STARTER.replace("networks.", "networks" + yours, 1)
         else:
             self.status = (
-                f"{len(rules):,} rules loaded"
+                f"{len(rules) + len(self._extra_now()):,} rules loaded"
                 + mine
                 + "."
                 # Pages already open were checked against the old rules.
@@ -361,8 +496,19 @@ class AdBlocker(QObject):
                     else ""
                 )
             )
+        for host, kept in failures if downloaded else ():
+            self.status += f" Couldn't download the list from {host}; " + (
+                "its last copy stays in use." if kept else "it isn't used yet."
+            )
         self.changed.emit()
-        if self._recompile:
+        self._next()
+
+    def _next(self):
+        """What was asked while busy: an update, or your rules again."""
+        if self._update_pending:
+            self._update_pending = self._recompile = False
+            self.update()
+        elif self._recompile:
             self._recompile = False
             self.refresh_rules()
 
@@ -370,11 +516,10 @@ class AdBlocker(QObject):
         self.compiling = False
         self._pending_rules = None
         self.updating = False
+        self._list_failures = []
         self.status = message
         self.changed.emit()
-        if self._recompile:
-            self._recompile = False
-            self.refresh_rules()
+        self._next()
 
     def apply_cosmetic(self, tab):
         from PyQt6 import sip

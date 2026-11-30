@@ -51,10 +51,12 @@ DEFAULT_SETTINGS = {
     "gear_in_menu": False,
     # A few errands to start with your assistant, under the search box.
     "errands": True,
-    # Your most visited sites under the search box (on for people who said
-    # in Welcome that they rarely use AI), and the ones you removed from it.
-    "top_sites": False,
+    # Your most visited sites under the search box (or a line saying they
+    # will appear there), and the ones you removed from it.
+    "top_sites": True,
     "hidden_sites": [],
+    # "Search or enter a web address" in the search box (More options hides it).
+    "search_hint": True,
 }
 MAX_HIDDEN_SITES = 200
 # Incognito's New Tab: its own dark purple, not a profile's photo.
@@ -417,9 +419,12 @@ def clean_settings(value):
     errands = value.get("errands", True)
     if type(errands) is not bool:
         raise ValueError("Choose whether New Tab shows errands")
-    top_sites = value.get("top_sites", False)
+    top_sites = value.get("top_sites", True)
     if type(top_sites) is not bool:
         raise ValueError("Choose whether New Tab shows your top sites")
+    search_hint = value.get("search_hint", True)
+    if type(search_hint) is not bool:
+        raise ValueError("Choose whether New Tab's search box shows its hint")
     hidden_sites = value.get("hidden_sites", [])
     if (
         not isinstance(hidden_sites, list)
@@ -447,6 +452,7 @@ def clean_settings(value):
         "errands": errands,
         "top_sites": top_sites,
         "hidden_sites": list(dict.fromkeys(site_host(site) for site in hidden_sites)),
+        "search_hint": search_hint,
         "photo_source": source,
         "photo_folder": folder,
         "photo_style": style,
@@ -1128,11 +1134,11 @@ class StartPages(QObject):
                 else '<h1 class="wordmark">Steed</h1>',
                 search=""
                 if classic and "search" not in settings["modules"]
-                # Incognito's plain box says what it is for (the photo pages
-                # keep theirs empty, over the picture).
+                # The box says what it is for (More options can hide that);
+                # incognito's always does.
                 else Template(SEARCH_FORM).substitute(
                     placeholder=' placeholder="Search or enter a web address"'
-                    if private
+                    if private or settings["search_hint"]
                     else ""
                 ),
                 sections=f'<div class="sections">{sections}</div>' if sections else "",
@@ -1274,6 +1280,7 @@ class StartPages(QObject):
             "gear_in_menu": ("1", "0"),
             "errands": ("1", "0"),
             "top_sites": ("1", "0"),
+            "search_hint": ("1", "0"),
             "photo_source": SOURCES,
             "photo_style": STYLES,
         }
@@ -1284,11 +1291,7 @@ class StartPages(QObject):
             ):
                 changes["color"] = value
             elif key in allowed and value in allowed[key]:
-                changes[key] = (
-                    value == "1"
-                    if key in ("match_theme", "gear_in_menu", "errands", "top_sites")
-                    else value
-                )
+                changes[key] = value == "1" if key in BOOLEAN_CHOICES else value
             else:
                 raise ValueError("Not a choice the panel offers")
         if not changes:
@@ -1428,7 +1431,10 @@ MORE_OPTIONS = {
     "layout",
     "gear_in_menu",
     "errands",
+    "search_hint",
 }
+# The panel's on/off choices ("1" or "0").
+BOOLEAN_CHOICES = ("match_theme", "gear_in_menu", "errands", "top_sites", "search_hint")
 
 
 # The ways to bring an assistant, as in Agents → Add an Assistant.
@@ -1735,7 +1741,7 @@ def customize_panel(
         parts.append("</div>")
     parts.append('<div class="choices look">')
     parts.append(choice("Liquid glass", "glass", "0" if glass else "1", glass))
-    shown = settings.get("top_sites", False)
+    shown = settings.get("top_sites", True)
     parts.append(choice("Top sites", "top_sites", "0" if shown else "1", shown))
     parts.append("</div>")
 
@@ -1793,6 +1799,10 @@ def customize_panel(
     more.append('</div><h3>Errands under the search box</h3><div class="choices">')
     more.append(choice("Shown", "errands", "1", errands))
     more.append(choice("Hidden", "errands", "0", not errands))
+    hint = settings.get("search_hint", True)
+    more.append('</div><h3>Hint in the search box</h3><div class="choices">')
+    more.append(choice("Shown", "search_hint", "1", hint))
+    more.append(choice("Hidden", "search_hint", "0", not hint))
     more.append('</div><h3>Layout</h3><div class="choices">')
     more.append(choice("Simple", "layout", "simple", settings["layout"] == "simple"))
     more.append(choice("Classic", "layout", "classic", settings["layout"] == "classic"))
@@ -1987,6 +1997,7 @@ body.glass .search::before { content: ""; position: absolute; inset: 0; pointer-
   background-size: 100% 100%, 260% 100%; animation: steed-sheen 9s ease-in-out infinite; }
 @keyframes steed-sheen { 0%, 100% { background-position: 0 0, 120% 0; } 50% { background-position: 0 0, -20% 0; } }
 body.glass .search input { color: inherit; position: relative; }
+body.glass .search input::placeholder { color: inherit; opacity: .72; }
 body.glass .wordmark { text-shadow: 0 1px 0 #ffffff59, 0 8px 32px #00000040; }
 body.glass .corner .icon:hover, body.glass .browser-menu > summary:hover { transform: scale(1.06); }
 body.glass .corner .icon, body.glass .browser-menu > summary { transition: transform .35s cubic-bezier(.25, 1.6, .45, 1); }

@@ -53,6 +53,7 @@ RENAMED = {
     "Pop Out Search Profile (Incognito)": "New Incognito Window",
     "Switch to Search Profile (Incognito)": "Switch to Incognito",
     "Agent Chat Tab": "Agents in a Tab",
+    "Data Panels": "Agent Dashboards",
 }
 
 

@@ -39,6 +39,7 @@ KEYWORDS = {
     "Reader View": "reading mode article",
     "User Scripts & Styles…": "userchrome usercontent css greasemonkey",
     "Ad Blocking…": "adblock ublock trackers ads",
+    "Agent Dashboards": "data panels",  # Their old name.
 }
 
 
