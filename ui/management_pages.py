@@ -62,6 +62,21 @@ def page_title(name):
 # page's form (running a skill…) keeps it too; Cancel and Close leave it.
 SAVE_STAYS = frozenset(("layout", "newtab-settings", "adblock"))
 
+# Pages someone may keep open beside their browsing: shown in the Settings
+# tab (opened from Settings), they offer Open in new tab.
+OPEN_IN_TAB = frozenset(
+    (
+        "history",
+        "bookmarks",
+        "downloads",
+        "library",
+        "activity",
+        "watches",
+        "tab-groups",
+        "panels",
+    )
+)
+
 SHARED_PAGES = frozenset(
     (
         "downloads",

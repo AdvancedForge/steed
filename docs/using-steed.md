@@ -339,7 +339,10 @@ The menu bar has six categories, in this order:
   search result there, or a page already shown in the Settings tab) shows in
   the Settings tab in its place, as Chrome's settings pages do, History,
   Bookmarks and Downloads included: Back returns to Settings where you left
-  it, and Forward comes back. Opened on its own (a menu, a shortcut such as
+  it, and Forward comes back. History, Bookmarks, Downloads, Files, Agent
+  activity, Watches, Tab groups and Data panels shown there have **Open in new
+  tab** at the top: the page moves to a tab of its own beside Settings, and
+  the Settings tab goes back to Settings. Opened on its own (a menu, a shortcut such as
   Ctrl+H, the command palette, New Tab or Welcome), a page gets a tab of its
   own, even with Settings open; typed into the address bar, it shows in the
   tab you typed in. Settings itself always goes back to its one tab. Agents

@@ -625,6 +625,7 @@ class HtmlDialog(QDialog):
                 "header": self.header,
                 "profile": self.owner.profile_manager.current_profile_name,
                 "shared": self.workspace in SHARED_PAGES,
+                "new_tab": self._offers_new_tab(),
                 # The profile is worth naming only when there is a choice.
                 "several_profiles": len(self.owner.profile_manager.list_profiles()) > 1,
                 "dark": self.owner.profile_manager.registry.page_style.dark(
@@ -633,6 +634,23 @@ class HtmlDialog(QDialog):
             },
             force=force,
         )
+
+    def _offers_new_tab(self):
+        """Open in new tab: a page you may keep beside your browsing, shown in
+        place of another of Steed's pages (opened from Settings, in its tab)."""
+        from ui.management_pages import OPEN_IN_TAB
+
+        if self.workspace not in OPEN_IN_TAB:
+            return False
+        tab = next(
+            (
+                t
+                for t in getattr(self.owner, "tabs", ())
+                if t.workspace_controller is self
+            ),
+            None,
+        )
+        return bool(tab is not None and getattr(tab, "workspace_back", None))
 
     def _fit(self, height):
         """Shrink a popup dialog to its content (never taller than it opened)."""
@@ -673,6 +691,10 @@ class HtmlDialog(QDialog):
                 self.owner._open_from(
                     self, lambda: self.owner._new_tab(url="steed:" + command["value"])
                 )
+                return
+            if action == "new_tab" and self.workspace:
+                # After this command's turn: this page leaves its tab.
+                QTimer.singleShot(0, lambda: self.owner._open_in_new_tab(self))
                 return
             if action == "fit":
                 self._fit(command.get("value"))

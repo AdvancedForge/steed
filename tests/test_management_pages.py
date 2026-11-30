@@ -210,6 +210,36 @@ class ManagementPageTests(unittest.TestCase):
         self.assertTrue(window.tabs[window.current_tab_index].agent_panel)
         self.assertEqual(tab.workspace_name, "settings")
 
+    def test_a_page_in_the_settings_tab_opens_in_a_new_tab(self):
+        window, tab, host = self.opened("settings")
+        count = len(window.tabs)
+        self.from_settings(host, "history")
+        self.wait_for(lambda: tab.workspace_name == "history")
+        page = tab.workspace_controller
+        self.ready(page)
+        self.wait_for(lambda: self.value(page, "!$('new-tab').hidden"))
+        self.assertEqual(
+            self.value(page, "$('new-tab').textContent"), "Open in new tab"
+        )
+        self.value(page, "$('new-tab').click(); true")
+        self.wait_for(lambda: len(window.tabs) == count + 1)
+        # History moves to a tab of its own, beside Settings, whose tab goes
+        # back to Settings (Forward no longer leads to History there).
+        own = window.tabs[window.current_tab_index]
+        self.assertEqual(own.workspace_name, "history")
+        self.assertEqual(window.tabs.index(own), window.tabs.index(tab) + 1)
+        self.assertEqual(tab.workspace_name, "settings")
+        self.assertEqual(tab.workspace_forward, [])
+        # In a tab of its own, there is nowhere else to open it.
+        self.ready(own.workspace_controller)
+        self.assertTrue(self.value(own.workspace_controller, "$('new-tab').hidden"))
+        # A page that is part of Settings (Ad blocking) stays in its tab.
+        window._switch_tab(window.tabs.index(tab))
+        self.from_settings(host, "adblock")
+        self.wait_for(lambda: tab.workspace_name == "adblock")
+        self.ready(tab.workspace_controller)
+        self.assertTrue(self.value(tab.workspace_controller, "$('new-tab').hidden"))
+
     def test_back_to_settings_finds_the_section_you_left(self):
         window, tab, host = self.opened("settings")
         window.settings_dialog.open_section("agents")

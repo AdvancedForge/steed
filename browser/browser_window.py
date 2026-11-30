@@ -4889,6 +4889,20 @@ class BrowserWindow(QMainWindow):
         self._schedule_tab_save()
         return True
 
+    def _open_in_new_tab(self, controller):
+        """Open in new tab, on a page shown in place of another (opened from
+        Settings): it moves to a tab of its own, beside, and its tab goes
+        back to the page it came from."""
+        tab = next((t for t in self.tabs if t.workspace_controller is controller), None)
+        if tab is None or not getattr(tab, "workspace_back", None):
+            return None
+        name = tab.workspace_name
+        self._step_workspace(tab, back=True)
+        # Forward no longer leads to it there: it has a tab of its own.
+        tab.workspace_forward = tab.workspace_forward[:-1]
+        self._update_history_buttons()
+        return self._new_tab(url="steed:" + name, return_tab=True)
+
     def _new_tab_page_in_front(self):
         """The tab in front when it shows New Tab (a Steed page opened from
         there replaces it), else None."""
