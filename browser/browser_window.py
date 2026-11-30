@@ -10988,14 +10988,13 @@ class BrowserWindow(QMainWindow):
         registry = self.profile_manager.registry
         profile = self.profile_manager.current_profile_name
         if errands is not None:
-            # Rarely or never: your most visited sites instead of errands.
+            # The answer chooses the errands; top sites stay on either way
+            # (rarely or never turns them back on if you had hidden them).
             try:
                 registry.start_pages.set_from_page(
                     profile,
-                    [
-                        ("errands", "1" if errands else "0"),
-                        ("top_sites", "0" if errands else "1"),
-                    ],
+                    [("errands", "1" if errands else "0")]
+                    + ([] if errands else [("top_sites", "1")]),
                 )
             except (ValueError, OSError):
                 pass  # Already so.

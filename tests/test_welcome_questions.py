@@ -109,11 +109,13 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(preferences_from_config(config).menu_order[0], "agents")
         self.assertTrue(self.errands())
         self.assertTrue(config.get("agent_notifications"))
-        self.assertFalse(self.settings()["top_sites"])
+        # Top sites stay on whatever the answer (reviewers found New Tab bare):
+        # the answer only chooses the errands.
+        self.assertTrue(self.settings()["top_sites"])
         self.answer("ai", "rarely")
         self.assertEqual(preferences_from_config(config).menu_order[-1], "agents")
         self.assertFalse(self.errands())
-        # Your most visited sites instead of errands.
+        # Your most visited sites, without errands.
         self.assertTrue(self.settings()["top_sites"])
         self.assertFalse(config.get("agent_notifications"))
         self.answer("notify", "needs_me")

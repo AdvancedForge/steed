@@ -51,9 +51,9 @@ DEFAULT_SETTINGS = {
     "gear_in_menu": False,
     # A few errands to start with your assistant, under the search box.
     "errands": True,
-    # Your most visited sites under the search box (on for people who said
-    # in Welcome that they rarely use AI), and the ones you removed from it.
-    "top_sites": False,
+    # Your most visited sites under the search box (or a line saying they
+    # will appear there), and the ones you removed from it.
+    "top_sites": True,
     "hidden_sites": [],
 }
 MAX_HIDDEN_SITES = 200
@@ -417,7 +417,7 @@ def clean_settings(value):
     errands = value.get("errands", True)
     if type(errands) is not bool:
         raise ValueError("Choose whether New Tab shows errands")
-    top_sites = value.get("top_sites", False)
+    top_sites = value.get("top_sites", True)
     if type(top_sites) is not bool:
         raise ValueError("Choose whether New Tab shows your top sites")
     hidden_sites = value.get("hidden_sites", [])
@@ -1735,7 +1735,7 @@ def customize_panel(
         parts.append("</div>")
     parts.append('<div class="choices look">')
     parts.append(choice("Liquid glass", "glass", "0" if glass else "1", glass))
-    shown = settings.get("top_sites", False)
+    shown = settings.get("top_sites", True)
     parts.append(choice("Top sites", "top_sites", "0" if shown else "1", shown))
     parts.append("</div>")
 

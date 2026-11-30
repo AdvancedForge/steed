@@ -30,7 +30,7 @@ says which under it (all can be changed later):
 |---|---|---|
 | How often do you use AI? | Every day | Agents menu first, New Tab errands, agent notifications |
 | | Now and then | Agents menu in its place, New Tab errands, agent notifications |
-| | Rarely | Your top sites instead of New Tab errands, no agent notifications |
+| | Rarely | No New Tab errands (your top sites stay), no agent notifications |
 | | Never: a plain browser | Agent features off (Settings → Agents → Agent features): no Agents menu, agent sidebar, errands or agent notifications; Welcome's last step then says how to bring them back instead of offering assistants |
 | More features, or lighter on memory? | Everything on | Memory: Performance, every effect, tab previews |
 | | Balanced | Memory: Balanced, every effect, tab previews |
@@ -510,8 +510,8 @@ loaded or reloaded afterwards. Incognito windows run none.
 
 ### The new tab page
 
-By default a new tab shows just **Steed** and an empty search box over a photo
-that changes every six hours: free Unsplash photos from Lorem Picsum, with the
+By default a new tab shows **Steed**, a search box and your most visited sites
+over a photo that changes every six hours: free Unsplash photos from Lorem Picsum, with the
 photographer credited at the bottom left. When Picsum does not answer (it was
 down for hours in November 2026), Steed asks Wikimedia Commons for one of its
 featured landscape photos instead, credited with the photographer and its
@@ -579,8 +579,10 @@ closes either, as a popup closes. In the panel you can choose:
   share and says how much of it went (its chip too), and the agent can read
   on. Not in incognito.
 
-- **Top sites** (off, unless you told Welcome you rarely use AI): your most
-  visited sites under the search box, from your history, up to eight. A site
+- **Top sites** (on; Welcome's AI question leaves them on whatever you
+  answer): your most visited sites under the search box, from your history,
+  up to eight; until you have visited some, a line says they will appear
+  there. A site
   counts every visit to any of its pages, and its tile opens its front page;
   a tile shows the site's icon once a tab of the site has shown it (kept in
   the profile's `site_icons.json`, forgotten with the site's history; not in

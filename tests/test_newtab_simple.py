@@ -474,6 +474,12 @@ class SimpleNewTabTests(unittest.TestCase):
         from services.start_pages import customize_panel, top_sites
 
         history = self.window.profile_manager.registry.get_history("global")
+        # On from the start: with no history yet it says what will show there
+        # (reviewers kept finding New Tab bare).
+        self.assertIn(
+            "The sites you visit most will appear here.",
+            self.pages.render("global", "newtab").decode(),
+        )
         for url in (
             "https://news.example/a",
             "https://www.docs.example/guide",
@@ -499,13 +505,14 @@ class SimpleNewTabTests(unittest.TestCase):
             top_sites([HistoryEntry("https://x.example/", "X", 5.0, 9)], {"x.example"}),
             [],
         )
-        # Off unless you ask (or said in Welcome that you rarely use AI);
-        # Customize offers it beside Liquid glass.
+        # Shown by default; Customize turns it off beside Liquid glass.
+        settings = self.pages.state("global")["settings"]
+        self.assertTrue(settings["top_sites"])
+        self.assertIn("top_sites=0", customize_panel(settings))
+        self.pages.set_from_page("global", [("top_sites", "0")])
         self.assertNotIn(
             'class="top-sites"', self.pages.render("global", "newtab").decode()
         )
-        settings = self.pages.state("global")["settings"]
-        self.assertIn("top_sites=1", customize_panel(settings))
         self.pages.set_from_page("global", [("top_sites", "1")])
         html = self.pages.render("global", "newtab").decode()
         self.assertIn('href="https://news.example/"', html)
@@ -735,10 +742,11 @@ class SimpleNewTabTests(unittest.TestCase):
         first.loadStarted.connect(lambda: started.append("first"))
         second.loadStarted.connect(lambda: started.append("second"))
         rows = "!!document.querySelector('.top-sites, .top-sites-empty')"
-        self.pages.set_from_page("global", [("top_sites", "1")])
+        self.assertTrue(self.js(second, rows))  # Top sites are on by default.
+        self.pages.set_from_page("global", [("top_sites", "0")])
         self.wait(lambda: "second" in started)
         self.loaded(second)
-        self.assertTrue(self.js(second, rows))
+        self.assertFalse(self.js(second, rows))
         # The one out of sight did not reload with it (every open New Tab
         # reloaded at once)...
         end = time.monotonic() + 1
@@ -750,7 +758,7 @@ class SimpleNewTabTests(unittest.TestCase):
         self.window._switch_tab(self.window.tabs.index(first))
         self.wait(lambda: "first" in started)
         self.loaded(first)
-        self.assertTrue(self.js(first, rows))
+        self.assertFalse(self.js(first, rows))
 
     def test_a_click_elsewhere_or_escape_closes_the_gear_panel(self):
         tab = self.window._new_tab(url="steed:newtab", return_tab=True)
