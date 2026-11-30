@@ -510,8 +510,9 @@ loaded or reloaded afterwards. Incognito windows run none.
 
 ### The new tab page
 
-By default a new tab shows **Steed**, a search box and your most visited sites
-over a photo that changes every six hours: free Unsplash photos from Lorem Picsum, with the
+By default a new tab shows **Steed**, a search box (it says *Search or enter a
+web address*) and your most visited sites over a photo that changes every six
+hours: free Unsplash photos from Lorem Picsum, with the
 photographer credited at the bottom left. When Picsum does not answer (it was
 down for hours in November 2026), Steed asks Wikimedia Commons for one of its
 featured landscape photos instead, credited with the photographer and its
@@ -589,6 +590,9 @@ closes either, as a popup closes. In the panel you can choose:
   incognito), its first letter until then;
   the × on a tile leaves that site out (its history stays). Not in incognito.
   **All New Tab settings…** has the same switch.
+- **Hint in the search box** (shown): *Search or enter a web address* in the
+  box until you type; *Hidden* leaves it empty over the picture. Incognito's
+  box always says it. **All New Tab settings…** has the same switch.
 - **Settings button**: the gear as its own button, or *In the ☰ menu*, where
   Customize New Tab is the first row of the menu and opens the same panel in
   place (the gear stays when the New Tab ☰ menu is turned off in Style).

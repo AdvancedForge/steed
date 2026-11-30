@@ -142,6 +142,11 @@ class StartPageDialog(HtmlSettingsDialog):
         self.top_sites = QCheckBox("Show your most visited sites under the search box")
         self.top_sites.setChecked(settings["top_sites"])
         page.addRow("", self.top_sites)
+        self.search_hint = QCheckBox(
+            'Say "Search or enter a web address" in the search box'
+        )
+        self.search_hint.setChecked(settings["search_hint"])
+        page.addRow("", self.search_hint)
         form.addLayout(page)
         note = QLabel(
             "Photos are free Unsplash photos from Lorem Picsum, credited on the "
@@ -309,6 +314,7 @@ class StartPageDialog(HtmlSettingsDialog):
                     # sites) stays as it is.
                     **self.pages.state(self.profile)["settings"],
                     "top_sites": self.top_sites.isChecked(),
+                    "search_hint": self.search_hint.isChecked(),
                     "modules": modules,
                     "image": self.image,
                     "feed": self.feed.text().strip(),
