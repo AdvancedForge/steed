@@ -199,10 +199,12 @@ class FindInHistoryDialog(HtmlSettingsDialog):
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.itemDoubleClicked.connect(lambda _: self.open_selected())
-        layout.addWidget(self.table, 1)
+        # Above the matches: what they are stays in view with them (below,
+        # the dialog's footer covered it).
         self.status = QLabel("" if self.pages else "No history from the last month.")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
+        layout.addWidget(self.table, 1)
         # A button box: its HTML footer stays in view below the matches (they
         # pushed Open and Close out of the dialog). Open is not its accept
         # button, so Enter in the description still searches.

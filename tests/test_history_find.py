@@ -126,8 +126,11 @@ class FindDialogTests(unittest.TestCase):
             self.wait(lambda: dialog.matches)
         self.assertEqual(len(dialog.matches), 5)
         self.assertIn("5 closest of the 6 pages", dialog.status.text())
-        # A button box is drawn as the dialog's footer, always in view.
+        # A button box is drawn as the dialog's footer, always in view, and
+        # what the matches are is said above them, not under that footer.
         self.assertIsInstance(dialog.open_button.parent(), QDialogButtonBox)
+        layout = dialog.layout()
+        self.assertLess(layout.indexOf(dialog.status), layout.indexOf(dialog.table))
         dialog.close()
 
     def test_find_with_names_each_assistant_and_the_one_it_uses(self):
