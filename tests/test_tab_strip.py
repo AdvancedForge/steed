@@ -92,6 +92,34 @@ class TabStripTests(unittest.TestCase):
         window.close_split_view()
         self.wait(lambda: self.js(marked) == ",,")
 
+    def test_every_tab_is_as_wide_and_resting_tabs_show_where_they_end(self):
+        # The Settings tab looked wider than the rest (everyday #105): it was
+        # as wide, but nothing showed where a tab with a short title ended.
+        self.window._new_tab(url="about:blank")
+        self.window._new_tab(url="steed:settings")
+        self.window._new_tab(url="about:blank")
+        self.window._switch_tab(0)
+        self.settle(len(self.window.tabs))
+        self.wait(
+            lambda: self.js("document.documentElement.classList.contains('lumen')")
+        )
+        found = json.loads(
+            self.js(
+                "JSON.stringify([...document.querySelectorAll('.tab')].map(t => ({"
+                "active: t.classList.contains('active'),"
+                "width: Math.round(t.getBoundingClientRect().width),"
+                "line: getComputedStyle(t).backgroundImage})))"
+            )
+        )
+        resting = [tab for tab in found if not tab["active"]]
+        self.assertEqual(len({tab["width"] for tab in resting}), 1, found)
+        # A line before each resting tab that follows another resting one.
+        for before, tab in zip(found, found[1:], strict=False):
+            if not before["active"] and not tab["active"]:
+                self.assertIn("gradient", tab["line"])
+            else:
+                self.assertEqual(tab["line"], "none")
+
     def test_clicks_select_and_close_real_tabs(self):
         self.window._new_tab(url="about:blank")
         self.window._new_tab(url="about:blank")
