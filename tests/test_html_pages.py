@@ -318,6 +318,27 @@ class HtmlPageTests(unittest.TestCase):
         )
         self.assertIn("New profile", profiles)
         self.assertNotIn("space", profiles)
+        # Sharing Global's sign-ins says what it copies, and what never.
+        privacy = self.value(
+            settings, "document.querySelector('[data-panel=privacy]').textContent"
+        )
+        self.assertIn("copies the cookies that keep you signed in", privacy)
+        self.assertIn("Passwords are never copied", privacy)
+        # Your own CSS says plainly that websites aren't what it styles, and
+        # where their styles go.
+        self.assertIn(
+            "Not for websites", self.value(style, "$('css-scope').textContent")
+        )
+        before = len(window.tabs)
+        self.value(
+            style, "document.querySelector('[data-open=userscripts]').click(); true"
+        )
+        self.wait_for(lambda: len(window.tabs) == before + 1)
+        self.wait_for(
+            lambda: (
+                window.tabs[window.current_tab_index].workspace_name == "userscripts"
+            )
+        )
 
     def test_own_css_wins_in_dark_mode_too(self):
         # A reviewer's `:root { --accent: … }` changed nothing in dark mode:
