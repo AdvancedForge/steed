@@ -652,6 +652,47 @@ class RunTests(unittest.TestCase):
         self.assertIn("1. Go on only if it contains", history.detail.text())
         history.reject()
 
+    def test_the_editors_save_comes_after_the_steps_not_over_them(self):
+        from PyQt6 import sip
+
+        from ui.automations_dialog import AutomationEditor
+
+        self.automations()
+        editor = AutomationEditor(self.window)
+        editor.load(
+            {
+                "name": "Headlines",
+                "trigger": {"kind": "manual"},
+                "steps": [
+                    {"do": "read", "value": "https://news.example/"},
+                    {"do": "ask", "value": "The top 3 headlines, one per line."},
+                    {"do": "notify", "value": "{last}"},
+                ],
+            }
+        )
+        host = self.window._present_dialog(editor, modal=False)
+        self.addCleanup(lambda: sip.isdeleted(editor) or editor.reject())
+        found = []
+
+        def check():
+            found.clear()
+            host.surface.page.runJavaScript(
+                "(() => { const save = [...document.querySelectorAll('button')]"
+                ".find(b => b.textContent.trim() === 'Save');"
+                " const steps = [...document.querySelectorAll('td, li')]"
+                ".find(c => c.textContent.startsWith('3. Notify'));"
+                " return save && steps ? [!!save.closest('[data-footer=true]'),"
+                " !!(steps.compareDocumentPosition(save)"
+                " & Node.DOCUMENT_POSITION_FOLLOWING)] : null; })()",
+                found.append,
+            )
+            self.wait(lambda: found)
+            return found[0]
+
+        self.wait(lambda: host.surface.ready and check() is not None)
+        # Save is not in a bar floating over the form, and comes after step 3.
+        self.assertEqual(check(), [False, True])
+
     def test_a_schedule_says_when_once(self):
         from ui.automations_dialog import AutomationEditor
 
