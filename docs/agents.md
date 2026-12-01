@@ -298,7 +298,9 @@ allows direct interaction with a private live page; Return control resumes it.
 
 Every permission an agent asks for looks the same: the question is the
 popup's title ("Let Codex read this page?", "Let Claude Code use this tab?",
-"Let Claude Code open example.com to read it?"), then what it is about, one
+"Let Claude Code open example.com to read it?", or for a site request that also
+fills in or sends forms the most it allows: "Let Claude Code send forms on
+example.com?"), then what it is about, one
 plain sentence on what the agent may do, **Show details** for the exact terms
 (profile, sites, each action, limits and, for a site request, **Allow once**,
 **Allow every time** or **Allow every time on this profile**), and **Allow**
