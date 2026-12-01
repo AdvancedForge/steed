@@ -573,6 +573,7 @@ class MemoryModeTests(unittest.TestCase):
             (4, "zygote"),
             (5, "utility"),
             (6, "helper"),
+            (7, "renderer"),
         ]
         kb = {
             1: 300 * 1024 + 700,
@@ -581,20 +582,24 @@ class MemoryModeTests(unittest.TestCase):
             4: 12 * 1024,
             5: 8 * 1024,
             6: 200 * 1024,
+            7: 400 * 1024,
         }
         with (
             patch.object(memory_modes, "_process_tree", return_value=tree),
             patch.object(memory_modes, "_pss_kb", kb.get),
             patch.object(memory_modes, "_program", return_value="Claude Code"),
+            # Process 7 shows no page: a site's worker, after its tab went.
+            patch.object(memory_modes, "_page_pids", return_value={2, 3}),
         ):
             usage = memory_modes.usage([])
         parts = usage["parts"]
         self.assertEqual(parts["steed"], {"count": 1, "mb": 300})
         self.assertEqual(parts["pages"], {"count": 2, "mb": 140})
+        self.assertEqual(parts["background"], {"count": 1, "mb": 400})
         self.assertEqual(parts["engine"], {"count": 2, "mb": 20})
         self.assertEqual(parts["programs"], {"count": 1, "mb": 200})
         self.assertEqual(usage["programs"], ["Claude Code"])
-        self.assertEqual(usage["total_mb"], 660)
+        self.assertEqual(usage["total_mb"], 1060)
         # The page shows every part, so what it lists adds up to the total.
         tab = self.window._new_tab(url="steed:memory", return_tab=True)
         page = tab.workspace_controller
@@ -604,10 +609,68 @@ class MemoryModeTests(unittest.TestCase):
             page.publish()
         self.wait(lambda: "Claude Code" in self.page_text(page, "usage"))
         shown = self.page_text(page, "usage")
-        for figure in ("660 MB", "300 MB", "140 MB", "20 MB", "200 MB"):
+        for figure in ("1060 MB", "300 MB", "140 MB", "400 MB", "20 MB", "200 MB"):
             self.assertIn(figure, shown)
+        self.assertIn("background work, without a tab, in 1 process", shown)
         self.assertIn("Browser helpers, in 2 processes", shown)
         self.assertIn("Claude Code: 1 program Steed started", shown)
+
+    def test_a_sites_worker_left_after_unloading_is_counted_apart(self):
+        # Seconds after unloading 12 tabs, Steed "still used 2.6 GB": sites'
+        # service workers keep their processes, and what their tabs used,
+        # for up to a minute after the tabs have gone. The page counts those
+        # apart, and Free memory now says they end soon.
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        from browser import webengine
+
+        class Pages(BaseHTTPRequestHandler):
+            def do_GET(self):
+                worker = self.path.startswith("/sw.js")
+                body = (
+                    b"self.addEventListener('fetch', e => {});"
+                    if worker
+                    else b"<title>Worker</title><script>navigator.serviceWorker"
+                    b".register('/sw.js').then(() => navigator.serviceWorker.ready)"
+                    b".then(() => document.title = 'Ready')</script>"
+                )
+                self.send_response(200)
+                self.send_header(
+                    "Content-Type", "text/javascript" if worker else "text/html"
+                )
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Pages)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        tab = self.window._new_tab(
+            url=f"http://127.0.0.1:{server.server_port}/", return_tab=True
+        )
+        self.wait(lambda: tab.title() == "Ready")
+        pid = webengine.renderer_pid(tab.page())
+        self.window._switch_tab(0)
+        self.wait(lambda: tab.page().recommendedState() != State.Active)
+        self.window._discard_tab(tab)
+        self.wait(lambda: tab.page().lifecycleState() == State.Discarded)
+        # Its process lives on without a page, and is counted as such.
+        self.assertTrue(Path(f"/proc/{pid}").exists())
+        self.assertNotIn(pid, memory_modes._page_pids())
+        self.assertGreaterEqual(
+            memory_modes.usage([self.window])["parts"]["background"]["count"], 1
+        )
+        page = self.window._new_tab(url="steed:memory", return_tab=True)
+        memory = page.workspace_controller
+        self.wait(lambda: memory.surface.ready)
+        memory._freed(800, {"unloaded": 1, "inspectors": 0})
+        self.assertIn("Sites' background work still uses", memory.notice)
+        self.assertIn("it ends within a minute", memory.notice)
 
     def test_tab_strip_marks_dormant_tabs_and_keep_loaded_exempts_one(self):
         memory_modes.set_value(self.config, "tab_freeze_minutes", 2)

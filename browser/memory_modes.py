@@ -342,7 +342,8 @@ def _program(pid):
 
 # steed:memory's parts, which add up to the total: Steed's own process (the
 # app, the web engine, and drawing every page: Qt WebEngine draws in it),
-# the pages' processes, the engine's other helpers, and programs Steed
+# the pages' processes, page processes without a page (sites' background
+# workers, see _page_pids), the engine's other helpers, and programs Steed
 # started (an assistant's runtime).
 def _part(kind):
     if kind == "browser":
@@ -354,6 +355,28 @@ def _part(kind):
     return "engine"
 
 
+def _page_pids():
+    """The processes that show a page: every tab, Steed's own pages (each in
+    a view) and sign-in sharing's hidden pages. A page process with none of
+    these runs sites' background work: a site's service worker, which keeps
+    its process (and the memory its tab used) for up to a minute after its
+    last tab has unloaded or closed, or an extension's."""
+    from PyQt6.QtWidgets import QApplication
+
+    from browser import cookie_snapshot, webengine
+
+    pids = set()
+    for widget in QApplication.allWidgets():
+        if webengine.is_view(widget):
+            pids.add(webengine.renderer_pid(widget.page()))
+    for snapshot in list(cookie_snapshot._SNAPSHOTS):
+        if not snapshot.closed:
+            for page in (snapshot.inspected, getattr(snapshot, "frontend", None)):
+                pids.add(webengine.renderer_pid(page))
+    pids.discard(0)
+    return pids
+
+
 def usage(windows):
     """Live memory figures for steed:memory; None where /proc is unavailable.
 
@@ -363,12 +386,17 @@ def usage(windows):
     from browser import cookie_snapshot, webengine
 
     processes = _process_tree(os.getpid())
+    showing = _page_pids()
     by_kind = {}
-    parts = {name: [0, 0] for name in ("steed", "pages", "engine", "programs")}
+    parts = {
+        name: [0, 0] for name in ("steed", "pages", "background", "engine", "programs")
+    }
     programs = set()
     pss = {}
     for pid, kind in processes:
         part = _part(kind)
+        if part == "pages" and pid not in showing:
+            part = "background"
         name = _program(pid) if part == "programs" else ""
         if part == "programs" and not name:
             continue  # Ended: it uses nothing.
@@ -380,7 +408,9 @@ def usage(windows):
         parts[part][1] += pss[pid]
         if name:
             programs.add(name)
-    parts = {name: {"count": count, "mb": kb // 1024} for name, (count, kb) in parts.items()}
+    parts = {
+        name: {"count": count, "mb": kb // 1024} for name, (count, kb) in parts.items()
+    }
     tabs = dict.fromkeys(webengine.TAB_STATES, 0)
     # Which tabs use the most: each page runs in a process of its own, or
     # one it shares with other tabs of its site; those are listed together.

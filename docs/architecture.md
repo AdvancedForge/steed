@@ -227,7 +227,11 @@ up to the total, where summed resident sizes would count it once per process)
 — Steed's total with what it started; Steed itself (the app, its browser core
 and the drawing of every page: Qt WebEngine draws in Steed's own process, so
 this grows with the tabs loaded); web pages and Steed's own pages (the
-renderers); the browser's helper processes; programs Steed started (an
+renderers); page processes without a page (sites' and extensions' background
+work: a site's service worker keeps its process, and what its tab used, for
+up to a minute after its last tab has unloaded or closed, so right after Free
+memory now the total is still high, and the page says so); the browser's
+helper processes; programs Steed started (an
 assistant's runtime such as Claude Code or Codex, by name); tabs running,
 frozen and unloaded; sign-in sharing (the cookie inspectors) working and
 resting; and how much of the computer's memory is free — then when tabs left in the background freeze

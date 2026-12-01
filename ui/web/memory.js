@@ -15,13 +15,16 @@ function usage(data) {
   const part = name => (data.parts || {})[name] || {count: 0, mb: 0};
   const count = (n, one, many) => n + ' ' + (n === 1 ? one : many);
   const tabs = data.tabs, helpers = data.inspectors;
-  const pages = part('pages'), engine = part('engine'), programs = part('programs');
+  const pages = part('pages'), engine = part('engine'), programs = part('programs'), background = part('background');
   // The parts add up to the total: each process counts its share of what
   // processes share (PSS), not all of it.
   target.append(stat(data.total_mb + ' MB', 'Steed in total, with what it started'),
     // Qt WebEngine draws every page in Steed's own process (no GPU process).
     stat(part('steed').mb + ' MB', 'Steed itself: the app, its browser core and drawing pages'),
     stat(pages.mb + ' MB', 'Web pages and Steed\'s own pages, in ' + count(pages.count, 'process', 'processes')));
+  // Page processes with no page: a site's service worker keeps its process,
+  // and what its tab used, for up to a minute after the tab has gone.
+  if (background.count) target.append(stat(background.mb + ' MB', 'Sites\' and extensions\' background work, without a tab, in ' + count(background.count, 'process', 'processes') + ': a site\'s ends within a minute of its last tab'));
   if (engine.count) target.append(stat(engine.mb + ' MB', 'Browser helpers, in ' + count(engine.count, 'process', 'processes')));
   if (programs.count) target.append(stat(programs.mb + ' MB', (data.programs || []).join(', ') + ': ' + count(programs.count, 'program', 'programs') + ' Steed started'));
   target.append(
