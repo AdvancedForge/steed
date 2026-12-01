@@ -52,7 +52,8 @@ class WebChatTests(unittest.TestCase):
         self.assertEqual(sum(getattr(t, "agent_panel", False) for t in window.tabs), 1)
         window._toggle_agent_sidebar(True)
         self.assertIsNone(window.agent_tab)
-        self.assertIs(sidebar.parentWidget(), window)
+        # Docked again beside the pages, below the tab strip.
+        self.assertIs(sidebar.parentWidget(), window.dock_host)
         self.assertEqual(sidebar.draft, "Unsent draft")
         self.assertNotIn(tab, window.tabs)
 
