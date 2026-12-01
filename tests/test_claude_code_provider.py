@@ -226,6 +226,11 @@ class ClaudeCodeProviderTests(unittest.TestCase):
         # (one call can come as several messages), its cost when it ends.
         driver = self.drivers[-1]
         call = {"input_tokens": 4000, "cache_read_input_tokens": 1000}
+        # Usage reported with no reply under way is not counted as one.
+        driver._progress({"id": "msg_z", "usage": {**call, "output_tokens": 1}})
+        self.assertIsNone(self.manager.so_far(task))
+        driver.turn_calls.clear()
+        self.manager.chats[task]["current"] = {"message_id": "under-way"}
         for message in (
             {"id": "msg_a", "usage": {**call, "output_tokens": 10}},
             {"id": "msg_a", "usage": {**call, "output_tokens": 200}},
@@ -239,6 +244,7 @@ class ClaudeCodeProviderTests(unittest.TestCase):
         self.sidebar.refresh()
         self.assertEqual(self.sidebar.state["usage"], "11k tokens, $0.01")
         self.assertNotEqual(self.sidebar.state["usage"], before)
+        self.manager.chats[task]["current"] = None
         # The turn's own report replaces what it said along the way.
         self.service.send_message(task, "Again")
         self.agent_texts(task, 2)

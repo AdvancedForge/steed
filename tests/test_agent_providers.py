@@ -514,6 +514,39 @@ class AgentProviderTests(unittest.TestCase):
             self.messages(task)[-1]["text"], "Synthetic reply: And another thing"
         )
 
+    def test_the_chats_total_and_agent_activity_agree(self):
+        # Round 7: Codex 139k in Agent Activity, 261k in the sidebar. The
+        # last call's usage came after its turn ended: the sidebar showed it
+        # as a reply "under way" and the journal never got it.
+        from datetime import date
+
+        from services.agent_activity import chat_total, summarize, task_line
+
+        task = self.chat("late-usage")
+        self.send("Find the price")
+        self.complete(task)
+        self.wait_for(
+            lambda: (
+                sum(
+                    e.payload.get("input_tokens", 0)
+                    for e in self.service.store.recent_events(
+                        task, kinds=("agent.usage",)
+                    )
+                )
+                == 5100
+            )
+        )
+        self.assertIsNone(self.manager.so_far(task))
+        shown = chat_total(self.service.store, [task], self.manager.so_far(task))
+        (day,) = [
+            d for d in summarize(self.service.store, date.today()) if d.task_id == task
+        ]
+        self.assertEqual(shown.tokens, day.tokens)
+        self.assertEqual(day.tokens, 2 * (50 + 7) + 5000 + 20)
+        self.assertEqual(day.turns, 1)
+        # Its own web search is listed too.
+        self.assertIn("looked things up on the web 1 time", task_line(day))
+
     def test_native_permission_settings_are_preserved(self):
         task = self.chat("unsafe-profile")
         self.assertIn(task, self.manager.chats)

@@ -419,6 +419,24 @@ class CodexProvider(AgentProvider):
         if method == "thread/tokenUsage/updated":
             # Each model call in a turn reports its own ("last") usage.
             last = (params.get("tokenUsage") or {}).get("last")
+            if (
+                params.get("threadId") == self.thread_id
+                and isinstance(last, dict)
+                and self.turn_id is None
+                and not self.sending
+            ):
+                # The last call's usage, reported after its turn ended: it
+                # belongs to that turn, so it is kept now, not left as a
+                # reply "under way" that the chat shows and the journal
+                # never gets.
+                late = usage(
+                    last.get("inputTokens"),
+                    last.get("outputTokens"),
+                    last.get("cachedInputTokens"),
+                )
+                if late is not None:
+                    self.usage_reported.emit({**late, "addendum": True})
+                return
             if params.get("threadId") == self.thread_id and isinstance(last, dict):
                 for name in ("inputTokens", "cachedInputTokens", "outputTokens"):
                     value = last.get(name)
@@ -514,6 +532,10 @@ class CodexProvider(AgentProvider):
                 and params["item"].get("type") == "mcpToolCall"
             ):
                 self._tool_call(params["item"])
+            elif (
+                method == "item/completed" and params["item"].get("type") == "webSearch"
+            ):
+                self._web_search(params["item"])
             elif method == "turn/completed":
                 status = params["turn"].get("status")
                 stopped, self.interrupting = self.interrupting, False
@@ -544,6 +566,17 @@ class CodexProvider(AgentProvider):
             self._fail(
                 "Codex could not complete this turn. Check Receipts before starting another chat."
             )
+
+    def _web_search(self, item):
+        """Codex looked something up with its own web search (outside Steed):
+        noted for Agent activity, with what it searched for or opened."""
+        action = item.get("action") if isinstance(item.get("action"), dict) else {}
+        query = item.get("query") or action.get("query")
+        url = action.get("url")
+        if isinstance(query, str) and query:
+            self.looked_up.emit({"tool": "search", "query": query[:200]})
+        elif isinstance(url, str) and url.startswith(("http://", "https://")):
+            self.looked_up.emit({"tool": "fetch", "url": url[:300]})
 
     def _tool_call(self, item):
         """A call to Steed's tools that failed before Steed answered (Codex

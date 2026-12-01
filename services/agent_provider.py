@@ -83,6 +83,9 @@ class AgentProvider(QObject):
     # A short note for the chat about something the agent ran into that Steed
     # can see in its events (its Steed tools failing to start): tools_note().
     noted = pyqtSignal(str)
+    # The agent looked something up with its own web tools, outside Steed:
+    # {"tool": "search"|"fetch", "query"|"url"}, for Agent activity.
+    looked_up = pyqtSignal(object)
     # Set before failed when the agent was not signed in (failed says how).
     signin_failed = False
 

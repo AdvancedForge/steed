@@ -1506,6 +1506,14 @@ the top adds the day up. Tokens come from each assistant's own app: Claude
 Code also reports a cost, Codex and models Steed runs itself report tokens
 only, and Steed never estimates a price. It is built from the task journal,
 which keeps sites (not page text), so the page shows no page content.
+Lookups an agent made with its own web search or fetch, outside Steed, are
+counted on its row ("looked things up on the web 2 times with its own
+search"); a chat with nothing in the browser says so plainly ("Started, but
+nothing was sent in it"). Automation runs and watch looks get rows of their
+own ("Automation “BBC headlines”: Ran 1 time; last: …", "Watch “…”: Steed
+looked 3 times"). The page keeps itself up to date while open, and its totals
+are the chat's: a model call Codex reports after its reply ended counts with
+that reply, not as one still under way.
 
 **One day** or **A week** switches between a day and the seven days to it; a
 line under the totals adds usage up per assistant ("Claude Code 43k tokens,

@@ -366,10 +366,29 @@ for line in sys.stdin:
                     },
                 },
             )
+        if mode == "late-usage":
+            # Its own web search, outside Steed.
+            event(
+                "item/completed",
+                {
+                    **scope,
+                    "item": {"type": "webSearch", "id": "ws", "query": "penguin price"},
+                },
+            )
         event(
             "turn/completed",
             {"threadId": thread, "turn": {"id": turn, "status": "completed"}},
         )
+        if mode == "late-usage":
+            # The last call's usage, reported after the turn ended.
+            event(
+                "thread/tokenUsage/updated",
+                {
+                    "threadId": thread,
+                    "turnId": turn,
+                    "tokenUsage": {"last": {"inputTokens": 5000, "outputTokens": 20}},
+                },
+            )
         if mode == "clock":
             emit(
                 {

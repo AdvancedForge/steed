@@ -21,6 +21,7 @@ from services.agent_activity import (
     COST_MOST,
     OTHER_AMOUNT,
     agents_line,
+    background,
     permissions_line,
     set_spending,
     spending,
@@ -49,10 +50,13 @@ def local_time(stamp, *, with_day=False):
 
 
 class ActivityDialog(HtmlSettingsDialog):
-    def __init__(self, service, parent=None, *, today=None, config=None):
+    def __init__(self, service, parent=None, *, today=None, config=None, registry=None):
         super().__init__(parent)
         self.service = service
         self.config = config
+        # Automations and watches run by themselves: listed beside the agents.
+        self.automations = getattr(registry, "automations", None)
+        self.watches = getattr(registry, "watches", None)
         self.today = today or date.today()
         self.day = self.today
         self.week = False
@@ -132,15 +136,24 @@ class ActivityDialog(HtmlSettingsDialog):
         self.alert = self.limits["day"]
         self._show_limits()
         layout.addWidget(limits)
-        service.changed.connect(self.refresh)
+        # Kept up to date while open: what agents, automations and watches do.
+        self._sources = [service.changed]
+        if self.automations is not None:
+            self._sources.append(self.automations.changed)
+            self._sources.append(self.automations.finished)
+        if self.watches is not None:
+            self._sources.append(self.watches.looked)
+        for signal in self._sources:
+            signal.connect(self.refresh)
         self.finished.connect(lambda _: self._disconnect())
         self.refresh()
 
     def _disconnect(self):
-        try:
-            self.service.changed.disconnect(self.refresh)
-        except TypeError:
-            pass
+        for signal in self._sources:
+            try:
+                signal.disconnect(self.refresh)
+            except TypeError:
+                pass
 
     def _show_limits(self):
         """Both amounts as they are now (Settings or the sidebar may have
@@ -201,11 +214,33 @@ class ActivityDialog(HtmlSettingsDialog):
         self.agents.setText(agents_line(days))
         self.agents.setVisible(bool(self.agents.text()))
         self.note.setVisible(any(d.turns for d in days))
+        try:
+            others = background(
+                self.automations, self.watches, self.day, days=7 if self.week else 1
+            )
+        except (OSError, ValueError, KeyError, TypeError):
+            others = []
         self.table.setRowCount(0)
+        for other in others:
+            row = self.table.rowCount()
+            self.table.insertRow(row)
+            when = local_time(other["first"], with_day=self.week)
+            last = local_time(other["last"], with_day=self.week)
+            if last != when:
+                when += "–" + last
+            for column, text in enumerate(
+                (other["title"], when, other["line"], "", "")
+            ):
+                self.table.setItem(row, column, QTableWidgetItem(text))
         for day in days:
             row = self.table.rowCount()
             self.table.insertRow(row)
-            title = day.objective[:120] + (f" ({day.agent})" if day.agent else "")
+            # "Claude Code conversation", not "… (Claude Code)" again.
+            title = day.objective[:120] + (
+                f" ({day.agent})"
+                if day.agent and day.agent not in day.objective[:120]
+                else ""
+            )
             when = local_time(day.first, with_day=self.week)
             last = local_time(day.last, with_day=self.week)
             if last != when:

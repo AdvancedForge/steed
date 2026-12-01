@@ -36,6 +36,9 @@ class TaskDay:
     permissions_approved: int = 0
     permissions_refused: int = 0
     messages: int = 0
+    # Looked things up with its own web tools, outside Steed (Codex's and
+    # Claude Code's web search and fetch).
+    web_lookups: int = 0
     input_tokens: int = 0
     output_tokens: int = 0
     cached_tokens: int = 0
@@ -164,7 +167,9 @@ def _host(url):
 def add_usage(day_, payload):
     """Count one turn's reported tokens and cost (an agent.usage event)."""
     day_.agent = str(payload.get("agent") or day_.agent)[:80]
-    day_.turns += 1
+    # A call reported after its turn ended belongs to that turn.
+    if not payload.get("addendum"):
+        day_.turns += 1
     for name in ("input_tokens", "output_tokens", "cached_tokens"):
         value = payload.get(name)
         if isinstance(value, int) and value > 0:
@@ -264,6 +269,9 @@ def summarize(store, day: date, *, days=1, objectives=None):
                 )
         elif kind == "agent.usage":
             add_usage(day_, payload)
+        elif kind == "agent.web_lookup":
+            day_.web_lookups += 1
+            day_.agent = day_.agent or str(payload.get("agent") or "")[:80]
         if kind in ASKED:
             day_.permissions_asked += 1
         if kind in APPROVED:
@@ -279,6 +287,55 @@ def summarize(store, day: date, *, days=1, objectives=None):
         tasks.values(),
         key=lambda t: (-(t.actions + t.pages_read + t.messages + t.turns), t.first),
     )
+
+
+def background(automations, watches, day: date, *, days=1):
+    """What ran by itself on these local days, beside the agents' work:
+    each automation's runs and each watch's looks, as rows {"title",
+    "first", "last", "line"} (UTC ISO times, as the journal's)."""
+    start, end = day_bounds(day - timedelta(days=days - 1), days)
+
+    def stamp(seconds):
+        try:
+            return datetime.fromtimestamp(float(seconds), timezone.utc).isoformat()
+        except (TypeError, ValueError, OverflowError, OSError):
+            return ""
+
+    rows = []
+    for item in automations.list() if automations is not None else []:
+        runs = [
+            run
+            for run in automations.history(item["id"])
+            if start <= stamp(run.get("started")) < end
+        ]
+        if runs:
+            newest, oldest = runs[0], runs[-1]
+            rows.append(
+                {
+                    "title": f"Automation “{item['name']}”",
+                    "first": stamp(oldest.get("started")),
+                    "last": stamp(newest.get("ended") or newest.get("started")),
+                    "line": f"Ran {plural(len(runs), 'time')}; last: "
+                    + str(newest.get("outcome") or "")[:160],
+                }
+            )
+    for watch in watches.list() if watches is not None else []:
+        looks = [
+            look
+            for look in watch.get("history") or []
+            if start <= stamp(look.get("at")) < end
+        ]
+        if looks:
+            rows.append(
+                {
+                    "title": f"Watch “{watch.get('title') or watch.get('url', '')}”",
+                    "first": stamp(looks[0].get("at")),
+                    "last": stamp(looks[-1].get("at")),
+                    "line": f"Steed looked {plural(len(looks), 'time')}; last: "
+                    + str(looks[-1].get("found") or "")[:160],
+                }
+            )
+    return sorted(rows, key=lambda row: row["first"])
 
 
 def plural(count, word, many=None):
@@ -325,9 +382,20 @@ def task_line(day: TaskDay):
         )
     if day.downloads:
         parts.append("downloaded " + plural(day.downloads, "file"))
+    if day.web_lookups:
+        parts.append(
+            "looked things up on the web "
+            + plural(day.web_lookups, "time")
+            + " with its own search, outside Steed"
+        )
     if day.asked_you:
         parts.append("asked you for help " + plural(day.asked_you, "time"))
-    return "; ".join(parts) or "No browser steps"
+    if parts:
+        return "; ".join(parts)
+    # Nothing in the browser: say what it was, in plain words.
+    if day.turns:
+        return "Replied in the chat; used nothing in the browser"
+    return "Started, but nothing was sent in it"
 
 
 def permissions_line(day: TaskDay):

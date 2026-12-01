@@ -581,7 +581,9 @@ def controller(window, name, source_tab=None):
     if name == "activity":
         from ui.activity_page import ActivityDialog
 
-        return ActivityDialog(registry.tasks, window, config=window.config)
+        return ActivityDialog(
+            registry.tasks, window, config=window.config, registry=registry
+        )
     if name == "layout":
         return window._layout_controller()
     if name == "newtab-settings":

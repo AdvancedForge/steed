@@ -511,6 +511,9 @@ class AgentProviders(QObject):
             )
             driver.turn_done.connect(lambda: self._done(task.task_id))
             driver.noted.connect(lambda text: self._noted(task.task_id, text))
+            driver.looked_up.connect(
+                lambda lookup: self._looked_up(task.task_id, lookup)
+            )
             driver.failed.connect(lambda error: self._failed(task.task_id, error))
             self.changed.emit()
             driver.start(gateway.discovery, binding)
@@ -889,8 +892,27 @@ class AgentProviders(QObject):
             self.changed.emit()
 
     def so_far(self, task_id):
-        """The tokens the reply under way has used so far, or None."""
+        """The tokens the reply under way has used so far, or None (no reply
+        under way: what it used is in the journal, as Agent activity counts)."""
+        chat = self.chats.get(task_id)
+        if chat is None or chat["current"] is None:
+            return None
         return self.spent_so_far.get(task_id)
+
+    def _looked_up(self, task_id, lookup):
+        """The agent's own web search or fetch, outside Steed: kept in the
+        journal so Agent activity lists it."""
+        chat = self.chats.get(task_id)
+        if chat is None or not isinstance(lookup, dict) or self.service._closed:
+            return
+        try:
+            self.service.store.record_event(
+                task_id, "agent.web_lookup", {"agent": chat["agent"], **lookup}
+            )
+        except sqlite3.Error:
+            self.service._fatal()
+            return
+        self.changed.emit()
 
     def _usage(self, task_id, report):
         """Keep what a turn used in the task's journal (for Agent activity)."""
