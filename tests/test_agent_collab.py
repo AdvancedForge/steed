@@ -229,7 +229,9 @@ class CollabTests(unittest.TestCase):
         ):
             dialog = OrganizeDialog(self.window, tabs)
         self.wait(lambda: dialog.apply_button.isEnabled())
-        self.assertEqual(dialog.table.rowCount(), 3)
+        # Every tab, with where it goes: the duplicate too.
+        self.assertEqual(dialog.table.rowCount(), 4)
+        self.assertEqual(dialog.table.item(3, 0).text(), "Duplicate: closes")
         self.assertEqual(dialog.close_duplicates.text(), "Close 1 duplicate tab")
         self.assertIsNone(tabs[0].group)  # Nothing changes before Apply.
         dialog.apply()
@@ -245,6 +247,56 @@ class CollabTests(unittest.TestCase):
             record["group"] for record in self.window.tab_bar.records if record["group"]
         ]
         self.assertEqual(strip, order)
+
+    def test_organize_tabs_says_what_it_left_out_and_lets_you_change_it(self):
+        tabs = self.pages(
+            ("Flights to Oslo", "https://air.test/oslo", "Fares"),
+            ("Recipes for soup", "https://food.test/soup", "Leeks"),
+            ("Wikipedia", "https://wiki.test/", "Horses"),
+            ("Flights home", "https://air.test/home", "Fares"),
+        )
+        with patch.object(agent_once, "agent_commands", return_value={}):
+            dialog = OrganizeDialog(self.window, tabs)
+        dialog.show_plan(
+            '{"groups": [{"name": "Trips", "tabs": [1, 4]},'
+            ' {"name": "Food", "tabs": [2]}], "duplicates": []}'
+        )
+
+        def rows():
+            return [
+                (dialog.table.item(r, 0).text(), dialog.table.item(r, 1).text())
+                for r in range(dialog.table.rowCount())
+            ]
+
+        # The tab it put in no group is listed, and the plan says so.
+        self.assertIn(("No group", "Wikipedia"), rows())
+        self.assertIn(
+            "Not in a group: Wikipedia (they stay as they are).", dialog.status.text()
+        )
+        # Rename a group…
+        dialog.group_pick.setCurrentIndex(dialog.group_pick.findText("Trips"))
+        dialog.group_name.setText("Flights")
+        dialog.rename_button.click()
+        self.assertIn(("Flights", "Flights to Oslo"), rows())
+        # …put a tab in another group…
+        dialog.table.selectRow(rows().index(("No group", "Wikipedia")))
+        dialog.move_to.setCurrentIndex(dialog.move_to.findText("Food"))
+        self.assertIn(("Food", "Wikipedia"), rows())
+        self.assertNotIn("Not in a group", dialog.status.text())
+        # …or take one out of its group…
+        dialog.table.selectRow(rows().index(("Flights", "Flights home")))
+        dialog.move_to.setCurrentIndex(dialog.move_to.findText("No group"))
+        self.assertIn(("No group", "Flights home"), rows())
+        # …and remove a group: its tabs stay as they are.
+        dialog.group_pick.setCurrentIndex(dialog.group_pick.findText("Food"))
+        dialog.remove_button.click()
+        self.assertEqual(
+            [dialog.group_pick.itemText(i) for i in range(dialog.group_pick.count())],
+            ["Flights"],
+        )
+        self.assertIsNone(tabs[0].group)  # Nothing changes before Apply.
+        dialog.apply()
+        self.assertEqual([tab.group for tab in tabs], ["Flights", None, None, None])
 
     def test_organize_tabs_without_an_agent_says_so(self):
         tabs = self.pages(("A", "https://a.test/", "a"), ("B", "https://b.test/", "b"))

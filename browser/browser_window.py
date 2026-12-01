@@ -9690,7 +9690,7 @@ class BrowserWindow(QMainWindow):
             return
         from ui.assistant_choice import ensure
 
-        # The helper is settled first (asked once if there are several).
+        # Quick jobs use your sidebar agent (Settings → Agents → Quick jobs).
         ensure(
             self,
             lambda _command: (

@@ -1946,8 +1946,11 @@ site, as in any conversation. The Watches page shows each watch's action.
 ### Organize and compare tabs with your agent
 
 **Tabs → Organize Tabs with Agent…** sends your agent the window's web pages
-(only their titles and addresses, numbered) and shows the groups it proposes,
-plus any duplicates. Nothing changes until you choose **Apply**: the tabs join
+(only their titles and addresses, numbered) and shows every tab with the
+group it proposes, **No group** for the ones it left out (the plan names
+them: they stay as they are), and any duplicates. Change it first if you like:
+choose a tab and **Put the chosen tab in** another group (or none), or rename
+or remove a group. Nothing changes until you choose **Apply**: the tabs join
 named tab groups (pinned tabs stay put), and duplicates are closed if
 **Close duplicates** stays ticked. It uses the assistant for quick jobs, like
 watches.
