@@ -1881,8 +1881,10 @@ changed, ask your assistant for the change in one line, notify me. **Examples…
 starts from a ready one: a morning brief, a price check, summarizing the page
 you right-click into your files, a weekday reading digest, a download
 notification, or a reminder when you open a site. It opens in the editor to
-change (an address, the days) before you save. A daily schedule runs every
-day, on weekdays, on weekends, or on the days it was given. **Write it
+change (an address, the days) before you save. A schedule is one list beside
+the time, so it says when once: **Every day at**, **Weekdays at**, **Weekends
+at** (or the days it was given) and the time, or **Every 2 hours** and so
+on. **Write it
 for me** turns a description into an automation for you to check step by step
 before saving. Runs happen one at a time; Automations shows when each last ran
 and how it ended. **History…** shows its last 20 runs, newest first:

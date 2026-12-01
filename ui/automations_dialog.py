@@ -105,21 +105,16 @@ class AutomationEditor(HtmlSettingsDialog):
             max(0, self.trigger.findData(trigger.get("kind", "manual")))
         )
         layout.addWidget(self.trigger)
+        # When, said once: "Every day at" [08:00], "Weekdays at", or "Every
+        # 2 hours".
+        schedule = QHBoxLayout()
         self.timing = QComboBox()
-        self.timing.addItem("Every day at", "daily")
-        for hours in EVERY_HOURS:
-            self.timing.addItem(f"Every {hours} hour{'s' * (hours != 1)}", hours)
-        if trigger.get("schedule") == "hours":
-            self.timing.setCurrentIndex(
-                max(0, self.timing.findData(trigger.get("every")))
-            )
-        layout.addWidget(self.timing)
+        schedule.addWidget(self.timing, 1)
         self.at = QLineEdit(trigger.get("at", "08:00"))
         self.at.setPlaceholderText("08:00")
-        layout.addWidget(self.at)
-        self.days = QComboBox()
-        self.set_days(trigger.get("days", list(range(7))))
-        layout.addWidget(self.days)
+        schedule.addWidget(self.at)
+        layout.addLayout(schedule)
+        self.set_timing(trigger)
         self.watch = QComboBox()
         for watch in window.profile_manager.registry.watches.list():
             self.watch.addItem(watch["title"], watch["id"])
@@ -181,31 +176,42 @@ class AutomationEditor(HtmlSettingsDialog):
         self.refresh_steps()
         self.finished.connect(lambda _: self.asking and self.asking.stop())
 
-    def set_days(self, days):
-        """Which days a daily schedule runs: the usual sets, or the one it had."""
+    def set_timing(self, trigger):
+        """When a schedule runs, in one list: on which days at a time (the
+        usual sets, or the days it had), or every few hours."""
         from services.routines import DAYS
 
-        days = sorted(set(days))
-        self.days.clear()
+        days = sorted(set(trigger.get("days", range(7))))
         choices = [
-            ("Every day", list(range(7))),
-            ("Weekdays", [0, 1, 2, 3, 4]),
-            ("Weekends", [5, 6]),
+            ("Every day at", ("daily", list(range(7)))),
+            ("Weekdays at", ("daily", [0, 1, 2, 3, 4])),
+            ("Weekends at", ("daily", [5, 6])),
         ]
-        if days not in [d for _, d in choices]:
-            choices.append((", ".join(DAYS[d] for d in days), days))
-        for label, value in choices:
-            self.days.addItem(label, value)
-        self.days.setCurrentIndex(
-            next(i for i, (_, value) in enumerate(choices) if value == days)
+        if days not in [value for _, (_, value) in choices]:
+            choices.append((", ".join(DAYS[d] for d in days) + " at", ("daily", days)))
+        choices += [
+            (f"Every {hours} hour{'s' * (hours != 1)}", ("hours", hours))
+            for hours in EVERY_HOURS
+        ]
+        wanted = (
+            ("hours", trigger.get("every"))
+            if trigger.get("schedule") == "hours"
+            else ("daily", days)
         )
+        self.timing.blockSignals(True)
+        self.timing.clear()
+        for label, value in choices:
+            self.timing.addItem(label, value)
+        self.timing.setCurrentIndex(
+            next((i for i, (_, value) in enumerate(choices) if value == wanted), 0)
+        )
+        self.timing.blockSignals(False)
 
     def _trigger_changed(self, *_):
         kind = self.trigger.currentData()
         self.timing.setVisible(kind == "schedule")
-        daily = kind == "schedule" and self.timing.currentData() == "daily"
-        self.at.setVisible(daily)
-        self.days.setVisible(daily)
+        timing = self.timing.currentData() or ("daily", [])
+        self.at.setVisible(kind == "schedule" and timing[0] == "daily")
         self.watch.setVisible(kind == "watch")
         self.trigger_value.setVisible(kind in TRIGGER_FIELDS)
         if kind in TRIGGER_FIELDS:
@@ -257,11 +263,12 @@ class AutomationEditor(HtmlSettingsDialog):
         kind = self.trigger.currentData()
         trigger = {"kind": kind}
         if kind == "schedule":
-            if self.timing.currentData() == "daily":
+            timing, value = self.timing.currentData()
+            if timing == "daily":
                 trigger["at"] = self.at.text().strip()
-                trigger["days"] = list(self.days.currentData())
+                trigger["days"] = list(value)
             else:
-                trigger["every"] = self.timing.currentData()
+                trigger["every"] = value
         elif kind == "watch":
             trigger["watch"] = self.watch.currentData() or ""
         elif kind in TRIGGER_FIELDS:
@@ -273,12 +280,10 @@ class AutomationEditor(HtmlSettingsDialog):
         self.name.setText(automation["name"])
         trigger = automation["trigger"]
         self.trigger.setCurrentIndex(max(0, self.trigger.findData(trigger["kind"])))
-        if trigger.get("schedule") == "hours":
-            self.timing.setCurrentIndex(max(0, self.timing.findData(trigger["every"])))
-        else:
-            self.timing.setCurrentIndex(0)
+        self.set_timing(trigger)
+        if trigger.get("schedule") != "hours":
             self.at.setText(trigger.get("at", "08:00"))
-            self.set_days(trigger.get("days", list(range(7))))
+        self._trigger_changed()
         if trigger.get("watch"):
             self.watch.setCurrentIndex(max(0, self.watch.findData(trigger["watch"])))
         if trigger["kind"] in TRIGGER_FIELDS:

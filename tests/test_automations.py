@@ -559,7 +559,7 @@ class RunTests(unittest.TestCase):
         editor = examples.use()
         self.assertEqual(editor.name.text(), "Morning brief")
         self.assertIn("calendar", editor.status.text())
-        self.assertEqual(editor.days.currentText(), "Weekdays")
+        self.assertEqual(editor.timing.currentText(), "Weekdays at")
         editor.save()
         (saved,) = service.list()
         self.assertEqual(saved["trigger"]["days"], [0, 1, 2, 3, 4])  # Not every day.
@@ -570,9 +570,33 @@ class RunTests(unittest.TestCase):
             self.window, dict(saved, trigger=dict(saved["trigger"], days=[1, 3]))
         )
         self.addCleanup(editor.deleteLater)
-        self.assertEqual(editor.days.currentText(), "Tue, Thu")
-        editor.days.setCurrentIndex(editor.days.findText("Weekends"))
+        self.assertEqual(editor.timing.currentText(), "Tue, Thu at")
+        editor.timing.setCurrentIndex(editor.timing.findText("Weekends at"))
         self.assertEqual(editor.values()["trigger"]["days"], [5, 6])
+
+    def test_a_schedule_says_when_once(self):
+        from ui.automations_dialog import AutomationEditor
+
+        self.automations()
+        editor = AutomationEditor(self.window)
+        self.addCleanup(editor.deleteLater)
+        editor.trigger.setCurrentIndex(editor.trigger.findData("schedule"))
+        # One list says when ("Every day at" 08:00), not "Every day at /
+        # 08:00 / Every day".
+        labels = [editor.timing.itemText(i) for i in range(editor.timing.count())]
+        self.assertEqual(
+            labels[:4], ["Every day at", "Weekdays at", "Weekends at", "Every 1 hour"]
+        )
+        self.assertFalse(hasattr(editor, "days"))
+        self.assertFalse(editor.at.isHidden())
+        editor.at.setText("07:30")
+        self.assertEqual(
+            editor.values()["trigger"],
+            {"kind": "schedule", "at": "07:30", "days": [0, 1, 2, 3, 4, 5, 6]},
+        )
+        editor.timing.setCurrentIndex(editor.timing.findText("Every 2 hours"))
+        self.assertTrue(editor.at.isHidden())
+        self.assertEqual(editor.values()["trigger"], {"kind": "schedule", "every": 2})
 
 
 if __name__ == "__main__":
