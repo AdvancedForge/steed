@@ -15,7 +15,7 @@ import re
 import time
 
 from PyQt6 import sip
-from PyQt6.QtCore import QEvent, QObject, Qt, QTimer
+from PyQt6.QtCore import QEvent, QObject, QPoint, Qt, QTimer
 from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtWidgets import (
     QFrame,
@@ -293,10 +293,14 @@ def dismiss_toasts(window, about, *, stays=None):
 
 
 def _page_area(window):
-    """The window's page area (a main window's central widget), or None."""
-    central = getattr(window, "centralWidget", None)
-    area = central() if callable(central) else None
-    return area if area is not None and not sip.isdeleted(area) else None
+    """The window's page area (beside its docked panels; a main window's
+    central widget), or None."""
+    for name in ("page_area", "centralWidget"):
+        found = getattr(window, name, None)
+        area = found() if callable(found) else None
+        if area is not None and not sip.isdeleted(area):
+            return area
+    return None
 
 
 def place_toasts(window):
@@ -305,7 +309,7 @@ def place_toasts(window):
     right = window.width()
     area = _page_area(window)
     if area is not None and area.isVisible():
-        right = min(right, area.geometry().right() + 1)
+        right = min(right, area.mapTo(window, QPoint(area.width(), 0)).x())
     width = min(360, max(240, right - 32))
     top = 72
     bar = getattr(window, "address_bar", None)

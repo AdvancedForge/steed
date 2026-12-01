@@ -1832,7 +1832,17 @@ class BrowserWindow(QMainWindow):
         self.content_area.setObjectName("SteedContent")
         self.content_area.setChildrenCollapsible(False)
         self.content_area.addWidget(self.tab_container)
-        layout.addWidget(self.content_area, 1)
+        # Docked panels (the agent sidebar…) sit beside the pages, below the
+        # tab strip, toolbar and bars, which keep the window's whole width (as
+        # Chrome's side panel does): the pages and their docks share a main
+        # window of their own inside the browser column.
+        self.dock_host = QMainWindow(self.chrome_column)
+        # A main window is made a window of its own; this one is a part.
+        self.dock_host.setWindowFlags(Qt.WindowType.Widget)
+        self.dock_host.setObjectName("SteedDocks")
+        self.dock_host.setDockOptions(self.dockOptions())
+        self.dock_host.setCentralWidget(self.content_area)
+        layout.addWidget(self.dock_host, 1)
         self.devtools = DevToolsHost(self, self.content_area)
         # Status bar
         self.status_bar = QStatusBar()
@@ -2455,6 +2465,48 @@ class BrowserWindow(QMainWindow):
 
     # ---------- Manual layout ----------
 
+    # Docked panels live in the dock host beside the pages (see setup_ui), so
+    # the tab strip and toolbar above keep the whole width; these keep the
+    # window's own dock calls working there.
+    def _docks(self):
+        host = getattr(self, "dock_host", None)
+        return host if host is not None and not sip.isdeleted(host) else None
+
+    def addDockWidget(self, area, dock, *args):
+        host = self._docks()
+        if host is None:
+            return super().addDockWidget(area, dock, *args)
+        return host.addDockWidget(area, dock, *args)
+
+    def removeDockWidget(self, dock):
+        host = self._docks()
+        return (host or super()).removeDockWidget(dock)
+
+    def dockWidgetArea(self, dock):
+        host = self._docks()
+        return (host or super()).dockWidgetArea(dock)
+
+    def tabifyDockWidget(self, first, second):
+        host = self._docks()
+        return (host or super()).tabifyDockWidget(first, second)
+
+    def tabifiedDockWidgets(self, dock):
+        host = self._docks()
+        return (host or super()).tabifiedDockWidgets(dock)
+
+    def resizeDocks(self, docks, sizes, orientation):
+        host = self._docks()
+        return (host or super()).resizeDocks(docks, sizes, orientation)
+
+    def page_area(self):
+        """The pages' area, beside any docked panel (for placing popups)."""
+        area = getattr(self, "content_area", None)
+        return area if area is not None and not sip.isdeleted(area) else None
+
+    def _page_block(self):
+        """What holds the pages in the browser column (with their docks)."""
+        return self._docks() or self.content_area
+
     def _sidebar_dock_area(self):
         """Return the dock area the saved layout asks for."""
         preferences = getattr(self, "layout_preferences", None)
@@ -2480,7 +2532,7 @@ class BrowserWindow(QMainWindow):
         preferences = getattr(self, "layout_preferences", None)
         if sidebar is None or preferences is None or self.agent_tab is not None:
             return
-        if sidebar.parent() is not self:
+        if sidebar.parent() not in (self, getattr(self, "dock_host", None)):
             return
         self.addDockWidget(self._sidebar_dock_area(), sidebar)
         self.resizeDocks(
@@ -2519,7 +2571,10 @@ class BrowserWindow(QMainWindow):
             index = (
                 0
                 if position == "top"
-                else self.chrome_layout.indexOf(self.content_area) + 1
+                else self.chrome_layout.indexOf(
+                    getattr(self, "dock_host", None) or self.content_area
+                )
+                + 1
             )
             self.chrome_layout.insertWidget(index, self.tab_bar)
         if not getattr(self, "_was_fullscreen", False) and not getattr(
@@ -2556,7 +2611,10 @@ class BrowserWindow(QMainWindow):
             position = (
                 layout.indexOf(self.address_bar) + 1
                 if placement == "top"
-                else layout.indexOf(self.content_area) + 1
+                else layout.indexOf(
+                    getattr(self, "dock_host", None) or self.content_area
+                )
+                + 1
             )
             for definition in self.layout_preferences.panels:
                 if definition["placement"] != placement:
@@ -5206,7 +5264,11 @@ class BrowserWindow(QMainWindow):
             and getattr(self, "_lumen", False)
             and (
                 watched is getattr(self, "content_area", None)
-                or (isinstance(watched, QDockWidget) and watched.parentWidget() is self)
+                or (
+                    isinstance(watched, QDockWidget)
+                    and watched.parentWidget()
+                    in (self, getattr(self, "dock_host", None))
+                )
                 or (
                     self.split_tab is not None
                     and isinstance(watched, QWidget)
@@ -9940,7 +10002,7 @@ class BrowserWindow(QMainWindow):
         # The find box too, floating over the page outside the layouts.
         widgets = [self.menuBar(), self.statusBar(), self.tab_bar, self.find_bar]
         for layout, page in (
-            (self.chrome_layout, self.content_area),
+            (self.chrome_layout, self._page_block()),
             (self.tab_layout, view),
         ):
             for index in range(layout.count()):
@@ -9954,7 +10016,9 @@ class BrowserWindow(QMainWindow):
         )
         widgets.extend(
             dock
-            for dock in self.findChildren(
+            for host in (self, self._docks())
+            if host is not None
+            for dock in host.findChildren(
                 QDockWidget, options=Qt.FindChildOption.FindDirectChildrenOnly
             )
             if not dock.isFloating()

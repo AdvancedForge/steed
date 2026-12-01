@@ -980,7 +980,9 @@ and a capsule address field rest on the light.
   tabs. With a New Tab photo, everything starts from the photo's colours.
 - **Cards.** The page is a card; in split view each side is one (the side
   you are on has a thin rim of the accent's light), and docked panels such as
-  the agent sidebar are cards beside it.
+  the agent sidebar are cards beside it. As in Chrome, they sit below the tab
+  strip, toolbar and bookmarks bar, which keep the window's whole width: tabs
+  stay readable with the sidebar open, and dialogs open on the page beside it.
 - **Menus and buttons.** The browser menus keep related items together, with
   icons for the ones people look for (a tick takes the icon's place on items
   that are on). In dialogs, the main action is filled in the accent; Cancel,

@@ -99,15 +99,24 @@ class HtmlSettingsDialog(HtmlPresentation, QDialog):
     """A settings/review controller with maintained HTML presentation."""
 
 
+def page_frame(owner):
+    """The part of a window that shows pages, beside its docked panels (a
+    browser window's page area; another main window's central widget)."""
+    for name in ("page_area", "centralWidget"):
+        found = getattr(owner, name, None)
+        area = found() if callable(found) else None
+        if area is not None and not sip.isdeleted(area) and area.isVisible():
+            return area
+    return owner
+
+
 def place_popup(widget, owner, anchor=None, size=(780, 640)):
     """Keep the popup on its owner's screen, beside or below its trigger.
     Without one (a shortcut, a button in a page) it opens centred over its
     owner's page area, below the toolbar, rather than in the corner."""
     # Over a main window's page area, beside a panel docked next to it (the
     # agent sidebar), not over it.
-    central = getattr(owner, "centralWidget", None)
-    area = central() if callable(central) else None
-    frame = area if area is not None and area.isVisible() else owner
+    frame = page_frame(owner)
     centre = frame.mapToGlobal(frame.rect().center())
     point = anchor or centre
     screen = QGuiApplication.screenAt(point) or owner.screen()

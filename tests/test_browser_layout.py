@@ -229,6 +229,41 @@ class BrowserLayoutTests(unittest.TestCase):
             Qt.DockWidgetArea.RightDockWidgetArea,
         )
 
+    def test_the_sidebar_opens_below_the_tab_strip_which_keeps_its_width(self):
+        # Docked beside the whole window, the sidebar squeezed ten tabs to
+        # stubs ("The…") and scrolled the first ones away. As Chrome's side
+        # panel, it sits below the tab strip, toolbar and bars instead.
+        from PyQt6.QtCore import QPoint
+        from PyQt6.QtTest import QTest
+
+        window = self.window()
+        window.resize(1280, 800)
+        window.show()
+        QTest.qWait(50)
+        strip, toolbar = window.tab_bar.width(), window.address_bar.width()
+        window._toggle_agent_sidebar(True)
+        sidebar = window.agent_sidebar
+        pages = window.content_area
+        for _ in range(100):
+            if sidebar.isVisible() and pages.width() < 1100:
+                break
+            QTest.qWait(20)
+        self.assertTrue(sidebar.isVisible())
+        self.assertEqual(window.tab_bar.width(), strip)
+        self.assertEqual(window.address_bar.width(), toolbar)
+        below = window.address_bar.mapTo(window, QPoint(0, window.address_bar.height()))
+        self.assertGreaterEqual(sidebar.mapTo(window, QPoint()).y(), below.y())
+        # The pages narrow beside it, and popups keep to them.
+        area = window.page_area()
+        self.assertIs(area, pages)
+        self.assertLessEqual(
+            area.mapTo(window, QPoint(area.width(), 0)).x(),
+            sidebar.mapTo(window, QPoint()).x(),
+        )
+        self.assertEqual(
+            window.dockWidgetArea(sidebar), Qt.DockWidgetArea.RightDockWidgetArea
+        )
+
     def test_a_layout_change_does_not_touch_browser_or_library_authority(self):
         window = self.window()
         registry = window.profile_manager.registry
