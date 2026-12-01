@@ -827,6 +827,43 @@ class HtmlSettingsTests(unittest.TestCase):
             )
             self.wait_for(lambda: opened.called)
 
+    def test_settings_agents_lists_what_left_the_agents_menu(self):
+        # The Agents menu keeps its everyday items; the rest is here.
+        window, dialog = self.loaded(section="agents")
+        panel = "document.querySelector('[data-panel=agents]')"
+        listed = self.value(
+            dialog,
+            f"[...{panel}.querySelectorAll('[data-page], [data-destination]')]"
+            ".map(b => b.dataset.page || b.dataset.destination).join(' ')",
+        ).split()
+        for name in (
+            "skills",
+            "panels",
+            "web_chats",
+            "add_assistant",
+            "connections",
+            "library",
+            "access",
+            "tasks",
+            "setup",
+            "agents",
+        ):
+            self.assertIn(name, listed)
+        with patch.object(window, "_show_html_menu") as shown:
+            self.value(
+                dialog,
+                f"{panel}.querySelector('[data-destination=web_chats]').click(); true",
+            )
+            self.wait_for(lambda: shown.called)
+        self.assertIs(shown.call_args.args[0], window.web_chats_menu)
+        with patch.object(window, "_add_assistant") as added:
+            self.value(
+                dialog,
+                f"{panel}.querySelector('[data-destination=add_assistant]')"
+                ".click(); true",
+            )
+            self.wait_for(lambda: added.called)
+
     def test_your_own_pages_packs_and_panels_say_what_they_are(self):
         # A power reviewer couldn't tell what Packs, Your pages, Data panels
         # (now Agent dashboards) and Panel apps were from their names.

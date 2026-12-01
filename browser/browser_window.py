@@ -1330,6 +1330,14 @@ class BrowserWindow(QMainWindow):
         self.agent_sidebar_action.setShortcut(QKeySequence("Ctrl+Shift+A"))
         self.agent_sidebar_action.triggered.connect(self._toggle_agent_sidebar)
         agents_menu.addAction(self.agent_sidebar_action)
+        ask_page_action = QAction("Ask About This Page", self)
+        ask_page_action.triggered.connect(self._ask_about_current_page)
+        agents_menu.addAction(ask_page_action)
+        # The rest of what agents can do is listed in Settings → Agents (and
+        # found in the command palette): the menu keeps the everyday items.
+        agent_settings_action = QAction("Agent Settings…", self)
+        agent_settings_action.triggered.connect(lambda: self._open_settings("agents"))
+        agents_menu.addAction(agent_settings_action)
         # Agents → Skills: each skill is also in the command palette.
         self.skills_menu = agents_menu.addMenu("Skills")
         # Agents → Automations: likewise, each one runnable from the palette.
@@ -1361,7 +1369,7 @@ class BrowserWindow(QMainWindow):
         agents_tab_action = QAction("Agents in a Tab", self)
         agents_tab_action.triggered.connect(lambda: self._open_agent_tab())
         agents_menu.addAction(agents_tab_action)
-        web_chats_menu = agents_menu.addMenu("Website Chats")
+        web_chats_menu = self.web_chats_menu = agents_menu.addMenu("Website Chats")
         from services.website_chats import WEB_CHATS
 
         for label, url in WEB_CHATS.items():
@@ -4045,6 +4053,27 @@ class BrowserWindow(QMainWindow):
             )
         self.agent_sidebar.hide()
         self._update_page_actions()
+
+    def _ask_about_current_page(self):
+        """Agents → Ask About This Page: the page goes with your question, as
+        from the page's own menu."""
+        tab = self._current_browser_tab()
+        if tab is None or tab.url().scheme() not in ("http", "https"):
+            self.status_bar.showMessage(
+                "Open a website first: Ask About This Page asks about the page in "
+                "front.",
+                5000,
+            )
+            return
+        self.ask_agent(tab, page="")
+
+    def _show_web_chats_menu(self):
+        """Website Chats from Settings → Agents, where the pointer is."""
+        from PyQt6.QtGui import QCursor
+
+        menu = getattr(self, "web_chats_menu", None)
+        if menu is not None and not sip.isdeleted(menu):
+            self._show_html_menu(menu, QCursor.pos())
 
     def _add_assistant(self):
         """Agents → Add an Assistant…: the gallery, from the agent sidebar."""

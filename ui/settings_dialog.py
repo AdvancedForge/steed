@@ -693,6 +693,8 @@ class SettingsDialog(QDialog):
                         "newtab": "_customize_new_tab",
                         "setup": "_open_agent_setup",
                         "agents": "_open_agent_tab",
+                        "web_chats": "_show_web_chats_menu",
+                        "add_assistant": "_add_assistant",
                         "style": "_open_page_style",
                         "clear_data": "_open_clear_data",
                         "import": "_open_import",

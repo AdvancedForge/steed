@@ -356,30 +356,35 @@ class WindowTests(unittest.TestCase):
         )
 
     def test_agents_menu_puts_everyday_items_first_and_says_what_each_does(self):
+        from ui.command_palette import menu_commands
         from ui.menu_layout import label
 
-        # The browser menu read as three agent menus, Agents and inside it
-        # More Agent Tools and Agent Settings (ai review): one Agents menu
-        # now, everyday items first and the rest in groups below them.
+        # Seventeen items were too many for two reviewers: the Agents menu
+        # keeps what people use every day, and the rest is in Settings →
+        # Agents, still in the command palette and keeping its shortcuts.
         menu = self.window._layout_menus["agents"]
-        top = [a for a in menu.actions() if not a.isSeparator()]
+        top = [a for a in menu.actions() if not a.isSeparator() and a.isVisible()]
         labels = [label(a) for a in top]
         self.assertEqual(
-            labels[:6],
+            labels,
             [
                 "Agent Sidebar",
-                "Agents in a Tab",
+                "Ask About This Page",
                 "Watches…",
+                "Automations",
                 "Agent Activity",
                 "Pause All Agents",
                 "What Can My Assistant Do?",
+                "Agent Settings…",
             ],
         )
-        for gone in ("More Agent Tools", "Agent Settings"):
-            self.assertNotIn(gone, labels)
-        for name in (
+        found = {
+            text: path
+            for path, text, _action in menu_commands(self.window._layout_menus)
+        }
+        moved = (
+            "Agents in a Tab",
             "Skills",
-            "Automations",
             "Agent Dashboards",
             "Website Chats",
             "Helper Assistant",
@@ -390,8 +395,20 @@ class WindowTests(unittest.TestCase):
             "Agent File Library…",
             "Agent Connection Setup…",
             "Enable Local Agent Access",
-        ):
-            self.assertIn(name, labels)
+        )
+        for name in moved:
+            with self.subTest(name=name):
+                self.assertNotIn(name, labels)
+                if name in ("Skills", "Website Chats", "Helper Assistant"):
+                    continue  # Sub-menus: the palette lists what is in them.
+                self.assertEqual(found.get(name), "Agents › Agent Settings")
+        self.assertIn(self.window.file_library_action, self.window.actions())
+        self.assertIn(self.window.agent_access_action, self.window.actions())
+        # Agent Settings… opens Settings on Agents, which lists the rest.
+        agent_settings = next(a for a in top if label(a) == "Agent Settings…")
+        with patch.object(self.window, "_open_settings") as opened:
+            agent_settings.trigger()
+        opened.assert_called_once_with("agents")
         # "Data Panels" said nothing to reviewers: they are the agent's
         # dashboards. A shortcut kept under the old name still works, and the
         # command palette still finds them by it.
@@ -412,8 +429,6 @@ class WindowTests(unittest.TestCase):
             {label(a) for a in top if a.menu() is not None},
             {"Skills", "Automations", "Website Chats", "Helper Assistant"},
         )
-        self.assertIn(self.window.file_library_action, top)
-        self.assertIn(self.window.agent_access_action, top)
 
         # Approving every request is not one click away in any menu.
         def every(actions):
