@@ -786,7 +786,11 @@ browsing data):
   remove these parameters** adds names of your own to any of them. The same
   rules clean Copy Clean Link and Send to Your Phone. In a test of 24 shared
   links from big sites, ClearURLs removed 55 of 70 trackers and Steed's list
-  10, and neither removed a parameter the page needed.
+  10, and neither removed a parameter the page needed. History also leaves out
+  a bot check's one-time tokens, whatever this setting: Reddit's JavaScript
+  challenge sends you on to `/?solution=…&js_challenge=1&jsc_token=…` and
+  Cloudflare's adds `__cf_chl_…`; the page loads with them (the site needs
+  them once) and History records its address without them.
 - **Cookie banners** (Reject): Steed answers sites' "accept cookies?"
   banners for you. **Reject** declines everything optional, **Accept** agrees,
   **Leave them for me to answer** does nothing. **On your agents' own pages**

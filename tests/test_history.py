@@ -76,6 +76,34 @@ class HistoryTests(unittest.TestCase):
             ],
         )
 
+    def test_a_bot_checks_one_time_tokens_are_left_out(self):
+        # History kept Reddit's ?solution=… address: its JavaScript challenge
+        # sends you on with one-time tokens. The visit is the page without them.
+        history = self.history(None)
+        history.record(
+            "https://www.reddit.com/?solution=689e96fa7a95ae16689e96fa7a95ae16"
+            "&js_challenge=1&jsc_token=2824be10929bdc604753c70a67a1c3318&jsc_orig_r=",
+            "Reddit - The heart of the internet",
+        )
+        history.record("https://shop.example/item?__cf_chl_tk=abc.123&id=5", "Item")
+        # A page's own "solution" (no challenge) stays.
+        history.record("https://maths.example/quiz?solution=3", "Quiz")
+        self.assertEqual(
+            [entry.url for entry in history.entries()],
+            [
+                "https://maths.example/quiz?solution=3",
+                "https://shop.example/item?id=5",
+                "https://www.reddit.com/",
+            ],
+        )
+        # The same page again is one more visit to it, not a new address.
+        history.record(
+            "https://www.reddit.com/?solution=1&js_challenge=1&jsc_token=2",
+            "Reddit - The heart of the internet",
+        )
+        self.assertEqual(history.entries()[0].url, "https://www.reddit.com/")
+        self.assertEqual(history.entries()[0].visits, 2)
+
     def test_malformed_entries_and_non_web_or_credential_urls_are_skipped(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "history.json"
