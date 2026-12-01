@@ -8244,6 +8244,13 @@ class BrowserWindow(QMainWindow):
                 # Waking it for the handlers made it active; unload next check.
                 webengine.set_tab_state(page, webengine.FROZEN)
             webengine.set_tab_state(page, webengine.UNLOADED)
+            # What the page held in Steed's own process (the engine keeps
+            # several MB there for each loaded tab) is freed, but the C heap
+            # keeps it until it is trimmed: measured, 100 MB after unloading
+            # ten tabs. Once a burst of unloads is over, it goes back.
+            from browser import memory_trim
+
+            memory_trim.schedule()
 
         run_unload_handlers([page], discard, DISCARD_TIMEOUT_MS)
 

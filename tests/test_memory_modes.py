@@ -454,6 +454,37 @@ class MemoryModeTests(unittest.TestCase):
         self.assertIn("Unloading 1 tab", page.notice)
         self.wait(lambda: webengine.tab_state(typed.page()) == webengine.UNLOADED)
 
+    def test_unloading_tabs_gives_their_memory_back_to_the_system(self):
+        # The engine keeps several MB in Steed's own process for each loaded
+        # tab. Unloaded, that is freed, but the C heap keeps it until it is
+        # trimmed: measured, 100 MB stayed after unloading ten tabs.
+        background = self.window._new_tab(url="about:blank#gone", return_tab=True)
+        self.wait(lambda: background.url().toString() == "about:blank#gone")
+        self.window._switch_tab(0)
+        self.wait(lambda: background.page().recommendedState() != State.Active)
+        with patch.object(memory_trim, "schedule") as schedule:
+            self.window._discard_tab(background)
+            self.wait(lambda: background.page().lifecycleState() == State.Discarded)
+        schedule.assert_called()
+        # Free memory now gives it back once its tabs have gone, before it
+        # says how much it freed (at the press, nothing was freed yet).
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        page = tab.workspace_controller
+        self.wait(lambda: page.surface.ready)
+        steps = []
+
+        def measured(windows):
+            steps.append("measured")
+            return {"total_mb": 100}
+
+        with (
+            patch.object(memory_trim, "release_now", lambda: steps.append("trimmed")),
+            patch.object(memory_modes, "usage", measured),
+        ):
+            page._freed(300, {"unloaded": 1, "inspectors": 0})
+        self.assertEqual(steps[:2], ["trimmed", "measured"])
+        self.assertIn("200 MB freed", page.notice)
+
     def test_tab_strip_marks_dormant_tabs_and_keep_loaded_exempts_one(self):
         memory_modes.set_value(self.config, "tab_freeze_minutes", 2)
         self.changed()

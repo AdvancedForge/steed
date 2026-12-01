@@ -168,6 +168,12 @@ class MemoryPage(QWidget):
         """Free memory now, done: how many tabs and how much memory."""
         if self.disposed:
             return
+        # The tabs have gone now: what they held in Steed's own process goes
+        # back to the system before it is measured (trimmed when you pressed
+        # the button, it had not been freed yet).
+        from browser import memory_trim
+
+        memory_trim.release_now()
         after = memory_modes.usage(self.windows())["total_mb"]
         saved = before - after
         self.notice = (
