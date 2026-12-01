@@ -411,8 +411,11 @@ The menu bar has six categories, in this order:
   undo work like any other field.
 - **Command palette and tab keys:** Ctrl+Shift+P (or ☰ → Command Palette…) opens a palette that runs any
   menu command or jumps to any open tab of this profile, in any window, by
-  typing part of its name (fuzzy matching; `>` shows only commands, `@` only
-  tabs). Commands are also found by what they do: "theme", "dark" or "css"
+  typing part of its name (`>` shows only commands, `@` only tabs). A name
+  that is or starts with what you typed comes first, then names with a word
+  starting with it, then names containing it; initials work too ("nt" finds
+  New Tab), but letters scattered through a word don't (">pin" doesn't list
+  Print…). Commands are also found by what they do: "theme", "dark" or "css"
   find Page Style…, "vertical" Tabs on the Side, "task manager" Memory &
   Performance… (`KEYWORDS` in `ui/command_palette.py`). It also finds this profile's bookmarks and history (newest first, up
   to 1,200 pages, skipping pages already open) and opens them in a new tab:

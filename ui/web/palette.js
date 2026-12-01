@@ -6,20 +6,42 @@ function command(action, values = {}) {
   bridge.dispatch(JSON.stringify({generation: STEED_GENERATION, context: state.context, action, ...values}));
 }
 
-// Subsequence match scored for contiguous runs and word starts; null if absent.
-function score(query, text) {
-  if (!query) return 0;
-  const haystack = text.toLowerCase();
-  let position = -1, total = 0, run = 0;
+// How well the query matches a text, best first: 6 the whole of it, 5 its
+// start, 4 the start of its words (each word typed), 3 inside it, 2 each word
+// inside it, 1 letters that start its words or run on ("nt": New Tab); 0 not
+// at all. Letters scattered through a word ("pin" in "Print") don't count.
+const SEPARATORS = /[\s›·/.\-_:,;()…&?=]+/;
+function tier(query, text) {
+  if (!query) return 1;
+  const haystack = (text || '').toLowerCase();
+  if (!haystack) return 0;
+  if (haystack === query || haystack.replace(/…$/, '') === query) return 6;
+  if (haystack.startsWith(query)) return 5;
+  const terms = query.split(/\s+/).filter(Boolean), words = haystack.split(SEPARATORS).filter(Boolean);
+  if (terms.every(term => words.some(word => word.startsWith(term)))) return 4;
+  if (haystack.includes(query)) return 3;
+  if (terms.every(term => haystack.includes(term))) return 2;
+  return initials(query.replace(/\s+/g, ''), haystack) ? 1 : 0;
+}
+function initials(query, haystack) {
+  if (query.length < 2) return false;
+  let position = -1;
   for (const char of query) {
-    const next = haystack.indexOf(char, position + 1);
-    if (next < 0) return null;
-    run = next === position + 1 ? run + 1 : 0;
-    const start = next === 0 || " ›·/.-_".includes(haystack[next - 1]);
-    total += 1 + run * 2 + (start ? 3 : 0) - Math.min(next - position, 10) * 0.05;
+    if (haystack[position + 1] === char) { position++; continue; }
+    let next = position;
+    do next = haystack.indexOf(char, next + 1);
+    while (next > 0 && !SEPARATORS.test(haystack[next - 1]));
+    if (next < 0) return false;
     position = next;
   }
-  return total;
+  return true;
+}
+// A row's score: the title counts most, then the words a command is known by,
+// then its menu path or address (each capped below a title's own start).
+function score(query, row) {
+  const title = tier(query, row.title), known = Math.min(tier(query, row.keywords), 4), detail = Math.min(tier(query, row.detail), 4);
+  const best = Math.max(title && title * 10 + 2, known && known * 10 + 1, detail && detail * 10 - 5);
+  return best > 0 ? best : null;
 }
 
 function filter() {
@@ -32,12 +54,11 @@ function filter() {
     if (kind && row.kind !== kind && !(kind === 'bookmark' && row.kind === 'group') && !(kind === 'tab' && row.kind === 'closed')) continue;
     // With nothing typed, show tabs rather than every command or visited page.
     if (!kind && !query && row.kind !== 'tab') continue;
-    // The words a command is known by count like its menu path.
-    const best = Math.max(score(query, row.title) ?? -Infinity, (score(query, row.detail || '') ?? -Infinity) - 2,
-      (score(query, row.keywords || '') ?? -Infinity) - 2);
-    if (best === -Infinity) continue;
+    const best = query ? score(query, row) : 0;
+    if (best === null) continue;
     ranked.push([best + ({tab: 0.5, group: 0.4, bookmark: 0.3}[row.kind] || 0), row]);
   }
+  // Stable: rows that score the same keep their order (history newest first).
   ranked.sort((a, b) => b[0] - a[0]);
   shown = ranked.slice(0, 60).map(entry => entry[1]);
   selected = 0;

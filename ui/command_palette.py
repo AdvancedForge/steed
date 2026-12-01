@@ -4,6 +4,7 @@ Prefixes narrow the search: > commands, @ tabs, # history, * bookmarks and
 saved tab groups.
 """
 
+import re
 from secrets import token_hex
 
 from PyQt6 import sip
@@ -77,6 +78,63 @@ def plain(label):
 def keywords(text):
     """The words a command is also found by (see KEYWORDS)."""
     return KEYWORDS.get(" ".join(text.split()), "")
+
+
+SEPARATORS = re.compile(r"[\s›·/.\-_:,;()…&?=]+")
+
+
+def tier(query, text):
+    """How well query matches text, as the palette page ranks it (palette.js):
+    6 the whole of it, 5 its start, 4 the start of its words (each word
+    typed), 3 inside it, 2 each word inside it, 1 letters that start its
+    words or run on ("nt": New Tab); 0 not at all. Letters scattered through
+    a word ("pin" in "Print") don't count."""
+    if not query:
+        return 1
+    haystack = (text or "").lower()
+    if not haystack:
+        return 0
+    if query in (haystack, haystack.removesuffix("…")):
+        return 6
+    if haystack.startswith(query):
+        return 5
+    terms, words = query.split(), [w for w in SEPARATORS.split(haystack) if w]
+    if all(any(word.startswith(term) for word in words) for term in terms):
+        return 4
+    if query in haystack:
+        return 3
+    if all(term in haystack for term in terms):
+        return 2
+    return 1 if _initials("".join(terms), haystack) else 0
+
+
+def _initials(query, haystack):
+    if len(query) < 2:
+        return False
+    position = -1
+    for char in query:
+        if haystack[position + 1 : position + 2] == char:
+            position += 1
+            continue
+        found = haystack.find(char, position + 1)
+        while found > 0 and not SEPARATORS.match(haystack[found - 1]):
+            found = haystack.find(char, found + 1)
+        if found < 0:
+            return False
+        position = found
+    return True
+
+
+def score(query, row):
+    """A row's score (None: no match): the title counts most, then the words a
+    command is known by, then its menu path or address."""
+    title = tier(query, row["title"])
+    known = min(tier(query, row.get("keywords", "")), 4)
+    detail = min(tier(query, row.get("detail", "")), 4)
+    best = max(
+        title and title * 10 + 2, known and known * 10 + 1, detail and detail * 10 - 5
+    )
+    return best if best > 0 else None
 
 
 class CommandPalette(QDialog):
@@ -354,35 +412,27 @@ class NativeCommandPalette(CommandPalette):
         prefixes = {">": "command", "@": "tab", "#": "history", "*": "bookmark"}
         if text[:1] in prefixes:
             kind, text = prefixes[text[:1]], text[1:]
-        words = text.casefold().split()
-        phrase = " ".join(words)
-
-        def rank(row):
-            # Exact titles first, then titles starting with the query, then the rest.
-            title = row["title"].casefold()
-            return (title != phrase, not title.startswith(phrase), phrase not in title)
-
-        self.results.clear()
-        rows = [
-            row
-            for row in self.rows
-            if (
+        phrase = " ".join(text.casefold().split())
+        bonus = {"tab": 0.5, "group": 0.4, "bookmark": 0.3}
+        ranked = []
+        for row in self.rows:
+            if not (
                 not kind
                 or row["kind"] == kind
                 or (kind == "bookmark" and row["kind"] == "group")
                 or (kind == "tab" and row["kind"] == "closed")
-            )
+            ):
+                continue
             # With nothing typed, show tabs rather than every page ever visited.
-            and (kind or words or row["kind"] == "tab")
-            and all(
-                word
-                in " ".join(
-                    (row["title"], row["detail"], row.get("keywords", ""))
-                ).casefold()
-                for word in words
-            )
-        ]
-        for row in sorted(rows, key=rank) if phrase else rows:
+            if not (kind or phrase or row["kind"] == "tab"):
+                continue
+            found = score(phrase, row) if phrase else 0
+            if found is not None:
+                ranked.append((found + bonus.get(row["kind"], 0), row))
+        self.results.clear()
+        # Stable: rows that score the same keep their order (newest first).
+        ranked.sort(key=lambda entry: -entry[0])
+        for _, row in ranked:
             label = row["title"]
             if row.get("shortcut"):
                 label += f"    {row['shortcut']}"

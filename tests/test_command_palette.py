@@ -139,6 +139,47 @@ class CommandPaletteTests(unittest.TestCase):
             native.hide()
             native.deleteLater()
 
+    def test_palette_ranks_word_starts_and_drops_scattered_letters(self):
+        # A power user typed ">pin" and got Print, Settings, New Profile and
+        # Split View: letters scattered through words matched. Whole words and
+        # word starts rank first; scattered letters are no match.
+        palette = self.opened()
+
+        def titles(text):
+            self.js(
+                palette,
+                "(() => { const q = document.getElementById('query'); q.value = "
+                + repr(text)
+                + "; q.dispatchEvent(new Event('input')); return true; })()",
+            )
+            return self.js(
+                palette,
+                "[...document.querySelectorAll('#results li .title')]"
+                ".map(t => t.textContent)",
+            )
+
+        junk = {"Print…", "Settings…", "New Profile…", "Split View with Next Tab"}
+        self.assertFalse(junk & set(titles(">pin")), titles(">pin"))
+        self.assertEqual(titles(">print")[0], "Print…")
+        self.assertEqual(titles(">settings")[0], "Settings…")
+        # A word's start anywhere in the name still finds it.
+        self.assertIn("Reopen Closed Window", titles(">closed"))
+        from ui.command_palette import NativeCommandPalette
+
+        native = NativeCommandPalette(self.window)
+        try:
+            native.present(">pin")
+            shown = {
+                native.results.item(i).text().split("    ")[0]
+                for i in range(native.results.count())
+            }
+            self.assertFalse(junk & shown, shown)
+            native.present(">settings")
+            self.assertTrue(native.results.item(0).text().startswith("Settings…"))
+        finally:
+            native.hide()
+            native.deleteLater()
+
     def test_tab_search_switches_to_tabs_in_other_windows(self):
         profile = self.window.profile_manager.current_profile_name
         self.window._pop_out_profile_named(profile)
