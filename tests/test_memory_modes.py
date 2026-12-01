@@ -318,11 +318,9 @@ class MemoryModeTests(unittest.TestCase):
         text = shown[-1]
         for plain in ("running", "unloaded to save memory"):
             self.assertIn(plain, text)
-        # What sign-in sharing copies, so it doesn't read as copying logins.
-        self.assertIn(
-            "Copying Global's sign-ins (cookies, not passwords) to your other profiles",
-            text,
-        )
+        # A new install shares no sign-ins, and the card says so.
+        self.assertIn("Sign-in sharing", text)
+        self.assertNotIn("Copying Global's sign-ins", text)
         # The sign-in sharing settings say what they are for in plain words,
         # not how the web engine works inside ("Why cookie helpers: the web
         # engine can't list…" read as internals to a power user).
@@ -359,6 +357,31 @@ class MemoryModeTests(unittest.TestCase):
             {"context": "forged", "sequence": 99, "action": "mode", "mode": "balanced"}
         )
         self.assertEqual(memory_modes.values(self.config), before)
+
+    def test_memory_page_says_when_sign_in_sharing_is_off(self):
+        # Sharing off and only the Global profile: its helper reads cookies
+        # for the cookie list, and the card said "Copying Global's sign-ins
+        # to your other profiles" (round 8, power).
+        self.config.set("global_cookie_sharing_mode", "off")
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        page = tab.workspace_controller
+        self.wait(lambda: page.surface.ready)
+
+        def card():
+            page.publish()
+            return self.page_text(page, "usage")
+
+        self.wait(lambda: "Sign-in sharing" in card())
+        text = card()
+        self.assertIn("Off: each profile keeps its own sign-ins", text)
+        self.assertNotIn("Copying", text)
+        # Sharing on, with no other profile to share with: says so.
+        self.config.set("global_cookie_sharing_mode", "on_switch")
+        self.wait(lambda: "no other profile" in card())
+        # With another profile it copies Global's sign-ins, never passwords.
+        self.window.profile_manager.create_profile("work")
+        self.wait(lambda: "Copying Global's sign-ins" in card())
+        self.assertIn("cookies, not passwords", card())
 
     def test_shift_escape_opens_the_memory_page(self):
         # Chrome's task manager key, from the page or the address bar.

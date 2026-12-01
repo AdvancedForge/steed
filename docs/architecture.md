@@ -242,8 +242,9 @@ assistant's runtime such as Claude Code or Codex, its Agent tools, and what an
 assistant runs itself), each named by what runs — the program, or the script an
 interpreter runs, never a word elsewhere in its command line — with "×2" for two
 of one, so the names add up to the count; tabs running,
-frozen and unloaded; sign-in sharing (the cookie inspectors) working and
-resting; and how much of the computer's memory is free — then when tabs left in the background freeze
+frozen and unloaded; sign-in sharing, on or off (with sharing off, or no
+profile but Global, it says so: the cookie inspectors then only read cookies for
+the cookie list), with its inspectors working and resting; and how much of the computer's memory is free — then when tabs left in the background freeze
 and unload with the settings in force (so none frozen a minute after opening
 tabs reads as not yet), and the tabs using the most (each page's
 renderer process, read from `/proc`; tabs of one site that share a process are

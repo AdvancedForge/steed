@@ -29,10 +29,20 @@ function usage(data) {
   if (programs.count) target.append(stat(programs.mb + ' MB', (data.programs || []).join(', ') + ': ' + count(programs.count, 'program', 'programs') + ' Steed started'));
   target.append(
     stat(count(tabs.active, 'tab', 'tabs') + ' running', tabs.frozen + ' frozen and ' + tabs.unloaded + ' unloaded to save memory'),
-    // The hidden helpers that share Global's sign-ins (cookie_snapshot).
-    stat(helpers.total ? helpers.awake + ' working, ' + (helpers.total - helpers.awake) + ' resting' : 'None',
-      'Copying Global\'s sign-ins (cookies, not passwords) to your other profiles'),
+    // Sign-in sharing, and what its hidden helpers (cookie_snapshot) do now:
+    // with sharing off they only read cookies for the cookie list.
+    sharingStat(state.sharing || {}, helpers),
     stat(state.pressure.available === null ? '—' : state.pressure.available + '%', 'Of this computer\'s memory free'));
+}
+function sharingStat(sharing, helpers) {
+  const count = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+  const resting = helpers.total - helpers.awake;
+  const work = helpers.total ? count(helpers.total, 'helper', 'helpers') + ' (' + (helpers.awake ? helpers.awake + ' working' : '') + (helpers.awake && resting ? ', ' : '') + (resting ? resting + ' resting' : '') + ')' : '';
+  let label;
+  if (sharing.on) label = 'Copying Global\'s sign-ins (cookies, not passwords) to your other profiles' + (work ? ': ' + work : '');
+  else if (!sharing.mode_off && !sharing.profiles) label = 'On, but there is no other profile to copy Global\'s sign-ins to';
+  else label = 'Off: each profile keeps its own sign-ins' + (work ? '. ' + work + (helpers.total === 1 ? ' reads' : ' read') + ' stored cookies for the cookie list' : '');
+  return stat(sharing.on ? 'On' : 'Off', 'Sign-in sharing · ' + label);
 }
 // The tabs using the most memory, heaviest first, each with Unload.
 function heavy(data) {

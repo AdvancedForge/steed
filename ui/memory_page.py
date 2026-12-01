@@ -97,6 +97,7 @@ class MemoryPage(QWidget):
                     for key, spec in memory_modes.OPTIMIZATIONS.items()
                 ],
                 "usage": memory_modes.usage(self.windows()),
+                "sharing": self._sharing(),
                 "schedule": memory_modes.schedule(memory_modes.effective(self.config)),
                 "pressure": {
                     "low": memory_modes.monitor().low,
@@ -113,6 +114,22 @@ class MemoryPage(QWidget):
             },
             force=True,
         )
+
+    def _sharing(self):
+        """Whether sign-in sharing copies anything now: on (Global's sign-ins
+        go to other profiles, or to sites chosen from the cookie list), and
+        how many profiles besides Global there are. Its hidden helpers run
+        for the cookie list too, so their count alone said "Copying Global's
+        sign-ins" with sharing off and no other profile."""
+        manager = self.window.profile_manager
+        registry = manager.registry
+        sites = any(state.get("opt_in") for state in registry.sharing.states.values())
+        others = [name for name in manager.list_profiles() if name != "global"]
+        return {
+            "on": bool(others) and (not registry.sharing_off() or sites),
+            "mode_off": registry.sharing_off(),
+            "profiles": len(others),
+        }
 
     def _changed(self):
         """Every window and the process-wide policies follow the new values."""
