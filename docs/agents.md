@@ -31,7 +31,12 @@ search for "permissions" there finds them beside the website ones):
 **Access & Permissions** (Settings calls it *Agent permissions*) sets, for each
 thing agents can do, never, ask you or always (reading public websites in a
 private window, without your sign-ins, doesn't ask unless you choose **Ask
-every time** there); **Task Permissions** lists the
+every time** there; **Agents' own web search** there is on by default:
+Codex and Claude Code search the web and read pages with their own tools,
+outside Steed and without your sign-ins, and Claude Code's searches follow
+the public-sites choice; Off starts their chats without those tools (Codex
+with `web_search = "disabled"`, Claude Code with `--disallowedTools WebSearch
+WebFetch`), so lookups go through Steed); **Task Permissions** lists the
 approvals you gave each chat or task while it ran, with its steps and
 receipts, and takes them back; **Enable Local Agent Access** lets agent
 programs outside Steed (in an editor or terminal) connect for this run, still

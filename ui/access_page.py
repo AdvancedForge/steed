@@ -69,6 +69,17 @@ class AccessPage(QWidget):
                     }
                     if area == "agents"
                     else None,
+                    "own_search": {
+                        "label": access_levels.OWN_SEARCH_TEXT[0],
+                        "help": access_levels.OWN_SEARCH_TEXT[1],
+                        "value": access_levels.own_web_search(self.config),
+                        "choices": [
+                            {"id": key, "label": label}
+                            for key, label in access_levels.OWN_SEARCH.items()
+                        ],
+                    }
+                    if area == "agents"
+                    else None,
                     "preset": access_levels.preset_of(self.config, area),
                     "capabilities": [
                         {
@@ -129,6 +140,9 @@ class AccessPage(QWidget):
             elif command.get("action") == "public_sites":
                 access_levels.set_public_sites(self.config, command.get("value"))
                 self.notice = "Saved."
+            elif command.get("action") == "own_search":
+                access_levels.set_own_web_search(self.config, command.get("value"))
+                self.notice = "Saved. Chats you start from now on use it."
             elif command.get("action") == "approve_all":
                 # After this command returns: turning it on shows a warning.
                 enabled = command.get("enabled") is True

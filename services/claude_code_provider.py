@@ -20,7 +20,7 @@ from services.agent_provider import (
     tools_note,
     usage,
 )
-from services.codex_provider import runtime_name
+from services.codex_provider import NO_OWN_SEARCH, runtime_name
 from services.command_broker import require_owner_thread
 from services.tab_reading import PAGE_RULE
 
@@ -34,6 +34,8 @@ EXCLUDED_TOOLS = (
     "steed_conversation_wait",
 )
 FILE_TOOLS = ("Write", "Edit", "MultiEdit", "NotebookEdit")
+# Its own web search and fetch, left out when you turn them off in Steed.
+OWN_WEB_TOOLS = ("WebSearch", "WebFetch")
 SESSION_ID = re.compile(r"[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}")
 # "Allow all commands for this chat": Claude Code's own session rule for Bash.
 ALL_COMMANDS = [
@@ -96,6 +98,8 @@ class ClaudeCodeProvider(AgentProvider):
         # so they can continue after Steed closes; others leave no history.
         self.keep = False
         self.workdir = None
+        # Claude Code's own web search (Access & Permissions; on by default).
+        self.own_web_search = True
         self.session_id = None
         self.model_info = None
         self.process = QProcess(self)
@@ -191,8 +195,9 @@ class ClaudeCodeProvider(AgentProvider):
             prefix,
             "--disallowedTools",
             *(f"{prefix}__{name}" for name in EXCLUDED_TOOLS),
+            *(() if self.own_web_search else OWN_WEB_TOOLS),
             "--append-system-prompt",
-            INSTRUCTIONS,
+            INSTRUCTIONS + ("" if self.own_web_search else NO_OWN_SEARCH),
         ]
         if self.model:
             arguments += ["--model", self.model]

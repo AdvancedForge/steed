@@ -172,9 +172,38 @@ PUBLIC_SITES_TEXT = (
 )
 
 
+# Codex and Claude Code search the web with their own tools, outside Steed
+# (on by default). Off: the agents Steed starts don't get those tools, so
+# they look things up through Steed, which follows the setting above.
+OWN_SEARCH_KEY = "agent_own_web_search"
+OWN_SEARCH = {
+    "on": "On: their own search",
+    "off": "Off: through Steed",
+}
+OWN_SEARCH_TEXT = (
+    "Agents' own web search",
+    "Codex and Claude Code can search the web and read pages with their own "
+    "tools, outside Steed, without your sign-ins. Off: the chats Steed starts "
+    "don't get those tools, so lookups go through Steed and follow the choice "
+    "above.",
+)
+
+
+def own_web_search(config):
+    """ "on" (the default) or "off", for the agents Steed starts."""
+    value = config.get(OWN_SEARCH_KEY, "on") if config is not None else "on"
+    return value if value in OWN_SEARCH else "on"
+
+
+def set_own_web_search(config, value):
+    if value not in OWN_SEARCH:
+        raise ValueError("Choose On or Off.")
+    config.set(OWN_SEARCH_KEY, value)
+
+
 def public_sites(config):
     """ "dont_ask" (the default) or "ask"."""
-    value = config.get(PUBLIC_SITES_KEY, "dont_ask")
+    value = config.get(PUBLIC_SITES_KEY, "dont_ask") if config is not None else None
     return value if value in PUBLIC_SITES else "dont_ask"
 
 

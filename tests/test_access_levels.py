@@ -379,6 +379,32 @@ class AccessPageTests(unittest.TestCase):
         self.assertEqual(access_levels.public_sites(self.registry.config), "ask")
         self.assertEqual(page.error, "")
 
+    def test_page_turns_the_agents_own_web_search_off(self):
+        tab = self.window._new_tab(url="steed:access", return_tab=True)
+        page = tab.workspace_controller
+        self.wait(lambda: page.surface.ready)
+        published = []
+        original = page.surface.publish
+        page.surface.publish = lambda state, **kw: (
+            published.append(state),
+            original(state, **kw),
+        )
+        page.publish()
+        agents = next(a for a in published[-1]["areas"] if a["id"] == "agents")
+        choice = agents["own_search"]
+        self.assertEqual(choice["value"], "on")
+        self.assertIn("outside Steed", choice["help"])
+        self.assertEqual([c["id"] for c in choice["choices"]], ["on", "off"])
+        page.command(
+            {
+                "context": page.context,
+                "sequence": page.sequence + 1,
+                "action": "own_search",
+                "value": "off",
+            }
+        )
+        self.assertEqual(access_levels.own_web_search(self.registry.config), "off")
+
     def test_approving_every_request_is_here_after_a_warning(self):
         from ui.prompts import MessageBox
 

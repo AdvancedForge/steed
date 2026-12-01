@@ -439,6 +439,51 @@ class AgentProviderTests(unittest.TestCase):
                 self.assertEqual(self.service.store.get(task).status, "cancelled")
                 self.assertFalse(self.sidebar.state["active"])
 
+    def launched(self, provider, own_web_search):
+        """The arguments a provider starts its program with."""
+        driver = provider(command=["agent-program"])
+        driver.own_web_search = own_web_search
+        folder = Path(self.directory.name)
+        with patch.object(QProcess, "start"):
+            driver.start(folder / "discovery.json", folder / "binding.json")
+        driver.deadline.stop()
+        arguments = driver.process.arguments()
+        driver.stopped = True
+        driver.deleteLater()
+        return arguments
+
+    def test_turning_off_the_agents_own_web_search_reaches_codex(self):
+        # Codex looked up prices with its own web search, outside Steed.
+        # On (the default), its own settings stand; off, Steed starts it
+        # with web_search = "disabled".
+        on = self.launched(CodexProvider, True)
+        self.assertNotIn('web_search="disabled"', on)
+        self.assertFalse(any(a.startswith("web_search") for a in on))
+        off = self.launched(CodexProvider, False)
+        self.assertIn('web_search="disabled"', off)
+        self.assertEqual(off[off.index('web_search="disabled"') - 1], "-c")
+        self.assertLess(off.index('web_search="disabled"'), off.index("app-server"))
+
+    def test_chats_follow_the_own_web_search_setting(self):
+        from browser import access_levels
+
+        values = {}
+        self.manager.registry.config = SimpleNamespace(
+            config_dir=Path(self.directory.name) / "settings",
+            get=lambda key, default=None: values.get(key, default),
+        )
+        task = self.chat()
+        self.assertTrue(self.drivers[-1].own_web_search)
+        self.assertEqual(
+            access_levels.own_web_search(self.manager.registry.config), "on"
+        )
+        values[access_levels.OWN_SEARCH_KEY] = "off"
+        second = self.manager.new_chat()
+        self.wait_for(lambda: self.manager.status(second) == "Codex ready")
+        self.assertFalse(self.drivers[-1].own_web_search)
+        self.assertIn('web_search="disabled"', self.drivers[-1].process.arguments())
+        self.assertIn(task, self.manager.chats)
+
     def test_native_permission_settings_are_preserved(self):
         task = self.chat("unsafe-profile")
         self.assertIn(task, self.manager.chats)

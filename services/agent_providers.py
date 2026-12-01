@@ -90,6 +90,36 @@ def codex_thread_saved(thread_id):
     return found
 
 
+def own_lookup(payload):
+    """An agent's own web search, or its fetch of a public web page, as a
+    permission request (Claude Code's WebSearch and WebFetch): {"tool",
+    "query" or "url"}, else None."""
+    from urllib.parse import urlsplit
+
+    from services.task_policy import everyday_origin
+
+    if not isinstance(payload, dict):
+        return None
+    if payload.get("method") != "item/permissions/requestApproval":
+        return None
+    permissions = (payload.get("params") or {}).get("permissions")
+    if not isinstance(permissions, dict):
+        return None
+    tool, data = permissions.get("tool"), permissions.get("input")
+    if not isinstance(data, dict):
+        return None
+    if tool == "WebSearch" and isinstance(data.get("query"), str):
+        return {"tool": "search", "query": data["query"][:200]}
+    url = data.get("url")
+    if tool == "WebFetch" and isinstance(url, str):
+        parts = urlsplit(url)
+        if parts.scheme in ("http", "https") and everyday_origin(
+            f"{parts.scheme}://{parts.netloc}"
+        ):
+            return {"tool": "fetch", "url": url[:300]}
+    return None
+
+
 class AgentProviders(QObject):
     changed = pyqtSignal()
     requested = pyqtSignal(str, str, object)
@@ -398,6 +428,13 @@ class AgentProviders(QObject):
             )
             driver = factory(self)
             driver.model = model
+            if hasattr(driver, "own_web_search"):
+                from browser import access_levels
+
+                driver.own_web_search = (
+                    access_levels.own_web_search(getattr(self.registry, "config", None))
+                    == "on"
+                )
             driver.expected_task_id = task.task_id
             if session is not None and agent == "codex":
                 driver.resume_thread = session["id"]
@@ -696,10 +733,33 @@ class AgentProviders(QObject):
         if chat is None:
             return
         self._report(task_id)
+        lookup = own_lookup(payload)
+        if lookup is not None and self._public_lookups():
+            # The agent's own web search, or its fetch of a public page: no
+            # sign-ins go with it, so it follows "Don't ask for public sites".
+            chat["driver"].respond(
+                request_id, {"permissions": payload["params"]["permissions"]}
+            )
+            try:
+                self.service.store.record_event(
+                    task_id, "agent.web_lookup", {"agent": chat["agent"], **lookup}
+                )
+            except sqlite3.Error:
+                self.service._fatal()
+                return
+            self.changed.emit()
+            return
         chat["requests"][request_id] = {"payload": payload, "claimed": False}
         self.states[task_id] = f"{chat['agent']} needs your input"
         self.requested.emit(task_id, request_id, payload)
         self.changed.emit()
+
+    def _public_lookups(self):
+        """Whether reading public sites goes without a popup (the default)."""
+        from browser import access_levels
+
+        config = getattr(self.registry, "config", None)
+        return access_levels.public_sites(config) == "dont_ask"
 
     def _resolve_request(self, task_id, request_id):
         chat = self.chats.get(task_id)

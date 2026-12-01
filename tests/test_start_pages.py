@@ -403,6 +403,9 @@ class AgentTourTests(unittest.TestCase):
             tour["Ask about any page"],
         )
         self.assertIn("public websites in a private window doesn't ask", AGENT_STEP)
+        # Their own web search is on, outside Steed, and says so.
+        self.assertIn("search the web with their own tools, outside Steed", asks)
+        self.assertIn("search the web with their own tools, outside Steed", AGENT_STEP)
         self.assertNotIn("before it does anything", AGENT_STEP)
 
     def test_welcome_has_the_agent_tour_and_steed_pages_keep_a_place(self):

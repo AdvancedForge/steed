@@ -1571,7 +1571,9 @@ AGENT_STEP = (
     "<p>Steed works fully without one. If you would like help, any assistant "
     "you like works here and gets the same tools. It asks you before it uses "
     "your own tabs or sign-ins, presses a button or sends a form; reading "
-    "public websites in a private window doesn't ask.</p>"
+    "public websites in a private window doesn't ask. Codex and Claude Code "
+    "can also search the web with their own tools, outside Steed (Access & "
+    "Permissions turns that off).</p>"
 )
 AGENT_ACTIONS = (
     '<div class="actions"><a class="button" href="steed://action/start">Start browsing</a>'
@@ -1606,8 +1608,10 @@ TOUR = (
         "Before it uses your own tabs or sign-ins, presses a button, sends a "
         "form or uses a file, a popup asks. Reading public websites in a "
         "private window, without your sign-ins, doesn't ask (Access & "
-        "Permissions → Ask every time brings the popup back). When a page "
-        "needs you (a captcha, a code), it hands the page over and waits.",
+        "Permissions → Ask every time brings the popup back). Codex and Claude "
+        "Code also search the web with their own tools, outside Steed, unless "
+        "you turn that off there. When a page needs you (a captcha, a code), "
+        "it hands the page over and waits.",
     ),
     (
         "Keep an eye on things",

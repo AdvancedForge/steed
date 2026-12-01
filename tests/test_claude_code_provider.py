@@ -84,6 +84,73 @@ class ClaudeCodeProviderTests(unittest.TestCase):
         self.wait_for(lambda: len(texts()) >= count)
         return texts()
 
+    def test_turning_off_the_agents_own_web_search_reaches_claude_code(self):
+        from PyQt6.QtCore import QProcess
+
+        def launched(own_web_search):
+            driver = ClaudeCodeProvider(command=["claude"])
+            driver.own_web_search = own_web_search
+            folder = Path(self.directory.name)
+            with patch.object(QProcess, "start"):
+                driver.start(folder / "discovery.json", folder / "binding.json")
+            driver.deadline.stop()
+            arguments = driver.process.arguments()
+            driver.stopped = True
+            driver.deleteLater()
+            return arguments
+
+        on = launched(True)
+        disallowed = on[
+            on.index("--disallowedTools") + 1 : on.index("--append-system-prompt")
+        ]
+        self.assertNotIn("WebSearch", disallowed)
+        self.assertNotIn("WebFetch", disallowed)
+        off = launched(False)
+        disallowed = off[
+            off.index("--disallowedTools") + 1 : off.index("--append-system-prompt")
+        ]
+        self.assertIn("WebSearch", disallowed)
+        self.assertIn("WebFetch", disallowed)
+        prompt = off[off.index("--append-system-prompt") + 1]
+        self.assertIn("own web search is turned off", prompt)
+
+    def test_its_own_web_search_follows_the_public_sites_choice(self):
+        from browser import access_levels
+
+        values = {"keep_agent_chats": False}
+        self.manager.registry.config = SimpleNamespace(
+            config_dir=Path(self.directory.name) / "settings",
+            get=lambda key, default=None: values.get(key, default),
+        )
+        # Don't ask for public sites (the default): no popup, and the lookup
+        # is noted for Agent Activity.
+        task = self.chat("websearch")
+        self.service.send_message(task, "Look it up")
+        self.assertEqual(self.agent_texts(task), ["Permission allow (once)"])
+        self.assertEqual(self.requests, [])
+        (event,) = self.service.store.recent_events(task, kinds=("agent.web_lookup",))
+        self.assertEqual(
+            event.payload,
+            {
+                "agent": "Claude Code",
+                "tool": "search",
+                "query": "synthetic headphones review",
+            },
+        )
+        # A page on this computer still asks.
+        local = self.chat("webfetch-local")
+        self.service.send_message(local, "Read it")
+        self.wait_for(lambda: self.requests)
+        # Ask every time brings the popup back.
+        values[access_levels.PUBLIC_SITES_KEY] = "ask"
+        self.requests.clear()
+        for done in (task, local):
+            self.manager._stop(done)
+        asked = self.chat("websearch")
+        self.service.send_message(asked, "Look it up")
+        self.wait_for(lambda: self.requests)
+        self.assertEqual(self.requests[0][0], asked)
+
     def test_turns_stream_once_and_report_the_runtime_model(self):
         task = self.chat()
         self.assertEqual(self.manager.status(task), "Claude Code ready")
