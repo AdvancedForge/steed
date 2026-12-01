@@ -190,6 +190,8 @@ class HtmlDialog(QDialog):
         self.header = header
         self.on_close = on_close
         self.source, self.owner = source, owner
+        # Where the keyboard was, to give it back when this closes.
+        self._return_focus = QApplication.focusWidget()
         source.hide()
         self._source_close = source.close
         source.close = self.close
@@ -920,6 +922,35 @@ class HtmlDialog(QDialog):
         if self.existing_surface:
             self.existing_surface.dispose()
         super().done(result)
+        self._give_back_keyboard()
+
+    def _give_back_keyboard(self):
+        """As a window manager does when a dialog closes: its window is the
+        active one again and the keyboard goes back where it was, so the
+        window's shortcuts work at once (Ctrl+Shift+O right after naming a
+        tab group did nothing until a click)."""
+        if not self.isWindow() or not getattr(self.source, "takes_keyboard", True):
+            return
+        # QWidget.window: some owners keep a .window attribute of their own.
+        owner = (
+            QWidget.window(self.owner)
+            if isinstance(self.owner, QWidget) and not sip.isdeleted(self.owner)
+            else None
+        )
+        if owner is None or sip.isdeleted(owner) or not owner.isVisible():
+            return
+        active = QApplication.activeWindow()
+        if active not in (None, self, owner) and QWidget.isVisible(active):
+            return  # You went on to another window meanwhile.
+        owner.activateWindow()
+        back = self._return_focus
+        if (
+            back is not None
+            and not sip.isdeleted(back)
+            and back.isVisible()
+            and back.window() is owner
+        ):
+            back.setFocus(Qt.FocusReason.ActiveWindowFocusReason)
 
     def reject(self):
         if not self.closed and not sip.isdeleted(self.source):

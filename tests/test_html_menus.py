@@ -293,6 +293,36 @@ class HtmlMenuTests(unittest.TestCase):
         self.assertGreaterEqual(placed.top(), corner.y())
         self.assertLess(placed.top(), corner.y() + 20)
 
+    def test_closing_a_prompt_gives_the_window_back_the_keyboard(self):
+        # Naming a tab group, then Ctrl+Shift+O: nothing, until a click.
+        # With no window active after the prompt closed, the keyboard went to
+        # a tab's hover preview (it could be made active).
+        from PyQt6.QtWidgets import QApplication
+
+        from ui.prompts import InputDialog
+        from ui.tab_preview import TabPreview
+
+        window = self.window()
+        window.activateWindow()
+        field = window.address_bar.address_input
+        field.setFocus()
+        self.wait_for(lambda: QApplication.focusWidget() is field)
+        source = InputDialog(window)
+        source.setWindowTitle("Tab Group")
+        source.setLabelText("Group name:")
+        host = self.present(source, window)
+        host.activateWindow()
+        self.wait_for(lambda: QApplication.activeWindow() is host)
+        host.reject()
+        self.wait_for(lambda: host.closed)
+        self.wait_for(lambda: QApplication.activeWindow() is window)
+        self.assertIs(QApplication.focusWidget(), field)
+        from PyQt6.QtCore import Qt
+
+        preview = TabPreview(window)
+        self.assertTrue(preview.windowFlags() & Qt.WindowType.WindowDoesNotAcceptFocus)
+        preview.deleteLater()
+
     def test_a_name_prompt_has_the_keyboard_and_enter_confirms_it(self):
         from PyQt6.QtWidgets import QApplication
 
