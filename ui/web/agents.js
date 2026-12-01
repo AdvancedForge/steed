@@ -826,6 +826,17 @@ $("tasks").addEventListener("keydown", event => {
 });
 $("more-chats").addEventListener("click", () => { showAllChats = !showAllChats; if (state) renderChats(state); });
 $("chats-toggle").addEventListener("click", () => setChatsOpen(!chatsOpen));
+// The chat list drops down over the chat: Escape, or a click anywhere else,
+// closes it, as a dropdown closes (the keyboard goes back to its button).
+document.addEventListener("keydown", event => {
+  if (!chatsOpen || event.key !== "Escape" || event.defaultPrevented) return;
+  event.preventDefault();
+  setChatsOpen(false);
+  $("chats-toggle").focus();
+});
+document.addEventListener("pointerdown", event => {
+  if (chatsOpen && !event.target.closest?.("#rail-body, #chats-toggle")) setChatsOpen(false);
+});
 $("model").addEventListener("change", () => command("model", {value: $("model").value}));
 $("chat-model").addEventListener("change", () => command("chat_model", {value: $("chat-model").value}));
 $("cost-ask").addEventListener("change", () => {

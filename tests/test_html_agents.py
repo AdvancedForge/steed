@@ -1471,3 +1471,37 @@ class HtmlAgentTests(unittest.TestCase):
             ),
             f"Message {name}…",
         )
+
+    def test_escape_or_a_click_elsewhere_closes_the_chat_list(self):
+        _, sidebar = self.loaded()
+        self.connect_task(sidebar, "Codex: Plan a trip")
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        opened = "document.getElementById('workspace').classList.contains('chats-open')"
+        self.click(sidebar, "chats-toggle")
+        self.wait_for(lambda: self.value(sidebar, opened))
+        # Escape closes it, as it closes any dropdown, and the keyboard is
+        # back on its button.
+        sidebar.surface.view.setFocus()
+        QTest.keyClick(sidebar.surface.view.focusProxy(), Qt.Key.Key_Escape)
+        self.wait_for(lambda: not self.value(sidebar, opened))
+        self.assertEqual(
+            self.value(sidebar, "document.activeElement.id"), "chats-toggle"
+        )
+        # A click in the conversation under it closes it too.
+        self.click(sidebar, "chats-toggle")
+        self.wait_for(lambda: self.value(sidebar, opened))
+        self.value(
+            sidebar,
+            "$('messages').dispatchEvent(new PointerEvent('pointerdown',"
+            " {bubbles: true})); true",
+        )
+        self.wait_for(lambda: not self.value(sidebar, opened))
+        # A click in the list itself keeps it open.
+        self.click(sidebar, "chats-toggle")
+        self.wait_for(lambda: self.value(sidebar, opened))
+        self.value(
+            sidebar,
+            "$('tasks').dispatchEvent(new PointerEvent('pointerdown',"
+            " {bubbles: true})); true",
+        )
+        self.assertTrue(self.value(sidebar, opened))
