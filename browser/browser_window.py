@@ -1582,6 +1582,7 @@ class BrowserWindow(QMainWindow):
             "search_tabs": search_tabs_action,
             "reader": self.reader_action,
             "agents": self.agent_sidebar_action,
+            "bookmarks_bar": self.bookmarks_bar_action,
         }
         self.shortcut_keys = {}
         self._native_layout_actions = {
@@ -1769,7 +1770,8 @@ class BrowserWindow(QMainWindow):
 
         self.bookmarks_bar = BookmarksBar(self.chrome_column)
         self.bookmarks_bar.opened.connect(self._open_bookmark)
-        self.bookmarks_bar.setVisible(bool(self.config.get("bookmarks_bar", False)))
+        self.bookmarks_bar.import_requested.connect(self._open_import)
+        self.bookmarks_bar.setVisible(self._bookmarks_bar_mode() == "always")
         layout.addWidget(self.bookmarks_bar)
         self.loading_indicator = QProgressBar()
         self.loading_indicator.setRange(0, 100)
@@ -4440,6 +4442,39 @@ class BrowserWindow(QMainWindow):
                 window.bookmarks_bar_action.setChecked(bool(shown))
                 window.bookmarks_bar_action.blockSignals(False)
                 window._refresh_bookmarks_bar()
+                window._fit_bookmarks_bar()
+
+    def _bookmarks_bar_mode(self):
+        """always (View → Bookmarks Bar on), never (turned off), or newtab:
+        not chosen yet, it shows on New Tab only, as in Chrome and Firefox, so
+        people find it (with nothing imported it was simply missing)."""
+        chosen = self.config.get("bookmarks_bar", None)
+        if chosen is None:
+            return "newtab"
+        return "always" if chosen is True else "never"
+
+    def _fit_bookmarks_bar(self):
+        """On New Tab only (the default): shown while a New Tab is in front."""
+        bar = getattr(self, "bookmarks_bar", None)
+        if bar is None or self._closing or getattr(self, "app_url", None):
+            return
+        mode = self._bookmarks_bar_mode()
+        bar.set_new_tab_only(mode == "newtab")
+        if mode != "newtab" or getattr(self, "_was_fullscreen", False):
+            return
+        tab = self._current_browser_tab() if self.tabs else None
+        compact = getattr(self, "compact", None)
+        shown = (
+            tab is not None
+            and not tab.workspace_name
+            and page_name(tab.url()) == "newtab"
+            # Compact mode gives the page the whole window.
+            and not (compact is not None and compact.active)
+        )
+        if shown != (not bar.isHidden()):
+            bar.setVisible(shown)
+            if shown:
+                self._refresh_bookmarks_bar()
 
     def bookmarks_imported(self, added):
         """After an import brings bookmarks in, the bookmarks bar shows them,
@@ -4484,6 +4519,7 @@ class BrowserWindow(QMainWindow):
         if bar is None or bar.isHidden():
             return
         source = self._bookmarks_profile()
+        bar.can_import = not self.profile_manager.is_search_profile()
         try:
             bookmarks = (
                 self.profile_manager.registry.start_pages.state(source).get(
@@ -5221,6 +5257,7 @@ class BrowserWindow(QMainWindow):
         self.handoff_bar.tab_changed()
         self.store_bar.update_for(self.tabs[index].url())
         self.page_access_bar.update_for(self.tabs[index].url())
+        self._fit_bookmarks_bar()
         self.passkey_bar.tab_changed(self.tabs[index])
         if self.address_bar.extension_pins:
             self._refresh_extension_pins()  # Badges can differ per tab.
@@ -7324,6 +7361,7 @@ class BrowserWindow(QMainWindow):
         if tab == self.tabs[self.current_tab_index]:
             self.store_bar.update_for(url)
             self.page_access_bar.update_for(url)
+            self._fit_bookmarks_bar()
             self._update_history_buttons()
             # History can commit just after the address changes.
             QTimer.singleShot(0, self._update_history_buttons)
@@ -10613,6 +10651,7 @@ class BrowserWindow(QMainWindow):
             self.compact = CompactChrome(self)
         if self.compact.active != value["compact"]:
             self.compact.enable(value["compact"])
+            self._fit_bookmarks_bar()
             self._update_loading_indicator()
             # The page now starts higher or lower: redo the glass picture.
             QTimer.singleShot(0, self._resized)

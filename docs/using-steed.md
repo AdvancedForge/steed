@@ -147,9 +147,12 @@ refresh the manager. New Tab shows the first 24 bookmarks with **Manage all**.
 bookmarks under the toolbar in every window, in the order you keep them; a
 folder is one button that opens its bookmarks, and what does not fit goes
 under **»**. Click opens in the current tab, middle-click or `Ctrl`+click in a
-new one. Off until you turn it on, or until an import brings bookmarks in
-(from another browser, a bookmarks file or the manager's Import…), as in
-Chrome; once you have turned it off yourself, imports leave it off.
+new one. Until you choose, it shows on New Tab pages only (as in Chrome and
+Firefox), so you can find it; empty, it says where bookmarks come from, how to
+show it on every page, and offers **Import bookmarks…**. Turned on it shows on
+every page, as it does after an import brings bookmarks in (from another
+browser, a bookmarks file or the manager's Import…); once you have turned it
+off yourself, it stays off, on New Tab too, and imports leave it off.
 Incognito windows show the bookmarks of the profile they were opened from, to
 open there, and a bookmark you add in incognito (Ctrl+D or the star) is saved
 to that profile ("Saved to Global's bookmarks"), as Firefox keeps bookmarks

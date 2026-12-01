@@ -277,6 +277,35 @@ class WindowTests(unittest.TestCase):
         self.window.bookmarks_bar_action.trigger()
         self.assertFalse(bar.isVisible())
 
+    def test_the_bookmarks_bar_shows_on_new_tab_until_you_choose(self):
+        # With nothing imported the bar was hidden, so "missing" (ai review).
+        # As in Chrome and Firefox it shows on New Tab until you choose, and
+        # empty it says where bookmarks come from and offers to import them.
+        window, bar = self.window, self.window.bookmarks_bar
+        self.assertIsNone(window.config.get("bookmarks_bar"))
+        page = window._new_tab(url="about:blank", return_tab=True)
+        self.wait(lambda: bar.isHidden())
+        newtab = window._new_tab(url="steed:newtab", return_tab=True)
+        self.wait(lambda: bar.isVisible())
+        self.assertTrue(bar.import_button.isVisible())
+        self.assertIn("appear here", bar.empty.text())
+        self.assertIn(
+            "Bookmarks Bar (Ctrl+Shift+B) shows it on every page", bar.empty.text()
+        )
+        asked = []
+        bar.import_requested.connect(lambda: asked.append(True))
+        bar.import_button.click()
+        self.assertEqual(asked, [True])
+        window._switch_tab(window.tabs.index(page))
+        self.assertTrue(bar.isHidden())
+        # On (Ctrl+Shift+B): every page; off again: none, New Tab too.
+        window.bookmarks_bar_action.trigger()
+        self.assertTrue(bar.isVisible())
+        self.assertNotIn("every page", bar.empty.text())
+        window.bookmarks_bar_action.trigger()
+        window._switch_tab(window.tabs.index(newtab))
+        self.assertTrue(bar.isHidden())
+
     def test_incognito_shows_the_bookmarks_of_the_profile_it_came_from(self):
         pages = self.window.profile_manager.registry.start_pages
         name = self.window.profile_manager.current_profile_name

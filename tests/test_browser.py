@@ -1622,7 +1622,7 @@ class BrowserTests(unittest.TestCase):
         window = self.window
         window.resize(900, 600)
         window.show()
-        window.bookmarks_bar.show()
+        window.show_bookmarks_bar(True)  # On every page, not New Tab alone.
         panel = QDockWidget("Agent", window)  # A docked panel (the agent chat).
         panel.setWidget(QLabel("chat"))
         window.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, panel)

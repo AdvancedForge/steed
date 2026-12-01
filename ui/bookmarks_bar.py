@@ -65,6 +65,7 @@ class LinkButton(QToolButton):
 
 class BookmarksBar(QWidget):
     opened = pyqtSignal(str, bool)  # url, in a new tab
+    import_requested = pyqtSignal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -83,16 +84,39 @@ class BookmarksBar(QWidget):
         self.empty = QToolButton(self)
         self.empty.setEnabled(False)
         self.empty.setAutoRaise(True)
+        # Empty, as in Chrome: where bookmarks come from, and a way to bring
+        # yours from another browser.
+        self.import_button = QToolButton(self)
+        self.import_button.setText("Import bookmarks…")
+        self.import_button.setAutoRaise(True)
+        self.import_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.import_button.clicked.connect(self.import_requested.emit)
+        self.on_new_tab_only = False
+        self.can_import = True  # Not in incognito: nothing is imported there.
+        self.keys = {}
         self.show_keys({})
         self.items = []
 
     def show_keys(self, keys):
-        """The empty bar names the shortcut Bookmark This Page has now."""
+        """The empty bar names the shortcuts Bookmark This Page and the bar
+        itself have now."""
         from browser.shortcuts import with_keys
 
-        self.empty.setText(
-            with_keys("Bookmarks you add", keys.get("bookmark", "")) + " appear here"
-        )
+        self.keys = dict(keys)
+        text = with_keys("Bookmarks you add", keys.get("bookmark", "")) + " appear here"
+        if self.on_new_tab_only:
+            # Shown on New Tab only (not yet chosen): how to keep it.
+            text += (
+                ". "
+                + with_keys("View → Bookmarks Bar", keys.get("bookmarks_bar", ""))
+                + " shows it on every page"
+            )
+        self.empty.setText(text)
+
+    def set_new_tab_only(self, only):
+        if only != self.on_new_tab_only:
+            self.on_new_tab_only = only
+            self.show_keys(self.keys)
 
     def set_bookmarks(self, bookmarks):
         self.items = items_of(bookmarks)
@@ -113,9 +137,11 @@ class BookmarksBar(QWidget):
             self.buttons.append(button)
             self.row.addWidget(button)
         self.row.addWidget(self.empty)
+        self.row.addWidget(self.import_button)
         self.row.addStretch(1)
         self.row.addWidget(self.more)
         self.empty.setVisible(not self.items)
+        self.import_button.setVisible(not self.items and self.can_import)
         self._fit()
 
     def _menu(self, links, parent):
