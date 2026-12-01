@@ -83,7 +83,9 @@ profile that receives cookies shared from the global profile, and then for that
 profile and the global one. While you use just the global profile or incognito,
 nothing is inspected (about 80 MB per profile saved) and the cookie viewer shows
 live changes rather than a full reading. Switching back to "Start with Steed"
-starts the waiting inspections at once. A setting added in a newer Steed and
+starts the waiting inspections at once. Incognito shares no sign-ins, so even
+with Steed it is inspected only once a window shows it (for that window's full
+cookie list). A setting added in a newer Steed and
 never stored follows the mode your other settings match, so a Memory saver
 setup stays Memory saver.
 

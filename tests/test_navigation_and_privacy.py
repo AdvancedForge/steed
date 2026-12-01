@@ -442,11 +442,17 @@ class NavigationAndPrivacyTests(unittest.TestCase):
         self.assertIs(
             self.window.profile_manager.search_profile, registry.search_profile
         )
-        self.assertIn("search", registry.snapshots)
+        # The new one is inspected once a window shows it (incognito shares
+        # no sign-ins; its cookie list is all inspecting it is for).
+        self.assertIs(
+            registry.deferred_inspection.get("search"), registry.search_profile
+        )
+        self.assertNotIn("search", registry.snapshots)
         self.window._switch_to_profile("search")
         self.assertIs(
             self.window.profile_manager.current_profile, registry.search_profile
         )
+        self.wait(lambda: "search" in registry.snapshots)
 
     def test_incognito_is_kept_while_another_window_uses_it(self):
         registry = self.window.profile_manager.registry

@@ -643,10 +643,16 @@ class ProfileRegistry(QObject):
         return memory_modes.values(self.config)["cookie_inspection"] == "needed"
 
     def prepare_inspection(self, name, profile):
-        if self._inspect_on_demand():
+        # Incognito shares no sign-ins: inspecting it only completes an
+        # incognito window's cookie list, so with Steed it waits for one
+        # (it cost about 80 MB from the start, for good in Performance).
+        if self._inspect_on_demand() or name == "search":
             self.deferred_inspection[name] = profile
             return
         self._start_inspection(name, profile)
+
+    def _incognito_shown(self):
+        return any(owner.current_profile_name == "search" for owner in self.owners)
 
     def ensure_inspection(self, name):
         """Start inspection a shown profile needs: it and the global profile.
@@ -655,6 +661,12 @@ class ProfileRegistry(QObject):
         alone, and incognito, need none; nor does one while sharing is off,
         unless the person chose sites from the cookie list to share.
         """
+        if name == "search" and not self._inspect_on_demand():
+            # With Steed: an incognito window's full cookie list.
+            profile = self.deferred_inspection.pop("search", None)
+            if profile is not None and profile is self.search_profile:
+                self._start_inspection("search", profile)
+            return
         if name in ("global", "search"):
             return
         if self.sharing_off() and not self.sharing.states.get(name, {}).get("opt_in"):
@@ -667,6 +679,8 @@ class ProfileRegistry(QObject):
     def start_deferred_inspection(self):
         """After switching the setting back to "Start with Steed"."""
         for name, profile in list(self.deferred_inspection.items()):
+            if name == "search" and not self._incognito_shown():
+                continue  # Until an incognito window shows it.
             del self.deferred_inspection[name]
             if self.profiles.get(name) is profile or (
                 name == "search" and profile is self.search_profile
