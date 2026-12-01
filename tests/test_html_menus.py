@@ -269,6 +269,36 @@ class HtmlMenuTests(unittest.TestCase):
             window.removeDockWidget(dock)
             dock.deleteLater()
 
+    def test_a_dialog_keeps_its_own_height_beside_a_sidebar(self):
+        # Only its width is fitted to the page: made as short as the page
+        # area, a dialog's buttons and fields scrolled out of view.
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtWidgets import QDockWidget, QWidget
+
+        from ui.prompts import InputDialog
+
+        window = self.window()
+        window.setGeometry(0, 0, 780, 560)
+        dock = QDockWidget("Panel", window)
+        dock.setWidget(QWidget())
+        dock.setMinimumWidth(300)
+        window.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, dock)
+        dock.show()
+        try:
+            self.wait_for(lambda: window.page_area().width() < 500)
+            self.assertLess(window.page_area().height(), 500)
+            source = InputDialog(window)
+            source.setWindowTitle("Edit watch")
+            source.setLabelText("Watch:")
+            source.popup_size = (400, 520)
+            host = window._present_dialog(source, modal=False, force_html=True)
+            height = host.height()
+            host.close()
+            self.assertEqual(height, 520)
+        finally:
+            window.removeDockWidget(dock)
+            dock.deleteLater()
+
     def test_ctrl_d_opens_a_small_bubble_under_the_star(self):
         # As Chrome's: a bubble under the star, not a big dialog over the
         # page and the agent sidebar.

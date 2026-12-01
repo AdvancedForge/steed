@@ -118,9 +118,9 @@ def page_frame(owner):
     return owner
 
 
-# The narrowest and shortest a popup is made to fit beside a docked panel
-# (below these it runs over the panel rather than become unreadable).
-POPUP_MIN = (360, 300)
+# The narrowest a popup is made to fit beside a docked panel (narrower, it
+# runs over the panel rather than become unreadable).
+POPUP_MIN_WIDTH = 360
 
 
 def place_popup(widget, owner, anchor=None, size=(780, 640)):
@@ -128,9 +128,9 @@ def place_popup(widget, owner, anchor=None, size=(780, 640)):
     Without one (a shortcut, a button in a page) it opens centred over its
     owner's page area, below the toolbar, rather than in the corner."""
     # Over a main window's page area, beside a panel docked next to it (the
-    # agent sidebar), not over it: a popup wider or taller than the page area
-    # is made to fit it (Find a page you saw, Edit watch, a bookmark ran over
-    # the sidebar and cut its text).
+    # agent sidebar), not over it: a popup wider than the page area is made
+    # to fit it (Find a page you saw, Edit watch, a bookmark ran over the
+    # sidebar and cut its text). Its height stays its own, within the screen.
     frame = page_frame(owner)
     centre = frame.mapToGlobal(frame.rect().center())
     point = anchor or centre
@@ -142,8 +142,7 @@ def place_popup(widget, owner, anchor=None, size=(780, 640)):
         area = QRect(frame.mapToGlobal(QPoint(0, 0)), frame.size()).adjusted(
             12, 8, -12, -8
         )
-        width = min(width, max(POPUP_MIN[0], area.width()))
-        height = min(height, max(POPUP_MIN[1], area.height()))
+        width = min(width, max(POPUP_MIN_WIDTH, area.width()))
     widget.resize(width, height)
     if anchor is None:
         top = owner.mapToGlobal(QPoint(0, 64)).y()
