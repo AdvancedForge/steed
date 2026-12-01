@@ -250,8 +250,8 @@ class FindInHistoryDialog(HtmlSettingsDialog):
     def _picked(self, *_):
         chosen = str(self.find_with.currentData() or "")
         if chosen.startswith("assistant:"):
-            # The one you pick is your helper from now on (as in Agents →
-            # Helper Assistant), as the note says.
+            # The one you pick does Steed's quick jobs from now on (as in
+            # Settings → Agents → Quick jobs).
             from services import agent_once
             from ui.assistant_choice import choose
 
@@ -270,8 +270,7 @@ class FindInHistoryDialog(HtmlSettingsDialog):
             "their text when Remember what I read is on), and Steed ranks them "
             "itself. A service on this computer keeps it all here."
             if embeddings
-            else f"Describe it and {self.assistant_name} (your helper assistant) "
-            "looks through the titles, "
+            else f"Describe it and {self.assistant_name} looks through the titles, "
             f"sites and dates of your last month ({len(self.pages)} pages: no "
             "page text, no banking, health or sign-in sites, nothing from "
             "incognito). Nothing is kept. With Remember what I read on, the "

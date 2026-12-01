@@ -335,13 +335,7 @@ class AutomationEditor(HtmlSettingsDialog):
         except ValueError as error:
             self.status.setText(str(error))
             return
-        window = self.window
-        uses_helper = any(s["do"] in ("ask", "decide") for s in self.steps)
         self.accept()
-        if uses_helper:  # It will ask in the background: settle who, now.
-            from ui.assistant_choice import ensure
-
-            ensure(window, lambda _command: None)
 
 
 class AutomationsDialog(HtmlSettingsDialog):

@@ -118,16 +118,12 @@ class FindDialogTests(unittest.TestCase):
                 ],
             )
             self.assertEqual(dialog.find_with.currentIndex(), 0)
-            self.assertIn(
-                "Claude Code (your helper assistant) looks through", dialog.note.text()
-            )
-            # Your sidebar agent instead: it is your helper from now on.
+            self.assertIn("Claude Code looks through", dialog.note.text())
+            # Your sidebar agent instead: it does the quick jobs from now on.
             dialog.find_with.setCurrentIndex(1)
             self.assertEqual(config.get("watch_agent"), "codex")
             self.assertEqual(dialog.command[0], "codex")
-            self.assertIn(
-                "Codex (your helper assistant) looks through", dialog.note.text()
-            )
+            self.assertIn("Codex looks through", dialog.note.text())
         dialog.close()
 
     def test_remembered_text_finds_pages_on_this_computer(self):

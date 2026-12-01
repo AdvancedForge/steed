@@ -1,5 +1,5 @@
-"""Which assistant helps with Steed's small jobs: asked once when there are
-several, remembered, and changed in Agents → Helper Assistant."""
+"""Which assistant does Steed's quick jobs: your sidebar agent, without a
+second question, unless Settings → Agents → Quick jobs picks another."""
 
 import unittest
 from unittest.mock import patch
@@ -7,7 +7,7 @@ from unittest.mock import patch
 import test_writing_help as fixture
 
 from services import agent_once
-from ui.assistant_choice import HelperDialog, ensure
+from ui.assistant_choice import ensure
 
 MODELS = [
     {"name": "Home model", "base_url": "http://127.0.0.1:9/v1", "model": "a"},
@@ -21,81 +21,55 @@ class HelperChoiceTests(unittest.TestCase):
     tearDown = fixture.WritingHelpTests.tearDown
     wait = fixture.WritingHelpTests.wait
 
-    def test_several_assistants_ask_once_then_remember(self):
+    def test_quick_jobs_use_your_sidebar_agent_without_asking(self):
         config = self.window.config
         config.set("models", MODELS)
+        config.set("new_chat_agent", "model:Work model")  # Chosen in Welcome.
         used = []
-        dialog = ensure(self.window, used.append)
-        self.assertIsInstance(dialog, HelperDialog)
-        self.assertEqual(used, [])  # Nothing is sent before you choose.
-        # It opens by saying what the helper does, in everyday words, not by
-        # naming Steed's commands.
-        from PyQt6.QtWidgets import QLabel
-
-        intro = dialog.findChildren(QLabel)[0].text()
-        self.assertTrue(intro.startswith("Some small jobs in Steed need"))
-        self.assertNotIn("Describe it instead", intro)
-        dialog.list.setCurrentRow(1)
-        dialog.use()
-        self.assertEqual(config.get("watch_agent"), "model:Work model")
-        self.assertEqual(used[0]["name"], "Work model")
-        self.assertIsNone(ensure(self.window, used.append))  # Not asked again.
-        self.assertEqual(used[1]["name"], "Work model")
-        # The menu shows it and changes it.
-        self.window._fill_helper_menu()
-        actions = self.window.helper_menu.actions()
-        self.assertEqual([a.text() for a in actions], ["Home model", "Work model"])
-        self.assertTrue(actions[1].isChecked())
-        actions[0].trigger()
-        self.assertEqual(agent_once.agent_command(config)["name"], "Home model")
-
-    def test_cancel_sends_nothing_and_one_assistant_needs_no_question(self):
-        config = self.window.config
-        config.set("models", MODELS)
-        used = []
-        dialog = ensure(self.window, used.append)
-        dialog.reject()
-        self.assertEqual(used, [])
-        self.assertEqual(config.get("watch_agent", ""), "")
-        config.set("models", MODELS[:1])
+        # No second question: your sidebar agent answers at once.
         self.assertIsNone(ensure(self.window, used.append))
-        self.assertEqual(used[0]["name"], "Home model")
-        self.assertEqual(config.get("watch_agent"), "model:Home model")
+        self.assertEqual(used[0]["name"], "Work model")
+        self.assertFalse(self.window._html_dialogs)
+        self.assertEqual(config.get("watch_agent", ""), "")
+        # Another agent for new chats: quick jobs follow it.
+        config.set("new_chat_agent", "model:Home model")
+        ensure(self.window, used.append)
+        self.assertEqual(used[1]["name"], "Home model")
+        # Settings → Agents → Quick jobs picks another, and back.
+        self.assertEqual(
+            agent_once.quick_job_choices(config),
+            [
+                ("", "Your sidebar agent (Home model)"),
+                ("model:Home model", "Home model"),
+                ("model:Work model", "Work model"),
+            ],
+        )
+        agent_once.choose_quick_jobs(config, "model:Work model")
+        ensure(self.window, used.append)
+        self.assertEqual(used[2]["name"], "Work model")
+        agent_once.choose_quick_jobs(config, "")
+        ensure(self.window, used.append)
+        self.assertEqual(used[3]["name"], "Home model")
+        with self.assertRaises(ValueError):
+            agent_once.choose_quick_jobs(config, "model:Gone")
 
-    def test_your_sidebar_agent_is_offered_first_in_one_click(self):
-        from PyQt6.QtWidgets import QLabel
-
+    def test_with_no_agent_chosen_quick_jobs_use_the_one_new_chats_would(self):
         config = self.window.config
-        config.set("new_chat_agent", "claude")  # Set up in Welcome.
         used = []
         with (
             patch.object(agent_once, "installed_agents", lambda: ["codex", "claude"]),
             patch("shutil.which", return_value="/usr/bin/agent"),
         ):
-            dialog = ensure(self.window, used.append)
-            self.assertIsInstance(dialog, HelperDialog)
-            self.assertEqual(dialog.choices[0][0], "claude")
-            self.assertEqual(
-                dialog.list.item(0).text(), "Claude Code (your sidebar agent)"
-            )
-            # The difference, in one line.
-            texts = [label.text() for label in dialog.findChildren(QLabel)]
-            self.assertIn(
-                "Claude Code is your agent in the sidebar, where it chats and can "
-                "use your tabs; as the helper it only answers these questions, "
-                "with no browser access.",
-                texts,
-            )
-            self.assertEqual(dialog.use_button.text(), "Use Claude Code")
-            dialog.use_button.click()
-            self.assertEqual(config.get("watch_agent"), "claude")
-            self.assertEqual(used[0][0], "claude")
-            # Agents → Helper Assistant says which is the sidebar's.
-            self.window._fill_helper_menu()
-            self.assertEqual(
-                [a.text() for a in self.window.helper_menu.actions()],
-                ["Codex", "Claude Code (your sidebar agent)"],
-            )
+            # Nothing chosen anywhere: Codex, as the sidebar's first.
+            ensure(self.window, used.append)
+            self.assertEqual(used[0][0], "codex")
+            # Claude Code chosen in Welcome: Claude Code, with its model.
+            config.set("new_chat_agent", "claude")
+            config.set("agent_models", {"claude": "sonnet"})
+            ensure(self.window, used.append)
+            self.assertEqual(used[1][0], "claude")
+            self.assertEqual(used[1][-2:], ["--model", "sonnet"])
+            self.assertFalse(self.window._html_dialogs)
 
     def test_installed_agents_count_and_none_says_so(self):
         with patch.object(agent_once, "installed_agents", lambda: ["codex", "claude"]):
