@@ -56,9 +56,10 @@ Tabs…) opens its panel, while pages (Settings, Style, Customize) wait for a
 click; Customize New Tab shows the background as three pictures (photo, colour,
 your image) and what goes with the one chosen, with the rest under *More
 options*; the agent sidebar shows one way to start (others under *Other ways
-to start*); Settings and Steed's full pages show each explanation as one
-quiet line that opens when you point at the setting, and Settings shows its
-Save bar only when something changed. **Settings → Everything** lists every
+to start*); Settings shows each explanation as one quiet line, the rest
+behind its **More** (a click: pointing at a setting never changes the page,
+so nothing moves under the pointer), and shows its Save bar only when
+something changed. **Settings → Everything** lists every
 Steed page, grouped (browsing, privacy and security, look, agents, more),
 each a click away.
 `steed:newtab` is both the initial Home and New Tab address. Change them separately
