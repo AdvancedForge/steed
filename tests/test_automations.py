@@ -574,6 +574,55 @@ class RunTests(unittest.TestCase):
         editor.timing.setCurrentIndex(editor.timing.findText("Weekends at"))
         self.assertEqual(editor.values()["trigger"]["days"], [5, 6])
 
+    def test_a_long_result_notifies_its_start_and_a_click_shows_it_all(self):
+        from services.automations import notification_body
+        from ui.automations_dialog import RunHistoryDialog
+        from ui.notifications import notifications_for
+
+        self.assertEqual(notification_body("Kettle is $44."), "Kettle is $44.")
+        headlines = (
+            "1. Spain's right wing heads for power as Sánchez resigns as Socialist"
+            " Party leader\n2. Spain's conservatives celebrate win\n3. Three"
+            " questions facing Nvidia's Jensen Huang"
+        )
+        service = self.automations()
+        registry = self.window.profile_manager.registry
+        sent = []
+        with patch.object(
+            notifications_for(registry),
+            "notify",
+            side_effect=lambda summary, body="", on_click=None, **_: sent.append(
+                (summary, body, on_click)
+            ),
+        ):
+            item = service.add(
+                {
+                    "name": "Headlines",
+                    "trigger": {"kind": "manual"},
+                    "steps": [{"do": "notify", "value": headlines}],
+                },
+                self.window.profile_manager.current_profile_name,
+            )
+            service.run(item["id"])
+            self.wait(lambda: sent)
+        summary, body, on_click = sent[0]
+        # The first headline, and that two more are a click away.
+        self.assertEqual(summary, "Headlines")
+        self.assertEqual(
+            body,
+            "1. Spain's right wing heads for power as Sánchez resigns as Socialist"
+            " Party leader\n…and 2 more lines. Click to see it all (also in"
+            " Automations → History).",
+        )
+        on_click()
+        (shown,) = [
+            host.source
+            for host in self.window._html_dialogs
+            if isinstance(host.source, RunHistoryDialog)
+        ]
+        self.assertEqual(shown.automation["id"], item["id"])
+        shown.reject()
+
     def test_a_schedule_says_when_once(self):
         from ui.automations_dialog import AutomationEditor
 

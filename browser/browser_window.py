@@ -3389,7 +3389,24 @@ class BrowserWindow(QMainWindow):
 
         automations.chat.connect(automation_chat)
         automations.skill.connect(automation_skill)
-        automations.notify.connect(lambda title, text: notifier.notify(title, text))
+
+        def automation_notified(automation, title, text):
+            # A long result shows its start; clicking shows all of it.
+            from services.automations import notification_body
+
+            def show_all():
+                window = window_for(automation)
+                if window is not None:
+                    from ui.automations_dialog import show_history
+
+                    window.showNormal()
+                    window.raise_()
+                    window.activateWindow()
+                    show_history(window, automation["id"])
+
+            notifier.notify(title, notification_body(text), on_click=show_all)
+
+        automations.notified.connect(automation_notified)
         automations.open_page.connect(automation_open)
 
         def routine_needs_you(routine, url):

@@ -1868,7 +1868,7 @@ writing `{last}`:
 | Ask your assistant | a one-off answer from the assistant you chose, with no tools |
 | Start a chat | a new agent chat with the text, which may act with your approvals |
 | Run a skill | one of your skills, with the text |
-| Notify me | a desktop notification |
+| Notify me | a desktop notification: a short result whole; of a longer one, its first lines and how many more, and clicking it shows it all (the run in History) |
 | Open a page | a new tab |
 | Go on only if it contains | stops unless the text so far contains something |
 | Go on only if it changed | stops unless the text differs from the last run's |

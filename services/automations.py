@@ -291,6 +291,37 @@ def trim(text):
     return text if len(text) <= LOG_CHARS else text[: LOG_CHARS - 1] + "…"
 
 
+# A notification shows a short result whole; of a longer one, its first lines
+# and how to see the rest (a desktop shows only the start of a notification).
+NOTE_LINES = 2
+NOTE_CHARS = 100
+
+
+def notification_body(text):
+    """What an automation's notification says: all of a short result, else
+    its first lines and that the rest is a click away (and in History)."""
+    lines = [" ".join(line.split()) for line in str(text or "").splitlines()]
+    lines = [line for line in lines if line]
+    whole = "\n".join(lines)
+    if len(lines) <= NOTE_LINES and len(whole) <= NOTE_CHARS:
+        return whole
+    shown, size = [], 0
+    for line in lines[:NOTE_LINES]:
+        if shown and size + len(line) > NOTE_CHARS:
+            break
+        if len(line) > NOTE_CHARS:
+            cut = line[: NOTE_CHARS - 1]
+            line = (cut[: cut.rfind(" ")] if " " in cut else cut).rstrip(" ,;:") + "…"
+        shown.append(line)
+        size += len(line)
+    rest = len(lines) - len(shown)
+    more = f"…and {rest} more line{'s' * (rest != 1)}. " if rest else ""
+    return (
+        "\n".join(shown)
+        + f"\n{more}Click to see it all (also in Automations → History)."
+    )
+
+
 def fill(text, last):
     """{last} in a step's text becomes what the step before produced."""
     return text.replace("{last}", last[:TEXT_LIMIT])
@@ -304,6 +335,7 @@ class Automations(QObject):
     chat = pyqtSignal(dict, str)  # automation, message for a new agent chat
     skill = pyqtSignal(dict, str, str)  # automation, skill id, text
     notify = pyqtSignal(str, str)  # title, text
+    notified = pyqtSignal(dict, str, str)  # the automation, title, text
     open_page = pyqtSignal(str)
     needs_you = pyqtSignal(dict, str)  # automation, a page that wants a sign-in
 
@@ -644,7 +676,9 @@ class Automations(QObject):
             self.skill.emit(dict(item), value, last)
             self._advance()
         elif do == "notify":
-            self.notify.emit(step.get("title", item["name"]), fill(value, last)[:400])
+            title, text = step.get("title", item["name"]), fill(value, last)[:400]
+            self.notify.emit(title, text)
+            self.notified.emit(dict(item), title, text)
             self._advance()
         elif do == "open":
             self.open_page.emit(fill(value, last))

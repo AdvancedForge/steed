@@ -467,6 +467,16 @@ class AutomationsDialog(HtmlSettingsDialog):
             self.service.remove(item["id"])
 
 
+def show_history(window, automation_id):
+    """An automation's runs, newest first (a notification's click)."""
+    item = window.profile_manager.registry.automations.get(automation_id)
+    if item is None:
+        return None
+    dialog = RunHistoryDialog(window, item)
+    window._present_dialog(dialog, modal=False)
+    return dialog
+
+
 def describe_run(run):
     """One run, step by step, as the history shows it."""
     lines = [f"Started with: {run['start']}" if run.get("start") else "Started"]
