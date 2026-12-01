@@ -391,6 +391,22 @@ class TaskApprovalDialog(HtmlSettingsDialog):
         self.done(QDialog.DialogCode.Accepted)
 
 
+def your_prompt(windows):
+    """The open prompt you started yourself (its source says your_prompt), as
+    its window shows it, or None."""
+    for window in windows:
+        for host in getattr(window, "_html_dialogs", ()):
+            source = getattr(host, "source", None)
+            if (
+                not host.closed
+                and source is not None
+                and not sip.isdeleted(source)
+                and getattr(source, "your_prompt", False)
+            ):
+                return host
+    return None
+
+
 class TaskApprovalQueue(QObject):
     def __init__(self, registry, service):
         super().__init__(registry)
@@ -514,6 +530,16 @@ class TaskApprovalQueue(QObject):
         ]
         if not windows:
             return
+        if pending and not self.service.auto_approve_requests:
+            # One prompt at a time: an agent's question waits while one you
+            # opened yourself (Give tab control…) is open, then comes up
+            # whole, rather than drawn over it.
+            yours = your_prompt(windows)
+            if yours is not None:
+                if not getattr(yours, "_queue_waits", False):
+                    yours._queue_waits = True
+                    yours.finished.connect(lambda _: self.schedule())
+                return
         parent = QApplication.activeWindow()
         if parent not in windows:
             parent = windows[0]
@@ -741,6 +767,27 @@ class TaskApprovalQueue(QObject):
             if item
             else "recovery:" + task.task_id
         )
+
+    def step_aside(self, dialog):
+        """You opened a prompt of your own (Give tab control…) while an
+        agent's question is up: the question steps aside until yours closes,
+        then comes back as it was, so one prompt shows at a time."""
+        asked = self.dialog
+        host = (
+            asked.presentation_host()
+            if asked is not None and not sip.isdeleted(asked)
+            else None
+        )
+        if host is None or not host.isVisible():
+            return
+        host.hide()
+
+        def back(_=None):
+            if not sip.isdeleted(host) and not host.closed:
+                host.show()
+                host.raise_()
+
+        dialog.finished.connect(back)
 
     def _finished(self, result, grant_id):
         # Closing/Escape leaves a request pending in the management dialog.

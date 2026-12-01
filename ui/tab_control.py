@@ -240,6 +240,8 @@ class TabControlDialog(TabControl):
     started it, so its buttons say what they do."""
 
     allow_text, deny_text = "Give control", "Cancel"
+    # A prompt you opened: an agent's question waits until it closes.
+    your_prompt = True
 
     def __init__(self, window, task_id, agent="the agent"):
         super().__init__(window)

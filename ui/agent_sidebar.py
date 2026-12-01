@@ -1776,6 +1776,14 @@ class AgentSidebar(QDockWidget):
         )
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self._error = ""
+        # One prompt at a time: an agent's open question steps aside for it.
+        queue = getattr(
+            getattr(self.browser_window.profile_manager, "registry", None),
+            "task_approvals",
+            None,
+        )
+        if queue is not None:
+            queue.step_aside(dialog)
         self._show_agent_dialog(dialog)
         return dialog
 

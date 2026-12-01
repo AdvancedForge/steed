@@ -525,6 +525,56 @@ class LiveTabsTests(unittest.TestCase):
                 self.assertNotIn(jargon, text.lower())
             self.assertTrue(text)
 
+    def open_give_control(self, window, task):
+        window.agent_sidebar_action.trigger()
+        sidebar = window.agent_sidebar
+        sidebar._task_id = task
+        sidebar._state = dict(sidebar.state, can_delegate=True, agent_name="Codex")
+        return sidebar.delegate_tabs()
+
+    def ask_to_read(self, task):
+        """The agent's own question, as Claude Code asked to open bestbuy.ca."""
+        return self.command(
+            "grant.request",
+            task_id=task,
+            scope={
+                "origins": [self.origin],
+                "profile": "private",
+                "allow_private_network": True,
+                "actions": ["read", "navigate"],
+            },
+        )
+
+    def test_an_agents_question_waits_while_give_tab_control_is_open(self):
+        # The everyday reviewer: Claude Code's "open www.bestbuy.ca?" was
+        # drawn into the Give control box, both sets of buttons showing.
+        window, view = self.window()
+        task = self.task()
+        mine = self.open_give_control(window, task)
+        queue = self.registry.task_approvals
+        self.ask_to_read(task)
+        for _ in range(5):
+            self.app.processEvents()
+        self.assertIsNone(queue.dialog)
+        self.assertTrue(mine.isVisible())
+        mine.cancel_button.click()
+        self.wait_for(lambda: queue.dialog is not None and queue.dialog.isVisible())
+        self.assertIn("Let", queue.dialog.windowTitle())
+
+    def test_give_tab_control_puts_an_open_question_aside_until_it_closes(self):
+        window, view = self.window()
+        task = self.task()
+        queue = self.registry.task_approvals
+        self.ask_to_read(task)
+        self.wait_for(lambda: queue.dialog is not None and queue.dialog.isVisible())
+        asked = queue.dialog
+        mine = self.open_give_control(window, task)
+        self.assertTrue(mine.isVisible())
+        self.assertFalse(asked.isVisible())
+        mine.cancel_button.click()
+        self.wait_for(asked.isVisible)
+        self.assertIs(queue.dialog, asked)
+
     def test_you_can_keep_pressing_buttons_and_sending_forms_for_yourself(self):
         from ui.tab_control import TabControlDialog
 
