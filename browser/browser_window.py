@@ -1382,7 +1382,7 @@ class BrowserWindow(QMainWindow):
         )
         for label, key, mode in (
             ("Command Palette…", "Ctrl+Shift+P", ""),
-            ("Search Tabs…", "Ctrl+Shift+E", "@"),
+            ("Search Tabs…", "Ctrl+Shift+E", "%"),
             ("Search History…", "Ctrl+Shift+Y", "#"),
         ):
             action = QAction(label, self)
@@ -1391,7 +1391,7 @@ class BrowserWindow(QMainWindow):
                 lambda _=False, mode=mode: self._open_palette(mode)
             )
             view_menu.addAction(action)
-            if mode == "@":
+            if mode == "%":
                 search_tabs_action = action
         for label, keys, step in (
             ("Next Tab", ("Ctrl+Tab", "Ctrl+PgDown"), 1),
@@ -1677,7 +1677,7 @@ class BrowserWindow(QMainWindow):
         self.tab_bar = strip(self.chrome_column)
         self.tab_bar.new_tab_requested.connect(self.new_tab_from_you)
         # List all tabs: the tab search (Ctrl+Shift+E).
-        self.tab_bar.list_requested.connect(lambda: self._open_palette("@"))
+        self.tab_bar.list_requested.connect(lambda: self._open_palette("%"))
         self.tab_bar.page_focus_requested.connect(self._focus_clicked_tab)
         self.tab_bar.tab_changed.connect(self._switch_tab)
         self.tab_bar.tab_close_requested.connect(self._close_tab)
@@ -3514,6 +3514,29 @@ class BrowserWindow(QMainWindow):
             # Page: a question about a selection needs the rest of it.
             self.agent_sidebar.attach_tab(task, tab)
         return task
+
+    def ask_typed(self, tab, text):
+        """An "@" question typed in the address bar or the command palette:
+        "@question" asks your agent about this page, "@codex question" asks
+        Codex, and "@" alone starts a draft."""
+        from ui.address_bar import ask_rows
+
+        agent, question = None, text[1:].strip()
+        named = ask_rows(text, self._suggestion_agents())
+        typed = text[1:].lower()
+        if (
+            len(named) == 1
+            and named[0][0]
+            # Named in what you typed, not just the only one set up.
+            and (typed == named[0][0] or typed.startswith(named[0][0] + " "))
+        ):
+            token, _, question = named[0]
+            agent = dict(self._agent_keys).get(token)
+        if question:
+            return self.ask_agent(
+                tab, question=question, send=True, agent=agent, follow_up=True
+            )
+        return self.ask_agent(tab, page="", agent=agent, follow_up=True)
 
     def agent_message(
         self, text, *, send=False, new_chat=False, agent=None, about=None
@@ -5491,28 +5514,7 @@ class BrowserWindow(QMainWindow):
         if tab not in self.tabs or self._closing:
             return
         if url_text.startswith("@") and self.address_bar.ask_agents:
-            # "@question" asks your agent about this page instead, and
-            # "@codex question" asks Codex; "@" alone starts a draft.
-            agent, question = None, url_text[1:].strip()
-            from ui.address_bar import ask_rows
-
-            agents = self._suggestion_agents()
-            named = ask_rows(url_text, agents)
-            typed = url_text[1:].lower()
-            if (
-                len(named) == 1
-                and named[0][0]
-                # Named in what you typed, not just the only one set up.
-                and (typed == named[0][0] or typed.startswith(named[0][0] + " "))
-            ):
-                token, _, question = named[0]
-                agent = dict(self._agent_keys).get(token)
-            if question:
-                self.ask_agent(
-                    tab, question=question, send=True, agent=agent, follow_up=True
-                )
-            else:
-                self.ask_agent(tab, page="", agent=agent, follow_up=True)
+            self.ask_typed(tab, url_text)
             self.address_bar.set_url(display_url(tab.url()))
             return
         tab.workspace_exit_token = None

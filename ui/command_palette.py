@@ -1,7 +1,8 @@
 """Quick palette: run a menu command, jump to a tab, or reopen history/bookmarks.
 
-Prefixes narrow the search: > commands, @ tabs, # history, * bookmarks and
-saved tab groups.
+Prefixes narrow the search: > commands, % tabs (Firefox's token for open
+tabs), # history, * bookmarks and saved tab groups. "@" asks your agent, as
+in the address bar.
 """
 
 import re
@@ -276,8 +277,18 @@ class CommandPalette(QDialog):
         )
         place_popup(self, window, anchor, (width, 440))
 
+    def _ask(self):
+        """Who "@" asks: {"agents": [[token, name]]}, or None where agents are
+        off (Settings, or an incognito window)."""
+        window = self.browser
+        if not window.address_bar.ask_agents:
+            return None
+        if window.profile_manager.current_profile_name == "search":
+            return None
+        return {"agents": [list(agent) for agent in window._suggestion_agents()]}
+
     def present(self, mode=""):
-        """Show commands and tabs; mode "@" starts on tabs, ">" on commands."""
+        """Show commands and tabs; mode "%" starts on tabs, ">" on commands."""
         self.mode = mode
         window = self.browser
         rows = self._rows()
@@ -287,6 +298,7 @@ class CommandPalette(QDialog):
                 "context": self.context,
                 "rows": rows,
                 "mode": mode,
+                "ask": self._ask(),
                 "dark": window.profile_manager.registry.page_style.dark(
                     window.profile_manager.current_profile_name
                 ),
@@ -318,6 +330,9 @@ class CommandPalette(QDialog):
             return
         if command.get("action") == "close":
             self.hide()
+            return
+        if command.get("action") == "ask":
+            self._ask_agent(command.get("text"))
             return
         if command.get("action") != "choose":
             return
@@ -352,6 +367,20 @@ class CommandPalette(QDialog):
         elif not sip.isdeleted(target) and target.isEnabled():
             target.trigger()
 
+    def _ask_agent(self, text):
+        """An "@" question, asked as the address bar asks it (on this tab)."""
+        if (
+            not isinstance(text, str)
+            or not text.startswith("@")
+            or len(text) > 4000
+            or self._ask() is None
+        ):
+            return
+        self.hide()
+        if not self.browser._closing and self.browser.tabs:
+            window = self.browser
+            window.ask_typed(window.tabs[window.current_tab_index], text)
+
     def dispose(self):
         self.idle.stop()
         if self.surface is not None:
@@ -368,7 +397,8 @@ class NativeCommandPalette(CommandPalette):
         self.query = QLineEdit(self)
         self.query.setPlaceholderText(
             "Search everything: tabs, history, bookmarks and commands"
-            "  (> only commands, @ only tabs, # only history, * only bookmarks)"
+            "  (> only commands, % only tabs, # only history, * only bookmarks;"
+            " @ asks your agent)"
         )
         self.query.setAccessibleName("Search tabs and commands")
         self.query.textChanged.connect(self._filter)
@@ -383,6 +413,7 @@ class NativeCommandPalette(CommandPalette):
     def present(self, mode=""):
         self.mode = mode
         self.rows = self._rows()
+        self.asking = self._ask()
         self._place()
         self.query.setText(mode)
         self._filter()
@@ -406,10 +437,39 @@ class NativeCommandPalette(CommandPalette):
                 return True
         return super().eventFilter(source, event)
 
+    def _ask_items(self, text):
+        """ "@question": a row for each assistant that could answer it."""
+        from ui.address_bar import ask_rows
+
+        self.results.clear()
+        if self.asking is None:
+            item = QListWidgetItem(
+                "Agents are off here (Settings → Agents, or an incognito window)."
+                " % searches your tabs."
+            )
+            item.setFlags(Qt.ItemFlag.NoItemFlags)
+            self.results.addItem(item)
+            return
+        agents = [tuple(agent) for agent in self.asking["agents"]]
+        for token, name, question in ask_rows(text.strip(), agents):
+            label = (
+                f"Ask {name}: “{question}”"
+                if question
+                else f"Ask {name} about this page"
+            )
+            item = QListWidgetItem("Ask · " + label)
+            ask = f"@{token} {question}".rstrip() if token else text.strip()
+            item.setData(Qt.ItemDataRole.UserRole, "ask:" + ask)
+            self.results.addItem(item)
+        self.results.setCurrentRow(0)
+
     def _filter(self):
         text = self.query.text()
+        if text.strip().startswith("@"):
+            self._ask_items(text)
+            return
         kind = None
-        prefixes = {">": "command", "@": "tab", "#": "history", "*": "bookmark"}
+        prefixes = {">": "command", "%": "tab", "#": "history", "*": "bookmark"}
         if text[:1] in prefixes:
             kind, text = prefixes[text[:1]], text[1:]
         phrase = " ".join(text.casefold().split())
@@ -456,6 +516,10 @@ class NativeCommandPalette(CommandPalette):
             self._choose(item)
 
     def _choose(self, item):
+        chosen = item.data(Qt.ItemDataRole.UserRole)
+        if isinstance(chosen, str) and chosen.startswith("ask:"):
+            self._ask_agent(chosen.removeprefix("ask:"))
+            return
         self.command(
             {
                 "context": self.context,

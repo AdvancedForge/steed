@@ -44,9 +44,31 @@ function score(query, row) {
   return best > 0 ? best : null;
 }
 
+// "@question" asks your agent, as in the address bar: "@codex question" asks
+// Codex, else one row for each assistant (or yours, with none set up).
+function askRows(body) {
+  const lower = body.toLowerCase(), agents = state.ask.agents;
+  const named = agents.filter(([token]) => lower === token || lower.startsWith(token + ' '));
+  const asks = named.length ? [[named[0][0], named[0][1], body.slice(named[0][0].length).trim()]]
+    : agents.length ? agents.map(([token, name]) => [token, name, body.trim()])
+    : [['', 'your assistant', body.trim()]];
+  return asks.map(([token, name, question], index) => ({
+    id: 'ask-' + index, kind: 'ask',
+    title: question ? 'Ask ' + name + ': “' + question + '”' : 'Ask ' + name + ' about this page',
+    detail: 'Your assistant answers, with this page',
+    text: token ? ('@' + token + ' ' + question).trimEnd() : '@' + body.trim(),
+  }));
+}
 function filter() {
-  let query = $('query').value.trim().toLowerCase(), kind = null;
-  const prefixes = {'>': 'command', '@': 'tab', '#': 'history', '*': 'bookmark'};
+  const typed = $('query').value.trim();
+  let query = typed.toLowerCase(), kind = null;
+  if (query[0] === '@') {
+    shown = state.ask ? askRows(typed.slice(1)) : [];
+    $('empty').textContent = state.ask ? 'Nothing matches' : 'Agents are off here (Settings → Agents, or an incognito window). % searches your tabs.';
+    selected = 0; draw(); return;
+  }
+  $('empty').textContent = 'Nothing matches';
+  const prefixes = {'>': 'command', '%': 'tab', '#': 'history', '*': 'bookmark'};
   if (prefixes[query[0]]) { kind = prefixes[query[0]]; query = query.slice(1).trim(); }
   const ranked = [];
   for (const row of state.rows) {
@@ -65,6 +87,11 @@ function filter() {
   draw();
 }
 
+function choose(row) {
+  if (row.kind === 'ask') command('ask', {text: row.text});
+  else command('choose', {id: row.id});
+}
+
 function draw() {
   const list = $('results'); list.replaceChildren();
   shown.forEach((row, index) => {
@@ -72,14 +99,14 @@ function draw() {
     item.setAttribute('role', 'option');
     item.setAttribute('aria-selected', index === selected ? 'true' : 'false');
     item.className = row.kind + (index === selected ? ' selected' : '') + (row.current ? ' current' : '');
-    const badge = document.createElement('span'); badge.className = 'badge'; badge.textContent = {tab: 'Tab', closed: 'Closed tab', history: 'History', bookmark: 'Bookmark', group: 'Group'}[row.kind] || 'Command';
+    const badge = document.createElement('span'); badge.className = 'badge'; badge.textContent = {tab: 'Tab', closed: 'Closed tab', history: 'History', bookmark: 'Bookmark', group: 'Group', ask: 'Ask'}[row.kind] || 'Command';
     const text = document.createElement('span'); text.className = 'text';
     const title = document.createElement('span'); title.className = 'title'; title.textContent = row.title;
     const detail = document.createElement('span'); detail.className = 'detail'; detail.textContent = row.detail || '';
     text.append(title, detail); item.append(badge, text);
     if (row.shortcut) { const key = document.createElement('kbd'); key.textContent = row.shortcut; item.append(key); }
     item.onmousemove = () => { if (selected !== index) { selected = index; draw(); } };
-    item.onclick = () => command('choose', {id: row.id});
+    item.onclick = () => choose(row);
     list.append(item);
   });
   $('empty').hidden = shown.length > 0;
@@ -93,7 +120,7 @@ $('query').addEventListener('keydown', event => {
     if (shown.length) { selected = (selected + (event.key === 'ArrowDown' ? 1 : shown.length - 1)) % shown.length; draw(); }
   } else if (event.key === 'Enter') {
     event.preventDefault();
-    if (shown[selected]) command('choose', {id: shown[selected].id});
+    if (shown[selected]) choose(shown[selected]);
   } else if (event.key === 'Escape') {
     event.preventDefault(); command('close');
   }

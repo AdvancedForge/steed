@@ -301,7 +301,7 @@ class TabStripTests(unittest.TestCase):
         with patch.object(self.window, "_open_palette") as palette:
             self.js("document.getElementById('all-tabs').click()")
             self.wait(lambda: palette.called)
-        palette.assert_called_with("@")
+        palette.assert_called_with("%")
         # Once they fit again, the arrows go; the search stays.
         while self.strip.count() > len(self.window.tabs):
             self.strip.remove_tab(self.strip.count() - 1)

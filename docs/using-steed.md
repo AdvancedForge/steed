@@ -411,7 +411,11 @@ The menu bar has six categories, in this order:
   undo work like any other field.
 - **Command palette and tab keys:** Ctrl+Shift+P (or ☰ → Command Palette…) opens a palette that runs any
   menu command or jumps to any open tab of this profile, in any window, by
-  typing part of its name (`>` shows only commands, `@` only tabs). A name
+  typing part of its name (`>` shows only commands, `%` only tabs, as
+  Firefox's address bar does). `@` asks your agent, as in the address bar:
+  "@question" offers one row per assistant, "@codex question" asks Codex, and
+  Enter sends it with the current page (with agent features off, or in
+  incognito, it says so). A name
   that is or starts with what you typed comes first, then names with a word
   starting with it, then names containing it; initials work too ("nt" finds
   New Tab), but letters scattered through a word don't (">pin" doesn't list
@@ -421,7 +425,7 @@ The menu bar has six categories, in this order:
   to 1,200 pages, skipping pages already open) and opens them in a new tab:
   `#` shows only history, `*` only bookmarks, and typing without a prefix ranks
   open tabs, then bookmarks, then history and commands. With nothing typed it
-  lists tabs only. Ctrl+Shift+E opens it on tabs and Ctrl+Shift+Y on history
+  lists tabs only. Ctrl+Shift+E opens it on tabs (`%`) and Ctrl+Shift+Y on history
   (View → Keyboard Navigation → Search History…). Ctrl+Tab / Ctrl+Shift+Tab and
   Ctrl+PgDn / Ctrl+PgUp move to the next or previous tab, Ctrl+1–8 open that tab
   and Ctrl+9 the last one; tabs hidden in a collapsed group are skipped.
