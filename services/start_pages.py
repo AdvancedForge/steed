@@ -1596,8 +1596,10 @@ TOUR = (
     ),
     (
         "Hand it errands",
-        "Right-click → Ask Agent To ▸ fills a form or pulls out the facts; the "
-        "errands under New Tab's search box watch a price or sum up your tabs.",
+        "Right-click → Ask Agent To ▸ fills a form or pulls out the facts. New "
+        "Tab can show errands under its search box (watch a price, sum up your "
+        "tabs): if you don't see them, turn them on with its gear → More "
+        "options → Errands under the search box.",
     ),
     (
         "It asks you first",
