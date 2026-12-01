@@ -134,6 +134,10 @@ class ShortcutTests(unittest.TestCase):
     def test_the_page_finds_and_clears(self):
         dialog = ShortcutsDialog(self.window)
         try:
+            # A search that finds nothing says so, not "Nothing here yet".
+            dialog.search.setText("zzqx")
+            self.assertEqual(dialog.table.rowCount(), 0)
+            self.assertEqual(dialog.table.property("empty"), "No matches")
             dialog.search.setText("print")
             self.assertEqual(dialog.table.rowCount(), 1)
             dialog.table.selectRow(0)

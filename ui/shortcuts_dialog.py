@@ -84,6 +84,8 @@ class ShortcutsDialog(HtmlSettingsDialog):
             for name, action in shortcuts.commands(self.window)
         ]
         rows = [r for r in rows if all(w in (r[0] + " " + r[1]).lower() for w in words)]
+        # What an empty list says: a search that found nothing isn't "yet".
+        self.table.setProperty("empty", "No matches" if words else "No commands")
         selected = self.selected()
         self.table.setRowCount(len(rows))
         for index, (name, keys) in enumerate(rows):
