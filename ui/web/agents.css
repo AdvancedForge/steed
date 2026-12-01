@@ -92,6 +92,9 @@
 .workspace .message-body :is(th, td) { overflow-wrap: normal; word-break: normal; }
 .workspace .message-body th { background: var(--soft); font-weight: 600; }
 .workspace .message-body .link { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+/* A link that opens (a web address): the reply's colour, a hand to click. */
+.workspace .message-body a.link { color: inherit; cursor: pointer; }
+.workspace .message-body a.link:hover { text-decoration-color: var(--accent); }
 .workspace .continued { display: flex; align-items: center; gap: 10px; margin: 6px 0 20px; color: var(--muted); font-size: 11.5px; }
 .workspace .continued::before, .workspace .continued::after { content: ""; flex: 1; height: 1px; background: var(--border); }
 

@@ -1569,3 +1569,52 @@ class HtmlAgentTests(unittest.TestCase):
         )
         self.wait_for(lambda: not self.value(sidebar, pill))
         self.assertTrue(self.value(sidebar, "followEnd"))
+
+    def test_a_link_in_a_reply_opens_in_a_new_tab_beside_yours(self):
+        window, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        self.command(
+            "conversation.reply",
+            task_id=task,
+            message_id="cited",
+            text="[Penguin lists it at £19.99](http://127.0.0.1:9/penguin), and"
+            " Bookshop at http://127.0.0.1:9/bookshop. Not [this](steed://settings).",
+        )
+        self.wait_for(
+            lambda: (
+                self.value(sidebar, "document.querySelectorAll('a.link').length") == 2
+            )
+        )
+        # Each shows where it goes when pointed at.
+        self.assertEqual(
+            self.value(
+                sidebar,
+                "[...document.querySelectorAll('.message.agent .link')]"
+                ".map(l => [l.textContent, l.title, l.tagName])",
+            ),
+            [
+                ["Penguin lists it at £19.99", "http://127.0.0.1:9/penguin", "A"],
+                ["http://127.0.0.1:9/bookshop", "http://127.0.0.1:9/bookshop", "A"],
+                ["this", "steed://settings", "SPAN"],
+            ],
+        )
+        before = len(window.tabs)
+        first = window.tabs[window.current_tab_index]
+        self.value(sidebar, "document.querySelector('a.link').click(); true")
+        self.wait_for(lambda: len(window.tabs) == before + 1)
+        opened = window.tabs[window.current_tab_index]
+        self.assertIs(window.tabs[window.tabs.index(first) + 1], opened)
+        self.wait_for(lambda: opened.url().toString() == "http://127.0.0.1:9/penguin")
+        # Only web addresses: anything else the page might ask for is ignored.
+        for address in (
+            "javascript:alert(1)",
+            "steed://settings",
+            "file:///etc/passwd",
+        ):
+            sidebar._on_command(
+                {"action": "open_link", "context": sidebar._context, "value": address}
+            )
+        self.value(sidebar, "document.querySelector('span.link').click(); true")
+        self.app.processEvents()
+        self.assertEqual(len(window.tabs), before + 1)

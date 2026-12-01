@@ -606,6 +606,7 @@ class AgentSidebar(QDockWidget):
             "copy": {"value", "html"},
             "page_offer": {"value"},
             "drop_attached": {"value"},
+            "open_link": {"value"},
         }
         operations = {
             "new_chat": self.start_chat,
@@ -698,6 +699,8 @@ class AgentSidebar(QDockWidget):
             self.set_page_offer(command["value"])
         elif action == "drop_attached" and isinstance(command["value"], str):
             self.drop_attached(command["value"])
+        elif action == "open_link" and isinstance(command["value"], str):
+            self.open_link(command["value"])
         elif (
             action == "copy"
             and isinstance(command["value"], str)
@@ -2032,6 +2035,25 @@ class AgentSidebar(QDockWidget):
         if html and len(html) <= COPY_HTML_LIMIT:
             data.setHtml(html)
         QApplication.clipboard().setMimeData(data)
+        return True
+
+    def open_link(self, address):
+        """A link in a reply: a new tab beside the one you are on, as a link
+        a page opens in a new tab. Web addresses only (the page asking is
+        Steed's, but what it shows is the agent's). True once opened."""
+        from PyQt6.QtCore import QUrl
+
+        url = QUrl(address)
+        opener = getattr(self.browser_window, "_new_tab", None)
+        if (
+            opener is None
+            or len(address) > 4096
+            or not url.isValid()
+            or url.scheme() not in ("http", "https")
+            or not url.host()
+        ):
+            return False
+        opener(url=url.toString())
         return True
 
     def cancel_task(self):

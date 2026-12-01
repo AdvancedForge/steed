@@ -180,10 +180,21 @@ function renderAttached() {
 function visible(id, show) { $(id).hidden = !show; }
 function text(id, value) { $(id).textContent = value || ""; }
 
-// Agents write Markdown. It is drawn with DOM nodes and textContent only:
-// never parsed as HTML, links are shown, not followed.
+// Agents write Markdown. It is drawn with DOM nodes and textContent only,
+// never parsed as HTML. A link to a web address (written as one, or a bare
+// address) says where it goes when pointed at, and opens in a new tab beside
+// yours (Steed checks the address); any other link is shown, not followed.
+function linkNode(label, address) {
+  const web = /^https?:\/\/[^\s]+$/i.test(address);
+  const node = document.createElement(web ? "a" : "span");
+  node.className = "link";
+  node.textContent = label;
+  node.title = address;
+  if (web) { node.href = address; node.rel = "noopener noreferrer"; node.dataset.address = address; }
+  return node;
+}
 function inline(parent, source) {
-  const pattern = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\*[^*\s][^*\n]*\*)|(\[[^\]\n]+\]\([^)\s]+\))/g;
+  const pattern = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\*[^*\s][^*\n]*\*)|(\[[^\]\n]+\]\([^)\s]+\))|(https?:\/\/[^\s<>]*[^\s<>.,;:!?'")\]])/g;
   let last = 0;
   for (const match of source.matchAll(pattern)) {
     if (match.index > last) parent.append(source.slice(last, match.index));
@@ -192,13 +203,10 @@ function inline(parent, source) {
     if (match[1]) { node = document.createElement("code"); node.textContent = token.slice(1, -1); }
     else if (match[2]) { node = document.createElement("strong"); inline(node, token.slice(2, -2)); }
     else if (match[3]) { node = document.createElement("em"); inline(node, token.slice(1, -1)); }
-    else {
+    else if (match[4]) {
       const split = token.indexOf("](");
-      node = document.createElement("span");
-      node.className = "link";
-      node.textContent = token.slice(1, split);
-      node.title = token.slice(split + 2, -1);
-    }
+      node = linkNode(token.slice(1, split), token.slice(split + 2, -1));
+    } else node = linkNode(token, token);
     parent.append(node);
     last = match.index + token.length;
   }
@@ -810,7 +818,16 @@ $("new-reply").addEventListener("click", toEnd);
 $("messages").addEventListener("click", event => {
   const button = event.target.closest(".copy-reply");
   if (button) copyMessage(button.closest(".message"));
+  openLink(event);
 });
+// A link in a reply, clicked (or middle-clicked): a new tab beside yours.
+function openLink(event) {
+  const link = event.target.closest?.("a.link");
+  if (!link) return;
+  event.preventDefault();
+  if (event.button === 0 || event.button === 1) command("open_link", {value: link.dataset.address || ""});
+}
+$("messages").addEventListener("auxclick", openLink);
 window.steedUI.contextItems = () =>
   contextMessage && contextMessage.isConnected && !contextMessage.classList.contains("streaming") ? ["Copy Reply"] : [];
 window.steedUI.contextAction = index => { if (index === 0) copyMessage(contextMessage); };

@@ -538,8 +538,10 @@ words whole: one wider than the panel scrolls sideways in its box (drag the
 panel's edge to widen it; Layout keeps a width for it). A numbered list keeps
 counting across blank lines and what is indented under an item, and one that
 resumes after a paragraph starts at its own number. They are built from
-plain text nodes, never parsed as HTML, so markup in a reply shows as text and
-links are shown, not followed. **Copy** under a reply (or **Copy Reply** when
+plain text nodes, never parsed as HTML, so markup in a reply shows as text. A
+link to a web address (a source the agent cites, or a bare address) shows the
+address when pointed at and opens in a new tab beside the one you are on; any
+other kind of link is shown, not followed. **Copy** under a reply (or **Copy Reply** when
 you right-click it) puts it on the clipboard twice over: as the agent wrote it
 (Markdown, for plain-text places) and as shown, so a table pastes as a table
 into a document or spreadsheet. Right-click elsewhere offers Copy and Select
