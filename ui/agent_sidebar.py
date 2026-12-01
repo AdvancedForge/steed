@@ -118,20 +118,70 @@ def continued_root(task_id, continued, limit=50):
     return task_id
 
 
+# How Steed frames what it sends for you (browser_window.ask_agent): the
+# page a question is about, a quote from it, and what goes along with the
+# message (a "[Attached tab: …]" line and the page's text). A chat's title is
+# the question itself, not the framing.
+_FRAMING = re.compile(
+    r"^(?:(?:About|From|On the page) “([^”\n]*)”(?: \([^)\n]*\))?:?"
+    r"|On the page:?|About this link: \S+)$"
+)
+_ATTACHED = re.compile(
+    r"\[(?:Attached tab|This page|Read by the skill's steps|From the automation"
+    r"|Earlier conversation)(?::[^\]\n]*)?\]\n"
+)
+TITLE_CHARS = 60
+
+
+def short_title(text, limit=TITLE_CHARS):
+    """At most limit characters, ending on a whole word."""
+    if len(text) <= limit:
+        return text
+    cut = text[: limit - 1]
+    space = cut.rfind(" ")
+    if space > limit * 0.6:
+        cut = cut[:space]
+    return cut.rstrip(" ,.;:–—-") + "…"
+
+
+def chat_title(opener):
+    """A chat's name from its first message: the question you asked, short
+    (not Steed's 'About “page” (page attached)' or the page sent with it);
+    the page's title, or the words quoted, when you asked nothing more."""
+    text = _ATTACHED.split(str(opener or ""), 1)[0]
+    asked, page, quoted = [], "", []
+    for line in text.splitlines():
+        line = line.strip()
+        framed = _FRAMING.match(line)
+        if framed:
+            page = page or (framed.group(1) or "")
+        elif line.startswith(">"):
+            quoted.append(line.lstrip("> "))
+        elif line:
+            asked.append(line)
+    for found in (asked[:1], [page], quoted):
+        # Markdown punctuation is not part of a title.
+        words = " ".join(re.sub(r"[|#*`>_~]+", " ", " ".join(found)).split())
+        if words:
+            return short_title(words)
+    return ""
+
+
 def chat_choice(task, external, opener=None):
-    """One row of the chat list: what it was about, which agent, when."""
+    """One row of the chat list: what it was about, which agent, when.
+    empty: one of Steed's chats nothing was said in yet."""
     objective = " ".join(task.objective.split())
     agent, _, title = objective.partition(": ")
     if not title:
         agent, title = "", objective
     if title.endswith(" conversation"):
         agent, title = agent or title.removesuffix(" conversation"), "Untitled chat"
+    empty = title == "Untitled chat" and not opener
     if opener and title in ("Untitled chat", "Untitled session"):
-        # Markdown punctuation is not part of a title.
-        words = re.sub(r"[|#*`>_~]+", " ", opener).split()
-        title = " ".join(words) or title
-        title = title if len(title) <= 80 else title[:79] + "…"
+        title = chat_title(opener) or title
     live = external and task.status in ACTIVE_STATUSES
+    if empty and task.status in ACTIVE_STATUSES:
+        title = "New chat"  # Starting, or waiting for its first message.
     return {
         "id": task.task_id,
         "title": title[:80],
@@ -139,6 +189,7 @@ def chat_choice(task, external, opener=None):
         "when": task.updated_at,
         "live": live,
         "status": "" if live or task.status in ACTIVE_STATUSES else task.status,
+        "empty": empty,
         # Kept for anything that still shows one line.
         "label": f"{title[:80]}{' · ' + agent if agent else ''}",
     }
@@ -968,6 +1019,18 @@ class AgentSidebar(QDockWidget):
                 )
                 for task in records
                 if task.task_id not in continued or task.task_id == self._task_id
+            ]
+            # A chat nothing was said in is not one to come back to: once it
+            # has closed it leaves the list (unless it is the one shown). One
+            # that could not start stays, to say why (not signed in…).
+            signin = getattr(self.providers, "signin_needed", lambda _task: None)
+            self._choices = [
+                choice
+                for choice in self._choices
+                if not choice["empty"]
+                or choice["status"] in ("", "failed")
+                or choice["id"] == self._task_id
+                or signin(choice["id"])
             ]
             if self._task_id not in (t["id"] for t in self._choices):
                 if self._task_id is not None:

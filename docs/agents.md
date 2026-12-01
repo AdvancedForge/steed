@@ -461,10 +461,12 @@ The Agents page has two parts: your chats and the open conversation. In a tab
 (or a wide sidebar) the chats sit in a column on the left, like other chat
 apps; in a narrow sidebar they fold behind **Chats** at the top (and fold away
 again once a chat opens, whether you picked it or Steed opened it for you, as
-Extract This does). The list shows
-your five most recent chats, newest first, each with what it was about (its
-first message, or its saved title), the agent and when it was last used; the
-rest are behind **N more**. A chat that was continued is listed once, as the
+Extract This does; Escape or a click elsewhere closes it too). The list shows
+your five most recent chats, newest first, each with what it was about (the
+question its first message asked, shortened, not the page sent with it; or
+its saved title), the agent and when it was last used; the rest are behind
+**N more**. A chat nothing was said in is listed as **New chat** while it is
+open, and leaves the list once it closes. A chat that was continued is listed once, as the
 chat that carries it on. **+ New chat** starts a new chat with the agent for
 new chats and opens it; your other chats keep going in the list (the new
 chat says so). Steed runs two chats at once; a chat nothing was sent in yet
