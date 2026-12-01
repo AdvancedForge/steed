@@ -7,6 +7,20 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**A walk through before the eighth reviews — December 1, 2026.** On the
+merged build in the reviewers' sandbox: Claude Code filled httpbin's test
+form after Give tab control; Pause All Agents stopped it mid-reply and took
+the tab back, and a message sent while paused went on Resume; Take Back
+returned the tab at the first click after a refused submit; Give tab
+control from New Tab offered the last website tab; the palette's "%" and
+"@", the eight-item Agents menu and Ctrl+D's bubble all worked. Fixed, each
+with a test: the Start a chat model list ran past the sidebar; a request to
+send forms was titled "…to read it?"; reading a tab already handed to a
+chat asked again; the address bar's tip covered New Tab's bookmarks bar;
+"@" said "with this page" where no page goes; the Memory page called Claude
+Code "Codex" (a word in its settings); the ☰ menu kept Agents last after
+Welcome's "Every day" promised it first.
+
 **What the seventh reviews found — December 1, 2026.** The three users rated
 Steed 5, 5 and 6 out of 10 (from 5, 5.5 and 5), with no crashes. Fixed:
 - *Memory*: unloading tabs gives their memory back to the system (Steed's
