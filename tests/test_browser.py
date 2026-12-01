@@ -186,7 +186,8 @@ class BrowserTests(unittest.TestCase):
         self.assertIn(self.window.reload_action, menus["Tabs"].actions())
         self.assertIn(self.window.find_action, menus["View"].actions())
         self.assertIn(self.window.agent_sidebar_action, menus["Agents"].actions())
-        self.assertIn(self.window.file_library_action, menus["Agents"].actions())
+        # The file library is in Settings → Agents now (and the palette).
+        self.assertIn(self.window.file_library_action, self.window.actions())
         profiles = menus["Profile"]
         self.assertIn(
             self.window.profile_shortcuts_menu.menuAction(), profiles.actions()
