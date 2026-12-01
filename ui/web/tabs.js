@@ -16,6 +16,18 @@ function command(action, values = {}) {
   bridge.dispatch(JSON.stringify({generation: STEED_GENERATION, action, ...values}));
 }
 
+// A property of the page's root style changes only when its value does:
+// setting one, even to the value it had, restyles the whole strip, and the
+// style objects of every render were left as garbage (see keptNodes).
+function rootVar(name, value) {
+  const style = document.documentElement.style;
+  if (value === null || value === undefined || value === "") {
+    if (style.getPropertyValue(name)) style.removeProperty(name);
+  } else if (style.getPropertyValue(name) !== value) {
+    style.setProperty(name, value);
+  }
+}
+
 function element(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -154,6 +166,53 @@ function tabNode(tab, siteColor) {
   return node;
 }
 
+// Tab nodes kept between renders, by tab id: a render builds anew only the
+// tabs whose look changed. Building every tab again at every change (titles
+// and loading states change all the time while pages load) left about 0.4 MB
+// of garbage per render that the page freed only at its next full collection:
+// 400 renders took the tab strip from 26 MB to 194 MB.
+const keptNodes = new Map();
+function keptTabNode(tab, siteColor) {
+  const look = JSON.stringify([tab, siteColor, tab.id === focusedId, !focusedId,
+    heldWidths?.get(tab.id) ?? null, state.appearance, stripTone()]);
+  const kept = keptNodes.get(tab.id);
+  if (kept && kept.look === look) {
+    kept.node.classList.remove("entering");  // Grows in once, when it is new.
+    return kept.node;
+  }
+  const node = tabNode(tab, siteColor);
+  keptNodes.set(tab.id, {look, node});
+  return node;
+}
+
+// Puts parent's children in this order, touching only what differs: a row
+// moved or put back builds its layout again, and putting every row back at
+// each render (with the layout it then needed) left about 0.3 MB of garbage
+// per render.
+function placeChildren(parent, wanted) {
+  const keep = new Set(wanted);
+  for (const child of [...parent.children]) if (!keep.has(child)) child.remove();
+  wanted.forEach((node, i) => {
+    if (parent.children[i] !== node) parent.insertBefore(node, parent.children[i] || null);
+  });
+}
+
+// The group chips, the pinned row and the inline + are kept the same way.
+const keptChips = new Map();
+function keptChip(name, color, members, collapsed) {
+  const look = JSON.stringify([name, color, members, collapsed]);
+  let chip = keptChips.get(look);
+  if (!chip) {
+    chip = groupChip(name, color, members, collapsed);
+    keptChips.set(look, chip);
+  }
+  return chip;
+}
+const pinnedRow = element("div", "pinned-row");
+const inlineNew = element("button", "new-tab", "+");
+inlineNew.type = "button"; inlineNew.id = "new-inline";
+inlineNew.setAttribute("aria-label", "New tab");
+
 function groupChip(name, color, members, collapsed) {
   const chip = element("button", "group-chip", name);
   chip.type = "button";
@@ -169,10 +228,10 @@ function vertical() { return ["left", "right"].includes(state.appearance.positio
 
 // The glass bottom line opens under the current tab, between its side outlines.
 function placeGap() {
-  const tab = document.querySelector(".tab.active"), root = document.documentElement.style;
+  const tab = document.querySelector(".tab.active");
   const box = tab ? tab.getBoundingClientRect() : null;
-  root.setProperty("--gap-from", box ? `${Math.round(box.left + 1)}px` : "0px");
-  root.setProperty("--gap-to", box ? `${Math.round(box.right - 1)}px` : "0px");
+  rootVar("--gap-from", box ? `${Math.round(box.left + 1)}px` : "0px");
+  rootVar("--gap-to", box ? `${Math.round(box.right - 1)}px` : "0px");
 }
 addEventListener("resize", placeGap);
 document.addEventListener("scroll", placeGap, true);
@@ -192,17 +251,17 @@ function render(next) {
   strip.className = ["strip", `pos-${look.position}`, `style-${look.style}`, `size-${look.size}`,
     `close-${look.close_button}`, `overflow-${look.overflow}`, `density-${next.density}`,
     vertical() ? "vertical" : "horizontal"].join(" ");
-  document.documentElement.style.setProperty("--row", `${next.row_height}px`);
+  rootVar("--row", `${next.row_height}px`);
   const toolbar = /^#[0-9a-fA-F]{6}$/.test(next.chrome?.toolbar || "") ? next.chrome.toolbar : "";
-  if (toolbar) document.documentElement.style.setProperty("--toolbar", toolbar);
-  else document.documentElement.style.removeProperty("--toolbar");
+  if (toolbar) rootVar("--toolbar", toolbar);
+  else rootVar("--toolbar", null);
   document.documentElement.classList.toggle("native-dark", !!next.chrome?.dark);
   // The toolbar's own colours for text, borders, hovers and the accent.
   const names = {ink: "--ink", muted: "--muted", border: "--border", hover: "--soft", strip: "--strip-bg"};
   for (const [key, name] of Object.entries(names)) {
     const value = next.chrome?.palette?.[key];
-    if (typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value)) document.documentElement.style.setProperty(name, value);
-    else document.documentElement.style.removeProperty(name);
+    if (typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value)) rootVar(name, value);
+    else rootVar(name, null);
   }
   const glow = /^#[0-9a-fA-F]{6}$/.test(next.chrome?.glow || "") ? next.chrome.glow : "";
   document.documentElement.classList.toggle("glass", !!next.chrome?.glass);
@@ -210,24 +269,24 @@ function render(next) {
   // Frosted glass over the New Tab picture (a JPEG Steed made).
   const frost = /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(next.chrome?.frost || "") ? next.chrome.frost : "";
   document.documentElement.classList.toggle("frost", !!frost);
-  if (frost) document.documentElement.style.setProperty("--frost", `url("${frost}")`);
-  else document.documentElement.style.removeProperty("--frost");
+  if (frost) rootVar("--frost", `url("${frost}")`);
+  else rootVar("--frost", null);
   applyLight(next.chrome?.light);
-  if (glow) document.documentElement.style.setProperty("--glow", glow);
-  else document.documentElement.style.removeProperty("--glow");
+  if (glow) rootVar("--glow", glow);
+  else rootVar("--glow", null);
   // A tab accent chosen in Tab appearance wins; otherwise the toolbar's.
   const toolbarAccent = next.chrome?.palette?.accent;
   const accent = ACCENTS[look.accent] || (/^#[0-9a-fA-F]{6}$/.test(toolbarAccent || "") ? toolbarAccent : "");
-  if (accent) document.documentElement.style.setProperty("--tab-accent", accent);
-  else document.documentElement.style.removeProperty("--tab-accent");
+  if (accent) rootVar("--tab-accent", accent);
+  else rootVar("--tab-accent", null);
 
   const nodes = [];
   const grouping = look.grouping;
   const pinned = next.tabs.filter(tab => tab.pinned);
   const unpinned = next.tabs.filter(tab => !tab.pinned);
   if (pinned.length) {
-    const row = element("div", "pinned-row");
-    row.append(...pinned.map(tab => tabNode(tab, null)));
+    const row = pinnedRow;
+    placeChildren(row, pinned.map(tab => keptTabNode(tab, null)));
     nodes.push(row);
   }
   if (grouping === "site" && vertical()) {
@@ -240,8 +299,8 @@ function render(next) {
     for (const site of order) {
       const members = bySite.get(site);
       const color = next.site_colors[site] || "var(--muted)";
-      if (order.length > 1) nodes.push(groupChip(site, color, members.length, false));
-      for (const tab of members) nodes.push(tabNode(tab, color));
+      if (order.length > 1) nodes.push(keptChip(site, color, members.length, false));
+      for (const tab of members) nodes.push(keptTabNode(tab, color));
     }
   } else {
     let previous = null;
@@ -249,20 +308,18 @@ function render(next) {
       const group = grouping === "manual" ? tab.group : null;
       if (group && group !== previous) {
         const members = next.tabs.filter(t => t.group === group).length;
-        nodes.push(groupChip(group, tab.group_color, members, next.collapsed.includes(group)));
+        nodes.push(keptChip(group, tab.group_color, members, next.collapsed.includes(group)));
       }
       previous = group;
       if (grouping === "manual" && !tab.visible) continue;
       const site = grouping === "site" ? next.site_colors[tab.site] : null;
-      nodes.push(tabNode(tab, site));
+      nodes.push(keptTabNode(tab, site));
     }
   }
   const inline = look.new_tab_button === "after_tabs";
   if (inline) {
-    const button = element("button", "new-tab", "+");
-    button.type = "button"; button.id = "new-inline";
-    button.setAttribute("aria-label", "New tab"); button.title = keyed("New tab", keys.new_tab);
-    nodes.push(button);
+    inlineNew.title = keyed("New tab", keys.new_tab);
+    nodes.push(inlineNew);
   }
   const lumen = document.documentElement.classList.contains("lumen");
   if (lumen && knownTabs) {
@@ -271,8 +328,9 @@ function render(next) {
     }
   }
   knownTabs = new Set(next.tabs.map(tab => tab.id));
-  list.replaceChildren(...nodes);
-  if (lumen) list.append(lit);
+  for (const id of keptNodes.keys()) if (!knownTabs.has(id)) keptNodes.delete(id);
+  for (const [look, chip] of keptChips) if (!nodes.includes(chip)) keptChips.delete(look);
+  placeChildren(list, lumen ? [...nodes, lit] : nodes);
   list.setAttribute("aria-orientation", vertical() ? "vertical" : "horizontal");
   $("count").hidden = !look.tab_count;
   $("count").textContent = `${next.tabs.length} tab${next.tabs.length === 1 ? "" : "s"}`;
@@ -298,14 +356,14 @@ function applyLight(light) {
   if (!valid) return;
   const [ox, oy] = light.origin.map(Number), [w, h] = light.size.map(Number);
   const reach = Math.max(w, h);
-  root.style.setProperty("--light-base", light.base);
+  rootVar("--light-base", light.base);
   light.glows.forEach(([x, y, r, color], i) => {
     const n = i + 1;
     const css = /^#[0-9a-fA-F]{8}$/.test(color) ? `#${color.slice(3)}${color.slice(1, 3)}` : "transparent";
-    root.style.setProperty(`--x${n}`, `${x * w - ox}px`);
-    root.style.setProperty(`--y${n}`, `${y * h - oy}px`);
-    root.style.setProperty(`--r${n}`, `${Math.max(1, r * reach)}px`);
-    root.style.setProperty(`--light-${n}`, css);
+    rootVar(`--x${n}`, `${x * w - ox}px`);
+    rootVar(`--y${n}`, `${y * h - oy}px`);
+    rootVar(`--r${n}`, `${Math.max(1, r * reach)}px`);
+    rootVar(`--light-${n}`, css);
   });
 }
 
