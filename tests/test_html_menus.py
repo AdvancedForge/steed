@@ -299,6 +299,38 @@ class HtmlMenuTests(unittest.TestCase):
             window.removeDockWidget(dock)
             dock.deleteLater()
 
+    def test_a_dialogs_buttons_are_a_bar_along_its_bottom_edge(self):
+        # A floating Save bar covered what scrolled under it and let it show
+        # in the gap below; as in Chrome, the bar runs along the bottom edge.
+        import time
+
+        from ui.history_find import FindInHistoryDialog
+
+        window = self.window()
+        window.setGeometry(0, 0, 780, 560)
+        dialog = FindInHistoryDialog(window, ["fake"])
+        dialog.pages = [
+            (f"Page {n}", f"https://site{n}.example/", time.time()) for n in range(8)
+        ]
+        host = self.present(dialog, window)
+        dialog.show_rows(dialog.pages)
+        host.publish()
+        footer = "document.querySelector('[data-footer=true]').getBoundingClientRect()"
+        self.wait_for(
+            lambda: self.value(
+                host, "document.documentElement.scrollHeight > innerHeight + 40"
+            )
+        )
+        # Partway down (once the dialog has its height): the bar sits on the
+        # bottom edge, nothing showing below it, and runs from side to side.
+        flush = (
+            f"(() => {{ scrollTo(0, 60); const r = {footer};"
+            " return Math.abs(r.bottom - innerHeight) <= 1 && r.left <= 1"
+            " && r.right >= document.documentElement.clientWidth - 1; })()"
+        )
+        self.wait_for(lambda: self.value(host, flush))
+        host.reject()
+
     def test_ctrl_d_opens_a_small_bubble_under_the_star(self):
         # As Chrome's: a bubble under the star, not a big dialog over the
         # page and the agent sidebar.

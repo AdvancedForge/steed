@@ -97,9 +97,13 @@ tbody tr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px;
 .table-wrap.empty .row-count { flex: none; font-size: 13px; }
 
 /* ---- Footer (Save / Cancel) ---- */
-[data-footer=true] { position: sticky; bottom: 12px; background: var(--surface);
-  backdrop-filter: blur(14px); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; z-index: 2;
-  box-shadow: 0 10px 30px #0000002e; }
+/* A bar along the bottom edge, as in Chrome: what scrolls goes under it and
+   never shows below it (a floating bar over the page left a gap there). */
+.form-group[data-footer=true] { position: sticky; bottom: 0; z-index: 2; background: var(--bg);
+  border-top: 1px solid var(--line); --bleed: 22px; width: calc(100% + 2 * var(--bleed)); max-width: none;
+  margin: 14px calc(-1 * var(--bleed)) 0; padding: 12px var(--bleed) 14px; }
+.compact-page .form-group[data-footer=true] { --bleed: 14px; padding-top: 10px; padding-bottom: 12px; }
+.workspace-page .form-group[data-footer=true] { --bleed: 36px; }
 
 /* ---- Full pages (with the sidebar) ---- */
 .dialog-main { min-width: 0; }
@@ -169,8 +173,8 @@ body.workspace-page { display: block; }
 /* Text runs as wide as the fields it explains, and sections breathe. */
 .workspace-page .form-label { max-width: none; }
 .form-group + .form-group { margin-top: 24px; }
-/* Pages with a footer leave room to scroll their last controls clear of it. */
-main:has([data-footer=true]) { padding-bottom: 96px; }
+/* The footer bar is last: it ends the page, with nothing to scroll clear. */
+main:has([data-footer=true]) { padding-bottom: 0; overflow-x: clip; }
 
 /* Dialogs: the close sits level with the title; notes take the full width
    and leave room before what they explain. */
