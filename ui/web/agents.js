@@ -813,10 +813,8 @@ composer.addEventListener("keydown", event => {
   }
   if (choices.length && (event.key === "Enter" || event.key === "Tab")) { event.preventDefault(); pickMention(choices[mentionIndex]); return; }
   if (choices.length && event.key === "Escape") { event.preventDefault(); visible("mentions", false); return; }
-  // A draft Steed put in for you to finish: until you type in it, Enter
-  // adds a line (you are adding to it), not sends it.
-  if (event.key === "Enter" && !event.ctrlKey && state?.draft_prepared && composer.value === state.draft) return;
-  // Enter sends; Shift+Enter adds a line (Ctrl+Enter also sends).
+  // Enter sends, a draft Steed put in for you (Ask Agent To ▸ Extract) as
+  // much as what you typed; Shift+Enter adds a line (Ctrl+Enter also sends).
   if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); send(); }
 });
 composer.addEventListener("blur", () => visible("mentions", false));

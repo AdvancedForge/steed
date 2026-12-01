@@ -634,7 +634,7 @@ class HtmlAgentTests(unittest.TestCase):
         )
         self.assertTrue(sidebar.surface.view.hasFocus())
 
-    def test_a_draft_put_in_for_you_is_never_sent_while_you_add_to_it(self):
+    def test_a_draft_put_in_for_you_sends_with_enter_like_one_you_typed(self):
         window, sidebar = self.loaded()
         task = self.connect_task(sidebar)
         self.wait_for(lambda: self.value(sidebar, "state.active"))
@@ -644,8 +644,8 @@ class HtmlAgentTests(unittest.TestCase):
             QUrl("https://pizza.example/order"),
         )
         self.wait_for(lambda: tab.title() == "Pizza")
-        # Ask Agent To → Fill This Form: a draft to finish, the page with it.
-        draft = "Fill in the form on this page.\n\nAbout “Pizza” (page attached)\n\n"
+        # Ask Agent To → Extract This: a request ready to go, the page with it.
+        draft = "Pull the main facts.\n\nAbout “Pizza” (page attached)\n\n"
         sidebar.set_draft(draft, prepared=True)
         sidebar.attach_tab(task, tab)
         self.wait_for(lambda: self.value(sidebar, "state.draft_prepared"))
@@ -654,13 +654,9 @@ class HtmlAgentTests(unittest.TestCase):
             lambda: self.value(sidebar, "document.activeElement === composer")
         )
         messages = lambda: self.service.messages.read(task)["messages"]  # noqa: E731
-        # Enter in it, as you start a line of your own: a line, not a send.
-        QTest.keyClick(sidebar.surface.view.focusProxy(), Qt.Key.Key_Return)
-        self.wait_for(lambda: sidebar.draft == draft + "\n")
-        self.assertFalse(sidebar.state["draft_prepared"])
-        self.assertEqual(messages(), [])
-        # Reading the page takes a moment: what you sent leaves the box at
-        # once, and what you type meanwhile is your next message.
+        # Enter sends it, as it sends what you type (Shift+Enter adds a
+        # line). Reading the page takes a moment: what you sent leaves the
+        # box at once, and what you type meanwhile is your next message.
         reads = []
         with patch(
             "ui.page_text.read_tab_text",
@@ -668,14 +664,14 @@ class HtmlAgentTests(unittest.TestCase):
                 callback
             ),
         ):
-            self.input(sidebar, draft + "Use: Test Person.")
             QTest.keyClick(sidebar.surface.view.focusProxy(), Qt.Key.Key_Return)
             self.wait_for(lambda: reads)
         self.wait_for(lambda: self.value(sidebar, "composer.value === ''"))
         self.input(sidebar, "And large, please.")
         reads[0]("Customer name")
         self.wait_for(lambda: len(messages()) == 1)
-        self.assertTrue(messages()[0]["text"].startswith(draft + "Use: Test Person."))
+        self.assertTrue(messages()[0]["text"].startswith(draft.strip()))
+        self.assertIn("Customer name", messages()[0]["text"])
         self.wait_for(lambda: self.value(sidebar, "!pendingSend"))
         self.assertEqual(self.value(sidebar, "composer.value"), "And large, please.")
         self.assertEqual(sidebar.draft, "And large, please.")

@@ -544,9 +544,9 @@ you right-click it) puts it on the clipboard twice over: as the agent wrote it
 (Markdown, for plain-text places) and as shown, so a table pastes as a table
 into a document or spreadsheet. Right-click elsewhere offers Copy and Select
 All, and in the message box Cut, Copy, Paste and Undo. The message box grows as you type; **Enter**
-sends and **Shift+Enter** starts a new line (**Ctrl+Enter** also sends). In a
-draft Steed put there for you to finish, Enter starts a line until you have
-typed in it, so it never goes while you are adding to it. What you send leaves
+sends and **Shift+Enter** starts a new line (**Ctrl+Enter** also sends), in a
+draft Steed put there for you (Ask Agent To ▸ Extract This) as in one you
+typed. What you send leaves
 the box at once and shows in the chat at once, marked **Sending…** with the
 busy bar (a page sent with it may take a moment to read: its chip says
 **reading the page…**), until the chat has it; what you type meanwhile is your
