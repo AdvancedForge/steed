@@ -277,6 +277,37 @@ class WindowTests(unittest.TestCase):
         self.window.bookmarks_bar_action.trigger()
         self.assertFalse(bar.isVisible())
 
+    def test_the_bookmarks_bar_shows_on_new_tab_until_you_choose(self):
+        # With nothing imported the bar was hidden, so "missing" (ai review).
+        # As in Chrome and Firefox it shows on New Tab until you choose, and
+        # empty it says where bookmarks come from and offers to import them.
+        window, bar = self.window, self.window.bookmarks_bar
+        self.assertIsNone(window.config.get("bookmarks_bar"))
+        page = window._new_tab(url="about:blank", return_tab=True)
+        self.wait(lambda: bar.isHidden())
+        newtab = window._new_tab(url="steed:newtab", return_tab=True)
+        self.wait(lambda: bar.isVisible())
+        self.assertTrue(bar.import_button.isVisible())
+        self.assertIn("appear here", bar.empty.text())
+        self.assertIn(
+            "Bookmarks Bar (Ctrl+Shift+B) shows it on every page", bar.empty.text()
+        )
+        # Readable on the toolbar, glass over a photo too (it was faint grey).
+        self.assertIn(window.address_bar.colors["muted"], bar.styleSheet())
+        asked = []
+        bar.import_requested.connect(lambda: asked.append(True))
+        bar.import_button.click()
+        self.assertEqual(asked, [True])
+        window._switch_tab(window.tabs.index(page))
+        self.assertTrue(bar.isHidden())
+        # On (Ctrl+Shift+B): every page; off again: none, New Tab too.
+        window.bookmarks_bar_action.trigger()
+        self.assertTrue(bar.isVisible())
+        self.assertNotIn("every page", bar.empty.text())
+        window.bookmarks_bar_action.trigger()
+        window._switch_tab(window.tabs.index(newtab))
+        self.assertTrue(bar.isHidden())
+
     def test_incognito_shows_the_bookmarks_of_the_profile_it_came_from(self):
         pages = self.window.profile_manager.registry.start_pages
         name = self.window.profile_manager.current_profile_name
@@ -356,33 +387,37 @@ class WindowTests(unittest.TestCase):
         )
 
     def test_agents_menu_puts_everyday_items_first_and_says_what_each_does(self):
+        from ui.command_palette import menu_commands
         from ui.menu_layout import label
 
-        # The browser menu read as three agent menus, Agents and inside it
-        # More Agent Tools and Agent Settings (ai review): one Agents menu
-        # now, everyday items first and the rest in groups below them.
+        # Seventeen items were too many for two reviewers: the Agents menu
+        # keeps what people use every day, and the rest is in Settings →
+        # Agents, still in the command palette and keeping its shortcuts.
         menu = self.window._layout_menus["agents"]
-        top = [a for a in menu.actions() if not a.isSeparator()]
+        top = [a for a in menu.actions() if not a.isSeparator() and a.isVisible()]
         labels = [label(a) for a in top]
         self.assertEqual(
-            labels[:6],
+            labels,
             [
                 "Agent Sidebar",
-                "Agents in a Tab",
+                "Ask About This Page",
                 "Watches…",
+                "Automations",
                 "Agent Activity",
                 "Pause All Agents",
                 "What Can My Assistant Do?",
+                "Agent Settings…",
             ],
         )
-        for gone in ("More Agent Tools", "Agent Settings"):
-            self.assertNotIn(gone, labels)
-        for name in (
+        found = {
+            text: path
+            for path, text, _action in menu_commands(self.window._layout_menus)
+        }
+        moved = (
+            "Agents in a Tab",
             "Skills",
-            "Automations",
             "Agent Dashboards",
             "Website Chats",
-            "Helper Assistant",
             "Add an Assistant…",
             "Access & Permissions…",
             "Task Permissions…",
@@ -390,8 +425,22 @@ class WindowTests(unittest.TestCase):
             "Agent File Library…",
             "Agent Connection Setup…",
             "Enable Local Agent Access",
-        ):
-            self.assertIn(name, labels)
+        )
+        for name in moved:
+            with self.subTest(name=name):
+                self.assertNotIn(name, labels)
+                if name in ("Skills", "Website Chats"):
+                    continue  # Sub-menus: the palette lists what is in them.
+                self.assertEqual(found.get(name), "Agents › Agent Settings")
+        self.assertIn(self.window.file_library_action, self.window.actions())
+        self.assertIn(self.window.agent_access_action, self.window.actions())
+        # Quick jobs' assistant is chosen in Settings → Agents, not a menu.
+        self.assertFalse(hasattr(self.window, "helper_menu"))
+        # Agent Settings… opens Settings on Agents, which lists the rest.
+        agent_settings = next(a for a in top if label(a) == "Agent Settings…")
+        with patch.object(self.window, "_open_settings") as opened:
+            agent_settings.trigger()
+        opened.assert_called_once_with("agents")
         # "Data Panels" said nothing to reviewers: they are the agent's
         # dashboards. A shortcut kept under the old name still works, and the
         # command palette still finds them by it.
@@ -410,10 +459,8 @@ class WindowTests(unittest.TestCase):
         # Only lists (your skills, automations, chats, helpers) open further.
         self.assertLessEqual(
             {label(a) for a in top if a.menu() is not None},
-            {"Skills", "Automations", "Website Chats", "Helper Assistant"},
+            {"Skills", "Automations", "Website Chats"},
         )
-        self.assertIn(self.window.file_library_action, top)
-        self.assertIn(self.window.agent_access_action, top)
 
         # Approving every request is not one click away in any menu.
         def every(actions):

@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import test_task_profiles as fixtures
 from PyQt6 import sip
-from PyQt6.QtCore import QRect, Qt
+from PyQt6.QtCore import QPoint, QRect, Qt
 from PyQt6.QtWidgets import QDialog
 
 from browser.browser_window import BrowserWindow
@@ -913,6 +913,53 @@ class HtmlSettingsTests(unittest.TestCase):
                 "[data-destination=shortcuts]').click(); true",
             )
             self.wait_for(lambda: opened.called)
+
+    def test_settings_agents_lists_what_left_the_agents_menu(self):
+        # The Agents menu keeps its everyday items; the rest is here.
+        window, dialog = self.loaded(section="agents")
+        panel = "document.querySelector('[data-panel=agents]')"
+        listed = self.value(
+            dialog,
+            f"[...{panel}.querySelectorAll('[data-page], [data-destination]')]"
+            ".map(b => b.dataset.page || b.dataset.destination).join(' ')",
+        ).split()
+        for name in (
+            "skills",
+            "panels",
+            "web_chats",
+            "add_assistant",
+            "connections",
+            "library",
+            "access",
+            "tasks",
+            "setup",
+            "agents",
+        ):
+            self.assertIn(name, listed)
+        with patch.object(window, "_show_html_menu") as shown:
+            self.value(
+                dialog,
+                f"{panel}.querySelector('[data-destination=web_chats]').click(); true",
+            )
+            self.wait_for(lambda: shown.called)
+        self.assertIs(shown.call_args.args[0], window.web_chats_menu)
+        # Under its button, not wherever the pointer is.
+        button = self.value(
+            dialog,
+            f"(() => {{ const b = {panel}.querySelector('[data-destination=web_chats]')"
+            ".getBoundingClientRect(); return [Math.round(b.left), Math.round(b.bottom)]; })()",
+        )
+        point = dialog.surface.view.mapToGlobal(QPoint(*button))
+        anchor = shown.call_args.args[1]
+        self.assertLessEqual(abs(anchor.x() - point.x()), 4)
+        self.assertLessEqual(abs(anchor.y() - point.y()), 4)
+        with patch.object(window, "_add_assistant") as added:
+            self.value(
+                dialog,
+                f"{panel}.querySelector('[data-destination=add_assistant]')"
+                ".click(); true",
+            )
+            self.wait_for(lambda: added.called)
 
     def test_your_own_pages_packs_and_panels_say_what_they_are(self):
         # A power reviewer couldn't tell what Packs, Your pages, Data panels

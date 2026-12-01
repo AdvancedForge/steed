@@ -77,9 +77,6 @@ class HelperChoiceTests(unittest.TestCase):
                 agent_once.helper_choices(self.window.config),
                 [("codex", "Codex"), ("claude", "Claude Code")],
             )
-        self.window._fill_helper_menu()
-        (none,) = self.window.helper_menu.actions()
-        self.assertFalse(none.isEnabled())
 
 
 class HelperJobsLeaveNoTraceTests(unittest.TestCase):

@@ -81,9 +81,15 @@ class TabPreview(QFrame):
     """The card shown when hovering a tab, in Steed's own colours."""
 
     def __init__(self, parent):
+        # Never the active window: the keyboard stays with the browser window
+        # under it (a preview made active swallowed Ctrl+Shift+O).
         super().__init__(
-            parent, Qt.WindowType.ToolTip | Qt.WindowType.FramelessWindowHint
+            parent,
+            Qt.WindowType.ToolTip
+            | Qt.WindowType.FramelessWindowHint
+            | Qt.WindowType.WindowDoesNotAcceptFocus,
         )
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         # The window itself is clear; the rounded card is drawn inside it, so
         # nothing square shows behind its corners.
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)

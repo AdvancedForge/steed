@@ -1675,10 +1675,13 @@ def customize_panel(
     in_menu: a row inside the ☰ menu rather than its own button."""
     from urllib.parse import quote
 
+    # Buttons that stay pressed: "on" ones carry a tick (styled below), and
+    # screen readers hear pressed or not.
     def choice(label, key, value, current):
         on = " on" if current else ""
         return (
-            f'<a class="pill{on}" aria-pressed="{str(bool(current)).lower()}"'
+            f'<a class="pill{on}" role="button"'
+            f' aria-pressed="{str(bool(current)).lower()}"'
             f' href="steed://action/newtab-set?{key}={quote(value, safe="")}">'
             f"{label}</a>"
         )
@@ -1686,7 +1689,8 @@ def customize_panel(
     def tile(label, href, kind, current):
         on = " on" if current else ""
         return (
-            f'<a class="tile {kind}{on}" aria-pressed="{str(bool(current)).lower()}"'
+            f'<a class="tile {kind}{on}" role="button"'
+            f' aria-pressed="{str(bool(current)).lower()}"'
             f' href="{href}"><span class="tile-art"></span><span>{label}</span></a>'
         )
 
@@ -2062,7 +2066,14 @@ html:not([data-effects=minimal]) body::before { transition: background-image .9s
 .quick, .look, .swatches { margin-top: 12px; }
 .panel .pill.primary, .browser-menu .panel .pill.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600; }
 .more-options { margin-top: 14px; border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); padding-top: 10px; }
-.more-options > summary { cursor: pointer; list-style: none; color: var(--muted); font-size: 13px; font-weight: 500; }
+/* A button of its own, readable on any photo (grey text on the panel's glass
+   all but vanished over a dark one). */
+.more-options > summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center;
+  padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
+  color: var(--ink); font-size: 13px; font-weight: 600; }
+body.glass .more-options > summary { color: inherit; border-color: var(--glass-edge); background: var(--glass-low); }
+/* What is on has a tick, so on and off read apart in any colours. */
+a.pill.on:not(.primary)::before { content: "✓"; margin-right: 5px; font-weight: 700; }
 .more-options > summary::-webkit-details-marker { display: none; }
 .more-options > summary::after { content: "›"; margin-left: 6px; display: inline-block; transition: transform .2s; }
 .more-options[open] > summary::after { transform: rotate(90deg); }

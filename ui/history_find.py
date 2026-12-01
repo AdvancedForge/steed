@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QComboBox,
+    QDialogButtonBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -198,19 +199,23 @@ class FindInHistoryDialog(HtmlSettingsDialog):
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.itemDoubleClicked.connect(lambda _: self.open_selected())
-        layout.addWidget(self.table, 1)
+        # Above the matches: what they are stays in view with them (below,
+        # the dialog's footer covered it).
         self.status = QLabel("" if self.pages else "No history from the last month.")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
-        buttons = QHBoxLayout()
-        self.open_button = QPushButton("Open")
+        layout.addWidget(self.table, 1)
+        # A button box: its HTML footer stays in view below the matches (they
+        # pushed Open and Close out of the dialog). Open is not its accept
+        # button, so Enter in the description still searches.
+        buttons = QDialogButtonBox()
+        self.open_button = buttons.addButton(
+            "Open", QDialogButtonBox.ButtonRole.ActionRole
+        )
         self.open_button.clicked.connect(self.open_selected)
-        buttons.addWidget(self.open_button)
-        buttons.addStretch()
-        close = QPushButton("Close")
+        close = buttons.addButton("Close", QDialogButtonBox.ButtonRole.RejectRole)
         close.clicked.connect(self.accept)
-        buttons.addWidget(close)
-        layout.addLayout(buttons)
+        layout.addWidget(buttons)
         needs_selection(self.table, [self.open_button])
         self.finished.connect(lambda _: self.asking and self.asking.stop())
         self._mode_changed()
@@ -380,9 +385,7 @@ class FindInHistoryDialog(HtmlSettingsDialog):
         picked = [self.pages[i] for i in cosine_rank(vectors[0], vectors[1:])]
         urls = {url for _, url, _ in picked}
         self.show_rows(picked + [p for p in self.local if p[1] not in urls])
-        self.status.setText(
-            "Open the one you meant." if self.matches else "Nothing matched."
-        )
+        self.status.setText(self.found() if self.matches else "Nothing matched.")
 
     def _failed(self, message):
         self.go.setEnabled(True)
@@ -394,9 +397,20 @@ class FindInHistoryDialog(HtmlSettingsDialog):
         urls = {url for _, url, _ in picked}
         self.show_rows(picked + [p for p in self.local if p[1] not in urls])
         self.status.setText(
-            "Open the one you meant."
+            self.found()
             if self.matches
             else "Nothing matched. Try other words, or a different time."
+        )
+
+    def found(self):
+        """What the matches are, so a short list doesn't look cut off (5 of
+        6 pages read as one lost)."""
+        shown, looked = len(self.matches), len(self.pages)
+        if shown >= looked:
+            return "Best first: open the one you meant."
+        return (
+            f"The {shown} closest of the {looked} pages from your last month, "
+            "best first: open the one you meant."
         )
 
     def show_rows(self, pages):

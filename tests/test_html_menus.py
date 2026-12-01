@@ -218,13 +218,13 @@ class HtmlMenuTests(unittest.TestCase):
         window.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, dock)
         dock.show()
         try:
-            self.wait_for(lambda: window.centralWidget().width() < 700)
+            self.wait_for(lambda: window.page_area().width() < 700)
             source = InputDialog(window)
             source.setWindowTitle("Save All Tabs")
             source.setLabelText("Name the saved group:")
             source.popup_size = (400, 240)
             host = window._present_dialog(source, modal=False, force_html=True)
-            area = window.centralWidget()
+            area = window.page_area()
             right = area.mapToGlobal(QPoint(area.width(), 0)).x()
             placed = host.geometry()
             host.close()
@@ -234,6 +234,169 @@ class HtmlMenuTests(unittest.TestCase):
         finally:
             window.removeDockWidget(dock)
             dock.deleteLater()
+
+    def test_a_dialog_wider_than_the_page_beside_a_sidebar_is_made_to_fit(self):
+        # Find a page you saw and Edit watch (780 wide) ran over the agent
+        # sidebar and cut its text ("he excerpt…"): they fit the page now.
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtWidgets import QDockWidget, QWidget
+
+        from ui.prompts import InputDialog
+
+        window = self.window()
+        window.resize(1000, 700)
+        dock = QDockWidget("Panel", window)
+        dock.setWidget(QWidget())
+        dock.setMinimumWidth(420)
+        window.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, dock)
+        dock.show()
+        try:
+            self.wait_for(lambda: window.page_area().width() < 600)
+            source = InputDialog(window)
+            source.setWindowTitle("Find a page you saw")
+            source.setLabelText("Describe it:")
+            source.popup_size = (780, 640)
+            host = window._present_dialog(source, modal=False, force_html=True)
+            area = window.page_area()
+            left = area.mapToGlobal(QPoint(0, 0)).x()
+            right = area.mapToGlobal(QPoint(area.width(), 0)).x()
+            placed = host.geometry()
+            host.close()
+            self.assertGreaterEqual(placed.left(), left)
+            self.assertLessEqual(placed.right(), right)
+            self.assertGreaterEqual(placed.width(), 360)  # Still readable.
+        finally:
+            window.removeDockWidget(dock)
+            dock.deleteLater()
+
+    def test_a_dialog_keeps_its_own_height_beside_a_sidebar(self):
+        # Only its width is fitted to the page: made as short as the page
+        # area, a dialog's buttons and fields scrolled out of view.
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtWidgets import QDockWidget, QWidget
+
+        from ui.prompts import InputDialog
+
+        window = self.window()
+        window.setGeometry(0, 0, 780, 560)
+        dock = QDockWidget("Panel", window)
+        dock.setWidget(QWidget())
+        dock.setMinimumWidth(300)
+        window.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, dock)
+        dock.show()
+        try:
+            self.wait_for(lambda: window.page_area().width() < 500)
+            self.assertLess(window.page_area().height(), 500)
+            source = InputDialog(window)
+            source.setWindowTitle("Edit watch")
+            source.setLabelText("Watch:")
+            source.popup_size = (400, 520)
+            host = window._present_dialog(source, modal=False, force_html=True)
+            height = host.height()
+            host.close()
+            self.assertEqual(height, 520)
+        finally:
+            window.removeDockWidget(dock)
+            dock.deleteLater()
+
+    def test_a_dialogs_buttons_are_a_bar_along_its_bottom_edge(self):
+        # A floating Save bar covered what scrolled under it and let it show
+        # in the gap below; as in Chrome, the bar runs along the bottom edge.
+        import time
+
+        from ui.history_find import FindInHistoryDialog
+
+        window = self.window()
+        window.setGeometry(0, 0, 780, 560)
+        dialog = FindInHistoryDialog(window, ["fake"])
+        dialog.pages = [
+            (f"Page {n}", f"https://site{n}.example/", time.time()) for n in range(8)
+        ]
+        host = self.present(dialog, window)
+        dialog.show_rows(dialog.pages)
+        host.publish()
+        footer = "document.querySelector('[data-footer=true]').getBoundingClientRect()"
+        self.wait_for(
+            lambda: self.value(
+                host, "document.documentElement.scrollHeight > innerHeight + 40"
+            )
+        )
+        # Partway down (once the dialog has its height): the bar sits on the
+        # bottom edge, nothing showing below it, and runs from side to side.
+        flush = (
+            f"(() => {{ scrollTo(0, 60); const r = {footer};"
+            " return Math.abs(r.bottom - innerHeight) <= 1 && r.left <= 1"
+            " && r.right >= document.documentElement.clientWidth - 1; })()"
+        )
+        self.wait_for(lambda: self.value(host, flush))
+        host.reject()
+
+    def test_ctrl_d_opens_a_small_bubble_under_the_star(self):
+        # As Chrome's: a bubble under the star, not a big dialog over the
+        # page and the agent sidebar.
+        from ui.bookmarks_dialog import BookmarkDialog
+
+        window = self.window()
+        # Inside the test screen (800 by 600), which bounds every popup.
+        window.setGeometry(0, 0, 780, 560)
+        self.wait_for(lambda: window.address_bar.address_input.isVisible())
+        opened = []
+        with patch.object(BookmarkDialog, "exec", lambda dialog: opened.append(dialog)):
+            window._bookmark_current()
+        (source,) = opened
+        host = self.present(source, window)
+        field = window.address_bar.address_input
+        corner = field.mapToGlobal(QPoint(field.width(), field.height()))
+        placed = host.geometry()
+        # Its three fields show above Save and Cancel (the folder field was
+        # under them, in a bubble too short).
+        self.wait_for(
+            lambda: self.value(
+                host,
+                "(() => { const fields = [...document.querySelectorAll("
+                "'input, select')].filter(e => e.offsetParent);"
+                " const footer = document.querySelector('[data-footer=true]');"
+                " if (fields.length < 3 || !footer) return false;"
+                " return fields[fields.length - 1].getBoundingClientRect().bottom"
+                " <= footer.getBoundingClientRect().top; })()",
+            )
+        )
+        host.reject()
+        self.assertTrue(host.compact)
+        self.assertLessEqual(placed.width(), 440)
+        self.assertLessEqual(abs(placed.right() + 1 - corner.x()), 2)
+        self.assertGreaterEqual(placed.top(), corner.y())
+        self.assertLess(placed.top(), corner.y() + 20)
+
+    def test_closing_a_prompt_gives_the_window_back_the_keyboard(self):
+        # Naming a tab group, then Ctrl+Shift+O: nothing, until a click.
+        # With no window active after the prompt closed, the keyboard went to
+        # a tab's hover preview (it could be made active).
+        from PyQt6.QtWidgets import QApplication
+
+        from ui.prompts import InputDialog
+        from ui.tab_preview import TabPreview
+
+        window = self.window()
+        window.activateWindow()
+        field = window.address_bar.address_input
+        field.setFocus()
+        self.wait_for(lambda: QApplication.focusWidget() is field)
+        source = InputDialog(window)
+        source.setWindowTitle("Tab Group")
+        source.setLabelText("Group name:")
+        host = self.present(source, window)
+        host.activateWindow()
+        self.wait_for(lambda: QApplication.activeWindow() is host)
+        host.reject()
+        self.wait_for(lambda: host.closed)
+        self.wait_for(lambda: QApplication.activeWindow() is window)
+        self.assertIs(QApplication.focusWidget(), field)
+        from PyQt6.QtCore import Qt
+
+        preview = TabPreview(window)
+        self.assertTrue(preview.windowFlags() & Qt.WindowType.WindowDoesNotAcceptFocus)
+        preview.deleteLater()
 
     def test_a_name_prompt_has_the_keyboard_and_enter_confirms_it(self):
         from PyQt6.QtWidgets import QApplication
@@ -305,8 +468,12 @@ class HtmlMenuTests(unittest.TestCase):
             self.value(host, field + ".placeholder"),
             "No folder: choose one, or type a name for a new one",
         )
+        # Across the bubble (the field's own width is no wider than its text).
         self.wait_for(
-            lambda: self.value(host, field + ".getBoundingClientRect().width") > 400
+            lambda: self.value(
+                host,
+                f"{field}.getBoundingClientRect().width > innerWidth * 0.75",
+            )
         )
         # Enter in it saves, as in Firefox's bookmark panel.
         self.value(

@@ -186,7 +186,8 @@ class BrowserTests(unittest.TestCase):
         self.assertIn(self.window.reload_action, menus["Tabs"].actions())
         self.assertIn(self.window.find_action, menus["View"].actions())
         self.assertIn(self.window.agent_sidebar_action, menus["Agents"].actions())
-        self.assertIn(self.window.file_library_action, menus["Agents"].actions())
+        # The file library is in Settings → Agents now (and the palette).
+        self.assertIn(self.window.file_library_action, self.window.actions())
         profiles = menus["Profile"]
         self.assertIn(
             self.window.profile_shortcuts_menu.menuAction(), profiles.actions()
@@ -1621,7 +1622,7 @@ class BrowserTests(unittest.TestCase):
         window = self.window
         window.resize(900, 600)
         window.show()
-        window.bookmarks_bar.show()
+        window.show_bookmarks_bar(True)  # On every page, not New Tab alone.
         panel = QDockWidget("Agent", window)  # A docked panel (the agent chat).
         panel.setWidget(QLabel("chat"))
         window.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, panel)

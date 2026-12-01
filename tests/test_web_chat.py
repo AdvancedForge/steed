@@ -52,7 +52,8 @@ class WebChatTests(unittest.TestCase):
         self.assertEqual(sum(getattr(t, "agent_panel", False) for t in window.tabs), 1)
         window._toggle_agent_sidebar(True)
         self.assertIsNone(window.agent_tab)
-        self.assertIs(sidebar.parentWidget(), window)
+        # Docked again beside the pages, below the tab strip.
+        self.assertIs(sidebar.parentWidget(), window.dock_host)
         self.assertEqual(sidebar.draft, "Unsent draft")
         self.assertNotIn(tab, window.tabs)
 
@@ -126,7 +127,11 @@ class WebChatTests(unittest.TestCase):
 
         window = self.window()
         agents = window._layout_menus["agents"]
-        chats = next(a.menu() for a in agents.actions() if a.text() == "Website Chats")
+        # In Settings → Agents now (and the command palette), not the menu.
+        self.assertNotIn(
+            "Website Chats", [a.text() for a in agents.actions() if a.isVisible()]
+        )
+        chats = window.web_chats_menu
         label, url = next(iter(WEB_CHATS.items()))
         action = next(a for a in chats.actions() if a.text() == label)
         with patched.object(type(window), "_open_website_assistant") as opened:

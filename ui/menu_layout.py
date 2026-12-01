@@ -58,20 +58,33 @@ GROUPS = {
             "Clear Browsing History…",
         ),
     ),
-    # One Agents menu (the ☰ menu read as three with sub-menus for tools and
-    # settings): what people use every day first, then tools, then settings.
+    # One short Agents menu of everyday items (17 were too many, and three
+    # sub-menus read as three menus); the rest is in Settings → Agents.
     "agents": (
-        ("Agent Sidebar", "Agents in a Tab", "Watches…", "Agent Activity"),
+        ("Agent Sidebar", "Ask About This Page"),
+        ("Watches…", "Automations", "Agent Activity"),
         ("Pause All Agents", "What Can My Assistant Do?"),
-        ("Skills", "Automations", "Agent Dashboards"),
-        ("Website Chats", "Helper Assistant", "Add an Assistant…"),
+        ("Agent Settings…",),
+    ),
+}
+# Items kept out of a menu, listed in Settings instead, and still found in the
+# command palette under this name (they keep their shortcuts).
+PALETTE_ONLY = {
+    "agents": (
+        "Agent Settings",
         (
+            "Agents in a Tab",
+            "Skills",
+            "Agent Dashboards",
+            "Website Chats",
+            "Add an Assistant…",
             "Access & Permissions…",
             "Task Permissions…",
             "App Connections…",
             "Agent File Library…",
+            "Agent Connection Setup…",
+            "Enable Local Agent Access",
         ),
-        ("Agent Connection Setup…", "Enable Local Agent Access"),
     ),
 }
 # Items gathered into sub-menus near the end, out of the way of everyday use:
@@ -142,6 +155,10 @@ TIPS = {
     "Watches…": "Pages Steed checks for you, and what it last found",
     "Agent Activity": "What your agents did each day: pages, actions, "
     "permissions and usage",
+    "Ask About This Page": "Ask your assistant about the page in front, with the "
+    "page attached",
+    "Agent Settings…": "Everything else for agents: permissions, skills, "
+    "dashboards, website chats, connections and files",
     "Pause All Agents": "Stop every agent until you resume: replies, tasks, "
     "automations and tab control",
     "What Can My Assistant Do?": "A short tour of what your assistant can do here",
@@ -157,8 +174,6 @@ TIPS = {
     "App Panel": "Show your panel apps, small HTML apps of your own, beside the page",
     "Website Chats": "Use a chatbot website (ChatGPT, Claude, Gemini…) in the "
     "chat sidebar",
-    "Helper Assistant": "Which assistant answers Steed's quick questions (Help "
-    "me write, watches, tab groups)",
     "Add an Assistant…": "Connect another assistant: a model, a coding agent or "
     "your own",
     "Access & Permissions…": "Choose what agents may do: never, ask you, or always",
@@ -218,6 +233,8 @@ ICONS = {
     "Page Style…": "brush",
     "Developer Tools": "code",
     "Agent Sidebar": "spark",
+    "Ask About This Page": "chat",
+    "Agent Settings…": "gear",
     "Agents in a Tab": "chat",
     "Watches…": "eye",
     "Routines…": "clock",
@@ -302,6 +319,17 @@ def arrange(menus):
             if sub.actions():
                 tip(sub.menuAction())
                 subs.append(sub)
+        hidden = None
+        if name in PALETTE_ONLY:
+            title, texts = PALETTE_ONLY[name]
+            members = [by_label[text] for text in texts if text in by_label]
+            if members:
+                hidden = QMenu(title, menu)
+                hidden.addActions(members)
+                placed.update(id(a) for a in members)
+                # Not shown in the menu; the command palette still walks it.
+                hidden.menuAction().setVisible(False)
+                hidden.menuAction().setProperty("steed_palette", True)
         rest = [a for a in actions if id(a) not in placed and label(a) not in LAST]
         last = [a for a in actions if id(a) not in placed and label(a) in LAST]
         if rest:
@@ -310,6 +338,11 @@ def arrange(menus):
             ordered.append([sub.menuAction() for sub in subs])
         if last:  # Close Window and Quit stay at the very end.
             ordered.append(last)
+        if hidden is not None:  # In the last group: no separator before it.
+            if ordered:
+                ordered[-1].append(hidden.menuAction())
+            else:
+                ordered.append([hidden.menuAction()])
         for action in menu.actions():
             menu.removeAction(action)
         for index, group in enumerate(ordered):

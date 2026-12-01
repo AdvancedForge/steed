@@ -1361,6 +1361,14 @@ class BrowserWindow(QMainWindow):
         self.agent_sidebar_action.setShortcut(QKeySequence("Ctrl+Shift+A"))
         self.agent_sidebar_action.triggered.connect(self._toggle_agent_sidebar)
         agents_menu.addAction(self.agent_sidebar_action)
+        ask_page_action = QAction("Ask About This Page", self)
+        ask_page_action.triggered.connect(self._ask_about_current_page)
+        agents_menu.addAction(ask_page_action)
+        # The rest of what agents can do is listed in Settings → Agents (and
+        # found in the command palette): the menu keeps the everyday items.
+        agent_settings_action = QAction("Agent Settings…", self)
+        agent_settings_action.triggered.connect(lambda: self._open_settings("agents"))
+        agents_menu.addAction(agent_settings_action)
         # Agents → Skills: each skill is also in the command palette.
         self.skills_menu = agents_menu.addMenu("Skills")
         # Agents → Automations: likewise, each one runnable from the palette.
@@ -1368,8 +1376,6 @@ class BrowserWindow(QMainWindow):
         add_assistant_action = QAction("Add an Assistant…", self)
         add_assistant_action.triggered.connect(self._add_assistant)
         agents_menu.addAction(add_assistant_action)
-        self.helper_menu = agents_menu.addMenu("Helper Assistant")
-        self.helper_menu.aboutToShow.connect(self._fill_helper_menu)
         # Routines are automations now; the old entry leads there.
         routines_action = QAction("Routines…", self)
         routines_action.triggered.connect(self.manage_automations)
@@ -1392,7 +1398,7 @@ class BrowserWindow(QMainWindow):
         agents_tab_action = QAction("Agents in a Tab", self)
         agents_tab_action.triggered.connect(lambda: self._open_agent_tab())
         agents_menu.addAction(agents_tab_action)
-        web_chats_menu = agents_menu.addMenu("Website Chats")
+        web_chats_menu = self.web_chats_menu = agents_menu.addMenu("Website Chats")
         from services.website_chats import WEB_CHATS
 
         for label, url in WEB_CHATS.items():
@@ -1605,6 +1611,7 @@ class BrowserWindow(QMainWindow):
             "search_tabs": search_tabs_action,
             "reader": self.reader_action,
             "agents": self.agent_sidebar_action,
+            "bookmarks_bar": self.bookmarks_bar_action,
         }
         self.shortcut_keys = {}
         self._native_layout_actions = {
@@ -1713,6 +1720,9 @@ class BrowserWindow(QMainWindow):
         self.tab_bar.tab_changed.connect(self._switch_tab)
         self.tab_bar.tab_close_requested.connect(self._close_tab)
         self.tab_bar.tab_moved.connect(self._on_tab_moved)
+        dropped = getattr(self.tab_bar, "tab_dropped", None)
+        if dropped is not None:  # The HTML strip's drags (Chrome's groups).
+            dropped.connect(self._regroup_dropped)
         self.tab_bar.group_rename_requested.connect(self._handle_group_rename_request)
         self.tab_bar.group_set_requested.connect(self._set_tab_group_existing)
         self.tab_bar.group_clear_requested.connect(self._clear_tab_group)
@@ -1793,7 +1803,8 @@ class BrowserWindow(QMainWindow):
 
         self.bookmarks_bar = BookmarksBar(self.chrome_column)
         self.bookmarks_bar.opened.connect(self._open_bookmark)
-        self.bookmarks_bar.setVisible(bool(self.config.get("bookmarks_bar", False)))
+        self.bookmarks_bar.import_requested.connect(self._open_import)
+        self.bookmarks_bar.setVisible(self._bookmarks_bar_mode() == "always")
         layout.addWidget(self.bookmarks_bar)
         self.loading_indicator = QProgressBar()
         self.loading_indicator.setRange(0, 100)
@@ -1867,7 +1878,17 @@ class BrowserWindow(QMainWindow):
         self.content_area.setObjectName("SteedContent")
         self.content_area.setChildrenCollapsible(False)
         self.content_area.addWidget(self.tab_container)
-        layout.addWidget(self.content_area, 1)
+        # Docked panels (the agent sidebar…) sit beside the pages, below the
+        # tab strip, toolbar and bars, which keep the window's whole width (as
+        # Chrome's side panel does): the pages and their docks share a main
+        # window of their own inside the browser column.
+        self.dock_host = QMainWindow(self.chrome_column)
+        # A main window is made a window of its own; this one is a part.
+        self.dock_host.setWindowFlags(Qt.WindowType.Widget)
+        self.dock_host.setObjectName("SteedDocks")
+        self.dock_host.setDockOptions(self.dockOptions())
+        self.dock_host.setCentralWidget(self.content_area)
+        layout.addWidget(self.dock_host, 1)
         self.devtools = DevToolsHost(self, self.content_area)
         # Status bar
         self.status_bar = QStatusBar()
@@ -2490,6 +2511,48 @@ class BrowserWindow(QMainWindow):
 
     # ---------- Manual layout ----------
 
+    # Docked panels live in the dock host beside the pages (see setup_ui), so
+    # the tab strip and toolbar above keep the whole width; these keep the
+    # window's own dock calls working there.
+    def _docks(self):
+        host = getattr(self, "dock_host", None)
+        return host if host is not None and not sip.isdeleted(host) else None
+
+    def addDockWidget(self, area, dock, *args):
+        host = self._docks()
+        if host is None:
+            return super().addDockWidget(area, dock, *args)
+        return host.addDockWidget(area, dock, *args)
+
+    def removeDockWidget(self, dock):
+        host = self._docks()
+        return (host or super()).removeDockWidget(dock)
+
+    def dockWidgetArea(self, dock):
+        host = self._docks()
+        return (host or super()).dockWidgetArea(dock)
+
+    def tabifyDockWidget(self, first, second):
+        host = self._docks()
+        return (host or super()).tabifyDockWidget(first, second)
+
+    def tabifiedDockWidgets(self, dock):
+        host = self._docks()
+        return (host or super()).tabifiedDockWidgets(dock)
+
+    def resizeDocks(self, docks, sizes, orientation):
+        host = self._docks()
+        return (host or super()).resizeDocks(docks, sizes, orientation)
+
+    def page_area(self):
+        """The pages' area, beside any docked panel (for placing popups)."""
+        area = getattr(self, "content_area", None)
+        return area if area is not None and not sip.isdeleted(area) else None
+
+    def _page_block(self):
+        """What holds the pages in the browser column (with their docks)."""
+        return self._docks() or self.content_area
+
     def _sidebar_dock_area(self):
         """Return the dock area the saved layout asks for."""
         preferences = getattr(self, "layout_preferences", None)
@@ -2515,7 +2578,7 @@ class BrowserWindow(QMainWindow):
         preferences = getattr(self, "layout_preferences", None)
         if sidebar is None or preferences is None or self.agent_tab is not None:
             return
-        if sidebar.parent() is not self:
+        if sidebar.parent() not in (self, getattr(self, "dock_host", None)):
             return
         self.addDockWidget(self._sidebar_dock_area(), sidebar)
         self.resizeDocks(
@@ -2554,7 +2617,10 @@ class BrowserWindow(QMainWindow):
             index = (
                 0
                 if position == "top"
-                else self.chrome_layout.indexOf(self.content_area) + 1
+                else self.chrome_layout.indexOf(
+                    getattr(self, "dock_host", None) or self.content_area
+                )
+                + 1
             )
             self.chrome_layout.insertWidget(index, self.tab_bar)
         if not getattr(self, "_was_fullscreen", False) and not getattr(
@@ -2591,7 +2657,10 @@ class BrowserWindow(QMainWindow):
             position = (
                 layout.indexOf(self.address_bar) + 1
                 if placement == "top"
-                else layout.indexOf(self.content_area) + 1
+                else layout.indexOf(
+                    getattr(self, "dock_host", None) or self.content_area
+                )
+                + 1
             )
             for definition in self.layout_preferences.panels:
                 if definition["placement"] != placement:
@@ -3008,27 +3077,6 @@ class BrowserWindow(QMainWindow):
         first = menu.actions()[0] if menu.actions() else None
         menu.insertAction(first, action)
         menu.insertSeparator(first)
-
-    def _fill_helper_menu(self):
-        """Who helps with Write it for me, automations and watches."""
-        from services.agent_once import helper_choices, helper_chosen, sidebar_helper
-
-        menu = self.helper_menu
-        menu.clear()
-        chosen = helper_chosen(self.config)
-        choices = helper_choices(self.config)
-        sidebar = sidebar_helper(self.config)
-        for key, label in choices:
-            action = menu.addAction(
-                f"{label} (your sidebar agent)" if key == sidebar else label
-            )
-            action.setCheckable(True)
-            action.setChecked(key == chosen)
-            action.triggered.connect(
-                lambda _=False, k=key: self.config.set("watch_agent", k)
-            )
-        if not choices:
-            placeholder(menu, "None yet: add one with Add an Assistant…")
 
     def history_topics(self):
         """Your past week grouped into topics by your assistant, on request."""
@@ -4089,6 +4137,28 @@ class BrowserWindow(QMainWindow):
         self.agent_sidebar.hide()
         self._update_page_actions()
 
+    def _ask_about_current_page(self):
+        """Agents → Ask About This Page: the page goes with your question, as
+        from the page's own menu."""
+        tab = self._current_browser_tab()
+        if tab is None or tab.url().scheme() not in ("http", "https"):
+            self.status_bar.showMessage(
+                "Open a website first: Ask About This Page asks about the page in "
+                "front.",
+                5000,
+            )
+            return
+        self.ask_agent(tab, page="")
+
+    def _show_web_chats_menu(self, point=None):
+        """Website Chats from Settings → Agents, under its button (else where
+        the pointer is)."""
+        from PyQt6.QtGui import QCursor
+
+        menu = getattr(self, "web_chats_menu", None)
+        if menu is not None and not sip.isdeleted(menu):
+            self._show_html_menu(menu, point or QCursor.pos())
+
     def _add_assistant(self):
         """Agents → Add an Assistant…: the gallery, from the agent sidebar."""
         if self.profile_manager.current_profile_name == "search":
@@ -4451,6 +4521,39 @@ class BrowserWindow(QMainWindow):
                 window.bookmarks_bar_action.setChecked(bool(shown))
                 window.bookmarks_bar_action.blockSignals(False)
                 window._refresh_bookmarks_bar()
+                window._fit_bookmarks_bar()
+
+    def _bookmarks_bar_mode(self):
+        """always (View → Bookmarks Bar on), never (turned off), or newtab:
+        not chosen yet, it shows on New Tab only, as in Chrome and Firefox, so
+        people find it (with nothing imported it was simply missing)."""
+        chosen = self.config.get("bookmarks_bar", None)
+        if chosen is None:
+            return "newtab"
+        return "always" if chosen is True else "never"
+
+    def _fit_bookmarks_bar(self):
+        """On New Tab only (the default): shown while a New Tab is in front."""
+        bar = getattr(self, "bookmarks_bar", None)
+        if bar is None or self._closing or getattr(self, "app_url", None):
+            return
+        mode = self._bookmarks_bar_mode()
+        bar.set_new_tab_only(mode == "newtab")
+        if mode != "newtab" or getattr(self, "_was_fullscreen", False):
+            return
+        tab = self._current_browser_tab() if self.tabs else None
+        compact = getattr(self, "compact", None)
+        shown = (
+            tab is not None
+            and not tab.workspace_name
+            and page_name(tab.url()) == "newtab"
+            # Compact mode gives the page the whole window.
+            and not (compact is not None and compact.active)
+        )
+        if shown != (not bar.isHidden()):
+            bar.setVisible(shown)
+            if shown:
+                self._refresh_bookmarks_bar()
 
     def bookmarks_imported(self, added):
         """After an import brings bookmarks in, the bookmarks bar shows them,
@@ -4466,12 +4569,14 @@ class BrowserWindow(QMainWindow):
             return
         ink = colors.get("ink", "palette(text)")
         hover = colors.get("hover", "palette(midlight)")
+        muted = colors.get("muted", "palette(mid)")
         bar.setStyleSheet(
             "#BookmarksBar { background: transparent; }"
             f"#BookmarksBar QToolButton {{ background: transparent; border: none;"
             f" border-radius: 8px; padding: 3px 9px; color: {ink}; font-size: 12.5px; }}"
             f"#BookmarksBar QToolButton:hover {{ background: {hover}; }}"
-            "#BookmarksBar QToolButton:disabled { color: palette(mid); }"
+            # What the empty bar says, readable on the toolbar (glass too).
+            f"#BookmarksBar QToolButton:disabled {{ color: {muted}; }}"
             "#BookmarksBar QToolButton::menu-indicator { image: none; width: 0; }"
         )
 
@@ -4495,6 +4600,7 @@ class BrowserWindow(QMainWindow):
         if bar is None or bar.isHidden():
             return
         source = self._bookmarks_profile()
+        bar.can_import = not self.profile_manager.is_search_profile()
         try:
             bookmarks = (
                 self.profile_manager.registry.start_pages.state(source).get(
@@ -5142,6 +5248,37 @@ class BrowserWindow(QMainWindow):
         self._save_current_tabs()
         self._sync_tab_group_labels()
 
+    def _regroup_dropped(self, index: int):
+        """A tab you dropped between two tabs of a group joins the group, and
+        one dragged out of its group's run leaves it, as in Chrome."""
+        if not 0 <= index < len(self.tabs) or self.tabs[index].pinned:
+            return
+        tab = self.tabs[index]
+        left = self.tabs[index - 1] if index > 0 else None
+        right = self.tabs[index + 1] if index + 1 < len(self.tabs) else None
+        beside = {t.group_id for t in (left, right) if t is not None and t.group_id}
+        joined = (
+            left is not None
+            and right is not None
+            and left.group_id
+            and left.group_id == right.group_id
+            and left.group_id != tab.group_id
+        )
+        if joined:
+            group = self.tab_manager.groups.get(left.group_id)
+            if group is None:
+                return
+            tab.group, tab.group_id = group.name, group.group_id
+        elif tab.group_id and tab.group_id not in beside:
+            if not any(t.group_id == tab.group_id for t in self.tabs if t is not tab):
+                return  # Its group's only tab: the group goes where it goes.
+            tab.group = tab.group_id = None
+        else:
+            return
+        self.tab_manager.save_groups()
+        self._sync_tab_group_labels()
+        self._save_current_tabs()
+
     def _switch_tab(self, index: int):
         if not (0 <= index < len(self.tabs)):
             return
@@ -5202,6 +5339,7 @@ class BrowserWindow(QMainWindow):
         self.handoff_bar.tab_changed()
         self.store_bar.update_for(self.tabs[index].url())
         self.page_access_bar.update_for(self.tabs[index].url())
+        self._fit_bookmarks_bar()
         self.passkey_bar.tab_changed(self.tabs[index])
         self._update_reader_button()
         if self.address_bar.extension_pins:
@@ -5310,7 +5448,11 @@ class BrowserWindow(QMainWindow):
             and getattr(self, "_lumen", False)
             and (
                 watched is getattr(self, "content_area", None)
-                or (isinstance(watched, QDockWidget) and watched.parentWidget() is self)
+                or (
+                    isinstance(watched, QDockWidget)
+                    and watched.parentWidget()
+                    in (self, getattr(self, "dock_host", None))
+                )
                 or (
                     self.split_tab is not None
                     and isinstance(watched, QWidget)
@@ -7391,6 +7533,7 @@ class BrowserWindow(QMainWindow):
             self._agents_follow_page()
             self.store_bar.update_for(url)
             self.page_access_bar.update_for(url)
+            self._fit_bookmarks_bar()
             self._update_history_buttons()
             # History can commit just after the address changes.
             QTimer.singleShot(0, self._update_history_buttons)
@@ -10163,7 +10306,7 @@ class BrowserWindow(QMainWindow):
         # The find box too, floating over the page outside the layouts.
         widgets = [self.menuBar(), self.statusBar(), self.tab_bar, self.find_bar]
         for layout, page in (
-            (self.chrome_layout, self.content_area),
+            (self.chrome_layout, self._page_block()),
             (self.tab_layout, view),
         ):
             for index in range(layout.count()):
@@ -10177,7 +10320,9 @@ class BrowserWindow(QMainWindow):
         )
         widgets.extend(
             dock
-            for dock in self.findChildren(
+            for host in (self, self._docks())
+            if host is not None
+            for dock in host.findChildren(
                 QDockWidget, options=Qt.FindChildOption.FindDirectChildrenOnly
             )
             if not dock.isFloating()
@@ -10729,6 +10874,7 @@ class BrowserWindow(QMainWindow):
             self.compact = CompactChrome(self)
         if self.compact.active != value["compact"]:
             self.compact.enable(value["compact"])
+            self._fit_bookmarks_bar()
             self._update_loading_indicator()
             # The page now starts higher or lower: redo the glass picture.
             QTimer.singleShot(0, self._resized)
@@ -11212,9 +11358,24 @@ class BrowserWindow(QMainWindow):
                 saved["title"],
                 identity=saved["id"],
                 folder=saved.get("folder", ""),
+                anchor=self._star_anchor(),
             )
             return
-        self._edit_bookmark(tab.url().toString(), tab.title())
+        self._edit_bookmark(
+            tab.url().toString(), tab.title(), anchor=self._star_anchor()
+        )
+
+    def _star_anchor(self):
+        """Where the bookmark bubble opens: under the address bar's star, its
+        right edge with the star's, as Chrome's does; None with the address
+        bar hidden (full screen, compact mode), so it opens over the page."""
+        from ui.bookmarks_dialog import BookmarkDialog
+
+        field = getattr(self.address_bar, "address_input", None)
+        if field is None or not field.isVisible():
+            return None
+        corner = field.mapToGlobal(QPoint(field.width(), field.height()))
+        return QPoint(corner.x() - BookmarkDialog.popup_size[0], corner.y() + 6)
 
     def _saved_bookmark(self, tab):
         """The bookmark the star shows for a tab (its address, or the one it
@@ -11237,7 +11398,9 @@ class BrowserWindow(QMainWindow):
         )
         return next((b for b in bookmarks if address and b["url"] == address), None)
 
-    def _edit_bookmark(self, url="", title="", *, identity=None, folder=""):
+    def _edit_bookmark(
+        self, url="", title="", *, identity=None, folder="", anchor=None
+    ):
         from ui.bookmarks_dialog import BookmarkDialog
 
         # In incognito, to the profile it came from (its bookmarks bar shows
@@ -11255,6 +11418,7 @@ class BrowserWindow(QMainWindow):
             identity=identity,
             folder=folder,
         )
+        dialog.popup_anchor = anchor
         if dialog.exec() == QDialog.DialogCode.Accepted and not self._closing:
             # Saved: the star fills (bookmarks changed) and this says so.
             where = (

@@ -8,7 +8,15 @@ import base64
 from secrets import token_hex
 
 from PyQt6 import sip
-from PyQt6.QtCore import QBuffer, QIODevice, QItemSelectionModel, QPoint, Qt, QTimer
+from PyQt6.QtCore import (
+    QBuffer,
+    QIODevice,
+    QItemSelectionModel,
+    QPoint,
+    QRect,
+    Qt,
+    QTimer,
+)
 from PyQt6.QtGui import QGuiApplication, QImage, QTextDocument
 from PyQt6.QtWidgets import (
     QAbstractButton,
@@ -99,26 +107,50 @@ class HtmlSettingsDialog(HtmlPresentation, QDialog):
     """A settings/review controller with maintained HTML presentation."""
 
 
+def page_frame(owner):
+    """The part of a window that shows pages, beside its docked panels (a
+    browser window's page area; another main window's central widget)."""
+    for name in ("page_area", "centralWidget"):
+        found = getattr(owner, name, None)
+        area = found() if callable(found) else None
+        if area is not None and not sip.isdeleted(area) and area.isVisible():
+            return area
+    return owner
+
+
+# The narrowest a popup is made to fit beside a docked panel (narrower, it
+# runs over the panel rather than become unreadable).
+POPUP_MIN_WIDTH = 360
+
+
 def place_popup(widget, owner, anchor=None, size=(780, 640)):
     """Keep the popup on its owner's screen, beside or below its trigger.
     Without one (a shortcut, a button in a page) it opens centred over its
     owner's page area, below the toolbar, rather than in the corner."""
     # Over a main window's page area, beside a panel docked next to it (the
-    # agent sidebar), not over it.
-    central = getattr(owner, "centralWidget", None)
-    area = central() if callable(central) else None
-    frame = area if area is not None and area.isVisible() else owner
+    # agent sidebar), not over it: a popup wider than the page area is made
+    # to fit it (Find a page you saw, Edit watch, a bookmark ran over the
+    # sidebar and cut its text). Its height stays its own, within the screen.
+    frame = page_frame(owner)
     centre = frame.mapToGlobal(frame.rect().center())
     point = anchor or centre
     screen = QGuiApplication.screenAt(point) or owner.screen()
     available = screen.availableGeometry().adjusted(8, 8, -8, -8)
-    widget.resize(min(size[0], available.width()), min(size[1], available.height()))
+    width, height = min(size[0], available.width()), min(size[1], available.height())
+    area = None
+    if anchor is None and frame is not owner:
+        area = QRect(frame.mapToGlobal(QPoint(0, 0)), frame.size()).adjusted(
+            12, 8, -12, -8
+        )
+        width = min(width, max(POPUP_MIN_WIDTH, area.width()))
+    widget.resize(width, height)
     if anchor is None:
         top = owner.mapToGlobal(QPoint(0, 64)).y()
-        point = QPoint(
-            centre.x() - widget.width() // 2,
-            max(top, centre.y() - widget.height() // 2),
-        )
+        x = centre.x() - widget.width() // 2
+        if area is not None:
+            top = max(top, area.top())
+            x = max(area.left(), min(x, area.right() - widget.width() + 1))
+        point = QPoint(x, max(top, centre.y() - widget.height() // 2))
     widget.move(
         max(available.left(), min(point.x(), available.right() - widget.width() + 1)),
         max(available.top(), min(point.y(), available.bottom() - widget.height() + 1)),
@@ -152,10 +184,13 @@ class HtmlDialog(QDialog):
         )
         super().__init__(owner, flags)
         self.workspace = workspace
-        self.compact = compact
+        # A source can ask to be a small popup (the bookmark bubble).
+        self.compact = compact or bool(getattr(source, "popup_compact", False))
         self.header = header
         self.on_close = on_close
         self.source, self.owner = source, owner
+        # Where the keyboard was, to give it back when this closes.
+        self._return_focus = QApplication.focusWidget()
         source.hide()
         self._source_close = source.close
         source.close = self.close
@@ -896,6 +931,35 @@ class HtmlDialog(QDialog):
         if self.existing_surface:
             self.existing_surface.dispose()
         super().done(result)
+        self._give_back_keyboard()
+
+    def _give_back_keyboard(self):
+        """As a window manager does when a dialog closes: its window is the
+        active one again and the keyboard goes back where it was, so the
+        window's shortcuts work at once (Ctrl+Shift+O right after naming a
+        tab group did nothing until a click)."""
+        if not self.isWindow() or not getattr(self.source, "takes_keyboard", True):
+            return
+        # QWidget.window: some owners keep a .window attribute of their own.
+        owner = (
+            QWidget.window(self.owner)
+            if isinstance(self.owner, QWidget) and not sip.isdeleted(self.owner)
+            else None
+        )
+        if owner is None or sip.isdeleted(owner) or not owner.isVisible():
+            return
+        active = QApplication.activeWindow()
+        if active not in (None, self, owner) and QWidget.isVisible(active):
+            return  # You went on to another window meanwhile.
+        owner.activateWindow()
+        back = self._return_focus
+        if (
+            back is not None
+            and not sip.isdeleted(back)
+            and back.isVisible()
+            and back.window() is owner
+        ):
+            back.setFocus(Qt.FocusReason.ActiveWindowFocusReason)
 
     def reject(self):
         if not self.closed and not sip.isdeleted(self.source):

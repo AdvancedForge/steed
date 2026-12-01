@@ -154,9 +154,12 @@ refresh the manager. New Tab shows the first 24 bookmarks with **Manage all**.
 bookmarks under the toolbar in every window, in the order you keep them; a
 folder is one button that opens its bookmarks, and what does not fit goes
 under **»**. Click opens in the current tab, middle-click or `Ctrl`+click in a
-new one. Off until you turn it on, or until an import brings bookmarks in
-(from another browser, a bookmarks file or the manager's Import…), as in
-Chrome; once you have turned it off yourself, imports leave it off.
+new one. Until you choose, it shows on New Tab pages only (as in Chrome and
+Firefox), so you can find it; empty, it says where bookmarks come from, how to
+show it on every page, and offers **Import bookmarks…**. Turned on it shows on
+every page, as it does after an import brings bookmarks in (from another
+browser, a bookmarks file or the manager's Import…); once you have turned it
+off yourself, it stays off, on New Tab too, and imports leave it off.
 Incognito windows show the bookmarks of the profile they were opened from, to
 open there, and a bookmark you add in incognito (Ctrl+D or the star) is saved
 to that profile ("Saved to Global's bookmarks"), as Firefox keeps bookmarks
@@ -811,9 +814,11 @@ browsing data):
   of its own in each web page's top frame, which the page can't see; banners
   shown only inside an embedded frame are handled when a rule for the page
   covers them. The status bar says when a banner was declined, accepted or
-  hidden, once it has gone; when the site still says it is open a moment
-  after Steed's answer, it says for a few seconds that the notice may still be
-  open and to answer it on the page (once a site, not on each of its pages). In a test on 14 news and shopping sites, it declined the banner on
+  hidden, once it has gone from view (a banner only hidden, as The
+  Guardian's is, is "Hid the cookie banner"); when it can still be seen a
+  moment after Steed's answer, it says for a few seconds that the notice may
+  still be open and to answer it on the page (once a site, not on each of its
+  pages). In a test on 14 news and shopping sites, it declined the banner on
   6 of the 7 that showed one.
 - **HTTPS first** (on): http:// pages load over HTTPS. When a site has no
   HTTPS, Steed loads it unencrypted after all (the status bar says so) and
@@ -1006,7 +1011,9 @@ and a capsule address field rest on the light.
   tabs. With a New Tab photo, everything starts from the photo's colours.
 - **Cards.** The page is a card; in split view each side is one (the side
   you are on has a thin rim of the accent's light), and docked panels such as
-  the agent sidebar are cards beside it.
+  the agent sidebar are cards beside it. As in Chrome, they sit below the tab
+  strip, toolbar and bookmarks bar, which keep the window's whole width: tabs
+  stay readable with the sidebar open, and dialogs open on the page beside it.
 - **Menus and buttons.** The browser menus keep related items together, with
   icons for the ones people look for (a tick takes the icon's place on items
   that are on). In dialogs, the main action is filled in the accent; Cancel,
@@ -2153,7 +2160,9 @@ dragged). Groups show as a heading over their tabs; click it to collapse the
 group to its first tab with a count, and again to open it. A group stays one
 run of tabs: a web page opened beside a grouped tab joins its group (as in
 Chrome), while Steed's own pages (History, Bookmarks, Settings…) and tabs
-opened next to a collapsed group open after the group, outside it.
+opened next to a collapsed group open after the group, outside it. As in
+Chrome, a tab dragged between two tabs of a group, or dropped on the group's
+name, joins the group, and one dragged out of its group's tabs leaves it.
 
 **Mouse gestures** (off; Settings → General). Hold the right button over a
 page and draw: ← Back, → Forward, ↓ New tab, ↓→ Close tab, ↑↓ Reload. A plain

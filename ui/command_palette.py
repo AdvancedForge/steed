@@ -58,7 +58,11 @@ def menu_commands(menus):
             return
         seen.add(id(menu))
         for action in menu.actions():
-            if action.isSeparator() or not action.isVisible():
+            if action.isSeparator():
+                continue
+            # A hidden sub-menu marked for the palette (Agents → Agent
+            # Settings: listed in Settings, kept out of the menu) still counts.
+            if not action.isVisible() and not action.property("steed_palette"):
                 continue
             text = plain(action.text())
             if not text:

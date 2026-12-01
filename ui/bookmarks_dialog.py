@@ -35,6 +35,11 @@ def check_profile(pages, profile, identity):
 
 
 class BookmarkDialog(HtmlSettingsDialog):
+    # A small bubble (under the star for Ctrl+D), as in Chrome, not a big
+    # dialog over the page and the agent sidebar.
+    popup_size = (420, 440)
+    popup_compact = True
+
     def __init__(
         self, pages, profile, parent=None, url="", title="", *, identity=None, folder=""
     ):

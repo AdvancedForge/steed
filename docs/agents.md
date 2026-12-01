@@ -18,12 +18,15 @@ set up keep running; pause them under Agents first to stop them. Finer
 choices stay where they were: New Tab's errands alone (Customize New Tab),
 the menus' order (Layout).
 
-The **Agents** menu (also ☰ → Agents) is one menu, its groups apart: what you
-use every day first (the Agent Sidebar, Agents in a Tab, Watches, Agent
-Activity, Pause All Agents and the tour), then tools (Skills, Automations, Agent
-Dashboards, Website Chats, the Helper Assistant and Add an Assistant), then
-settings (Access & Permissions, Task Permissions, App Connections, the Agent
-File Library, and connection setup for agent programs). Pointing at an item
+The **Agents** menu (also ☰ → Agents) keeps the everyday items: the Agent
+Sidebar, Ask About This Page, Watches, Automations, Agent Activity, Pause All
+Agents, the tour (What Can My Assistant Do?) and **Agent Settings…**, which
+opens Settings → Agents. Everything else is listed there (**More for your
+agents**: Skills, Agent dashboards, Website chats, Add an assistant, App
+connections and Agent files; and the permissions and connection setup cards),
+and the command palette still finds each item under *Agents › Agent Settings*
+(Agents in a Tab, Access & Permissions, Task Permissions, Enable Local Agent
+Access…), with its shortcut. Pointing at an item
 says what it does.
 
 Three places say what agents may do, and Settings → Agents lists them (a

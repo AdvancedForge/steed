@@ -153,6 +153,7 @@ button:hover:enabled { background: none; border-color: transparent; }
 .vertical .new-tab::after { content: "New tab"; font-size: 12.5px; margin-left: 10px; }
 .new-tab:hover:enabled { background: var(--soft); color: var(--ink); }
 .tab.dragging { opacity: .45; }
+.group-chip.drop-into { outline: 2px solid var(--tab-accent); outline-offset: 2px; }
 .tab.drop-before::before, .tab.drop-after::before { content: ""; position: absolute; background: var(--tab-accent); border-radius: 2px; }
 .horizontal .tab.drop-before::before { left: -2px; top: 4px; bottom: 4px; width: 3px; border: 0; height: auto; }
 .horizontal .tab.drop-after::before { right: -2px; top: 4px; bottom: 4px; width: 3px; border: 0; height: auto; }
@@ -269,6 +270,14 @@ html.lumen .tab::before, html.lumen .tab::after { display: none !important; }
 html.lumen .tab.active, html.lumen .style-rounded .tab.active, html.lumen .style-pill .tab.active,
 html.lumen .style-boxed .tab.active { color: var(--ink); background: transparent; box-shadow: var(--group-line); }
 html.lumen .tab:hover:not(.active) { background: var(--lit-low); color: var(--ink); }
+/* Where one tab ends and the next begins, as in Chrome: a thin line between
+   tabs at rest (the styles' own lines are pseudo-elements, hidden here), so a
+   short title ("Settings") doesn't read as a wider tab with a gap. */
+html.lumen { --tab-sep: color-mix(in srgb, var(--ink) 20%, transparent); }
+html.lumen .strip.horizontal:is(.style-rounded, .style-minimal) .tab:not(.active):not(:hover)
+  + .tab:not(.active):not(:hover):not(.pinned) {
+  background-image: linear-gradient(var(--tab-sep), var(--tab-sep));
+  background-size: 1px 50%; background-position: left center; background-repeat: no-repeat; }
 html.lumen .tab:active:not(.active) { transform: scale(.97); }
 #lit { position: absolute; z-index: 0; pointer-events: none; border-radius: calc(var(--row) / 2);
   background: linear-gradient(180deg, var(--lit), var(--lit-low));

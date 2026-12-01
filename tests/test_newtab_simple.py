@@ -714,6 +714,41 @@ class SimpleNewTabTests(unittest.TestCase):
             "glass", pages.render("global", "newtab").decode().split("<body")[1][:30]
         )
 
+    def test_more_options_reads_on_a_photo_and_pills_say_on_or_off(self):
+        # More options was grey on the panel's glass over a dark photo, and
+        # its pills looked alike on and off (everyday review).
+        window = self.window
+        tab = window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        window._start_page_action(tab, QUrl("steed://action/newtab-set?glass=1"))
+        self.loaded(tab)
+        self.wait(lambda: self.js(tab, "document.body.classList.contains('glass')"))
+        found = json.loads(
+            self.js(
+                tab,
+                """JSON.stringify((() => {
+                  const panel = document.querySelector('.customize .panel');
+                  const summary = document.querySelector('.more-options > summary');
+                  const pills = [...panel.querySelectorAll('a.pill[href*="newtab-set"]')];
+                  const tick = p => getComputedStyle(p, '::before').content;
+                  return {
+                    roles: pills.every(p => p.getAttribute('role') === 'button'
+                      && p.hasAttribute('aria-pressed')),
+                    on: pills.filter(p => p.classList.contains('on')).map(tick),
+                    off: pills.filter(p => !p.classList.contains('on')).map(tick),
+                    ink: getComputedStyle(summary).color === getComputedStyle(panel).color,
+                    backed: getComputedStyle(summary).backgroundColor,
+                  };
+                })())""",
+            )
+        )
+        self.assertTrue(found["roles"])
+        self.assertTrue(found["on"] and found["off"])
+        self.assertTrue(all("✓" in tick for tick in found["on"]), found["on"])
+        self.assertTrue(all("✓" not in tick for tick in found["off"]), found["off"])
+        self.assertTrue(found["ink"])  # The panel's own ink, not grey.
+        self.assertNotEqual(found["backed"], "rgba(0, 0, 0, 0)")
+
     def test_dark_mode_tint_reaches_the_page_and_is_visible(self):
         styles = self.window.profile_manager.registry.page_style
         tab = self.window._new_tab(url="steed:newtab", return_tab=True)

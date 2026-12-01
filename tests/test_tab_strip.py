@@ -121,6 +121,69 @@ class TabStripTests(unittest.TestCase):
         window.close_split_view()
         self.wait(lambda: self.js(marked) == ",,")
 
+    def test_every_tab_is_as_wide_and_resting_tabs_show_where_they_end(self):
+        # The Settings tab looked wider than the rest (everyday #105): it was
+        # as wide, but nothing showed where a tab with a short title ended.
+        self.window._new_tab(url="about:blank")
+        self.window._new_tab(url="steed:settings")
+        self.window._new_tab(url="about:blank")
+        self.window._switch_tab(0)
+        self.settle(len(self.window.tabs))
+        self.wait(
+            lambda: self.js("document.documentElement.classList.contains('lumen')")
+        )
+        found = json.loads(
+            self.js(
+                "JSON.stringify([...document.querySelectorAll('.tab')].map(t => ({"
+                "active: t.classList.contains('active'),"
+                "width: Math.round(t.getBoundingClientRect().width),"
+                "line: getComputedStyle(t).backgroundImage})))"
+            )
+        )
+        resting = [tab for tab in found if not tab["active"]]
+        self.assertEqual(len({tab["width"] for tab in resting}), 1, found)
+        # A line before each resting tab that follows another resting one.
+        for before, tab in zip(found, found[1:], strict=False):
+            if not before["active"] and not tab["active"]:
+                self.assertIn("gradient", tab["line"])
+            else:
+                self.assertEqual(tab["line"], "none")
+
+    def test_a_tab_dragged_into_a_group_joins_it_and_out_leaves_it(self):
+        # Dragging a tab into a group did nothing (everyday review): dropped
+        # between its tabs, or on its name, it joins the group, as in Chrome.
+        window = self.window
+        for _ in range(3):
+            window._new_tab(url="about:blank")
+        self.settle(len(window.tabs))
+        window._set_tab_group_existing(1, "Shopping")
+        window._set_tab_group_existing(2, "Shopping")
+        self.wait(lambda: self.js("!!document.querySelector('.group-chip')"))
+        loose = window.tabs[3]
+        ids = [record["id"] for record in self.strip.records]
+        # Dropped between the group's two tabs.
+        self.strip._command({"action": "move", "id": ids[3], "to": 2})
+        self.assertIs(window.tabs[2], loose)
+        self.assertEqual(loose.group, "Shopping")
+        # Dragged out of the group's tabs, to the front: no longer in it.
+        self.strip._command({"action": "move", "id": ids[3], "to": 0})
+        self.assertIs(window.tabs[0], loose)
+        self.assertIsNone(loose.group)
+        # Dropped on the group's name in the strip.
+        self.wait(lambda: self.js("!!document.querySelector('.group-chip')"))
+        self.js(
+            "(() => { const tab = document.querySelectorAll('.tab')[0];"
+            " const chip = document.querySelector('.group-chip');"
+            " const data = new DataTransfer();"
+            " const fire = (target, type) => target.dispatchEvent(new DragEvent(type,"
+            " {bubbles: true, cancelable: true, dataTransfer: data}));"
+            " fire(tab, 'dragstart'); fire(chip, 'dragover'); fire(chip, 'drop');"
+            " fire(tab, 'dragend'); return true; })()"
+        )
+        self.wait(lambda: loose.group == "Shopping")
+        members = [i for i, tab in enumerate(window.tabs) if tab.group == "Shopping"]
+        self.assertEqual(members, list(range(members[0], members[0] + 3)))
+
     def test_clicks_select_and_close_real_tabs(self):
         self.window._new_tab(url="about:blank")
         self.window._new_tab(url="about:blank")

@@ -3,7 +3,7 @@
 import sqlite3
 from secrets import token_hex
 
-from PyQt6.QtCore import pyqtSignal
+from PyQt6.QtCore import QPoint, pyqtSignal
 from PyQt6.QtWidgets import QDialog, QVBoxLayout
 
 from browser import search_keywords
@@ -580,7 +580,7 @@ class SettingsDialog(QDialog):
             "archive": {"profile"},
             "confirm": {"review"},
             "cancel_review": set(),
-            "open": {"destination"},
+            "open": {"destination", "x", "y"},
             "open_page": {"page"},
             "open_page_tab": {"page"},
             "make_default": set(),
@@ -709,6 +709,9 @@ class SettingsDialog(QDialog):
                     self.window._open_from(
                         self, lambda: self.window._new_tab(url="steed:" + page)
                     )
+            elif action == "open" and command["destination"] == "web_chats":
+                if self.window is not None:
+                    self.window._show_web_chats_menu(self._button_point(command))
             elif action == "open":
                 method = (
                     {
@@ -716,6 +719,7 @@ class SettingsDialog(QDialog):
                         "newtab": "_customize_new_tab",
                         "setup": "_open_agent_setup",
                         "agents": "_open_agent_tab",
+                        "add_assistant": "_add_assistant",
                         "style": "_open_page_style",
                         "clear_data": "_open_clear_data",
                         "import": "_open_import",
@@ -756,6 +760,20 @@ class SettingsDialog(QDialog):
             self._ack = sequence
             if not self._closed:
                 self.refresh()
+
+    def _button_point(self, command):
+        """The screen point under a button the page named (its bottom left),
+        or None."""
+        x, y = command.get("x"), command.get("y")
+        surface = getattr(self, "surface", None)
+        if (
+            surface is None
+            or type(x) is not int
+            or type(y) is not int
+            or not (0 <= x <= 20000 and 0 <= y <= 20000)
+        ):
+            return None
+        return surface.view.mapToGlobal(QPoint(x, y))
 
     def done(self, result):
         if self._closed:

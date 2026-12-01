@@ -92,6 +92,47 @@ class FindDialogTests(unittest.TestCase):
             dialog.open_selected()
         self.assertEqual(len(self.window.tabs), before + 1)
 
+    def test_a_short_list_says_how_many_and_its_buttons_stay_in_view(self):
+        # Five of six pages read as one cut off, and Open and Close scrolled
+        # out of the dialog below the matches (everyday review).
+        from PyQt6.QtWidgets import QDialogButtonBox
+
+        class Once(fixture.FakeOnce):
+            def __init__(self, command, prompt, parent=None, **_):
+                fixture.QObject.__init__(self, parent)
+                self.running = True
+                fixture.QTimer.singleShot(
+                    0, lambda: self.answered.emit("[1, 2, 3, 4, 5]")
+                )
+
+        for number in range(6):
+            self.window.history.record(
+                f"https://site{number}.example/", f"Page {number}"
+            )
+        shown = []
+        with (
+            patch("services.agent_once.agent_command", return_value=["fake"]),
+            patch("services.agent_once.AgentOnce", Once),
+            patch.object(
+                fixture.BrowserWindow,
+                "_present_dialog",
+                lambda self, dialog, **_: shown.append(dialog),
+            ),
+        ):
+            self.window.find_in_history()
+            dialog = shown[0]
+            dialog.description.setText("a page")
+            dialog.search()
+            self.wait(lambda: dialog.matches)
+        self.assertEqual(len(dialog.matches), 5)
+        self.assertIn("5 closest of the 6 pages", dialog.status.text())
+        # A button box is drawn as the dialog's footer, always in view, and
+        # what the matches are is said above them, not under that footer.
+        self.assertIsInstance(dialog.open_button.parent(), QDialogButtonBox)
+        layout = dialog.layout()
+        self.assertLess(layout.indexOf(dialog.status), layout.indexOf(dialog.table))
+        dialog.close()
+
     def test_find_with_names_each_assistant_and_the_one_it_uses(self):
         from ui.history_find import FindInHistoryDialog
 
