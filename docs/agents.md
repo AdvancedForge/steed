@@ -1526,11 +1526,18 @@ the assistants report count, so Codex and models Steed runs itself never
 trigger it.
 
 In the chat itself, the status card at the top says what its agent reported
-using so far and whose account it comes out of ("Used so far: 58k tokens,
-about $0.16 at API prices, on your own Claude account. Steed charges
-nothing."): the cost is the agent's price-list figure, which is your bill if
-you pay as you go, and counts toward your plan's limits if you use a
-subscription. It counts the chat it carries on. The
+using so far in this chat and whose account it comes out of ("Used so far in
+this chat: 58k tokens, about $0.16 at API prices, on your own Claude account.
+Steed charges nothing."): the cost is the agent's price-list figure, which is
+your bill if you pay as you go, and counts toward your plan's limits if you use
+a subscription. It counts the chat it carries on, and only grows within a
+chat; a new chat starts from nothing. When most of the tokens were earlier
+messages and pages read again from the agent's prompt cache, which costs about
+a tenth, it says so ("279k tokens (252k of them read again from its cache,
+which costs less), about $0.10"), which is why a long chat can cost less than
+a shorter one. Agents are asked to describe Steed's tools in plain words, and
+a tool name in a reply (`browser.read_tab`) shows as words ("Steed's page
+reader"). The
 tokens grow while a reply is under way (Claude Code and Codex say what each
 model call used); the cost comes when the reply ends. An agent that reports
 nothing shows nothing.

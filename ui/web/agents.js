@@ -647,7 +647,10 @@ window.steedUI = {focus() {
   // they come out of its limits, not a bill), on whose account: not Steed's.
   const used = next.usage_parts || {};
   const priced = used.cost ? `, about ${used.cost} at API prices${used.partial ? " (where reported)" : ""}` : "";
-  text("usage", next.usage ? `Used so far: ${used.tokens || next.usage}${priced}, on ${next.billed}. Steed charges nothing.` : ""); visible("usage", !!next.usage);
+  // "In this chat": a new chat starts from nothing, so its line can be lower
+  // than the last one's; cache reads say why many tokens can cost little.
+  const cached = used.cached ? ` (${used.cached})` : "";
+  text("usage", next.usage ? `Used so far in this chat: ${used.tokens || next.usage}${cached}${priced}, on ${next.billed}. Steed charges nothing.` : ""); visible("usage", !!next.usage);
   // No amount to ask at yet, and this agent reports a cost: set one here.
   visible("ask-cost", !!used.cost && !next.cost_ask);
   $("usage").title = next.usage ? `What ${next.agent_name || "the agent"} reported this chat used so far. It comes out of ${next.billed} (your plan's limits, or your bill if you pay as you go), not from Steed, which doesn't estimate it. Settings and tools can ask you before a chat passes an amount.` : "";

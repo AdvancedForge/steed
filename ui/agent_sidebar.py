@@ -14,6 +14,7 @@ from services.agent_activity import (
     usage_line,
     usage_parts,
 )
+from services.agent_provider import plain_tool_names
 from services.agent_providers import BUSY_MESSAGE, LIMIT_MESSAGE
 from services.conversation_health import (
     connection_state,
@@ -1102,7 +1103,10 @@ class AgentSidebar(QDockWidget):
                     {
                         "id": m["message_id"],
                         "role": m["role"],
-                        "text": m["text"],
+                        # Steed's tool names in an agent's words: plain words.
+                        "text": plain_tool_names(m["text"])
+                        if m["role"] == "agent"
+                        else m["text"],
                         "state": m["state"],
                         "delivery": delivery_label(
                             m,

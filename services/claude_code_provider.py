@@ -13,6 +13,7 @@ from uuid import uuid4
 from PyQt6.QtCore import QProcess, QProcessEnvironment, QTimer, pyqtSignal
 
 from services.agent_provider import (
+    PLAIN_WORDS,
     AgentProvider,
     count,
     signin_problem,
@@ -64,6 +65,7 @@ INSTRUCTIONS = (
     "If DOM actions are missing, "
     "request visual/computer access, show session.watch and use page.capture then "
     "page.click/type/key. Each capture_id is single-use; verify effects on the site."
+    + PLAIN_WORDS
 )
 
 

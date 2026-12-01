@@ -289,6 +289,64 @@ class ActivityTests(unittest.TestCase):
         )
         dialog.deleteLater()
 
+    def test_the_cost_line_says_this_chat_and_why_tokens_can_cost_little(self):
+        # Everyday: "60k tokens, about $0.17", later "279k tokens, about
+        # $0.10": two chats (a new one starts from nothing), the second mostly
+        # earlier messages read again from the prompt cache.
+        first = self.store.create("Claude Code conversation").task_id
+        later = self.store.create("Claude Code conversation").task_id
+        self.record(
+            first,
+            "agent.usage",
+            input_tokens=55000,
+            output_tokens=5000,
+            cached_tokens=5000,
+            cost_usd=0.17,
+            agent="Claude Code",
+        )
+        for _ in range(3):
+            self.record(
+                later,
+                "agent.usage",
+                input_tokens=92000,
+                output_tokens=1000,
+                cached_tokens=84000,
+                cost_usd=0.033,
+                agent="Claude Code",
+            )
+        self.assertEqual(
+            activity.chat_usage_parts(self.store, [first]),
+            {"tokens": "60k tokens", "cost": "$0.17", "partial": False, "cached": ""},
+        )
+        parts = activity.chat_usage_parts(self.store, [later])
+        self.assertEqual(parts["tokens"], "279k tokens")
+        self.assertEqual(parts["cost"], "$0.10")
+        self.assertEqual(
+            parts["cached"], "252k of them read again from its cache, which costs less"
+        )
+        # Within one chat it only grows.
+        self.assertEqual(
+            activity.chat_usage_parts(self.store, [later, first])["cost"], "$0.27"
+        )
+
+    def test_steeds_tool_names_read_as_plain_words(self):
+        from services.agent_provider import PLAIN_WORDS, plain_tool_names
+        from services.claude_code_provider import INSTRUCTIONS as CLAUDE
+        from services.codex_provider import INSTRUCTIONS as CODEX
+
+        self.assertEqual(
+            plain_tool_names(
+                "I can then read it with `browser.read_tab`, which asks first."
+            ),
+            "I can then read it with Steed's page reader, which asks first.",
+        )
+        self.assertEqual(
+            plain_tool_names("Use `steed_browser_request_control` or `ls -la`."),
+            "Use a request to use your tabs or `ls -la`.",
+        )
+        for instructions in (CLAUDE, CODEX):
+            self.assertIn(PLAIN_WORDS, instructions)
+
     def test_bounds_cover_the_local_day_in_utc(self):
         start, end = activity.day_bounds(date(2026, 11, 22))
         self.assertLess(start, end)

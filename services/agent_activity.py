@@ -202,7 +202,22 @@ def usage_parts(total: TaskDay):
         "tokens": tokens_text(total.tokens),
         "cost": f"${total.cost_usd:.2f}" if total.turns_with_cost else "",
         "partial": 0 < total.turns_with_cost < total.turns,
+        # Most of a long chat's tokens are its earlier messages read again
+        # from the agent's prompt cache, priced at about a tenth: why many
+        # tokens can cost little, and a chat that reads big pages much.
+        "cached": cached_text(total),
     }
+
+
+def cached_text(total: TaskDay):
+    """ "250k of them read again from its cache, which costs less", when at
+    least a quarter of the tokens were; else ""."""
+    if not total.tokens or total.cached_tokens * 4 < total.tokens:
+        return ""
+    return (
+        tokens_text(total.cached_tokens).removesuffix(" tokens").removesuffix(" token")
+        + " of them read again from its cache, which costs less"
+    )
 
 
 def chat_total(store, task_ids, so_far=None):
