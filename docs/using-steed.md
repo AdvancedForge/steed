@@ -134,7 +134,8 @@ each Never, Ask or Always (changing one shows the area as Custom).
   for your custom New Tab and Welcome pages and panel apps, as above.
 
 Ctrl+D, or the star at the end of the address bar, saves an HTTP(S) page with
-an editable name and folder; the star is filled on pages you have bookmarked
+an editable name and folder (Enter in either field saves, as in Firefox); the
+star is filled on pages you have bookmarked
 (click it to edit), also when the site sent you on from the bookmarked address
 (a bookmark of theguardian.com that lands on /international), and Steed says
 when one is saved. **Bookmarks and History →
