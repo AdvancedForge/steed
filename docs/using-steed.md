@@ -785,9 +785,11 @@ browsing data):
   of its own in each web page's top frame, which the page can't see; banners
   shown only inside an embedded frame are handled when a rule for the page
   covers them. The status bar says when a banner was declined, accepted or
-  hidden, once it has gone; when the site still says it is open a moment
-  after Steed's answer, it says for a few seconds that the notice may still be
-  open and to answer it on the page (once a site, not on each of its pages). In a test on 14 news and shopping sites, it declined the banner on
+  hidden, once it has gone from view (a banner only hidden, as The
+  Guardian's is, is "Hid the cookie banner"); when it can still be seen a
+  moment after Steed's answer, it says for a few seconds that the notice may
+  still be open and to answer it on the page (once a site, not on each of its
+  pages). In a test on 14 news and shopping sites, it declined the banner on
   6 of the 7 that showed one.
 - **HTTPS first** (on): http:// pages load over HTTPS. When a site has no
   HTTPS, Steed loads it unencrypted after all (the status bar says so) and

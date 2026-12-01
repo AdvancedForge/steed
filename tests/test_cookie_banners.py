@@ -281,6 +281,54 @@ class LivePageTests(unittest.TestCase):
                 "answer it on the page",
             )
 
+    def wait_for_note(self, page, seconds=WAIT_SECONDS):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end and not page.answered:
+            self.app.processEvents()
+            time.sleep(0.01)
+        return page.answered
+
+    def test_a_banner_gone_from_view_is_not_called_open(self):
+        # The Guardian: its banner was gone, yet Steed said "may still be
+        # open". autoconsent counts a banner hidden by visibility (its own
+        # Sourcepoint rule hides it so) as showing; what you see decides.
+        hide = {
+            "name": "steed-hide",
+            "runContext": {"urlPattern": "^https://own\\.test/"},
+            "detectCmp": [{"exists": "#steed-banner"}],
+            "detectPopup": [{"visible": "#steed-banner"}],
+            "optOut": [
+                {
+                    "stylesheet": "#steed-banner { visibility: hidden !important; }",
+                    "stylesheetId": "steed-hide",
+                }
+            ],
+        }
+        closes = {
+            **OWN_RULES["autoconsent"][0],
+            "optOut": [{"waitForThenClick": "#steed-no"}],
+        }
+        # The site's own button hides its banner (still in the page).
+        closing = OWN.replace(
+            "onclick=\"document.title='rejected'\"",
+            "onclick=\"document.title='rejected';"
+            "this.parentNode.style.visibility='hidden'\"",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "rules.json"
+            for rule, html, answer in (
+                (hide, OWN, "hidden"),
+                (closes, closing, "reject"),
+            ):
+                with self.subTest(answer=answer):
+                    path.write_text(json.dumps({"autoconsent": [rule]}))
+                    page = self.load(
+                        html, "https://own.test/", cookie_banner_rules_file=str(path)
+                    )
+                    (note,) = self.wait_for_note(page)
+                    self.assertEqual(note["answer"], answer)
+                    self.assertNotIn("may still be open", cookie_banners.said(note))
+
     def test_the_page_cannot_forge_steeds_messages(self):
         forged = json.dumps(
             {

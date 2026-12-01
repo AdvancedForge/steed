@@ -83,13 +83,41 @@ SHIM = r"""// ==UserScript==
 INSTANCE = "const consent = new AutoConsent("
 KEPT = "const consent = window.steedConsent = new AutoConsent("
 # A moment after autoconsent says it is done: is the banner still there?
+# autoconsent's own check counts a banner hidden with visibility or opacity
+# (as its hiding rules do, The Guardian's Sourcepoint one) as showing, so
+# Steed said the notice "may still be open" over a page without one. What a
+# person can see decides: open (true), gone (false), or gone because the
+# rule only hid it ("hidden"); null when it can't tell.
 CHECK_AFTER_MS = 1500
 CHECK = """(() => {
   const send = open => window.autoconsentSendMessage({type: "steedBannerCheck", open});
   const cmp = window.steedConsent && window.steedConsent.foundCmp;
   if (!cmp) { send(null); return true; }
+  const seen = element => {
+    const style = getComputedStyle(element), box = element.getBoundingClientRect();
+    return style.display !== "none" && style.visibility !== "hidden"
+      && Number(style.opacity) > 0.05 && box.width > 2 && box.height > 2
+      && box.bottom > 0 && box.right > 0 && box.top < innerHeight && box.left < innerWidth;
+  };
+  const rule = cmp.rule || {};
+  const selectors = [...(cmp.prehideSelectors || [])];
+  for (const step of rule.detectPopup || []) {
+    for (const key of ["visible", "exists", "waitForVisible", "waitFor"]) {
+      if (typeof step[key] === "string") selectors.push(step[key]);
+    }
+  }
+  const found = [];
+  for (const selector of selectors) {
+    if (typeof selector !== "string" || selector.startsWith("xpath/")) continue;
+    try { found.push(...document.querySelectorAll(selector)); } catch (error) {}
+  }
+  const clicked = !cmp.rule || /"(waitForThenClick|click)"/.test(JSON.stringify(rule.optOut || []));
   Promise.resolve().then(() => cmp.detectPopup())
-    .then(open => send(!!open), () => send(null));
+    .then(open => {
+      if (!open) send(false);
+      else if (!found.length || found.some(seen)) send(true);
+      else send(clicked ? false : "hidden");
+    }, () => send(null));
   return true;
 })()"""
 # Compact rule steps' keys that name strings (autoconsent's lib/encoding.ts).
@@ -408,6 +436,8 @@ def received(page, text):
         if done is not None:
             if message.get("open") is True:
                 done = {**done, "answer": "unanswered"}
+            elif message.get("open") == "hidden":
+                done = {**done, "answer": "hidden"}
             _answered(page, done)
 
 
