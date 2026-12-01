@@ -286,6 +286,19 @@ class HtmlMenuTests(unittest.TestCase):
         field = window.address_bar.address_input
         corner = field.mapToGlobal(QPoint(field.width(), field.height()))
         placed = host.geometry()
+        # Its three fields show above Save and Cancel (the folder field was
+        # under them, in a bubble too short).
+        self.wait_for(
+            lambda: self.value(
+                host,
+                "(() => { const fields = [...document.querySelectorAll("
+                "'input, select')].filter(e => e.offsetParent);"
+                " const footer = document.querySelector('[data-footer=true]');"
+                " if (fields.length < 3 || !footer) return false;"
+                " return fields[fields.length - 1].getBoundingClientRect().bottom"
+                " <= footer.getBoundingClientRect().top; })()",
+            )
+        )
         host.reject()
         self.assertTrue(host.compact)
         self.assertLessEqual(placed.width(), 440)
