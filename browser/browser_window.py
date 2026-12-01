@@ -10380,6 +10380,22 @@ class BrowserWindow(QMainWindow):
             controller.dispose()
             controller.hide()
             controller.deleteLater()
+        if self.settings_dialog is not None:
+            # Settings is kept for Back from a page shown in its tab; once no
+            # tab leads back to it, it goes (hidden, it kept a page process of
+            # its own for the rest of the session).
+            QTimer.singleShot(0, self._drop_unused_settings)
+
+    def _drop_unused_settings(self):
+        dialog = self.settings_dialog
+        if (
+            dialog is None
+            or self._closing
+            or dialog.isVisible()
+            or self._settings_tab() is not None
+        ):
+            return
+        dialog.reject()  # Deleted on close; settings_dialog goes back to None.
 
     def _workspace_finished(self, controller):
         # closeEvent still needs the workspace address for its session snapshot.

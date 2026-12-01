@@ -286,6 +286,27 @@ class ManagementPageTests(unittest.TestCase):
         self.assertEqual((tab.workspace_back, tab.workspace_forward), ([], []))
         self.assertEqual(window.address_bar.address_input.text(), "steed:settings")
 
+    def test_closing_the_settings_tab_frees_its_page(self):
+        # Kept hidden once its tab had gone, Settings held a page process of
+        # its own for the rest of the session.
+        window, tab, host = self.opened("settings")
+        surface = window.settings_dialog.surface
+        window._new_tab(url="about:blank")
+        # Shown in place from Settings, another page keeps it for Back.
+        window._switch_tab(window.tabs.index(tab))
+        self.from_settings(host, "access")
+        self.wait_for(lambda: tab.workspace_name == "access")
+        for _ in range(5):
+            QApplication.processEvents()
+        self.assertIsNotNone(window.settings_dialog)
+        self.assertFalse(surface.disposed)
+        window._close_tab(window.tabs.index(tab))
+        self.wait_for(lambda: window.settings_dialog is None and surface.disposed)
+        # Opened again, it is built afresh.
+        window._open_settings("privacy")
+        self.assertEqual(window.settings_dialog._section, "privacy")
+        self.ready(window.settings_dialog)
+
     def test_back_to_settings_finds_the_section_you_left(self):
         window, tab, host = self.opened("settings")
         window.settings_dialog.open_section("agents")
