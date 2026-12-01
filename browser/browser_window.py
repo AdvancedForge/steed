@@ -5516,6 +5516,8 @@ class BrowserWindow(QMainWindow):
         tip = getattr(self, "_tip", None)
         if tip is not None and not sip.isdeleted(tip) and tip.key == "address":
             tip.dismiss()  # You typed and went: the address bar tip is done.
+        elif tip is not None and not sip.isdeleted(tip) and tip.key == "customize":
+            tip.dismiss()  # Going elsewhere: New Tab's tip goes with it.
         if not self.tabs:
             return
         tab = self.tabs[self.current_tab_index]
@@ -7219,6 +7221,17 @@ class BrowserWindow(QMainWindow):
     def _on_tab_url_changed(self, tab: BrowserTab, url: QUrl):
         if self._closing:
             return
+        tip = getattr(self, "_tip", None)
+        if (
+            tip is not None
+            and not sip.isdeleted(tip)
+            and tip.key == "customize"
+            and tab is self._current_browser_tab()
+            and page_name(url) != "newtab"
+        ):
+            # Moved on from New Tab: its tip goes as the next page arrives,
+            # not once that page has finished loading.
+            tip.dismiss()
         if tab in self.tabs:
             self._navigation_event(
                 tab,

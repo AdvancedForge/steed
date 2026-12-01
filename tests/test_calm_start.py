@@ -193,6 +193,28 @@ class TipTests(unittest.TestCase):
         # The first websites bring no dictation tip.
         self.assertLess(getattr(window, "_web_loads", 0), 25)
 
+    def test_new_tabs_tip_goes_as_you_move_on_not_once_the_page_loads(self):
+        # The tip stayed over Wikipedia while it loaded: it went only when
+        # the next page had finished loading.
+        from ui import tips
+
+        window = self.window
+        window.config.set("tips_seen", [])
+        tab = window._new_tab(url="steed:newtab", return_tab=True)
+        self.wait(lambda: tab.url().host() == "newtab")
+        on_newtab = lambda: tab.url().host() == "newtab"  # noqa: E731
+        self.assertIsNotNone(tips.offer(window, "customize", when=on_newtab))
+        # The next page's address arrives (it has not finished loading).
+        window._on_tab_url_changed(tab, QUrl("https://www.wikipedia.org/"))
+        self.assertIsNone(window._tip)
+        # Typed in the address bar and gone: at once, before any address.
+        window.config.set("tips_seen", [])
+        tab = window._new_tab(url="steed:newtab", return_tab=True)
+        self.wait(lambda: tab.url().host() == "newtab")
+        self.assertIsNotNone(tips.offer(window, "customize", when=on_newtab))
+        window._navigate_to_url("http://127.0.0.1:9/")
+        self.assertIsNone(window._tip)
+
     def test_welcome_reads_as_one_page_on_every_step(self):
         from services.start_pages import assistant_cards, display_url
 
