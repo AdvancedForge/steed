@@ -316,8 +316,13 @@ class MemoryModeTests(unittest.TestCase):
 
         self.wait(figures)
         text = shown[-1]
-        for plain in ("running", "unloaded to save memory", "Sign-in sharing"):
+        for plain in ("running", "unloaded to save memory"):
             self.assertIn(plain, text)
+        # What sign-in sharing copies, so it doesn't read as copying logins.
+        self.assertIn(
+            "Copying Global's sign-ins (cookies, not passwords) to your other profiles",
+            text,
+        )
         # The sign-in sharing settings say what they are for in plain words,
         # not how the web engine works inside ("Why cookie helpers: the web
         # engine can't list…" read as internals to a power user).
@@ -341,6 +346,9 @@ class MemoryModeTests(unittest.TestCase):
         self.assertIn("still in memory", states[0])
         self.assertIn("Unloaded", states[0])
         self.assertIn("loads again when you select it", states[0])
+        self.assertIn(
+            "sign-in cookies into your other profiles, never passwords", states[0]
+        )
         usage = memory_modes.usage([self.window])
         self.assertTrue(usage["available"])
         self.assertGreater(usage["total_mb"], 0)

@@ -31,7 +31,7 @@ function usage(data) {
     stat(count(tabs.active, 'tab', 'tabs') + ' running', tabs.frozen + ' frozen and ' + tabs.unloaded + ' unloaded to save memory'),
     // The hidden helpers that share Global's sign-ins (cookie_snapshot).
     stat(helpers.total ? helpers.awake + ' working, ' + (helpers.total - helpers.awake) + ' resting' : 'None',
-      'Sign-in sharing between profiles'),
+      'Copying Global\'s sign-ins (cookies, not passwords) to your other profiles'),
     stat(state.pressure.available === null ? '—' : state.pressure.available + '%', 'Of this computer\'s memory free'));
 }
 // The tabs using the most memory, heaviest first, each with Unload.
