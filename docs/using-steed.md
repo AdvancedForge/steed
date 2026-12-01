@@ -2005,8 +2005,7 @@ each send one question to an assistant: your agent in the sidebar (the agent
 for new chats, the one Welcome set up) with the model chosen for it. Steed
 doesn't ask a second time. **Settings → Agents → Quick jobs use** picks
 another (a model you added, Codex, Claude Code), or goes back to **Your
-sidebar agent**; Agents → Helper Assistant does the same. It gets only the
-question, with no browser access.
+sidebar agent**. It gets only the question, with no browser access.
 
 **Tabs → Compare Tabs with Agent…** lists the window's web pages with the
 current tab (and the split-view tab) ticked; tick two to six. Their visible
