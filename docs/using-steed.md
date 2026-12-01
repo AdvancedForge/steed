@@ -1966,8 +1966,10 @@ the page. Saving a watch says so in a note at the top right of the window
 each is on or paused, when Steed last looked and what it found ("No change",
 what changed, "Couldn't read the page"; a change that isn't what you asked
 about says what it was, such as the price before and now). Under the list,
-the chosen watch's last ten looks: when, what each found and the value then. **Look now** looks straight away, even at a
-paused watch, says it is looking and then what it found; **Edit…** changes what
+the chosen watch's earlier looks (up to nine before the last, which the list
+shows): when, what each found and the value then. **Look now** looks straight
+away, even at a paused watch, and says it is looking and then when it looked
+(what it found is in the list, said once); **Edit…** changes what
 to tell you about, how often and what happens then; **Pause**/**Resume** and
 **Remove** do what they say. A page that
 cannot be read five times in a row is paused. When a watched page starts
