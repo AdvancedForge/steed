@@ -97,6 +97,12 @@ daily-use workflow; they do not automatically block the agent milestones.
   thread, or only when passwords are needed. Profiles that saved New Tab
   settings before November 30 keep top sites off (the old default can't be
   told from a choice).
+- **Left from the seventh reviews (December 1, 2026):** a three-way
+  bookmarks bar setting (always, New Tab only, never); a Steed page you typed
+  into stays loaded until it is closed or reloaded (Memory saver could keep
+  just its draft instead); pausing agents mid-reply was tested against
+  stand-in agents only. Asked for: an about:config-style settings editor,
+  containers within one profile, named sessions, sync between devices.
 - **Bookmarks B1 — implemented above:** per-profile search/folder labels, stable-ID
   editing and atomic HTML import/export. Hierarchical empty-folder management and
   sync remain optional follow-ups.

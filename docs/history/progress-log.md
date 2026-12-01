@@ -7,6 +7,60 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**What the seventh reviews found — December 1, 2026.** The three users rated
+Steed 5, 5 and 6 out of 10 (from 5, 5.5 and 5), with no crashes. Fixed:
+- *Memory*: unloading tabs gives their memory back to the system (Steed's
+  own process stayed at 317 MB after unloading 10 of 12 tabs; now about
+  170); Memory saver unloads Steed's own pages in background tabs too
+  (Settings, History, Memory…), and they come back where you left them;
+  closing the Settings tab frees its page; incognito's cookie reading waits
+  for an incognito window (77 MB at every start); compiled ad-block lists
+  give back what compiling used; the tab strip changes only what differs
+  (it grew about 2 MB per tab). The Memory page's figures add up and name
+  what Steed started, sites' leftover workers are counted apart (they end
+  within a minute), an unloaded tab leaves the list at once, and the page
+  follows dark mode.
+- *Agents*: Take Back always returns the tab (refusing an agent's request
+  had left its session without an offer, so Take Back did nothing); Give
+  tab control never offers Steed's own pages and never shows a developer's
+  message; an agent's question waits while a prompt you opened is up.
+  Reading public sites in a private window without your sign-ins no longer
+  asks (Access & permissions → Ask every time brings the popup back); your
+  own tabs, buttons and forms still ask, and every description says so.
+  The agents' own web search stays on and says it runs outside Steed; a
+  switch turns it off for Codex and Claude Code. Pause All Agents stops a
+  reply under way, holds messages, takes back tabs and holds automations,
+  with "Agents paused · Resume" by the menu. Agent Activity's totals match
+  the chat's and list automation runs and watch looks; the cost line says
+  when tokens were cheap cache reads; tool names read as words.
+- *Chat*: the "Attach this page" chip follows the tab you're on; links in
+  replies open in a new tab; Enter sends a prompt Steed put in; quotes keep
+  whole words; Escape closes the chat list, chats are named by the question
+  and empty ones leave the list; "New reply" shows only with unseen text
+  below; agents read on when the question needs more of a page and say
+  what isn't from the page; automations say their schedule once, notify
+  the whole short result and show it readably in History; "@ question" in
+  incognito searches your words; models carry a short hint; quick jobs use
+  your sidebar agent (Settings → Agents → Quick jobs use picks another);
+  Organize Tabs names the tabs it left out and lets you change the groups.
+- *Browsing*: the sidebar sits below the tab strip, which keeps the
+  window's width, as in Chrome; dialogs fit the page beside the sidebar and
+  Ctrl+D opens a small bubble under the star; dialog buttons are a bar
+  along the bottom edge; New Tab's More options reads on any photo and its
+  choices show on or off; thin separators show where tabs end; the
+  bookmarks bar shows on New Tab until you choose; a tab dropped into a
+  group joins it; a cookie banner hidden from view is no longer called
+  open; the Agents menu keeps eight everyday items (the rest under
+  Settings → Agents, still in the palette).
+- *Power user*: in the command palette "@" asks your agent and "%" searches
+  tabs; Pin, Duplicate, Mute and Move Tab to New Window are commands that
+  take shortcuts; ">pin" finds Pin Tab first; tabs reloaded to be read stay
+  out of History, and sites' one-time bot-check tokens too; search keywords
+  are listed and edited in Settings; Style's accent shows what your CSS
+  sets; the shortcut editor names a clash in the same dialog; a Reader
+  View button shows on readable pages; Enter saves the bookmark dialog.
+Not Steed's: DuckDuckGo's page has a minimum width of 980 pixels.
+
 **Your calls before the seventh reviews — November 30, 2026.** New Tab
 shows your top sites for everyone (a line says where they will appear until
 there are some), and its search box says what it is for ("Search or enter a
