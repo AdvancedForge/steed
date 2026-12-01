@@ -238,7 +238,10 @@ work: a site's service worker keeps its process, and what its tab used, for
 up to a minute after its last tab has unloaded or closed, so right after Free
 memory now the total is still high, and the page says so); the browser's
 helper processes; programs Steed started (an
-assistant's runtime such as Claude Code or Codex, by name); tabs running,
+assistant's runtime such as Claude Code or Codex, its Agent tools, and what an
+assistant runs itself), each named by what runs — the program, or the script an
+interpreter runs, never a word elsewhere in its command line — with "×2" for two
+of one, so the names add up to the count; tabs running,
 frozen and unloaded; sign-in sharing (the cookie inspectors) working and
 resting; and how much of the computer's memory is free — then when tabs left in the background freeze
 and unload with the settings in force (so none frozen a minute after opening
@@ -375,7 +378,8 @@ return to today's defaults. The first milestone covers manual editing:
   does not depend on widget names. The address/search field can move within the
   order and is always visible. Defaults keep it between Home and Reset zoom.
 - Reorder the menu bar between Tools, Profile, Tabs, View, Bookmarks and History
-  and Agents.
+  and Agents; the ☰ menu's sub-menus follow the same order (with the menu bar
+  hidden, the default, that is where people see it).
   Today's order is the default.
 - Place the agent sidebar on the left or right and remember its width.
 - Choose compact or comfortable control spacing.

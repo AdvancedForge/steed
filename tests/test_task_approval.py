@@ -81,6 +81,28 @@ class TaskApprovalTests(unittest.TestCase):
             self.service.store.grant(task.task_id, grant.grant_id).status, "approved"
         )
 
+    def test_the_question_names_the_most_a_request_allows(self):
+        # Asked to press Submit order, Claude Code's request to fill in and
+        # send forms was titled "Let Claude Code open httpbin.org to read it?".
+        self.window()
+        host = self.origin.split("://", 1)[1]
+        task = self.command("task.create", objective="Claude Code conversation")
+        self.request(task.task_id, actions=["navigate", "read", "edit", "submit"])
+        dialog = self.popup()
+        self.assertEqual(dialog.windowTitle(), f"Let Claude Code send forms on {host}?")
+        self.assertIn(
+            "fill in forms and send them", dialog.layout().itemAt(0).widget().text()
+        )
+        dialog.deny_button.click()
+        self.wait_for(lambda: self.registry.task_approvals.dialog is None)
+        task = self.command("task.create", objective="Claude Code conversation")
+        self.request(task.task_id, actions=["navigate", "read", "edit"])
+        dialog = self.popup()
+        self.assertEqual(
+            dialog.windowTitle(), f"Let Claude Code fill in forms on {host}?"
+        )
+        dialog.deny_button.click()
+
     def test_a_request_with_no_plain_words_shows_its_terms(self):
         self.window()
         task = self.command("task.create", objective="Codex conversation")

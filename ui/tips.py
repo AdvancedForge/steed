@@ -122,6 +122,13 @@ class TipBubble(QWidget):
             point = QPoint(x, area.bottom() - self.height() - 16)
         elif anchor is not None and not sip.isdeleted(anchor) and anchor.isVisible():
             point = anchor.mapTo(window, QPoint(16, anchor.height() + 8))
+            # Under the bars below it too (the bookmarks bar, shown on New
+            # Tab with its hint): on the page, where it hid the bar's start.
+            page = getattr(window, "tab_container", None)
+            if page is not None and page.isVisible():
+                top = page.mapTo(window, QPoint(0, 0)).y()
+                if anchor.mapTo(window, QPoint(0, 0)).y() < top:
+                    point.setY(max(point.y(), top + 8))
         else:  # About the page: inside it, left of its ☰ button.
             page = window.tab_container
             corner = page.mapTo(window, QPoint(page.width(), 0))

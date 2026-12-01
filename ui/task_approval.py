@@ -84,14 +84,19 @@ def plain_ask(objective, scope):
         + " profile"
     )
     can = "read its pages and follow links there"
+    # The question names the most it allows: "to read it" for a request that
+    # also sends forms understated it.
     if "submit" in actions:
         can += ", fill in forms and send them"
+        asked = f"Let {agent} send forms on {sites}?"
     elif "edit" in actions:
         can += " and fill in forms (not send them)"
-    return (
-        f"Let {agent} open {sites} to read {'it' if len(hosts) == 1 else 'them'}?",
-        f"It opens {sites} {where}, and can {can}, for {minutes}.",
-    )
+        asked = f"Let {agent} fill in forms on {sites}?"
+    else:
+        asked = (
+            f"Let {agent} open {sites} to read {'it' if len(hosts) == 1 else 'them'}?"
+        )
+    return (asked, f"It opens {sites} {where}, and can {can}, for {minutes}.")
 
 
 def app_description(service, permission):

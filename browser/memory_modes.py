@@ -312,15 +312,53 @@ def _process_tree(root):
     return result
 
 
-# Programs Steed started (no engine process type), by a word in their
-# command line: an assistant's runtime, mostly.
-PROGRAMS = (
-    ("codex", "Codex"),
-    ("claude", "Claude Code"),
-    ("gemini", "Gemini CLI"),
-    ("dictation", "Dictation"),
-    ("agent_mcp", "Agent tools"),
+# Programs Steed started (no engine process type), by what runs: the program
+# itself, or the script an interpreter runs (its name without the extension;
+# "codex-…" is one of Codex's own). Not by a word anywhere in the command
+# line: Claude Code's carries its tools' settings, a chat folder and
+# agent_mcp.py among them, so it was named Codex.
+PROGRAMS = {
+    "claude": "Claude Code",
+    "codex": "Codex",
+    "gemini": "Gemini CLI",
+    "agent_mcp": "Agent tools",
+    "dictation_worker": "Dictation",
+    "bwrap": "Sandboxed code",
+}
+# Programs that run a script named after them (python3.12, node, sh…).
+INTERPRETER = re.compile(
+    r"(python|node|nodejs|bun|deno|ruby|perl|bash|dash|zsh|sh)[\d.]*"
 )
+# An interpreter's options that take the next word as their value.
+OPTION_VALUES = {"-W", "-X", "-r", "--require", "--import", "--loader"}
+
+
+def program_name(arguments):
+    """A program's name from its command line (a list of str): Claude Code,
+    Codex, Agent tools, or its own file's name for another."""
+    if not arguments:
+        return ""
+    name = os.path.basename(arguments[0])
+    stem = name.split(".", 1)[0]
+    if INTERPRETER.fullmatch(name):
+        words = iter(arguments[1:])
+        for word in words:
+            if word in ("-c", "-e", "--eval", "-p", "--print"):
+                break  # Code given inline: the interpreter is the program.
+            if word == "-m":  # A module: python -m browser.dictation_worker.
+                name = next(words, name)
+                stem = name.rsplit(".", 1)[-1]
+                break
+            if word in OPTION_VALUES:
+                next(words, None)
+            elif not word.startswith("-"):
+                name = os.path.basename(word)
+                stem = name.split(".", 1)[0]
+                break
+    for program, label in PROGRAMS.items():
+        if stem == program or stem.startswith(program + "-"):
+            return label
+    return name or "A program"
 
 
 def _program(pid):
@@ -331,13 +369,7 @@ def _program(pid):
             arguments = [a for a in stream.read().split(b"\0") if a]
     except OSError:
         return ""
-    if not arguments:
-        return ""
-    text = b" ".join(arguments).decode(errors="replace").lower()
-    for word, name in PROGRAMS:
-        if word in text:
-            return name
-    return os.path.basename(arguments[0].decode(errors="replace")) or "A program"
+    return program_name([a.decode(errors="replace") for a in arguments])
 
 
 # steed:memory's parts, which add up to the total: Steed's own process (the
@@ -391,7 +423,7 @@ def usage(windows):
     parts = {
         name: [0, 0] for name in ("steed", "pages", "background", "engine", "programs")
     }
-    programs = set()
+    programs = {}  # name -> [processes, kB]
     pss = {}
     for pid, kind in processes:
         part = _part(kind)
@@ -407,7 +439,9 @@ def usage(windows):
         parts[part][0] += 1
         parts[part][1] += pss[pid]
         if name:
-            programs.add(name)
+            programs.setdefault(name, [0, 0])
+            programs[name][0] += 1
+            programs[name][1] += pss[pid]
     parts = {
         name: {"count": count, "mb": kb // 1024} for name, (count, kb) in parts.items()
     }
@@ -447,7 +481,14 @@ def usage(windows):
         # The parts as shown, so they add up to it exactly.
         "total_mb": sum(part["mb"] for part in parts.values()),
         "parts": parts,
-        "programs": sorted(programs),
+        # Each program by name, heaviest first, "×2" for two of them: as
+        # many as the part counts.
+        "programs": [
+            name + (f" ×{count}" if count > 1 else "")
+            for name, (count, _) in sorted(
+                programs.items(), key=lambda item: (-item[1][1], item[0])
+            )
+        ],
         "processes": {
             kind: {"count": count, "mb": kb // 1024}
             for kind, (count, kb) in sorted(by_kind.items())

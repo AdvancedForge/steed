@@ -28,7 +28,7 @@ says which under it (all can be changed later):
 
 | Question | Answer | Sets |
 |---|---|---|
-| How often do you use AI? | Every day | Agents menu first, New Tab errands, agent notifications |
+| How often do you use AI? | Every day | Agents menu first (in the menu bar and the ☰ menu), New Tab errands, agent notifications |
 | | Now and then | Agents menu in its place, New Tab errands, agent notifications |
 | | Rarely | No New Tab errands (your top sites stay), no agent notifications |
 | | Never: a plain browser | Agent features off (Settings → Agents → Agent features): no Agents menu, agent sidebar, errands or agent notifications; Welcome's last step then says how to bring them back instead of offering assistants |
@@ -432,8 +432,10 @@ The menu bar has six categories, in this order:
   typing part of its name (`>` shows only commands, `%` only tabs, as
   Firefox's address bar does). `@` asks your agent, as in the address bar:
   "@question" offers one row per assistant, "@codex question" asks Codex, and
-  Enter sends it with the current page (with agent features off, or in
-  incognito, it says so). A name
+  Enter sends it with the current page when that is a web page (the rows say
+  "with this page" only then: on New Tab or Steed's own pages the question goes
+  as typed, and "@" alone opens the chat to type in; with agent features off,
+  or in incognito, it says so). A name
   that is or starts with what you typed comes first, then names with a word
   starting with it, then names containing it; initials work too ("nt" finds
   New Tab), but letters scattered through a word don't (">pin" doesn't list

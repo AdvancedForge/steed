@@ -2564,8 +2564,13 @@ class BrowserWindow(QMainWindow):
         )
 
     def _apply_menu_order(self, order) -> None:
-        """Reorder the menu bar, keeping every menu visible."""
-        reorder_menus(self.menuBar(), getattr(self, "_layout_menus", {}), order)
+        """Reorder the menu bar and the ☰ menu's sub-menus (where people look
+        with the menu bar hidden, the default), keeping every menu visible."""
+        menus = getattr(self, "_layout_menus", {})
+        reorder_menus(self.menuBar(), menus, order)
+        browser_menu = getattr(self, "browser_menu", None)
+        if browser_menu is not None:
+            reorder_menus(browser_menu, menus, order)
 
     def _apply_sidebar_layout(self) -> None:
         """Move and resize the docked agent sidebar to match the layout.
@@ -3586,7 +3591,7 @@ class BrowserWindow(QMainWindow):
         source = f"On the page “{title}”" if title else "On the page"
         if address and not address.startswith("steed:"):
             source += f" ({address})"
-        web = tab in self.tabs and tab.url().scheme() in ("http", "https")
+        web = self.asks_with_page(tab)
         if selection:
             # A short quote under the page's title, not its whole address:
             # the page goes along (attached), so the agent has it all.
@@ -3629,17 +3634,32 @@ class BrowserWindow(QMainWindow):
             return None
         elif web:
             parts.append(f"About “{title}” (page attached)" if title else source)
-        elif not (question and send and tab.url().scheme() in ("steed", "about", "")):
+        elif not (
+            (follow_up or (question and send))
+            and tab.url().scheme() in ("steed", "about", "")
+        ):
             # A question typed with "@" on New Tab (or another of Steed's
-            # pages) isn't about that page: it goes as you wrote it.
+            # pages), or "@" alone there, isn't about that page: it goes as
+            # you wrote it.
             parts.append(source)
-        text = "\n\n".join(parts) + ("" if send else "\n\n")
+        # Nothing to say yet ("@" alone on New Tab): an empty message box.
+        text = "\n\n".join(parts) + ("" if send or not parts else "\n\n")
         task = self.agent_message(text, send=send, agent=agent, about=about)
         if task is not None and web and not link:
             # The page goes with the message, as for Ask Agent About This
             # Page: a question about a selection needs the rest of it.
             self.agent_sidebar.attach_tab(task, tab)
         return task
+
+    def asks_with_page(self, tab):
+        """Whether a question asked on this tab takes its page along: a web
+        page does; New Tab and Steed's other pages have none to send."""
+        return (
+            tab in self.tabs
+            and not getattr(tab, "workspace_name", None)
+            and not getattr(tab, "agent_panel", False)
+            and tab.url().scheme() in ("http", "https")
+        )
 
     def ask_typed(self, tab, text):
         """An "@" question typed in the address bar or the command palette:
@@ -3716,7 +3736,7 @@ class BrowserWindow(QMainWindow):
             # A draft for you to finish: Enter adds to it until you type.
             if send or not carried.strip():
                 sidebar.set_draft(text, prepared=not send)
-            else:
+            elif text.strip():
                 sidebar.set_draft(f"{text.rstrip()}\n\n{carried}", prepared=True)
             self._chat_now_about(task, about)
             if send:
@@ -3734,7 +3754,8 @@ class BrowserWindow(QMainWindow):
                 return task
             except (ValueError, OSError, RuntimeError) as error:
                 self.status_bar.showMessage(str(error), 5000)
-        sidebar.set_draft(text, prepared=True)
+        if text.strip():  # Nothing to add: what you had typed stays.
+            sidebar.set_draft(text, prepared=True)
         self._type_in_chat(sidebar)
         return task
 

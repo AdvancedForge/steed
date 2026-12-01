@@ -874,15 +874,20 @@ class AddressBar(QWidget):
                     hint="Agents are off in incognito",
                 )
         elif text.startswith("@") and self.ask_agents:
-            # "@question" or "@name question": your assistants, first.
+            # "@question" or "@name question": your assistants, first. A web
+            # page goes with it; New Tab and Steed's own pages have none.
+            page = self.site_kind in ("lock", "unlocked")
             for token, name, question in ask_rows(text, self.agent_source()):
                 add(
                     "ask",
                     f"Ask {name}: “{question}”"
                     if question
-                    else f"Ask {name} about this page",
+                    else f"Ask {name} about this page"
+                    if page
+                    else f"Ask {name}",
                     f"@{token} {question}".rstrip() if token else text,
-                    hint="Your assistant answers, with this page",
+                    hint="Your assistant answers"
+                    + (", with this page" if page else ""),
                 )
             # Enter asks too; a question for your assistant is never sent
             # ahead to the search engine as you type.

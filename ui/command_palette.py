@@ -298,7 +298,12 @@ class CommandPalette(QDialog):
             return None
         if window.profile_manager.current_profile_name == "search":
             return None
-        return {"agents": [list(agent) for agent in window._suggestion_agents()]}
+        return {
+            "agents": [list(agent) for agent in window._suggestion_agents()],
+            # Whether the page in front goes with the question (a web page;
+            # New Tab and Steed's own pages have none).
+            "page": window.asks_with_page(window.tabs[window.current_tab_index]),
+        }
 
     def present(self, mode=""):
         """Show commands and tabs; mode "%" starts on tabs, ">" on commands."""
@@ -464,11 +469,14 @@ class NativeCommandPalette(CommandPalette):
             self.results.addItem(item)
             return
         agents = [tuple(agent) for agent in self.asking["agents"]]
+        page = self.asking.get("page")
         for token, name, question in ask_rows(text.strip(), agents):
             label = (
                 f"Ask {name}: “{question}”"
                 if question
                 else f"Ask {name} about this page"
+                if page
+                else f"Ask {name}"
             )
             item = QListWidgetItem("Ask · " + label)
             ask = f"@{token} {question}".rstrip() if token else text.strip()

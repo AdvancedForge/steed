@@ -635,6 +635,45 @@ class LiveTabsTests(unittest.TestCase):
             TabControlDialog(window, task, "Codex").sending.currentData(), "send"
         )
 
+    def test_a_tab_you_handed_over_is_read_without_asking_again(self):
+        # Right after Give tab control on the pizza form (buttons and forms:
+        # ask me), Claude Code read the tab and Steed asked "Let Claude Code
+        # read this page?" again.
+        window, view = self.window()
+        self.page_fixtures["/pizza"] = PIZZA.encode()
+        view.setUrl(QUrl(self.origin + "/pizza"))
+        self.wait_for(
+            lambda: view.title() == "Pizza order" and not view.page().isLoading()
+        )
+        task = self.task()
+        grant = window.delegate_tabs(task, send_forms=False)
+        self.service.approve_grant(task, grant.grant_id)
+        client = self.service.client(task)
+
+        def call(name, **arguments):
+            future = client.submit(name, **arguments)
+            self.wait_for(future.done)
+            return future.result()
+
+        first = call("browser.read_tab", request_id="r1")
+        self.assertNotEqual(first["state"], "awaiting_approval")
+        self.assertEqual(self.service.tab_reading.pending(task), [])
+        self.wait_for(
+            lambda: (
+                call("browser.read_tab_status", request_id="r1")["state"] == "answered"
+            )
+        )
+        text = call("browser.read_tab_status", request_id="r1")["text"]
+        self.assertIn("Customer name", text)
+        # A tab you didn't hand over still asks.
+        other = window._new_tab(url=self.origin + "/live", return_tab=True)
+        self.wait_for(
+            lambda: other.title() == "Live fixture" and not other.page().isLoading()
+        )
+        self.assertIs(window.tabs[window.current_tab_index], other)
+        second = call("browser.read_tab", request_id="r2")
+        self.assertEqual(second["state"], "awaiting_approval")
+
     def test_the_banner_names_the_agent_not_a_task_id(self):
         window, _ = self.window()
         task, _, _ = self.share(window)

@@ -272,6 +272,25 @@ class WindowTests(unittest.TestCase):
         self.assertFalse(tip.isVisible())
         self.assertIsNone(window._tip)
 
+    def test_the_address_tip_leaves_the_bookmarks_bar_showing(self):
+        # On New Tab the tip ("Type to search or go…") sat over the bookmarks
+        # bar, hiding the start of its hint.
+        from PyQt6.QtCore import QPoint, QRect
+
+        from services.start_pages import page_name
+        from ui import tips
+
+        window = self.window
+        blank = window._new_tab(return_tab=True)
+        self.wait(lambda: page_name(blank.url()) == "newtab")
+        bar = window.bookmarks_bar
+        self.wait(bar.isVisible)
+        tip = window._tip = tips.TipBubble(window, "address", window.address_bar)
+        shown = QRect(bar.mapTo(window, QPoint(0, 0)), bar.size())
+        self.assertFalse(tip.geometry().intersects(shown), (tip.geometry(), shown))
+        self.assertGreaterEqual(tip.geometry().top(), shown.bottom())
+        tip.dismiss()
+
     def test_steed_pages_are_named_in_their_tab(self):
         tab = self.window._new_tab(url="steed:settings", return_tab=True)
         index = self.window.tabs.index(tab)

@@ -1677,6 +1677,36 @@ class HtmlAgentTests(unittest.TestCase):
         )
         self.wait_for(lambda: self.value(sidebar, offered) == "Ducks")
 
+    def test_the_model_list_stays_inside_the_start_panel(self):
+        # Its choices say what each model is for ("Fable · most capable,
+        # slowest, uses the most"), and the list ran past the sidebar's edge.
+        window, sidebar = self.loaded()
+        with patch.object(
+            sidebar,
+            "_agent_choices",
+            return_value=[("codex", "Codex"), ("claude", "Claude Code")],
+        ):
+            sidebar.set_agent("claude")
+            sidebar._publish()
+            self.wait_for(
+                lambda: self.value(
+                    sidebar,
+                    "!$('welcome').hidden && [...$('welcome-model').options]"
+                    ".some(o => o.textContent.startsWith('Fable · '))",
+                )
+            )
+            fits = self.value(
+                sidebar,
+                """(() => { const pick = $('welcome-model'), panel = $('welcome');
+                  pick.value = [...pick.options].find(o => o.textContent.startsWith('Fable')).value;
+                  const box = pick.getBoundingClientRect(), room = panel.getBoundingClientRect();
+                  const inside = room.right - parseFloat(getComputedStyle(panel).paddingRight);
+                  return [box.right <= inside + 0.5, box.right <= document.documentElement.clientWidth,
+                    getComputedStyle(pick).textOverflow]; })()""",
+            )
+        # Cut short in the closed box; the whole hint shows in the open list.
+        self.assertEqual(fits, [True, True, "ellipsis"])
+
     def test_models_say_what_they_are_for(self):
         from services import agent_models
 

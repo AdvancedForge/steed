@@ -83,7 +83,9 @@ asking again). Every agent Steed runs, and outside ones through Steed's MCP
 server, is told the same: answer about a page from the text it read, and
 what the page doesn't cover (what a word means, how two things differ) from
 general knowledge, saying plainly that part isn't from the page.
-`browser.read_tab` (the page in front, with your OK) gives at most 20,000
+`browser.read_tab` (the page in front, with your OK; a tab you handed to the
+chat with **Give tab control** is read without asking again, while pressing
+buttons and sending forms there keep their own rule) gives at most 20,000
 characters at a time, says which part it is and how long the page is, and
 reads on from an offset without asking again; the chat shows a line for each
 read, such as **Codex read part of “Horse – Wikipedia”: characters
@@ -298,7 +300,9 @@ allows direct interaction with a private live page; Return control resumes it.
 
 Every permission an agent asks for looks the same: the question is the
 popup's title ("Let Codex read this page?", "Let Claude Code use this tab?",
-"Let Claude Code open example.com to read it?"), then what it is about, one
+"Let Claude Code open example.com to read it?", or for a site request that also
+fills in or sends forms the most it allows: "Let Claude Code send forms on
+example.com?"), then what it is about, one
 plain sentence on what the agent may do, **Show details** for the exact terms
 (profile, sites, each action, limits and, for a site request, **Allow once**,
 **Allow every time** or **Allow every time on this profile**), and **Allow**

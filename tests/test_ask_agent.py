@@ -470,6 +470,13 @@ class AskAgentTests(unittest.TestCase):
         send.assert_called_once_with(
             "connected-task", "weather in Toronto this weekend?"
         )
+        # "@" alone there opens the chat to type in, not "On the page “New
+        # Tab”": New Tab has no page to ask about.
+        self.sidebar.drafts.append("my words")
+        focused = self.sidebar.focused
+        self.window._navigate_tab_to_url(newtab, "@")
+        self.assertEqual(self.sidebar.drafts[-1], "my words")
+        self.assertEqual(self.sidebar.focused, focused + 1)
         self.service.external_tasks.discard("connected-task")
         # Incognito has no agents.
         with patch.object(

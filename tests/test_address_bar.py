@@ -237,9 +237,17 @@ class ToolbarStyleTests(unittest.TestCase):
             self.rows("@claude how fast"),
             [("ask", "Ask Claude Code: “how fast”", "@claude how fast")],
         )
+        # "With this page" only where a web page goes along: not on New Tab.
+        self.bar.set_url("https://example.org/tides")
         self.assertEqual(
             self.rows("@")[0], ("ask", "Ask Codex about this page", "@codex")
         )
+        hint = self.bar.history_model.item(0).data(Qt.ItemDataRole.ToolTipRole)
+        self.assertEqual(hint, "Your assistant answers, with this page")
+        self.bar.set_url("")
+        self.assertEqual(self.rows("@")[0], ("ask", "Ask Codex", "@codex"))
+        hint = self.bar.history_model.item(0).data(Qt.ItemDataRole.ToolTipRole)
+        self.assertEqual(hint, "Your assistant answers")
         # Nothing set up yet: one row for your assistant.
         self.bar.agent_source = lambda: []
         self.assertEqual(

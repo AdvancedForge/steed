@@ -839,5 +839,91 @@ class PressureTests(unittest.TestCase):
                 low.low = previous
 
 
+class ProgramTests(unittest.TestCase):
+    """steed:memory names the programs Steed started by what runs."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = application()
+
+    def test_programs_are_named_by_what_runs_not_by_words_in_their_settings(self):
+        # Claude Code's command line carries its tools' settings (agent_mcp.py
+        # and a chat folder named steed-codex-…), so the page read "Codex,
+        # python: 3 programs Steed started" with no Codex running.
+        import json
+
+        binding = "/tmp/steed-codex-k2/task-binding.json"
+        tools = [
+            "/repo/.venv/bin/python",
+            "/repo/agent_mcp.py",
+            "--discovery",
+            "/tmp/steed-agent-1/discovery.json",
+            "--task-binding-file",
+            binding,
+        ]
+        settings = {"mcpServers": {"steed": {"command": tools[0], "args": tools[1:]}}}
+        claude = ["/home/u/.local/bin/claude", "-p", "--mcp-config"]
+        cases = [
+            (claude + [json.dumps(settings), "--model", "sonnet"], "Claude Code"),
+            (["claude"], "Claude Code"),  # Its title, once it has set one.
+            (tools, "Agent tools"),
+            (["node", "/usr/lib/node_modules/@openai/codex/bin/codex.js"], "Codex"),
+            (["/home/u/.codex/bin/codex-code-mode-host", "--listen"], "Codex"),
+            (["/usr/bin/gemini", "--experimental-acp"], "Gemini CLI"),
+            (
+                ["/repo/.venv/bin/python", "/repo/browser/dictation_worker.py"],
+                "Dictation",
+            ),
+            (["python3", "-I", "-m", "browser.dictation_worker"], "Dictation"),
+            # What an assistant runs itself: the script, or the program.
+            (["python3", "-u", "/home/u/notes_server.py", binding], "notes_server.py"),
+            (["/usr/bin/python3", "-c", "import codex"], "python3"),
+            (["/bin/sh", "-c", "claude --version"], "sh"),
+            (["/usr/bin/rg", "codex"], "rg"),
+        ]
+        for arguments, name in cases:
+            with self.subTest(arguments=arguments[:2]):
+                self.assertEqual(memory_modes.program_name(arguments), name)
+
+    def test_a_running_program_is_named_from_its_own_command_line(self):
+        import subprocess
+        import sys
+
+        with tempfile.TemporaryDirectory() as directory:
+            claude = Path(directory) / "claude"
+            claude.symlink_to(sys.executable)
+            wait = ["-c", "import time; time.sleep(30)"]
+            folder = ["--task-binding-file", "/tmp/steed-codex-k2/task-binding.json"]
+            running = [
+                subprocess.Popen([str(claude), *wait, *folder]),
+                subprocess.Popen([sys.executable, *wait, *folder]),
+            ]
+            try:
+                self.assertEqual(
+                    [memory_modes._program(p.pid) for p in running],
+                    ["Claude Code", Path(sys.executable).name],
+                )
+            finally:
+                for process in running:
+                    process.kill()
+                    process.wait()
+
+    def test_the_count_is_what_runs_and_each_name_says_how_many(self):
+        # Two chats' tools and Claude Code: 3 programs, named so they add up.
+        tree = [(1, "browser"), (6, "helper"), (7, "helper"), (8, "helper")]
+        tree.append((9, "helper"))  # Ended: nothing left of it.
+        names = {6: "Claude Code", 7: "Agent tools", 8: "Agent tools", 9: ""}
+        kb = {1: 1024, 6: 300 * 1024, 7: 40 * 1024, 8: 40 * 1024, 9: 0}
+        with (
+            patch.object(memory_modes, "_process_tree", return_value=tree),
+            patch.object(memory_modes, "_pss_kb", kb.get),
+            patch.object(memory_modes, "_program", names.get),
+            patch.object(memory_modes, "_page_pids", return_value=set()),
+        ):
+            usage = memory_modes.usage([])
+        self.assertEqual(usage["parts"]["programs"], {"count": 3, "mb": 380})
+        self.assertEqual(usage["programs"], ["Claude Code", "Agent tools ×2"])
+
+
 if __name__ == "__main__":
     unittest.main()
