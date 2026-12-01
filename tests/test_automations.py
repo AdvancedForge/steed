@@ -541,7 +541,7 @@ class RunTests(unittest.TestCase):
         history = dialog.history()
         self.assertEqual(history.runs.count(), 2)
         self.assertIn("Done (3 steps).", history.runs.item(0).text())
-        self.assertIn("1. Read", history.detail.toPlainText())
+        self.assertIn("1. Read", history.detail.text())
         # Only the last RUNS_KEPT; kept on disk; cleared on request or removal.
         service.runs[item["id"]] = [dict(first, outcome=str(n)) for n in range(40)]
         service._keep_run(
@@ -575,7 +575,7 @@ class RunTests(unittest.TestCase):
         editor = examples.use()
         self.assertEqual(editor.name.text(), "Morning brief")
         self.assertIn("calendar", editor.status.text())
-        self.assertEqual(editor.days.currentText(), "Weekdays")
+        self.assertEqual(editor.timing.currentText(), "Weekdays at")
         editor.save()
         (saved,) = service.list()
         self.assertEqual(saved["trigger"]["days"], [0, 1, 2, 3, 4])  # Not every day.
@@ -586,9 +586,152 @@ class RunTests(unittest.TestCase):
             self.window, dict(saved, trigger=dict(saved["trigger"], days=[1, 3]))
         )
         self.addCleanup(editor.deleteLater)
-        self.assertEqual(editor.days.currentText(), "Tue, Thu")
-        editor.days.setCurrentIndex(editor.days.findText("Weekends"))
+        self.assertEqual(editor.timing.currentText(), "Tue, Thu at")
+        editor.timing.setCurrentIndex(editor.timing.findText("Weekends at"))
         self.assertEqual(editor.values()["trigger"]["days"], [5, 6])
+
+    def test_a_long_result_notifies_its_start_and_a_click_shows_it_all(self):
+        from services.automations import notification_body
+        from ui.automations_dialog import RunHistoryDialog
+        from ui.notifications import notifications_for
+
+        self.assertEqual(notification_body("Kettle is $44."), "Kettle is $44.")
+        headlines = (
+            "1. Spain's right wing heads for power as Sánchez resigns as Socialist"
+            " Party leader\n2. Spain's conservatives celebrate win\n3. Three"
+            " questions facing Nvidia's Jensen Huang"
+        )
+        service = self.automations()
+        registry = self.window.profile_manager.registry
+        sent = []
+        with patch.object(
+            notifications_for(registry),
+            "notify",
+            side_effect=lambda summary, body="", on_click=None, **_: sent.append(
+                (summary, body, on_click)
+            ),
+        ):
+            item = service.add(
+                {
+                    "name": "Headlines",
+                    "trigger": {"kind": "manual"},
+                    "steps": [{"do": "notify", "value": headlines}],
+                },
+                self.window.profile_manager.current_profile_name,
+            )
+            service.run(item["id"])
+            self.wait(lambda: sent)
+        summary, body, on_click = sent[0]
+        # The first headline, and that two more are a click away.
+        self.assertEqual(summary, "Headlines")
+        self.assertEqual(
+            body,
+            "1. Spain's right wing heads for power as Sánchez resigns as Socialist"
+            " Party leader\n…and 2 more lines. Click to see it all (also in"
+            " Automations → History).",
+        )
+        on_click()
+        (shown,) = [
+            host.source
+            for host in self.window._html_dialogs
+            if isinstance(host.source, RunHistoryDialog)
+        ]
+        self.assertEqual(shown.automation["id"], item["id"])
+        shown.reject()
+
+    def test_history_shows_what_a_run_gave_to_read(self):
+        from ui.automations_dialog import AutomationsDialog
+
+        service = self.automations()
+        headlines = "1. First headline\n2. Second headline\n3. Third headline"
+        item = service.add(
+            {
+                "name": "Headlines",
+                "trigger": {"kind": "manual"},
+                "steps": [{"do": "contains", "value": "headline"}],
+            },
+            self.window.profile_manager.current_profile_name,
+        )
+        service.run(item["id"], start=headlines)
+        self.wait(lambda: self.outcomes)
+        # Kept as written, its lines and all (the steps keep a short part).
+        (run,) = service.history(item["id"])
+        self.assertEqual(run["result"], headlines)
+        dialog = AutomationsDialog(self.window)
+        self.addCleanup(dialog.deleteLater)
+        dialog.table.setCurrentCell(0, 0)
+        history = dialog.history()
+        # Shown to read (ordinary text, not a box of log lines), then each step.
+        self.assertEqual(history.gave.title(), "What it gave")
+        self.assertEqual(history.result.text(), headlines)
+        self.assertEqual(history.result.property("role"), "result")
+        self.assertIn("1. Go on only if it contains", history.detail.text())
+        history.reject()
+
+    def test_the_editors_save_comes_after_the_steps_not_over_them(self):
+        from PyQt6 import sip
+
+        from ui.automations_dialog import AutomationEditor
+
+        self.automations()
+        editor = AutomationEditor(self.window)
+        editor.load(
+            {
+                "name": "Headlines",
+                "trigger": {"kind": "manual"},
+                "steps": [
+                    {"do": "read", "value": "https://news.example/"},
+                    {"do": "ask", "value": "The top 3 headlines, one per line."},
+                    {"do": "notify", "value": "{last}"},
+                ],
+            }
+        )
+        host = self.window._present_dialog(editor, modal=False)
+        self.addCleanup(lambda: sip.isdeleted(editor) or editor.reject())
+        found = []
+
+        def check():
+            found.clear()
+            host.surface.page.runJavaScript(
+                "(() => { const save = [...document.querySelectorAll('button')]"
+                ".find(b => b.textContent.trim() === 'Save');"
+                " const steps = [...document.querySelectorAll('td, li')]"
+                ".find(c => c.textContent.startsWith('3. Notify'));"
+                " return save && steps ? [!!save.closest('[data-footer=true]'),"
+                " !!(steps.compareDocumentPosition(save)"
+                " & Node.DOCUMENT_POSITION_FOLLOWING)] : null; })()",
+                found.append,
+            )
+            self.wait(lambda: found)
+            return found[0]
+
+        self.wait(lambda: host.surface.ready and check() is not None)
+        # Save is not in a bar floating over the form, and comes after step 3.
+        self.assertEqual(check(), [False, True])
+
+    def test_a_schedule_says_when_once(self):
+        from ui.automations_dialog import AutomationEditor
+
+        self.automations()
+        editor = AutomationEditor(self.window)
+        self.addCleanup(editor.deleteLater)
+        editor.trigger.setCurrentIndex(editor.trigger.findData("schedule"))
+        # One list says when ("Every day at" 08:00), not "Every day at /
+        # 08:00 / Every day".
+        labels = [editor.timing.itemText(i) for i in range(editor.timing.count())]
+        self.assertEqual(
+            labels[:4], ["Every day at", "Weekdays at", "Weekends at", "Every 1 hour"]
+        )
+        self.assertFalse(hasattr(editor, "days"))
+        self.assertFalse(editor.at.isHidden())
+        editor.at.setText("07:30")
+        self.assertEqual(
+            editor.values()["trigger"],
+            {"kind": "schedule", "at": "07:30", "days": [0, 1, 2, 3, 4, 5, 6]},
+        )
+        editor.timing.setCurrentIndex(editor.timing.findText("Every 2 hours"))
+        self.assertTrue(editor.at.isHidden())
+        self.assertEqual(editor.values()["trigger"], {"kind": "schedule", "every": 2})
 
 
 if __name__ == "__main__":

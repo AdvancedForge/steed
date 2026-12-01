@@ -729,9 +729,9 @@ matches show at once and nothing more is sent.
 **Find with** in the same window chooses how: one of your assistants by name
 (Claude Code, Codex, a model you added; your sidebar agent is marked), as
 above, or **Your embeddings service**, which searches by meaning without an
-assistant. The one chosen when it opens is your helper assistant, the one
-Steed's quick jobs use (Agents → Helper Assistant), which may not be your
-sidebar agent; picking another here makes it the helper.
+assistant. The one chosen when it opens is the one Steed's quick jobs use
+(your sidebar agent, unless Settings → Agents → Quick jobs picks another);
+picking another here makes it the one for quick jobs.
 Give the address of any service that answers OpenAI's `/v1/embeddings`
 request (Ollama at `http://localhost:11434/v1`, LM Studio, llama.cpp's server
 or LocalAI on this computer, or a hosted one over https) and a model, such as
@@ -1902,7 +1902,7 @@ writing `{last}`:
 | Ask your assistant | a one-off answer from the assistant you chose, with no tools |
 | Start a chat | a new agent chat with the text, which may act with your approvals |
 | Run a skill | one of your skills, with the text |
-| Notify me | a desktop notification |
+| Notify me | a desktop notification: a short result whole; of a longer one, its first lines and how many more, and clicking it shows it all (the run in History) |
 | Open a page | a new tab |
 | Go on only if it contains | stops unless the text so far contains something |
 | Go on only if it changed | stops unless the text differs from the last run's |
@@ -1915,11 +1915,14 @@ changed, ask your assistant for the change in one line, notify me. **Examples…
 starts from a ready one: a morning brief, a price check, summarizing the page
 you right-click into your files, a weekday reading digest, a download
 notification, or a reminder when you open a site. It opens in the editor to
-change (an address, the days) before you save. A daily schedule runs every
-day, on weekdays, on weekends, or on the days it was given. **Write it
+change (an address, the days) before you save. A schedule is one list beside
+the time, so it says when once: **Every day at**, **Weekdays at**, **Weekends
+at** (or the days it was given) and the time, or **Every 2 hours** and so
+on. **Write it
 for me** turns a description into an automation for you to check step by step
 before saving. Runs happen one at a time; Automations shows when each last ran
-and how it ended. **History…** shows its last 20 runs, newest first:
+and how it ended. **History…** shows its last 20 runs, newest first: what
+the run gave, whole and as written (three headlines read as three lines), then
 what started it, each step with a short part of the text it had and gave, and
 the step that stopped it, so you can see why it did (or didn't) act. History
 is kept on this computer only (`automation_runs.json`), goes when you remove
@@ -1942,7 +1945,7 @@ is open; the Watch dialog, the Watches page and the note after saving say so
 plainly ("Steed looks at the page itself, with your sign-ins, and only while
 Steed is open"). It compares the text (only the selected part, if you
 chose one — clocks and ads elsewhere on the page don't count). When it
-changed and you said what matters, it asks your helper assistant (see below) with just the before and after
+changed and you said what matters, it asks the assistant for quick jobs (see below) with just the before and after
 text, run once from its command line with no browser access, whether this is
 what you asked about. If it is, or if you asked for any change (or no agent
 is installed), a desktop notification says what happened; clicking it opens
@@ -1980,22 +1983,23 @@ site, as in any conversation. The Watches page shows each watch's action.
 ### Organize and compare tabs with your agent
 
 **Tabs → Organize Tabs with Agent…** sends your agent the window's web pages
-(only their titles and addresses, numbered) and shows the groups it proposes,
-plus any duplicates. Nothing changes until you choose **Apply**: the tabs join
+(only their titles and addresses, numbered) and shows every tab with the
+group it proposes, **No group** for the ones it left out (the plan names
+them: they stay as they are), and any duplicates. Change it first if you like:
+choose a tab and **Put the chosen tab in** another group (or none), or rename
+or remove a group. Nothing changes until you choose **Apply**: the tabs join
 named tab groups (pinned tabs stay put), and duplicates are closed if
-**Close duplicates** stays ticked. It uses your helper assistant, like watches.
+**Close duplicates** stays ticked. It uses the assistant for quick jobs, like
+watches.
 
-**Agents → Helper Assistant** is the one assistant Steed sends its small,
-one-question jobs to: Write it for me, Help Me Write, history topics,
-organizing tabs, watches, and automations' ask and decide steps. It gets only
-the question, with no browser access. When more than one is available (a model
-you added, Codex, Claude Code), Steed asks which to use the first time one of
-these needs it, or when you save a watch or an automation that will, and
-remembers the answer; nothing is sent before you choose. Your agent in the
-sidebar (the agent for new chats) comes first, one click away, with the
-difference in a line: in the sidebar it chats and can use your tabs, as the
-helper it only answers these questions. Until you choose, background jobs
-use that agent too, and the menu marks it "(your sidebar agent)".
+**Quick jobs** (Write it for me, Help Me Write, history topics, Find a page
+you saw, organizing tabs, watches, and automations' ask and decide steps)
+each send one question to an assistant: your agent in the sidebar (the agent
+for new chats, the one Welcome set up) with the model chosen for it. Steed
+doesn't ask a second time. **Settings → Agents → Quick jobs use** picks
+another (a model you added, Codex, Claude Code), or goes back to **Your
+sidebar agent**; Agents → Helper Assistant does the same. It gets only the
+question, with no browser access.
 
 **Tabs → Compare Tabs with Agent…** lists the window's web pages with the
 current tab (and the split-view tab) ticked; tick two to six. Their visible

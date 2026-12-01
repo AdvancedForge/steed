@@ -73,11 +73,13 @@ words are never cut. Only what you attach is shared.
 
 **Long pages.** A page cut short to fit says so, to the agent and to you: its
 chip reads **part sent: 7,012 of 214,503 characters**, and the agent is told
-to answer only from that part, to say when it doesn't cover the question, and
-how to read on (`browser.read_tab` with an offset and the page's address; a
-page you sent in the chat is read without asking again). Every agent Steed
-runs, and outside ones through Steed's MCP server, is told the same: answer
-about a page only from the text it received, never filling a gap from memory.
+to read on before answering when the question needs more of the page (a
+comparison, something further down) and how (`browser.read_tab` with an
+offset and the page's address; a page you sent in the chat is read without
+asking again). Every agent Steed runs, and outside ones through Steed's MCP
+server, is told the same: answer about a page from the text it read, and
+what the page doesn't cover (what a word means, how two things differ) from
+general knowledge, saying plainly that part isn't from the page.
 `browser.read_tab` (the page in front, with your OK) gives at most 20,000
 characters at a time, says which part it is and how long the page is, and
 reads on from an offset without asking again; the chat shows a line for each
@@ -87,7 +89,9 @@ much was read, never the words or the address.
 
 **The page you are on.** Above the message box, a dashed chip offers the web
 page you are on in this window (the one you came from, with the chats in a
-tab): **+ Attach this page: …** (not attached until you click it). Click it
+tab): **+ Attach this page: …** (not attached until you click it). It follows
+you at once: switch tabs, or follow a link, and it names the page you are on
+now. Click it
 and the page goes with your message like an `@` tab, shown as **Attached: …**
 with its × to take it off, so a question about "the site I have open" needs
 no address; × on the offer leaves it out of this chat. A chat that has had a page is not offered it again, until you are
@@ -466,10 +470,12 @@ The Agents page has two parts: your chats and the open conversation. In a tab
 (or a wide sidebar) the chats sit in a column on the left, like other chat
 apps; in a narrow sidebar they fold behind **Chats** at the top (and fold away
 again once a chat opens, whether you picked it or Steed opened it for you, as
-Extract This does). The list shows
-your five most recent chats, newest first, each with what it was about (its
-first message, or its saved title), the agent and when it was last used; the
-rest are behind **N more**. A chat that was continued is listed once, as the
+Extract This does; Escape or a click elsewhere closes it too). The list shows
+your five most recent chats, newest first, each with what it was about (the
+question its first message asked, shortened, not the page sent with it; or
+its saved title), the agent and when it was last used; the rest are behind
+**N more**. A chat nothing was said in is listed as **New chat** while it is
+open, and leaves the list once it closes. A chat that was continued is listed once, as the
 chat that carries it on. **+ New chat** starts a new chat with the agent for
 new chats and opens it; your other chats keep going in the list (the new
 chat says so). Steed runs two chats at once; a chat nothing was sent in yet
@@ -545,22 +551,26 @@ words whole: one wider than the panel scrolls sideways in its box (drag the
 panel's edge to widen it; Layout keeps a width for it). A numbered list keeps
 counting across blank lines and what is indented under an item, and one that
 resumes after a paragraph starts at its own number. They are built from
-plain text nodes, never parsed as HTML, so markup in a reply shows as text and
-links are shown, not followed. **Copy** under a reply (or **Copy Reply** when
+plain text nodes, never parsed as HTML, so markup in a reply shows as text. A
+link to a web address (a source the agent cites, or a bare address) shows the
+address when pointed at and opens in a new tab beside the one you are on; any
+other kind of link is shown, not followed. **Copy** under a reply (or **Copy Reply** when
 you right-click it) puts it on the clipboard twice over: as the agent wrote it
 (Markdown, for plain-text places) and as shown, so a table pastes as a table
 into a document or spreadsheet. Right-click elsewhere offers Copy and Select
 All, and in the message box Cut, Copy, Paste and Undo. The message box grows as you type; **Enter**
-sends and **Shift+Enter** starts a new line (**Ctrl+Enter** also sends). In a
-draft Steed put there for you to finish, Enter starts a line until you have
-typed in it, so it never goes while you are adding to it. What you send leaves
+sends and **Shift+Enter** starts a new line (**Ctrl+Enter** also sends), in a
+draft Steed put there for you (Ask Agent To ▸ Extract This) as in one you
+typed. What you send leaves
 the box at once and shows in the chat at once, marked **Sending…** with the
 busy bar (a page sent with it may take a moment to read: its chip says
 **reading the page…**), until the chat has it; what you type meanwhile is your
 next message, and a message that isn't sent comes back. The
 round Send button lights up once there is something to send. The chat follows
-new replies while you are at (or near) its end; scrolled up to read, it stays
-where you are and **New reply ↓** takes you down.
+new replies while you are at (or near) its end, whatever else moves it (a
+notice, the message box growing); scrolled up to read, it stays where you are
+and **New reply ↓**, on a line of its own under the chat while there is unseen
+text below, takes you down.
 
 The activity card is one line (state and connection) once a conversation has
 messages; click it for the model and details. It stays open before the first
@@ -757,6 +767,11 @@ new chats, and Steed remembers it per agent (`agent_models` in
   keeps its own).
 - **Other model…** on any of them takes a model name you type (the agent must
   know it).
+- Each model says in a few words what it is for, where Steed knows it: Claude
+  Code's (**Fable · most capable, slowest, uses the most**, **Haiku · fastest,
+  uses the least**…) and what Codex says of each of its own ("Fast and
+  affordable model for easier tasks"). By the message box the list shows
+  them while it is open, and the chosen model's name once closed.
 
 Models you added yourself (On this computer, With your API key) are one model
 each, chosen in Agents → Models. The quick helpers (Help me write, Find a Page
@@ -816,7 +831,9 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   chat (the other keeps going in the chat list; with two chats already in
   use, the current one), with a draft: the selection quoted under the page's
   title (**From “Duterte trial” (page attached):**, a long title shortened,
-  never the whole address), or the page's title, and room for your question,
+  never the whole address; the quote takes in whole words even when your drag
+  stopped inside one, and one over 4,000 characters is shortened at a word
+  with a line saying so), or the page's title, and room for your question,
   with the cursor in the message box after it. The **Ask Agent To ▸**
   requests below choose their chat the same way. Asking about a selection or
   the page itself sends the page's text with your message (the message box
@@ -849,7 +866,10 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   instead of a web search, and nothing you type after `@` is sent to the
   search engine for suggestions. Name one to ask it (`@claude summarize this`,
   `@codex …`: the first word of its name): its chat is used, or a new one
-  starts with it. `@codex` alone opens a draft about the page.
+  starts with it. `@codex` alone opens a draft about the page. In an
+  incognito window, where agents are off, what you typed after `@` is
+  searched like anything else (the suggestion and a note say agents are off
+  there), so your words are never lost.
 - **Desktop notifications**: when an agent finishes a reply or needs your
   approval while Steed is not in front (or that conversation is not showing),
   a notification says so; clicking it brings the conversation up in the window

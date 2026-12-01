@@ -743,6 +743,34 @@ class HtmlSettingsTests(unittest.TestCase):
             self.wait_for(lambda: opened.called)
         self.assertEqual(opened.call_args.kwargs["url"], "steed:access")
 
+    def test_quick_jobs_use_your_sidebar_agent_unless_you_pick_another(self):
+        from services import agent_once
+
+        with (
+            patch.object(agent_once, "installed_agents", lambda: ["codex", "claude"]),
+            patch("shutil.which", return_value="/usr/bin/agent"),
+        ):
+            window, dialog = self.loaded(section="agents")
+            window.config.set("new_chat_agent", "claude")  # Chosen in Welcome.
+            dialog.refresh()
+            self.wait_for(
+                lambda: (
+                    self.value(
+                        dialog,
+                        "[...$('quick_jobs').options].map(o => o.value + '=' + o.text)"
+                        ".join('|')",
+                    )
+                    == "=Your sidebar agent (Claude Code)|codex=Codex|claude=Claude Code"
+                )
+            )
+            self.assertEqual(self.value(dialog, "$('quick_jobs').value"), "")
+            self.choose(dialog, "quick_jobs", "codex")
+            self.wait_for(lambda: window.config.get("watch_agent") == "codex")
+            self.assertEqual(agent_once.agent_command(window.config)[0], "codex")
+            self.choose(dialog, "quick_jobs", "")
+            self.wait_for(lambda: window.config.get("watch_agent") == "")
+            self.assertEqual(agent_once.agent_command(window.config)[0], "claude")
+
     def test_spending_has_one_place_for_both_amounts(self):
         # The amount a chat may reach before Steed asks was a small link
         # under each chat; the day's alert was on Agent activity. Settings →

@@ -102,10 +102,17 @@ def agent_command(config):
             return with_model(config, key, commands[key])
     if models:
         return models[0]
-    for name in commands:
+    for name in _in_order(commands):
         if shutil.which(commands[name][0]):
             return with_model(config, name, commands[name])
     return None
+
+
+def _in_order(commands):
+    """The agents' keys in the order a new chat picks them (Codex, then
+    Claude Code: agent_providers.assistants), any others after."""
+    first = [key for key in ("codex", "claude") if key in commands]
+    return first + [key for key in commands if key not in first]
 
 
 def with_model(config, agent, command):
@@ -130,8 +137,10 @@ def helper_choices(config):
 
 
 def installed_agents():
-    """The coding agents on this computer that can answer one question."""
-    return [k for k, c in agent_commands().items() if shutil.which(c[0])]
+    """The coding agents on this computer that can answer one question, in
+    the order a new chat picks them."""
+    commands = agent_commands()
+    return [k for k in _in_order(commands) if shutil.which(commands[k][0])]
 
 
 def sidebar_helper(config):
@@ -139,6 +148,24 @@ def sidebar_helper(config):
     be the helper; else None."""
     key = config.get("new_chat_agent", "") if config is not None else ""
     return key if key in dict(helper_choices(config)) else None
+
+
+def quick_job_choices(config):
+    """[(value, label)] for Settings → Agents → Quick jobs: your sidebar
+    agent ("", the default: it follows the agent new chats use, with its
+    model), then each assistant that can answer one question."""
+    choices = helper_choices(config)
+    following = sidebar_helper(config) or (choices[0][0] if choices else None)
+    name = dict(choices).get(following)
+    first = f"Your sidebar agent ({name})" if name else "Your sidebar agent"
+    return [("", first), *choices]
+
+
+def choose_quick_jobs(config, value):
+    """Quick jobs use value ("" for your sidebar agent)."""
+    if value not in dict(quick_job_choices(config)):
+        raise ValueError("That assistant is not available.")
+    config.set("watch_agent", value)
 
 
 def helper_chosen(config):

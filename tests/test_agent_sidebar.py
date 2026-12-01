@@ -662,3 +662,43 @@ class AgentSidebarTests(unittest.TestCase):
         self.assertIn("Already seen message", sidebar.transcript_text)
         self.assertEqual(sidebar.draft, "Unsent text survives")
         self.assertEqual(sidebar.state["error"], "")
+
+    def test_chats_are_named_by_the_question_and_empty_ones_leave_the_list(self):
+        _, sidebar = self.sidebar()
+        asked = [
+            (
+                "About “Horse - Wikipedia” (page attached)\n\nHow long do horses"
+                " typically live, and when were they first domesticated?",
+                "How long do horses typically live, and when were they…",
+            ),
+            (
+                "Is this book suitable for a 7 year old?\n\n[This page: A Light in"
+                " the Attic — https://books.example/a]\nA Light in the Attic is a"
+                " book.",
+                "Is this book suitable for a 7 year old?",
+            ),
+            (
+                "From “Horse” (page attached):\n> some horses perform a two-beat"
+                " pace.\n\nWhat's a pace?",
+                "What's a pace?",
+            ),
+            # Nothing asked beyond the page: its title.
+            ("About “Horse - Wikipedia” (page attached)\n\n", "Horse - Wikipedia"),
+        ]
+        chats = {}
+        for opener, _ in asked:
+            chat = self.command("task.create", objective="Codex: Codex conversation")
+            self.service.messages.post_user(chat.task_id, opener)
+            chats[opener] = chat.task_id
+        # A chat closed with nothing said in it…
+        empty = self.command("task.create", objective="Claude Code conversation")
+        self.service.cancel_task(empty.task_id)
+        # …and one still open, waiting for its first message.
+        waiting = self.command("task.create", objective="Codex conversation")
+        self.service.external_connection(waiting.task_id, True)
+        sidebar.refresh()
+        titles = {c["id"]: c["title"] for c in sidebar.state["tasks"]}
+        for opener, title in asked:
+            self.assertEqual(titles[chats[opener]], title)
+        self.assertNotIn(empty.task_id, titles)
+        self.assertEqual(titles[waiting.task_id], "New chat")

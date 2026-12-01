@@ -119,20 +119,70 @@ def continued_root(task_id, continued, limit=50):
     return task_id
 
 
+# How Steed frames what it sends for you (browser_window.ask_agent): the
+# page a question is about, a quote from it, and what goes along with the
+# message (a "[Attached tab: …]" line and the page's text). A chat's title is
+# the question itself, not the framing.
+_FRAMING = re.compile(
+    r"^(?:(?:About|From|On the page) “([^”\n]*)”(?: \([^)\n]*\))?:?"
+    r"|On the page:?|About this link: \S+)$"
+)
+_ATTACHED = re.compile(
+    r"\[(?:Attached tab|This page|Read by the skill's steps|From the automation"
+    r"|Earlier conversation)(?::[^\]\n]*)?\]\n"
+)
+TITLE_CHARS = 60
+
+
+def short_title(text, limit=TITLE_CHARS):
+    """At most limit characters, ending on a whole word."""
+    if len(text) <= limit:
+        return text
+    cut = text[: limit - 1]
+    space = cut.rfind(" ")
+    if space > limit * 0.6:
+        cut = cut[:space]
+    return cut.rstrip(" ,.;:–—-") + "…"
+
+
+def chat_title(opener):
+    """A chat's name from its first message: the question you asked, short
+    (not Steed's 'About “page” (page attached)' or the page sent with it);
+    the page's title, or the words quoted, when you asked nothing more."""
+    text = _ATTACHED.split(str(opener or ""), 1)[0]
+    asked, page, quoted = [], "", []
+    for line in text.splitlines():
+        line = line.strip()
+        framed = _FRAMING.match(line)
+        if framed:
+            page = page or (framed.group(1) or "")
+        elif line.startswith(">"):
+            quoted.append(line.lstrip("> "))
+        elif line:
+            asked.append(line)
+    for found in (asked[:1], [page], quoted):
+        # Markdown punctuation is not part of a title.
+        words = " ".join(re.sub(r"[|#*`>_~]+", " ", " ".join(found)).split())
+        if words:
+            return short_title(words)
+    return ""
+
+
 def chat_choice(task, external, opener=None):
-    """One row of the chat list: what it was about, which agent, when."""
+    """One row of the chat list: what it was about, which agent, when.
+    empty: one of Steed's chats nothing was said in yet."""
     objective = " ".join(task.objective.split())
     agent, _, title = objective.partition(": ")
     if not title:
         agent, title = "", objective
     if title.endswith(" conversation"):
         agent, title = agent or title.removesuffix(" conversation"), "Untitled chat"
+    empty = title == "Untitled chat" and not opener
     if opener and title in ("Untitled chat", "Untitled session"):
-        # Markdown punctuation is not part of a title.
-        words = re.sub(r"[|#*`>_~]+", " ", opener).split()
-        title = " ".join(words) or title
-        title = title if len(title) <= 80 else title[:79] + "…"
+        title = chat_title(opener) or title
     live = external and task.status in ACTIVE_STATUSES
+    if empty and task.status in ACTIVE_STATUSES:
+        title = "New chat"  # Starting, or waiting for its first message.
     return {
         "id": task.task_id,
         "title": title[:80],
@@ -140,6 +190,7 @@ def chat_choice(task, external, opener=None):
         "when": task.updated_at,
         "live": live,
         "status": "" if live or task.status in ACTIVE_STATUSES else task.status,
+        "empty": empty,
         # Kept for anything that still shows one line.
         "label": f"{title[:80]}{' · ' + agent if agent else ''}",
     }
@@ -315,6 +366,34 @@ class AgentSidebar(QDockWidget):
         self._chat_seen()
         self._publish()  # The page you are on now, to offer.
 
+    def page_changed(self):
+        """The page you are on changed (you went to another tab, or this one
+        moved on): what the message box offers ("Attach this page") follows
+        at once, not when you next point at the panel. A burst of changes (a
+        page loading, renaming itself) is one update."""
+        if self._detached or self._private:
+            return
+        timer = getattr(self, "_page_timer", None)
+        if timer is None:
+            from PyQt6.QtCore import QTimer
+
+            timer = self._page_timer = QTimer(self)
+            timer.setSingleShot(True)
+            timer.setInterval(50)
+            timer.timeout.connect(self._page_now)
+        timer.start()
+
+    def _page_now(self):
+        # Hidden, it is brought up to date as it shows (showEvent). Only a
+        # change the panel shows (the page offered, the tabs @ lists) is
+        # published: a page renaming itself as it loads is no reason to draw
+        # the chat again.
+        if self._detached or self._private or not self.isVisible():
+            return
+        shown = (self._mention_tabs(), self._current_page())
+        if shown != (self._state.get("mention_tabs"), self._state.get("current_page")):
+            self._publish()
+
     def _profile(self):
         """The profile of this sidebar's window (None outside one)."""
         from services.agent_providers import chat_profile_of
@@ -351,6 +430,14 @@ class AgentSidebar(QDockWidget):
             ]
         found = agent_models.options(config, agent, name)
         return [*found, (OTHER_MODEL, "Other model…")] if found else []
+
+    def _model_hints(self, agent):
+        """{model: what it is for} (fast, cheap, most capable…) where Steed
+        knows it."""
+        from services import agent_models
+
+        config = self._config()
+        return agent_models.hints(config, agent) if config is not None else {}
 
     def set_model(self, model):
         """A model for new chats with this agent, remembered for next time;
@@ -420,7 +507,12 @@ class AgentSidebar(QDockWidget):
         agent = self.chat_agent(task_id)
         model = getattr(self.providers, "chat_model", lambda _: None)(task_id)
         if agent is None or model is None:
-            return {"chat_model": "", "chat_models": [], "chat_model_ready": False}
+            return {
+                "chat_model": "",
+                "chat_models": [],
+                "chat_model_hints": {},
+                "chat_model_ready": False,
+            }
         name = dict(self._agent_choices()).get(agent, agent)
         found = [
             [key, label]
@@ -432,6 +524,7 @@ class AgentSidebar(QDockWidget):
         return {
             "chat_model": model,
             "chat_models": found if len(found) > 1 else [],
+            "chat_model_hints": self._model_hints(agent),
             "chat_model_ready": bool(active),
         }
 
@@ -607,6 +700,7 @@ class AgentSidebar(QDockWidget):
             "copy": {"value", "html"},
             "page_offer": {"value"},
             "drop_attached": {"value"},
+            "open_link": {"value"},
         }
         operations = {
             "new_chat": self.start_chat,
@@ -699,6 +793,8 @@ class AgentSidebar(QDockWidget):
             self.set_page_offer(command["value"])
         elif action == "drop_attached" and isinstance(command["value"], str):
             self.drop_attached(command["value"])
+        elif action == "open_link" and isinstance(command["value"], str):
+            self.open_link(command["value"])
         elif (
             action == "copy"
             and isinstance(command["value"], str)
@@ -759,6 +855,7 @@ class AgentSidebar(QDockWidget):
             # The open chat's model and the ones it can switch to.
             "chat_model": "",
             "chat_models": [],
+            "chat_model_hints": {},
             "chat_model_ready": False,
             "others_live": 0,
             "switch_to": None,
@@ -826,6 +923,8 @@ class AgentSidebar(QDockWidget):
                         [model, label]
                         for model, label in self._model_options(key, name)
                     ],
+                    # A few words on what each model is for, where known.
+                    "hints": self._model_hints(key),
                     "where": where.get(key, "Coding agents"),
                 }
                 for key, name in choices
@@ -938,6 +1037,18 @@ class AgentSidebar(QDockWidget):
                 )
                 for task in records
                 if task.task_id not in continued or task.task_id == self._task_id
+            ]
+            # A chat nothing was said in is not one to come back to: once it
+            # has closed it leaves the list (unless it is the one shown). One
+            # that could not start stays, to say why (not signed in…).
+            signin = getattr(self.providers, "signin_needed", lambda _task: None)
+            self._choices = [
+                choice
+                for choice in self._choices
+                if not choice["empty"]
+                or choice["status"] in ("", "failed")
+                or choice["id"] == self._task_id
+                or signin(choice["id"])
             ]
             if self._task_id not in (t["id"] for t in self._choices):
                 if self._task_id is not None:
@@ -2044,6 +2155,25 @@ class AgentSidebar(QDockWidget):
         if html and len(html) <= COPY_HTML_LIMIT:
             data.setHtml(html)
         QApplication.clipboard().setMimeData(data)
+        return True
+
+    def open_link(self, address):
+        """A link in a reply: a new tab beside the one you are on, as a link
+        a page opens in a new tab. Web addresses only (the page asking is
+        Steed's, but what it shows is the agent's). True once opened."""
+        from PyQt6.QtCore import QUrl
+
+        url = QUrl(address)
+        opener = getattr(self.browser_window, "_new_tab", None)
+        if (
+            opener is None
+            or len(address) > 4096
+            or not url.isValid()
+            or url.scheme() not in ("http", "https")
+            or not url.host()
+        ):
+            return False
+        opener(url=url.toString())
         return True
 
     def cancel_task(self):

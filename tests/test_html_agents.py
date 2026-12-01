@@ -1,6 +1,7 @@
 """Real HTML/bridge acceptance with synthetic conversations and local pages."""
 
 import json
+import time
 import unittest
 from unittest.mock import patch
 
@@ -473,7 +474,11 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(lambda: self.value(sidebar, at_end))
         sidebar._error = ""
         # Scrolled up to read: it stays put and says a reply came.
-        self.value(sidebar, "document.getElementById('messages').scrollTop = 0; true")
+        self.value(
+            sidebar,
+            "$('messages').dispatchEvent(new WheelEvent('wheel',"
+            " {deltaY: -400, bubbles: true})); $('messages').scrollTop = 0; true",
+        )
         self.wait_for(lambda: self.value(sidebar, "followEnd === false"))
         reply()
         self.wait_for(lambda: self.value(sidebar, pill))
@@ -634,7 +639,7 @@ class HtmlAgentTests(unittest.TestCase):
         )
         self.assertTrue(sidebar.surface.view.hasFocus())
 
-    def test_a_draft_put_in_for_you_is_never_sent_while_you_add_to_it(self):
+    def test_a_draft_put_in_for_you_sends_with_enter_like_one_you_typed(self):
         window, sidebar = self.loaded()
         task = self.connect_task(sidebar)
         self.wait_for(lambda: self.value(sidebar, "state.active"))
@@ -644,8 +649,8 @@ class HtmlAgentTests(unittest.TestCase):
             QUrl("https://pizza.example/order"),
         )
         self.wait_for(lambda: tab.title() == "Pizza")
-        # Ask Agent To → Fill This Form: a draft to finish, the page with it.
-        draft = "Fill in the form on this page.\n\nAbout “Pizza” (page attached)\n\n"
+        # Ask Agent To → Extract This: a request ready to go, the page with it.
+        draft = "Pull the main facts.\n\nAbout “Pizza” (page attached)\n\n"
         sidebar.set_draft(draft, prepared=True)
         sidebar.attach_tab(task, tab)
         self.wait_for(lambda: self.value(sidebar, "state.draft_prepared"))
@@ -654,13 +659,9 @@ class HtmlAgentTests(unittest.TestCase):
             lambda: self.value(sidebar, "document.activeElement === composer")
         )
         messages = lambda: self.service.messages.read(task)["messages"]  # noqa: E731
-        # Enter in it, as you start a line of your own: a line, not a send.
-        QTest.keyClick(sidebar.surface.view.focusProxy(), Qt.Key.Key_Return)
-        self.wait_for(lambda: sidebar.draft == draft + "\n")
-        self.assertFalse(sidebar.state["draft_prepared"])
-        self.assertEqual(messages(), [])
-        # Reading the page takes a moment: what you sent leaves the box at
-        # once, and what you type meanwhile is your next message.
+        # Enter sends it, as it sends what you type (Shift+Enter adds a
+        # line). Reading the page takes a moment: what you sent leaves the
+        # box at once, and what you type meanwhile is your next message.
         reads = []
         with patch(
             "ui.page_text.read_tab_text",
@@ -668,14 +669,14 @@ class HtmlAgentTests(unittest.TestCase):
                 callback
             ),
         ):
-            self.input(sidebar, draft + "Use: Test Person.")
             QTest.keyClick(sidebar.surface.view.focusProxy(), Qt.Key.Key_Return)
             self.wait_for(lambda: reads)
         self.wait_for(lambda: self.value(sidebar, "composer.value === ''"))
         self.input(sidebar, "And large, please.")
         reads[0]("Customer name")
         self.wait_for(lambda: len(messages()) == 1)
-        self.assertTrue(messages()[0]["text"].startswith(draft + "Use: Test Person."))
+        self.assertTrue(messages()[0]["text"].startswith(draft.strip()))
+        self.assertIn("Customer name", messages()[0]["text"])
         self.wait_for(lambda: self.value(sidebar, "!pendingSend"))
         self.assertEqual(self.value(sidebar, "composer.value"), "And large, please.")
         self.assertEqual(sidebar.draft, "And large, please.")
@@ -857,7 +858,18 @@ class HtmlAgentTests(unittest.TestCase):
             self.assertEqual(
                 self.value(sidebar, f"[{pick}.hidden, {pick}.disabled]"), [False, True]
             )
-            starting = self.value(sidebar, top)
+            # Measured once the window has settled (a new window's panel can
+            # still move a pixel or two as it finishes laying out).
+            seen = [(self.value(sidebar, top), time.monotonic())]
+
+            def settled():
+                now = self.value(sidebar, top)
+                if now != seen[-1][0]:
+                    seen.append((now, time.monotonic()))
+                return time.monotonic() - seen[-1][1] >= 0.4
+
+            self.wait_for(settled)
+            starting = seen[-1][0]
             self.service.external_connection(task, True)
             sidebar.refresh()
             self.wait_for(lambda: self.value(sidebar, "state.active"))
@@ -1467,3 +1479,277 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertIs(sidebar.surface.page, page)
         self.assertEqual(sidebar.draft, "Keep this draft")
         self.assertEqual(sidebar.state["task_id"], task)
+
+    def test_the_empty_message_box_says_plainly_what_it_is_for(self):
+        _, sidebar = self.loaded()
+        self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        name = self.value(sidebar, "state.agent_name")
+        self.assertEqual(
+            self.value(sidebar, "composer.placeholder"), f"Message {name}…"
+        )
+        # Not connected yet (a chat starting, or its agent gone): the box
+        # still says plainly what it is for.
+        self.assertEqual(
+            self.value(
+                sidebar,
+                "(() => { const away = structuredClone(state); away.active = false;"
+                " window.steedUI.render(away); return composer.placeholder; })()",
+            ),
+            f"Message {name}…",
+        )
+
+    def test_escape_or_a_click_elsewhere_closes_the_chat_list(self):
+        _, sidebar = self.loaded()
+        self.connect_task(sidebar, "Codex: Plan a trip")
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        opened = "document.getElementById('workspace').classList.contains('chats-open')"
+        self.click(sidebar, "chats-toggle")
+        self.wait_for(lambda: self.value(sidebar, opened))
+        # Escape closes it, as it closes any dropdown, and the keyboard is
+        # back on its button.
+        sidebar.surface.view.setFocus()
+        QTest.keyClick(sidebar.surface.view.focusProxy(), Qt.Key.Key_Escape)
+        self.wait_for(lambda: not self.value(sidebar, opened))
+        self.assertEqual(
+            self.value(sidebar, "document.activeElement.id"), "chats-toggle"
+        )
+        # A click in the conversation under it closes it too.
+        self.click(sidebar, "chats-toggle")
+        self.wait_for(lambda: self.value(sidebar, opened))
+        self.value(
+            sidebar,
+            "$('messages').dispatchEvent(new PointerEvent('pointerdown',"
+            " {bubbles: true})); true",
+        )
+        self.wait_for(lambda: not self.value(sidebar, opened))
+        # A click in the list itself keeps it open.
+        self.click(sidebar, "chats-toggle")
+        self.wait_for(lambda: self.value(sidebar, opened))
+        self.value(
+            sidebar,
+            "$('tasks').dispatchEvent(new PointerEvent('pointerdown',"
+            " {bubbles: true})); true",
+        )
+        self.assertTrue(self.value(sidebar, opened))
+
+    def test_new_reply_shows_only_with_unseen_text_below_and_never_over_it(self):
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        replies = [0]
+
+        def reply():
+            replies[0] += 1
+            self.command(
+                "conversation.reply",
+                task_id=task,
+                message_id=f"reply-{replies[0]}",
+                text=f"Reply {replies[0]}\n\n" + "A long line of text. " * 40,
+            )
+            count = replies[0]
+            self.wait_for(
+                lambda: self.value(
+                    sidebar,
+                    f"document.querySelectorAll('.message.agent').length === {count}",
+                )
+            )
+
+        at_end = "nearEnd(document.getElementById('messages'))"
+        pill = "!document.getElementById('new-reply').hidden"
+        for _ in range(4):
+            reply()
+        self.wait_for(lambda: self.value(sidebar, at_end))
+        # The chat moved by something other than you (the panel reflowing,
+        # a notice coming and going): it keeps following, back at the end.
+        self.value(sidebar, "$('messages').scrollTop = 0; true")
+        self.wait_for(lambda: self.value(sidebar, at_end))
+        self.assertTrue(self.value(sidebar, "followEnd"))
+        reply()
+        self.wait_for(lambda: self.value(sidebar, at_end))
+        self.assertFalse(self.value(sidebar, pill))
+        # You scroll up to read: it stays where you are, and a reply that
+        # came below says so under the chat, never over its words.
+        self.value(
+            sidebar,
+            "$('messages').dispatchEvent(new WheelEvent('wheel',"
+            " {deltaY: -400, bubbles: true})); $('messages').scrollTop = 0; true",
+        )
+        self.wait_for(lambda: self.value(sidebar, "followEnd === false"))
+        reply()
+        self.wait_for(lambda: self.value(sidebar, pill))
+        self.assertEqual(self.value(sidebar, "$('messages').scrollTop"), 0)
+        self.assertFalse(
+            self.value(
+                sidebar,
+                "(() => { const pill = $('new-reply').getBoundingClientRect();"
+                " const log = $('messages').getBoundingClientRect();"
+                " return pill.top < log.bottom - 1; })()",
+            )
+        )
+        # Read down to the end yourself: nothing unseen is left, so it goes.
+        self.value(
+            sidebar,
+            "$('messages').dispatchEvent(new WheelEvent('wheel',"
+            " {deltaY: 4000, bubbles: true}));"
+            " $('messages').scrollTop = $('messages').scrollHeight; true",
+        )
+        self.wait_for(lambda: not self.value(sidebar, pill))
+        self.assertTrue(self.value(sidebar, "followEnd"))
+
+    def test_a_link_in_a_reply_opens_in_a_new_tab_beside_yours(self):
+        window, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        self.command(
+            "conversation.reply",
+            task_id=task,
+            message_id="cited",
+            text="[Penguin lists it at £19.99](http://127.0.0.1:9/penguin), and"
+            " Bookshop at http://127.0.0.1:9/bookshop. Not [this](steed://settings).",
+        )
+        self.wait_for(
+            lambda: (
+                self.value(sidebar, "document.querySelectorAll('a.link').length") == 2
+            )
+        )
+        # Each shows where it goes when pointed at.
+        self.assertEqual(
+            self.value(
+                sidebar,
+                "[...document.querySelectorAll('.message.agent .link')]"
+                ".map(l => [l.textContent, l.title, l.tagName])",
+            ),
+            [
+                ["Penguin lists it at £19.99", "http://127.0.0.1:9/penguin", "A"],
+                ["http://127.0.0.1:9/bookshop", "http://127.0.0.1:9/bookshop", "A"],
+                ["this", "steed://settings", "SPAN"],
+            ],
+        )
+        before = len(window.tabs)
+        first = window.tabs[window.current_tab_index]
+        self.value(sidebar, "document.querySelector('a.link').click(); true")
+        self.wait_for(lambda: len(window.tabs) == before + 1)
+        opened = window.tabs[window.current_tab_index]
+        self.assertIs(window.tabs[window.tabs.index(first) + 1], opened)
+        self.wait_for(lambda: opened.url().toString() == "http://127.0.0.1:9/penguin")
+        # Only web addresses: anything else the page might ask for is ignored.
+        for address in (
+            "javascript:alert(1)",
+            "steed://settings",
+            "file:///etc/passwd",
+        ):
+            sidebar._on_command(
+                {"action": "open_link", "context": sidebar._context, "value": address}
+            )
+        self.value(sidebar, "document.querySelector('span.link').click(); true")
+        self.app.processEvents()
+        self.assertEqual(len(window.tabs), before + 1)
+
+    def test_attach_this_page_follows_the_tab_you_are_on_at_once(self):
+        window, sidebar = self.loaded()
+        first = window.tabs[window.current_tab_index]
+        first.setHtml(
+            "<title>httpbin form</title><form></form>",
+            QUrl("https://forms.example/post"),
+        )
+        self.wait_for(lambda: first.title() == "httpbin form")
+        self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        sidebar._publish()
+        offered = "!$('page-offer').hidden && $('offer-title').textContent"
+        self.wait_for(lambda: self.value(sidebar, offered) == "httpbin form")
+        # Another tab: the offer is that tab's at once, without touching the
+        # message box first.
+        second = window._new_tab(url="about:blank", return_tab=True)
+        second.setHtml(
+            "<title>Horse</title><p>Horses.</p>", QUrl("https://wiki.example/Horse")
+        )
+        self.wait_for(lambda: self.value(sidebar, offered) == "Horse")
+        window._switch_tab(window.tabs.index(first))
+        self.wait_for(lambda: self.value(sidebar, offered) == "httpbin form")
+        # The tab you are on moving to another page: the offer follows it.
+        first.setHtml(
+            "<title>Ducks</title><p>Ducks.</p>", QUrl("https://search.example/?q=ducks")
+        )
+        self.wait_for(lambda: self.value(sidebar, offered) == "Ducks")
+
+    def test_models_say_what_they_are_for(self):
+        from services import agent_models
+
+        window, sidebar = self.loaded()
+        texts = "id => [...$(id).options].map(o => o.textContent)"
+        with patch.object(
+            sidebar,
+            "_agent_choices",
+            return_value=[("codex", "Codex"), ("claude", "Claude Code")],
+        ):
+            # Claude Code's own aliases: what Steed knows of each.
+            sidebar.set_agent("claude")
+            sidebar._publish()
+            self.wait_for(
+                lambda: (
+                    self.value(sidebar, f"({texts})('welcome-model')")
+                    == [
+                        "Claude Code's default",
+                        "Fable · most capable, slowest, uses the most",
+                        "Opus · very capable, uses more",
+                        "Sonnet · fast and capable, for everyday work",
+                        "Haiku · fastest, uses the least",
+                        "Other model…",  # Your own, as before.
+                    ]
+                )
+            )
+            # Codex's: what Codex says of each.
+            agent_models.remember_list(
+                window.config,
+                "codex",
+                [
+                    (
+                        "gpt-6-luna",
+                        "GPT-6-Luna",
+                        "Fast and affordable model for easier tasks.",
+                    ),
+                    (
+                        "gpt-6-astra",
+                        "GPT-6-Astra",
+                        "Frontier intelligence for the most demanding work.",
+                    ),
+                ],
+                "gpt-6-luna",
+            )
+            sidebar.set_agent("codex")
+            sidebar._publish()
+            self.wait_for(
+                lambda: (
+                    "GPT-6-Astra · Frontier intelligence for the most demanding work"
+                    in self.value(sidebar, f"({texts})('model')")
+                )
+            )
+            self.assertIn(
+                "GPT-6-Luna · Fast and affordable model for easier tasks",
+                self.value(sidebar, f"({texts})('model')"),
+            )
+        # By the message box: the name, and the hints while its list is open.
+        names = self.value(
+            sidebar,
+            """(() => { const next = structuredClone(state);
+              next.chat_models = [["sonnet", "Sonnet"], ["haiku", "Haiku"]];
+              next.chat_model = "sonnet"; next.chat_model_ready = true;
+              next.chat_model_hints = {haiku: "fastest, uses the least"};
+              next.chat_agent = next.agents[0]?.id || "";
+              window.steedUI.render(next);
+              const pick = $('chat-model'), shut = [...pick.options].map(o => o.textContent);
+              pick.dispatchEvent(new MouseEvent('mousedown'));
+              const open = [...pick.options].map(o => o.textContent);
+              pick.dispatchEvent(new Event('blur'));
+              return [shut, open, [...pick.options].map(o => o.textContent)]; })()""",
+        )
+        self.assertEqual(
+            names,
+            [
+                ["Sonnet", "Haiku"],
+                ["Sonnet", "Haiku · fastest, uses the least"],
+                ["Sonnet", "Haiku"],
+            ],
+        )

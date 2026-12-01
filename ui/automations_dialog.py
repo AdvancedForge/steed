@@ -6,11 +6,11 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QComboBox,
     QDialogButtonBox,
+    QGroupBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QListWidget,
-    QPlainTextEdit,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
@@ -105,21 +105,16 @@ class AutomationEditor(HtmlSettingsDialog):
             max(0, self.trigger.findData(trigger.get("kind", "manual")))
         )
         layout.addWidget(self.trigger)
+        # When, said once: "Every day at" [08:00], "Weekdays at", or "Every
+        # 2 hours".
+        schedule = QHBoxLayout()
         self.timing = QComboBox()
-        self.timing.addItem("Every day at", "daily")
-        for hours in EVERY_HOURS:
-            self.timing.addItem(f"Every {hours} hour{'s' * (hours != 1)}", hours)
-        if trigger.get("schedule") == "hours":
-            self.timing.setCurrentIndex(
-                max(0, self.timing.findData(trigger.get("every")))
-            )
-        layout.addWidget(self.timing)
+        schedule.addWidget(self.timing, 1)
         self.at = QLineEdit(trigger.get("at", "08:00"))
         self.at.setPlaceholderText("08:00")
-        layout.addWidget(self.at)
-        self.days = QComboBox()
-        self.set_days(trigger.get("days", list(range(7))))
-        layout.addWidget(self.days)
+        schedule.addWidget(self.at)
+        layout.addLayout(schedule)
+        self.set_timing(trigger)
         self.watch = QComboBox()
         for watch in window.profile_manager.registry.watches.list():
             self.watch.addItem(watch["title"], watch["id"])
@@ -164,16 +159,18 @@ class AutomationEditor(HtmlSettingsDialog):
         self.status = QLabel("")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
-        # Kept in view at the bottom however long the steps get.
-        row = QDialogButtonBox()
-        save = QPushButton("Save")
+        # After the steps, where checking them ends: not a bar floating over
+        # them (it hid the third step until you scrolled past it).
+        row = QHBoxLayout()
+        save = self.save_button = QPushButton("Save")
         save.setProperty("primary", True)
         save.clicked.connect(self.save)
         cancel = QPushButton("Cancel")
         cancel.clicked.connect(self.reject)
-        row.addButton(save, QDialogButtonBox.ButtonRole.AcceptRole)
-        row.addButton(cancel, QDialogButtonBox.ButtonRole.RejectRole)
-        layout.addWidget(row)
+        row.addWidget(save)
+        row.addWidget(cancel)
+        row.addStretch(1)
+        layout.addLayout(row)
         self.trigger.currentIndexChanged.connect(self._trigger_changed)
         self.timing.currentIndexChanged.connect(self._trigger_changed)
         self._trigger_changed()
@@ -181,31 +178,42 @@ class AutomationEditor(HtmlSettingsDialog):
         self.refresh_steps()
         self.finished.connect(lambda _: self.asking and self.asking.stop())
 
-    def set_days(self, days):
-        """Which days a daily schedule runs: the usual sets, or the one it had."""
+    def set_timing(self, trigger):
+        """When a schedule runs, in one list: on which days at a time (the
+        usual sets, or the days it had), or every few hours."""
         from services.routines import DAYS
 
-        days = sorted(set(days))
-        self.days.clear()
+        days = sorted(set(trigger.get("days", range(7))))
         choices = [
-            ("Every day", list(range(7))),
-            ("Weekdays", [0, 1, 2, 3, 4]),
-            ("Weekends", [5, 6]),
+            ("Every day at", ("daily", list(range(7)))),
+            ("Weekdays at", ("daily", [0, 1, 2, 3, 4])),
+            ("Weekends at", ("daily", [5, 6])),
         ]
-        if days not in [d for _, d in choices]:
-            choices.append((", ".join(DAYS[d] for d in days), days))
-        for label, value in choices:
-            self.days.addItem(label, value)
-        self.days.setCurrentIndex(
-            next(i for i, (_, value) in enumerate(choices) if value == days)
+        if days not in [value for _, (_, value) in choices]:
+            choices.append((", ".join(DAYS[d] for d in days) + " at", ("daily", days)))
+        choices += [
+            (f"Every {hours} hour{'s' * (hours != 1)}", ("hours", hours))
+            for hours in EVERY_HOURS
+        ]
+        wanted = (
+            ("hours", trigger.get("every"))
+            if trigger.get("schedule") == "hours"
+            else ("daily", days)
         )
+        self.timing.blockSignals(True)
+        self.timing.clear()
+        for label, value in choices:
+            self.timing.addItem(label, value)
+        self.timing.setCurrentIndex(
+            next((i for i, (_, value) in enumerate(choices) if value == wanted), 0)
+        )
+        self.timing.blockSignals(False)
 
     def _trigger_changed(self, *_):
         kind = self.trigger.currentData()
         self.timing.setVisible(kind == "schedule")
-        daily = kind == "schedule" and self.timing.currentData() == "daily"
-        self.at.setVisible(daily)
-        self.days.setVisible(daily)
+        timing = self.timing.currentData() or ("daily", [])
+        self.at.setVisible(kind == "schedule" and timing[0] == "daily")
         self.watch.setVisible(kind == "watch")
         self.trigger_value.setVisible(kind in TRIGGER_FIELDS)
         if kind in TRIGGER_FIELDS:
@@ -257,11 +265,12 @@ class AutomationEditor(HtmlSettingsDialog):
         kind = self.trigger.currentData()
         trigger = {"kind": kind}
         if kind == "schedule":
-            if self.timing.currentData() == "daily":
+            timing, value = self.timing.currentData()
+            if timing == "daily":
                 trigger["at"] = self.at.text().strip()
-                trigger["days"] = list(self.days.currentData())
+                trigger["days"] = list(value)
             else:
-                trigger["every"] = self.timing.currentData()
+                trigger["every"] = value
         elif kind == "watch":
             trigger["watch"] = self.watch.currentData() or ""
         elif kind in TRIGGER_FIELDS:
@@ -273,12 +282,10 @@ class AutomationEditor(HtmlSettingsDialog):
         self.name.setText(automation["name"])
         trigger = automation["trigger"]
         self.trigger.setCurrentIndex(max(0, self.trigger.findData(trigger["kind"])))
-        if trigger.get("schedule") == "hours":
-            self.timing.setCurrentIndex(max(0, self.timing.findData(trigger["every"])))
-        else:
-            self.timing.setCurrentIndex(0)
+        self.set_timing(trigger)
+        if trigger.get("schedule") != "hours":
             self.at.setText(trigger.get("at", "08:00"))
-            self.set_days(trigger.get("days", list(range(7))))
+        self._trigger_changed()
         if trigger.get("watch"):
             self.watch.setCurrentIndex(max(0, self.watch.findData(trigger["watch"])))
         if trigger["kind"] in TRIGGER_FIELDS:
@@ -335,13 +342,7 @@ class AutomationEditor(HtmlSettingsDialog):
         except ValueError as error:
             self.status.setText(str(error))
             return
-        window = self.window
-        uses_helper = any(s["do"] in ("ask", "decide") for s in self.steps)
         self.accept()
-        if uses_helper:  # It will ask in the background: settle who, now.
-            from ui.assistant_choice import ensure
-
-            ensure(window, lambda _command: None)
 
 
 class AutomationsDialog(HtmlSettingsDialog):
@@ -468,6 +469,25 @@ class AutomationsDialog(HtmlSettingsDialog):
             self.service.remove(item["id"])
 
 
+def show_history(window, automation_id):
+    """An automation's runs, newest first (a notification's click)."""
+    item = window.profile_manager.registry.automations.get(automation_id)
+    if item is None:
+        return None
+    dialog = RunHistoryDialog(window, item)
+    window._present_dialog(dialog, modal=False)
+    return dialog
+
+
+def run_result(run):
+    """What a run gave, to read: as it was written (a run kept before
+    results were, its last step's short part)."""
+    if run.get("result"):
+        return run["result"]
+    gave = [step["gave"] for step in run.get("steps", []) if step.get("gave")]
+    return gave[-1] if gave else "Nothing: it stopped before a step gave anything."
+
+
 def describe_run(run):
     """One run, step by step, as the history shows it."""
     lines = [f"Started with: {run['start']}" if run.get("start") else "Started"]
@@ -505,9 +525,22 @@ class RunHistoryDialog(HtmlSettingsDialog):
         self.runs.setProperty("empty", "No runs yet. Run it now to see each step.")
         self.runs.currentRowChanged.connect(self._show)
         layout.addWidget(self.runs)
-        self.detail = QPlainTextEdit()
-        self.detail.setReadOnly(True)
-        layout.addWidget(self.detail, 1)
+        # The run chosen: what it gave, to read as written, then each step.
+        self.gave = QGroupBox("What it gave")
+        gave = QVBoxLayout(self.gave)
+        self.result = QLabel("")
+        self.result.setWordWrap(True)
+        self.result.setTextFormat(Qt.TextFormat.PlainText)
+        self.result.setProperty("role", "result")
+        gave.addWidget(self.result)
+        layout.addWidget(self.gave)
+        self.steps = QGroupBox("Step by step")
+        steps = QVBoxLayout(self.steps)
+        self.detail = QLabel("")
+        self.detail.setWordWrap(True)
+        self.detail.setTextFormat(Qt.TextFormat.PlainText)
+        steps.addWidget(self.detail)
+        layout.addWidget(self.steps, 1)
         row = QHBoxLayout()
         clear = QPushButton("Clear History")
         clear.clicked.connect(self.clear)
@@ -527,11 +560,16 @@ class RunHistoryDialog(HtmlSettingsDialog):
         if self.items:
             self.runs.setCurrentRow(0)
         else:
-            self.detail.setPlainText("")
+            self.result.setText("")
+            self.detail.setText("")
+        self.gave.setVisible(bool(self.items))
+        self.steps.setVisible(bool(self.items))
 
     def _show(self, row):
         if 0 <= row < len(self.items):
-            self.detail.setPlainText(describe_run(self.items[row]))
+            run = self.items[row]
+            self.result.setText(run_result(run))
+            self.detail.setText(describe_run(run))
 
     def clear(self):
         self.service.clear_history(self.automation["id"])

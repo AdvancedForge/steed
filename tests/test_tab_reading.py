@@ -225,7 +225,8 @@ class TabReadingTests(unittest.TestCase):
             f"characters 1–{len(first['text']):,} of {first['total']:,}",
             first["note"],
         )
-        self.assertIn("Answer only from what you have read", first["note"])
+        self.assertIn("If the question needs more of it, read on", first["note"])
+        self.assertIn("isn't from the page", first["note"])
         self.assertIn(f"offset {first['next_offset']}", first["note"])
         # Reading on: no popup again, the next parts follow on to the end.
         text, offset, number = first["text"], first["next_offset"], 2
@@ -292,7 +293,7 @@ class TabReadingTests(unittest.TestCase):
         receipt = self.command("browser.read_tab", client=reader, request_id="r2")
         self.assertEqual(receipt["state"], "awaiting_approval")
 
-    def test_agents_are_told_to_answer_only_from_what_they_received(self):
+    def test_agents_read_on_and_say_what_is_not_from_the_page(self):
         from services import (
             acp_provider,
             claude_code_provider,
@@ -310,16 +311,26 @@ class TabReadingTests(unittest.TestCase):
         ):
             with self.subTest(module=module.__name__):
                 self.assertIn(PAGE_RULE, module.INSTRUCTIONS)
-        self.assertIn("never fill the gap from memory", PAGE_RULE)
+        # A question that needs more of the page reads on first; one the page
+        # doesn't cover is answered all the same, saying that part isn't from
+        # the page (pace vs trot), never passed off as the page's.
+        self.assertIn(
+            "read on with browser.read_tab and offset before you answer", PAGE_RULE
+        )
+        self.assertIn(
+            "answer from your general knowledge and say plainly that this part "
+            "isn't from the page",
+            PAGE_RULE,
+        )
         # Outside agents: the MCP server's guide, and the tool itself.
         adapter = (Path(__file__).parents[1] / "agent_mcp.py").read_text()
-        self.assertIn(
-            "Answer questions about a page only from the page text you received",
-            adapter,
-        )
+        self.assertIn("the question needs more of it", adapter)
+        self.assertIn("read on before you answer", adapter)
+        self.assertIn("say plainly that this part isn't from the page", adapter)
         tool = TOOLS_BY_NAME["steed_browser_read_tab"]
         self.assertIn("offset", tool.input_schema["properties"])
-        self.assertIn("Answer only from text you have read", tool.description)
+        self.assertIn("read on before answering", tool.description)
+        self.assertIn("say plainly that part is not from the page", tool.description)
 
     def test_the_tool_is_offered_to_agents(self):
         from services.agent_tools import TOOLS

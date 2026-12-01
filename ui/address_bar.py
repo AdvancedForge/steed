@@ -862,6 +862,17 @@ class AddressBar(QWidget):
                 f"Search {self.search_name} for “{text}”",
                 self.search_address(text) or text,
             )
+        elif text.startswith("@") and self.ask_agents and self.profile_private:
+            # Agents are off in incognito: "@question" is searched like any
+            # other text (BrowserWindow._navigate_tab_to_url), and says so.
+            question = text.lstrip("@").strip()
+            if question:
+                add(
+                    "search",
+                    f"Search {self.search_name} for “{question}”",
+                    question,
+                    hint="Agents are off in incognito",
+                )
         elif text.startswith("@") and self.ask_agents:
             # "@question" or "@name question": your assistants, first.
             for token, name, question in ask_rows(text, self.agent_source()):

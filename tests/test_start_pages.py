@@ -408,6 +408,15 @@ class AgentTourTests(unittest.TestCase):
         self.assertIn("search the web with their own tools, outside Steed", AGENT_STEP)
         self.assertNotIn("before it does anything", AGENT_STEP)
 
+    def test_the_tour_says_where_errands_are_whether_or_not_they_show(self):
+        from services.start_pages import TOUR
+
+        errands = dict(TOUR)["Hand it errands"]
+        # Welcome may have turned them off: it says where to turn them on.
+        self.assertIn("if you don't see them, turn them on", errands)
+        self.assertIn("More options → Errands under the search box", errands)
+        self.assertNotIn("the errands under New Tab's search box", errands)
+
     def test_welcome_has_the_agent_tour_and_steed_pages_keep_a_place(self):
         from services.start_pages import TOUR, internal_url, welcome_steps
 

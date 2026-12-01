@@ -154,7 +154,9 @@ function renderAttached() {
   // Pages Steed attached for you (Ask Agent About Selection or This Page).
   const kept = (state?.attached_pages || []).filter(id => !attached.some(tab => tab.id === id))
     .map(id => ({id, steed: true, title: ((state.mention_tabs || []).find(tab => tab.id === id) || {}).title || "This page"}));
-  $("attached").replaceChildren(...[...kept, ...attached].map(tab => {
+  // A tab's chip names the page it shows now (it may have moved on since).
+  const titled = tab => ({...tab, title: ((state?.mention_tabs || []).find(t => t.id === tab.id) || tab).title});
+  $("attached").replaceChildren(...[...kept, ...attached].map(titled).map(tab => {
     const chip = document.createElement("span");
     chip.className = "tab-chip";
     // Plainly attached: it goes with your message (× takes it off).
@@ -165,7 +167,7 @@ function renderAttached() {
     remove.setAttribute("aria-label", "Remove " + tab.title);
     remove.addEventListener("click", () => {
       if (tab.steed) { command("drop_attached", {value: tab.id}); return; }
-      attached = attached.filter(a => a !== tab);
+      attached = attached.filter(a => a.id !== tab.id);
       // The page you are on, taken off: not offered again in this chat.
       if (state?.current_page?.id === tab.id) declined.add(`${state.task_id} ${state.current_page.address}`);
       renderAttached();
@@ -180,10 +182,21 @@ function renderAttached() {
 function visible(id, show) { $(id).hidden = !show; }
 function text(id, value) { $(id).textContent = value || ""; }
 
-// Agents write Markdown. It is drawn with DOM nodes and textContent only:
-// never parsed as HTML, links are shown, not followed.
+// Agents write Markdown. It is drawn with DOM nodes and textContent only,
+// never parsed as HTML. A link to a web address (written as one, or a bare
+// address) says where it goes when pointed at, and opens in a new tab beside
+// yours (Steed checks the address); any other link is shown, not followed.
+function linkNode(label, address) {
+  const web = /^https?:\/\/[^\s]+$/i.test(address);
+  const node = document.createElement(web ? "a" : "span");
+  node.className = "link";
+  node.textContent = label;
+  node.title = address;
+  if (web) { node.href = address; node.rel = "noopener noreferrer"; node.dataset.address = address; }
+  return node;
+}
 function inline(parent, source) {
-  const pattern = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\*[^*\s][^*\n]*\*)|(\[[^\]\n]+\]\([^)\s]+\))/g;
+  const pattern = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\*[^*\s][^*\n]*\*)|(\[[^\]\n]+\]\([^)\s]+\))|(https?:\/\/[^\s<>]*[^\s<>.,;:!?'")\]])/g;
   let last = 0;
   for (const match of source.matchAll(pattern)) {
     if (match.index > last) parent.append(source.slice(last, match.index));
@@ -192,13 +205,10 @@ function inline(parent, source) {
     if (match[1]) { node = document.createElement("code"); node.textContent = token.slice(1, -1); }
     else if (match[2]) { node = document.createElement("strong"); inline(node, token.slice(2, -2)); }
     else if (match[3]) { node = document.createElement("em"); inline(node, token.slice(1, -1)); }
-    else {
+    else if (match[4]) {
       const split = token.indexOf("](");
-      node = document.createElement("span");
-      node.className = "link";
-      node.textContent = token.slice(1, split);
-      node.title = token.slice(split + 2, -1);
-    }
+      node = linkNode(token.slice(1, split), token.slice(split + 2, -1));
+    } else node = linkNode(token, token);
     parent.append(node);
     last = match.index + token.length;
   }
@@ -429,9 +439,18 @@ document.addEventListener("contextmenu", event => {
 });
 
 // The chat follows new replies while you are at (or near) its end. Scrolled
-// up to read, it stays where you are and "New reply ↓" says one came.
-let followEnd = true, repliesKey = null;
+// up to read (the wheel, the keys, the scroll bar, a finger), it stays where
+// you are and "New reply ↓" says one came, while there is unseen text below.
+// The chat moved by anything else (the panel reflowing as a notice or the
+// message box changes size) keeps following.
+let followEnd = true, repliesKey = null, scrolledAt = -Infinity;
 const nearEnd = log => log.scrollTop + log.clientHeight >= log.scrollHeight - 48;
+const SCROLL_KEYS = new Set(["PageUp", "PageDown", "ArrowUp", "ArrowDown", "Home", "End", " "]);
+const scrolling = () => { scrolledAt = performance.now(); };
+for (const kind of ["wheel", "touchmove", "pointerdown"]) $("messages").addEventListener(kind, scrolling, {passive: true});
+document.addEventListener("keydown", event => {
+  if (SCROLL_KEYS.has(event.key) && !event.target.closest?.("textarea, input, select")) scrolling();
+});
 function toEnd() {
   followEnd = true;
   $("messages").scrollTop = $("messages").scrollHeight;
@@ -456,7 +475,7 @@ function renderMessages(next, reset) {
   for (const message of next.messages) messageNode(log, previous, message, name);
   for (const node of previous.values()) node.remove();
   if (followEnd) toEnd();
-  else if (replied) visible("new-reply", true);
+  else if (replied && !nearEnd(log)) visible("new-reply", true);
 }
 
 function when(stamp) {
@@ -504,6 +523,20 @@ function option(label, value) {
   const item = new Option(label, value);
   item.title = label;
   return item;
+}
+// A model, with a few words on what it is for where Steed knows them
+// ("Haiku · fastest, uses the least").
+function modelOption(label, value, hint) {
+  const item = option(hint ? `${label} · ${hint}` : label, value);
+  item.dataset.name = label;
+  return item;
+}
+// By the message box there is room for the model's name only: the hints
+// show while its list is open, and the name once one is chosen.
+function namesOnly(select, open) {
+  for (const item of select.options) {
+    if (item.dataset.name) item.textContent = open ? item.title : item.dataset.name;
+  }
 }
 
 // Assistants grouped by where they run, then a way to add another.
@@ -554,12 +587,13 @@ function renderAgents(next) {
     $("chat-agent").title += ". Choose another to start a new chat with it.";
   }
   // Beside it, the chat's model: another one serves its next replies.
-  const models = next.chat_models || [];
+  const models = next.chat_models || [], hints = next.chat_model_hints || {};
   visible("chat-model", models.length > 1);
   if (models.length > 1) {
-    const key = JSON.stringify(models);
+    const key = JSON.stringify([models, hints]);
     if ($("chat-model").dataset.key !== key) {
-      $("chat-model").replaceChildren(...models.map(([value, label]) => option(label, value)));
+      $("chat-model").replaceChildren(...models.map(([value, label]) => modelOption(label, value, hints[value])));
+      namesOnly($("chat-model"), false);
       $("chat-model").dataset.key = key;
     }
     $("chat-model").value = next.chat_model || "";
@@ -581,11 +615,11 @@ function renderAgents(next) {
   $("agent").value = current.id;
   $("welcome-agent").value = current.id;
   showChosen("agent"); showChosen("welcome-agent", "Agent: ");
-  const modelsKey = current.id + JSON.stringify(current.models);
+  const modelsKey = current.id + JSON.stringify([current.models, current.hints || {}]);
   // The same choice under Start and in Settings and tools.
   for (const id of ["model", "welcome-model"]) {
     if ($(id).dataset.key !== modelsKey) {
-      $(id).replaceChildren(...current.models.map(([value, label]) => option(label, value)));
+      $(id).replaceChildren(...current.models.map(([value, label]) => modelOption(label, value, (current.hints || {})[value])));
       $(id).dataset.key = modelsKey;
     }
     $(id).value = next.new_model || "";
@@ -732,7 +766,9 @@ window.steedUI = {focus() {
   composer.disabled = !next.can_draft;
   if (next.error) focusComposer = false;  // No new chat came of it.
   if (focusComposer && next.usable && !next.ended && !composer.disabled) { focusComposer = false; composer.focus(); }
-  composer.placeholder = next.active ? `Message ${next.agent_name || "your agent"}…` : "Write a draft while the agent is away…";
+  // Plain words, whether or not the agent is connected yet: what you type
+  // waits in the box until it is.
+  composer.placeholder = `Message ${next.agent_name || "your agent"}…`;
   fitComposer();
   renderSend();
   renderAttached();
@@ -783,8 +819,15 @@ function choose(row) {
 }
 
 $("messages").addEventListener("scroll", () => {
-  followEnd = nearEnd($("messages"));
-  if (followEnd) visible("new-reply", false);
+  const log = $("messages");
+  if (nearEnd(log)) {
+    followEnd = true;
+    visible("new-reply", false);
+  } else if (performance.now() - scrolledAt < 1500) {
+    followEnd = false;  // You scrolled away to read.
+  } else if (followEnd && state?.usable) {
+    toEnd();  // Moved by the page, not by you: the end stays in view.
+  }
 });
 // A taller composer or header must not hide the newest lines.
 new ResizeObserver(() => { if (followEnd && state?.usable) toEnd(); }).observe($("messages"));
@@ -795,7 +838,16 @@ $("new-reply").addEventListener("click", toEnd);
 $("messages").addEventListener("click", event => {
   const button = event.target.closest(".copy-reply");
   if (button) copyMessage(button.closest(".message"));
+  openLink(event);
 });
+// A link in a reply, clicked (or middle-clicked): a new tab beside yours.
+function openLink(event) {
+  const link = event.target.closest?.("a.link");
+  if (!link) return;
+  event.preventDefault();
+  if (event.button === 0 || event.button === 1) command("open_link", {value: link.dataset.address || ""});
+}
+$("messages").addEventListener("auxclick", openLink);
 window.steedUI.contextItems = () =>
   contextMessage && contextMessage.isConnected && !contextMessage.classList.contains("streaming") ? ["Copy Reply"] : [];
 window.steedUI.contextAction = index => { if (index === 0) copyMessage(contextMessage); };
@@ -814,10 +866,8 @@ composer.addEventListener("keydown", event => {
   }
   if (choices.length && (event.key === "Enter" || event.key === "Tab")) { event.preventDefault(); pickMention(choices[mentionIndex]); return; }
   if (choices.length && event.key === "Escape") { event.preventDefault(); visible("mentions", false); return; }
-  // A draft Steed put in for you to finish: until you type in it, Enter
-  // adds a line (you are adding to it), not sends it.
-  if (event.key === "Enter" && !event.ctrlKey && state?.draft_prepared && composer.value === state.draft) return;
-  // Enter sends; Shift+Enter adds a line (Ctrl+Enter also sends).
+  // Enter sends, a draft Steed put in for you (Ask Agent To ▸ Extract) as
+  // much as what you typed; Shift+Enter adds a line (Ctrl+Enter also sends).
   if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); send(); }
 });
 composer.addEventListener("blur", () => visible("mentions", false));
@@ -827,8 +877,21 @@ $("tasks").addEventListener("keydown", event => {
 });
 $("more-chats").addEventListener("click", () => { showAllChats = !showAllChats; if (state) renderChats(state); });
 $("chats-toggle").addEventListener("click", () => setChatsOpen(!chatsOpen));
+// The chat list drops down over the chat: Escape, or a click anywhere else,
+// closes it, as a dropdown closes (the keyboard goes back to its button).
+document.addEventListener("keydown", event => {
+  if (!chatsOpen || event.key !== "Escape" || event.defaultPrevented) return;
+  event.preventDefault();
+  setChatsOpen(false);
+  $("chats-toggle").focus();
+});
+document.addEventListener("pointerdown", event => {
+  if (chatsOpen && !event.target.closest?.("#rail-body, #chats-toggle")) setChatsOpen(false);
+});
 $("model").addEventListener("change", () => command("model", {value: $("model").value}));
-$("chat-model").addEventListener("change", () => command("chat_model", {value: $("chat-model").value}));
+$("chat-model").addEventListener("change", () => { namesOnly($("chat-model"), false); command("chat_model", {value: $("chat-model").value}); });
+for (const kind of ["mousedown", "keydown"]) $("chat-model").addEventListener(kind, () => namesOnly($("chat-model"), true));
+$("chat-model").addEventListener("blur", () => namesOnly($("chat-model"), false));
 $("cost-ask").addEventListener("change", () => {
   const value = $("cost-ask").value;
   // Other amount… asks for yours; until then the list shows the one chosen.

@@ -208,7 +208,16 @@ class SettingsDialog(QDialog):
                 [keyword, name, yours]
                 for keyword, name, _, yours in search_keywords.listed(self.config)
             ],
+            # Agents → Quick jobs: your sidebar agent ("") or another.
+            "quick_jobs": self._quick_jobs(),
         }
+
+    def _quick_jobs(self):
+        from services import agent_once
+
+        choices = agent_once.quick_job_choices(self.config)
+        chosen = agent_once.helper_chosen(self.config) or ""
+        return {"value": chosen, "choices": [list(choice) for choice in choices]}
 
     def _publish(self):
         if not self._closed:
@@ -576,6 +585,7 @@ class SettingsDialog(QDialog):
             "open_page_tab": {"page"},
             "make_default": set(),
             "spending": {"kind", "value"},
+            "quick_jobs": {"value"},
         }
         if (
             self._closed
@@ -661,6 +671,13 @@ class SettingsDialog(QDialog):
                 self._review = None
             elif action == "spending":
                 self._set_spending(command["kind"], command["value"])
+                self._notice = "Saved."
+            elif action == "quick_jobs":
+                from services import agent_once
+
+                if not isinstance(command["value"], str):
+                    raise ValueError("Choose an assistant.")
+                agent_once.choose_quick_jobs(self.config, command["value"])
                 self._notice = "Saved."
             elif action == "make_default":
                 from browser import default_browser

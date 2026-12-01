@@ -3127,6 +3127,19 @@ class BrowserWindow(QMainWindow):
             write.triggered.connect(lambda: self.help_me_write(tab))
             menu.insertAction(first, write)
         selection = (request.selectedText() or "").strip() if request else ""
+        # A drag that stopped inside a word quotes the whole word: the page
+        # says what the selection's ends cut off, by the time the menu is used.
+        from ui.page_text import WHOLE_WORDS, whole_words
+
+        around = []
+        if selection:
+            webengine.run_script(
+                tab.page(), WHOLE_WORDS, around.append, world=webengine.STEED_WORLD
+            )
+
+        def selected():
+            return whole_words(selection, around[0] if around else None)
+
         link = request.linkUrl() if request else QUrl()
         if selection:
             label, kind, value = "Ask Agent About Selection", "selection", selection
@@ -3151,7 +3164,11 @@ class BrowserWindow(QMainWindow):
                 first = menu.actions()[index - 1]
         menu.insertSeparator(first)
         action = QAction(label, menu)
-        action.triggered.connect(lambda: self.ask_agent(tab, **{kind: value}))
+        action.triggered.connect(
+            lambda: self.ask_agent(
+                tab, **{kind: selected() if kind == "selection" else value}
+            )
+        )
         menu.insertAction(first, action)
         web = tab.url().scheme() in ("http", "https")
         if web:
@@ -3167,7 +3184,7 @@ class BrowserWindow(QMainWindow):
                 "Extract This",
                 lambda: self.ask_agent(
                     tab,
-                    selection=selection,
+                    selection=selected() if selection else "",
                     question=EXTRACT_SELECTION if selection else EXTRACT_PAGE,
                 ),
             )
@@ -3407,7 +3424,24 @@ class BrowserWindow(QMainWindow):
 
         automations.chat.connect(automation_chat)
         automations.skill.connect(automation_skill)
-        automations.notify.connect(lambda title, text: notifier.notify(title, text))
+
+        def automation_notified(automation, title, text):
+            # A long result shows its start; clicking shows all of it.
+            from services.automations import notification_body
+
+            def show_all():
+                window = window_for(automation)
+                if window is not None:
+                    from ui.automations_dialog import show_history
+
+                    window.showNormal()
+                    window.raise_()
+                    window.activateWindow()
+                    show_history(window, automation["id"])
+
+            notifier.notify(title, notification_body(text), on_click=show_all)
+
+        automations.notified.connect(automation_notified)
         automations.open_page.connect(automation_open)
 
         def routine_needs_you(routine, url):
@@ -3509,7 +3543,10 @@ class BrowserWindow(QMainWindow):
             # A short quote under the page's title, not its whole address:
             # the page goes along (attached), so the agent has it all.
             short = title if len(title) <= 60 else title[:59].rstrip() + "…"
-            quoted = "\n".join("> " + line for line in selection[:4000].splitlines())
+            from ui.page_text import quoted_selection
+
+            quote, shortened = quoted_selection(selection)
+            quoted = "\n".join("> " + line for line in quote.splitlines())
             head = (
                 f"From “{short}” (page attached)"
                 if web
@@ -3518,6 +3555,12 @@ class BrowserWindow(QMainWindow):
                 else "On the page"
             )
             parts.append(f"{head}:\n{quoted}")
+            if shortened:
+                parts.append(
+                    f"(Your selection was shortened to its first {len(quote) - 2:,} "
+                    f"of {len(selection):,} characters"
+                    + ("; the whole page is attached.)" if web else ".)")
+                )
         elif link:
             parts.append(f"About this link: {link}\n{source}")
         elif web and send:
@@ -5229,6 +5272,7 @@ class BrowserWindow(QMainWindow):
             self._focus_tab_content(cur)
         self.status_bar.showMessage(f"Tab {index + 1} of {len(self.tabs)}")
         self._refresh_live_control()
+        self._agents_follow_page()
         self._update_loading_indicator()
         self._refresh_light()
         # A tip about the page left behind goes with it.
@@ -5556,6 +5600,19 @@ class BrowserWindow(QMainWindow):
     def _navigate_tab_to_url(self, tab: BrowserTab, url_text: str):
         if tab not in self.tabs or self._closing:
             return
+        if (
+            url_text.startswith("@")
+            and self.address_bar.ask_agents
+            and self.profile_manager.current_profile_name == "search"
+        ):
+            # Agents are off in incognito: an "@" question is searched like
+            # anything else you type (your words kept), and a note says why.
+            url_text = url_text.lstrip("@").strip()
+            self.status_bar.showMessage(
+                "Agents are off in incognito, so this was searched instead.", 6000
+            )
+            if not url_text:
+                return
         if url_text.startswith("@") and self.address_bar.ask_agents:
             self.ask_typed(tab, url_text)
             self.address_bar.set_url(display_url(tab.url()))
@@ -7331,11 +7388,21 @@ class BrowserWindow(QMainWindow):
             self.address_bar.set_url(display_url(url), self._asked_address(tab, url))
             self._update_window_title(url)
         if tab == self.tabs[self.current_tab_index]:
+            self._agents_follow_page()
             self.store_bar.update_for(url)
             self.page_access_bar.update_for(url)
             self._update_history_buttons()
             # History can commit just after the address changes.
             QTimer.singleShot(0, self._update_history_buttons)
+
+    def _agents_follow_page(self):
+        """The page you are on changed: the agent panel's "Attach this page"
+        follows it at once."""
+        page_changed = getattr(
+            getattr(self, "agent_sidebar", None), "page_changed", None
+        )
+        if page_changed is not None:
+            page_changed()
 
     def _on_tab_title_changed(self, tab: BrowserTab, title: str):
         if getattr(tab, "agent_panel", False) or tab.workspace_name:
@@ -7350,6 +7417,7 @@ class BrowserWindow(QMainWindow):
             self.tab_bar.set_tab_title(idx, title)
             if idx == self.current_tab_index:
                 self._update_history_buttons()
+                self._agents_follow_page()
 
     def _on_load_progress(self, tab: BrowserTab, progress: int):
         tab.load_progress = max(0, min(100, progress))
@@ -9794,7 +9862,7 @@ class BrowserWindow(QMainWindow):
             return
         from ui.assistant_choice import ensure
 
-        # The helper is settled first (asked once if there are several).
+        # Quick jobs use your sidebar agent (Settings → Agents → Quick jobs).
         ensure(
             self,
             lambda _command: (
