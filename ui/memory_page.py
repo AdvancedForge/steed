@@ -66,7 +66,11 @@ class MemoryPage(QWidget):
         ]
 
     def publish(self):
-        if self.disposed or not self.isVisible() and self.surface.ready:
+        if (
+            self.disposed
+            or not self.isVisible()
+            and (self.surface.ready or self.surface.asleep)
+        ):
             return
         values = memory_modes.values(self.config)
         self.surface.publish(

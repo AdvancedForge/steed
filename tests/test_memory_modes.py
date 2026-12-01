@@ -680,6 +680,89 @@ class MemoryModeTests(unittest.TestCase):
         self.assertIn("Sites' background work still uses", memory.notice)
         self.assertIn("it ends within a minute", memory.notice)
 
+    def test_steed_pages_in_background_tabs_unload_and_come_back(self):
+        # Settings, History, Memory… in background tabs kept their page and
+        # its process for good. They unload as web tabs do, and come back
+        # where they were: Settings at its section and scroll.
+        from browser import webengine
+
+        tab = self.window._new_tab(url="steed:settings", return_tab=True)
+        dialog = self.window.settings_dialog
+        surface = dialog.surface
+        self.wait(lambda: surface.ready)
+        dialog.open_section("privacy")
+
+        def js(source):
+            out = []
+            surface.page.runJavaScript(source, out.append)
+            self.wait(lambda: out)
+            return out[0]
+
+        self.wait(
+            lambda: (
+                js(
+                    "(() => { const c = document.getElementById('settings-content');"
+                    " c.scrollTop = 300; return c.scrollTop; })()"
+                )
+                == 300
+            )
+        )
+        history = self.window._new_tab(url="steed:history", return_tab=True)
+        self.wait(lambda: history.workspace_controller.surface.ready)
+        self.window._new_tab(url="about:blank#front", return_tab=True)
+        pid = webengine.renderer_pid(surface.page)
+        self.assertGreater(pid, 0)
+        memory_modes.free_now([self.window])
+        self.wait(lambda: surface.asleep)
+        self.wait(lambda: history.workspace_controller.surface.asleep)
+        # Its page process has ended, and the empty page under it went too.
+        self.wait(lambda: not Path(f"/proc/{pid}").exists())
+        self.assertEqual(webengine.renderer_pid(surface.page), 0)
+        self.assertEqual(webengine.tab_state(tab.page()), webengine.UNLOADED)
+        self.assertEqual(tab.url().toString(), "steed:settings")
+        # Shown again: the same Settings, at its section and scroll.
+        self.window._switch_tab(self.window.tabs.index(tab))
+        self.wait(lambda: surface.ready and not surface.asleep)
+        self.assertIs(self.window.settings_dialog, dialog)
+        self.assertEqual(dialog._section, "privacy")
+        self.wait(
+            lambda: js("document.getElementById('settings-content').scrollTop") == 300
+        )
+        # Typed into, a page stays loaded.
+        js(
+            "(() => { const f = document.getElementById('home_page');"
+            " f.value = 'https://half.example/'; f.dispatchEvent(new Event('input',"
+            " {bubbles: true})); return true; })()"
+        )
+        self.window._switch_tab(self.window.tabs.index(history))
+        self.wait(lambda: not history.workspace_controller.surface.asleep)
+        memory_modes.free_now([self.window])
+        self.settle(1.5)
+        self.assertFalse(surface.asleep)
+        self.assertGreater(webengine.renderer_pid(surface.page), 0)
+
+    def test_a_sleeping_steed_page_closes_cleanly(self):
+        # Closed while asleep (its tab, or the window with it), a Steed page
+        # goes before its private profile, as an awake one does.
+        from PyQt6 import sip
+
+        tabs = [
+            self.window._new_tab(url="steed:" + name, return_tab=True)
+            for name in ("memory", "downloads")
+        ]
+        surfaces = [tab.workspace_controller.surface for tab in tabs]
+        for surface in surfaces:
+            self.wait(lambda surface=surface: surface.ready)
+        self.window._new_tab(url="about:blank#front", return_tab=True)
+        for tab in tabs:
+            self.window._discard_tab(tab)
+        for surface in surfaces:
+            self.wait(lambda surface=surface: surface.asleep)
+        page = surfaces[0].page
+        self.window._close_tab(self.window.tabs.index(tabs[0]))
+        self.wait(lambda: sip.isdeleted(page))
+        self.assertTrue(surfaces[0].disposed)
+
     def test_tab_strip_marks_dormant_tabs_and_keep_loaded_exempts_one(self):
         memory_modes.set_value(self.config, "tab_freeze_minutes", 2)
         self.changed()

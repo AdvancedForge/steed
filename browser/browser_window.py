@@ -8164,8 +8164,11 @@ class BrowserWindow(QMainWindow):
 
     def _tab_keeps_running(self, tab):
         """Tabs that must stay active whatever the memory mode says."""
+        from ui import page_sleep
+
         if (
-            getattr(tab, "workspace_name", None)
+            # Steed's own pages unload as web tabs do (ui/page_sleep).
+            (getattr(tab, "workspace_name", None) and not page_sleep.can_sleep(tab))
             or getattr(tab, "agent_panel", False)
             or getattr(tab, "keep_loaded", False)
             or tab is getattr(self, "split_tab", None)
@@ -8217,6 +8220,11 @@ class BrowserWindow(QMainWindow):
         """Unload a background tab after letting the site save its state."""
         from browser.page_unload import DISCARD_TIMEOUT_MS, run_unload_handlers
 
+        if getattr(tab, "workspace_name", None):
+            from ui import page_sleep
+
+            page_sleep.sleep(self, tab)
+            return
         if getattr(tab, "unloading", False) or getattr(tab, "unload_failures", 0) >= 3:
             return
         tab.unloading = True

@@ -214,10 +214,16 @@ site can save, waits up to 5 seconds and a further 0.3 seconds for storage
 writes to land, and unloads only if the page answered; otherwise the tab stays
 frozen and is retried at a later check (three tries per session). Discord, for
 example, keeps its sign-in only by saving it at that moment. Tabs playing audio, shared with an agent,
-with DevTools open or still loading, `steed:` pages and tabs you mark with
+with DevTools open or still loading, and tabs you mark with
 **Keep This Tab Loaded** (tab right-click menu; a marked frozen tab wakes at
 once; the mark is saved with the session) are never frozen or unloaded, and Steed never goes further than Qt WebEngine recommends for a page
-(a hidden page is frozen first and unloaded on a later check). Background tabs
+(a hidden page is frozen first and unloaded on a later check). Steed's own
+pages in background tabs (Settings, History, Memory, Downloads…) unload the
+same way, as Chrome unloads its `chrome://` tabs (`ui/page_sleep.py`,
+`HtmlSurface.sleep` and `wake`): the page and its process go, with the
+empty page under it, but the page's controller stays, so shown again it comes
+back at its section, with a draft and Back to Settings, scrolled where it was.
+A Steed page you typed into stays loaded until it is reloaded or closed. Background tabs
 are checked every 30 seconds. With delayed cookie wake-ups, cookies shared from
 the global profile reach other profiles up to that much later; opening or
 refreshing the cookie viewer always inspects immediately. The page also shows
