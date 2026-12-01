@@ -552,8 +552,10 @@ busy bar (a page sent with it may take a moment to read: its chip says
 **reading the page…**), until the chat has it; what you type meanwhile is your
 next message, and a message that isn't sent comes back. The
 round Send button lights up once there is something to send. The chat follows
-new replies while you are at (or near) its end; scrolled up to read, it stays
-where you are and **New reply ↓** takes you down.
+new replies while you are at (or near) its end, whatever else moves it (a
+notice, the message box growing); scrolled up to read, it stays where you are
+and **New reply ↓**, on a line of its own under the chat while there is unseen
+text below, takes you down.
 
 The activity card is one line (state and connection) once a conversation has
 messages; click it for the model and details. It stays open before the first

@@ -223,8 +223,10 @@
 /* Paused: the agent can still reply, but nothing it asks for runs. */
 .workspace #activity-dot[data-connection=paused] { background: var(--warning); }
 
-/* Scrolled up when a reply came: one click back to the end. */
-.workspace .new-reply { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 1;
+/* Scrolled up when a reply came: one click back to the end. It takes a line
+   of its own under the chat, never covering its words. */
+.workspace .messages { overflow-anchor: none; }
+.workspace .new-reply { position: static; flex: none; align-self: center; margin: 4px auto 2px;
   min-height: 0; padding: 5px 14px; border: 0; border-radius: 999px; font-size: 12px; font-weight: 600;
   background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow); }
 .workspace .new-reply:hover:enabled { background: var(--accent-hover); }

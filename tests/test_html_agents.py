@@ -473,7 +473,11 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(lambda: self.value(sidebar, at_end))
         sidebar._error = ""
         # Scrolled up to read: it stays put and says a reply came.
-        self.value(sidebar, "document.getElementById('messages').scrollTop = 0; true")
+        self.value(
+            sidebar,
+            "$('messages').dispatchEvent(new WheelEvent('wheel',"
+            " {deltaY: -400, bubbles: true})); $('messages').scrollTop = 0; true",
+        )
         self.wait_for(lambda: self.value(sidebar, "followEnd === false"))
         reply()
         self.wait_for(lambda: self.value(sidebar, pill))
@@ -1501,3 +1505,67 @@ class HtmlAgentTests(unittest.TestCase):
             " {bubbles: true})); true",
         )
         self.assertTrue(self.value(sidebar, opened))
+
+    def test_new_reply_shows_only_with_unseen_text_below_and_never_over_it(self):
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        replies = [0]
+
+        def reply():
+            replies[0] += 1
+            self.command(
+                "conversation.reply",
+                task_id=task,
+                message_id=f"reply-{replies[0]}",
+                text=f"Reply {replies[0]}\n\n" + "A long line of text. " * 40,
+            )
+            count = replies[0]
+            self.wait_for(
+                lambda: self.value(
+                    sidebar,
+                    f"document.querySelectorAll('.message.agent').length === {count}",
+                )
+            )
+
+        at_end = "nearEnd(document.getElementById('messages'))"
+        pill = "!document.getElementById('new-reply').hidden"
+        for _ in range(4):
+            reply()
+        self.wait_for(lambda: self.value(sidebar, at_end))
+        # The chat moved by something other than you (the panel reflowing,
+        # a notice coming and going): it keeps following, back at the end.
+        self.value(sidebar, "$('messages').scrollTop = 0; true")
+        self.wait_for(lambda: self.value(sidebar, at_end))
+        self.assertTrue(self.value(sidebar, "followEnd"))
+        reply()
+        self.wait_for(lambda: self.value(sidebar, at_end))
+        self.assertFalse(self.value(sidebar, pill))
+        # You scroll up to read: it stays where you are, and a reply that
+        # came below says so under the chat, never over its words.
+        self.value(
+            sidebar,
+            "$('messages').dispatchEvent(new WheelEvent('wheel',"
+            " {deltaY: -400, bubbles: true})); $('messages').scrollTop = 0; true",
+        )
+        self.wait_for(lambda: self.value(sidebar, "followEnd === false"))
+        reply()
+        self.wait_for(lambda: self.value(sidebar, pill))
+        self.assertEqual(self.value(sidebar, "$('messages').scrollTop"), 0)
+        self.assertFalse(
+            self.value(
+                sidebar,
+                "(() => { const pill = $('new-reply').getBoundingClientRect();"
+                " const log = $('messages').getBoundingClientRect();"
+                " return pill.top < log.bottom - 1; })()",
+            )
+        )
+        # Read down to the end yourself: nothing unseen is left, so it goes.
+        self.value(
+            sidebar,
+            "$('messages').dispatchEvent(new WheelEvent('wheel',"
+            " {deltaY: 4000, bubbles: true}));"
+            " $('messages').scrollTop = $('messages').scrollHeight; true",
+        )
+        self.wait_for(lambda: not self.value(sidebar, pill))
+        self.assertTrue(self.value(sidebar, "followEnd"))

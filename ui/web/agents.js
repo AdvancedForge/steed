@@ -429,9 +429,18 @@ document.addEventListener("contextmenu", event => {
 });
 
 // The chat follows new replies while you are at (or near) its end. Scrolled
-// up to read, it stays where you are and "New reply ↓" says one came.
-let followEnd = true, repliesKey = null;
+// up to read (the wheel, the keys, the scroll bar, a finger), it stays where
+// you are and "New reply ↓" says one came, while there is unseen text below.
+// The chat moved by anything else (the panel reflowing as a notice or the
+// message box changes size) keeps following.
+let followEnd = true, repliesKey = null, scrolledAt = -Infinity;
 const nearEnd = log => log.scrollTop + log.clientHeight >= log.scrollHeight - 48;
+const SCROLL_KEYS = new Set(["PageUp", "PageDown", "ArrowUp", "ArrowDown", "Home", "End", " "]);
+const scrolling = () => { scrolledAt = performance.now(); };
+for (const kind of ["wheel", "touchmove", "pointerdown"]) $("messages").addEventListener(kind, scrolling, {passive: true});
+document.addEventListener("keydown", event => {
+  if (SCROLL_KEYS.has(event.key) && !event.target.closest?.("textarea, input, select")) scrolling();
+});
 function toEnd() {
   followEnd = true;
   $("messages").scrollTop = $("messages").scrollHeight;
@@ -456,7 +465,7 @@ function renderMessages(next, reset) {
   for (const message of next.messages) messageNode(log, previous, message, name);
   for (const node of previous.values()) node.remove();
   if (followEnd) toEnd();
-  else if (replied) visible("new-reply", true);
+  else if (replied && !nearEnd(log)) visible("new-reply", true);
 }
 
 function when(stamp) {
@@ -782,8 +791,15 @@ function choose(row) {
 }
 
 $("messages").addEventListener("scroll", () => {
-  followEnd = nearEnd($("messages"));
-  if (followEnd) visible("new-reply", false);
+  const log = $("messages");
+  if (nearEnd(log)) {
+    followEnd = true;
+    visible("new-reply", false);
+  } else if (performance.now() - scrolledAt < 1500) {
+    followEnd = false;  // You scrolled away to read.
+  } else if (followEnd && state?.usable) {
+    toEnd();  // Moved by the page, not by you: the end stays in view.
+  }
 });
 // A taller composer or header must not hide the newest lines.
 new ResizeObserver(() => { if (followEnd && state?.usable) toEnd(); }).observe($("messages"));
