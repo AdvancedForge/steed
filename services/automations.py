@@ -48,6 +48,8 @@ SETTLE_MS = 2500
 READ_TIMEOUT_MS = 45_000
 FETCH_LIMIT = 2 * 1024 * 1024
 CATCH_UP = 24 * 3600
+# What a run asked for while Pause All Agents is on says.
+PAUSED_OUTCOME = "Not run: agents are paused. Resume them, then run it again."
 TRIGGERS = (
     "manual",
     "schedule",
@@ -479,8 +481,8 @@ class Automations(QObject):
         return found
 
     def tick(self):
-        if self.closed:
-            return
+        if self.closed or self._paused_agents():
+            return  # Paused agents: a due automation runs after you resume.
         for item in self.due():
             self.run(item["id"])
 
@@ -550,6 +552,13 @@ class Automations(QObject):
         """Queue a run (one runs at a time); False when there is no such one."""
         item = next((a for a in self.automations if a["id"] == automation_id), None)
         if item is None or self.closed:
+            return False
+        if self._paused_agents():
+            # Pause All Agents stops automations too: nothing runs, and it
+            # says why.
+            item["last_outcome"] = PAUSED_OUTCOME
+            self._save()
+            self.finished.emit(dict(item), PAUSED_OUTCOME)
             return False
         item["previous_run"] = item.get("last_run", 0)
         item["last_run"] = time.time()

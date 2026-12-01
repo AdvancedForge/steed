@@ -69,6 +69,8 @@ class TaskService(QObject):
 
     failed = pyqtSignal(str)
     changed = pyqtSignal()
+    # Pause All Agents switched (True: paused); chats stop and wait on it.
+    agents_paused_changed = pyqtSignal(bool)
     user_message_sent = pyqtSignal(str, object)
     conversation_cleared = pyqtSignal(str)
 
@@ -1881,6 +1883,16 @@ class TaskService(QObject):
             self._fatal()
             raise
         self.agents_paused = paused
+        if paused:
+            # A kill switch: tabs you handed over come back at once, as with
+            # Take Back, whatever an agent was doing in them.
+            for session_id in list(self._sessions):
+                if getattr(self.backend.inspect(session_id), "mode", "") != "live":
+                    continue
+                view = self.backend.live_view(session_id)
+                if view is not None:
+                    self.live_tabs.release_id(view.agent_tab_id, view)
+        self.agents_paused_changed.emit(paused)
         self.changed.emit()
 
     def set_auto_approval(self, enabled):

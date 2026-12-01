@@ -122,6 +122,8 @@ class CodexProvider(AgentProvider):
         self.workdir = None
         # Codex's own web search (Access & Permissions; on by default).
         self.own_web_search = True
+        # Its reply was stopped on purpose (Pause All Agents).
+        self.interrupting = False
         self.resume_thread = None
         # A model chosen in the chat, sent with each turn from then on.
         self.turn_model = None
@@ -513,7 +515,9 @@ class CodexProvider(AgentProvider):
             ):
                 self._tool_call(params["item"])
             elif method == "turn/completed":
-                if params["turn"].get("status") != "completed":
+                status = params["turn"].get("status")
+                stopped, self.interrupting = self.interrupting, False
+                if status != "completed" and not (stopped and status == "interrupted"):
                     if signin_error(params["turn"].get("error")):
                         self.signin_failed = True
                         self._fail(SIGNIN_HELP)
@@ -677,6 +681,14 @@ class CodexProvider(AgentProvider):
                 if "id" in value:
                     request_id = value["id"]
                     if (
+                        request_id in self.pending
+                        and "error" in value
+                        and self.pending[request_id][0].__name__ == "_interrupted"
+                    ):
+                        # The turn ended before the interrupt arrived: fine.
+                        self.pending.pop(request_id)
+                        continue
+                    if (
                         type(request_id) is not int
                         or request_id not in self.pending
                         or "error" in value
@@ -734,6 +746,23 @@ class CodexProvider(AgentProvider):
             self._fail(
                 "Codex disconnected. Check Receipts before starting another chat."
             )
+
+    def interrupt(self):
+        """Pause All Agents: stop the reply under way (turn/interrupt); the
+        chat stays, and its turn ends as interrupted."""
+        require_owner_thread(self)
+        if self.stopped or not self.turn_id or not self.thread_id:
+            return False
+        self.interrupting = True
+        self._request(
+            "turn/interrupt",
+            {"threadId": self.thread_id, "turnId": self.turn_id},
+            self._interrupted,
+        )
+        return True
+
+    def _interrupted(self, _result):
+        """turn/interrupt was accepted; turn/completed follows."""
 
     def stop(self):
         require_owner_thread(self)

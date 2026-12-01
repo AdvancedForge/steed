@@ -1710,6 +1710,9 @@ class BrowserWindow(QMainWindow):
             lambda: self.password_assistant.show_menu()
         )
         self.address_bar.reset_zoom_requested.connect(lambda: self._zoom())
+        self.address_bar.resume_agents_requested.connect(
+            lambda: self._toggle_agents_paused(False)
+        )
         self.address_bar.zoom_offer_accepted.connect(self._accept_zoom_offer)
         self.address_bar.site_menu_requested.connect(self._show_site_menu)
         self.address_bar.bookmark_requested.connect(self._bookmark_current)
@@ -3898,9 +3901,9 @@ class BrowserWindow(QMainWindow):
         if hasattr(self, "status_bar") and not self.isFullScreen():
             self.status_bar.setVisible(self._status_bar_wanted())
         if hasattr(self, "address_bar"):
-            self.address_bar.set_menu_badge(
-                "⏸ Agents paused" if paused else "⚠ Auto-approve" if enabled else ""
-            )
+            # Paused: its own pill beside the menu says so, with Resume.
+            self.address_bar.show_paused(paused)
+            self.address_bar.set_menu_badge("⚠ Auto-approve" if enabled else "")
             self.address_bar.menu_btn.setToolTip(
                 "Browser menu · unsafe agent auto-approval is enabled"
                 if enabled

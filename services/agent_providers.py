@@ -153,6 +153,9 @@ class AgentProviders(QObject):
         self.service.user_message_sent.connect(self._send)
         self.service.conversation_cleared.connect(self._clear)
         self.service.changed.connect(self._check_tasks)
+        paused = getattr(self.service, "agents_paused_changed", None)
+        if paused is not None:
+            paused.connect(self._agents_paused)
         self.flush_timer = QTimer(self)
         self.flush_timer.setInterval(100)
         self.flush_timer.timeout.connect(self._flush)
@@ -607,6 +610,32 @@ class AgentProviders(QObject):
             None,
         )
 
+    def _agents_paused(self, paused):
+        """Pause All Agents is a kill switch: a reply under way stops (the
+        chat stays), and messages wait until you resume; resuming sends
+        them."""
+        for task_id, chat in list(self.chats.items()):
+            if not paused:
+                self._next(task_id)
+                continue
+            if chat["current"] is None:
+                continue
+            try:
+                stopping = chat["driver"].interrupt()
+            except (RuntimeError, ValueError, OSError):
+                stopping = False
+            if stopping:
+                self._noted(
+                    task_id,
+                    f"You paused agents: {chat['agent']} stopped its reply. "
+                    "Messages you send wait until you resume.",
+                )
+        self.changed.emit()
+
+    def paused(self):
+        """Whether Pause All Agents holds the chats."""
+        return bool(getattr(self.service, "agents_paused", False))
+
     def _noted(self, task_id, text):
         if task_id in self.chats and isinstance(text, str) and text:
             self.notes[task_id] = text[:400]
@@ -1023,6 +1052,8 @@ class AgentProviders(QObject):
             or chat["current"]
             or not chat["queue"]
             or chat.get("cost_held")
+            # Pause All Agents: your messages wait until you resume.
+            or self.paused()
         ):
             return
         message = chat["queue"].popleft()

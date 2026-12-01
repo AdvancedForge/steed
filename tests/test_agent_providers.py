@@ -484,6 +484,36 @@ class AgentProviderTests(unittest.TestCase):
         self.assertIn('web_search="disabled"', self.drivers[-1].process.arguments())
         self.assertIn(task, self.manager.chats)
 
+    def test_pausing_agents_stops_a_reply_and_holds_messages_until_resume(self):
+        # Round 7: after ">pause" an "Agents paused" pill showed, then Codex
+        # answered a new message. Pause All Agents is a kill switch now.
+        task = self.chat("interruptible")
+        self.send("Write a long essay")
+        self.wait_for(
+            lambda: any(
+                "Partial answer" in m["text"]
+                for m in self.messages(task)
+                if m["role"] == "agent"
+            )
+        )
+        self.service.set_agents_paused(True)
+        # The reply under way stops; the chat stays, with a plain note.
+        self.wait_for(lambda: self.manager.chats[task]["current"] is None)
+        self.assertIn(task, self.manager.chats)
+        self.assertIn("You paused agents", self.manager.note(task))
+        # A new message waits while paused…
+        self.send("And another thing")
+        for _ in range(20):
+            self.app.processEvents()
+        self.assertIsNone(self.manager.chats[task]["current"])
+        self.assertEqual(len(self.manager.chats[task]["queue"]), 1)
+        # …and goes once you resume.
+        self.service.set_agents_paused(False)
+        self.complete(task, count=2)
+        self.assertEqual(
+            self.messages(task)[-1]["text"], "Synthetic reply: And another thing"
+        )
+
     def test_native_permission_settings_are_preserved(self):
         task = self.chat("unsafe-profile")
         self.assertIn(task, self.manager.chats)

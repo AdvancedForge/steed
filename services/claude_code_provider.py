@@ -100,6 +100,8 @@ class ClaudeCodeProvider(AgentProvider):
         self.workdir = None
         # Claude Code's own web search (Access & Permissions; on by default).
         self.own_web_search = True
+        # Its reply was stopped on purpose (Pause All Agents).
+        self.interrupting = False
         self.session_id = None
         self.model_info = None
         self.process = QProcess(self)
@@ -238,6 +240,29 @@ class ClaudeCodeProvider(AgentProvider):
 
     def _initialize(self):
         self._control("initialize", self._initialized)
+
+    def interrupt(self):
+        """Pause All Agents: stop the reply under way (Claude Code's interrupt
+        control request); the chat stays, and its turn ends with a result."""
+        require_owner_thread(self)
+        if self.stopped or not self.turn_active:
+            return False
+        self.interrupting = True
+        request_id = "steed_" + uuid4().hex
+        # Refused (the turn had just ended): nothing to stop, the chat goes on.
+        self.pending[request_id] = (
+            lambda _result: None,
+            time.monotonic() + 60,
+            lambda _response: None,
+        )
+        self._write(
+            {
+                "type": "control_request",
+                "request_id": request_id,
+                "request": {"subtype": "interrupt"},
+            }
+        )
+        return True
 
     def change_model(self, model, accepted=None):
         """Claude Code's set_model: the next replies use model (None: its own
@@ -397,7 +422,10 @@ class ClaudeCodeProvider(AgentProvider):
             if not self.turn_active:
                 raise ValueError("Unexpected turn result")
             self.turn_active = False
-            if value.get("subtype") != "success" or value.get("is_error"):
+            stopped, self.interrupting = self.interrupting, False
+            if not stopped and (
+                value.get("subtype") != "success" or value.get("is_error")
+            ):
                 detail = value.get("result")
                 detail = detail[:300] if isinstance(detail, str) else ""
                 if self.signin_error or signin_problem(detail):

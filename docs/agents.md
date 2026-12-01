@@ -570,8 +570,16 @@ chats Steed runs, with a thin busy indicator and queued follow-up count. These
 are transient runtime states; they do not expose reasoning text or establish
 that an external action succeeded. Other MCP clients show **External agent
 connected** because Steed cannot observe their execution. While all agents are
-paused, a live chat reads **… is paused** with a **Paused** badge: it can
-still reply, but nothing it asks Steed to do runs until you resume.
+paused, a live chat reads **… is paused** with a **Paused** badge.
+
+**Pause All Agents** (the Agents menu, Ctrl+Alt+P, or ">pause" in the command
+palette) is a kill switch: a reply under way stops (the chat stays, with a
+note), messages you send wait in the chat until you resume, agents' requests
+to Steed are refused, tabs you handed over come back as with Take Back,
+automations don't run (Run now says so; a scheduled one runs after you
+resume) and watches report changes without asking an agent. A pill beside the
+menu button, **⏸ Agents paused · Resume**, says so and resumes in one click,
+as does **Resume agents** in the sidebar.
 
 When a chat is no longer live, the card says why: **Chat closed** (Steed closed
 it: it quit, agent access was turned off, or nothing was sent in it and it made

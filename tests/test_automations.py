@@ -164,11 +164,27 @@ class RunTests(unittest.TestCase):
             self.chats,
             ["Automation “Price”: Buy it if Hello world, see you tomorrow."],
         )
-        # Paused agents: steps that use them stop the run.
+        # Paused agents (a kill switch): Run now doesn't run, and says why.
+        from services.automations import PAUSED_OUTCOME
+
         tasks = self.window.profile_manager.registry.tasks
         tasks.set_agents_paused(True)
-        service.run(item["id"])
+        asked = len(fixture.FakeOnce.asked)
+        self.assertFalse(service.run(item["id"]))
         self.wait(lambda: len(self.outcomes) == 2)
+        self.assertEqual(self.outcomes[-1], PAUSED_OUTCOME)
+        self.assertIn("Resume", PAUSED_OUTCOME)
+        self.assertEqual(len(fixture.FakeOnce.asked), asked)
+        self.assertEqual(service.get(item["id"])["last_outcome"], PAUSED_OUTCOME)
+        # A run that had started stops at the first step that needs an agent.
+        tasks.set_agents_paused(False)
+        with (
+            patch("services.agent_once.agent_command", return_value=["fake"]),
+            patch("services.agent_once.AgentOnce", fixture.FakeOnce),
+        ):
+            service.run(item["id"])
+            tasks.set_agents_paused(True)
+            self.wait(lambda: len(self.outcomes) == 3)
         tasks.set_agents_paused(False)
         self.assertEqual(self.outcomes[-1], "Stopped at step 2: agents are paused.")
 

@@ -95,6 +95,11 @@ class AgentProvider(QObject):
     def stop(self):
         raise NotImplementedError
 
+    def interrupt(self):
+        """Stop the reply under way (Pause All Agents), keeping the chat:
+        True once asked, False when nothing is under way or it can't."""
+        return False
+
     def change_model(self, model, accepted=None):
         """Another model for this chat's next replies (None: the agent's own
         default); accepted() once the agent has taken it. Agents that can't

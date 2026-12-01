@@ -941,6 +941,30 @@ class LiveTabsTests(unittest.TestCase):
         self.assertEqual(view.focusPolicy(), view.original_policy)
         self.assertEqual(self.service.store.get(task).status, "running")
 
+    def test_pausing_agents_takes_back_every_tab_and_the_pill_resumes(self):
+        # Pause All Agents (the Agents menu, Ctrl+Alt+P and the palette's
+        # ">pause" all trigger this action) is a kill switch: tabs come back.
+        window, view = self.window()
+        task, _, session = self.share(window)
+        self.assertTrue(window.live_bar.isVisible())
+        window.pause_agents_action.trigger()
+        self.assertTrue(self.service.agents_paused)
+        self.assertIsNone(self.service.backend.live_session(view))
+        self.assertFalse(window.live_bar.isVisible())
+        self.assertEqual(view.focusPolicy(), view.original_policy)
+        # The pill beside the menu says what is paused, and resumes.
+        pill = window.address_bar.paused_btn
+        self.assertTrue(pill.isVisibleTo(window))
+        self.assertIn("Resume", pill.text())
+        for words in ("chats", "tasks", "automations", "tab control"):
+            self.assertIn(words, pill.toolTip())
+        self.assertNotIn("paused", window.address_bar.menu_btn.text())
+        pill.click()
+        self.assertFalse(self.service.agents_paused)
+        self.assertFalse(pill.isVisibleTo(window))
+        self.assertFalse(window.pause_agents_action.isChecked())
+        self.assertEqual(window.pause_agents_action.shortcut().toString(), "Ctrl+Alt+P")
+
     def test_user_input_is_shielded_until_take_back(self):
         window, view = self.window()
         task, _, session = self.share(window)

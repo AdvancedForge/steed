@@ -172,6 +172,22 @@ for line in sys.stdin:
                 type(json.loads(sys.stdin.readline())["result"]["currentTimeAt"]) is int
             )
         emit({"id": request["id"], "result": result})
+        if mode == "interruptible" and turn_counter == 1:
+            # A long reply under way until Steed interrupts it (Pause All
+            # Agents): part of it, then turn/interrupt ends the turn.
+            event(
+                "item/agentMessage/delta",
+                {**scope, "itemId": "reply", "delta": "Partial answer"},
+            )
+            interrupt = json.loads(sys.stdin.readline())
+            assert interrupt["method"] == "turn/interrupt"
+            assert interrupt["params"] == scope
+            emit({"id": interrupt["id"], "result": {}})
+            event(
+                "turn/completed",
+                {**scope, "turn": {"id": turn, "status": "interrupted"}},
+            )
+            continue
         if mode in (
             "model-rerouted",
             "model-foreign-reroute",

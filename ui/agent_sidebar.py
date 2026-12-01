@@ -992,7 +992,7 @@ class AgentSidebar(QDockWidget):
             if permission
             else "No profile access"
         )
-        # Paused agents can still reply, but nothing they ask Steed to do runs.
+        # Paused agents neither reply nor act; messages wait until you resume.
         paused = active and getattr(self.service, "agents_paused", False)
         reach = "Paused" if paused else "Connected"
         status = (
@@ -1320,8 +1320,8 @@ class AgentSidebar(QDockWidget):
         ):
             title = f"{name} is paused"
             hint = (
-                "It can still reply, but nothing it asks Steed to do runs until "
-                "you resume agents."
+                "It doesn't reply or act until you resume agents; messages you "
+                "send wait."
             )
         elif state == "ready" and doubt:
             # Its last chat could not sign in: no "ready" until it answers.
