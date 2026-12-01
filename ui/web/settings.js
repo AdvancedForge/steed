@@ -137,7 +137,11 @@ document.addEventListener('click', event => {
   else if (action === 'create') command('create', {name: $('new-profile-name').value}, true);
   else if (action === 'confirm') command('confirm', {review: state.review.id}, true);
   else if (['switch', 'open_window', 'archive'].includes(action)) command(action, {profile}, true);
-  else if (action === 'open') command('open', {destination: button.dataset.destination}, true);
+  else if (action === 'open') {
+    // Where the button is: a menu it opens (Website chats) drops from it.
+    const box = button.getBoundingClientRect();
+    command('open', {destination: button.dataset.destination, x: Math.round(box.left), y: Math.round(box.bottom)}, true);
+  }
   else if (action === 'open_page') command(event.ctrlKey || event.metaKey ? 'open_page_tab' : 'open_page', {page: button.dataset.page}, true);
   else command(action, {}, true);
 });

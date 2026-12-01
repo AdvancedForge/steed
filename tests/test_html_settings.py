@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import test_task_profiles as fixtures
 from PyQt6 import sip
-from PyQt6.QtCore import QRect, Qt
+from PyQt6.QtCore import QPoint, QRect, Qt
 from PyQt6.QtWidgets import QDialog
 
 from browser.browser_window import BrowserWindow
@@ -856,6 +856,16 @@ class HtmlSettingsTests(unittest.TestCase):
             )
             self.wait_for(lambda: shown.called)
         self.assertIs(shown.call_args.args[0], window.web_chats_menu)
+        # Under its button, not wherever the pointer is.
+        button = self.value(
+            dialog,
+            f"(() => {{ const b = {panel}.querySelector('[data-destination=web_chats]')"
+            ".getBoundingClientRect(); return [Math.round(b.left), Math.round(b.bottom)]; })()",
+        )
+        point = dialog.surface.view.mapToGlobal(QPoint(*button))
+        anchor = shown.call_args.args[1]
+        self.assertLessEqual(abs(anchor.x() - point.x()), 4)
+        self.assertLessEqual(abs(anchor.y() - point.y()), 4)
         with patch.object(window, "_add_assistant") as added:
             self.value(
                 dialog,
