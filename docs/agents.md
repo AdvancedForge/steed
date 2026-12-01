@@ -752,6 +752,11 @@ new chats, and Steed remembers it per agent (`agent_models` in
   keeps its own).
 - **Other model…** on any of them takes a model name you type (the agent must
   know it).
+- Each model says in a few words what it is for, where Steed knows it: Claude
+  Code's (**Fable · most capable, slowest, uses the most**, **Haiku · fastest,
+  uses the least**…) and what Codex says of each of its own ("Fast and
+  affordable model for easier tasks"). By the message box the list shows
+  them while it is open, and the chosen model's name once closed.
 
 Models you added yourself (On this computer, With your API key) are one model
 each, chosen in Agents → Models. The quick helpers (Help me write, Find a Page

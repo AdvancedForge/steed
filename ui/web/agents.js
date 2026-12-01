@@ -524,6 +524,20 @@ function option(label, value) {
   item.title = label;
   return item;
 }
+// A model, with a few words on what it is for where Steed knows them
+// ("Haiku · fastest, uses the least").
+function modelOption(label, value, hint) {
+  const item = option(hint ? `${label} · ${hint}` : label, value);
+  item.dataset.name = label;
+  return item;
+}
+// By the message box there is room for the model's name only: the hints
+// show while its list is open, and the name once one is chosen.
+function namesOnly(select, open) {
+  for (const item of select.options) {
+    if (item.dataset.name) item.textContent = open ? item.title : item.dataset.name;
+  }
+}
 
 // Assistants grouped by where they run, then a way to add another.
 function agentOptions(agents) {
@@ -573,12 +587,13 @@ function renderAgents(next) {
     $("chat-agent").title += ". Choose another to start a new chat with it.";
   }
   // Beside it, the chat's model: another one serves its next replies.
-  const models = next.chat_models || [];
+  const models = next.chat_models || [], hints = next.chat_model_hints || {};
   visible("chat-model", models.length > 1);
   if (models.length > 1) {
-    const key = JSON.stringify(models);
+    const key = JSON.stringify([models, hints]);
     if ($("chat-model").dataset.key !== key) {
-      $("chat-model").replaceChildren(...models.map(([value, label]) => option(label, value)));
+      $("chat-model").replaceChildren(...models.map(([value, label]) => modelOption(label, value, hints[value])));
+      namesOnly($("chat-model"), false);
       $("chat-model").dataset.key = key;
     }
     $("chat-model").value = next.chat_model || "";
@@ -600,11 +615,11 @@ function renderAgents(next) {
   $("agent").value = current.id;
   $("welcome-agent").value = current.id;
   showChosen("agent"); showChosen("welcome-agent", "Agent: ");
-  const modelsKey = current.id + JSON.stringify(current.models);
+  const modelsKey = current.id + JSON.stringify([current.models, current.hints || {}]);
   // The same choice under Start and in Settings and tools.
   for (const id of ["model", "welcome-model"]) {
     if ($(id).dataset.key !== modelsKey) {
-      $(id).replaceChildren(...current.models.map(([value, label]) => option(label, value)));
+      $(id).replaceChildren(...current.models.map(([value, label]) => modelOption(label, value, (current.hints || {})[value])));
       $(id).dataset.key = modelsKey;
     }
     $(id).value = next.new_model || "";
@@ -871,7 +886,9 @@ document.addEventListener("pointerdown", event => {
   if (chatsOpen && !event.target.closest?.("#rail-body, #chats-toggle")) setChatsOpen(false);
 });
 $("model").addEventListener("change", () => command("model", {value: $("model").value}));
-$("chat-model").addEventListener("change", () => command("chat_model", {value: $("chat-model").value}));
+$("chat-model").addEventListener("change", () => { namesOnly($("chat-model"), false); command("chat_model", {value: $("chat-model").value}); });
+for (const kind of ["mousedown", "keydown"]) $("chat-model").addEventListener(kind, () => namesOnly($("chat-model"), true));
+$("chat-model").addEventListener("blur", () => namesOnly($("chat-model"), false));
 $("cost-ask").addEventListener("change", () => {
   const value = $("cost-ask").value;
   // Other amount… asks for yours; until then the list shows the one chosen.

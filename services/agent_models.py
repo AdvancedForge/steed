@@ -26,6 +26,15 @@ CLAUDE = (
     ("sonnet", "Sonnet"),
     ("haiku", "Haiku"),
 )
+# What each Claude Code alias is, in a few words: Fable is Anthropic's most
+# capable model, Haiku its fastest and lightest.
+CLAUDE_HINTS = {
+    "fable": "most capable, slowest, uses the most",
+    "opus": "very capable, uses more",
+    "sonnet": "fast and capable, for everyday work",
+    "haiku": "fastest, uses the least",
+}
+HINT_CHARS = 60
 LIST_AGE = 24 * 3600
 MAX_EXTRA = 8
 FETCH_MS = 20000
@@ -81,15 +90,45 @@ def listed(config, agent):
     ]
 
 
+def short_hint(text):
+    """What a model is for, in a few words (an agent's own description of
+    it, cut at a word): "Fast and affordable model for easier tasks"."""
+    text = " ".join(str(text or "").split()).rstrip(".")
+    if len(text) <= HINT_CHARS:
+        return text
+    cut = text[: HINT_CHARS - 1]
+    return cut[: cut.rfind(" ")].rstrip(" ,;:") + "…" if " " in cut else cut + "…"
+
+
 def remember_list(config, agent, models, default=None):
-    """Keep the models an agent reported: [(id, label)], with its default."""
+    """Keep the models an agent reported: [(id, label)] or [(id, label,
+    what it says the model is for)], with its default."""
     lists = _section(config, "agent_model_lists")
     lists[agent] = {
         "time": time.time(),
         "default": default if valid(default) else None,
-        "models": [[m, str(label)[:80]] for m, label in models if valid(m)][:60],
+        "models": [
+            [m, str(label)[:80], short_hint(rest[0] if rest else "")]
+            for m, label, *rest in models
+            if valid(m)
+        ][:60],
     }
     config.set("agent_model_lists", lists)
+
+
+def hints(config, agent):
+    """{model: a few words on what it is for}, where Steed knows: Claude
+    Code's aliases, and what Codex (or an ACP agent) says of its own models.
+    The default entry ("") has its model's, when that is known."""
+    found = dict(CLAUDE_HINTS) if agent == "claude" else {}
+    entry = _section(config, "agent_model_lists").get(agent)
+    for item in entry.get("models", []) if isinstance(entry, dict) else []:
+        if isinstance(item, list) and len(item) >= 3 and valid(item[0]) and item[2]:
+            found[item[0]] = short_hint(item[2])
+    default = default_model(config, agent) if agent != "claude" else None
+    if default in found:
+        found[""] = found[default]
+    return found
 
 
 def listing_allowed():
@@ -250,7 +289,9 @@ class CodexModelList(QObject):
             model = item.get("model") or item.get("id")
             if not valid(model):
                 continue
-            models.append((model, item.get("displayName") or model))
+            models.append(
+                (model, item.get("displayName") or model, item.get("description"))
+            )
             if item.get("isDefault"):
                 default = model
         if models:

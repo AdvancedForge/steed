@@ -1646,3 +1646,83 @@ class HtmlAgentTests(unittest.TestCase):
             "<title>Ducks</title><p>Ducks.</p>", QUrl("https://search.example/?q=ducks")
         )
         self.wait_for(lambda: self.value(sidebar, offered) == "Ducks")
+
+    def test_models_say_what_they_are_for(self):
+        from services import agent_models
+
+        window, sidebar = self.loaded()
+        texts = "id => [...$(id).options].map(o => o.textContent)"
+        with patch.object(
+            sidebar,
+            "_agent_choices",
+            return_value=[("codex", "Codex"), ("claude", "Claude Code")],
+        ):
+            # Claude Code's own aliases: what Steed knows of each.
+            sidebar.set_agent("claude")
+            sidebar._publish()
+            self.wait_for(
+                lambda: (
+                    self.value(sidebar, f"({texts})('welcome-model')")
+                    == [
+                        "Claude Code's default",
+                        "Fable · most capable, slowest, uses the most",
+                        "Opus · very capable, uses more",
+                        "Sonnet · fast and capable, for everyday work",
+                        "Haiku · fastest, uses the least",
+                        "Other model…",  # Your own, as before.
+                    ]
+                )
+            )
+            # Codex's: what Codex says of each.
+            agent_models.remember_list(
+                window.config,
+                "codex",
+                [
+                    (
+                        "gpt-6-luna",
+                        "GPT-6-Luna",
+                        "Fast and affordable model for easier tasks.",
+                    ),
+                    (
+                        "gpt-6-astra",
+                        "GPT-6-Astra",
+                        "Frontier intelligence for the most demanding work.",
+                    ),
+                ],
+                "gpt-6-luna",
+            )
+            sidebar.set_agent("codex")
+            sidebar._publish()
+            self.wait_for(
+                lambda: (
+                    "GPT-6-Astra · Frontier intelligence for the most demanding work"
+                    in self.value(sidebar, f"({texts})('model')")
+                )
+            )
+            self.assertIn(
+                "GPT-6-Luna · Fast and affordable model for easier tasks",
+                self.value(sidebar, f"({texts})('model')"),
+            )
+        # By the message box: the name, and the hints while its list is open.
+        names = self.value(
+            sidebar,
+            """(() => { const next = structuredClone(state);
+              next.chat_models = [["sonnet", "Sonnet"], ["haiku", "Haiku"]];
+              next.chat_model = "sonnet"; next.chat_model_ready = true;
+              next.chat_model_hints = {haiku: "fastest, uses the least"};
+              next.chat_agent = next.agents[0]?.id || "";
+              window.steedUI.render(next);
+              const pick = $('chat-model'), shut = [...pick.options].map(o => o.textContent);
+              pick.dispatchEvent(new MouseEvent('mousedown'));
+              const open = [...pick.options].map(o => o.textContent);
+              pick.dispatchEvent(new Event('blur'));
+              return [shut, open, [...pick.options].map(o => o.textContent)]; })()""",
+        )
+        self.assertEqual(
+            names,
+            [
+                ["Sonnet", "Haiku"],
+                ["Sonnet", "Haiku · fastest, uses the least"],
+                ["Sonnet", "Haiku"],
+            ],
+        )

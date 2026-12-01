@@ -430,6 +430,14 @@ class AgentSidebar(QDockWidget):
         found = agent_models.options(config, agent, name)
         return [*found, (OTHER_MODEL, "Other model…")] if found else []
 
+    def _model_hints(self, agent):
+        """{model: what it is for} (fast, cheap, most capable…) where Steed
+        knows it."""
+        from services import agent_models
+
+        config = self._config()
+        return agent_models.hints(config, agent) if config is not None else {}
+
     def set_model(self, model):
         """A model for new chats with this agent, remembered for next time;
         Other model… asks for any model name."""
@@ -498,7 +506,12 @@ class AgentSidebar(QDockWidget):
         agent = self.chat_agent(task_id)
         model = getattr(self.providers, "chat_model", lambda _: None)(task_id)
         if agent is None or model is None:
-            return {"chat_model": "", "chat_models": [], "chat_model_ready": False}
+            return {
+                "chat_model": "",
+                "chat_models": [],
+                "chat_model_hints": {},
+                "chat_model_ready": False,
+            }
         name = dict(self._agent_choices()).get(agent, agent)
         found = [
             [key, label]
@@ -510,6 +523,7 @@ class AgentSidebar(QDockWidget):
         return {
             "chat_model": model,
             "chat_models": found if len(found) > 1 else [],
+            "chat_model_hints": self._model_hints(agent),
             "chat_model_ready": bool(active),
         }
 
@@ -840,6 +854,7 @@ class AgentSidebar(QDockWidget):
             # The open chat's model and the ones it can switch to.
             "chat_model": "",
             "chat_models": [],
+            "chat_model_hints": {},
             "chat_model_ready": False,
             "others_live": 0,
             "switch_to": None,
@@ -907,6 +922,8 @@ class AgentSidebar(QDockWidget):
                         [model, label]
                         for model, label in self._model_options(key, name)
                     ],
+                    # A few words on what each model is for, where known.
+                    "hints": self._model_hints(key),
                     "where": where.get(key, "Coding agents"),
                 }
                 for key, name in choices
