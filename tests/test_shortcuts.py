@@ -14,7 +14,6 @@ from qt_test_support import application, keep_directory
 
 from browser import shortcuts
 from browser.browser_window import BrowserWindow
-from ui.prompts import MessageBox
 from ui.shortcuts_dialog import ShortcutsDialog
 
 
@@ -148,38 +147,56 @@ class ShortcutTests(unittest.TestCase):
         finally:
             dialog.deleteLater()
 
-    def test_taking_a_used_shortcut_asks_first(self):
+    def test_a_used_shortcut_is_named_in_the_same_dialog(self):
+        # The clash warning stacked a second dialog over the key box. The key
+        # box says whose shortcut it is, and Save moves it: one dialog.
+        from ui.shortcuts_dialog import CaptureDialog
+
         dialog = ShortcutsDialog(self.window)
-        question = "ui.shortcuts_dialog.MessageBox.question"
         try:
             dialog.search.setText("Reload")
             dialog.table.selectRow(0)
             name = dialog.selected()
             before = keys(self.window, name)
+            capture = CaptureDialog(
+                name,
+                "",
+                self.window,
+                owner=lambda s: shortcuts.owner(self.window, s, besides=name),
+            )
+            self.assertTrue(capture.clash.isHidden())
+            self.assertEqual(capture.save.text(), "Save")
+            # Styled like Steed's other fields, in the window's colours.
+            colors = self.window.address_bar.colors
+            self.assertIn(colors["field"], capture.styleSheet())
+            self.assertIn(colors["accent"], capture.styleSheet())
+            capture.edit.setKeySequence(QKeySequence("Ctrl+T"))
+            self.assertFalse(capture.clash.isHidden())
+            self.assertIn("“New Tab”", capture.clash.text())
+            self.assertEqual(capture.save.text(), "Move It Here")
+            capture.edit.setKeySequence(QKeySequence("Ctrl+Alt+K"))
+            self.assertTrue(capture.clash.isHidden())
+            capture.deleteLater()
             with (
-                patch("ui.shortcuts_dialog.CaptureDialog") as capture,
-                patch(question, return_value=MessageBox.StandardButton.Cancel) as ask,
+                patch("ui.shortcuts_dialog.CaptureDialog") as fake,
+                patch("ui.shortcuts_dialog.MessageBox", create=True) as boxes,
             ):
-                capture.return_value.exec.return_value = QDialog.DialogCode.Accepted
-                capture.return_value.sequence.return_value = "Ctrl+T"
+                # Cancel keeps both as they were.
+                fake.return_value.exec.return_value = QDialog.DialogCode.Rejected
+                fake.return_value.sequence.return_value = "Ctrl+T"
                 dialog.change_selected()
-                # Asked, naming the keys and who has them; Cancel keeps both.
-                self.assertIn("is used by “New Tab”", ask.call_args.args[2])
                 self.assertEqual(keys(self.window, "New Tab"), ["Ctrl+T"])
                 self.assertEqual(keys(self.window, name), before)
-                self.assertEqual(self.window.config.get("shortcuts", {}), {})
-                # Yes moves it, and says where it came from.
-                ask.return_value = MessageBox.StandardButton.Yes
+                # The dialog knows who has which keys.
+                owner = fake.call_args.kwargs["owner"]
+                self.assertEqual(owner("Ctrl+T"), "New Tab")
+                # Save moves it, with no second question, and says where from.
+                fake.return_value.exec.return_value = QDialog.DialogCode.Accepted
                 dialog.change_selected()
                 self.assertEqual(keys(self.window, "New Tab"), [])
                 self.assertEqual(keys(self.window, name), ["Ctrl+T"])
                 self.assertIn("New Tab", dialog.status.text())
-                # A shortcut nobody has is set without asking.
-                ask.reset_mock()
-                capture.return_value.sequence.return_value = "Ctrl+Alt+K"
-                dialog.change_selected()
-                ask.assert_not_called()
-                self.assertEqual(keys(self.window, name), ["Ctrl+Alt+K"])
+                self.assertFalse(boxes.mock_calls)
         finally:
             dialog.deleteLater()
 

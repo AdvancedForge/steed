@@ -275,9 +275,11 @@ Every shortcut can be changed: **Tools → Keyboard Shortcuts…** (also Setting
 General → Keyboard shortcuts, and Settings → Everything; searching Settings for
 "shortcut", "keys" or "hotkey" finds it) lists every
 command with its shortcut; **Change…** (press the new keys), **No shortcut**,
-**Steed's own** and **Reset all**. Keys another command already has are taken
-from it only if you say so: Steed asks first ("Ctrl+T is used by “New Tab”. Use
-it for … instead?"), and Cancel keeps both as they were. Changes apply to every
+**Steed's own** and **Reset all**; a search that finds nothing says "No
+matches". The key box is in Steed's colours, and keys another command already
+has are named under it as you press them ("Ctrl+T is already the shortcut for
+“New Tab”. Saving moves it here…"): **Move It Here** takes them, Cancel keeps
+both as they were, all in the one dialog. Changes apply to every
 window and are kept in `config.json` (`shortcuts`). Tooltips that name a
 shortcut, and Reader View's Exit button, show the one the command has now.
 - `Ctrl+W`: Close current tab; closing a window's last tab closes the window (and
