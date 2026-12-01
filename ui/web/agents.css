@@ -206,7 +206,11 @@
   background: var(--soft); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tab-chip button { border: 0; background: transparent; color: var(--muted); padding: 0 6px; min-height: 0; font-size: 14px; cursor: pointer; }
 
-.workspace .empty-chat { white-space: pre-line; }
+.workspace .empty-chat { white-space: pre-line; inset: 28% 10px auto; }
+/* A new chat's three ways to ask, under its question. */
+.workspace .ways { position: absolute; left: 16px; right: 16px; bottom: 10px; margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.workspace .ways strong { color: var(--ink); font-weight: 600; }
+.workspace .ways em { font-style: normal; color: var(--ink); }
 
 /* No chats yet: say so, rather than an empty box. */
 .workspace .chat-list:empty::before { content: "No chats yet."; display: block; padding: 10px 12px; color: var(--muted); font-size: 12.5px; }

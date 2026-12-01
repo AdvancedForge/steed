@@ -106,6 +106,13 @@ which you can remove), or **Don't offer it** (`agent_page_offer` in
 `~/.custom_browser/config.json`: `offer`, `attach` or `off`). Steed's own
 pages are never offered, nor anything in incognito.
 
+**Three ways to ask.** A new chat lists them under its question, a line each:
+**Here** (type; **Attach this page** sends the page you're on, `@` picks any
+of your open tabs), **In the address bar** (start with `@` to ask about the
+page you're on without opening the sidebar first) and **On a page**
+(right-click, or select words first, and choose **Ask Agent About…**: it comes
+to the sidebar for you to finish). The list goes once the chat has a message.
+
 **Skills.** Things you ask your assistant often, kept to run in one go:
 **Agents → Skills** lists them (each is also in the command palette), and
 typing `/` at the start of a message in the agent chat lists them to pick.

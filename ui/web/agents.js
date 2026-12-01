@@ -748,6 +748,8 @@ window.steedUI = {focus() {
   $("ended-new").classList.toggle("primary", !next.can_continue);
   renderMessages(next, switched);
   visible("empty-chat", next.messages.length === 0 && !(next.earlier || []).length);
+  // A new chat says the three ways to ask, and how a page goes along.
+  visible("ways", next.messages.length === 0 && !(next.earlier || []).length && !next.ended);
   // A new chat says where the one you left went.
   text("empty-chat", "What would you like to work on?" + (next.others_live
     ? `\n${next.others_live === 1 ? "Your other chat keeps" : "Your other chats keep"} going in the chat list.` : ""));

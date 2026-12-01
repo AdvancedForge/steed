@@ -1194,6 +1194,31 @@ class HtmlAgentTests(unittest.TestCase):
         )
         self.assertEqual(self.service.messages.read(first)["messages"], [])
 
+    def test_a_new_chat_says_the_three_ways_to_ask(self):
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        ways = self.value(
+            sidebar,
+            "[!document.getElementById('ways').hidden,"
+            " [...document.querySelectorAll('#ways li')].map(li => li.textContent)]",
+        )
+        self.assertTrue(ways[0])
+        # Here (Attach this page: the page you're on; @: any tab), the address
+        # bar's @, and the page's right-click menu, each said in a line.
+        self.assertEqual(len(ways[1]), 3)
+        self.assertTrue(ways[1][0].startswith("Here:"))
+        self.assertIn("Attach this page sends the page you're on", ways[1][0])
+        self.assertIn("@ picks any of your open tabs", ways[1][0])
+        self.assertTrue(ways[1][1].startswith("In the address bar: start with @"))
+        self.assertIn("Ask Agent About…", ways[1][2])
+        # Once something is said, the chat is the chat.
+        self.service.messages.post_user(task, "How fast can a horse run?")
+        sidebar.refresh()
+        self.wait_for(
+            lambda: self.value(sidebar, "document.getElementById('ways').hidden")
+        )
+
     def test_the_chat_list_says_what_a_green_dot_means(self):
         _, sidebar = self.loaded()
         first = self.connect_task(sidebar, "Codex: Kettles")
