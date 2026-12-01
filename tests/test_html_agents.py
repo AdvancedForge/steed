@@ -3,6 +3,7 @@
 import json
 import time
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import test_agent_sidebar as fixtures
@@ -1192,6 +1193,59 @@ class HtmlAgentTests(unittest.TestCase):
             lambda: self.value(sidebar, "composer.value === 'First unsent draft'")
         )
         self.assertEqual(self.service.messages.read(first)["messages"], [])
+
+    def test_the_chat_list_says_what_a_green_dot_means(self):
+        _, sidebar = self.loaded()
+        first = self.connect_task(sidebar, "Codex: Kettles")
+        second = self.connect_task(sidebar, "Claude Code: Horses")
+        base = {
+            "queue": [],
+            "requests": {},
+            "agent": "Agent",
+            "agent_key": "codex",
+            "ready": True,
+            "seen": set(),
+            "items": {},
+            "model": None,
+            "fresh": False,
+            "held": False,
+            "driver": SimpleNamespace(model=None),
+        }
+        chats = {
+            first: {**base, "current": None, "activity": "ready"},
+            second: {**base, "current": {"message_id": "m1"}, "activity": "replying"},
+        }
+        with patch.object(sidebar.providers, "chats", chats):
+            sidebar.refresh()
+        working = {c["id"]: c["working"] for c in sidebar.state["tasks"]}
+        self.assertEqual(working, {first: False, second: True})
+        self.wait_for(
+            lambda: self.value(
+                sidebar,
+                f"!!document.querySelector('.chat-row[data-id={json.dumps(second)}]')",
+            )
+        )
+        rows = self.value(
+            sidebar,
+            """[...document.querySelectorAll('.chat-row')].map(row =>
+              [row.querySelector('.chat-meta').textContent, row.title])""",
+        )
+        # In words beside the dot: open (costing nothing until you send a
+        # message) or working (replying now); hovering says so in full.
+        self.assertEqual(
+            sorted(rows),
+            [
+                [
+                    "Claude Code, just now, working",
+                    "Working: Claude Code is replying in this chat now.",
+                ],
+                [
+                    "Codex, just now, open",
+                    "Open: Codex is connected and waiting for your next message. "
+                    "It uses nothing until you send one.",
+                ],
+            ],
+        )
 
     def test_late_state_does_not_overwrite_newer_typing(self):
         _, sidebar = self.loaded()

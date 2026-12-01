@@ -1055,6 +1055,14 @@ class AgentSidebar(QDockWidget):
                 or choice["id"] == self._task_id
                 or signin(choice["id"])
             ]
+            # A green dot: the chat is open (connected, costing nothing until
+            # you send a message) or working (its agent is replying now).
+            chats = getattr(self.providers, "chats", None) or {}
+            for choice in self._choices:
+                chat = chats.get(choice["id"]) or {}
+                choice["working"] = bool(
+                    choice["live"] and (chat.get("current") or chat.get("queue"))
+                )
             if self._task_id not in (t["id"] for t in self._choices):
                 if self._task_id is not None:
                     self._context += 1

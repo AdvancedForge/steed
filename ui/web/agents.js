@@ -509,7 +509,15 @@ function renderChats(next) {
     title.textContent = chat.title || chat.label;
     const meta = document.createElement("span");
     meta.className = "chat-meta";
-    meta.textContent = [chat.agent, when(chat.when), STATUS_WORDS[chat.status] || chat.status].filter(Boolean).join(", ");
+    // The green dot in words: open (connected, using nothing until you
+    // send a message) or working (its agent is replying now).
+    const live = chat.live ? (chat.working ? "working" : "open") : "";
+    item.classList.toggle("working", !!(chat.live && chat.working));
+    meta.textContent = [chat.agent, when(chat.when), live || STATUS_WORDS[chat.status] || chat.status].filter(Boolean).join(", ");
+    const who = chat.agent || "The agent";
+    item.title = !chat.live ? ""
+      : chat.working ? `Working: ${who} is replying in this chat now.`
+      : `Open: ${who} is connected and waiting for your next message. It uses nothing until you send one.`;
     item.append(title, meta);
     return item;
   }));

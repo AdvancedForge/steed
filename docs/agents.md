@@ -479,9 +479,11 @@ apps; in a narrow sidebar they fold behind **Chats** at the top (and fold away
 again once a chat opens, whether you picked it or Steed opened it for you, as
 Extract This does; Escape or a click elsewhere closes it too). The list shows
 your five most recent chats, newest first, each with what it was about (the
-question its first message asked, shortened, not the page sent with it; or
-its saved title), the agent and when it was last used; the rest are behind
-**N more**. A chat nothing was said in is listed as **New chat** while it is
+question its first message asked, shortened, not the page sent with it nor a
+dash it starts with; or its saved title), the agent and when it was last used;
+the rest are behind **N more**. A green dot marks a chat that is still
+connected, said in words beside it: **open** (waiting for your next message,
+using nothing until you send one) or **working** (its agent is replying now). A chat nothing was said in is listed as **New chat** while it is
 open, and leaves the list once it closes. A chat that was continued is listed once, as the
 chat that carries it on. **+ New chat** starts a new chat with the agent for
 new chats and opens it; your other chats keep going in the list (the new
