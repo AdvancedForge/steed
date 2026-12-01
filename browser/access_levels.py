@@ -154,6 +154,36 @@ def set_policy(config, area, capability, policy):
     config.set(key, {**values(config, area), capability: policy})
 
 
+# Reading public websites in a private window, without your sign-ins or
+# cookies: agents may by default without a popup (for convenience); "Ask
+# every time" brings the popup back. Your own tabs and signed-in profiles,
+# pressing buttons and sending forms, files and apps ask as their settings
+# above say; a site you allowed "every time" in a popup stays allowed.
+PUBLIC_SITES_KEY = "agent_public_sites"
+PUBLIC_SITES = {
+    "dont_ask": "Don't ask for public sites",
+    "ask": "Ask every time",
+}
+PUBLIC_SITES_TEXT = (
+    "Reading public websites in a private window",
+    "Opening and reading public websites in a private window, without your "
+    "sign-ins or cookies. Your own tabs and signed-in profiles, pressing "
+    "buttons and sending forms still ask.",
+)
+
+
+def public_sites(config):
+    """ "dont_ask" (the default) or "ask"."""
+    value = config.get(PUBLIC_SITES_KEY, "dont_ask")
+    return value if value in PUBLIC_SITES else "dont_ask"
+
+
+def set_public_sites(config, value):
+    if value not in PUBLIC_SITES:
+        raise ValueError("Choose Don't ask for public sites or Ask every time.")
+    config.set(PUBLIC_SITES_KEY, value)
+
+
 def agent_decision(config, actions, *, named_profile):
     """ "deny", "approve" or "ask" for an agent's requested actions."""
     policies = values(config, "agents")

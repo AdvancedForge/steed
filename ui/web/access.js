@@ -24,6 +24,20 @@ function area(data) {
   const ends = element('p', 'axis-ends'); ends.append(element('span', '', 'Most private'), element('span', '', 'Fewest prompts'));
   const custom = element('p', 'hint', 'Custom: these settings differ from every preset.'); custom.hidden = data.preset !== 'custom';
   section.append(heading, element('p', 'area-text', data.text), axis, ends, custom);
+  if (data.public_sites) {
+    // Reading public sites in a private window: asks or not (not by default).
+    const choice = data.public_sites;
+    const row = element('div', 'option'), text = element('div'), label = element('label', '', choice.label), select = element('select');
+    label.htmlFor = 'public-sites'; select.id = label.htmlFor;
+    for (const item of choice.choices) {
+      const option = element('option', '', item.label); option.value = item.id;
+      option.selected = item.id === choice.value; select.append(option);
+    }
+    select.addEventListener('focus', () => { editing = true; });
+    select.addEventListener('blur', () => { editing = false; });
+    select.addEventListener('change', () => { editing = false; command('public_sites', {value: select.value}); });
+    text.append(label, element('p', '', choice.help)); row.append(text, select); section.append(row);
+  }
   for (const capability of data.capabilities) {
     const row = element('div', 'option'), text = element('div'), label = element('label', '', capability.label), select = element('select');
     label.htmlFor = 'cap-' + data.id + '-' + capability.id; select.id = label.htmlFor;

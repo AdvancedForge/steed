@@ -29,7 +29,9 @@ says what it does.
 Three places say what agents may do, and Settings → Agents lists them (a
 search for "permissions" there finds them beside the website ones):
 **Access & Permissions** (Settings calls it *Agent permissions*) sets, for each
-thing agents can do, never, ask you or always; **Task Permissions** lists the
+thing agents can do, never, ask you or always (reading public websites in a
+private window, without your sign-ins, doesn't ask unless you choose **Ask
+every time** there); **Task Permissions** lists the
 approvals you gave each chat or task while it ran, with its steps and
 receipts, and takes them back; **Enable Local Agent Access** lets agent
 programs outside Steed (in an editor or terminal) connect for this run, still
@@ -821,7 +823,9 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   press Enter: it goes straight to your agent (the chat shown, as a follow-up;
   with none, a new chat with the agent for new chats) with the page's title, address
   and as much of its text as fits in one message (8 KiB), trimmed with a note
-  when the page has more. Tabs you attach with `@` in a message share that
+  when the page has more. Typing it is your say-so for the page in front of
+  you, so no popup asks; your other tabs go only if you attach them (or the
+  agent asks to read one, which asks). Tabs you attach with `@` in a message share that
   room the same way. A sleeping tab is woken to be read (an unloaded one loads
   again); one still loading after eight seconds (a news site waiting on its
   ads) is read as it stands, since its words are there long before it

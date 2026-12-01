@@ -121,8 +121,50 @@ class AgentGrantTests(unittest.TestCase):
         events = [e.kind for e in self.service.store.events(task)]
         self.assertIn("permission.auto_approved", events)
         access_levels.apply_preset(self.registry.config, "agents", "ask")
+        access_levels.set_public_sites(self.registry.config, "ask")
         _, grant = self.ask_for(["read", "navigate"])
         self.assertEqual(grant.status, "requested")
+
+    def test_reading_public_sites_in_a_private_window_does_not_ask(self):
+        # The user's call (round 7's reviews): for convenience, reading
+        # public websites in a private window, without your sign-ins, needs
+        # no popup by default; the rest still asks, and a setting brings the
+        # popup back.
+        self.assertEqual(access_levels.public_sites(self.registry.config), "dont_ask")
+        task, grant = self.ask_for(["read", "navigate", "inspect", "live"])
+        self.assertEqual(grant.status, "approved")
+        modes = [
+            e.payload.get("mode")
+            for e in self.service.store.events(task)
+            if e.kind == "permission.auto_approved"
+        ]
+        self.assertEqual(modes, ["public_sites"])
+        downloads = str(Path.home() / "Downloads" / "report.pdf")
+        for actions, changes in (
+            (["read", "navigate"], {"profile": "existing:work"}),  # Signed in.
+            (["read", "navigate", "live", "submit"], {}),  # Sends forms.
+            (["read", "navigate", "live", "edit"], {}),  # Types into pages.
+            (["read", "navigate", "visual"], {}),  # Screenshots.
+            (["read", "navigate"], {"origins": [self.origin]}),  # This computer.
+            (["read", "navigate"], {"origins": ["https://router.lan"]}),
+            (
+                ["read", "navigate", "download"],
+                {"download_destinations": [downloads]},
+            ),
+        ):
+            _, grant = self.ask_for(actions, **changes)
+            self.assertEqual(grant.status, "requested", (actions, changes))
+        # Ask every time brings the popup back.
+        access_levels.set_public_sites(self.registry.config, "ask")
+        _, grant = self.ask_for(["read", "navigate"])
+        self.assertEqual(grant.status, "requested")
+        with self.assertRaises(ValueError):
+            access_levels.set_public_sites(self.registry.config, "sometimes")
+        # Never still refuses, whatever this says.
+        access_levels.set_public_sites(self.registry.config, "dont_ask")
+        access_levels.set_policy(self.registry.config, "agents", "browse", "never")
+        with self.assertRaises(AgentRequestError):
+            self.ask_for(["read", "navigate"])
 
     def test_one_never_capability_blocks_only_requests_that_need_it(self):
         access_levels.apply_preset(self.registry.config, "agents", "everything")
@@ -305,6 +347,37 @@ class AccessPageTests(unittest.TestCase):
         self.assertEqual(
             access_levels.preset_of(self.registry.config, "agents"), "nothing"
         )
+
+    def test_page_says_what_asks_and_offers_ask_every_time(self):
+        tab = self.window._new_tab(url="steed:access", return_tab=True)
+        page = tab.workspace_controller
+        self.wait(lambda: page.surface.ready)
+        published = []
+        original = page.surface.publish
+        page.surface.publish = lambda state, **kw: (
+            published.append(state),
+            original(state, **kw),
+        )
+        page.publish()
+        agents = next(a for a in published[-1]["areas"] if a["id"] == "agents")
+        self.assertIn("reading public websites in a private window", agents["text"])
+        choice = agents["public_sites"]
+        self.assertEqual(choice["value"], "dont_ask")
+        self.assertEqual(
+            [c["label"] for c in choice["choices"]],
+            ["Don't ask for public sites", "Ask every time"],
+        )
+        self.assertIn("still ask", choice["help"])
+        page.command(
+            {
+                "context": page.context,
+                "sequence": page.sequence + 1,
+                "action": "public_sites",
+                "value": "ask",
+            }
+        )
+        self.assertEqual(access_levels.public_sites(self.registry.config), "ask")
+        self.assertEqual(page.error, "")
 
     def test_approving_every_request_is_here_after_a_warning(self):
         from ui.prompts import MessageBox
