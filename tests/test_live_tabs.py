@@ -786,6 +786,53 @@ class LiveTabsTests(unittest.TestCase):
             self.inspect(task, session)
         self.assertEqual(self.service.store.get(task).status, "running")
 
+    def test_take_back_after_a_denied_request_still_returns_the_tab(self):
+        # The ai reviewer's run: Claude Code had the pizza form, asked to
+        # press Submit order, was refused; Take Back, clicked twice, left the
+        # banner up (only Stop chat removed it).
+        window, view = self.window()
+        task, _, session = self.share(window)
+        self.command("session.adopt", task_id=task, tab_id=view.agent_tab_id)
+        request = self.command(
+            "grant.request",
+            task_id=task,
+            scope={
+                "origins": [self.origin],
+                "profile": "existing:work",
+                "allow_private_network": True,
+                "actions": sorted(
+                    {"live", "read", "inspect", "navigate", "edit", "submit"}
+                ),
+            },
+        )
+        self.assertEqual(request.status, "requested")
+        self.service.deny_grant(task, request.grant_id)
+        # Refusing more leaves what you gave: the tab is still the agent's.
+        self.assertIsNotNone(self.service.backend.live_session(view))
+        self.assertEqual(
+            [t["tab_id"] for t in self.command("browser.tabs", task_id=task)["tabs"]],
+            [view.agent_tab_id],
+        )
+        self.assertTrue(window.live_bar.isVisible())
+        window.take_back_button.click()
+        self.assertIsNone(self.service.backend.live_session(view))
+        self.assertFalse(window.live_bar.isVisible())
+        self.assertEqual(view.focusPolicy(), view.original_policy)
+        with self.assertRaises(TaskPermissionError):
+            self.inspect(task, session)
+
+    def test_take_back_closes_a_session_whose_offer_went(self):
+        # Whatever took the offer away, Take Back still ends the session.
+        window, view = self.window()
+        task, _, session = self.share(window)
+        self.service.live_tabs.offers.clear()
+        self.assertTrue(window.live_bar.isVisible())
+        window.take_back_button.click()
+        self.assertIsNone(self.service.backend.live_session(view))
+        self.assertFalse(window.live_bar.isVisible())
+        self.assertEqual(view.focusPolicy(), view.original_policy)
+        self.assertEqual(self.service.store.get(task).status, "running")
+
     def test_user_input_is_shielded_until_take_back(self):
         window, view = self.window()
         task, _, session = self.share(window)

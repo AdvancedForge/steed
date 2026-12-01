@@ -1008,7 +1008,9 @@ yourself, then hand the page back. The banner above the tab says so too.
    **Take Back** removes
    that tab's authority immediately, including during pending input or loading.
    The agent cannot re-adopt it without a new explicit handoff. Address-bar
-   navigation, Back, Forward and Reload also take the tab back first.
+   navigation, Back, Forward and Reload also take the tab back first. Denying
+   a later request (to press buttons, say) leaves the tabs you already gave as
+   they were, and Take Back still ends them.
 
 New tabs and tabs from other profiles are never included automatically. You can
 browse other tabs while the agent works. Direct input into a delegated tab is

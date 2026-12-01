@@ -5430,7 +5430,7 @@ class BrowserWindow(QMainWindow):
 
     def _take_back_tab(self, tab):
         if self._live_tasks is not None:
-            self._live_tasks.live_tabs.release_id(tab.agent_tab_id)
+            self._live_tasks.live_tabs.release_id(tab.agent_tab_id, tab)
 
     def _take_back_current_tab(self):
         if self.tabs:

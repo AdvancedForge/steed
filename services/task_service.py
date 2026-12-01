@@ -2173,7 +2173,9 @@ class TaskService(QObject):
         require_owner_thread(self)
         self._usable()
         result = self.store.resolve_grant(task_id, grant_id, "denied", reason="user")
-        self.live_tabs.discard(task_id)
+        # Only the tabs offered with this request: refusing more access
+        # leaves the tabs you already gave (and Take Back on them) as they were.
+        self.live_tabs.discard(task_id, grant_id)
         self.changed.emit()
         return result
 
@@ -2304,7 +2306,7 @@ class TaskService(QObject):
                 except TaskPermissionError:
                     view = self.backend.live_view(snapshot.session_id)
                     if view is not None:
-                        self.live_tabs.release_id(view.agent_tab_id)
+                        self.live_tabs.release_id(view.agent_tab_id, view)
                     else:
                         QTimer.singleShot(
                             0,
