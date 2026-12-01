@@ -132,6 +132,8 @@ _ATTACHED = re.compile(
     r"|Earlier conversation)(?::[^\]\n]*)?\]\n"
 )
 TITLE_CHARS = 60
+# Marks a title doesn't start with: dashes, dots, colons, quotes' leftovers.
+_LEADING_MARKS = re.compile(r"^[\s\-–—:;,.·•…=+/\\]+")
 
 
 def short_title(text, limit=TITLE_CHARS):
@@ -161,8 +163,11 @@ def chat_title(opener):
         elif line:
             asked.append(line)
     for found in (asked[:1], [page], quoted):
-        # Markdown punctuation is not part of a title.
+        # Markdown punctuation is not part of a title, nor is a dash or
+        # other mark a question starts with ("— how long do horses live",
+        # typed on after Steed's "About “page”" line).
         words = " ".join(re.sub(r"[|#*`>_~]+", " ", " ".join(found)).split())
+        words = _LEADING_MARKS.sub("", words)
         if words:
             return short_title(words)
     return ""
@@ -1745,8 +1750,8 @@ class AgentSidebar(QDockWidget):
         )
         buttons = {}
         for task_id in waiting[:CHATS_OFFERED]:
-            title = titles.get(task_id) or "Untitled chat"
-            title = title if len(title) <= 40 else title[:39] + "…"
+            # The chat's title, as the chat list shows it, cut at a word.
+            title = short_title(titles.get(task_id) or "Untitled chat", 40)
             button = box.addButton(f"Close “{title}”", MessageBox.ButtonRole.AcceptRole)
             buttons[button] = task_id
         cancel = box.addButton("Cancel", MessageBox.ButtonRole.RejectRole)

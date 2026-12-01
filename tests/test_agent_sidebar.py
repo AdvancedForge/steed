@@ -684,6 +684,12 @@ class AgentSidebarTests(unittest.TestCase):
             ),
             # Nothing asked beyond the page: its title.
             ("About “Horse - Wikipedia” (page attached)\n\n", "Horse - Wikipedia"),
+            # Typed on after Steed's line, as if it went on: no leading dash.
+            (
+                "About “Horse - Wikipedia” (page attached)\n\n — how long do horses"
+                " usually live, and how much do they sleep? Keep it short.",
+                "how long do horses usually live, and how much do they…",
+            ),
         ]
         chats = {}
         for opener, _ in asked:
@@ -702,3 +708,17 @@ class AgentSidebarTests(unittest.TestCase):
             self.assertEqual(titles[chats[opener]], title)
         self.assertNotIn(empty.task_id, titles)
         self.assertEqual(titles[waiting.task_id], "New chat")
+        # "Close a chat?" names them as the list does, cut at a word.
+        from ui.prompts import MessageBox
+
+        shown = []
+
+        def ask(box):
+            shown.extend(b.text() for b in box.buttons())
+            return 0
+
+        horses = chats[asked[-1][0]]
+        with patch.object(MessageBox, "exec", ask):
+            sidebar._choose_chat_to_end([horses, chats[asked[0][0]]])
+        self.assertIn("Close “how long do horses usually live, and…”", shown)
+        self.assertIn("Close “How long do horses typically live, and…”", shown)
