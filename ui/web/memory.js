@@ -12,12 +12,19 @@ function stat(value, label) {
 function usage(data) {
   const target = $('usage'); target.replaceChildren();
   if (!data || !data.available) { target.append(stat('—', 'Memory figures are only shown on Linux')); return; }
-  const renderers = data.processes.renderer || {count: 0, mb: 0};
+  const part = name => (data.parts || {})[name] || {count: 0, mb: 0};
   const count = (n, one, many) => n + ' ' + (n === 1 ? one : many);
   const tabs = data.tabs, helpers = data.inspectors;
-  target.append(stat(data.total_mb + ' MB', 'Steed in total'),
-    stat((data.processes.browser || {mb: 0}).mb + ' MB', 'Steed itself, without pages'),
-    stat(renderers.mb + ' MB', 'Web pages and Steed\'s panels, in ' + count(renderers.count, 'process', 'processes')),
+  const pages = part('pages'), engine = part('engine'), programs = part('programs');
+  // The parts add up to the total: each process counts its share of what
+  // processes share (PSS), not all of it.
+  target.append(stat(data.total_mb + ' MB', 'Steed in total, with what it started'),
+    // Qt WebEngine draws every page in Steed's own process (no GPU process).
+    stat(part('steed').mb + ' MB', 'Steed itself: the app, its browser core and drawing pages'),
+    stat(pages.mb + ' MB', 'Web pages and Steed\'s own pages, in ' + count(pages.count, 'process', 'processes')));
+  if (engine.count) target.append(stat(engine.mb + ' MB', 'Browser helpers, in ' + count(engine.count, 'process', 'processes')));
+  if (programs.count) target.append(stat(programs.mb + ' MB', (data.programs || []).join(', ') + ': ' + count(programs.count, 'program', 'programs') + ' Steed started'));
+  target.append(
     stat(count(tabs.active, 'tab', 'tabs') + ' running', tabs.frozen + ' frozen and ' + tabs.unloaded + ' unloaded to save memory'),
     // The hidden helpers that share Global's sign-ins (cookie_snapshot).
     stat(helpers.total ? helpers.awake + ' working, ' + (helpers.total - helpers.awake) + ' resting' : 'None',

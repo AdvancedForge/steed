@@ -562,6 +562,53 @@ class MemoryModeTests(unittest.TestCase):
         # Gone, it leaves the list within moments.
         self.wait(lambda: "Heavy" not in self.page_text(page, "heavy"), timeout=3)
 
+    def test_memory_figures_add_up_and_name_what_steed_started(self):
+        # The page showed Steed's own process and the pages' processes only:
+        # the engine's other helpers and the programs Steed started (an
+        # assistant's runtime) were in the total but nowhere else.
+        tree = [
+            (1, "browser"),
+            (2, "renderer"),
+            (3, "renderer"),
+            (4, "zygote"),
+            (5, "utility"),
+            (6, "helper"),
+        ]
+        kb = {
+            1: 300 * 1024 + 700,
+            2: 90 * 1024,
+            3: 50 * 1024 + 900,
+            4: 12 * 1024,
+            5: 8 * 1024,
+            6: 200 * 1024,
+        }
+        with (
+            patch.object(memory_modes, "_process_tree", return_value=tree),
+            patch.object(memory_modes, "_pss_kb", kb.get),
+            patch.object(memory_modes, "_program", return_value="Claude Code"),
+        ):
+            usage = memory_modes.usage([])
+        parts = usage["parts"]
+        self.assertEqual(parts["steed"], {"count": 1, "mb": 300})
+        self.assertEqual(parts["pages"], {"count": 2, "mb": 140})
+        self.assertEqual(parts["engine"], {"count": 2, "mb": 20})
+        self.assertEqual(parts["programs"], {"count": 1, "mb": 200})
+        self.assertEqual(usage["programs"], ["Claude Code"])
+        self.assertEqual(usage["total_mb"], 660)
+        # The page shows every part, so what it lists adds up to the total.
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        page = tab.workspace_controller
+        self.wait(lambda: page.surface.ready)
+        page.timer.stop()
+        with patch.object(memory_modes, "usage", return_value=usage):
+            page.publish()
+        self.wait(lambda: "Claude Code" in self.page_text(page, "usage"))
+        shown = self.page_text(page, "usage")
+        for figure in ("660 MB", "300 MB", "140 MB", "20 MB", "200 MB"):
+            self.assertIn(figure, shown)
+        self.assertIn("Browser helpers, in 2 processes", shown)
+        self.assertIn("Claude Code: 1 program Steed started", shown)
+
     def test_tab_strip_marks_dormant_tabs_and_keep_loaded_exempts_one(self):
         memory_modes.set_value(self.config, "tab_freeze_minutes", 2)
         self.changed()
