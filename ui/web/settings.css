@@ -88,3 +88,6 @@ body.searching .section-heading h2 { font-size: 19px; cursor: pointer; }
 body.searching .section-heading h2:hover { color: var(--accent); }
 body.searching [data-panel] + [data-panel] { margin-top: 30px; }
 .found { outline: 2px solid var(--accent); outline-offset: 4px; }
+/* Search keywords under the search engine: "w Wikipedia", wrapping. */
+.keyword-list { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 10px; color: var(--muted); font-size: 13px; }
+.keyword-list code { color: var(--ink); font-weight: 650; }

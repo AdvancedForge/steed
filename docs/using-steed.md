@@ -1171,10 +1171,14 @@ every tab card** off makes each as wide as its title.
 Type a keyword, a space and your search in the address bar: `w steed browser`
 searches Wikipedia, and the suggestion list leads with that search. Built in:
 `w` Wikipedia, `gh` GitHub, `yt` YouTube, `r` Reddit, `so` Stack Overflow,
-`maps` OpenStreetMap, `ddg` DuckDuckGo, `g` Google, `pypi` PyPI. **Tools →
-More Tools → Search Keywords…** adds your own (a keyword of 1–12 letters or digits, a name,
-and an `https://` address with `{q}` where the search text goes; up to 50),
-which can also replace a built-in keyword.
+`maps` OpenStreetMap, `ddg` DuckDuckGo, `g` Google, `pypi` PyPI. They are
+listed under the search engine in **Settings → General** (search Settings for
+"keyword"); **Edit search keywords…** there (also Tools → More Tools → Search
+Keywords…) adds your own search with a keyword (a keyword of 1–12 letters or
+digits, a name, and an `https://` address with `{q}` where the search text
+goes; up to 50), changes one (select it, edit it below, **Save Keyword**; a
+built-in one you change becomes yours) and removes one, built-in ones too
+(**Bring Back Steed's Keywords** restores those).
 
 Typing the start of a site you visit or bookmarked fills in the rest of its
 name, selected, so Enter goes there; keep typing to override it or press

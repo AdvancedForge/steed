@@ -1,7 +1,9 @@
 """Search keywords: "w steed" in the address bar searches Wikipedia for "steed".
 
 Built-in keywords cover common sites; your own (config "search_keywords") add
-to them or replace one with the same keyword.
+to them or replace one with the same keyword, and built-in ones you removed
+are listed in "search_keywords_off". Settings → General → Search keywords
+lists them all and edits them (ui/search_keywords_dialog.py).
 """
 
 import re
@@ -36,9 +38,16 @@ def clean(keyword, name, url):
     return keyword, name, url
 
 
+def removed(config) -> set:
+    """Built-in keywords you removed."""
+    value = config.get("search_keywords_off", []) if config is not None else []
+    return {k for k in value if k in BUILT_IN} if isinstance(value, list) else set()
+
+
 def keywords(config) -> dict:
     """keyword -> (name, url template); custom ones win."""
-    found = dict(BUILT_IN)
+    off = removed(config)
+    found = {k: v for k, v in BUILT_IN.items() if k not in off}
     custom = config.get("search_keywords", {}) if config is not None else {}
     for keyword, value in custom.items() if isinstance(custom, dict) else []:
         try:
@@ -48,6 +57,16 @@ def keywords(config) -> dict:
             continue
         found[keyword] = (name, url)
     return found
+
+
+def listed(config) -> list:
+    """[(keyword, name, url, yours)] for every keyword in use, by keyword."""
+    custom = config.get("search_keywords", {}) if config is not None else {}
+    custom = custom if isinstance(custom, dict) else {}
+    return [
+        (keyword, name, url, keyword in custom)
+        for keyword, (name, url) in sorted(keywords(config).items())
+    ]
 
 
 def match(text, config):

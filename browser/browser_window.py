@@ -6659,7 +6659,12 @@ class BrowserWindow(QMainWindow):
     def _open_search_keywords(self):
         from ui.search_keywords_dialog import SearchKeywordsDialog
 
-        dialog = SearchKeywordsDialog(self.config, self)
+        dialog = SearchKeywordsDialog(
+            self.config,
+            self,
+            # Settings lists them too, and the address bar uses them.
+            on_change=self.profile_manager.registry.settings_changed.emit,
+        )
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         return self._present_dialog(dialog, modal=False)
 

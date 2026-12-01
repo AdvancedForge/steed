@@ -95,6 +95,65 @@ class HtmlSettingsTests(unittest.TestCase):
             f'document.querySelector(\'[data-profile="{token}"] button[data-action="{action}"]\').click(); true',
         )
 
+    def test_search_keywords_are_listed_and_edited_with_the_search_engine(self):
+        # `w firefox` went to Wikipedia, but a power user found no list of
+        # keywords anywhere. They are under the search engine, and its button
+        # opens them to add, change and remove.
+        from ui.search_keywords_dialog import SearchKeywordsDialog
+
+        window, dialog = self.loaded()
+        listed = "document.getElementById('search_keywords_list').textContent"
+        self.wait_for(lambda: "Wikipedia" in self.value(dialog, listed))
+        self.assertIn("gh GitHub", self.value(dialog, listed))
+        # Its button opens them.
+        with patch.object(window, "_open_search_keywords") as opened:
+            self.click(dialog, "search_keywords_edit")
+            self.wait_for(lambda: opened.called)
+        keywords = SearchKeywordsDialog(
+            window.config,
+            window,
+            on_change=window.profile_manager.registry.settings_changed.emit,
+        )
+        try:
+            # Your own search with a keyword.
+            keywords.keyword.setText("mdn")
+            keywords.name.setText("MDN")
+            keywords.url.setText("https://developer.mozilla.org/search?q={q}")
+            keywords.add()
+            self.wait_for(lambda: "mdn MDN (yours)" in self.value(dialog, listed))
+            # Selecting one fills the fields, to change it.
+            row = next(
+                r
+                for r in range(keywords.table.rowCount())
+                if keywords.table.item(r, 0).text() == "w"
+            )
+            keywords.table.selectRow(row)
+            self.assertEqual(keywords.name.text(), "Wikipedia")
+            keywords.name.setText("Wikipedia (fr)")
+            keywords.url.setText("https://fr.wikipedia.org/w/index.php?search={q}")
+            keywords.add()
+            self.wait_for(
+                lambda: "w Wikipedia (fr) (yours)" in self.value(dialog, listed)
+            )
+            # Removing a built-in one takes it out of the address bar too.
+            row = next(
+                r
+                for r in range(keywords.table.rowCount())
+                if keywords.table.item(r, 0).text() == "gh"
+            )
+            keywords.table.selectRow(row)
+            keywords.remove()
+            self.wait_for(lambda: "GitHub" not in self.value(dialog, listed))
+            from browser import search_keywords
+
+            self.assertIsNone(search_keywords.search_url("gh steed", window.config))
+            self.assertFalse(keywords.restore_button.isHidden())
+            keywords.restore()
+            self.wait_for(lambda: "gh GitHub" in self.value(dialog, listed))
+            self.assertTrue(keywords.restore_button.isHidden())
+        finally:
+            keywords.deleteLater()
+
     def test_sections_initial_values_nonmodal_reuse_and_closing(self):
         window, dialog = self.loaded()
         self.assertEqual(dialog.windowModality(), Qt.WindowModality.NonModal)

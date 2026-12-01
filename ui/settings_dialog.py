@@ -6,6 +6,7 @@ from secrets import token_hex
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import QDialog, QVBoxLayout
 
+from browser import search_keywords
 from browser.config import DEFAULT_SEARCH_ENGINE, Config
 from browser.utils import sanitize_profile_name
 from browser.webengine import user_agent_mismatch
@@ -202,6 +203,11 @@ class SettingsDialog(QDialog):
             # Agents → Spending: ask before a chat passes an amount, and a
             # day's alert (the same two as on Agent activity).
             "spending": spending(self.config),
+            # General → Search keywords: [[keyword, name, yours]].
+            "search_keywords": [
+                [keyword, name, yours]
+                for keyword, name, _, yours in search_keywords.listed(self.config)
+            ],
         }
 
     def _publish(self):
@@ -697,6 +703,7 @@ class SettingsDialog(QDialog):
                         "clear_data": "_open_clear_data",
                         "import": "_open_import",
                         "shortcuts": "edit_shortcuts",
+                        "search_keywords": "_open_search_keywords",
                     }.get(command["destination"])
                     if isinstance(command["destination"], str)
                     else None
