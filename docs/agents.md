@@ -80,7 +80,9 @@ much was read, never the words or the address.
 
 **The page you are on.** Above the message box, a dashed chip offers the web
 page you are on in this window (the one you came from, with the chats in a
-tab): **+ Attach this page: …** (not attached until you click it). Click it
+tab): **+ Attach this page: …** (not attached until you click it). It follows
+you at once: switch tabs, or follow a link, and it names the page you are on
+now. Click it
 and the page goes with your message like an `@` tab, shown as **Attached: …**
 with its × to take it off, so a question about "the site I have open" needs
 no address; × on the offer leaves it out of this chat. A chat that has had a page is not offered it again, until you are

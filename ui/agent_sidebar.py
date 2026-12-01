@@ -314,6 +314,34 @@ class AgentSidebar(QDockWidget):
         self._chat_seen()
         self._publish()  # The page you are on now, to offer.
 
+    def page_changed(self):
+        """The page you are on changed (you went to another tab, or this one
+        moved on): what the message box offers ("Attach this page") follows
+        at once, not when you next point at the panel. A burst of changes (a
+        page loading, renaming itself) is one update."""
+        if self._detached or self._private:
+            return
+        timer = getattr(self, "_page_timer", None)
+        if timer is None:
+            from PyQt6.QtCore import QTimer
+
+            timer = self._page_timer = QTimer(self)
+            timer.setSingleShot(True)
+            timer.setInterval(50)
+            timer.timeout.connect(self._page_now)
+        timer.start()
+
+    def _page_now(self):
+        # Hidden, it is brought up to date as it shows (showEvent). Only a
+        # change the panel shows (the page offered, the tabs @ lists) is
+        # published: a page renaming itself as it loads is no reason to draw
+        # the chat again.
+        if self._detached or self._private or not self.isVisible():
+            return
+        shown = (self._mention_tabs(), self._current_page())
+        if shown != (self._state.get("mention_tabs"), self._state.get("current_page")):
+            self._publish()
+
     def _profile(self):
         """The profile of this sidebar's window (None outside one)."""
         from services.agent_providers import chat_profile_of

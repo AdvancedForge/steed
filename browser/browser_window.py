@@ -5169,6 +5169,7 @@ class BrowserWindow(QMainWindow):
             self._focus_tab_content(cur)
         self.status_bar.showMessage(f"Tab {index + 1} of {len(self.tabs)}")
         self._refresh_live_control()
+        self._agents_follow_page()
         self._update_loading_indicator()
         self._refresh_light()
         # A tip about the page left behind goes with it.
@@ -7197,11 +7198,21 @@ class BrowserWindow(QMainWindow):
             self.address_bar.set_url(display_url(url), self._asked_address(tab, url))
             self._update_window_title(url)
         if tab == self.tabs[self.current_tab_index]:
+            self._agents_follow_page()
             self.store_bar.update_for(url)
             self.page_access_bar.update_for(url)
             self._update_history_buttons()
             # History can commit just after the address changes.
             QTimer.singleShot(0, self._update_history_buttons)
+
+    def _agents_follow_page(self):
+        """The page you are on changed: the agent panel's "Attach this page"
+        follows it at once."""
+        page_changed = getattr(
+            getattr(self, "agent_sidebar", None), "page_changed", None
+        )
+        if page_changed is not None:
+            page_changed()
 
     def _on_tab_title_changed(self, tab: BrowserTab, title: str):
         if getattr(tab, "agent_panel", False) or tab.workspace_name:
@@ -7216,6 +7227,7 @@ class BrowserWindow(QMainWindow):
             self.tab_bar.set_tab_title(idx, title)
             if idx == self.current_tab_index:
                 self._update_history_buttons()
+                self._agents_follow_page()
 
     def _on_load_progress(self, tab: BrowserTab, progress: int):
         tab.load_progress = max(0, min(100, progress))

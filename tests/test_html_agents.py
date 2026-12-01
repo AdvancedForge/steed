@@ -1618,3 +1618,31 @@ class HtmlAgentTests(unittest.TestCase):
         self.value(sidebar, "document.querySelector('span.link').click(); true")
         self.app.processEvents()
         self.assertEqual(len(window.tabs), before + 1)
+
+    def test_attach_this_page_follows_the_tab_you_are_on_at_once(self):
+        window, sidebar = self.loaded()
+        first = window.tabs[window.current_tab_index]
+        first.setHtml(
+            "<title>httpbin form</title><form></form>",
+            QUrl("https://forms.example/post"),
+        )
+        self.wait_for(lambda: first.title() == "httpbin form")
+        self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        sidebar._publish()
+        offered = "!$('page-offer').hidden && $('offer-title').textContent"
+        self.wait_for(lambda: self.value(sidebar, offered) == "httpbin form")
+        # Another tab: the offer is that tab's at once, without touching the
+        # message box first.
+        second = window._new_tab(url="about:blank", return_tab=True)
+        second.setHtml(
+            "<title>Horse</title><p>Horses.</p>", QUrl("https://wiki.example/Horse")
+        )
+        self.wait_for(lambda: self.value(sidebar, offered) == "Horse")
+        window._switch_tab(window.tabs.index(first))
+        self.wait_for(lambda: self.value(sidebar, offered) == "httpbin form")
+        # The tab you are on moving to another page: the offer follows it.
+        first.setHtml(
+            "<title>Ducks</title><p>Ducks.</p>", QUrl("https://search.example/?q=ducks")
+        )
+        self.wait_for(lambda: self.value(sidebar, offered) == "Ducks")
