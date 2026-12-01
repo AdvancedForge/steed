@@ -414,7 +414,7 @@ class AgentProviders(QObject):
             self.service.store.record_event(
                 task.task_id, "chat.profile", {"profile": profile}
             )
-        directory = tempfile.TemporaryDirectory(prefix="steed-codex-")
+        directory = tempfile.TemporaryDirectory(prefix="steed-agent-chat-")
         gateway = self.registry.agent_gateway
         token = None
         try:
