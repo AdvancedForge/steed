@@ -233,6 +233,9 @@ class TabStrip(QWidget):
     tab_changed = pyqtSignal(int)
     new_tab_requested = pyqtSignal()
     tab_moved = pyqtSignal(int, int)
+    # A tab you dragged within the strip, at its new index (moves made by
+    # Steed itself only send tab_moved).
+    tab_dropped = pyqtSignal(int)
     group_rename_requested = pyqtSignal(int)
     group_set_requested = pyqtSignal(int, str)
     group_clear_requested = pyqtSignal(int)
@@ -495,6 +498,10 @@ class TabStrip(QWidget):
                 record.update(changed)
                 self.refresh()
 
+    def records_groups(self):
+        """The names of the groups shown in the strip."""
+        return {record["group"] for record in self.records if record["group"]}
+
     def _sync_groups(self):
         self.groups = {i: r["group"] for i, r in enumerate(self.records)}
 
@@ -600,6 +607,16 @@ class TabStrip(QWidget):
                 else:
                     target = max(target, pinned)
                 self.move_tab(index, target)
+                if 0 <= target < len(self.records):
+                    self.tab_dropped.emit(target)
+        elif (
+            action == "group_drop"
+            and index >= 0
+            and isinstance(command.get("group"), str)
+            and command["group"] in self.records_groups()
+        ):
+            # Dropped on a group's name: into that group.
+            self.group_set_requested.emit(index, command["group"])
         elif action == "context" and index >= 0:
             self.context_requested.emit(index, self._point(command))
         elif action == "hover" and index >= 0:

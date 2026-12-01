@@ -2119,7 +2119,9 @@ dragged). Groups show as a heading over their tabs; click it to collapse the
 group to its first tab with a count, and again to open it. A group stays one
 run of tabs: a web page opened beside a grouped tab joins its group (as in
 Chrome), while Steed's own pages (History, Bookmarks, Settings…) and tabs
-opened next to a collapsed group open after the group, outside it.
+opened next to a collapsed group open after the group, outside it. As in
+Chrome, a tab dragged between two tabs of a group, or dropped on the group's
+name, joins the group, and one dragged out of its group's tabs leaves it.
 
 **Mouse gestures** (off; Settings → General). Hold the right button over a
 page and draw: ← Back, → Forward, ↓ New tab, ↓→ Close tab, ↑↓ Reload. A plain

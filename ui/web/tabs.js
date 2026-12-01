@@ -521,18 +521,31 @@ document.addEventListener("dragstart", event => {
   event.dataTransfer.setData("text/plain", "");
   tab.classList.add("dragging");
 });
+// A tab dropped on a group's name joins the group, as in Chrome.
+const chipOf = event => state && state.appearance.grouping === "manual" ? event.target.closest?.(".group-chip") : null;
+const clearDrops = () => document.querySelectorAll(".drop-before, .drop-after, .drop-into").forEach(n => n.classList.remove("drop-before", "drop-after", "drop-into"));
 document.addEventListener("dragover", event => {
+  const chip = dragged && chipOf(event);
+  if (chip) { event.preventDefault(); event.dataTransfer.dropEffect = "move"; clearDrops(); chip.classList.add("drop-into"); return; }
   if (foreign(event) && !tabOf(event)) { event.preventDefault(); event.dataTransfer.dropEffect = "move"; return; }
   const tab = tabOf(event);
   if (!(dragged || foreign(event)) || !tab) return;
   event.preventDefault();
   event.dataTransfer.dropEffect = "move";
-  document.querySelectorAll(".drop-before, .drop-after").forEach(n => n.classList.remove("drop-before", "drop-after"));
+  clearDrops();
   const box = tab.getBoundingClientRect();
   const after = vertical() ? event.clientY > box.top + box.height / 2 : event.clientX > box.left + box.width / 2;
   tab.classList.add(after ? "drop-after" : "drop-before");
 });
 document.addEventListener("drop", event => {
+  const chip = dragged && chipOf(event);
+  if (chip) {
+    event.preventDefault();
+    clearDrops();
+    command("group_drop", {id: dragged, group: chip.dataset.group});
+    dragged = null;  // Landed: its dragend must not tear it off.
+    return;
+  }
   const tab = tabOf(event);
   if (foreign(event)) {
     event.preventDefault();
@@ -557,7 +570,8 @@ document.addEventListener("dragend", event => {
   if (dragged && event.dataTransfer.dropEffect === "none")
     command("detach", {id: dragged});
   dragged = null;
-  document.querySelectorAll(".dragging, .drop-before, .drop-after").forEach(n => n.classList.remove("dragging", "drop-before", "drop-after"));
+  clearDrops();
+  document.querySelectorAll(".dragging").forEach(n => n.classList.remove("dragging"));
 });
 
 new ResizeObserver(() => { reportHeight(); overflow(); }).observe($("tabs"));

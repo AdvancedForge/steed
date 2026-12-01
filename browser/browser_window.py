@@ -1690,6 +1690,9 @@ class BrowserWindow(QMainWindow):
         self.tab_bar.tab_changed.connect(self._switch_tab)
         self.tab_bar.tab_close_requested.connect(self._close_tab)
         self.tab_bar.tab_moved.connect(self._on_tab_moved)
+        dropped = getattr(self.tab_bar, "tab_dropped", None)
+        if dropped is not None:  # The HTML strip's drags (Chrome's groups).
+            dropped.connect(self._regroup_dropped)
         self.tab_bar.group_rename_requested.connect(self._handle_group_rename_request)
         self.tab_bar.group_set_requested.connect(self._set_tab_group_existing)
         self.tab_bar.group_clear_requested.connect(self._clear_tab_group)
@@ -5126,6 +5129,37 @@ class BrowserWindow(QMainWindow):
         self.current_tab_index = self.tab_bar.get_current_index()
         self._save_current_tabs()
         self._sync_tab_group_labels()
+
+    def _regroup_dropped(self, index: int):
+        """A tab you dropped between two tabs of a group joins the group, and
+        one dragged out of its group's run leaves it, as in Chrome."""
+        if not 0 <= index < len(self.tabs) or self.tabs[index].pinned:
+            return
+        tab = self.tabs[index]
+        left = self.tabs[index - 1] if index > 0 else None
+        right = self.tabs[index + 1] if index + 1 < len(self.tabs) else None
+        beside = {t.group_id for t in (left, right) if t is not None and t.group_id}
+        joined = (
+            left is not None
+            and right is not None
+            and left.group_id
+            and left.group_id == right.group_id
+            and left.group_id != tab.group_id
+        )
+        if joined:
+            group = self.tab_manager.groups.get(left.group_id)
+            if group is None:
+                return
+            tab.group, tab.group_id = group.name, group.group_id
+        elif tab.group_id and tab.group_id not in beside:
+            if not any(t.group_id == tab.group_id for t in self.tabs if t is not tab):
+                return  # Its group's only tab: the group goes where it goes.
+            tab.group = tab.group_id = None
+        else:
+            return
+        self.tab_manager.save_groups()
+        self._sync_tab_group_labels()
+        self._save_current_tabs()
 
     def _switch_tab(self, index: int):
         if not (0 <= index < len(self.tabs)):
