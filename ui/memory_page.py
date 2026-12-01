@@ -11,6 +11,9 @@ from ui.html_surface import HtmlSurface
 REFRESH_MS = 3000
 # After the tabs Free memory now unloads have gone, their processes end.
 FREED_SETTLE_MS = 1500
+# A tab has unloaded: its process ends within moments, and the figures
+# follow then rather than at the next refresh.
+UNLOADED_SETTLE_MS = 500
 
 
 def plural(count, noun):
@@ -38,6 +41,11 @@ class MemoryPage(QWidget):
         self.timer.setInterval(REFRESH_MS)
         self.timer.timeout.connect(self.publish)
         self.timer.start()
+        self.soon = QTimer(self)
+        self.soon.setSingleShot(True)
+        self.soon.setInterval(UNLOADED_SETTLE_MS)
+        self.soon.timeout.connect(self.publish)
+        memory_modes.events().tab_unloaded.connect(self.soon.start)
         self.publish()
 
     def showEvent(self, event):
@@ -198,6 +206,8 @@ class MemoryPage(QWidget):
             return
         self.disposed = True
         self.timer.stop()
+        self.soon.stop()
         self.registry.settings_changed.disconnect(self.publish)
         memory_modes.monitor().changed.disconnect(self.publish)
+        memory_modes.events().tab_unloaded.disconnect(self.soon.start)
         self.surface.dispose()

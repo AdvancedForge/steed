@@ -516,6 +516,52 @@ class MemoryModeTests(unittest.TestCase):
 
         self.wait(lambda: theme() == "dark", timeout=2)
 
+    def test_memory_page_drops_an_unloaded_tab_at_once(self):
+        # Its figure stayed in the list for a while after the tab had gone.
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        class Pages(BaseHTTPRequestHandler):
+            def do_GET(self):
+                body = b"<title>Heavy</title><p>heavy"
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Pages)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        heavy = self.window._new_tab(
+            url=f"http://127.0.0.1:{server.server_port}/", return_tab=True
+        )
+        self.wait(lambda: heavy.title() == "Heavy" and not heavy.is_loading)
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        page = tab.workspace_controller
+        self.wait(lambda: page.surface.ready)
+        page.timer.stop()  # Only what the unload does, not the next refresh.
+        self.wait(lambda: heavy.page().renderProcessPid() > 0)
+        page.publish()
+        self.wait(lambda: "Heavy" in self.page_text(page, "heavy"))
+        page.command(
+            {
+                "context": page.context,
+                "sequence": page.sequence + 1,
+                "action": "unload",
+                "pid": heavy.page().renderProcessPid(),
+            }
+        )
+        # While the site saves its state, its figure reads as going.
+        self.assertIn("Unloading", self.page_text(page, "heavy"))
+        self.wait(lambda: heavy.page().lifecycleState() == State.Discarded)
+        # Gone, it leaves the list within moments.
+        self.wait(lambda: "Heavy" not in self.page_text(page, "heavy"), timeout=3)
+
     def test_tab_strip_marks_dormant_tabs_and_keep_loaded_exempts_one(self):
         memory_modes.set_value(self.config, "tab_freeze_minutes", 2)
         self.changed()

@@ -32,7 +32,8 @@ function heavy(data) {
   for (const group of groups) {
     const item = document.createElement('li'), name = document.createElement('span'), size = document.createElement('strong');
     name.className = 'names'; name.textContent = group.names.join(', '); name.title = group.names.join('\n');
-    size.textContent = group.mb + ' MB';
+    // Being unloaded (the site saves its state first): its figure is about to go.
+    size.textContent = group.unloading ? 'Unloading…' : group.mb + ' MB';
     item.append(name, size);
     if (group.unload) {
       const button = document.createElement('button');

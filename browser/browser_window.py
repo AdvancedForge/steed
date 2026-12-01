@@ -8248,9 +8248,10 @@ class BrowserWindow(QMainWindow):
             # several MB there for each loaded tab) is freed, but the C heap
             # keeps it until it is trimmed: measured, 100 MB after unloading
             # ten tabs. Once a burst of unloads is over, it goes back.
-            from browser import memory_trim
+            from browser import memory_modes, memory_trim
 
             memory_trim.schedule()
+            memory_modes.events().tab_unloaded.emit()
 
         run_unload_handlers([page], discard, DISCARD_TIMEOUT_MS)
 

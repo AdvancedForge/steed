@@ -336,12 +336,24 @@ def usage(windows):
             if pid not in pss or getattr(tab, "workspace_name", None):
                 continue  # Unloaded, or one of Steed's own pages.
             group = heavy.setdefault(
-                pid, {"pid": pid, "mb": pss[pid] // 1024, "names": [], "unload": False}
+                pid,
+                {
+                    "pid": pid,
+                    "mb": pss[pid] // 1024,
+                    "names": [],
+                    "unload": False,
+                    "unloading": False,
+                },
             )
             group["names"].append(
                 "An incognito tab" if private else tab.title() or tab.url().host()
             )
             group["unload"] = group["unload"] or can_unload(window, tab)
+            # Asked to unload, it is saving its state first: its figure is
+            # about to go, so the page says so rather than show it as current.
+            group["unloading"] = group["unloading"] or bool(
+                getattr(tab, "unloading", False)
+            )
     snapshots = [s for s in list(cookie_snapshot._SNAPSHOTS) if not s.closed]
     return {
         "available": len(processes) > 1 or by_kind.get("browser", [0, 0])[1] > 0,
@@ -457,6 +469,23 @@ def system_memory():
     if "MemAvailable" not in fields or not fields.get("MemTotal"):
         return None
     return fields["MemAvailable"], fields["MemTotal"]
+
+
+class Events(QObject):
+    """What steed:memory refreshes for at once, rather than at its next
+    look: a tab has finished unloading."""
+
+    tab_unloaded = pyqtSignal()
+
+
+_events = None
+
+
+def events():
+    global _events
+    if _events is None:
+        _events = Events()
+    return _events
 
 
 _monitor = None
