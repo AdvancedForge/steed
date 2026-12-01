@@ -40,6 +40,12 @@ class MemoryPage(QWidget):
         self.timer.start()
         self.publish()
 
+    def showEvent(self, event):
+        super().showEvent(event)
+        # In the background it skips its refreshes (and a change to light or
+        # dark): shown again, it is current at once, not at its next refresh.
+        QTimer.singleShot(0, self.publish)
+
     def windows(self):
         from browser.browser_window import BrowserWindow
 

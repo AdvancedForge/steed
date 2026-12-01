@@ -485,6 +485,37 @@ class MemoryModeTests(unittest.TestCase):
         self.assertEqual(steps[:2], ["trimmed", "measured"])
         self.assertIn("200 MB freed", page.notice)
 
+    def page_text(self, page, element):
+        out = []
+        page.surface.page.runJavaScript(
+            f"document.getElementById('{element}').innerText", out.append
+        )
+        self.wait(lambda: out)
+        return out[0] or ""
+
+    def test_memory_page_shown_again_follows_dark_mode_at_once(self):
+        # Dark appearance turned on while it was in the background: shown
+        # again, it is dark at once (it stayed white until its next look).
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        page = tab.workspace_controller
+        self.wait(lambda: page.surface.ready)
+        page.timer.stop()  # Only what showing it does, not its next refresh.
+        self.window._new_tab(url="about:blank", return_tab=True)
+        self.assertFalse(page.isVisible())
+        self.config.dark_mode = True
+        self.changed()
+        self.window._switch_tab(self.window.tabs.index(tab))
+
+        def theme():
+            out = []
+            page.surface.page.runJavaScript(
+                "document.documentElement.dataset.theme", out.append
+            )
+            self.wait(lambda: out)
+            return out[0]
+
+        self.wait(lambda: theme() == "dark", timeout=2)
+
     def test_tab_strip_marks_dormant_tabs_and_keep_loaded_exempts_one(self):
         memory_modes.set_value(self.config, "tab_freeze_minutes", 2)
         self.changed()
