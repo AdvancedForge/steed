@@ -378,7 +378,8 @@ return to today's defaults. The first milestone covers manual editing:
   does not depend on widget names. The address/search field can move within the
   order and is always visible. Defaults keep it between Home and Reset zoom.
 - Reorder the menu bar between Tools, Profile, Tabs, View, Bookmarks and History
-  and Agents.
+  and Agents; the ☰ menu's sub-menus follow the same order (with the menu bar
+  hidden, the default, that is where people see it).
   Today's order is the default.
 - Place the agent sidebar on the left or right and remember its width.
 - Choose compact or comfortable control spacing.

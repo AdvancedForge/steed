@@ -28,7 +28,7 @@ says which under it (all can be changed later):
 
 | Question | Answer | Sets |
 |---|---|---|
-| How often do you use AI? | Every day | Agents menu first, New Tab errands, agent notifications |
+| How often do you use AI? | Every day | Agents menu first (in the menu bar and the ☰ menu), New Tab errands, agent notifications |
 | | Now and then | Agents menu in its place, New Tab errands, agent notifications |
 | | Rarely | No New Tab errands (your top sites stay), no agent notifications |
 | | Never: a plain browser | Agent features off (Settings → Agents → Agent features): no Agents menu, agent sidebar, errands or agent notifications; Welcome's last step then says how to bring them back instead of offering assistants |

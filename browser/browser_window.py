@@ -2564,8 +2564,13 @@ class BrowserWindow(QMainWindow):
         )
 
     def _apply_menu_order(self, order) -> None:
-        """Reorder the menu bar, keeping every menu visible."""
-        reorder_menus(self.menuBar(), getattr(self, "_layout_menus", {}), order)
+        """Reorder the menu bar and the ☰ menu's sub-menus (where people look
+        with the menu bar hidden, the default), keeping every menu visible."""
+        menus = getattr(self, "_layout_menus", {})
+        reorder_menus(self.menuBar(), menus, order)
+        browser_menu = getattr(self, "browser_menu", None)
+        if browser_menu is not None:
+            reorder_menus(browser_menu, menus, order)
 
     def _apply_sidebar_layout(self) -> None:
         """Move and resize the docked agent sidebar to match the layout.

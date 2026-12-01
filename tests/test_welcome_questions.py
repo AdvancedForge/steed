@@ -107,6 +107,15 @@ class WindowTests(unittest.TestCase):
         self.assertFalse(native())
         self.answer("ai", "daily")
         self.assertEqual(preferences_from_config(config).menu_order[0], "agents")
+        # "The Agents menu comes first" in the ☰ menu too: with the menu bar
+        # hidden (the default) Agents was still its last sub-menu.
+        submenus = [
+            action.menu()
+            for action in self.window.browser_menu.actions()
+            if action.menu() is not None
+        ]
+        self.assertIs(submenus[0], self.window._layout_menus["agents"])
+        self.assertEqual(len(submenus), len(self.window._layout_menus))
         self.assertTrue(self.errands())
         self.assertTrue(config.get("agent_notifications"))
         # Top sites stay on whatever the answer (reviewers found New Tab bare):
@@ -114,6 +123,12 @@ class WindowTests(unittest.TestCase):
         self.assertTrue(self.settings()["top_sites"])
         self.answer("ai", "rarely")
         self.assertEqual(preferences_from_config(config).menu_order[-1], "agents")
+        submenus = [
+            action.menu()
+            for action in self.window.browser_menu.actions()
+            if action.menu() is not None
+        ]
+        self.assertIs(submenus[-1], self.window._layout_menus["agents"])
         self.assertFalse(self.errands())
         # Your most visited sites, without errands.
         self.assertTrue(self.settings()["top_sites"])
