@@ -89,6 +89,21 @@ FOOTNOTED = (
 ).encode()
 
 
+# A name in straight quotes around a link, as an encyclopedia writes it
+# (Defuddle put spaces inside the quotes: " Quantum ").
+QUOTED = (
+    '<meta charset="utf-8"><title>Firefox</title><main><h1>Firefox</h1>'
+    + "".join(
+        "<p>Firefox began incorporating new technology under the codename"
+        ' "<a href="/wiki/Firefox_Quantum">Quantum</a>" to promote'
+        ' <a href="/wiki/Parallel_computing">parallelism</a> and a more intuitive'
+        f' interface, said "<b>the</b> team" ({n}).</p>'
+        for n in range(6)
+    )
+    + "</main>"
+).encode()
+
+
 def png_bytes():
     from PyQt6.QtCore import QBuffer, QIODevice
     from PyQt6.QtGui import QColor, QImage
@@ -118,6 +133,8 @@ class Pages(BaseHTTPRequestHandler):
             if self.path == "/essay"
             else FOOTNOTED
             if self.path == "/footnotes"
+            else QUOTED
+            if self.path == "/quoted"
             else GUIDE
             if self.path == "/guide"
             else IMAGES.get(self.path, ARTICLE)
@@ -473,6 +490,16 @@ class ReaderTests(unittest.TestCase):
                 self.assertIn("A synthetic note.", text)
                 self.assertNotIn("^", text)
                 self.assertNotIn("↩", text)
+
+    def test_words_in_quotes_around_a_link_keep_no_stray_spaces(self):
+        # Reader showed the codename " Quantum " on Wikipedia's Firefox page.
+        for engine in ("defuddle", "readability", "steed"):
+            with self.subTest(engine=engine):
+                found = self.read_with(engine, "/quoted")
+                text = " ".join(b["text"] for b in found["blocks"])
+                self.assertIn('codename "Quantum" to promote parallelism', text)
+                self.assertIn('said "the team" (0)', text)
+                self.assertNotIn('" Quantum "', text)
 
     def test_defuddle_and_readability_read_old_style_essays(self):
         steed = self.read_with("steed", "/essay")
