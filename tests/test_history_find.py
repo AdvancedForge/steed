@@ -165,7 +165,19 @@ class FindDialogTests(unittest.TestCase):
             self.assertEqual(config.get("watch_agent"), "codex")
             self.assertEqual(dialog.command[0], "codex")
             self.assertIn("Codex looks through", dialog.note.text())
+        # Remember what I read: whether it is on, and its switch, right here
+        # (not only "with Remember what I read on").
+        config.set("remember_pages", False)
+        dialog = FindInHistoryDialog(self.window, ["claude", "-p"])
+        self.assertNotIn("Remember what I read on", dialog.note.text())
+        self.assertFalse(dialog.remember.isChecked())
+        self.assertTrue(dialog.remember_note.text().startswith("Off: only titles"))
+        self.assertIn("Settings → General", dialog.remember.toolTip())
+        dialog.remember.setChecked(True)
+        self.assertTrue(config.get("remember_pages"))
+        self.assertTrue(dialog.remember_note.text().startswith("On: your words"))
         dialog.close()
+        config.set("remember_pages", False)
 
     def test_remembered_text_finds_pages_on_this_computer(self):
         class Once(fixture.FakeOnce):

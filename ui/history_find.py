@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDialogButtonBox,
     QHBoxLayout,
@@ -152,6 +153,16 @@ class FindInHistoryDialog(HtmlSettingsDialog):
         self.note.setWordWrap(True)
         self.note.setProperty("role", "note")
         layout.addWidget(self.note)
+        # Remember what I read, right where it matters: whether it is on, and
+        # the switch (the same as Settings → General's).
+        self.remember = QCheckBox("Remember what I read")
+        self.remember.setChecked(bool(self.config.get("remember_pages", False)))
+        self.remember.toggled.connect(self._remember_changed)
+        layout.addWidget(self.remember)
+        self.remember_note = QLabel()
+        self.remember_note.setWordWrap(True)
+        self.remember_note.setProperty("role", "note")
+        layout.addWidget(self.remember_note)
         from services.embeddings import settings as embedding_settings
 
         service, model = embedding_settings(self.config)
@@ -278,8 +289,31 @@ class FindInHistoryDialog(HtmlSettingsDialog):
             else f"Describe it and {self.assistant_name} looks through the titles, "
             f"sites and dates of your last month ({len(self.pages)} pages: no "
             "page text, no banking, health or sign-in sites, nothing from "
-            "incognito). Nothing is kept. With Remember what I read on, the "
-            "words are also looked up in pages you read, on this computer."
+            "incognito). Nothing is kept."
+        )
+        self._remember_changed(self.remember.isChecked(), save=False)
+        host = self.presentation_host()
+        if host is not None:
+            host.publish()
+
+    def _remember_changed(self, on, save=True):
+        """Remember what I read, said as it is now: on, the words you type are
+        also looked up in the text of pages you read (on this computer); off,
+        how to have that."""
+        if save:
+            self.config.set("remember_pages", bool(on))
+        self.remember.setToolTip(
+            "Also in Settings → General. The text of pages you visit stays on "
+            "this computer; never incognito or sign-in pages; cleared with "
+            "your history."
+        )
+        self.remember_note.setText(
+            "On: your words are also looked up in the text of pages you read, "
+            "on this computer (from when it was turned on)."
+            if on
+            else "Off: only titles, sites and dates are searched. Turn it on to "
+            "find pages you read from now on by any words in them; their text "
+            "stays on this computer."
         )
         host = self.presentation_host()
         if host is not None:

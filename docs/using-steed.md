@@ -729,7 +729,9 @@ sign-in sites, nothing from incognito) and picks up to five matches; open the
 one you meant. Nothing is kept. With **Remember what I read** on, the
 description's words (without fillers such as "that article last week") are
 also looked up in the text of pages you read, on this computer; those
-matches show at once and nothing more is sent.
+matches show at once and nothing more is sent. The window says whether
+**Remember what I read** is on and has its switch (the same as Settings →
+General's), so you can turn it on there.
 
 **Find with** in the same window chooses how: one of your assistants by name
 (Claude Code, Codex, a model you added; your sidebar agent is marked), as
