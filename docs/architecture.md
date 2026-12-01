@@ -172,7 +172,9 @@ console, request and crash kind has a Steed name.
 
 **Memory & performance (`steed:memory`).** Open **View → Advanced → Memory & Performance…**,
 press **Shift+Esc** (Chrome's task manager key) or type `steed:memory`. Choose a mode on the axis from least memory to smoothest,
-then change any setting on its own (the mode then shows as Custom):
+then change any setting on its own (the mode then shows as Custom). Each
+figure and setting is one short line; what a figure counts, and what a setting
+does, opens on click:
 
 | Setting | Memory saver | Balanced (default) | Performance |
 | --- | --- | --- | --- |
