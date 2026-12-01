@@ -7609,6 +7609,7 @@ class BrowserWindow(QMainWindow):
             # shown is still the one from before, and may need refreshing.
             tab.load_started_at = monotonic()
         tab.load_progress = 0
+        tab.site_answered = False  # Until a load fails with the site's own page.
         tab.cosmetic_early = False  # Ads hidden once the page shows, not at its end.
         self._clear_crash_panel(tab)
         self._navigation_event(tab, "onBeforeNavigate")
@@ -7940,6 +7941,16 @@ class BrowserWindow(QMainWindow):
         browser, rather than leave a bare error."""
         if self._closing or sip.isdeleted(tab) or tab not in self.tabs:
             return
+        if code > 0:
+            # The site answered with a page of its own (a 403 or 503 with its
+            # check, as Cloudflare's "Just a moment…"): that page shows, as in
+            # Chrome, and loading it is not an error to report.
+            tab.site_answered = True
+            if (
+                tab is self._current_browser_tab()
+                and self.status_bar.currentMessage() == "Error loading page"
+            ):
+                self.status_bar.showMessage("Ready")
         if code == webengine.HTTP2_RESET:
             self._site_refused(tab, url)
         elif code == 403:
@@ -8072,7 +8083,10 @@ class BrowserWindow(QMainWindow):
         if tab == self.tabs[self.current_tab_index]:
             self._update_history_buttons()
             if ok or not getattr(tab, "quiet_stop", False):
-                self.status_bar.showMessage("Ready" if ok else "Error loading page")
+                answered = ok or getattr(tab, "site_answered", False)
+                self.status_bar.showMessage(
+                    "Ready" if answered else "Error loading page"
+                )
             self.find_bar.page_loaded()
             self._update_loading_indicator()
         tab.quiet_stop = False
