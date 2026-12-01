@@ -8,7 +8,15 @@ import base64
 from secrets import token_hex
 
 from PyQt6 import sip
-from PyQt6.QtCore import QBuffer, QIODevice, QItemSelectionModel, QPoint, Qt, QTimer
+from PyQt6.QtCore import (
+    QBuffer,
+    QIODevice,
+    QItemSelectionModel,
+    QPoint,
+    QRect,
+    Qt,
+    QTimer,
+)
 from PyQt6.QtGui import QGuiApplication, QImage, QTextDocument
 from PyQt6.QtWidgets import (
     QAbstractButton,
@@ -110,24 +118,40 @@ def page_frame(owner):
     return owner
 
 
+# The narrowest and shortest a popup is made to fit beside a docked panel
+# (below these it runs over the panel rather than become unreadable).
+POPUP_MIN = (360, 300)
+
+
 def place_popup(widget, owner, anchor=None, size=(780, 640)):
     """Keep the popup on its owner's screen, beside or below its trigger.
     Without one (a shortcut, a button in a page) it opens centred over its
     owner's page area, below the toolbar, rather than in the corner."""
     # Over a main window's page area, beside a panel docked next to it (the
-    # agent sidebar), not over it.
+    # agent sidebar), not over it: a popup wider or taller than the page area
+    # is made to fit it (Find a page you saw, Edit watch, a bookmark ran over
+    # the sidebar and cut its text).
     frame = page_frame(owner)
     centre = frame.mapToGlobal(frame.rect().center())
     point = anchor or centre
     screen = QGuiApplication.screenAt(point) or owner.screen()
     available = screen.availableGeometry().adjusted(8, 8, -8, -8)
-    widget.resize(min(size[0], available.width()), min(size[1], available.height()))
+    width, height = min(size[0], available.width()), min(size[1], available.height())
+    area = None
+    if anchor is None and frame is not owner:
+        area = QRect(frame.mapToGlobal(QPoint(0, 0)), frame.size()).adjusted(
+            12, 8, -12, -8
+        )
+        width = min(width, max(POPUP_MIN[0], area.width()))
+        height = min(height, max(POPUP_MIN[1], area.height()))
+    widget.resize(width, height)
     if anchor is None:
         top = owner.mapToGlobal(QPoint(0, 64)).y()
-        point = QPoint(
-            centre.x() - widget.width() // 2,
-            max(top, centre.y() - widget.height() // 2),
-        )
+        x = centre.x() - widget.width() // 2
+        if area is not None:
+            top = max(top, area.top())
+            x = max(area.left(), min(x, area.right() - widget.width() + 1))
+        point = QPoint(x, max(top, centre.y() - widget.height() // 2))
     widget.move(
         max(available.left(), min(point.x(), available.right() - widget.width() + 1)),
         max(available.top(), min(point.y(), available.bottom() - widget.height() + 1)),
@@ -161,7 +185,8 @@ class HtmlDialog(QDialog):
         )
         super().__init__(owner, flags)
         self.workspace = workspace
-        self.compact = compact
+        # A source can ask to be a small popup (the bookmark bubble).
+        self.compact = compact or bool(getattr(source, "popup_compact", False))
         self.header = header
         self.on_close = on_close
         self.source, self.owner = source, owner

@@ -11033,9 +11033,24 @@ class BrowserWindow(QMainWindow):
                 saved["title"],
                 identity=saved["id"],
                 folder=saved.get("folder", ""),
+                anchor=self._star_anchor(),
             )
             return
-        self._edit_bookmark(tab.url().toString(), tab.title())
+        self._edit_bookmark(
+            tab.url().toString(), tab.title(), anchor=self._star_anchor()
+        )
+
+    def _star_anchor(self):
+        """Where the bookmark bubble opens: under the address bar's star, its
+        right edge with the star's, as Chrome's does; None with the address
+        bar hidden (full screen, compact mode), so it opens over the page."""
+        from ui.bookmarks_dialog import BookmarkDialog
+
+        field = getattr(self.address_bar, "address_input", None)
+        if field is None or not field.isVisible():
+            return None
+        corner = field.mapToGlobal(QPoint(field.width(), field.height()))
+        return QPoint(corner.x() - BookmarkDialog.popup_size[0], corner.y() + 6)
 
     def _saved_bookmark(self, tab):
         """The bookmark the star shows for a tab (its address, or the one it
@@ -11058,7 +11073,9 @@ class BrowserWindow(QMainWindow):
         )
         return next((b for b in bookmarks if address and b["url"] == address), None)
 
-    def _edit_bookmark(self, url="", title="", *, identity=None, folder=""):
+    def _edit_bookmark(
+        self, url="", title="", *, identity=None, folder="", anchor=None
+    ):
         from ui.bookmarks_dialog import BookmarkDialog
 
         # In incognito, to the profile it came from (its bookmarks bar shows
@@ -11076,6 +11093,7 @@ class BrowserWindow(QMainWindow):
             identity=identity,
             folder=folder,
         )
+        dialog.popup_anchor = anchor
         if dialog.exec() == QDialog.DialogCode.Accepted and not self._closing:
             # Saved: the star fills (bookmarks changed) and this says so.
             where = (

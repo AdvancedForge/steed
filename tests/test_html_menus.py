@@ -235,6 +235,64 @@ class HtmlMenuTests(unittest.TestCase):
             window.removeDockWidget(dock)
             dock.deleteLater()
 
+    def test_a_dialog_wider_than_the_page_beside_a_sidebar_is_made_to_fit(self):
+        # Find a page you saw and Edit watch (780 wide) ran over the agent
+        # sidebar and cut its text ("he excerpt…"): they fit the page now.
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtWidgets import QDockWidget, QWidget
+
+        from ui.prompts import InputDialog
+
+        window = self.window()
+        window.resize(1000, 700)
+        dock = QDockWidget("Panel", window)
+        dock.setWidget(QWidget())
+        dock.setMinimumWidth(420)
+        window.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, dock)
+        dock.show()
+        try:
+            self.wait_for(lambda: window.page_area().width() < 600)
+            source = InputDialog(window)
+            source.setWindowTitle("Find a page you saw")
+            source.setLabelText("Describe it:")
+            source.popup_size = (780, 640)
+            host = window._present_dialog(source, modal=False, force_html=True)
+            area = window.page_area()
+            left = area.mapToGlobal(QPoint(0, 0)).x()
+            right = area.mapToGlobal(QPoint(area.width(), 0)).x()
+            placed = host.geometry()
+            host.close()
+            self.assertGreaterEqual(placed.left(), left)
+            self.assertLessEqual(placed.right(), right)
+            self.assertGreaterEqual(placed.width(), 360)  # Still readable.
+        finally:
+            window.removeDockWidget(dock)
+            dock.deleteLater()
+
+    def test_ctrl_d_opens_a_small_bubble_under_the_star(self):
+        # As Chrome's: a bubble under the star, not a big dialog over the
+        # page and the agent sidebar.
+        from ui.bookmarks_dialog import BookmarkDialog
+
+        window = self.window()
+        # Inside the test screen (800 by 600), which bounds every popup.
+        window.setGeometry(0, 0, 780, 560)
+        self.wait_for(lambda: window.address_bar.address_input.isVisible())
+        opened = []
+        with patch.object(BookmarkDialog, "exec", lambda dialog: opened.append(dialog)):
+            window._bookmark_current()
+        (source,) = opened
+        host = self.present(source, window)
+        field = window.address_bar.address_input
+        corner = field.mapToGlobal(QPoint(field.width(), field.height()))
+        placed = host.geometry()
+        host.reject()
+        self.assertTrue(host.compact)
+        self.assertLessEqual(placed.width(), 440)
+        self.assertLessEqual(abs(placed.right() + 1 - corner.x()), 2)
+        self.assertGreaterEqual(placed.top(), corner.y())
+        self.assertLess(placed.top(), corner.y() + 20)
+
     def test_a_name_prompt_has_the_keyboard_and_enter_confirms_it(self):
         from PyQt6.QtWidgets import QApplication
 
@@ -305,8 +363,12 @@ class HtmlMenuTests(unittest.TestCase):
             self.value(host, field + ".placeholder"),
             "No folder: choose one, or type a name for a new one",
         )
+        # Across the bubble (the field's own width is no wider than its text).
         self.wait_for(
-            lambda: self.value(host, field + ".getBoundingClientRect().width") > 400
+            lambda: self.value(
+                host,
+                f"{field}.getBoundingClientRect().width > innerWidth * 0.75",
+            )
         )
         host.reject()
 
