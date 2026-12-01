@@ -134,7 +134,8 @@ Open **View → Page Style** or **Settings → View → Page style**:
    and the colours it takes from the browser or photo are written no more
    specifically than `:root`, and your CSS comes last (on New Tab, after the
    photo's colours too); `:root[data-theme="dark"]` rules change only the dark
-   palette. Custom page HTML may add
+   palette. A Theme color your CSS sets shows the colour in effect, marked
+   "Set by your CSS", since the CSS wins over the swatch. Custom page HTML may add
    its own CSS after the inherited stylesheet. Styles cannot enable external
    requests or grant browser/data permissions.
 2. Show or hide the **top menu bar** and **bottom status bar**. The address bar's

@@ -119,6 +119,43 @@ class HtmlPageTests(unittest.TestCase):
             ),
         )
 
+    def test_a_colour_your_css_sets_shows_what_is_in_effect(self):
+        # Custom CSS turned the accent orange, and the Accent swatch on the
+        # same page stayed blue. A colour your CSS sets shows that colour, and
+        # says your CSS set it.
+        window, _, controller = self.loaded("style")
+        self.wait_for(lambda: self.value(controller, "!!$('color-accent')"))
+        before = self.value(controller, "$('color-accent').value")
+        self.assertNotEqual(before, "#ff7a1a")
+        self.assertFalse(
+            self.value(controller, "!!document.querySelector('.from-css')")
+        )
+        self.value(
+            controller,
+            "$('advanced-colours').open = true;"
+            " $('css').value = ':root { --accent: #ff7a1a; }'; $('save').click(); true",
+        )
+        self.wait_for(
+            lambda: self.value(controller, "$('color-accent').value") == "#ff7a1a"
+        )
+        note = self.value(
+            controller,
+            "$('color-accent').parentElement.querySelector('.from-css')"
+            "?.textContent || ''",
+        )
+        self.assertIn("Set by your CSS", note)
+        # Colours your CSS leaves alone keep theirs, without a note.
+        self.assertFalse(
+            self.value(
+                controller, "!!$('color-bg').parentElement.querySelector('.from-css')"
+            )
+        )
+        # Taken out of your CSS, the swatch shows the theme's colour again.
+        self.value(controller, "$('css').value = ''; $('save').click(); true")
+        self.wait_for(
+            lambda: self.value(controller, "$('color-accent').value") == before
+        )
+
     def test_style_apply_bar_stays_at_the_bottom_of_the_window(self):
         window, _, controller = self.loaded("style")
         self.assertEqual(

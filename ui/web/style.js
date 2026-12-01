@@ -15,16 +15,38 @@ function chromeFields() {
     mark(); wrap.append(heading, input, note, clear); grid.append(wrap);
   }
 }
+// Your own CSS comes last and wins: a colour it sets shows what is in effect
+// (as this page draws it), and says so, rather than the colour it overrides.
+function cssSets(token) {
+  return new RegExp('(^|[\\s;{])' + token + '\\s*:').test(state.values.css || '');
+}
+function inEffect(token) {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+  if (!raw) return '';
+  const probe = document.createElement('canvas').getContext('2d');
+  probe.fillStyle = '#000000'; probe.fillStyle = raw;
+  return /^#[0-9a-f]{6}$/i.test(probe.fillStyle) ? probe.fillStyle : '';
+}
+let paletteCss = null;
 function paletteFields() {
   const base = {...state.palettes[$('theme').value]};
   if ($('accent').value !== state.defaults.accent) { base.accent = $('accent').value; base['accent-hover'] = $('accent').value; }
   const grid = $('palette-fields'); grid.replaceChildren();
+  paletteCss = state.values.css || '';
   for (const [token, label] of Object.entries(state.guide.colors)) {
-    const key = token.slice(2), wrap = document.createElement('div'), heading = document.createElement('label'), input = document.createElement('input'), code = document.createElement('code');
+    const key = token.slice(2), wrap = document.createElement('div'), heading = document.createElement('label'), input = document.createElement('input');
     heading.htmlFor = 'color-' + key; heading.textContent = label;
-    input.id = heading.htmlFor; input.type = 'color'; input.value = colors[key] || base[key];
+    const fromCss = cssSets(token) ? inEffect(token) : '';
+    input.id = heading.htmlFor; input.type = 'color'; input.value = fromCss || colors[key] || base[key];
     input.oninput = () => { colors[key] = input.value; };
-    input.title = token; wrap.append(heading, input); grid.append(wrap);
+    input.title = token; wrap.append(heading, input);
+    if (fromCss) {
+      const note = document.createElement('code'); note.className = 'from-css';
+      note.textContent = 'Set by your CSS · ' + fromCss;
+      input.title = token + ' is set by your own CSS below, which wins over this colour';
+      wrap.append(note);
+    }
+    grid.append(wrap);
   }
 }
 function guide() {
@@ -131,6 +153,8 @@ window.steedUI = {render(next) {
   $('theme-hint').textContent = next.private ? 'Incognito windows are always dark.' : "Applies at once, to every window and Steed's pages. It is the same setting as Dark appearance in Settings → View.";
   if (context !== next.context) { context = next.context; sequence = 0; fill(next.values); $('all_profiles').checked = false; }
   guide(); chromeFields(); document.documentElement.dataset.theme = next.dark ? 'dark' : 'light';
+  // Your CSS changed (applied here or elsewhere): the colours it sets follow.
+  if ((next.values.css || '') !== paletteCss) paletteFields();
   // Show newly saved values unless the user is in the middle of editing them.
   if (!layoutDirty && JSON.stringify(next.layout.values) !== layoutShown) layoutFields(next.layout);
   $('profile').textContent = 'Editing: ' + next.profile;
