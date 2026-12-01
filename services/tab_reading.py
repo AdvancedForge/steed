@@ -10,8 +10,8 @@ stays in memory, not in the task's records (they keep how much was read).
 
 A long page comes in parts: each read gives at most TEXT_LIMIT characters and
 says which part it is and how long the page is, and offset reads on. A page
-you sent in the chat, or the rest of one you let it read, is read without
-asking again.
+you sent in the chat, the rest of one you let it read, or a tab you handed to
+the chat (Give tab control) is read without asking again.
 """
 
 import sqlite3
@@ -262,6 +262,8 @@ class TabReading:
             (policy == "always" and public)
             or self.service.auto_approve_requests
             or self.shared(task_id, address, reading_on=offset > 0)
+            # A tab you handed to this chat: it may read it already.
+            or self.service.live_tabs.handed(task_id, view)
         ):
             self._answer(entry)
         else:

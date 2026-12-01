@@ -83,7 +83,9 @@ asking again). Every agent Steed runs, and outside ones through Steed's MCP
 server, is told the same: answer about a page from the text it read, and
 what the page doesn't cover (what a word means, how two things differ) from
 general knowledge, saying plainly that part isn't from the page.
-`browser.read_tab` (the page in front, with your OK) gives at most 20,000
+`browser.read_tab` (the page in front, with your OK; a tab you handed to the
+chat with **Give tab control** is read without asking again, while pressing
+buttons and sending forms there keep their own rule) gives at most 20,000
 characters at a time, says which part it is and how long the page is, and
 reads on from an offset without asking again; the chat shows a line for each
 read, such as **Codex read part of “Horse – Wikipedia”: characters

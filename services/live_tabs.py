@@ -144,6 +144,18 @@ class LiveTabs:
                 views.append(view)
         return views
 
+    def handed(self, task_id, view):
+        """Whether you handed this tab to this task and its grant lets it
+        read the page the tab shows now (a tab moved to another site, or
+        taken back, is not)."""
+        if not any(view is held for held in self.controlled(task_id)):
+            return False
+        try:
+            self.service._grants[task_id][1].check("read", url=view.url().toString())
+        except (TaskPermissionError, KeyError, ValueError):
+            return False
+        return True
+
     def activate(self, task_id):
         live = self.service._grants.get(task_id)
         if live is None:
