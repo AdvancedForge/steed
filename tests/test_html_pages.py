@@ -323,7 +323,7 @@ class HtmlPageTests(unittest.TestCase):
             settings, "document.querySelector('[data-panel=privacy]').textContent"
         )
         self.assertIn("copies the cookies that keep you signed in", privacy)
-        self.assertIn("Passwords are never copied", privacy)
+        self.assertIn("never passwords", privacy)
         # Your own CSS says plainly that websites aren't what it styles, and
         # where their styles go.
         self.assertIn(
