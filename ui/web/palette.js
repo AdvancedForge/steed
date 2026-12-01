@@ -52,10 +52,12 @@ function askRows(body) {
   const asks = named.length ? [[named[0][0], named[0][1], body.slice(named[0][0].length).trim()]]
     : agents.length ? agents.map(([token, name]) => [token, name, body.trim()])
     : [['', 'your assistant', body.trim()]];
+  // "With this page" only where a web page goes with it (not on New Tab).
+  const page = state.ask.page;
   return asks.map(([token, name, question], index) => ({
     id: 'ask-' + index, kind: 'ask',
-    title: question ? 'Ask ' + name + ': “' + question + '”' : 'Ask ' + name + ' about this page',
-    detail: 'Your assistant answers, with this page',
+    title: question ? 'Ask ' + name + ': “' + question + '”' : 'Ask ' + name + (page ? ' about this page' : ''),
+    detail: page ? 'Your assistant answers, with this page' : 'Your assistant answers',
     text: token ? ('@' + token + ' ' + question).trimEnd() : '@' + body.trim(),
   }));
 }

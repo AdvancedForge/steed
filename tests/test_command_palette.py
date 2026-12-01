@@ -187,6 +187,78 @@ class CommandPaletteTests(unittest.TestCase):
             native.hide()
             native.deleteLater()
 
+    def test_at_says_with_this_page_only_where_a_page_goes_with_it(self):
+        # On New Tab the rows read "Ask Claude Code: “…” · Your assistant
+        # answers, with this page", but New Tab has no page to send.
+        from PyQt6.QtCore import QUrl
+
+        from ui.command_palette import NativeCommandPalette
+
+        agents = [("claude", "Claude Code")]
+        rows = (
+            "[...document.querySelectorAll('#results li')].map(li => "
+            "[li.querySelector('.title').textContent,"
+            " li.querySelector('.detail').textContent])"
+        )
+
+        def asked(text):
+            palette = self.opened()
+            self.js(
+                palette,
+                "(() => { const q = document.getElementById('query'); q.value = "
+                + repr(text)
+                + "; q.dispatchEvent(new Event('input')); return true; })()",
+            )
+            shown = self.js(palette, rows)
+            palette.hide()
+            native = NativeCommandPalette(self.window)
+            try:
+                native.present(text)
+                return shown, native.results.item(0).text()
+            finally:
+                native.hide()
+                native.deleteLater()
+
+        with patch.object(self.window, "_suggestion_agents", return_value=agents):
+            newtab = self.window._new_tab(url="steed:newtab", return_tab=True)
+            self.wait(lambda: newtab.url().scheme() == "steed")
+            self.assertEqual(
+                asked("@Which is cheaper?"),
+                (
+                    [
+                        [
+                            "Ask Claude Code: “Which is cheaper?”",
+                            "Your assistant answers",
+                        ]
+                    ],
+                    "Ask · Ask Claude Code: “Which is cheaper?”",
+                ),
+            )
+            self.assertEqual(
+                asked("@"),
+                (
+                    [["Ask Claude Code", "Your assistant answers"]],
+                    "Ask · Ask Claude Code",
+                ),
+            )
+            # A web page goes with the question, and the rows say so.
+            newtab.setHtml(
+                "<title>Kettles</title><p>Steel.</p>", QUrl("https://shop.example/")
+            )
+            self.wait(lambda: newtab.url().host() == "shop.example")
+            self.assertEqual(
+                asked("@"),
+                (
+                    [
+                        [
+                            "Ask Claude Code about this page",
+                            "Your assistant answers, with this page",
+                        ]
+                    ],
+                    "Ask · Ask Claude Code about this page",
+                ),
+            )
+
     def test_at_asks_the_agent_and_percent_searches_tabs(self):
         # "@" asked the agent in the address bar but searched tabs in the
         # palette. It asks the agent in both now; tabs have "%" (Firefox's
