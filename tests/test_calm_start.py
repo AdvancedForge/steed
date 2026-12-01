@@ -31,7 +31,27 @@ class PieceTests(unittest.TestCase):
         ready = welcome_steps("photo", glass=False, ready=["Codex"])
         self.assertIn("Already on this computer: Codex", ready)
         # Done, skip, or Start browsing at the end of the tour.
-        self.assertEqual(page.count("steed://action/start"), 3)
+        self.assertEqual(page.count("steed://action/start"), 4)
+        self.assertNotIn("<script", page)
+
+    def test_welcome_can_be_skipped_from_the_top_and_the_agent_step_alone(self):
+        # All three reviewers found Welcome long, asking for an agent before
+        # any page; none saw the small "Skip the tour" in the corner.
+        page = welcome_steps("photo", glass=False)
+        skip = page.index("I'll explore myself")
+        self.assertLess(skip, page.index('id="look"'))  # First, near the top.
+        link = page[page.rindex("<a ", 0, skip) : skip]
+        self.assertIn('href="steed://action/start"', link)
+        self.assertIn("Settings → Everything", link)  # Where Welcome waits.
+        self.assertNotIn("Skip the tour", page)
+        # Your things ends the tour too; the agent step is a choice after it.
+        bring = page.split('id="bring"')[1].split("</section>")[0]
+        self.assertIn('href="steed://action/start">Start browsing', bring)
+        self.assertIn("an assistant (optional)", bring)
+        self.assertIn(">Agent (optional)</a>", page)
+        plain = welcome_steps("photo", glass=False, agents=False)
+        self.assertIn("I'll explore myself", plain)
+        self.assertNotIn("(optional)", plain)
         self.assertIn("newtab-set?glass=1", page)  # Glass is off: turns it on.
         self.assertIn("newtab-set?glass=0", welcome_steps("photo", glass=True))
         self.assertNotIn("<script", page)

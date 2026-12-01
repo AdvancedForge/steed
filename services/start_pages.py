@@ -1513,10 +1513,17 @@ def welcome_steps(background, glass, ready=(), given=None, agents=True):
 
     return (
         '<div class="onboard">'
+        # First in the page (and beside the step names on every step): the
+        # way past all of it, with Steed's defaults (all three reviewers
+        # missed a small "Skip the tour" in the corner).
+        '<a class="skip" href="steed://action/start" title="Start browsing now with '
+        "Steed's defaults. Welcome stays in Settings → Everything.\">"
+        "I'll explore myself</a>"
         '<ol class="steps" aria-label="Getting started">'
         '<li><a href="#look">Look</a></li><li><a href="#you">You</a></li>'
         '<li><a href="#bring">Your things</a></li>'
-        '<li><a href="#agent">Agent</a></li></ol>'
+        f'<li><a href="#agent">{"Agent (optional)" if agents else "Agent"}</a></li>'
+        "</ol>"
         '<section id="look" class="step"><h1>Welcome to Steed.</h1>'
         "<p>First, how should it look? You can change it any time.</p>"
         '<h2 class="choice">Background</h2>'
@@ -1555,14 +1562,22 @@ def welcome_steps(background, glass, ready=(), given=None, agents=True):
         '<div class="actions"><a class="button" href="steed://action/import">'
         "Import from a browser…</a>"
         '<a class="button secondary" href="steed://action/import-file">'
-        "Import a bookmarks file…</a>"
-        '<a class="button secondary" href="#agent">Not now</a></div></section>'
+        "Import a bookmarks file…</a></div>"
+        # The agent step is skipped on its own: browsing starts here.
+        '<div class="actions then"><a class="button secondary" '
+        'href="steed://action/start">Start browsing</a>'
+        + (
+            '<a class="later" href="#agent">Next: an assistant (optional)</a>'
+            if agents
+            else '<a class="later" href="#agent">Next</a>'
+        )
+        + "</div></section>"
         + (
             AGENT_STEP + assistant_cards(ready) + AGENT_ACTIONS + AGENT_TOUR
             if agents
             else PLAIN_STEP
         )
-        + '<a class="skip" href="steed://action/start">Skip the tour</a></div>'
+        + "</div>"
     )
 
 
@@ -2170,8 +2185,15 @@ html:has(body.onboarding) { scrollbar-gutter: stable; }
 .step .tile.glass .tile-art { background: linear-gradient(135deg, color-mix(in srgb, #fff 35%, transparent), color-mix(in srgb, #fff 8%, transparent)),
   linear-gradient(160deg, #577590, #f3722c); }
 .step .actions { display: flex; gap: 10px; margin-top: 26px; flex-wrap: wrap; }
-/* Beside the step names, so it is in reach on every step. */
-.onboard .skip { position: absolute; top: 10px; right: 24px; color: var(--muted); font-size: 13px; }
+/* Beside the step names, so it is in reach on every step: a button you
+   see, not a small link in the corner. */
+.onboard .skip { position: absolute; top: 0; right: 24px; padding: 6px 14px; border-radius: 999px;
+  color: var(--ink); font-size: 13px; font-weight: 600; text-decoration: none; background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
+.onboard .skip:hover { border-color: var(--accent); }
+.step .actions.then { align-items: center; margin-top: 14px; }
+.step .later { color: var(--muted); font-size: 14px; font-weight: 600; }
+.step .later:hover { color: var(--ink); }
 @keyframes step-in { from { opacity: 0; transform: translateY(10px); } }
 html:not([data-effects=minimal]) .step:target, html:not([data-effects=minimal]) .onboard:not(:has(.step:target)) #look {
   animation: step-in .45s cubic-bezier(.22, 1, .36, 1); }

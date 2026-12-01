@@ -20,8 +20,10 @@ open each setup directly, noting any coding agent already installed. **A coding
 agent** picks Codex or Claude Code for the sidebar's chats, whichever is
 installed (asking which when both are); **Use another agent…** there adds any
 other agent by its name and the command that starts it. Every
-step can be skipped; **Start browsing** (or *Skip the tour*)
-completes it, and Settings → Everything → Welcome takes it again.
+step can be skipped: **I'll explore myself**, beside the step names on every
+step, starts browsing with Steed's defaults; *Your things* ends with **Start
+browsing**, so the agent step is a choice after it (**Next: an assistant
+(optional)**); and Settings → Everything → Welcome takes it again.
 
 The questions are optional, and each answer sets a few defaults at once and
 says which under it (all can be changed later):
