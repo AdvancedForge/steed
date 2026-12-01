@@ -635,9 +635,10 @@ grants.
 
 The card also shows **Model: …**, using the resolved model and
 provider returned by the running App Server thread. A reported model reroute
-updates the name and shows the previous model for that turn. **Model** in
-Settings and tools selects it for future chats; changing it does not
-change the selected conversation. When the runtime reports no valid model (and for other MCP clients), no model is
+updates the name and shows the previous model for that turn. **Model for new
+chats** in Settings and tools selects it for future chats; changing it does not
+change the selected conversation (the model chip by the message box is the open
+chat's own). When the runtime reports no valid model (and for other MCP clients), no model is
 shown, rather than a guess from the selector.
 After a chat ends, its name is marked **last reported** for this browser run;
 these transient reports are not restored from old chat history after restart.
@@ -759,8 +760,9 @@ permissions; historical conversation is not automatically sent to it.
 
 #### Choosing each agent's model
 
-**Settings and tools → Model** chooses the model for each connected agent's
-new chats, and Steed remembers it per agent (`agent_models` in
+**Settings and tools → Model for new chats** chooses the model for each
+connected agent's new chats (the chip by the message box changes the open
+chat's), and Steed remembers it per agent (`agent_models` in
 `config.json`):
 
 - **Codex:** its default, or any model Codex lists (Steed asks Codex's

@@ -984,12 +984,16 @@ class HtmlAgentTests(unittest.TestCase):
                     sidebar,
                     "[document.getElementById('welcome-agent').title,"
                     " document.getElementById('model').title,"
-                    " document.getElementById('agent').options[1].title]",
+                    " document.getElementById('agent').options[1].title,"
+                    " document.querySelector('label[for=model]').textContent]",
                 ),
                 [
                     "Agent: Gemini CLI on this computer",
-                    "Model: Gemini CLI's default (gemini-3.5)",
+                    # Settings and tools: the model new chats start with, not
+                    # the open chat's (that one is by the message box).
+                    "Model for new chats: Gemini CLI's default (gemini-3.5)",
                     "Gemini CLI on this computer",
+                    "Model for new chats",
                 ],
             )
         self.assertLessEqual(sidebar.width(), 400)

@@ -623,7 +623,9 @@ function renderAgents(next) {
       $(id).dataset.key = modelsKey;
     }
     $(id).value = next.new_model || "";
-    showChosen(id, "Model: ");
+    // In Settings and tools it is the one new chats start with (the open
+    // chat's is the one by the message box); under Start, the new chat's.
+    showChosen(id, id === "model" ? "Model for new chats: " : "Model: ");
   }
   visible("model-row", current.models.length > 1);
   visible("welcome-model-row", next.available && current.models.length > 1);
