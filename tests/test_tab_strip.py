@@ -66,6 +66,35 @@ class TabStripTests(unittest.TestCase):
     def settle(self, count):
         self.wait(lambda: len(self.rendered()) == count)
 
+    def test_a_change_to_one_tab_leaves_the_others_rows_alone(self):
+        # Every change (a title, a page loading) built every tab's row again
+        # and put them all back: each render left about 0.3 MB of garbage the
+        # strip freed only at its next full collection, so the strip grew
+        # about 2 MB a tab and kept it after tabs closed.
+        for _ in range(3):
+            self.window._new_tab(url="about:blank")
+        self.settle(len(self.window.tabs))
+        self.wait(lambda: not any(tab.is_loading for tab in self.window.tabs))
+        end = time.monotonic() + 1
+        while time.monotonic() < end:  # The last loading changes are drawn.
+            self.app.processEvents()
+            time.sleep(0.01)
+        self.js(
+            "document.querySelectorAll('.tab').forEach((t, i) => t.__row = i); true"
+        )
+        self.strip.set_tab_title(1, "Renamed")
+        self.wait(lambda: self.rendered()[1]["title"] == "Renamed")
+        kept = self.js(
+            "[...document.querySelectorAll('.tab')].map(t => t.__row ?? null)"
+        )
+        # The other rows are the same nodes, where they were; the renamed one
+        # is new.
+        self.assertEqual(kept, [0, None, 2, 3])
+        # Its row went back in its place, and it is in the strip once.
+        self.assertEqual(
+            [record["title"] for record in self.rendered()].count("Renamed"), 1
+        )
+
     def test_the_two_tabs_of_a_split_are_marked(self):
         window = self.window
         first = window.tabs[0]

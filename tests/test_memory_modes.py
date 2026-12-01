@@ -316,8 +316,13 @@ class MemoryModeTests(unittest.TestCase):
 
         self.wait(figures)
         text = shown[-1]
-        for plain in ("running", "unloaded to save memory", "Sign-in sharing"):
+        for plain in ("running", "unloaded to save memory"):
             self.assertIn(plain, text)
+        # What sign-in sharing copies, so it doesn't read as copying logins.
+        self.assertIn(
+            "Copying Global's sign-ins (cookies, not passwords) to your other profiles",
+            text,
+        )
         # The sign-in sharing settings say what they are for in plain words,
         # not how the web engine works inside ("Why cookie helpers: the web
         # engine can't list…" read as internals to a power user).
@@ -341,6 +346,9 @@ class MemoryModeTests(unittest.TestCase):
         self.assertIn("still in memory", states[0])
         self.assertIn("Unloaded", states[0])
         self.assertIn("loads again when you select it", states[0])
+        self.assertIn(
+            "sign-in cookies into your other profiles, never passwords", states[0]
+        )
         usage = memory_modes.usage([self.window])
         self.assertTrue(usage["available"])
         self.assertGreater(usage["total_mb"], 0)
@@ -453,6 +461,307 @@ class MemoryModeTests(unittest.TestCase):
         )
         self.assertIn("Unloading 1 tab", page.notice)
         self.wait(lambda: webengine.tab_state(typed.page()) == webengine.UNLOADED)
+
+    def test_unloading_tabs_gives_their_memory_back_to_the_system(self):
+        # The engine keeps several MB in Steed's own process for each loaded
+        # tab. Unloaded, that is freed, but the C heap keeps it until it is
+        # trimmed: measured, 100 MB stayed after unloading ten tabs.
+        background = self.window._new_tab(url="about:blank#gone", return_tab=True)
+        self.wait(lambda: background.url().toString() == "about:blank#gone")
+        self.window._switch_tab(0)
+        self.wait(lambda: background.page().recommendedState() != State.Active)
+        with patch.object(memory_trim, "schedule") as schedule:
+            self.window._discard_tab(background)
+            self.wait(lambda: background.page().lifecycleState() == State.Discarded)
+        schedule.assert_called()
+        # Free memory now gives it back once its tabs have gone, before it
+        # says how much it freed (at the press, nothing was freed yet).
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        page = tab.workspace_controller
+        self.wait(lambda: page.surface.ready)
+        steps = []
+
+        def measured(windows):
+            steps.append("measured")
+            return {"total_mb": 100}
+
+        with (
+            patch.object(memory_trim, "release_now", lambda: steps.append("trimmed")),
+            patch.object(memory_modes, "usage", measured),
+        ):
+            page._freed(300, {"unloaded": 1, "inspectors": 0})
+        self.assertEqual(steps[:2], ["trimmed", "measured"])
+        self.assertIn("200 MB freed", page.notice)
+
+    def page_text(self, page, element):
+        out = []
+        page.surface.page.runJavaScript(
+            f"document.getElementById('{element}').innerText", out.append
+        )
+        self.wait(lambda: out)
+        return out[0] or ""
+
+    def test_memory_page_shown_again_follows_dark_mode_at_once(self):
+        # Dark appearance turned on while it was in the background: shown
+        # again, it is dark at once (it stayed white until its next look).
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        page = tab.workspace_controller
+        self.wait(lambda: page.surface.ready)
+        page.timer.stop()  # Only what showing it does, not its next refresh.
+        self.window._new_tab(url="about:blank", return_tab=True)
+        self.assertFalse(page.isVisible())
+        self.config.dark_mode = True
+        self.changed()
+        self.window._switch_tab(self.window.tabs.index(tab))
+
+        def theme():
+            out = []
+            page.surface.page.runJavaScript(
+                "document.documentElement.dataset.theme", out.append
+            )
+            self.wait(lambda: out)
+            return out[0]
+
+        self.wait(lambda: theme() == "dark", timeout=2)
+
+    def test_memory_page_drops_an_unloaded_tab_at_once(self):
+        # Its figure stayed in the list for a while after the tab had gone.
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        class Pages(BaseHTTPRequestHandler):
+            def do_GET(self):
+                body = b"<title>Heavy</title><p>heavy"
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Pages)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        heavy = self.window._new_tab(
+            url=f"http://127.0.0.1:{server.server_port}/", return_tab=True
+        )
+        self.wait(lambda: heavy.title() == "Heavy" and not heavy.is_loading)
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        page = tab.workspace_controller
+        self.wait(lambda: page.surface.ready)
+        page.timer.stop()  # Only what the unload does, not the next refresh.
+        self.wait(lambda: heavy.page().renderProcessPid() > 0)
+        page.publish()
+        self.wait(lambda: "Heavy" in self.page_text(page, "heavy"))
+        page.command(
+            {
+                "context": page.context,
+                "sequence": page.sequence + 1,
+                "action": "unload",
+                "pid": heavy.page().renderProcessPid(),
+            }
+        )
+        # While the site saves its state, its figure reads as going.
+        self.assertIn("Unloading", self.page_text(page, "heavy"))
+        self.wait(lambda: heavy.page().lifecycleState() == State.Discarded)
+        # Gone, it leaves the list within moments.
+        self.wait(lambda: "Heavy" not in self.page_text(page, "heavy"), timeout=3)
+
+    def test_memory_figures_add_up_and_name_what_steed_started(self):
+        # The page showed Steed's own process and the pages' processes only:
+        # the engine's other helpers and the programs Steed started (an
+        # assistant's runtime) were in the total but nowhere else.
+        tree = [
+            (1, "browser"),
+            (2, "renderer"),
+            (3, "renderer"),
+            (4, "zygote"),
+            (5, "utility"),
+            (6, "helper"),
+            (7, "renderer"),
+        ]
+        kb = {
+            1: 300 * 1024 + 700,
+            2: 90 * 1024,
+            3: 50 * 1024 + 900,
+            4: 12 * 1024,
+            5: 8 * 1024,
+            6: 200 * 1024,
+            7: 400 * 1024,
+        }
+        with (
+            patch.object(memory_modes, "_process_tree", return_value=tree),
+            patch.object(memory_modes, "_pss_kb", kb.get),
+            patch.object(memory_modes, "_program", return_value="Claude Code"),
+            # Process 7 shows no page: a site's worker, after its tab went.
+            patch.object(memory_modes, "_page_pids", return_value={2, 3}),
+        ):
+            usage = memory_modes.usage([])
+        parts = usage["parts"]
+        self.assertEqual(parts["steed"], {"count": 1, "mb": 300})
+        self.assertEqual(parts["pages"], {"count": 2, "mb": 140})
+        self.assertEqual(parts["background"], {"count": 1, "mb": 400})
+        self.assertEqual(parts["engine"], {"count": 2, "mb": 20})
+        self.assertEqual(parts["programs"], {"count": 1, "mb": 200})
+        self.assertEqual(usage["programs"], ["Claude Code"])
+        self.assertEqual(usage["total_mb"], 1060)
+        # The page shows every part, so what it lists adds up to the total.
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        page = tab.workspace_controller
+        self.wait(lambda: page.surface.ready)
+        page.timer.stop()
+        with patch.object(memory_modes, "usage", return_value=usage):
+            page.publish()
+        self.wait(lambda: "Claude Code" in self.page_text(page, "usage"))
+        shown = self.page_text(page, "usage")
+        for figure in ("1060 MB", "300 MB", "140 MB", "400 MB", "20 MB", "200 MB"):
+            self.assertIn(figure, shown)
+        self.assertIn("background work, without a tab, in 1 process", shown)
+        self.assertIn("Browser helpers, in 2 processes", shown)
+        self.assertIn("Claude Code: 1 program Steed started", shown)
+
+    def test_a_sites_worker_left_after_unloading_is_counted_apart(self):
+        # Seconds after unloading 12 tabs, Steed "still used 2.6 GB": sites'
+        # service workers keep their processes, and what their tabs used,
+        # for up to a minute after the tabs have gone. The page counts those
+        # apart, and Free memory now says they end soon.
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        from browser import webengine
+
+        class Pages(BaseHTTPRequestHandler):
+            def do_GET(self):
+                worker = self.path.startswith("/sw.js")
+                body = (
+                    b"self.addEventListener('fetch', e => {});"
+                    if worker
+                    else b"<title>Worker</title><script>navigator.serviceWorker"
+                    b".register('/sw.js').then(() => navigator.serviceWorker.ready)"
+                    b".then(() => document.title = 'Ready')</script>"
+                )
+                self.send_response(200)
+                self.send_header(
+                    "Content-Type", "text/javascript" if worker else "text/html"
+                )
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Pages)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        tab = self.window._new_tab(
+            url=f"http://127.0.0.1:{server.server_port}/", return_tab=True
+        )
+        self.wait(lambda: tab.title() == "Ready")
+        pid = webengine.renderer_pid(tab.page())
+        self.window._switch_tab(0)
+        self.wait(lambda: tab.page().recommendedState() != State.Active)
+        self.window._discard_tab(tab)
+        self.wait(lambda: tab.page().lifecycleState() == State.Discarded)
+        # Its process lives on without a page, and is counted as such.
+        self.assertTrue(Path(f"/proc/{pid}").exists())
+        self.assertNotIn(pid, memory_modes._page_pids())
+        self.assertGreaterEqual(
+            memory_modes.usage([self.window])["parts"]["background"]["count"], 1
+        )
+        page = self.window._new_tab(url="steed:memory", return_tab=True)
+        memory = page.workspace_controller
+        self.wait(lambda: memory.surface.ready)
+        memory._freed(800, {"unloaded": 1, "inspectors": 0})
+        self.assertIn("Sites' background work still uses", memory.notice)
+        self.assertIn("it ends within a minute", memory.notice)
+
+    def test_steed_pages_in_background_tabs_unload_and_come_back(self):
+        # Settings, History, Memory… in background tabs kept their page and
+        # its process for good. They unload as web tabs do, and come back
+        # where they were: Settings at its section and scroll.
+        from browser import webengine
+
+        tab = self.window._new_tab(url="steed:settings", return_tab=True)
+        dialog = self.window.settings_dialog
+        surface = dialog.surface
+        self.wait(lambda: surface.ready)
+        dialog.open_section("privacy")
+
+        def js(source):
+            out = []
+            surface.page.runJavaScript(source, out.append)
+            self.wait(lambda: out)
+            return out[0]
+
+        self.wait(
+            lambda: (
+                js(
+                    "(() => { const c = document.getElementById('settings-content');"
+                    " c.scrollTop = 300; return c.scrollTop; })()"
+                )
+                == 300
+            )
+        )
+        history = self.window._new_tab(url="steed:history", return_tab=True)
+        self.wait(lambda: history.workspace_controller.surface.ready)
+        self.window._new_tab(url="about:blank#front", return_tab=True)
+        pid = webengine.renderer_pid(surface.page)
+        self.assertGreater(pid, 0)
+        memory_modes.free_now([self.window])
+        self.wait(lambda: surface.asleep)
+        self.wait(lambda: history.workspace_controller.surface.asleep)
+        # Its page process has ended, and the empty page under it went too.
+        self.wait(lambda: not Path(f"/proc/{pid}").exists())
+        self.assertEqual(webengine.renderer_pid(surface.page), 0)
+        self.assertEqual(webengine.tab_state(tab.page()), webengine.UNLOADED)
+        self.assertEqual(tab.url().toString(), "steed:settings")
+        # Shown again: the same Settings, at its section and scroll.
+        self.window._switch_tab(self.window.tabs.index(tab))
+        self.wait(lambda: surface.ready and not surface.asleep)
+        self.assertIs(self.window.settings_dialog, dialog)
+        self.assertEqual(dialog._section, "privacy")
+        self.wait(
+            lambda: js("document.getElementById('settings-content').scrollTop") == 300
+        )
+        # Typed into, a page stays loaded.
+        js(
+            "(() => { const f = document.getElementById('home_page');"
+            " f.value = 'https://half.example/'; f.dispatchEvent(new Event('input',"
+            " {bubbles: true})); return true; })()"
+        )
+        self.window._switch_tab(self.window.tabs.index(history))
+        self.wait(lambda: not history.workspace_controller.surface.asleep)
+        memory_modes.free_now([self.window])
+        self.settle(1.5)
+        self.assertFalse(surface.asleep)
+        self.assertGreater(webengine.renderer_pid(surface.page), 0)
+
+    def test_a_sleeping_steed_page_closes_cleanly(self):
+        # Closed while asleep (its tab, or the window with it), a Steed page
+        # goes before its private profile, as an awake one does.
+        from PyQt6 import sip
+
+        tabs = [
+            self.window._new_tab(url="steed:" + name, return_tab=True)
+            for name in ("memory", "downloads")
+        ]
+        surfaces = [tab.workspace_controller.surface for tab in tabs]
+        for surface in surfaces:
+            self.wait(lambda surface=surface: surface.ready)
+        self.window._new_tab(url="about:blank#front", return_tab=True)
+        for tab in tabs:
+            self.window._discard_tab(tab)
+        for surface in surfaces:
+            self.wait(lambda surface=surface: surface.asleep)
+        page = surfaces[0].page
+        self.window._close_tab(self.window.tabs.index(tabs[0]))
+        self.wait(lambda: sip.isdeleted(page))
+        self.assertTrue(surfaces[0].disposed)
 
     def test_tab_strip_marks_dormant_tabs_and_keep_loaded_exempts_one(self):
         memory_modes.set_value(self.config, "tab_freeze_minutes", 2)

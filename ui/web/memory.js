@@ -12,16 +12,26 @@ function stat(value, label) {
 function usage(data) {
   const target = $('usage'); target.replaceChildren();
   if (!data || !data.available) { target.append(stat('—', 'Memory figures are only shown on Linux')); return; }
-  const renderers = data.processes.renderer || {count: 0, mb: 0};
+  const part = name => (data.parts || {})[name] || {count: 0, mb: 0};
   const count = (n, one, many) => n + ' ' + (n === 1 ? one : many);
   const tabs = data.tabs, helpers = data.inspectors;
-  target.append(stat(data.total_mb + ' MB', 'Steed in total'),
-    stat((data.processes.browser || {mb: 0}).mb + ' MB', 'Steed itself, without pages'),
-    stat(renderers.mb + ' MB', 'Web pages and Steed\'s panels, in ' + count(renderers.count, 'process', 'processes')),
+  const pages = part('pages'), engine = part('engine'), programs = part('programs'), background = part('background');
+  // The parts add up to the total: each process counts its share of what
+  // processes share (PSS), not all of it.
+  target.append(stat(data.total_mb + ' MB', 'Steed in total, with what it started'),
+    // Qt WebEngine draws every page in Steed's own process (no GPU process).
+    stat(part('steed').mb + ' MB', 'Steed itself: the app, its browser core and drawing pages'),
+    stat(pages.mb + ' MB', 'Web pages and Steed\'s own pages, in ' + count(pages.count, 'process', 'processes')));
+  // Page processes with no page: a site's service worker keeps its process,
+  // and what its tab used, for up to a minute after the tab has gone.
+  if (background.count) target.append(stat(background.mb + ' MB', 'Sites\' and extensions\' background work, without a tab, in ' + count(background.count, 'process', 'processes') + ': a site\'s ends within a minute of its last tab'));
+  if (engine.count) target.append(stat(engine.mb + ' MB', 'Browser helpers, in ' + count(engine.count, 'process', 'processes')));
+  if (programs.count) target.append(stat(programs.mb + ' MB', (data.programs || []).join(', ') + ': ' + count(programs.count, 'program', 'programs') + ' Steed started'));
+  target.append(
     stat(count(tabs.active, 'tab', 'tabs') + ' running', tabs.frozen + ' frozen and ' + tabs.unloaded + ' unloaded to save memory'),
     // The hidden helpers that share Global's sign-ins (cookie_snapshot).
     stat(helpers.total ? helpers.awake + ' working, ' + (helpers.total - helpers.awake) + ' resting' : 'None',
-      'Sign-in sharing between profiles'),
+      'Copying Global\'s sign-ins (cookies, not passwords) to your other profiles'),
     stat(state.pressure.available === null ? '—' : state.pressure.available + '%', 'Of this computer\'s memory free'));
 }
 // The tabs using the most memory, heaviest first, each with Unload.
@@ -32,7 +42,8 @@ function heavy(data) {
   for (const group of groups) {
     const item = document.createElement('li'), name = document.createElement('span'), size = document.createElement('strong');
     name.className = 'names'; name.textContent = group.names.join(', '); name.title = group.names.join('\n');
-    size.textContent = group.mb + ' MB';
+    // Being unloaded (the site saves its state first): its figure is about to go.
+    size.textContent = group.unloading ? 'Unloading…' : group.mb + ' MB';
     item.append(name, size);
     if (group.unload) {
       const button = document.createElement('button');

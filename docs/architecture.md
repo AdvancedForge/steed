@@ -83,7 +83,9 @@ profile that receives cookies shared from the global profile, and then for that
 profile and the global one. While you use just the global profile or incognito,
 nothing is inspected (about 80 MB per profile saved) and the cookie viewer shows
 live changes rather than a full reading. Switching back to "Start with Steed"
-starts the waiting inspections at once. A setting added in a newer Steed and
+starts the waiting inspections at once. Incognito shares no sign-ins, so even
+with Steed it is inspected only once a window shows it (for that window's full
+cookie list). A setting added in a newer Steed and
 never stored follows the mode your other settings match, so a Memory saver
 setup stays Memory saver.
 
@@ -212,17 +214,33 @@ site can save, waits up to 5 seconds and a further 0.3 seconds for storage
 writes to land, and unloads only if the page answered; otherwise the tab stays
 frozen and is retried at a later check (three tries per session). Discord, for
 example, keeps its sign-in only by saving it at that moment. Tabs playing audio, shared with an agent,
-with DevTools open or still loading, `steed:` pages and tabs you mark with
+with DevTools open or still loading, and tabs you mark with
 **Keep This Tab Loaded** (tab right-click menu; a marked frozen tab wakes at
 once; the mark is saved with the session) are never frozen or unloaded, and Steed never goes further than Qt WebEngine recommends for a page
-(a hidden page is frozen first and unloaded on a later check). Background tabs
+(a hidden page is frozen first and unloaded on a later check). Steed's own
+pages in background tabs (Settings, History, Memory, Downloads…) unload the
+same way, as Chrome unloads its `chrome://` tabs (`ui/page_sleep.py`,
+`HtmlSurface.sleep` and `wake`): the page and its process go, with the
+empty page under it, but the page's controller stays, so shown again it comes
+back at its section, with a draft and Back to Settings, scrolled where it was.
+A Steed page you typed into stays loaded until it is reloaded or closed. Background tabs
 are checked every 30 seconds. With delayed cookie wake-ups, cookies shared from
 the global profile reach other profiles up to that much later; opening or
 refreshing the cookie viewer always inspects immediately. The page also shows
-live usage in plain words — Steed's total, Steed itself without pages, web
-pages and Steed's panels (the renderers), tabs running, frozen and unloaded,
-cookie helpers (the cookie inspectors) working and resting, and how much of
-the computer's memory is free — then when tabs left in the background freeze
+live usage in plain words, each process counted by its proportional share
+(PSS: memory several processes share is split between them, so the parts add
+up to the total, where summed resident sizes would count it once per process)
+— Steed's total with what it started; Steed itself (the app, its browser core
+and the drawing of every page: Qt WebEngine draws in Steed's own process, so
+this grows with the tabs loaded); web pages and Steed's own pages (the
+renderers); page processes without a page (sites' and extensions' background
+work: a site's service worker keeps its process, and what its tab used, for
+up to a minute after its last tab has unloaded or closed, so right after Free
+memory now the total is still high, and the page says so); the browser's
+helper processes; programs Steed started (an
+assistant's runtime such as Claude Code or Codex, by name); tabs running,
+frozen and unloaded; sign-in sharing (the cookie inspectors) working and
+resting; and how much of the computer's memory is free — then when tabs left in the background freeze
 and unload with the settings in force (so none frozen a minute after opening
 tabs reads as not yet), and the tabs using the most (each page's
 renderer process, read from `/proc`; tabs of one site that share a process are
@@ -232,7 +250,13 @@ must keep running (above), including tabs that opened another or were opened by
 one, which the engine's advice (and so the timed unloading and low memory)
 keeps; it rests idle cookie helpers, frees a closed palette and returns freed
 memory, then says how many tabs went and how much memory that freed once the
-sites have saved their state. In one measured session (one
+sites have saved their state. A tab being unloaded reads **Unloading…** in the
+list and leaves it as soon as it has gone. The page refreshes every 3 seconds
+while it is shown and at once when it is shown again (with Dark appearance
+too). Each unload also hands what the tab held in Steed's own process back to
+the system (a glibc trim a few seconds after the last unload of a burst):
+measured offscreen, Steed's own process went from 317 MB to 215 MB after
+unloading ten of twelve tabs. In one measured session (one
 window, four background tabs, some cookie activity) Memory saver used about
 350 MB, Balanced about 520 MB and Performance about 575 MB.
 

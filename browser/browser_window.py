@@ -4975,6 +4975,7 @@ class BrowserWindow(QMainWindow):
                 self._start_page_changed(profile_name)
         self.tab_bar.remove_tab(index)
         self._dispose_tab(tab)
+        self._settings_maybe_unused()
         self.current_tab_index = (
             self.tabs.index(active) if active in self.tabs else max(0, index - 1)
         )
@@ -5554,6 +5555,7 @@ class BrowserWindow(QMainWindow):
             return
         tab.workspace_back = tab.workspace_forward = []
         self._detach_workspace(tab)
+        self._settings_maybe_unused()
         if getattr(tab, "agent_panel", False):
             self._return_agent_sidebar(tab)
         self.navigation.navigate(tab, self._text_to_qurl(url_text))
@@ -8162,8 +8164,11 @@ class BrowserWindow(QMainWindow):
 
     def _tab_keeps_running(self, tab):
         """Tabs that must stay active whatever the memory mode says."""
+        from ui import page_sleep
+
         if (
-            getattr(tab, "workspace_name", None)
+            # Steed's own pages unload as web tabs do (ui/page_sleep).
+            (getattr(tab, "workspace_name", None) and not page_sleep.can_sleep(tab))
             or getattr(tab, "agent_panel", False)
             or getattr(tab, "keep_loaded", False)
             or tab is getattr(self, "split_tab", None)
@@ -8215,6 +8220,11 @@ class BrowserWindow(QMainWindow):
         """Unload a background tab after letting the site save its state."""
         from browser.page_unload import DISCARD_TIMEOUT_MS, run_unload_handlers
 
+        if getattr(tab, "workspace_name", None):
+            from ui import page_sleep
+
+            page_sleep.sleep(self, tab)
+            return
         if getattr(tab, "unloading", False) or getattr(tab, "unload_failures", 0) >= 3:
             return
         tab.unloading = True
@@ -8244,6 +8254,14 @@ class BrowserWindow(QMainWindow):
                 # Waking it for the handlers made it active; unload next check.
                 webengine.set_tab_state(page, webengine.FROZEN)
             webengine.set_tab_state(page, webengine.UNLOADED)
+            # What the page held in Steed's own process (the engine keeps
+            # several MB there for each loaded tab) is freed, but the C heap
+            # keeps it until it is trimmed: measured, 100 MB after unloading
+            # ten tabs. Once a burst of unloads is over, it goes back.
+            from browser import memory_modes, memory_trim
+
+            memory_trim.schedule()
+            memory_modes.events().tab_unloaded.emit()
 
         run_unload_handlers([page], discard, DISCARD_TIMEOUT_MS)
 
@@ -10372,6 +10390,26 @@ class BrowserWindow(QMainWindow):
             controller.dispose()
             controller.hide()
             controller.deleteLater()
+
+    def _settings_maybe_unused(self):
+        """A tab closed, or left Steed's pages for a web page: Settings is
+        kept for Back from a page shown in its tab (and, with its draft,
+        across a profile switch), but once no tab leads back to it, it goes
+        (hidden, it kept a page process of its own for the rest of the
+        session)."""
+        if self.settings_dialog is not None:
+            QTimer.singleShot(0, self._drop_unused_settings)
+
+    def _drop_unused_settings(self):
+        dialog = self.settings_dialog
+        if (
+            dialog is None
+            or self._closing
+            or dialog.isVisible()
+            or self._settings_tab() is not None
+        ):
+            return
+        dialog.reject()  # Deleted on close; settings_dialog goes back to None.
 
     def _workspace_finished(self, controller):
         # closeEvent still needs the workspace address for its session snapshot.

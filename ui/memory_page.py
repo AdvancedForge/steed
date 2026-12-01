@@ -11,6 +11,9 @@ from ui.html_surface import HtmlSurface
 REFRESH_MS = 3000
 # After the tabs Free memory now unloads have gone, their processes end.
 FREED_SETTLE_MS = 1500
+# A tab has unloaded: its process ends within moments, and the figures
+# follow then rather than at the next refresh.
+UNLOADED_SETTLE_MS = 500
 
 
 def plural(count, noun):
@@ -38,7 +41,18 @@ class MemoryPage(QWidget):
         self.timer.setInterval(REFRESH_MS)
         self.timer.timeout.connect(self.publish)
         self.timer.start()
+        self.soon = QTimer(self)
+        self.soon.setSingleShot(True)
+        self.soon.setInterval(UNLOADED_SETTLE_MS)
+        self.soon.timeout.connect(self.publish)
+        memory_modes.events().tab_unloaded.connect(self.soon.start)
         self.publish()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        # In the background it skips its refreshes (and a change to light or
+        # dark): shown again, it is current at once, not at its next refresh.
+        QTimer.singleShot(0, self.publish)
 
     def windows(self):
         from browser.browser_window import BrowserWindow
@@ -52,7 +66,11 @@ class MemoryPage(QWidget):
         ]
 
     def publish(self):
-        if self.disposed or not self.isVisible() and self.surface.ready:
+        if (
+            self.disposed
+            or not self.isVisible()
+            and (self.surface.ready or self.surface.asleep)
+        ):
             return
         values = memory_modes.values(self.config)
         self.surface.publish(
@@ -168,8 +186,19 @@ class MemoryPage(QWidget):
         """Free memory now, done: how many tabs and how much memory."""
         if self.disposed:
             return
-        after = memory_modes.usage(self.windows())["total_mb"]
+        # The tabs have gone now: what they held in Steed's own process goes
+        # back to the system before it is measured (trimmed when you pressed
+        # the button, it had not been freed yet).
+        from browser import memory_trim
+
+        memory_trim.release_now()
+        now = memory_modes.usage(self.windows())
+        after = now["total_mb"]
         saved = before - after
+        # A site's service worker keeps its process, and what its tab used,
+        # for up to a minute after the tab has gone: say so, or the figure
+        # reads as all Steed will ever free (2.6 GB "after unloading").
+        lingering = now.get("parts", {}).get("background", {}).get("mb", 0)
         self.notice = (
             f"Unloaded {plural(freed['unloaded'], 'background tab')} and rested "
             f"sign-in sharing in {plural(freed['inspectors'], 'profile')}: "
@@ -177,6 +206,12 @@ class MemoryPage(QWidget):
                 f"{saved} MB freed, Steed now uses {after} MB."
                 if saved > 0
                 else f"Steed uses {after} MB."
+            )
+            + (
+                f" Sites' background work still uses {lingering} MB; it ends "
+                "within a minute."
+                if lingering
+                else ""
             )
         )
         self.publish()
@@ -186,6 +221,8 @@ class MemoryPage(QWidget):
             return
         self.disposed = True
         self.timer.stop()
+        self.soon.stop()
         self.registry.settings_changed.disconnect(self.publish)
         memory_modes.monitor().changed.disconnect(self.publish)
+        memory_modes.events().tab_unloaded.disconnect(self.soon.start)
         self.surface.dispose()

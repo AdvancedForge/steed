@@ -312,18 +312,105 @@ def _process_tree(root):
     return result
 
 
+# Programs Steed started (no engine process type), by a word in their
+# command line: an assistant's runtime, mostly.
+PROGRAMS = (
+    ("codex", "Codex"),
+    ("claude", "Claude Code"),
+    ("gemini", "Gemini CLI"),
+    ("dictation", "Dictation"),
+    ("agent_mcp", "Agent tools"),
+)
+
+
+def _program(pid):
+    """What a program Steed started is, in a word or two; "" once it has
+    ended (nothing left of it but its exit status)."""
+    try:
+        with open(f"/proc/{pid}/cmdline", "rb") as stream:
+            arguments = [a for a in stream.read().split(b"\0") if a]
+    except OSError:
+        return ""
+    if not arguments:
+        return ""
+    text = b" ".join(arguments).decode(errors="replace").lower()
+    for word, name in PROGRAMS:
+        if word in text:
+            return name
+    return os.path.basename(arguments[0].decode(errors="replace")) or "A program"
+
+
+# steed:memory's parts, which add up to the total: Steed's own process (the
+# app, the web engine, and drawing every page: Qt WebEngine draws in it),
+# the pages' processes, page processes without a page (sites' background
+# workers, see _page_pids), the engine's other helpers, and programs Steed
+# started (an assistant's runtime).
+def _part(kind):
+    if kind == "browser":
+        return "steed"
+    if kind == "renderer":
+        return "pages"
+    if kind == "helper":
+        return "programs"
+    return "engine"
+
+
+def _page_pids():
+    """The processes that show a page: every tab, Steed's own pages (each in
+    a view) and sign-in sharing's hidden pages. A page process with none of
+    these runs sites' background work: a site's service worker, which keeps
+    its process (and the memory its tab used) for up to a minute after its
+    last tab has unloaded or closed, or an extension's."""
+    from PyQt6.QtWidgets import QApplication
+
+    from browser import cookie_snapshot, webengine
+
+    pids = set()
+    for widget in QApplication.allWidgets():
+        if webengine.is_view(widget):
+            pids.add(webengine.renderer_pid(widget.page()))
+    for snapshot in list(cookie_snapshot._SNAPSHOTS):
+        if not snapshot.closed:
+            for page in (snapshot.inspected, getattr(snapshot, "frontend", None)):
+                pids.add(webengine.renderer_pid(page))
+    pids.discard(0)
+    return pids
+
+
 def usage(windows):
-    """Live memory figures for steed:memory; None where /proc is unavailable."""
+    """Live memory figures for steed:memory; None where /proc is unavailable.
+
+    Each process counts its proportional set size (PSS): memory several of
+    Steed's processes share is split between them, so the figures add up
+    (summed resident sizes count it once per process, overstating)."""
     from browser import cookie_snapshot, webengine
 
     processes = _process_tree(os.getpid())
+    showing = _page_pids()
     by_kind = {}
+    parts = {
+        name: [0, 0] for name in ("steed", "pages", "background", "engine", "programs")
+    }
+    programs = set()
     pss = {}
     for pid, kind in processes:
+        part = _part(kind)
+        if part == "pages" and pid not in showing:
+            part = "background"
+        name = _program(pid) if part == "programs" else ""
+        if part == "programs" and not name:
+            continue  # Ended: it uses nothing.
         pss[pid] = _pss_kb(pid)
         by_kind.setdefault(kind, [0, 0])
         by_kind[kind][0] += 1
         by_kind[kind][1] += pss[pid]
+        parts[part][0] += 1
+        parts[part][1] += pss[pid]
+        if name:
+            programs.add(name)
+    parts = {
+        name: {"count": count, "mb": kb // 1024} for name, (count, kb) in parts.items()
+    }
     tabs = dict.fromkeys(webengine.TAB_STATES, 0)
     # Which tabs use the most: each page runs in a process of its own, or
     # one it shares with other tabs of its site; those are listed together.
@@ -336,16 +423,31 @@ def usage(windows):
             if pid not in pss or getattr(tab, "workspace_name", None):
                 continue  # Unloaded, or one of Steed's own pages.
             group = heavy.setdefault(
-                pid, {"pid": pid, "mb": pss[pid] // 1024, "names": [], "unload": False}
+                pid,
+                {
+                    "pid": pid,
+                    "mb": pss[pid] // 1024,
+                    "names": [],
+                    "unload": False,
+                    "unloading": False,
+                },
             )
             group["names"].append(
                 "An incognito tab" if private else tab.title() or tab.url().host()
             )
             group["unload"] = group["unload"] or can_unload(window, tab)
+            # Asked to unload, it is saving its state first: its figure is
+            # about to go, so the page says so rather than show it as current.
+            group["unloading"] = group["unloading"] or bool(
+                getattr(tab, "unloading", False)
+            )
     snapshots = [s for s in list(cookie_snapshot._SNAPSHOTS) if not s.closed]
     return {
         "available": len(processes) > 1 or by_kind.get("browser", [0, 0])[1] > 0,
-        "total_mb": sum(kb for _, kb in by_kind.values()) // 1024,
+        # The parts as shown, so they add up to it exactly.
+        "total_mb": sum(part["mb"] for part in parts.values()),
+        "parts": parts,
+        "programs": sorted(programs),
         "processes": {
             kind: {"count": count, "mb": kb // 1024}
             for kind, (count, kb) in sorted(by_kind.items())
@@ -457,6 +559,23 @@ def system_memory():
     if "MemAvailable" not in fields or not fields.get("MemTotal"):
         return None
     return fields["MemAvailable"], fields["MemTotal"]
+
+
+class Events(QObject):
+    """What steed:memory refreshes for at once, rather than at its next
+    look: a tab has finished unloading."""
+
+    tab_unloaded = pyqtSignal()
+
+
+_events = None
+
+
+def events():
+    global _events
+    if _events is None:
+        _events = Events()
+    return _events
 
 
 _monitor = None

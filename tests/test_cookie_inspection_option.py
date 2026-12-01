@@ -132,6 +132,40 @@ class OnDemandTests(unittest.TestCase):
         self.assertEqual(self.registry.deferred_inspection, {})
 
 
+class WithSteedTests(OnDemandTests):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        keep_directory(self.directory)
+        self.home = patch("pathlib.Path.home", return_value=Path(self.directory.name))
+        self.home.start()
+        Config().set("cookie_inspection", "always")
+        self.window = BrowserWindow()
+        self.window.show()
+        self.registry = self.window.profile_manager.registry
+        self.windows = [self.window]
+
+    def test_incognito_is_inspected_only_once_a_window_shows_it(self):
+        # With Steed inspected incognito from the start too: a hidden page and
+        # a DevTools page (about 80 MB, for good in Performance) for an empty
+        # profile that shares no sign-ins and that no window showed.
+        self.assertIn("global", self.registry.snapshots)
+        self.assertNotIn("search", self.registry.snapshots)
+        self.registry.settings_changed.emit()
+        self.settle()
+        self.assertNotIn("search", self.registry.snapshots)
+        # An incognito window's cookie list still reads every cookie.
+        self.window._switch_to_profile("search")
+        self.wait(lambda: "search" in self.registry.snapshots)
+        self.assertIs(
+            self.window.cookie_manager.snapshot, self.registry.snapshots["search"]
+        )
+
+
+for _name in [n for n in dir(WithSteedTests) if n.startswith("test_")]:
+    if _name != "test_incognito_is_inspected_only_once_a_window_shows_it":
+        setattr(WithSteedTests, _name, None)
+
+
 import test_browser  # noqa: E402
 
 

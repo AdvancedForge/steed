@@ -31,6 +31,29 @@ from PyQt6.QtWidgets import (
 from browser import webengine
 from browser.config import Config
 
+# Whether you typed into the page since it loaded: a page with what you typed
+# is never put to sleep (it would come back without it).
+TYPING_WATCH = """(() => {
+  if (window.__steedTyped !== undefined) return;
+  window.__steedTyped = false;
+  document.addEventListener('input', event => {
+    const field = event.target;
+    if (field && (field.isContentEditable || field.tagName === 'TEXTAREA'
+        || (field.tagName === 'INPUT' && !/^(checkbox|radio|button|submit)$/.test(field.type))))
+      window.__steedTyped = true;
+  }, true);
+})()"""
+
+# Asked before the page sleeps: whether you typed into it, and where it and
+# its scrolling parts were scrolled to (to come back there).
+SLEEP_CHECK = """(() => ({
+  typed: window.__steedTyped !== false,
+  scroll: [[null, (document.scrollingElement || document.body).scrollTop]].concat(
+    Array.from(document.querySelectorAll('[id]'))
+      .filter(element => element.scrollTop > 0)
+      .map(element => [element.id, element.scrollTop]))
+}))()"""
+
 
 class _NoNetwork(webengine.RequestFilter):
     def filter(self, request):
@@ -100,6 +123,10 @@ class HtmlSurface(QWidget):
         self.command_limit = command_limit
         self.ready = False
         self.disposed = False
+        # Put to sleep while hidden (Memory saver): no page process until
+        # shown again; see sleep().
+        self.asleep = False
+        self._scroll_back = None
         self._transparent = False
         self._painted = None  # The page's own background, once it has drawn.
         self.generation = ""
@@ -180,7 +207,9 @@ class HtmlSurface(QWidget):
         self.bridge.command_received.connect(
             self._dispatch, Qt.ConnectionType.QueuedConnection
         )
-        self.page.renderProcessTerminated.connect(lambda *_: self._failed())
+        self.page.renderProcessTerminated.connect(
+            lambda *_: self.asleep or self._failed()
+        )
         self.page.loadFinished.connect(self._loaded)
         self.timeout = QTimer(self)
         self.timeout.setSingleShot(True)
@@ -227,6 +256,7 @@ class HtmlSurface(QWidget):
     def reload(self):
         if self.disposed:
             return
+        self.asleep = False
         self.ready = False
         self.generation = token_hex(16)
         self._last_payload = None
@@ -320,6 +350,7 @@ class HtmlSurface(QWidget):
             return
         self.ready = True
         self.timeout.stop()
+        webengine.run_in(self.page, TYPING_WATCH)
         self.publish(self._state, force=True)
 
     def _dispatch(self, raw):
@@ -500,7 +531,59 @@ class HtmlSurface(QWidget):
 
     def showEvent(self, event):
         super().showEvent(event)
+        self.wake()
         QTimer.singleShot(0, lambda: None if sip.isdeleted(self) else self.fit())
+
+    def sleep(self, scroll=None):
+        """Free the page and its process while hidden (Memory saver unloading
+        Steed's own page in a background tab). Its controller and state stay:
+        shown again, the page loads the same document, gets its last state
+        and goes back to scroll (see SLEEP_CHECK). False if it can't sleep."""
+        if self.disposed or self.asleep or not self.ready or self.isVisible():
+            return False
+        self.asleep = True
+        if webengine.tab_state(self.page) == webengine.ACTIVE:
+            webengine.set_tab_state(self.page, webengine.FROZEN)
+        webengine.set_tab_state(self.page, webengine.UNLOADED)
+        if webengine.tab_state(self.page) != webengine.UNLOADED:
+            # The engine kept it (it wants the page awake): it stays as it is.
+            self.asleep = False
+            if webengine.tab_state(self.page) != webengine.ACTIVE:
+                webengine.wake(self.page)
+            return False
+        self.ready = False
+        self.timeout.stop()
+        self._scroll_back = scroll
+        self.stack.setCurrentWidget(self.fallback)
+        self.notice.setText("Loading…")
+        self.retry.hide()
+        # Shown again, the engine loads the document it had: this lets it.
+        self.page.loading_document = True
+        return True
+
+    def wake(self):
+        """Bring a sleeping page back (it is shown, or about to be)."""
+        if not self.asleep or self.disposed:
+            return
+        self.asleep = False
+        self.timeout.start(15000)
+        if self._scroll_back:
+            self.drawn.connect(self._restore_scroll)
+        webengine.wake(self.page)
+
+    def _restore_scroll(self):
+        self.drawn.disconnect(self._restore_scroll)
+        scroll, self._scroll_back = self._scroll_back, None
+        if scroll and not self.disposed:
+            webengine.run_in(
+                self.page,
+                "(saved => { for (const [id, top] of saved) {"
+                " const element = id === null ? (document.scrollingElement ||"
+                " document.body) : document.getElementById(id);"
+                " if (element) element.scrollTop = top; } })("
+                + json.dumps(scroll)
+                + ")",
+            )
 
     def _match_background(self, value):
         found = re.fullmatch(
