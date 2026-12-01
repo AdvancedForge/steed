@@ -40,7 +40,7 @@ from browser import webengine
 from ui.html_surface import HtmlSurface
 from ui.interface_mode import native
 
-ROLES = ("quote", "note", "card", "warning")
+ROLES = ("quote", "note", "card", "warning", "result")
 
 
 class HtmlPresentation:

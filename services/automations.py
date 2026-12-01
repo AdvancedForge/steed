@@ -294,6 +294,8 @@ def trim(text):
 # A notification shows a short result whole; of a longer one, its first lines
 # and how to see the rest (a desktop shows only the start of a notification).
 NOTE_LINES = 2
+# What a run gave, kept whole (with its lines) for History.
+RESULT_CHARS = 4000
 NOTE_CHARS = 100
 
 
@@ -468,6 +470,8 @@ class Automations(QObject):
             "ended": time.time(),
             "start": trim(run["start"]),
             "outcome": outcome,
+            # What it ended with, as written (History shows it to read).
+            "result": str(run.get("last") or "").strip()[:RESULT_CHARS],
             "steps": run["log"],
         }
         kept = self.runs.get(item["id"], [])

@@ -525,7 +525,7 @@ class RunTests(unittest.TestCase):
         history = dialog.history()
         self.assertEqual(history.runs.count(), 2)
         self.assertIn("Done (3 steps).", history.runs.item(0).text())
-        self.assertIn("1. Read", history.detail.toPlainText())
+        self.assertIn("1. Read", history.detail.text())
         # Only the last RUNS_KEPT; kept on disk; cleared on request or removal.
         service.runs[item["id"]] = [dict(first, outcome=str(n)) for n in range(40)]
         service._keep_run(
@@ -622,6 +622,35 @@ class RunTests(unittest.TestCase):
         ]
         self.assertEqual(shown.automation["id"], item["id"])
         shown.reject()
+
+    def test_history_shows_what_a_run_gave_to_read(self):
+        from ui.automations_dialog import AutomationsDialog
+
+        service = self.automations()
+        headlines = "1. First headline\n2. Second headline\n3. Third headline"
+        item = service.add(
+            {
+                "name": "Headlines",
+                "trigger": {"kind": "manual"},
+                "steps": [{"do": "contains", "value": "headline"}],
+            },
+            self.window.profile_manager.current_profile_name,
+        )
+        service.run(item["id"], start=headlines)
+        self.wait(lambda: self.outcomes)
+        # Kept as written, its lines and all (the steps keep a short part).
+        (run,) = service.history(item["id"])
+        self.assertEqual(run["result"], headlines)
+        dialog = AutomationsDialog(self.window)
+        self.addCleanup(dialog.deleteLater)
+        dialog.table.setCurrentCell(0, 0)
+        history = dialog.history()
+        # Shown to read (ordinary text, not a box of log lines), then each step.
+        self.assertEqual(history.gave.title(), "What it gave")
+        self.assertEqual(history.result.text(), headlines)
+        self.assertEqual(history.result.property("role"), "result")
+        self.assertIn("1. Go on only if it contains", history.detail.text())
+        history.reject()
 
     def test_a_schedule_says_when_once(self):
         from ui.automations_dialog import AutomationEditor

@@ -1887,7 +1887,8 @@ at** (or the days it was given) and the time, or **Every 2 hours** and so
 on. **Write it
 for me** turns a description into an automation for you to check step by step
 before saving. Runs happen one at a time; Automations shows when each last ran
-and how it ended. **History…** shows its last 20 runs, newest first:
+and how it ended. **History…** shows its last 20 runs, newest first: what
+the run gave, whole and as written (three headlines read as three lines), then
 what started it, each step with a short part of the text it had and gave, and
 the step that stopped it, so you can see why it did (or didn't) act. History
 is kept on this computer only (`automation_runs.json`), goes when you remove

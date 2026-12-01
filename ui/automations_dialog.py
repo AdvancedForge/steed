@@ -6,11 +6,11 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QComboBox,
     QDialogButtonBox,
+    QGroupBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QListWidget,
-    QPlainTextEdit,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
@@ -477,6 +477,15 @@ def show_history(window, automation_id):
     return dialog
 
 
+def run_result(run):
+    """What a run gave, to read: as it was written (a run kept before
+    results were, its last step's short part)."""
+    if run.get("result"):
+        return run["result"]
+    gave = [step["gave"] for step in run.get("steps", []) if step.get("gave")]
+    return gave[-1] if gave else "Nothing: it stopped before a step gave anything."
+
+
 def describe_run(run):
     """One run, step by step, as the history shows it."""
     lines = [f"Started with: {run['start']}" if run.get("start") else "Started"]
@@ -514,9 +523,22 @@ class RunHistoryDialog(HtmlSettingsDialog):
         self.runs.setProperty("empty", "No runs yet. Run it now to see each step.")
         self.runs.currentRowChanged.connect(self._show)
         layout.addWidget(self.runs)
-        self.detail = QPlainTextEdit()
-        self.detail.setReadOnly(True)
-        layout.addWidget(self.detail, 1)
+        # The run chosen: what it gave, to read as written, then each step.
+        self.gave = QGroupBox("What it gave")
+        gave = QVBoxLayout(self.gave)
+        self.result = QLabel("")
+        self.result.setWordWrap(True)
+        self.result.setTextFormat(Qt.TextFormat.PlainText)
+        self.result.setProperty("role", "result")
+        gave.addWidget(self.result)
+        layout.addWidget(self.gave)
+        self.steps = QGroupBox("Step by step")
+        steps = QVBoxLayout(self.steps)
+        self.detail = QLabel("")
+        self.detail.setWordWrap(True)
+        self.detail.setTextFormat(Qt.TextFormat.PlainText)
+        steps.addWidget(self.detail)
+        layout.addWidget(self.steps, 1)
         row = QHBoxLayout()
         clear = QPushButton("Clear History")
         clear.clicked.connect(self.clear)
@@ -536,11 +558,16 @@ class RunHistoryDialog(HtmlSettingsDialog):
         if self.items:
             self.runs.setCurrentRow(0)
         else:
-            self.detail.setPlainText("")
+            self.result.setText("")
+            self.detail.setText("")
+        self.gave.setVisible(bool(self.items))
+        self.steps.setVisible(bool(self.items))
 
     def _show(self, row):
         if 0 <= row < len(self.items):
-            self.detail.setPlainText(describe_run(self.items[row]))
+            run = self.items[row]
+            self.result.setText(run_result(run))
+            self.detail.setText(describe_run(run))
 
     def clear(self):
         self.service.clear_history(self.automation["id"])
