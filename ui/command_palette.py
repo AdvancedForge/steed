@@ -42,6 +42,10 @@ KEYWORDS = {
     "User Scripts & Styles…": "userchrome usercontent css greasemonkey",
     "Ad Blocking…": "adblock ublock trackers ads",
     "Agent Dashboards": "data panels",  # Their old name.
+    "Pin Tab": "unpin",
+    "Mute Tab": "unmute sound audio silence",
+    "Move Tab to New Window": "detach pop out tear off",
+    "Duplicate Tab": "copy clone",
 }
 
 

@@ -92,6 +92,7 @@ SUBMENUS = {
         (
             "More Tab Tools",
             (
+                ("Duplicate Tab", "Pin Tab", "Mute Tab", "Move Tab to New Window"),
                 ("Next Tab", "Previous Tab"),
                 ("Save All Tabs as Group…", "Session History…"),
                 ("Send to Your Phone…", "Group My Recent History into Topics…"),

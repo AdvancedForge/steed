@@ -360,7 +360,10 @@ The menu bar has six categories, in this order:
   Group, Move Tab to Window, Close, Close Other Tabs, Close Tabs to the Right and
   Reopen Closed Tab; **More** holds the rest (Keep This Tab Loaded, Save to
   Reading List, Duplicate with History, Copy Clean Link, Send to Your Phone, Send
-  Tab to Profile, Show Beside Current Tab). A page's right-click menu starts with
+  Tab to Profile, Show Beside Current Tab). Duplicate Tab, Pin Tab, Mute Tab
+  and Move Tab to New Window do the same for the current tab from **Tabs → More
+  Tab Tools**, so they are in the command palette (">pin") and Keyboard
+  Shortcuts, where each can take a key. A page's right-click menu starts with
   the usual items; your agent's (Ask Agent About…, Watch This Page) come after
   them.
   Tab, group and page right-click menus use Steed's own menu style.

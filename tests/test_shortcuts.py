@@ -74,6 +74,44 @@ class ShortcutTests(unittest.TestCase):
         third = window.new_window()
         self.assertEqual(keys(third, "Reload"), ["Ctrl+Alt+K"])
 
+    def test_the_tab_menus_actions_are_commands_that_take_a_shortcut(self):
+        # A power user found Pin, Duplicate, Move to Window and Mute in the
+        # tab's right-click menu but not in the palette or here ("duplicate"
+        # found nothing). Each is a command for the current tab now.
+        window = self.window
+        names = [name for name, _ in shortcuts.commands(window)]
+        for name in ("Duplicate Tab", "Pin Tab", "Mute Tab", "Move Tab to New Window"):
+            self.assertIn(name, names)
+        from ui.command_palette import menu_commands
+
+        self.assertIn(
+            "Pin Tab", [text for _, text, _ in menu_commands(window._layout_menus)]
+        )
+        window._new_tab(url="about:blank#one")
+        before = len(window.tabs)
+        tab = window.tabs[window.current_tab_index]
+        self.assertIsNone(shortcuts.change(window, "Duplicate Tab", "Ctrl+Alt+D"))
+        self.assertEqual(keys(window, "Duplicate Tab"), ["Ctrl+Alt+D"])
+        dict(shortcuts.commands(window))["Duplicate Tab"].trigger()
+        self.assertEqual(len(window.tabs), before + 1)
+        window._switch_tab(window.tabs.index(tab))
+        pin = dict(shortcuts.commands(window))["Pin Tab"]
+        pin.trigger()
+        self.assertTrue(tab.pinned)
+        self.assertTrue(pin.isChecked())
+        pin.trigger()
+        self.assertFalse(tab.pinned)
+        self.assertFalse(pin.isChecked())
+        tab = window.tabs[window.current_tab_index]
+        dict(shortcuts.commands(window))["Mute Tab"].trigger()
+        self.assertTrue(tab.page().isAudioMuted())
+        dict(shortcuts.commands(window))["Mute Tab"].trigger()
+        self.assertFalse(tab.page().isAudioMuted())
+        count = len(window.tabs)
+        dict(shortcuts.commands(window))["Move Tab to New Window"].trigger()
+        self.assertEqual(len(window.tabs), count - 1)
+        self.assertNotIn(tab, window.tabs)
+
     def test_tooltips_name_the_shortcut_a_command_has_now(self):
         window = self.window
         bar = window.address_bar

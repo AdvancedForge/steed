@@ -160,6 +160,7 @@ class CommandPaletteTests(unittest.TestCase):
 
         junk = {"Print…", "Settings…", "New Profile…", "Split View with Next Tab"}
         self.assertFalse(junk & set(titles(">pin")), titles(">pin"))
+        self.assertEqual(titles(">pin")[0], "Pin Tab")
         self.assertEqual(titles(">print")[0], "Print…")
         self.assertEqual(titles(">settings")[0], "Settings…")
         # A word's start anywhere in the name still finds it.

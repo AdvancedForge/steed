@@ -926,6 +926,37 @@ class BrowserWindow(QMainWindow):
         close_tab_action.setShortcut(QKeySequence("Ctrl+W"))
         close_tab_action.triggered.connect(self._close_current_tab)
         tabs_menu.addAction(close_tab_action)
+        # What the tab menu does to a tab, for the current one: commands in
+        # the palette and the shortcut editor too, so each can take a key
+        # (Tabs → More Tab Tools).
+        self.duplicate_tab_action = QAction("Duplicate Tab", self)
+        self.duplicate_tab_action.triggered.connect(
+            lambda: self._current_tab_do(self._duplicate_tab)
+        )
+        self.pin_tab_action = QAction("Pin Tab", self)
+        self.pin_tab_action.setCheckable(True)
+        self.pin_tab_action.triggered.connect(
+            lambda: self._current_tab_do(lambda t: self._set_pinned(t, not t.pinned))
+        )
+        self.mute_tab_action = QAction("Mute Tab", self)
+        self.mute_tab_action.setCheckable(True)
+        self.mute_tab_action.triggered.connect(
+            lambda: self._current_tab_do(
+                lambda t: self._toggle_tab_mute(self.tabs.index(t))
+            )
+        )
+        self.move_tab_action = QAction("Move Tab to New Window", self)
+        self.move_tab_action.triggered.connect(
+            lambda: self._current_tab_do(self._move_tab_to_new_window)
+        )
+        for action in (
+            self.duplicate_tab_action,
+            self.pin_tab_action,
+            self.mute_tab_action,
+            self.move_tab_action,
+        ):
+            tabs_menu.addAction(action)
+        tabs_menu.aboutToShow.connect(self._sync_tab_commands)
         self.back_action = QAction("Back", self)
         # A key registered twice is ambiguous and fires nothing, and the
         # platform's Back key is often Alt+Left itself.
@@ -6361,6 +6392,29 @@ class BrowserWindow(QMainWindow):
         if self.tabs and 0 <= self.current_tab_index < len(self.tabs):
             return self.tabs[self.current_tab_index]
         return None
+
+    def _current_tab_do(self, action):
+        """Run a tab menu action (Duplicate, Pin…) on the current tab."""
+        tab = self._current_browser_tab()
+        if tab is not None and not self._closing:
+            action(tab)
+        self._sync_tab_commands()
+
+    def _move_tab_to_new_window(self, tab):
+        if len(self.tabs) <= 1:
+            self.status_bar.showMessage("This is the window's only tab.", 4000)
+            return
+        self._move_tab(tab)
+
+    def _sync_tab_commands(self):
+        """Pin Tab and Mute Tab are ticked when the current tab is."""
+        tab = self._current_browser_tab()
+        if self._closing or not hasattr(self, "pin_tab_action"):
+            return
+        self.pin_tab_action.setChecked(bool(tab is not None and tab.pinned))
+        self.mute_tab_action.setChecked(
+            bool(tab is not None and tab.page().isAudioMuted())
+        )
 
     def _refresh_extension_shortcuts(self):
         """Alt+Shift+1–9 for pinned extensions; extensions' own shortcuts."""
