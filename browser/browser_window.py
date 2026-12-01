@@ -7775,10 +7775,14 @@ class BrowserWindow(QMainWindow):
             and page_name(tab.url()) != "newtab"
         ):
             tip.dismiss()
+        # Loaded again for an agent or Steed to read (a sleeping tab woken by
+        # Summarise Tabs), not by you: no visit in History, no "when I visit".
+        quiet, tab.quiet_history = getattr(tab, "quiet_history", False), False
         if ok:
-            self.history.record(tab.url().toString(), tab.title())
             profile = self.profile_manager.current_profile_name
-            if profile != "search" and not tab.workspace_name:
+            if not quiet:
+                self.history.record(tab.url().toString(), tab.title())
+            if not quiet and profile != "search" and not tab.workspace_name:
                 self.profile_manager.registry.automations.visited(
                     profile, tab.url().toString(), tab.title()
                 )

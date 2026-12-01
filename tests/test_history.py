@@ -184,6 +184,32 @@ class SinglePageSiteTests(unittest.TestCase):
             )
         )
 
+    def test_a_sleeping_tab_loaded_again_to_be_read_is_no_visit(self):
+        # Summarise Tabs reloaded unloaded tabs to read them, and History
+        # listed them again as visits. A load to read a tab for an agent
+        # isn't one; you selecting the page later still is.
+        from ui.page_text import read_tab_text
+
+        first = self.window._new_tab(url=self.origin + "/first", return_tab=True)
+        self.wait(lambda: ("/first", "Video site") in self.visits())
+        self.window._new_tab(url=self.origin + "/second", return_tab=True)
+        self.wait(lambda: self.visits()[:1] == [("/second", "Video site")])
+        webengine.set_tab_state(first.page(), webengine.UNLOADED)
+        self.wait(lambda: webengine.tab_state(first.page()) == webengine.UNLOADED)
+        read = []
+        read_tab_text(first, self.window.config, read.append)
+        self.wait(lambda: bool(read))
+        self.assertIn("Home", read[0])
+        self.app.processEvents()
+        self.assertEqual(
+            self.visits(), [("/second", "Video site"), ("/first", "Video site")]
+        )
+        self.assertEqual(self.window.history.entries()[1].visits, 1)
+        # Your own visit to it afterwards is recorded as usual.
+        self.window._switch_tab(self.window.tabs.index(first))
+        first.reload()
+        self.wait(lambda: self.visits()[:1] == [("/first", "Video site")])
+
     def test_a_long_stay_on_a_single_page_site_is_recorded_throughout(self):
         tab = self.window._new_tab(url=self.origin + "/", return_tab=True)
         self.wait(lambda: self.visits() == [("/", "Video site")])

@@ -357,6 +357,9 @@ The menu bar has six categories, in this order:
   shortened to a line or two; right-click a page to open, copy or remove it), Find a Page I Saw and Clear Browsing History. History also
   lists the pages a single-page site shows without loading a new one (a
   YouTube search, then a video), each once, under the title it gives itself.
+  Loads you didn't make aren't visits: a sleeping tab loaded again for your
+  agent to read (Summarise Tabs, Compare Tabs, a tab attached to a chat) leaves
+  History as it was, and an agent's own private browsing never enters it.
   **Tabs → Tab Groups** assigns/removes the current tab's group, collapses/expands
   that group, and opens Manage Tab Groups. Right-click a tab for New Tab to the
   Right, Reload, Duplicate, Pin/Unpin, Mute, Copy Link Address, Add to Group / Remove from
