@@ -563,9 +563,13 @@ class AddressBar(QWidget):
         self.zoom_offer = offer if percent == 100 else 0
         self.zoom_shown = percent != 100 or bool(self.zoom_offer)
         if self.zoom_offer:
-            self.zoom_btn.setText(f"Zoom to {offer}%")
+            # Why it is there, then what it does (an offer: nothing changes
+            # until you click it).
+            self.zoom_btn.setText(f"Small text: zoom to {offer}%?")
+            reset = self.keys.get("zoom_reset", "")
             self.zoom_btn.setToolTip(
-                f"This page's text is small: zoom to {offer}% to read it more easily"
+                f"The text on this page is small. Click to zoom this site to "
+                f"{offer}%" + (f"; {reset} goes back." if reset else ".")
             )
         else:
             self.zoom_btn.setText(f"{percent}%")

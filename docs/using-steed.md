@@ -1609,8 +1609,8 @@ current site's menu:
   and applies to every tab on it.
 - **Allow offers to enlarge small text** — when a page's typical text (the
   median size of its paragraphs, list items and table cells) is under 13 px
-  and the site has no zoom of its own, the toolbar offers **Zoom to 150%** (up
-  to 150%, so text is about 15 px). Nothing moves until you click it; then the
+  and the site has no zoom of its own, the toolbar offers **Small text: zoom
+  to 150%?** (up to 150%, so text is about 15 px; its tooltip says why). Nothing moves until you click it; then the
   site keeps that zoom. Ctrl+0 afterwards stops the offers for the site, as
   does this switch; **Offer to enlarge small text** in Settings turns them off
   everywhere.
