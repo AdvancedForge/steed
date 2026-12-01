@@ -77,7 +77,6 @@ PALETTE_ONLY = {
             "Skills",
             "Agent Dashboards",
             "Website Chats",
-            "Helper Assistant",
             "Add an Assistant…",
             "Access & Permissions…",
             "Task Permissions…",
@@ -173,8 +172,6 @@ TIPS = {
     "App Panel": "Show your panel apps, small HTML apps of your own, beside the page",
     "Website Chats": "Use a chatbot website (ChatGPT, Claude, Gemini…) in the "
     "chat sidebar",
-    "Helper Assistant": "Which assistant answers Steed's quick questions (Help "
-    "me write, watches, tab groups)",
     "Add an Assistant…": "Connect another assistant: a model, a coding agent or "
     "your own",
     "Access & Permissions…": "Choose what agents may do: never, ask you, or always",

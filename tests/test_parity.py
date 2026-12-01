@@ -418,7 +418,6 @@ class WindowTests(unittest.TestCase):
             "Skills",
             "Agent Dashboards",
             "Website Chats",
-            "Helper Assistant",
             "Add an Assistant…",
             "Access & Permissions…",
             "Task Permissions…",
@@ -430,11 +429,13 @@ class WindowTests(unittest.TestCase):
         for name in moved:
             with self.subTest(name=name):
                 self.assertNotIn(name, labels)
-                if name in ("Skills", "Website Chats", "Helper Assistant"):
+                if name in ("Skills", "Website Chats"):
                     continue  # Sub-menus: the palette lists what is in them.
                 self.assertEqual(found.get(name), "Agents › Agent Settings")
         self.assertIn(self.window.file_library_action, self.window.actions())
         self.assertIn(self.window.agent_access_action, self.window.actions())
+        # Quick jobs' assistant is chosen in Settings → Agents, not a menu.
+        self.assertFalse(hasattr(self.window, "helper_menu"))
         # Agent Settings… opens Settings on Agents, which lists the rest.
         agent_settings = next(a for a in top if label(a) == "Agent Settings…")
         with patch.object(self.window, "_open_settings") as opened:
@@ -458,7 +459,7 @@ class WindowTests(unittest.TestCase):
         # Only lists (your skills, automations, chats, helpers) open further.
         self.assertLessEqual(
             {label(a) for a in top if a.menu() is not None},
-            {"Skills", "Automations", "Website Chats", "Helper Assistant"},
+            {"Skills", "Automations", "Website Chats"},
         )
 
         # Approving every request is not one click away in any menu.

@@ -1345,8 +1345,6 @@ class BrowserWindow(QMainWindow):
         add_assistant_action = QAction("Add an Assistant…", self)
         add_assistant_action.triggered.connect(self._add_assistant)
         agents_menu.addAction(add_assistant_action)
-        self.helper_menu = agents_menu.addMenu("Helper Assistant")
-        self.helper_menu.aboutToShow.connect(self._fill_helper_menu)
         # Routines are automations now; the old entry leads there.
         routines_action = QAction("Routines…", self)
         routines_action.triggered.connect(self.manage_automations)
@@ -3044,27 +3042,6 @@ class BrowserWindow(QMainWindow):
         first = menu.actions()[0] if menu.actions() else None
         menu.insertAction(first, action)
         menu.insertSeparator(first)
-
-    def _fill_helper_menu(self):
-        """Who helps with Write it for me, automations and watches."""
-        from services.agent_once import helper_choices, helper_chosen, sidebar_helper
-
-        menu = self.helper_menu
-        menu.clear()
-        chosen = helper_chosen(self.config)
-        choices = helper_choices(self.config)
-        sidebar = sidebar_helper(self.config)
-        for key, label in choices:
-            action = menu.addAction(
-                f"{label} (your sidebar agent)" if key == sidebar else label
-            )
-            action.setCheckable(True)
-            action.setChecked(key == chosen)
-            action.triggered.connect(
-                lambda _=False, k=key: self.config.set("watch_agent", k)
-            )
-        if not choices:
-            placeholder(menu, "None yet: add one with Add an Assistant…")
 
     def history_topics(self):
         """Your past week grouped into topics by your assistant, on request."""

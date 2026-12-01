@@ -41,13 +41,6 @@ class HelperChoiceTests(unittest.TestCase):
         self.assertEqual(used[0]["name"], "Work model")
         self.assertIsNone(ensure(self.window, used.append))  # Not asked again.
         self.assertEqual(used[1]["name"], "Work model")
-        # The menu shows it and changes it.
-        self.window._fill_helper_menu()
-        actions = self.window.helper_menu.actions()
-        self.assertEqual([a.text() for a in actions], ["Home model", "Work model"])
-        self.assertTrue(actions[1].isChecked())
-        actions[0].trigger()
-        self.assertEqual(agent_once.agent_command(config)["name"], "Home model")
 
     def test_cancel_sends_nothing_and_one_assistant_needs_no_question(self):
         config = self.window.config
@@ -90,12 +83,6 @@ class HelperChoiceTests(unittest.TestCase):
             dialog.use_button.click()
             self.assertEqual(config.get("watch_agent"), "claude")
             self.assertEqual(used[0][0], "claude")
-            # Agents → Helper Assistant says which is the sidebar's.
-            self.window._fill_helper_menu()
-            self.assertEqual(
-                [a.text() for a in self.window.helper_menu.actions()],
-                ["Codex", "Claude Code (your sidebar agent)"],
-            )
 
     def test_installed_agents_count_and_none_says_so(self):
         with patch.object(agent_once, "installed_agents", lambda: ["codex", "claude"]):
@@ -103,9 +90,6 @@ class HelperChoiceTests(unittest.TestCase):
                 agent_once.helper_choices(self.window.config),
                 [("codex", "Codex"), ("claude", "Claude Code")],
             )
-        self.window._fill_helper_menu()
-        (none,) = self.window.helper_menu.actions()
-        self.assertFalse(none.isEnabled())
 
 
 class HelperJobsLeaveNoTraceTests(unittest.TestCase):

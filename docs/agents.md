@@ -25,8 +25,8 @@ opens Settings → Agents. Everything else is listed there (**More for your
 agents**: Skills, Agent dashboards, Website chats, Add an assistant, App
 connections and Agent files; and the permissions and connection setup cards),
 and the command palette still finds each item under *Agents › Agent Settings*
-(Agents in a Tab, Access & Permissions, Task Permissions, the Helper
-Assistant, Enable Local Agent Access…), with its shortcut. Pointing at an item
+(Agents in a Tab, Access & Permissions, Task Permissions, Enable Local Agent
+Access…), with its shortcut. Pointing at an item
 says what it does.
 
 Three places say what agents may do, and Settings → Agents lists them (a
