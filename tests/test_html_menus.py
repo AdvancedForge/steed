@@ -308,7 +308,21 @@ class HtmlMenuTests(unittest.TestCase):
         self.wait_for(
             lambda: self.value(host, field + ".getBoundingClientRect().width") > 400
         )
-        host.reject()
+        # Enter in it saves, as in Firefox's bookmark panel.
+        self.value(
+            host,
+            f"const box = {field}; box.focus(); box.value = 'News';"
+            " box.dispatchEvent(new Event('input'));"
+            " box.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter',"
+            " bubbles: true})); true",
+        )
+        self.wait_for(lambda: host.closed)
+        self.assertEqual(source.result(), QDialog.DialogCode.Accepted)
+        saved = window.profile_manager.registry.start_pages.state("global")
+        self.assertIn(
+            ("https://a.example/", "News"),
+            [(b["url"], b.get("folder", "")) for b in saved["bookmarks"]],
+        )
 
     def test_a_button_that_cannot_act_takes_no_room(self):
         from PyQt6.QtWidgets import QPushButton

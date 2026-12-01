@@ -1,9 +1,11 @@
 """Quick palette: run a menu command, jump to a tab, or reopen history/bookmarks.
 
-Prefixes narrow the search: > commands, @ tabs, # history, * bookmarks and
-saved tab groups.
+Prefixes narrow the search: > commands, % tabs (Firefox's token for open
+tabs), # history, * bookmarks and saved tab groups. "@" asks your agent, as
+in the address bar.
 """
 
+import re
 from secrets import token_hex
 
 from PyQt6 import sip
@@ -40,6 +42,10 @@ KEYWORDS = {
     "User Scripts & Styles…": "userchrome usercontent css greasemonkey",
     "Ad Blocking…": "adblock ublock trackers ads",
     "Agent Dashboards": "data panels",  # Their old name.
+    "Pin Tab": "unpin",
+    "Mute Tab": "unmute sound audio silence",
+    "Move Tab to New Window": "detach pop out tear off",
+    "Duplicate Tab": "copy clone",
 }
 
 
@@ -77,6 +83,68 @@ def plain(label):
 def keywords(text):
     """The words a command is also found by (see KEYWORDS)."""
     return KEYWORDS.get(" ".join(text.split()), "")
+
+
+SEPARATORS = re.compile(r"[\s›·/.\-_:,;()…&?=]+")
+
+
+def tier(query, text):
+    """How well query matches text, as the palette page ranks it (palette.js):
+    6 the whole of it, 5 its start, 4 the start of its words (each word
+    typed), 3 inside it, 2 each word inside it, 1 initials, each letter
+    starting one of its words ("nt": New Tab); 0 not at all. Letters
+    scattered through words ("pin" in "Print", or "P" and "in" in "New
+    Profile in New Window") don't count."""
+    if not query:
+        return 1
+    haystack = (text or "").lower()
+    if not haystack:
+        return 0
+    if query in (haystack, haystack.removesuffix("…")):
+        return 6
+    if haystack.startswith(query):
+        return 5
+    terms, words = query.split(), [w for w in SEPARATORS.split(haystack) if w]
+    if all(any(word.startswith(term) for word in words) for term in terms):
+        return 4
+    if query in haystack:
+        return 3
+    if all(term in haystack for term in terms):
+        return 2
+    return 1 if _initials("".join(terms), haystack) else 0
+
+
+# Little words are no initials ("pin" is not Profile In New Window).
+LITTLE = frozenset(
+    {"a", "an", "and", "as", "at", "by", "for", "from", "in", "of", "on", "or"}
+    | {"the", "to", "with"}
+)
+
+
+def _initials(query, haystack):
+    if len(query) < 2:
+        return False
+    starts = "".join(
+        word[0] for word in SEPARATORS.split(haystack) if word and word not in LITTLE
+    )
+    position = -1
+    for char in query:
+        position = starts.find(char, position + 1)
+        if position < 0:
+            return False
+    return True
+
+
+def score(query, row):
+    """A row's score (None: no match): the title counts most, then the words a
+    command is known by, then its menu path or address."""
+    title = tier(query, row["title"])
+    known = min(tier(query, row.get("keywords", "")), 4)
+    detail = min(tier(query, row.get("detail", "")), 4)
+    best = max(
+        title and title * 10 + 2, known and known * 10 + 1, detail and detail * 10 - 5
+    )
+    return best if best > 0 else None
 
 
 class CommandPalette(QDialog):
@@ -218,8 +286,18 @@ class CommandPalette(QDialog):
         )
         place_popup(self, window, anchor, (width, 440))
 
+    def _ask(self):
+        """Who "@" asks: {"agents": [[token, name]]}, or None where agents are
+        off (Settings, or an incognito window)."""
+        window = self.browser
+        if not window.address_bar.ask_agents:
+            return None
+        if window.profile_manager.current_profile_name == "search":
+            return None
+        return {"agents": [list(agent) for agent in window._suggestion_agents()]}
+
     def present(self, mode=""):
-        """Show commands and tabs; mode "@" starts on tabs, ">" on commands."""
+        """Show commands and tabs; mode "%" starts on tabs, ">" on commands."""
         self.mode = mode
         window = self.browser
         rows = self._rows()
@@ -229,6 +307,7 @@ class CommandPalette(QDialog):
                 "context": self.context,
                 "rows": rows,
                 "mode": mode,
+                "ask": self._ask(),
                 "dark": window.profile_manager.registry.page_style.dark(
                     window.profile_manager.current_profile_name
                 ),
@@ -260,6 +339,9 @@ class CommandPalette(QDialog):
             return
         if command.get("action") == "close":
             self.hide()
+            return
+        if command.get("action") == "ask":
+            self._ask_agent(command.get("text"))
             return
         if command.get("action") != "choose":
             return
@@ -294,6 +376,20 @@ class CommandPalette(QDialog):
         elif not sip.isdeleted(target) and target.isEnabled():
             target.trigger()
 
+    def _ask_agent(self, text):
+        """An "@" question, asked as the address bar asks it (on this tab)."""
+        if (
+            not isinstance(text, str)
+            or not text.startswith("@")
+            or len(text) > 4000
+            or self._ask() is None
+        ):
+            return
+        self.hide()
+        if not self.browser._closing and self.browser.tabs:
+            window = self.browser
+            window.ask_typed(window.tabs[window.current_tab_index], text)
+
     def dispose(self):
         self.idle.stop()
         if self.surface is not None:
@@ -310,7 +406,8 @@ class NativeCommandPalette(CommandPalette):
         self.query = QLineEdit(self)
         self.query.setPlaceholderText(
             "Search everything: tabs, history, bookmarks and commands"
-            "  (> only commands, @ only tabs, # only history, * only bookmarks)"
+            "  (> only commands, % only tabs, # only history, * only bookmarks;"
+            " @ asks your agent)"
         )
         self.query.setAccessibleName("Search tabs and commands")
         self.query.textChanged.connect(self._filter)
@@ -325,6 +422,7 @@ class NativeCommandPalette(CommandPalette):
     def present(self, mode=""):
         self.mode = mode
         self.rows = self._rows()
+        self.asking = self._ask()
         self._place()
         self.query.setText(mode)
         self._filter()
@@ -348,41 +446,62 @@ class NativeCommandPalette(CommandPalette):
                 return True
         return super().eventFilter(source, event)
 
-    def _filter(self):
-        text = self.query.text()
-        kind = None
-        prefixes = {">": "command", "@": "tab", "#": "history", "*": "bookmark"}
-        if text[:1] in prefixes:
-            kind, text = prefixes[text[:1]], text[1:]
-        words = text.casefold().split()
-        phrase = " ".join(words)
-
-        def rank(row):
-            # Exact titles first, then titles starting with the query, then the rest.
-            title = row["title"].casefold()
-            return (title != phrase, not title.startswith(phrase), phrase not in title)
+    def _ask_items(self, text):
+        """ "@question": a row for each assistant that could answer it."""
+        from ui.address_bar import ask_rows
 
         self.results.clear()
-        rows = [
-            row
-            for row in self.rows
-            if (
+        if self.asking is None:
+            item = QListWidgetItem(
+                "Agents are off here (Settings → Agents, or an incognito window)."
+                " % searches your tabs."
+            )
+            item.setFlags(Qt.ItemFlag.NoItemFlags)
+            self.results.addItem(item)
+            return
+        agents = [tuple(agent) for agent in self.asking["agents"]]
+        for token, name, question in ask_rows(text.strip(), agents):
+            label = (
+                f"Ask {name}: “{question}”"
+                if question
+                else f"Ask {name} about this page"
+            )
+            item = QListWidgetItem("Ask · " + label)
+            ask = f"@{token} {question}".rstrip() if token else text.strip()
+            item.setData(Qt.ItemDataRole.UserRole, "ask:" + ask)
+            self.results.addItem(item)
+        self.results.setCurrentRow(0)
+
+    def _filter(self):
+        text = self.query.text()
+        if text.strip().startswith("@"):
+            self._ask_items(text)
+            return
+        kind = None
+        prefixes = {">": "command", "%": "tab", "#": "history", "*": "bookmark"}
+        if text[:1] in prefixes:
+            kind, text = prefixes[text[:1]], text[1:]
+        phrase = " ".join(text.casefold().split())
+        bonus = {"tab": 0.5, "group": 0.4, "bookmark": 0.3}
+        ranked = []
+        for row in self.rows:
+            if not (
                 not kind
                 or row["kind"] == kind
                 or (kind == "bookmark" and row["kind"] == "group")
                 or (kind == "tab" and row["kind"] == "closed")
-            )
+            ):
+                continue
             # With nothing typed, show tabs rather than every page ever visited.
-            and (kind or words or row["kind"] == "tab")
-            and all(
-                word
-                in " ".join(
-                    (row["title"], row["detail"], row.get("keywords", ""))
-                ).casefold()
-                for word in words
-            )
-        ]
-        for row in sorted(rows, key=rank) if phrase else rows:
+            if not (kind or phrase or row["kind"] == "tab"):
+                continue
+            found = score(phrase, row) if phrase else 0
+            if found is not None:
+                ranked.append((found + bonus.get(row["kind"], 0), row))
+        self.results.clear()
+        # Stable: rows that score the same keep their order (newest first).
+        ranked.sort(key=lambda entry: -entry[0])
+        for _, row in ranked:
             label = row["title"]
             if row.get("shortcut"):
                 label += f"    {row['shortcut']}"
@@ -406,6 +525,10 @@ class NativeCommandPalette(CommandPalette):
             self._choose(item)
 
     def _choose(self, item):
+        chosen = item.data(Qt.ItemDataRole.UserRole)
+        if isinstance(chosen, str) and chosen.startswith("ask:"):
+            self._ask_agent(chosen.removeprefix("ask:"))
+            return
         self.command(
             {
                 "context": self.context,

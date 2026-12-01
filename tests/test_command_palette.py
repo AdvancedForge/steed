@@ -139,6 +139,134 @@ class CommandPaletteTests(unittest.TestCase):
             native.hide()
             native.deleteLater()
 
+    def test_palette_ranks_word_starts_and_drops_scattered_letters(self):
+        # A power user typed ">pin" and got Print, Settings, New Profile and
+        # Split View: letters scattered through words matched. Whole words and
+        # word starts rank first; scattered letters are no match.
+        palette = self.opened()
+
+        def titles(text):
+            self.js(
+                palette,
+                "(() => { const q = document.getElementById('query'); q.value = "
+                + repr(text)
+                + "; q.dispatchEvent(new Event('input')); return true; })()",
+            )
+            return self.js(
+                palette,
+                "[...document.querySelectorAll('#results li .title')]"
+                ".map(t => t.textContent)",
+            )
+
+        junk = {
+            "Print…",
+            "Settings…",
+            "New Profile…",
+            "New Profile in New Window…",
+            "Split View with Next Tab",
+        }
+        self.assertFalse(junk & set(titles(">pin")), titles(">pin"))
+        self.assertEqual(titles(">pin")[0], "Pin Tab")
+        self.assertEqual(titles(">print")[0], "Print…")
+        self.assertEqual(titles(">settings")[0], "Settings…")
+        # A word's start anywhere in the name still finds it.
+        self.assertIn("Reopen Closed Window", titles(">closed"))
+        from ui.command_palette import NativeCommandPalette
+
+        native = NativeCommandPalette(self.window)
+        try:
+            native.present(">pin")
+            shown = {
+                native.results.item(i).text().split("    ")[0]
+                for i in range(native.results.count())
+            }
+            self.assertFalse(junk & shown, shown)
+            native.present(">settings")
+            self.assertTrue(native.results.item(0).text().startswith("Settings…"))
+        finally:
+            native.hide()
+            native.deleteLater()
+
+    def test_at_asks_the_agent_and_percent_searches_tabs(self):
+        # "@" asked the agent in the address bar but searched tabs in the
+        # palette. It asks the agent in both now; tabs have "%" (Firefox's
+        # token for open tabs).
+        agents = [("codex", "Codex"), ("claude", "Claude Code")]
+        with (
+            patch.object(self.window, "_suggestion_agents", return_value=agents),
+            patch.object(self.window, "ask_typed") as asked,
+        ):
+            palette = self.opened()
+
+            def rows(text):
+                self.js(
+                    palette,
+                    "(() => { const q = document.getElementById('query'); q.value = "
+                    + repr(text)
+                    + "; q.dispatchEvent(new Event('input')); return true; })()",
+                )
+                return self.js(
+                    palette,
+                    "[...document.querySelectorAll('#results li')].map(li => "
+                    "[li.className.split(' ')[0], li.querySelector('.title').textContent])",
+                )
+
+            self.assertEqual(
+                rows("@Which is cheaper?"),
+                [
+                    ["ask", "Ask Codex: “Which is cheaper?”"],
+                    ["ask", "Ask Claude Code: “Which is cheaper?”"],
+                ],
+            )
+            self.assertEqual(
+                rows("@claude sum it up"), [["ask", "Ask Claude Code: “sum it up”"]]
+            )
+            self.assertEqual({kind for kind, _ in rows("%")}, {"tab"})
+            self.assertIn(
+                "% tabs",
+                self.js(palette, "document.querySelector('footer').textContent"),
+            )
+            rows("@claude sum it up")
+            self.js(
+                palette,
+                "document.getElementById('query').dispatchEvent("
+                "new KeyboardEvent('keydown', {key: 'Enter'})); true",
+            )
+            self.wait(lambda: asked.called)
+            tab, text = asked.call_args.args
+            self.assertIs(tab, self.window.tabs[self.window.current_tab_index])
+            self.assertEqual(text, "@claude sum it up")
+            self.wait(lambda: not palette.isVisible())
+            # A forged question for the page is refused: it must be an "@" one.
+            asked.reset_mock()
+            palette.command(
+                {"context": palette.context, "action": "ask", "text": "steed:x"}
+            )
+            self.assertFalse(asked.called)
+            # The lighter palette asks the same way.
+            from ui.command_palette import NativeCommandPalette
+
+            native = NativeCommandPalette(self.window)
+            try:
+                native.present("@codex hi")
+                self.assertEqual(native.results.item(0).text(), "Ask · Ask Codex: “hi”")
+                native._choose_current()
+                self.assertEqual(asked.call_args.args[1], "@codex hi")
+            finally:
+                native.hide()
+                native.deleteLater()
+        # With agent features off, "@" asks nobody and says how to find tabs.
+        self.window.address_bar.ask_agents = False
+        palette = self.opened()
+        rows("@hello")
+        self.assertEqual(
+            self.js(palette, "document.querySelectorAll('#results li').length"), 0
+        )
+        self.assertIn(
+            "% searches your tabs",
+            self.js(palette, "document.getElementById('empty').textContent"),
+        )
+
     def test_tab_search_switches_to_tabs_in_other_windows(self):
         profile = self.window.profile_manager.current_profile_name
         self.window._pop_out_profile_named(profile)
@@ -146,7 +274,7 @@ class CommandPaletteTests(unittest.TestCase):
         self.windows.append(other)
         target = other._new_tab(url="about:blank#find-me", return_tab=True)
         other._switch_tab(0)
-        palette = self.opened("@")
+        palette = self.opened("%")
         kinds = self.js(
             palette,
             "[...document.querySelectorAll('#results li')].map(li => li.className.split(' ')[0])",

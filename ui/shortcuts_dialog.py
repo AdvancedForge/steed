@@ -17,27 +17,103 @@ from PyQt6.QtWidgets import (
 
 from browser import shortcuts
 from ui.html_dialog import HtmlSettingsDialog
-from ui.prompts import MessageBox
+
+
+def capture_stylesheet(colors):
+    """The key box and its buttons in Steed's colours, like its other fields."""
+    warning = "#ffb27d" if colors.get("dark") else "#a8380a"
+    return f"""
+QDialog {{ background: {colors["toolbar"]}; }}
+QLabel {{ color: {colors["ink"]}; font-size: 13px; }}
+QLabel#Hint {{ color: {colors["muted"]}; font-size: 12px; }}
+QLabel#Clash {{ color: {warning}; font-size: 12px; }}
+QKeySequenceEdit QLineEdit {{
+  background: {colors["field"]}; color: {colors["ink"]};
+  border: 1px solid {colors["border"]}; border-radius: 10px;
+  padding: 8px 12px; font-size: 15px; font-weight: 600; min-height: 22px;
+  selection-background-color: {colors["accent"]};
+}}
+QKeySequenceEdit QLineEdit:focus {{
+  border: 2px solid {colors["accent"]}; padding: 7px 11px;
+}}
+QPushButton {{
+  background: transparent; color: {colors["ink"]};
+  border: 1px solid {colors["border"]}; border-radius: 15px;
+  padding: 6px 16px; min-height: 18px; font-weight: 600;
+}}
+QPushButton:hover {{ background: {colors["hover"]}; }}
+QPushButton:default {{
+  background: {colors["accent"]}; color: {colors["on_accent"]}; border: none;
+}}
+"""
 
 
 class CaptureDialog(QDialog):
-    """Press the keys for a command (a plain window: it needs the keys)."""
+    """Press the keys for a command (a plain window: it needs the keys, which
+    the browser window would otherwise take). A shortcut another command has
+    is named under the box, and Save moves it here: one dialog, no second
+    question."""
 
-    def __init__(self, name, current, parent=None):
+    def __init__(self, name, current, parent=None, owner=None):
         super().__init__(parent)
+        self.name = name
+        # Which command already has a shortcut ("" or None for none).
+        self.owner = owner or (lambda sequence: None)
         self.setWindowTitle("Change shortcut")
+        self.setMinimumWidth(400)
         layout = QVBoxLayout(self)
-        layout.addWidget(QLabel(f"Press the new shortcut for “{name}”."))
+        layout.setContentsMargins(20, 18, 20, 16)
+        layout.setSpacing(10)
+        title = QLabel(f"Press the new shortcut for “{name}”.")
+        title.setWordWrap(True)
+        layout.addWidget(title)
         self.edit = QKeySequenceEdit(QKeySequence(current))
         self.edit.setMaximumSequenceLength(1)
+        self.edit.setAccessibleName("New shortcut")
+        self.edit.setMinimumHeight(42)
+        self.edit.keySequenceChanged.connect(self._changed)
         layout.addWidget(self.edit)
+        hint = QLabel("Use a modifier such as Ctrl or Alt with a letter or key.")
+        hint.setObjectName("Hint")
+        hint.setWordWrap(True)
+        layout.addWidget(hint)
+        self.clash = QLabel("")
+        self.clash.setObjectName("Clash")
+        self.clash.setWordWrap(True)
+        self.clash.hide()
+        layout.addWidget(self.clash)
         buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+            QDialogButtonBox.StandardButton.Save
+            | QDialogButtonBox.StandardButton.Cancel
         )
+        self.save = buttons.button(QDialogButtonBox.StandardButton.Save)
+        self.save.setDefault(True)
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
+        colors = getattr(getattr(parent, "address_bar", None), "colors", None)
+        if colors:
+            self.setStyleSheet(capture_stylesheet(colors))
         self.edit.setFocus()
+        self._changed()
+
+    def taken(self):
+        """The command that has the keys pressed now, or None."""
+        sequence = self.sequence()
+        return self.owner(sequence) if sequence else None
+
+    def _changed(self, *_):
+        taken = self.taken()
+        if taken:
+            keys = self.edit.keySequence().toString(
+                QKeySequence.SequenceFormat.NativeText
+            )
+            self.clash.setText(
+                f"{keys} is already the shortcut for “{taken}”. Saving moves "
+                f"it here, and “{taken}” will have none."
+            )
+        self.clash.setVisible(bool(taken))
+        self.save.setText("Move It Here" if taken else "Save")
 
     def sequence(self):
         return self.edit.keySequence().toString(
@@ -84,6 +160,8 @@ class ShortcutsDialog(HtmlSettingsDialog):
             for name, action in shortcuts.commands(self.window)
         ]
         rows = [r for r in rows if all(w in (r[0] + " " + r[1]).lower() for w in words)]
+        # What an empty list says: a search that found nothing isn't "yet".
+        self.table.setProperty("empty", "No matches" if words else "No commands")
         selected = self.selected()
         self.table.setRowCount(len(rows))
         for index, (name, keys) in enumerate(rows):
@@ -118,26 +196,16 @@ class ShortcutsDialog(HtmlSettingsDialog):
             .shortcut()
             .toString(QKeySequence.SequenceFormat.PortableText)
         )
-        capture = CaptureDialog(name, current, self.window)
-        if capture.exec() == QDialog.DialogCode.Accepted and self._may_take(
-            name, capture.sequence()
-        ):
-            self._set(name, capture.sequence())
-
-    def _may_take(self, name, sequence):
-        """Ask before taking a shortcut another command has; No keeps both."""
-        taken = shortcuts.owner(self.window, sequence, besides=name)
-        if not sequence or taken is None:
-            return True
-        keys = QKeySequence(sequence).toString(QKeySequence.SequenceFormat.NativeText)
-        answer = MessageBox.question(
-            self,
-            "Change shortcut",
-            f"{keys} is used by “{taken}”. Use it for “{name}” instead?",
-            MessageBox.StandardButton.Yes | MessageBox.StandardButton.Cancel,
-            MessageBox.StandardButton.Cancel,
+        # A shortcut another command has is shown in the same dialog; Save
+        # moves it, Cancel keeps both as they were.
+        capture = CaptureDialog(
+            name,
+            current,
+            self.window,
+            owner=lambda sequence: shortcuts.owner(self.window, sequence, besides=name),
         )
-        return answer == MessageBox.StandardButton.Yes
+        if capture.exec() == QDialog.DialogCode.Accepted:
+            self._set(name, capture.sequence())
 
     def clear_selected(self):
         name = self.selected()

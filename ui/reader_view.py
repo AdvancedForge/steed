@@ -134,6 +134,28 @@ EXTRACT = (
 )
 
 
+# Whether a page reads as an article, the way Firefox decides to show its
+# Reader View button (Readability's isProbablyReaderable): visible paragraphs
+# of 140 characters or more, outside comments, menus and the like, add up to
+# a score over 20.
+READERABLE = r"""(() => {
+  const unlikely = /-ad-|hidden|^hid$| hid$| hid |^hid |banner|combx|comment|community|cover-wrap|disqus|extra|footer|gdpr|header|legends|menu|related|remark|replies|rss|shoutbox|sidebar|skyscraper|social|sponsor|supplemental|ad-break|agegate|pagination|pager|popup|yom-remote/i;
+  const likely = /and|article|body|column|content|main|shadow/i;
+  let score = 0;
+  for (const node of document.querySelectorAll('p, pre, article')) {
+    if (!node.getClientRects().length) continue;
+    const name = (typeof node.className === 'string' ? node.className : '') + ' ' + node.id;
+    if (unlikely.test(name) && !likely.test(name)) continue;
+    if (node.matches('li p')) continue;
+    const length = (node.textContent || '').trim().length;
+    if (length < 140) continue;
+    score += Math.sqrt(length - 140);
+    if (score > 20) return true;
+  }
+  return false;
+})()"""
+
+
 def image_type(data: bytes) -> str | None:
     """The image format from its first bytes; None for anything else."""
     for signature, kind in IMAGE_SIGNATURES:

@@ -192,6 +192,9 @@ def read_tab_text(tab, config, callback, wait_ms=None):
     load_pending = getattr(tab, "load_pending", None)
     if load_pending is not None and load_pending():
         reload = True  # A tab restored without loading: it loads now.
+    if reload:
+        # Loaded to be read, not visited: History leaves this load out.
+        tab.quiet_history = True
     webengine.wake(tab.page())
     if not reload:
         read_page_text(tab.page(), config, finish)

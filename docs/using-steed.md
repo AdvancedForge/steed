@@ -134,7 +134,8 @@ each Never, Ask or Always (changing one shows the area as Custom).
   for your custom New Tab and Welcome pages and panel apps, as above.
 
 Ctrl+D, or the star at the end of the address bar, saves an HTTP(S) page with
-an editable name and folder; the star is filled on pages you have bookmarked
+an editable name and folder (Enter in either field saves, as in Firefox); the
+star is filled on pages you have bookmarked
 (click it to edit), also when the site sent you on from the bookmarked address
 (a bookmark of theguardian.com that lands on /international), and Steed says
 when one is saved. **Bookmarks and History →
@@ -275,9 +276,11 @@ Every shortcut can be changed: **Tools → Keyboard Shortcuts…** (also Setting
 General → Keyboard shortcuts, and Settings → Everything; searching Settings for
 "shortcut", "keys" or "hotkey" finds it) lists every
 command with its shortcut; **Change…** (press the new keys), **No shortcut**,
-**Steed's own** and **Reset all**. Keys another command already has are taken
-from it only if you say so: Steed asks first ("Ctrl+T is used by “New Tab”. Use
-it for … instead?"), and Cancel keeps both as they were. Changes apply to every
+**Steed's own** and **Reset all**; a search that finds nothing says "No
+matches". The key box is in Steed's colours, and keys another command already
+has are named under it as you press them ("Ctrl+T is already the shortcut for
+“New Tab”. Saving moves it here…"): **Move It Here** takes them, Cancel keeps
+both as they were, all in the one dialog. Changes apply to every
 window and are kept in `config.json` (`shortcuts`). Tooltips that name a
 shortcut, and Reader View's Exit button, show the one the command has now.
 - `Ctrl+W`: Close current tab; closing a window's last tab closes the window (and
@@ -354,13 +357,19 @@ The menu bar has six categories, in this order:
   shortened to a line or two; right-click a page to open, copy or remove it), Find a Page I Saw and Clear Browsing History. History also
   lists the pages a single-page site shows without loading a new one (a
   YouTube search, then a video), each once, under the title it gives itself.
+  Loads you didn't make aren't visits: a sleeping tab loaded again for your
+  agent to read (Summarise Tabs, Compare Tabs, a tab attached to a chat) leaves
+  History as it was, and an agent's own private browsing never enters it.
   **Tabs → Tab Groups** assigns/removes the current tab's group, collapses/expands
   that group, and opens Manage Tab Groups. Right-click a tab for New Tab to the
   Right, Reload, Duplicate, Pin/Unpin, Mute, Copy Link Address, Add to Group / Remove from
   Group, Move Tab to Window, Close, Close Other Tabs, Close Tabs to the Right and
   Reopen Closed Tab; **More** holds the rest (Keep This Tab Loaded, Save to
   Reading List, Duplicate with History, Copy Clean Link, Send to Your Phone, Send
-  Tab to Profile, Show Beside Current Tab). A page's right-click menu starts with
+  Tab to Profile, Show Beside Current Tab). Duplicate Tab, Pin Tab, Mute Tab
+  and Move Tab to New Window do the same for the current tab from **Tabs → More
+  Tab Tools**, so they are in the command palette (">pin") and Keyboard
+  Shortcuts, where each can take a key. A page's right-click menu starts with
   the usual items; your agent's (Ask Agent About…, Watch This Page) come after
   them.
   Tab, group and page right-click menus use Steed's own menu style.
@@ -411,14 +420,21 @@ The menu bar has six categories, in this order:
   undo work like any other field.
 - **Command palette and tab keys:** Ctrl+Shift+P (or ☰ → Command Palette…) opens a palette that runs any
   menu command or jumps to any open tab of this profile, in any window, by
-  typing part of its name (fuzzy matching; `>` shows only commands, `@` only
-  tabs). Commands are also found by what they do: "theme", "dark" or "css"
+  typing part of its name (`>` shows only commands, `%` only tabs, as
+  Firefox's address bar does). `@` asks your agent, as in the address bar:
+  "@question" offers one row per assistant, "@codex question" asks Codex, and
+  Enter sends it with the current page (with agent features off, or in
+  incognito, it says so). A name
+  that is or starts with what you typed comes first, then names with a word
+  starting with it, then names containing it; initials work too ("nt" finds
+  New Tab), but letters scattered through a word don't (">pin" doesn't list
+  Print…). Commands are also found by what they do: "theme", "dark" or "css"
   find Page Style…, "vertical" Tabs on the Side, "task manager" Memory &
   Performance… (`KEYWORDS` in `ui/command_palette.py`). It also finds this profile's bookmarks and history (newest first, up
   to 1,200 pages, skipping pages already open) and opens them in a new tab:
   `#` shows only history, `*` only bookmarks, and typing without a prefix ranks
   open tabs, then bookmarks, then history and commands. With nothing typed it
-  lists tabs only. Ctrl+Shift+E opens it on tabs and Ctrl+Shift+Y on history
+  lists tabs only. Ctrl+Shift+E opens it on tabs (`%`) and Ctrl+Shift+Y on history
   (View → Keyboard Navigation → Search History…). Ctrl+Tab / Ctrl+Shift+Tab and
   Ctrl+PgDn / Ctrl+PgUp move to the next or previous tab, Ctrl+1–8 open that tab
   and Ctrl+9 the last one; tabs hidden in a collapsed group are skipped.
@@ -770,7 +786,11 @@ browsing data):
   remove these parameters** adds names of your own to any of them. The same
   rules clean Copy Clean Link and Send to Your Phone. In a test of 24 shared
   links from big sites, ClearURLs removed 55 of 70 trackers and Steed's list
-  10, and neither removed a parameter the page needed.
+  10, and neither removed a parameter the page needed. History also leaves out
+  a bot check's one-time tokens, whatever this setting: Reddit's JavaScript
+  challenge sends you on to `/?solution=…&js_challenge=1&jsc_token=…` and
+  Cloudflare's adds `__cf_chl_…`; the page loads with them (the site needs
+  them once) and History records its address without them.
 - **Cookie banners** (Reject): Steed answers sites' "accept cookies?"
   banners for you. **Reject** declines everything optional, **Accept** agrees,
   **Leave them for me to answer** does nothing. **On your agents' own pages**
@@ -1151,10 +1171,14 @@ every tab card** off makes each as wide as its title.
 Type a keyword, a space and your search in the address bar: `w steed browser`
 searches Wikipedia, and the suggestion list leads with that search. Built in:
 `w` Wikipedia, `gh` GitHub, `yt` YouTube, `r` Reddit, `so` Stack Overflow,
-`maps` OpenStreetMap, `ddg` DuckDuckGo, `g` Google, `pypi` PyPI. **Tools →
-More Tools → Search Keywords…** adds your own (a keyword of 1–12 letters or digits, a name,
-and an `https://` address with `{q}` where the search text goes; up to 50),
-which can also replace a built-in keyword.
+`maps` OpenStreetMap, `ddg` DuckDuckGo, `g` Google, `pypi` PyPI. They are
+listed under the search engine in **Settings → General** (search Settings for
+"keyword"); **Edit search keywords…** there (also Tools → More Tools → Search
+Keywords…) adds your own search with a keyword (a keyword of 1–12 letters or
+digits, a name, and an `https://` address with `{q}` where the search text
+goes; up to 50), changes one (select it, edit it below, **Save Keyword**; a
+built-in one you change becomes yours) and removes one, built-in ones too
+(**Bring Back Steed's Keywords** restores those).
 
 Typing the start of a site you visit or bookmarked fills in the rest of its
 name, selected, so Enter goes there; keep typing to override it or press
@@ -1334,8 +1358,10 @@ with uBlock Origin Lite on a real site still needs a desktop check. A test check
 
 **Managing.** Manage Extensions shows each extension's icon, version, source
 and permissions; **Switch Off/On** and **Remove** manage them. **Pin to
-Toolbar** (or the puzzle menu's **Pinned Buttons**) gives an extension with a
-popup its own toolbar button. **Site Access…** limits an extension to the sites
+Toolbar** (here, in the puzzle menu's **Pin to Toolbar**, or on the bar of
+the store page you added it from, which offers it once it is added) gives an
+extension with a popup its own toolbar button; as in Chrome, a new extension
+starts under the puzzle button. **Site Access…** limits an extension to the sites
 you list (and their subdomains), or lets it use every site it asks for; Steed
 installs it again with its site access and content scripts narrowed, keeping
 its settings and data. Links a popup opens become tabs.
@@ -1501,8 +1527,10 @@ the tab that played sound most recently.
 
 ### Reader view
 
-**View → Reader View** or **F9** shows the current page's article as plain,
-calm text over the tab: site name, title, author, an estimated reading time,
+**View → Reader View**, **F9**, or the book in the address bar (beside the
+star; it shows when a page reads as an article, by the same check Firefox
+uses, and is lit while the page is in Reader View) shows the current page's
+article as plain, calm text over the tab: site name, title, author, an estimated reading time,
 then headings, paragraphs, lists, quotes, code and captions. Footnote markers
 (a raised link to a note, "[2]", "[citation needed]") are left out so their
 numbers never run into the words; the notes themselves stay. **A− / A+** change

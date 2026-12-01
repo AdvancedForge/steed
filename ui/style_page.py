@@ -156,6 +156,10 @@ class StylePage(QWidget):
                 opener = {
                     "settings_view": lambda: self.window._open_settings("view"),
                     "layout": self.window._open_layout_settings,
+                    # Styles for websites, which your own CSS here doesn't touch.
+                    "userscripts": lambda: self.window._new_tab(
+                        url="steed:userscripts"
+                    ),
                 }.get(command.get("destination"))
                 if opener is None or set(command) != {
                     "context",

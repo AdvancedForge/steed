@@ -63,7 +63,11 @@ class BrowsingHistory(QObject):
     def _entry(url_text, title, when=0.0, visits=1) -> HistoryEntry | None:
         if not isinstance(url_text, str):
             return None
-        url = QUrl(url_text)
+        from browser.link_cleaning import without_challenge
+
+        # A bot check's one-time tokens (Reddit's ?solution=…) are no part of
+        # the page you visited.
+        url = QUrl(without_challenge(url_text))
         if (
             not url.isValid()
             or url.scheme() not in ("http", "https")

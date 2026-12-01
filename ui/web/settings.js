@@ -181,6 +181,25 @@ if ($('search_choice')) {
   window.steedUI.render = next => { const done = render(next); syncSearchChoice(); return done; };
 }
 
+// Search keywords ("w steed"), listed under the search engine; the button
+// opens them to add, change or remove.
+function syncKeywords(next) {
+  const list = $('search_keywords_list');
+  if (!list || !Array.isArray(next.search_keywords)) return;
+  list.replaceChildren();
+  for (const [keyword, name, yours] of next.search_keywords) {
+    const item = document.createElement('span'), key = document.createElement('code');
+    item.className = 'keyword'; key.textContent = keyword;
+    item.append(key, document.createTextNode(' ' + name + (yours ? ' (yours)' : '')));
+    list.append(item);
+  }
+  if (!next.search_keywords.length) list.textContent = 'None yet.';
+}
+if ($('search_keywords_list')) {
+  const render = window.steedUI.render;
+  window.steedUI.render = next => { const done = render(next); syncKeywords(next); return done; };
+}
+
 // Secure DNS: a provider from the list, or Other… for any address; the
 // provider only matters while Secure DNS is on.
 function syncDnsChoice() {

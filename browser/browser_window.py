@@ -926,6 +926,37 @@ class BrowserWindow(QMainWindow):
         close_tab_action.setShortcut(QKeySequence("Ctrl+W"))
         close_tab_action.triggered.connect(self._close_current_tab)
         tabs_menu.addAction(close_tab_action)
+        # What the tab menu does to a tab, for the current one: commands in
+        # the palette and the shortcut editor too, so each can take a key
+        # (Tabs → More Tab Tools).
+        self.duplicate_tab_action = QAction("Duplicate Tab", self)
+        self.duplicate_tab_action.triggered.connect(
+            lambda: self._current_tab_do(self._duplicate_tab)
+        )
+        self.pin_tab_action = QAction("Pin Tab", self)
+        self.pin_tab_action.setCheckable(True)
+        self.pin_tab_action.triggered.connect(
+            lambda: self._current_tab_do(lambda t: self._set_pinned(t, not t.pinned))
+        )
+        self.mute_tab_action = QAction("Mute Tab", self)
+        self.mute_tab_action.setCheckable(True)
+        self.mute_tab_action.triggered.connect(
+            lambda: self._current_tab_do(
+                lambda t: self._toggle_tab_mute(self.tabs.index(t))
+            )
+        )
+        self.move_tab_action = QAction("Move Tab to New Window", self)
+        self.move_tab_action.triggered.connect(
+            lambda: self._current_tab_do(self._move_tab_to_new_window)
+        )
+        for action in (
+            self.duplicate_tab_action,
+            self.pin_tab_action,
+            self.mute_tab_action,
+            self.move_tab_action,
+        ):
+            tabs_menu.addAction(action)
+        tabs_menu.aboutToShow.connect(self._sync_tab_commands)
         self.back_action = QAction("Back", self)
         # A key registered twice is ambiguous and fires nothing, and the
         # platform's Back key is often Alt+Left itself.
@@ -1382,7 +1413,7 @@ class BrowserWindow(QMainWindow):
         )
         for label, key, mode in (
             ("Command Palette…", "Ctrl+Shift+P", ""),
-            ("Search Tabs…", "Ctrl+Shift+E", "@"),
+            ("Search Tabs…", "Ctrl+Shift+E", "%"),
             ("Search History…", "Ctrl+Shift+Y", "#"),
         ):
             action = QAction(label, self)
@@ -1391,7 +1422,7 @@ class BrowserWindow(QMainWindow):
                 lambda _=False, mode=mode: self._open_palette(mode)
             )
             view_menu.addAction(action)
-            if mode == "@":
+            if mode == "%":
                 search_tabs_action = action
         for label, keys, step in (
             ("Next Tab", ("Ctrl+Tab", "Ctrl+PgDown"), 1),
@@ -1677,7 +1708,7 @@ class BrowserWindow(QMainWindow):
         self.tab_bar = strip(self.chrome_column)
         self.tab_bar.new_tab_requested.connect(self.new_tab_from_you)
         # List all tabs: the tab search (Ctrl+Shift+E).
-        self.tab_bar.list_requested.connect(lambda: self._open_palette("@"))
+        self.tab_bar.list_requested.connect(lambda: self._open_palette("%"))
         self.tab_bar.page_focus_requested.connect(self._focus_clicked_tab)
         self.tab_bar.tab_changed.connect(self._switch_tab)
         self.tab_bar.tab_close_requested.connect(self._close_tab)
@@ -1713,6 +1744,7 @@ class BrowserWindow(QMainWindow):
         self.address_bar.zoom_offer_accepted.connect(self._accept_zoom_offer)
         self.address_bar.site_menu_requested.connect(self._show_site_menu)
         self.address_bar.bookmark_requested.connect(self._bookmark_current)
+        self.address_bar.reader_requested.connect(self._toggle_reader)
         self.address_bar.downloads_requested.connect(
             lambda: self._open_management("downloads")
         )
@@ -3515,6 +3547,29 @@ class BrowserWindow(QMainWindow):
             self.agent_sidebar.attach_tab(task, tab)
         return task
 
+    def ask_typed(self, tab, text):
+        """An "@" question typed in the address bar or the command palette:
+        "@question" asks your agent about this page, "@codex question" asks
+        Codex, and "@" alone starts a draft."""
+        from ui.address_bar import ask_rows
+
+        agent, question = None, text[1:].strip()
+        named = ask_rows(text, self._suggestion_agents())
+        typed = text[1:].lower()
+        if (
+            len(named) == 1
+            and named[0][0]
+            # Named in what you typed, not just the only one set up.
+            and (typed == named[0][0] or typed.startswith(named[0][0] + " "))
+        ):
+            token, _, question = named[0]
+            agent = dict(self._agent_keys).get(token)
+        if question:
+            return self.ask_agent(
+                tab, question=question, send=True, agent=agent, follow_up=True
+            )
+        return self.ask_agent(tab, page="", agent=agent, follow_up=True)
+
     def agent_message(
         self, text, *, send=False, new_chat=False, agent=None, about=None
     ):
@@ -5102,6 +5157,7 @@ class BrowserWindow(QMainWindow):
         self.store_bar.update_for(self.tabs[index].url())
         self.page_access_bar.update_for(self.tabs[index].url())
         self.passkey_bar.tab_changed(self.tabs[index])
+        self._update_reader_button()
         if self.address_bar.extension_pins:
             self._refresh_extension_pins()  # Badges can differ per tab.
         self.tab_bar.set_current_tab(index)
@@ -5463,6 +5519,8 @@ class BrowserWindow(QMainWindow):
         tip = getattr(self, "_tip", None)
         if tip is not None and not sip.isdeleted(tip) and tip.key == "address":
             tip.dismiss()  # You typed and went: the address bar tip is done.
+        elif tip is not None and not sip.isdeleted(tip) and tip.key == "customize":
+            tip.dismiss()  # Going elsewhere: New Tab's tip goes with it.
         if not self.tabs:
             return
         tab = self.tabs[self.current_tab_index]
@@ -5492,28 +5550,7 @@ class BrowserWindow(QMainWindow):
         if tab not in self.tabs or self._closing:
             return
         if url_text.startswith("@") and self.address_bar.ask_agents:
-            # "@question" asks your agent about this page instead, and
-            # "@codex question" asks Codex; "@" alone starts a draft.
-            agent, question = None, url_text[1:].strip()
-            from ui.address_bar import ask_rows
-
-            agents = self._suggestion_agents()
-            named = ask_rows(url_text, agents)
-            typed = url_text[1:].lower()
-            if (
-                len(named) == 1
-                and named[0][0]
-                # Named in what you typed, not just the only one set up.
-                and (typed == named[0][0] or typed.startswith(named[0][0] + " "))
-            ):
-                token, _, question = named[0]
-                agent = dict(self._agent_keys).get(token)
-            if question:
-                self.ask_agent(
-                    tab, question=question, send=True, agent=agent, follow_up=True
-                )
-            else:
-                self.ask_agent(tab, page="", agent=agent, follow_up=True)
+            self.ask_typed(tab, url_text)
             self.address_bar.set_url(display_url(tab.url()))
             return
         tab.workspace_exit_token = None
@@ -5787,6 +5824,44 @@ class BrowserWindow(QMainWindow):
         if self.tabs and tab is self.tabs[self.current_tab_index]:
             self._update_zoom()
 
+    def _check_readable(self, tab):
+        """Whether the page reads as an article (Reader View's button shows
+        in the address bar), as Firefox decides it."""
+        from ui.reader_view import READERABLE
+
+        if (
+            self._closing
+            or sip.isdeleted(tab)
+            or tab not in self.tabs
+            or tab.workspace_name
+            or tab.url().scheme() not in ("http", "https")
+        ):
+            return
+        url = tab.url()
+
+        def found(result):
+            if self._closing or sip.isdeleted(tab) or tab not in self.tabs:
+                return
+            if tab.url() != url:
+                return
+            tab.readable, tab.readable_url = result is True, url
+            if tab is self._current_browser_tab():
+                self._update_reader_button()
+
+        webengine.run_script(tab.page(), READERABLE, found, world=webengine.STEED_WORLD)
+
+    def _update_reader_button(self):
+        """Reader View's button for the current tab: shown on a readable page,
+        lit while the page is open in Reader View."""
+        tab = self._current_browser_tab()
+        if self._closing or tab is None:
+            return
+        steed = tab.workspace_name or getattr(tab, "agent_panel", False)
+        self.address_bar.set_reader(
+            not steed and getattr(tab, "readable", False),
+            not steed and tab.reader_panel is not None,
+        )
+
     def _toggle_reader(self):
         """Show the current page's article in reader view, or leave it (F9)."""
         from ui.reader_engines import extract_script
@@ -5820,12 +5895,14 @@ class BrowserWindow(QMainWindow):
                 return
             panel = ReaderPanel(self, tab, content, url)
             tab.reader_panel = panel
+            self._update_reader_button()
 
             def closed():
                 if not sip.isdeleted(tab):
                     tab.reader_panel = None
                     if tab in self.tabs and tab is self.tabs[self.current_tab_index]:
                         tab.setFocus()
+                    self._update_reader_button()
 
             panel.closed.connect(closed)
             panel.surface.setFocus()
@@ -6313,7 +6390,8 @@ class BrowserWindow(QMainWindow):
                 action.setEnabled(False)  # It works in pages; no toolbar action.
         clickable = extensions.clickable(name)
         if clickable:
-            pins = menu.addMenu("Pinned Buttons")
+            # Each one's button on the toolbar, or not (as Chrome's pins).
+            pins = menu.addMenu("Pin to Toolbar")
             for entry in clickable:
                 action = pins.addAction(entry["name"])
                 action.setCheckable(True)
@@ -6361,6 +6439,29 @@ class BrowserWindow(QMainWindow):
         if self.tabs and 0 <= self.current_tab_index < len(self.tabs):
             return self.tabs[self.current_tab_index]
         return None
+
+    def _current_tab_do(self, action):
+        """Run a tab menu action (Duplicate, Pin…) on the current tab."""
+        tab = self._current_browser_tab()
+        if tab is not None and not self._closing:
+            action(tab)
+        self._sync_tab_commands()
+
+    def _move_tab_to_new_window(self, tab):
+        if len(self.tabs) <= 1:
+            self.status_bar.showMessage("This is the window's only tab.", 4000)
+            return
+        self._move_tab(tab)
+
+    def _sync_tab_commands(self):
+        """Pin Tab and Mute Tab are ticked when the current tab is."""
+        tab = self._current_browser_tab()
+        if self._closing or not hasattr(self, "pin_tab_action"):
+            return
+        self.pin_tab_action.setChecked(bool(tab is not None and tab.pinned))
+        self.mute_tab_action.setChecked(
+            bool(tab is not None and tab.page().isAudioMuted())
+        )
 
     def _refresh_extension_shortcuts(self):
         """Alt+Shift+1–9 for pinned extensions; extensions' own shortcuts."""
@@ -6605,7 +6706,12 @@ class BrowserWindow(QMainWindow):
     def _open_search_keywords(self):
         from ui.search_keywords_dialog import SearchKeywordsDialog
 
-        dialog = SearchKeywordsDialog(self.config, self)
+        dialog = SearchKeywordsDialog(
+            self.config,
+            self,
+            # Settings lists them too, and the address bar uses them.
+            on_change=self.profile_manager.registry.settings_changed.emit,
+        )
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         return self._present_dialog(dialog, modal=False)
 
@@ -7160,6 +7266,17 @@ class BrowserWindow(QMainWindow):
     def _on_tab_url_changed(self, tab: BrowserTab, url: QUrl):
         if self._closing:
             return
+        tip = getattr(self, "_tip", None)
+        if (
+            tip is not None
+            and not sip.isdeleted(tip)
+            and tip.key == "customize"
+            and tab is self._current_browser_tab()
+            and page_name(url) != "newtab"
+        ):
+            # Moved on from New Tab: its tip goes as the next page arrives,
+            # not once that page has finished loading.
+            tip.dismiss()
         if tab in self.tabs:
             self._navigation_event(
                 tab,
@@ -7178,6 +7295,14 @@ class BrowserWindow(QMainWindow):
             if tab.reader_panel is not None and url != tab.reader_panel.url:
                 # Reader view belongs to one article; following a link leaves it.
                 tab.reader_panel.close_reader()
+            if url != getattr(tab, "readable_url", None):
+                # Another page: Reader View's button waits for it to load
+                # (or, for a single-page site moving on, looks again shortly).
+                tab.readable, tab.readable_url = False, None
+                if not getattr(tab, "is_loading", False):
+                    QTimer.singleShot(1000, lambda: self._check_readable(tab))
+                if tab is self._current_browser_tab():
+                    self._update_reader_button()
             position = history_position(tab)
             moved = position != getattr(tab, "history_position", None)
             tab.history_position = position
@@ -7721,14 +7846,19 @@ class BrowserWindow(QMainWindow):
             and page_name(tab.url()) != "newtab"
         ):
             tip.dismiss()
+        # Loaded again for an agent or Steed to read (a sleeping tab woken by
+        # Summarise Tabs), not by you: no visit in History, no "when I visit".
+        quiet, tab.quiet_history = getattr(tab, "quiet_history", False), False
         if ok:
-            self.history.record(tab.url().toString(), tab.title())
             profile = self.profile_manager.current_profile_name
-            if profile != "search" and not tab.workspace_name:
+            if not quiet:
+                self.history.record(tab.url().toString(), tab.title())
+            if not quiet and profile != "search" and not tab.workspace_name:
                 self.profile_manager.registry.automations.visited(
                     profile, tab.url().toString(), tab.title()
                 )
             self.adblock.apply_cosmetic(tab)
+            self._check_readable(tab)
             # Again a little later: ads and pop-ups a page adds once it has
             # loaded are hidden too.
             address = tab.url()

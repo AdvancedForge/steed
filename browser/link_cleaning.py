@@ -57,6 +57,37 @@ MAX_RULES_FILE = 4 * 1024 * 1024
 _loaded = {}  # path -> (mtime, providers)
 
 
+# One-time tokens of a site's bot check, never part of the page: Reddit's
+# JavaScript challenge sends you on to "/?solution=…&js_challenge=1&jsc_token=…
+# &jsc_orig_r=", Cloudflare's adds "__cf_chl_…" ones. The page loads with
+# them (the site needs them once); History keeps its address without them.
+REDDIT_CHALLENGE = frozenset({"solution", "js_challenge", "jsc_token", "jsc_orig_r"})
+CHALLENGE_PREFIXES = ("__cf_chl_",)
+
+
+def without_challenge(url: str) -> str:
+    """The address without a bot check's one-time tokens (the same address
+    when it has none)."""
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return url
+    if not parts.query:
+        return url
+    pairs = parts.query.split("&")
+    names = [unquote_plus(pair.partition("=")[0]).lower() for pair in pairs]
+    reddit = "js_challenge" in names
+    kept = [
+        pair
+        for pair, name in zip(pairs, names, strict=True)
+        if not name.startswith(CHALLENGE_PREFIXES)
+        and not (reddit and name in REDDIT_CHALLENGE)
+    ]
+    if len(kept) == len(pairs):
+        return url
+    return urlunsplit(parts._replace(query="&".join(kept)))
+
+
 def is_tracking(name: str) -> bool:
     name = name.lower()
     return name in TRACKING or name.startswith(TRACKING_PREFIXES)

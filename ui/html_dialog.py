@@ -737,6 +737,16 @@ class HtmlDialog(QDialog):
             elif action == "enter" and isinstance(obj, QLineEdit):
                 obj.returnPressed.emit()
                 self._press_default()
+            elif (
+                action == "enter"
+                and isinstance(obj, QComboBox)
+                and obj.isEditable()
+                and obj.lineEdit() is not None
+            ):
+                # Enter in a typed choice (a bookmark's folder) presses the
+                # default button too, as it does in a native dialog.
+                obj.lineEdit().returnPressed.emit()
+                self._press_default()
             elif action == "edit" and isinstance(value, str) and len(value) <= 300000:
                 if isinstance(obj, QLineEdit) and not obj.isReadOnly():
                     obj.setText(value[: obj.maxLength()])

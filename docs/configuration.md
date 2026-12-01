@@ -128,13 +128,16 @@ Open **View → Page Style** or **Settings → View → Page style**:
    All Steed pages start with `ui/web/root.css` and inherit this profile's overrides:
    New Tab, Welcome, Settings, Style, the management pages (History, Bookmarks…),
    the agent sidebar, and the tab strip, menus and command palette, which are
-   pages too. The window's native parts (toolbar, address field) are not.
+   pages too. The window's native parts (toolbar, address field) are not, and
+   neither are websites: the Style page says so, and its **User Scripts &
+   Styles** link is where a style for a website goes (as Stylus does).
    Useful tokens include `--bg`, `--surface`, `--ink`, `--muted` and `--accent`.
    A plain `:root { --accent: … }` wins in both light and dark: Steed's dark palette
    and the colours it takes from the browser or photo are written no more
    specifically than `:root`, and your CSS comes last (on New Tab, after the
    photo's colours too); `:root[data-theme="dark"]` rules change only the dark
-   palette. Custom page HTML may add
+   palette. A Theme color your CSS sets shows the colour in effect, marked
+   "Set by your CSS", since the CSS wins over the swatch. Custom page HTML may add
    its own CSS after the inherited stylesheet. Styles cannot enable external
    requests or grant browser/data permissions.
 2. Show or hide the **top menu bar** and **bottom status bar**. The address bar's

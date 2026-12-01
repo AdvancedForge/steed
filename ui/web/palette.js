@@ -6,25 +6,69 @@ function command(action, values = {}) {
   bridge.dispatch(JSON.stringify({generation: STEED_GENERATION, context: state.context, action, ...values}));
 }
 
-// Subsequence match scored for contiguous runs and word starts; null if absent.
-function score(query, text) {
-  if (!query) return 0;
-  const haystack = text.toLowerCase();
-  let position = -1, total = 0, run = 0;
+// How well the query matches a text, best first: 6 the whole of it, 5 its
+// start, 4 the start of its words (each word typed), 3 inside it, 2 each word
+// inside it, 1 initials, each letter starting one of its words ("nt": New
+// Tab); 0 not at all. Letters scattered through words ("pin" in "Print", or
+// "P" and "in" in "New Profile in New Window") don't count.
+const SEPARATORS = /[\s›·/.\-_:,;()…&?=]+/;
+function tier(query, text) {
+  if (!query) return 1;
+  const haystack = (text || '').toLowerCase();
+  if (!haystack) return 0;
+  if (haystack === query || haystack.replace(/…$/, '') === query) return 6;
+  if (haystack.startsWith(query)) return 5;
+  const terms = query.split(/\s+/).filter(Boolean), words = haystack.split(SEPARATORS).filter(Boolean);
+  if (terms.every(term => words.some(word => word.startsWith(term)))) return 4;
+  if (haystack.includes(query)) return 3;
+  if (terms.every(term => haystack.includes(term))) return 2;
+  return initials(query.replace(/\s+/g, ''), haystack) ? 1 : 0;
+}
+// Little words are no initials ("pin" is not Profile In New Window).
+const LITTLE = new Set(['a', 'an', 'and', 'as', 'at', 'by', 'for', 'from', 'in', 'of', 'on', 'or', 'the', 'to', 'with']);
+function initials(query, haystack) {
+  if (query.length < 2) return false;
+  const starts = haystack.split(SEPARATORS).filter(word => word && !LITTLE.has(word)).map(word => word[0]).join('');
+  let position = -1;
   for (const char of query) {
-    const next = haystack.indexOf(char, position + 1);
-    if (next < 0) return null;
-    run = next === position + 1 ? run + 1 : 0;
-    const start = next === 0 || " ›·/.-_".includes(haystack[next - 1]);
-    total += 1 + run * 2 + (start ? 3 : 0) - Math.min(next - position, 10) * 0.05;
-    position = next;
+    position = starts.indexOf(char, position + 1);
+    if (position < 0) return false;
   }
-  return total;
+  return true;
+}
+// A row's score: the title counts most, then the words a command is known by,
+// then its menu path or address (each capped below a title's own start).
+function score(query, row) {
+  const title = tier(query, row.title), known = Math.min(tier(query, row.keywords), 4), detail = Math.min(tier(query, row.detail), 4);
+  const best = Math.max(title && title * 10 + 2, known && known * 10 + 1, detail && detail * 10 - 5);
+  return best > 0 ? best : null;
 }
 
+// "@question" asks your agent, as in the address bar: "@codex question" asks
+// Codex, else one row for each assistant (or yours, with none set up).
+function askRows(body) {
+  const lower = body.toLowerCase(), agents = state.ask.agents;
+  const named = agents.filter(([token]) => lower === token || lower.startsWith(token + ' '));
+  const asks = named.length ? [[named[0][0], named[0][1], body.slice(named[0][0].length).trim()]]
+    : agents.length ? agents.map(([token, name]) => [token, name, body.trim()])
+    : [['', 'your assistant', body.trim()]];
+  return asks.map(([token, name, question], index) => ({
+    id: 'ask-' + index, kind: 'ask',
+    title: question ? 'Ask ' + name + ': “' + question + '”' : 'Ask ' + name + ' about this page',
+    detail: 'Your assistant answers, with this page',
+    text: token ? ('@' + token + ' ' + question).trimEnd() : '@' + body.trim(),
+  }));
+}
 function filter() {
-  let query = $('query').value.trim().toLowerCase(), kind = null;
-  const prefixes = {'>': 'command', '@': 'tab', '#': 'history', '*': 'bookmark'};
+  const typed = $('query').value.trim();
+  let query = typed.toLowerCase(), kind = null;
+  if (query[0] === '@') {
+    shown = state.ask ? askRows(typed.slice(1)) : [];
+    $('empty').textContent = state.ask ? 'Nothing matches' : 'Agents are off here (Settings → Agents, or an incognito window). % searches your tabs.';
+    selected = 0; draw(); return;
+  }
+  $('empty').textContent = 'Nothing matches';
+  const prefixes = {'>': 'command', '%': 'tab', '#': 'history', '*': 'bookmark'};
   if (prefixes[query[0]]) { kind = prefixes[query[0]]; query = query.slice(1).trim(); }
   const ranked = [];
   for (const row of state.rows) {
@@ -32,16 +76,20 @@ function filter() {
     if (kind && row.kind !== kind && !(kind === 'bookmark' && row.kind === 'group') && !(kind === 'tab' && row.kind === 'closed')) continue;
     // With nothing typed, show tabs rather than every command or visited page.
     if (!kind && !query && row.kind !== 'tab') continue;
-    // The words a command is known by count like its menu path.
-    const best = Math.max(score(query, row.title) ?? -Infinity, (score(query, row.detail || '') ?? -Infinity) - 2,
-      (score(query, row.keywords || '') ?? -Infinity) - 2);
-    if (best === -Infinity) continue;
+    const best = query ? score(query, row) : 0;
+    if (best === null) continue;
     ranked.push([best + ({tab: 0.5, group: 0.4, bookmark: 0.3}[row.kind] || 0), row]);
   }
+  // Stable: rows that score the same keep their order (history newest first).
   ranked.sort((a, b) => b[0] - a[0]);
   shown = ranked.slice(0, 60).map(entry => entry[1]);
   selected = 0;
   draw();
+}
+
+function choose(row) {
+  if (row.kind === 'ask') command('ask', {text: row.text});
+  else command('choose', {id: row.id});
 }
 
 function draw() {
@@ -51,14 +99,14 @@ function draw() {
     item.setAttribute('role', 'option');
     item.setAttribute('aria-selected', index === selected ? 'true' : 'false');
     item.className = row.kind + (index === selected ? ' selected' : '') + (row.current ? ' current' : '');
-    const badge = document.createElement('span'); badge.className = 'badge'; badge.textContent = {tab: 'Tab', closed: 'Closed tab', history: 'History', bookmark: 'Bookmark', group: 'Group'}[row.kind] || 'Command';
+    const badge = document.createElement('span'); badge.className = 'badge'; badge.textContent = {tab: 'Tab', closed: 'Closed tab', history: 'History', bookmark: 'Bookmark', group: 'Group', ask: 'Ask'}[row.kind] || 'Command';
     const text = document.createElement('span'); text.className = 'text';
     const title = document.createElement('span'); title.className = 'title'; title.textContent = row.title;
     const detail = document.createElement('span'); detail.className = 'detail'; detail.textContent = row.detail || '';
     text.append(title, detail); item.append(badge, text);
     if (row.shortcut) { const key = document.createElement('kbd'); key.textContent = row.shortcut; item.append(key); }
     item.onmousemove = () => { if (selected !== index) { selected = index; draw(); } };
-    item.onclick = () => command('choose', {id: row.id});
+    item.onclick = () => choose(row);
     list.append(item);
   });
   $('empty').hidden = shown.length > 0;
@@ -72,7 +120,7 @@ $('query').addEventListener('keydown', event => {
     if (shown.length) { selected = (selected + (event.key === 'ArrowDown' ? 1 : shown.length - 1)) % shown.length; draw(); }
   } else if (event.key === 'Enter') {
     event.preventDefault();
-    if (shown[selected]) command('choose', {id: shown[selected].id});
+    if (shown[selected]) choose(shown[selected]);
   } else if (event.key === 'Escape') {
     event.preventDefault(); command('close');
   }

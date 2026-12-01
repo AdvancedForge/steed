@@ -14,7 +14,6 @@ from qt_test_support import application, keep_directory
 
 from browser import shortcuts
 from browser.browser_window import BrowserWindow
-from ui.prompts import MessageBox
 from ui.shortcuts_dialog import ShortcutsDialog
 
 
@@ -74,6 +73,44 @@ class ShortcutTests(unittest.TestCase):
         third = window.new_window()
         self.assertEqual(keys(third, "Reload"), ["Ctrl+Alt+K"])
 
+    def test_the_tab_menus_actions_are_commands_that_take_a_shortcut(self):
+        # A power user found Pin, Duplicate, Move to Window and Mute in the
+        # tab's right-click menu but not in the palette or here ("duplicate"
+        # found nothing). Each is a command for the current tab now.
+        window = self.window
+        names = [name for name, _ in shortcuts.commands(window)]
+        for name in ("Duplicate Tab", "Pin Tab", "Mute Tab", "Move Tab to New Window"):
+            self.assertIn(name, names)
+        from ui.command_palette import menu_commands
+
+        self.assertIn(
+            "Pin Tab", [text for _, text, _ in menu_commands(window._layout_menus)]
+        )
+        window._new_tab(url="about:blank#one")
+        before = len(window.tabs)
+        tab = window.tabs[window.current_tab_index]
+        self.assertIsNone(shortcuts.change(window, "Duplicate Tab", "Ctrl+Alt+D"))
+        self.assertEqual(keys(window, "Duplicate Tab"), ["Ctrl+Alt+D"])
+        dict(shortcuts.commands(window))["Duplicate Tab"].trigger()
+        self.assertEqual(len(window.tabs), before + 1)
+        window._switch_tab(window.tabs.index(tab))
+        pin = dict(shortcuts.commands(window))["Pin Tab"]
+        pin.trigger()
+        self.assertTrue(tab.pinned)
+        self.assertTrue(pin.isChecked())
+        pin.trigger()
+        self.assertFalse(tab.pinned)
+        self.assertFalse(pin.isChecked())
+        tab = window.tabs[window.current_tab_index]
+        dict(shortcuts.commands(window))["Mute Tab"].trigger()
+        self.assertTrue(tab.page().isAudioMuted())
+        dict(shortcuts.commands(window))["Mute Tab"].trigger()
+        self.assertFalse(tab.page().isAudioMuted())
+        count = len(window.tabs)
+        dict(shortcuts.commands(window))["Move Tab to New Window"].trigger()
+        self.assertEqual(len(window.tabs), count - 1)
+        self.assertNotIn(tab, window.tabs)
+
     def test_tooltips_name_the_shortcut_a_command_has_now(self):
         window = self.window
         bar = window.address_bar
@@ -96,6 +133,10 @@ class ShortcutTests(unittest.TestCase):
     def test_the_page_finds_and_clears(self):
         dialog = ShortcutsDialog(self.window)
         try:
+            # A search that finds nothing says so, not "Nothing here yet".
+            dialog.search.setText("zzqx")
+            self.assertEqual(dialog.table.rowCount(), 0)
+            self.assertEqual(dialog.table.property("empty"), "No matches")
             dialog.search.setText("print")
             self.assertEqual(dialog.table.rowCount(), 1)
             dialog.table.selectRow(0)
@@ -106,38 +147,56 @@ class ShortcutTests(unittest.TestCase):
         finally:
             dialog.deleteLater()
 
-    def test_taking_a_used_shortcut_asks_first(self):
+    def test_a_used_shortcut_is_named_in_the_same_dialog(self):
+        # The clash warning stacked a second dialog over the key box. The key
+        # box says whose shortcut it is, and Save moves it: one dialog.
+        from ui.shortcuts_dialog import CaptureDialog
+
         dialog = ShortcutsDialog(self.window)
-        question = "ui.shortcuts_dialog.MessageBox.question"
         try:
             dialog.search.setText("Reload")
             dialog.table.selectRow(0)
             name = dialog.selected()
             before = keys(self.window, name)
+            capture = CaptureDialog(
+                name,
+                "",
+                self.window,
+                owner=lambda s: shortcuts.owner(self.window, s, besides=name),
+            )
+            self.assertTrue(capture.clash.isHidden())
+            self.assertEqual(capture.save.text(), "Save")
+            # Styled like Steed's other fields, in the window's colours.
+            colors = self.window.address_bar.colors
+            self.assertIn(colors["field"], capture.styleSheet())
+            self.assertIn(colors["accent"], capture.styleSheet())
+            capture.edit.setKeySequence(QKeySequence("Ctrl+T"))
+            self.assertFalse(capture.clash.isHidden())
+            self.assertIn("“New Tab”", capture.clash.text())
+            self.assertEqual(capture.save.text(), "Move It Here")
+            capture.edit.setKeySequence(QKeySequence("Ctrl+Alt+K"))
+            self.assertTrue(capture.clash.isHidden())
+            capture.deleteLater()
             with (
-                patch("ui.shortcuts_dialog.CaptureDialog") as capture,
-                patch(question, return_value=MessageBox.StandardButton.Cancel) as ask,
+                patch("ui.shortcuts_dialog.CaptureDialog") as fake,
+                patch("ui.shortcuts_dialog.MessageBox", create=True) as boxes,
             ):
-                capture.return_value.exec.return_value = QDialog.DialogCode.Accepted
-                capture.return_value.sequence.return_value = "Ctrl+T"
+                # Cancel keeps both as they were.
+                fake.return_value.exec.return_value = QDialog.DialogCode.Rejected
+                fake.return_value.sequence.return_value = "Ctrl+T"
                 dialog.change_selected()
-                # Asked, naming the keys and who has them; Cancel keeps both.
-                self.assertIn("is used by “New Tab”", ask.call_args.args[2])
                 self.assertEqual(keys(self.window, "New Tab"), ["Ctrl+T"])
                 self.assertEqual(keys(self.window, name), before)
-                self.assertEqual(self.window.config.get("shortcuts", {}), {})
-                # Yes moves it, and says where it came from.
-                ask.return_value = MessageBox.StandardButton.Yes
+                # The dialog knows who has which keys.
+                owner = fake.call_args.kwargs["owner"]
+                self.assertEqual(owner("Ctrl+T"), "New Tab")
+                # Save moves it, with no second question, and says where from.
+                fake.return_value.exec.return_value = QDialog.DialogCode.Accepted
                 dialog.change_selected()
                 self.assertEqual(keys(self.window, "New Tab"), [])
                 self.assertEqual(keys(self.window, name), ["Ctrl+T"])
                 self.assertIn("New Tab", dialog.status.text())
-                # A shortcut nobody has is set without asking.
-                ask.reset_mock()
-                capture.return_value.sequence.return_value = "Ctrl+Alt+K"
-                dialog.change_selected()
-                ask.assert_not_called()
-                self.assertEqual(keys(self.window, name), ["Ctrl+Alt+K"])
+                self.assertFalse(boxes.mock_calls)
         finally:
             dialog.deleteLater()
 
