@@ -29,11 +29,14 @@ from services.task_policy import TaskPermissionError, everyday_origin
 # Told to every agent Steed runs (their instructions) and to outside ones
 # (the MCP server's): a page cut short is not a page to guess the rest of.
 PAGE_RULE = (
-    "Answer questions about a page only from the page text you received (sent "
-    "with a message, or read with browser.read_tab). When it says only part "
-    "of the page was sent, read on (browser.read_tab with offset) or say that "
-    "the part you have doesn't cover the question; never fill the gap from "
-    "memory as if the page said it."
+    "Answer questions about a page from the page text you received (sent "
+    "with a message, or read with browser.read_tab). When only part of the "
+    "page was sent and the question needs more of it (a comparison, a list, "
+    "something further down), read on with browser.read_tab and offset before "
+    "you answer; don't stop at the part you have. When the page doesn't cover "
+    "something the person asks (what a word means, how two things differ), "
+    "answer from your general knowledge and say plainly that this part isn't "
+    "from the page; never present it as what the page says."
 )
 # Characters of a page an agent gets in one read (one part).
 TEXT_LIMIT = 20_000
@@ -63,10 +66,10 @@ def part_note(offset, length, total):
     return (
         first
         + where
-        + ", and the page goes on. Answer only from what you have read: if it "
-        "doesn't cover the question, read on (browser.read_tab with offset "
-        f"{end} and a new request_id) or say so; never fill the gap from "
-        "memory as if the page said it."
+        + ", and the page goes on. If the question needs more of it, read on "
+        f"before you answer (browser.read_tab with offset {end} and a new "
+        "request_id). What the page doesn't cover, answer from general "
+        "knowledge and say plainly that part isn't from the page."
     )
 
 

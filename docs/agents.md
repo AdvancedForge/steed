@@ -66,11 +66,13 @@ words are never cut. Only what you attach is shared.
 
 **Long pages.** A page cut short to fit says so, to the agent and to you: its
 chip reads **part sent: 7,012 of 214,503 characters**, and the agent is told
-to answer only from that part, to say when it doesn't cover the question, and
-how to read on (`browser.read_tab` with an offset and the page's address; a
-page you sent in the chat is read without asking again). Every agent Steed
-runs, and outside ones through Steed's MCP server, is told the same: answer
-about a page only from the text it received, never filling a gap from memory.
+to read on before answering when the question needs more of the page (a
+comparison, something further down) and how (`browser.read_tab` with an
+offset and the page's address; a page you sent in the chat is read without
+asking again). Every agent Steed runs, and outside ones through Steed's MCP
+server, is told the same: answer about a page from the text it read, and
+what the page doesn't cover (what a word means, how two things differ) from
+general knowledge, saying plainly that part isn't from the page.
 `browser.read_tab` (the page in front, with your OK) gives at most 20,000
 characters at a time, says which part it is and how long the page is, and
 reads on from an offset without asking again; the chat shows a line for each

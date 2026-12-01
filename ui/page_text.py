@@ -55,9 +55,10 @@ def trimmed(sent, total):
     on (services.tab_reading counts the same characters)."""
     return (
         f" … (Only part of this page was sent: its first {sent:,} of {total:,} "
-        "characters. Answer only from this part, and say so when it doesn't "
-        "cover the question. To read on, call browser.read_tab with offset "
-        f"{sent} and this page's address as url.)"
+        "characters. If the question needs more of it, read on before you "
+        f"answer: call browser.read_tab with offset {sent} and this page's "
+        "address as url. What the page doesn't cover, answer from general "
+        "knowledge and say that part isn't from the page.)"
     )
 
 
