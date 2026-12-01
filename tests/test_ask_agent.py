@@ -434,6 +434,25 @@ class AskAgentTests(unittest.TestCase):
         ):
             self.assertIsNone(self.window.ask_agent(self.tab, page=""))
 
+    def test_at_in_incognito_searches_your_words_and_says_agents_are_off(self):
+        navigated = []
+        with (
+            patch.object(self.window.profile_manager, "current_profile_name", "search"),
+            patch.object(
+                self.window.navigation,
+                "navigate",
+                side_effect=lambda tab, url: navigated.append(url.toString()),
+            ),
+            patch.object(self.window, "ask_agent") as asked,
+        ):
+            self.window._navigate_tab_to_url(self.tab, "@ how long do horses live")
+        asked.assert_not_called()
+        (searched,) = navigated
+        self.assertTrue(searched.endswith("?q=how long do horses live"), searched)
+        self.assertIn(
+            "Agents are off in incognito", self.window.status_bar.currentMessage()
+        )
+
     def test_at_name_in_the_address_bar_asks_that_assistant(self):
         providers = self.registry.agent_providers
         choices = [("codex", "Codex"), ("claude", "Claude Code")]

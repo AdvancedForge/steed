@@ -5491,6 +5491,19 @@ class BrowserWindow(QMainWindow):
     def _navigate_tab_to_url(self, tab: BrowserTab, url_text: str):
         if tab not in self.tabs or self._closing:
             return
+        if (
+            url_text.startswith("@")
+            and self.address_bar.ask_agents
+            and self.profile_manager.current_profile_name == "search"
+        ):
+            # Agents are off in incognito: an "@" question is searched like
+            # anything else you type (your words kept), and a note says why.
+            url_text = url_text.lstrip("@").strip()
+            self.status_bar.showMessage(
+                "Agents are off in incognito, so this was searched instead.", 6000
+            )
+            if not url_text:
+                return
         if url_text.startswith("@") and self.address_bar.ask_agents:
             # "@question" asks your agent about this page instead, and
             # "@codex question" asks Codex; "@" alone starts a draft.

@@ -251,6 +251,27 @@ class ToolbarStyleTests(unittest.TestCase):
         self.bar._on_suggestion(self.bar.history_model.index(0, 0))
         self.assertEqual(navigated, ["@what is this"])
 
+    def test_at_in_incognito_is_a_search_that_says_agents_are_off(self):
+        self.bar.set_search_name("DuckDuckGo")
+        self.bar.agent_source = lambda: [("codex", "Codex")]
+        self.bar.show_profile("Incognito", private=True, shown=True)
+        rows = self.rows("@ how long do horses live")
+        # Your words, searched (not the assistants, which are off here).
+        self.assertEqual(
+            rows,
+            [
+                (
+                    "search",
+                    "Search DuckDuckGo for “how long do horses live”",
+                    "how long do horses live",
+                )
+            ],
+        )
+        self.assertEqual(
+            self.bar.history_model.item(0).data(Qt.ItemDataRole.ToolTipRole),
+            "Agents are off in incognito",
+        )
+
     def test_choosing_a_tab_switches_instead_of_navigating(self):
         self.bar.tab_source = lambda: [("Mail", "https://mail.example/", "w:7")]
         switched, navigated = [], []

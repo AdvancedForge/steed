@@ -842,7 +842,10 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   instead of a web search, and nothing you type after `@` is sent to the
   search engine for suggestions. Name one to ask it (`@claude summarize this`,
   `@codex …`: the first word of its name): its chat is used, or a new one
-  starts with it. `@codex` alone opens a draft about the page.
+  starts with it. `@codex` alone opens a draft about the page. In an
+  incognito window, where agents are off, what you typed after `@` is
+  searched like anything else (the suggestion and a note say agents are off
+  there), so your words are never lost.
 - **Desktop notifications**: when an agent finishes a reply or needs your
   approval while Steed is not in front (or that conversation is not showing),
   a notification says so; clicking it brings the conversation up in the window
