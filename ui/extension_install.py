@@ -151,6 +151,13 @@ class StoreBar(QFrame):
         self.add.setAutoDefault(False)
         self.add.clicked.connect(self._add)
         row.addWidget(self.add)
+        # Added: its button can go on the toolbar, as Chrome's puzzle menu
+        # pins one (otherwise it waits under the puzzle button).
+        self.pin = QPushButton("Pin to Toolbar", self)
+        self.pin.setAutoDefault(False)
+        self.pin.clicked.connect(self._pin)
+        self.pin.hide()
+        row.addWidget(self.pin)
         close = QPushButton("✕", self)
         close.setAccessibleName("Close")
         close.setAutoDefault(False)
@@ -171,15 +178,41 @@ class StoreBar(QFrame):
         if extension_id == self.extension_id and self.isHidden():
             return  # Closed for this extension.
         self.extension_id = extension_id
-        added = extensions.from_store(profile, extension_id) is not None
+        entry = extensions.from_store(profile, extension_id)
+        added = entry is not None
+        # A button of its own to pin: one with a popup or a click action.
+        pinnable = added and bool(entry["popup"] or entry["action"])
+        pinned = pinnable and entry["id"] in {
+            e["id"] for e in extensions.pinned(profile)
+        }
         self.label.setText(
-            "This extension is added to Steed."
+            "This extension is added to Steed. Its button is on the toolbar."
+            if pinned
+            else "This extension is added to Steed. Pin its button to the toolbar,"
+            " or find it under the puzzle button."
+            if pinnable
+            else "This extension is added to Steed."
             if added
             else "Chrome's own button does not work here: add this extension to "
             "Steed instead. Some extensions need Chrome features Steed lacks."
         )
         self.add.setVisible(not added)
+        self.pin.setVisible(pinnable and not pinned)
         self.show()
+
+    def _pin(self):
+        extensions = self.window.profile_manager.registry.extensions
+        profile = self.window.profile_manager.current_profile_name
+        entry = (
+            extensions.from_store(profile, self.extension_id)
+            if self.extension_id
+            else None
+        )
+        if entry is None:
+            return
+        extensions.set_pinned(profile, entry["id"], True)
+        self.extension_id = None
+        self.update_for(self.url)
 
     def _add(self):
         if self.extension_id and self.window.extension_installer.add_store(

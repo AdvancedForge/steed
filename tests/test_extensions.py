@@ -714,6 +714,14 @@ class WindowTests(WindowBase):
         self.assertEqual(self.asked.call_args[0][1]["name"], "Steed Test Extension")
         self.wait(lambda: "is added" in bar.label.text())
         self.assertFalse(bar.add.isVisibleTo(bar))
+        # Added, it offers its button for the toolbar (a reviewer installed
+        # uBlock Origin Lite and saw no button anywhere but the puzzle menu).
+        self.assertTrue(bar.pin.isVisibleTo(bar))
+        self.assertIn("Pin its button to the toolbar", bar.label.text())
+        bar.pin.click()
+        self.wait(lambda: len(self.window.address_bar.extension_pins) == 1)
+        self.assertFalse(bar.pin.isVisibleTo(bar))
+        self.assertIn("Its button is on the toolbar", bar.label.text())
         self.assertFalse(self.window.extension_installer.add_store(STORE_ID))
         # An id the store does not have (page loads may replace the message).
         seen = []
@@ -973,7 +981,7 @@ class StandInTests(WindowBase):
         self.assertEqual(bar.extension_pins, [])
         self.window._show_extensions_menu()
         menu = self.window.extensions_popup_menu
-        pins = next(a for a in menu.actions() if a.text() == "Pinned Buttons").menu()
+        pins = next(a for a in menu.actions() if a.text() == "Pin to Toolbar").menu()
         pins.actions()[0].setChecked(True)
         menu.close()
         self.wait(lambda: len(bar.extension_pins) == 1)

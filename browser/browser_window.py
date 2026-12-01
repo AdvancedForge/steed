@@ -6388,7 +6388,8 @@ class BrowserWindow(QMainWindow):
                 action.setEnabled(False)  # It works in pages; no toolbar action.
         clickable = extensions.clickable(name)
         if clickable:
-            pins = menu.addMenu("Pinned Buttons")
+            # Each one's button on the toolbar, or not (as Chrome's pins).
+            pins = menu.addMenu("Pin to Toolbar")
             for entry in clickable:
                 action = pins.addAction(entry["name"])
                 action.setCheckable(True)

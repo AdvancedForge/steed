@@ -1358,8 +1358,10 @@ with uBlock Origin Lite on a real site still needs a desktop check. A test check
 
 **Managing.** Manage Extensions shows each extension's icon, version, source
 and permissions; **Switch Off/On** and **Remove** manage them. **Pin to
-Toolbar** (or the puzzle menu's **Pinned Buttons**) gives an extension with a
-popup its own toolbar button. **Site Access…** limits an extension to the sites
+Toolbar** (here, in the puzzle menu's **Pin to Toolbar**, or on the bar of
+the store page you added it from, which offers it once it is added) gives an
+extension with a popup its own toolbar button; as in Chrome, a new extension
+starts under the puzzle button. **Site Access…** limits an extension to the sites
 you list (and their subdomains), or lets it use every site it asks for; Steed
 installs it again with its site access and content scripts narrowed, keeping
 its settings and data. Links a popup opens become tabs.
