@@ -8,8 +8,9 @@ function command(action, values = {}) {
 
 // How well the query matches a text, best first: 6 the whole of it, 5 its
 // start, 4 the start of its words (each word typed), 3 inside it, 2 each word
-// inside it, 1 letters that start its words or run on ("nt": New Tab); 0 not
-// at all. Letters scattered through a word ("pin" in "Print") don't count.
+// inside it, 1 initials, each letter starting one of its words ("nt": New
+// Tab); 0 not at all. Letters scattered through words ("pin" in "Print", or
+// "P" and "in" in "New Profile in New Window") don't count.
 const SEPARATORS = /[\s›·/.\-_:,;()…&?=]+/;
 function tier(query, text) {
   if (!query) return 1;
@@ -23,16 +24,15 @@ function tier(query, text) {
   if (terms.every(term => haystack.includes(term))) return 2;
   return initials(query.replace(/\s+/g, ''), haystack) ? 1 : 0;
 }
+// Little words are no initials ("pin" is not Profile In New Window).
+const LITTLE = new Set(['a', 'an', 'and', 'as', 'at', 'by', 'for', 'from', 'in', 'of', 'on', 'or', 'the', 'to', 'with']);
 function initials(query, haystack) {
   if (query.length < 2) return false;
+  const starts = haystack.split(SEPARATORS).filter(word => word && !LITTLE.has(word)).map(word => word[0]).join('');
   let position = -1;
   for (const char of query) {
-    if (haystack[position + 1] === char) { position++; continue; }
-    let next = position;
-    do next = haystack.indexOf(char, next + 1);
-    while (next > 0 && !SEPARATORS.test(haystack[next - 1]));
-    if (next < 0) return false;
-    position = next;
+    position = starts.indexOf(char, position + 1);
+    if (position < 0) return false;
   }
   return true;
 }

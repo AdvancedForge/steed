@@ -158,7 +158,13 @@ class CommandPaletteTests(unittest.TestCase):
                 ".map(t => t.textContent)",
             )
 
-        junk = {"Print…", "Settings…", "New Profile…", "Split View with Next Tab"}
+        junk = {
+            "Print…",
+            "Settings…",
+            "New Profile…",
+            "New Profile in New Window…",
+            "Split View with Next Tab",
+        }
         self.assertFalse(junk & set(titles(">pin")), titles(">pin"))
         self.assertEqual(titles(">pin")[0], "Pin Tab")
         self.assertEqual(titles(">print")[0], "Print…")

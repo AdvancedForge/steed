@@ -91,9 +91,10 @@ SEPARATORS = re.compile(r"[\s›·/.\-_:,;()…&?=]+")
 def tier(query, text):
     """How well query matches text, as the palette page ranks it (palette.js):
     6 the whole of it, 5 its start, 4 the start of its words (each word
-    typed), 3 inside it, 2 each word inside it, 1 letters that start its
-    words or run on ("nt": New Tab); 0 not at all. Letters scattered through
-    a word ("pin" in "Print") don't count."""
+    typed), 3 inside it, 2 each word inside it, 1 initials, each letter
+    starting one of its words ("nt": New Tab); 0 not at all. Letters
+    scattered through words ("pin" in "Print", or "P" and "in" in "New
+    Profile in New Window") don't count."""
     if not query:
         return 1
     haystack = (text or "").lower()
@@ -113,20 +114,24 @@ def tier(query, text):
     return 1 if _initials("".join(terms), haystack) else 0
 
 
+# Little words are no initials ("pin" is not Profile In New Window).
+LITTLE = frozenset(
+    {"a", "an", "and", "as", "at", "by", "for", "from", "in", "of", "on", "or"}
+    | {"the", "to", "with"}
+)
+
+
 def _initials(query, haystack):
     if len(query) < 2:
         return False
+    starts = "".join(
+        word[0] for word in SEPARATORS.split(haystack) if word and word not in LITTLE
+    )
     position = -1
     for char in query:
-        if haystack[position + 1 : position + 2] == char:
-            position += 1
-            continue
-        found = haystack.find(char, position + 1)
-        while found > 0 and not SEPARATORS.match(haystack[found - 1]):
-            found = haystack.find(char, found + 1)
-        if found < 0:
+        position = starts.find(char, position + 1)
+        if position < 0:
             return False
-        position = found
     return True
 
 
