@@ -1744,6 +1744,7 @@ class BrowserWindow(QMainWindow):
         self.address_bar.zoom_offer_accepted.connect(self._accept_zoom_offer)
         self.address_bar.site_menu_requested.connect(self._show_site_menu)
         self.address_bar.bookmark_requested.connect(self._bookmark_current)
+        self.address_bar.reader_requested.connect(self._toggle_reader)
         self.address_bar.downloads_requested.connect(
             lambda: self._open_management("downloads")
         )
@@ -5155,6 +5156,7 @@ class BrowserWindow(QMainWindow):
         self.store_bar.update_for(self.tabs[index].url())
         self.page_access_bar.update_for(self.tabs[index].url())
         self.passkey_bar.tab_changed(self.tabs[index])
+        self._update_reader_button()
         if self.address_bar.extension_pins:
             self._refresh_extension_pins()  # Badges can differ per tab.
         self.tab_bar.set_current_tab(index)
@@ -5820,6 +5822,44 @@ class BrowserWindow(QMainWindow):
         if self.tabs and tab is self.tabs[self.current_tab_index]:
             self._update_zoom()
 
+    def _check_readable(self, tab):
+        """Whether the page reads as an article (Reader View's button shows
+        in the address bar), as Firefox decides it."""
+        from ui.reader_view import READERABLE
+
+        if (
+            self._closing
+            or sip.isdeleted(tab)
+            or tab not in self.tabs
+            or tab.workspace_name
+            or tab.url().scheme() not in ("http", "https")
+        ):
+            return
+        url = tab.url()
+
+        def found(result):
+            if self._closing or sip.isdeleted(tab) or tab not in self.tabs:
+                return
+            if tab.url() != url:
+                return
+            tab.readable, tab.readable_url = result is True, url
+            if tab is self._current_browser_tab():
+                self._update_reader_button()
+
+        webengine.run_script(tab.page(), READERABLE, found, world=webengine.STEED_WORLD)
+
+    def _update_reader_button(self):
+        """Reader View's button for the current tab: shown on a readable page,
+        lit while the page is open in Reader View."""
+        tab = self._current_browser_tab()
+        if self._closing or tab is None:
+            return
+        steed = tab.workspace_name or getattr(tab, "agent_panel", False)
+        self.address_bar.set_reader(
+            not steed and getattr(tab, "readable", False),
+            not steed and tab.reader_panel is not None,
+        )
+
     def _toggle_reader(self):
         """Show the current page's article in reader view, or leave it (F9)."""
         from ui.reader_engines import extract_script
@@ -5853,12 +5893,14 @@ class BrowserWindow(QMainWindow):
                 return
             panel = ReaderPanel(self, tab, content, url)
             tab.reader_panel = panel
+            self._update_reader_button()
 
             def closed():
                 if not sip.isdeleted(tab):
                     tab.reader_panel = None
                     if tab in self.tabs and tab is self.tabs[self.current_tab_index]:
                         tab.setFocus()
+                    self._update_reader_button()
 
             panel.closed.connect(closed)
             panel.surface.setFocus()
@@ -7250,6 +7292,14 @@ class BrowserWindow(QMainWindow):
             if tab.reader_panel is not None and url != tab.reader_panel.url:
                 # Reader view belongs to one article; following a link leaves it.
                 tab.reader_panel.close_reader()
+            if url != getattr(tab, "readable_url", None):
+                # Another page: Reader View's button waits for it to load
+                # (or, for a single-page site moving on, looks again shortly).
+                tab.readable, tab.readable_url = False, None
+                if not getattr(tab, "is_loading", False):
+                    QTimer.singleShot(1000, lambda: self._check_readable(tab))
+                if tab is self._current_browser_tab():
+                    self._update_reader_button()
             position = history_position(tab)
             moved = position != getattr(tab, "history_position", None)
             tab.history_position = position
@@ -7805,6 +7855,7 @@ class BrowserWindow(QMainWindow):
                     profile, tab.url().toString(), tab.title()
                 )
             self.adblock.apply_cosmetic(tab)
+            self._check_readable(tab)
             # Again a little later: ads and pop-ups a page adds once it has
             # loaded are hidden too.
             address = tab.url()

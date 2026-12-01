@@ -412,6 +412,30 @@ class ReaderTests(unittest.TestCase):
         shortcuts.change(self.window, "Reader View", "")
         self.wait(lambda: label() == "Exit reader")
 
+    def test_the_address_bar_offers_reader_view_on_a_readable_page(self):
+        # No Reader View button in the address bar: the reviewer found it
+        # only through the palette. It shows on an article, as in Firefox.
+        bar = self.window.address_bar
+        story = self.open("/story")
+        self.wait(lambda: bar.reader_action.isVisible())
+        self.assertEqual(bar.reader_action.toolTip(), "Reader View (F9)")
+        self.open("/short")
+        self.wait(lambda: not bar.reader_action.isVisible())
+        self.window._switch_tab(self.window.tabs.index(story))
+        self.assertTrue(bar.reader_action.isVisible())
+        # Clicking it opens the article, and again leaves it.
+        bar.reader_action.trigger()
+        self.wait(lambda: story.reader_panel is not None)
+        self.assertTrue(bar.reader_open)
+        self.assertEqual(bar.reader_action.toolTip(), "Leave Reader View (F9)")
+        bar.reader_action.trigger()
+        self.wait(lambda: story.reader_panel is None)
+        self.assertFalse(bar.reader_open)
+        self.assertTrue(bar.reader_action.isVisible())
+        # Steed's own pages have none.
+        self.window._new_tab(url="steed:settings")
+        self.wait(lambda: not bar.reader_action.isVisible())
+
     def test_pages_without_an_article_say_so(self):
         tab = self.open("/short")
         self.window._toggle_reader()

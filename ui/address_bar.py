@@ -338,6 +338,7 @@ class AddressBar(QWidget):
     zoom_offer_accepted = pyqtSignal()
     site_menu_requested = pyqtSignal()
     bookmark_requested = pyqtSignal()
+    reader_requested = pyqtSignal()
     downloads_requested = pyqtSignal()
     media_requested = pyqtSignal()
     extensions_requested = pyqtSignal()
@@ -418,6 +419,14 @@ class AddressBar(QWidget):
         )
         self.star_action.triggered.connect(self.bookmark_requested.emit)
         self.star_action.setVisible(False)
+        # Reader View's book, beside the star when the page reads as an
+        # article (as in Firefox's address bar): click to open or leave it.
+        self.reader_readable = self.reader_open = False
+        self.reader_action = self.address_input.addAction(
+            icon("book", "#5d6c83", 16), QLineEdit.ActionPosition.TrailingPosition
+        )
+        self.reader_action.triggered.connect(self.reader_requested.emit)
+        self.reader_action.setVisible(False)
         self.site_kind = "search"
         self.passwords_btn = QPushButton()
         self.passwords_btn.setAccessibleName("Passwords")
@@ -739,6 +748,27 @@ class AddressBar(QWidget):
             )
         )
 
+    def set_reader(self, readable: bool, open_: bool = False) -> None:
+        """Show Reader View's button for a readable page (or one open in it)."""
+        self.reader_readable, self.reader_open = bool(readable), bool(open_)
+        self._update_reader()
+
+    def _update_reader(self) -> None:
+        shown = self.reader_readable or self.reader_open
+        self.reader_action.setVisible(shown)
+        if not shown:
+            return
+        colors = self.colors
+        self.reader_action.setIcon(
+            icon("book", colors["accent"] if self.reader_open else colors["muted"], 16)
+        )
+        self.reader_action.setToolTip(
+            with_keys(
+                "Leave Reader View" if self.reader_open else "Reader View",
+                getattr(self, "keys", {}).get("reader", ""),
+            )
+        )
+
     def show_keys(self, keys: dict) -> None:
         """Tooltips name the shortcuts the window's commands have now ("" for
         a command without one)."""
@@ -756,6 +786,7 @@ class AddressBar(QWidget):
             with_keys("Switch workspace", keys.get("workspace", ""))
         )
         self._update_star()
+        self._update_reader()
 
     def set_search_name(self, name: str) -> None:
         self.search_name = name or "the web"
@@ -953,6 +984,7 @@ class AddressBar(QWidget):
             self.downloads_btn.setIcon(icon("download", colors["ink"], 18))
         self._update_site_icon()
         self._update_star()
+        self._update_reader()
 
     def _apply_glide(self, colors) -> None:
         """Lumen motion on the toolbar (none in Minimal effects or glass)."""

@@ -1525,8 +1525,10 @@ the tab that played sound most recently.
 
 ### Reader view
 
-**View → Reader View** or **F9** shows the current page's article as plain,
-calm text over the tab: site name, title, author, an estimated reading time,
+**View → Reader View**, **F9**, or the book in the address bar (beside the
+star; it shows when a page reads as an article, by the same check Firefox
+uses, and is lit while the page is in Reader View) shows the current page's
+article as plain, calm text over the tab: site name, title, author, an estimated reading time,
 then headings, paragraphs, lists, quotes, code and captions. Footnote markers
 (a raised link to a note, "[2]", "[citation needed]") are left out so their
 numbers never run into the words; the notes themselves stay. **A− / A+** change
