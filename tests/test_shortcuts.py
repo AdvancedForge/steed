@@ -86,7 +86,8 @@ class ShortcutTests(unittest.TestCase):
         shortcuts.change(window, "Bookmark This Page…", "Ctrl+Alt+D")
         self.assertEqual(
             window.bookmarks_bar.empty.text(),
-            "Bookmarks you add (Ctrl+Alt+D) appear here",
+            "Bookmarks you add (Ctrl+Alt+D) appear here. View → Bookmarks Bar "
+            "(Ctrl+Shift+B) shows it on every page",
         )
         shortcuts.change(window, "New Tab", "")
         self.assertEqual(window.tab_bar.keys["new_tab"], "")
