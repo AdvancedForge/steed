@@ -13,6 +13,7 @@ from uuid import uuid4
 from PyQt6.QtCore import QProcess, QTimer, pyqtSignal
 
 from services.agent_provider import (
+    PLAIN_WORDS,
     AgentProvider,
     signin_problem,
     steed_answer,
@@ -43,6 +44,7 @@ INSTRUCTIONS = (
     "If DOM actions are missing, "
     "request visual/computer access, show session.watch and use page.capture then "
     "page.click/type/key. Each capture_id is single-use; verify effects on the site."
+    + PLAIN_WORDS
 )
 
 LINE_LIMIT = 1024 * 1024
@@ -68,10 +70,21 @@ def toml_value(value):
     return json.dumps(value, ensure_ascii=False, allow_nan=False)
 
 
-def launch_settings():
+# Said to an agent whose own web search Steed turned off.
+NO_OWN_SEARCH = (
+    " Your own web search is turned off in Steed: to look something up, open "
+    "public sites through Steed (session.open with profile='private')."
+)
+
+
+def launch_settings(own_web_search=True):
     # Steed is a communication/tool provider. Preserve the user's native Codex
-    # sandbox, approvals, tools, connectors and runtime settings.
-    return {"features.code_mode_host": True}
+    # sandbox, approvals, tools, connectors and runtime settings, except its
+    # own web search when you turned that off in Access & Permissions.
+    settings = {"features.code_mode_host": True}
+    if not own_web_search:
+        settings["web_search"] = "disabled"
+    return settings
 
 
 SIGNIN_HELP = "Codex isn't signed in. To sign in, open a terminal and run codex login."
@@ -109,6 +122,10 @@ class CodexProvider(AgentProvider):
         # carries on a saved thread there.
         self.keep = False
         self.workdir = None
+        # Codex's own web search (Access & Permissions; on by default).
+        self.own_web_search = True
+        # Its reply was stopped on purpose (Pause All Agents).
+        self.interrupting = False
         self.resume_thread = None
         # A model chosen in the chat, sent with each turn from then on.
         self.turn_model = None
@@ -165,7 +182,7 @@ class CodexProvider(AgentProvider):
             if self.keep and self.workdir is not None
             else Path(binding_file).parent
         )
-        settings = launch_settings()
+        settings = launch_settings(self.own_web_search)
         arguments = [] if self.command is None else list(self.command[1:])
         arguments.append("--no-daemon")
         for key, value in settings.items():
@@ -261,7 +278,8 @@ class CodexProvider(AgentProvider):
             "cwd": self.cwd,
             "config": config,
             "model": self.model,
-            "developerInstructions": INSTRUCTIONS,
+            "developerInstructions": INSTRUCTIONS
+            + ("" if self.own_web_search else NO_OWN_SEARCH),
         }
         if self.resume_thread is not None:
             self._request(
@@ -403,6 +421,24 @@ class CodexProvider(AgentProvider):
         if method == "thread/tokenUsage/updated":
             # Each model call in a turn reports its own ("last") usage.
             last = (params.get("tokenUsage") or {}).get("last")
+            if (
+                params.get("threadId") == self.thread_id
+                and isinstance(last, dict)
+                and self.turn_id is None
+                and not self.sending
+            ):
+                # The last call's usage, reported after its turn ended: it
+                # belongs to that turn, so it is kept now, not left as a
+                # reply "under way" that the chat shows and the journal
+                # never gets.
+                late = usage(
+                    last.get("inputTokens"),
+                    last.get("outputTokens"),
+                    last.get("cachedInputTokens"),
+                )
+                if late is not None:
+                    self.usage_reported.emit({**late, "addendum": True})
+                return
             if params.get("threadId") == self.thread_id and isinstance(last, dict):
                 for name in ("inputTokens", "cachedInputTokens", "outputTokens"):
                     value = last.get(name)
@@ -498,8 +534,14 @@ class CodexProvider(AgentProvider):
                 and params["item"].get("type") == "mcpToolCall"
             ):
                 self._tool_call(params["item"])
+            elif (
+                method == "item/completed" and params["item"].get("type") == "webSearch"
+            ):
+                self._web_search(params["item"])
             elif method == "turn/completed":
-                if params["turn"].get("status") != "completed":
+                status = params["turn"].get("status")
+                stopped, self.interrupting = self.interrupting, False
+                if status != "completed" and not (stopped and status == "interrupted"):
                     if signin_error(params["turn"].get("error")):
                         self.signin_failed = True
                         self._fail(SIGNIN_HELP)
@@ -526,6 +568,17 @@ class CodexProvider(AgentProvider):
             self._fail(
                 "Codex could not complete this turn. Check Receipts before starting another chat."
             )
+
+    def _web_search(self, item):
+        """Codex looked something up with its own web search (outside Steed):
+        noted for Agent activity, with what it searched for or opened."""
+        action = item.get("action") if isinstance(item.get("action"), dict) else {}
+        query = item.get("query") or action.get("query")
+        url = action.get("url")
+        if isinstance(query, str) and query:
+            self.looked_up.emit({"tool": "search", "query": query[:200]})
+        elif isinstance(url, str) and url.startswith(("http://", "https://")):
+            self.looked_up.emit({"tool": "fetch", "url": url[:300]})
 
     def _tool_call(self, item):
         """A call to Steed's tools that failed before Steed answered (Codex
@@ -663,6 +716,14 @@ class CodexProvider(AgentProvider):
                 if "id" in value:
                     request_id = value["id"]
                     if (
+                        request_id in self.pending
+                        and "error" in value
+                        and self.pending[request_id][0].__name__ == "_interrupted"
+                    ):
+                        # The turn ended before the interrupt arrived: fine.
+                        self.pending.pop(request_id)
+                        continue
+                    if (
                         type(request_id) is not int
                         or request_id not in self.pending
                         or "error" in value
@@ -720,6 +781,23 @@ class CodexProvider(AgentProvider):
             self._fail(
                 "Codex disconnected. Check Receipts before starting another chat."
             )
+
+    def interrupt(self):
+        """Pause All Agents: stop the reply under way (turn/interrupt); the
+        chat stays, and its turn ends as interrupted."""
+        require_owner_thread(self)
+        if self.stopped or not self.turn_id or not self.thread_id:
+            return False
+        self.interrupting = True
+        self._request(
+            "turn/interrupt",
+            {"threadId": self.thread_id, "turnId": self.turn_id},
+            self._interrupted,
+        )
+        return True
+
+    def _interrupted(self, _result):
+        """turn/interrupt was accepted; turn/completed follows."""
 
     def stop(self):
         require_owner_thread(self)

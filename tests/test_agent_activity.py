@@ -200,6 +200,153 @@ class ActivityTests(unittest.TestCase):
             self.assertEqual(config["agent_cost_alert"], 10.0)
             dialog.deleteLater()
 
+    def test_lookups_late_usage_and_empty_chats_in_plain_words(self):
+        chat = self.store.create("Codex conversation").task_id
+        empty = self.store.create("Claude Code conversation").task_id
+        self.record(chat, "conversation.updated", message_id="m1", role="user")
+        self.record(chat, "agent.usage", input_tokens=1000, output_tokens=100)
+        # The last call, reported after its turn ended: the same turn.
+        self.record(
+            chat, "agent.usage", input_tokens=5000, output_tokens=20, addendum=True
+        )
+        self.record(chat, "agent.web_lookup", agent="Codex", tool="search", query="q")
+        self.record(
+            chat,
+            "agent.web_lookup",
+            agent="Codex",
+            tool="fetch",
+            url="https://a.example/",
+        )
+        self.record(empty, "chat.profile", profile="global")
+        days = {d.task_id: d for d in activity.summarize(self.store, date.today())}
+        day = days[chat]
+        self.assertEqual((day.tokens, day.turns), (6120, 1))
+        self.assertEqual(activity.chat_total(self.store, [chat]).tokens, day.tokens)
+        self.assertIn(
+            "looked things up on the web 2 times with its own search, outside Steed",
+            activity.task_line(day),
+        )
+        self.assertEqual(
+            activity.task_line(days[empty]), "Started, but nothing was sent in it"
+        )
+
+    def test_automation_runs_and_watch_looks_are_listed_and_kept_current(self):
+        import time
+
+        from PyQt6.QtCore import QObject, pyqtSignal
+        from qt_test_support import application
+
+        from ui.activity_page import ActivityDialog
+
+        application()
+        now = time.time()
+
+        class Automations(QObject):
+            changed = pyqtSignal()
+            finished = pyqtSignal(dict, str)
+            runs = [{"started": now - 60, "ended": now - 55, "outcome": "Done."}]
+
+            def list(self):
+                return [{"id": "a", "name": "BBC headlines"}]
+
+            def history(self, _id):
+                return list(reversed(self.runs))
+
+        class Watches(QObject):
+            looked = pyqtSignal(dict, str)
+            looks = []
+
+            def list(self):
+                return [{"title": "A Light in the Attic", "history": self.looks}]
+
+        class Service(QObject):
+            changed = pyqtSignal()
+
+        service, automations, watches = Service(), Automations(), Watches()
+        service.store = self.store
+        rows = activity.background(automations, watches, date.today())
+        self.assertEqual(
+            [(r["title"], r["line"]) for r in rows],
+            [("Automation “BBC headlines”", "Ran 1 time; last: Done.")],
+        )
+        self.assertEqual(
+            activity.background(automations, watches, date(2020, 1, 1)), []
+        )
+        registry = type("Registry", (), {})()
+        registry.automations, registry.watches = automations, watches
+        dialog = ActivityDialog(service, registry=registry)
+        texts = lambda: [  # noqa: E731
+            dialog.table.item(r, 0).text() for r in range(dialog.table.rowCount())
+        ]
+        self.assertEqual(texts(), ["Automation “BBC headlines”"])
+        # A watch looks while the page is open: it shows at once.
+        watches.looks.append({"at": now, "found": "No change"})
+        watches.looked.emit({}, "No change")
+        self.assertIn("Watch “A Light in the Attic”", texts())
+        row = texts().index("Watch “A Light in the Attic”")
+        self.assertEqual(
+            dialog.table.item(row, 2).text(), "Steed looked 1 time; last: No change"
+        )
+        dialog.deleteLater()
+
+    def test_the_cost_line_says_this_chat_and_why_tokens_can_cost_little(self):
+        # Everyday: "60k tokens, about $0.17", later "279k tokens, about
+        # $0.10": two chats (a new one starts from nothing), the second mostly
+        # earlier messages read again from the prompt cache.
+        first = self.store.create("Claude Code conversation").task_id
+        later = self.store.create("Claude Code conversation").task_id
+        self.record(
+            first,
+            "agent.usage",
+            input_tokens=55000,
+            output_tokens=5000,
+            cached_tokens=5000,
+            cost_usd=0.17,
+            agent="Claude Code",
+        )
+        for _ in range(3):
+            self.record(
+                later,
+                "agent.usage",
+                input_tokens=92000,
+                output_tokens=1000,
+                cached_tokens=84000,
+                cost_usd=0.033,
+                agent="Claude Code",
+            )
+        self.assertEqual(
+            activity.chat_usage_parts(self.store, [first]),
+            {"tokens": "60k tokens", "cost": "$0.17", "partial": False, "cached": ""},
+        )
+        parts = activity.chat_usage_parts(self.store, [later])
+        self.assertEqual(parts["tokens"], "279k tokens")
+        self.assertEqual(parts["cost"], "$0.10")
+        self.assertEqual(
+            parts["cached"], "252k of them read again from its cache, which costs less"
+        )
+        # Within one chat it only grows.
+        self.assertEqual(
+            activity.chat_usage_parts(self.store, [later, first])["cost"], "$0.27"
+        )
+
+    def test_steeds_tool_names_read_as_plain_words(self):
+        from services.agent_provider import PLAIN_WORDS, plain_tool_names
+        from services.claude_code_provider import INSTRUCTIONS as CLAUDE
+        from services.codex_provider import INSTRUCTIONS as CODEX
+
+        self.assertEqual(
+            plain_tool_names(
+                "I can then read it with `browser.read_tab`, which asks first."
+            ),
+            "I can then read it with Steed's page reader, which asks first.",
+        )
+        self.assertEqual(
+            plain_tool_names("Use `steed_browser_request_control` or `ls -la`."),
+            "Use a request to use your tabs or `ls -la`.",
+        )
+        for instructions in (CLAUDE, CODEX):
+            self.assertIn(PLAIN_WORDS, instructions)
+
     def test_bounds_cover_the_local_day_in_utc(self):
         start, end = activity.day_bounds(date(2026, 11, 22))
         self.assertLess(start, end)

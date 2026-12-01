@@ -13,6 +13,7 @@ from uuid import uuid4
 from PyQt6.QtCore import QProcess, QProcessEnvironment, QTimer, pyqtSignal
 
 from services.agent_provider import (
+    PLAIN_WORDS,
     AgentProvider,
     count,
     signin_problem,
@@ -20,7 +21,7 @@ from services.agent_provider import (
     tools_note,
     usage,
 )
-from services.codex_provider import runtime_name
+from services.codex_provider import NO_OWN_SEARCH, runtime_name
 from services.command_broker import require_owner_thread
 from services.tab_reading import PAGE_RULE
 
@@ -34,6 +35,8 @@ EXCLUDED_TOOLS = (
     "steed_conversation_wait",
 )
 FILE_TOOLS = ("Write", "Edit", "MultiEdit", "NotebookEdit")
+# Its own web search and fetch, left out when you turn them off in Steed.
+OWN_WEB_TOOLS = ("WebSearch", "WebFetch")
 SESSION_ID = re.compile(r"[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}")
 # "Allow all commands for this chat": Claude Code's own session rule for Bash.
 ALL_COMMANDS = [
@@ -62,6 +65,7 @@ INSTRUCTIONS = (
     "If DOM actions are missing, "
     "request visual/computer access, show session.watch and use page.capture then "
     "page.click/type/key. Each capture_id is single-use; verify effects on the site."
+    + PLAIN_WORDS
 )
 
 
@@ -96,6 +100,10 @@ class ClaudeCodeProvider(AgentProvider):
         # so they can continue after Steed closes; others leave no history.
         self.keep = False
         self.workdir = None
+        # Claude Code's own web search (Access & Permissions; on by default).
+        self.own_web_search = True
+        # Its reply was stopped on purpose (Pause All Agents).
+        self.interrupting = False
         self.session_id = None
         self.model_info = None
         self.process = QProcess(self)
@@ -191,8 +199,9 @@ class ClaudeCodeProvider(AgentProvider):
             prefix,
             "--disallowedTools",
             *(f"{prefix}__{name}" for name in EXCLUDED_TOOLS),
+            *(() if self.own_web_search else OWN_WEB_TOOLS),
             "--append-system-prompt",
-            INSTRUCTIONS,
+            INSTRUCTIONS + ("" if self.own_web_search else NO_OWN_SEARCH),
         ]
         if self.model:
             arguments += ["--model", self.model]
@@ -233,6 +242,29 @@ class ClaudeCodeProvider(AgentProvider):
 
     def _initialize(self):
         self._control("initialize", self._initialized)
+
+    def interrupt(self):
+        """Pause All Agents: stop the reply under way (Claude Code's interrupt
+        control request); the chat stays, and its turn ends with a result."""
+        require_owner_thread(self)
+        if self.stopped or not self.turn_active:
+            return False
+        self.interrupting = True
+        request_id = "steed_" + uuid4().hex
+        # Refused (the turn had just ended): nothing to stop, the chat goes on.
+        self.pending[request_id] = (
+            lambda _result: None,
+            time.monotonic() + 60,
+            lambda _response: None,
+        )
+        self._write(
+            {
+                "type": "control_request",
+                "request_id": request_id,
+                "request": {"subtype": "interrupt"},
+            }
+        )
+        return True
 
     def change_model(self, model, accepted=None):
         """Claude Code's set_model: the next replies use model (None: its own
@@ -392,7 +424,10 @@ class ClaudeCodeProvider(AgentProvider):
             if not self.turn_active:
                 raise ValueError("Unexpected turn result")
             self.turn_active = False
-            if value.get("subtype") != "success" or value.get("is_error"):
+            stopped, self.interrupting = self.interrupting, False
+            if not stopped and (
+                value.get("subtype") != "success" or value.get("is_error")
+            ):
                 detail = value.get("result")
                 detail = detail[:300] if isinstance(detail, str) else ""
                 if self.signin_error or signin_problem(detail):

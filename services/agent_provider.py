@@ -33,6 +33,44 @@ def steed_answer(text):
     return isinstance(value, dict) and "error" in value
 
 
+# Steed's own tools, as an agent may name them in a reply ("browser.read_tab",
+# "steed_browser_read_tab"): shown to people in plain words.
+TOOL_WORDS = {
+    "browser.read_tab": "Steed's page reader",
+    "browser.read_tab_status": "Steed's page reader",
+    "browser.request_control": "a request to use your tabs",
+    "browser.control_status": "a request to use your tabs",
+    "browser.tabs": "the tabs you shared",
+    "browser.ask_person": "a request for your help",
+    "browser.context": "what's open in your browser",
+    "session.open": "a private window",
+    "session.adopt": "your shared tab",
+    "page.fill": "form filling",
+    "page.inspect": "a look at the page",
+    "grant.request": "a permission request",
+}
+TOOL_NAME = re.compile(r"`(?:mcp__steed_[0-9a-f]+__)?(?:steed_)?([a-z]+)[._]([a-z_]+)`")
+
+
+def plain_tool_names(text):
+    """An agent's reply with Steed's tool names in plain words: "read it
+    with `browser.read_tab`" reads "read it with Steed's page reader"."""
+
+    def plain(match):
+        words = TOOL_WORDS.get(f"{match[1]}.{match[2]}")
+        return words if words is not None else match[0]
+
+    return TOOL_NAME.sub(plain, text) if isinstance(text, str) else text
+
+
+# Said to the agents Steed starts: people don't know the tools' names.
+PLAIN_WORDS = (
+    " When you tell the person what you can do or did, describe Steed's tools "
+    "in plain words (read the page you have open, use your tab, open a private "
+    "window), never by their names such as browser.read_tab."
+)
+
+
 def tools_note(agent, detail):
     """The chat's note when the agent's Steed tools failed to start."""
     detail = " ".join(str(detail or "").split())[:160]
@@ -83,6 +121,9 @@ class AgentProvider(QObject):
     # A short note for the chat about something the agent ran into that Steed
     # can see in its events (its Steed tools failing to start): tools_note().
     noted = pyqtSignal(str)
+    # The agent looked something up with its own web tools, outside Steed:
+    # {"tool": "search"|"fetch", "query"|"url"}, for Agent activity.
+    looked_up = pyqtSignal(object)
     # Set before failed when the agent was not signed in (failed says how).
     signin_failed = False
 
@@ -94,6 +135,11 @@ class AgentProvider(QObject):
 
     def stop(self):
         raise NotImplementedError
+
+    def interrupt(self):
+        """Stop the reply under way (Pause All Agents), keeping the chat:
+        True once asked, False when nothing is under way or it can't."""
+        return False
 
     def change_model(self, model, accepted=None):
         """Another model for this chat's next replies (None: the agent's own

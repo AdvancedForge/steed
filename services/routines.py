@@ -484,8 +484,9 @@ class Routines(QObject):
 
     def run(self, routine):
         """Run now: read its pages, then hand the message to the agent."""
-        if self.running is not None:
-            return False
+        tasks = getattr(self.registry, "_tasks", None)
+        if self.running is not None or getattr(tasks, "agents_paused", False):
+            return False  # Paused agents: nothing runs until you resume.
         routine = next((r for r in self.routines if r["id"] == routine["id"]), routine)
         routine["previous_run"] = routine.get("last_run", 0)
         routine["last_run"] = time.time()

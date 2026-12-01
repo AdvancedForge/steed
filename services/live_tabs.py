@@ -227,27 +227,36 @@ class LiveTabs:
         service.changed.emit()
         return snapshot
 
-    def release_id(self, tab_id):
-        """Take Back is unconditional, including expiry, pending input and failure."""
+    def release_id(self, tab_id, view=None):
+        """Take Back is unconditional, including expiry, pending input and
+        failure, and whether or not the tab is still on offer: whatever live
+        session the tab (view, when given) has ends."""
         offer = self.offers.pop(tab_id, None)
-        if offer is None:
-            return
         service = self.service
-        view = offer[2]()
+        if offer is not None:
+            view = offer[2]()
+        if view is not None and sip.isdeleted(view):
+            view = None
         session_id = service.backend.live_session(view) if view is not None else None
+        if offer is None and session_id is None:
+            return
         if session_id is not None:
-            service._sessions.pop(session_id, None)
+            owner = service._sessions.pop(session_id, None)
+            task_id = offer[0] if offer is not None else owner
             service.backend.close_session(session_id)
-            if not service._closed and not service.failure:
+            if task_id is not None and not service._closed and not service.failure:
                 try:
                     service.store.record_event(
-                        offer[0], "session.live_returned", {"session_id": session_id}
+                        task_id, "session.live_returned", {"session_id": session_id}
                     )
                 except Exception:
                     service._fatal()
         service.changed.emit()
 
-    def discard(self, task_id=None):
+    def discard(self, task_id=None, grant_id=None):
+        """Forget offers: all of them, a task's, or those of one of its grants."""
         for key, offer in list(self.offers.items()):
-            if task_id is None or offer[0] == task_id:
+            if (task_id is None or offer[0] == task_id) and (
+                grant_id is None or offer[1] == grant_id
+            ):
                 self.offers.pop(key)

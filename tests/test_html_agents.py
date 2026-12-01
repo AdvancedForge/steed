@@ -721,8 +721,23 @@ class HtmlAgentTests(unittest.TestCase):
                     "!document.getElementById('usage').hidden &&"
                     " document.getElementById('usage').textContent",
                 )
-                == "Used so far: 58k tokens, about $0.16 at API prices, on your own "
-                "account with its maker. Steed charges nothing."
+                == "Used so far in this chat: 58k tokens, about $0.16 at API prices, "
+                "on your own account with its maker. Steed charges nothing."
+            )
+        )
+        # Mostly read again from the agent's cache: many tokens, little cost,
+        # and the line says why.
+        self.service.store.record_event(
+            task,
+            "agent.usage",
+            {"input_tokens": 200000, "cached_tokens": 190000, "agent": "Claude Code"},
+        )
+        self.service.changed.emit()
+        self.wait_for(
+            lambda: (
+                "258k tokens (190k of them read again from its cache, which "
+                "costs less), about $0.16"
+                in self.value(sidebar, "document.getElementById('usage').textContent")
             )
         )
         self.assertIn("not from Steed", self.value(sidebar, "$('usage').title"))

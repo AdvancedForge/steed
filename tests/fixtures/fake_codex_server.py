@@ -172,6 +172,22 @@ for line in sys.stdin:
                 type(json.loads(sys.stdin.readline())["result"]["currentTimeAt"]) is int
             )
         emit({"id": request["id"], "result": result})
+        if mode == "interruptible" and turn_counter == 1:
+            # A long reply under way until Steed interrupts it (Pause All
+            # Agents): part of it, then turn/interrupt ends the turn.
+            event(
+                "item/agentMessage/delta",
+                {**scope, "itemId": "reply", "delta": "Partial answer"},
+            )
+            interrupt = json.loads(sys.stdin.readline())
+            assert interrupt["method"] == "turn/interrupt"
+            assert interrupt["params"] == scope
+            emit({"id": interrupt["id"], "result": {}})
+            event(
+                "turn/completed",
+                {**scope, "turn": {"id": turn, "status": "interrupted"}},
+            )
+            continue
         if mode in (
             "model-rerouted",
             "model-foreign-reroute",
@@ -350,10 +366,29 @@ for line in sys.stdin:
                     },
                 },
             )
+        if mode == "late-usage":
+            # Its own web search, outside Steed.
+            event(
+                "item/completed",
+                {
+                    **scope,
+                    "item": {"type": "webSearch", "id": "ws", "query": "penguin price"},
+                },
+            )
         event(
             "turn/completed",
             {"threadId": thread, "turn": {"id": turn, "status": "completed"}},
         )
+        if mode == "late-usage":
+            # The last call's usage, reported after the turn ended.
+            event(
+                "thread/tokenUsage/updated",
+                {
+                    "threadId": thread,
+                    "turnId": turn,
+                    "tokenUsage": {"last": {"inputTokens": 5000, "outputTokens": 20}},
+                },
+            )
         if mode == "clock":
             emit(
                 {

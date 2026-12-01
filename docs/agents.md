@@ -29,7 +29,14 @@ says what it does.
 Three places say what agents may do, and Settings → Agents lists them (a
 search for "permissions" there finds them beside the website ones):
 **Access & Permissions** (Settings calls it *Agent permissions*) sets, for each
-thing agents can do, never, ask you or always; **Task Permissions** lists the
+thing agents can do, never, ask you or always (reading public websites in a
+private window, without your sign-ins, doesn't ask unless you choose **Ask
+every time** there; **Agents' own web search** there is on by default:
+Codex and Claude Code search the web and read pages with their own tools,
+outside Steed and without your sign-ins, and Claude Code's searches follow
+the public-sites choice; Off starts their chats without those tools (Codex
+with `web_search = "disabled"`, Claude Code with `--disallowedTools WebSearch
+WebFetch`), so lookups go through Steed); **Task Permissions** lists the
 approvals you gave each chat or task while it ran, with its steps and
 receipts, and takes them back; **Enable Local Agent Access** lets agent
 programs outside Steed (in an editor or terminal) connect for this run, still
@@ -563,8 +570,16 @@ chats Steed runs, with a thin busy indicator and queued follow-up count. These
 are transient runtime states; they do not expose reasoning text or establish
 that an external action succeeded. Other MCP clients show **External agent
 connected** because Steed cannot observe their execution. While all agents are
-paused, a live chat reads **… is paused** with a **Paused** badge: it can
-still reply, but nothing it asks Steed to do runs until you resume.
+paused, a live chat reads **… is paused** with a **Paused** badge.
+
+**Pause All Agents** (the Agents menu, Ctrl+Alt+P, or ">pause" in the command
+palette) is a kill switch: a reply under way stops (the chat stays, with a
+note), messages you send wait in the chat until you resume, agents' requests
+to Steed are refused, tabs you handed over come back as with Take Back,
+automations don't run (Run now says so; a scheduled one runs after you
+resume) and watches report changes without asking an agent. A pill beside the
+menu button, **⏸ Agents paused · Resume**, says so and resumes in one click,
+as does **Resume agents** in the sidebar.
 
 When a chat is no longer live, the card says why: **Chat closed** (Steed closed
 it: it quit, agent access was turned off, or nothing was sent in it and it made
@@ -821,7 +836,9 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   press Enter: it goes straight to your agent (the chat shown, as a follow-up;
   with none, a new chat with the agent for new chats) with the page's title, address
   and as much of its text as fits in one message (8 KiB), trimmed with a note
-  when the page has more. Tabs you attach with `@` in a message share that
+  when the page has more. Typing it is your say-so for the page in front of
+  you, so no popup asks; your other tabs go only if you attach them (or the
+  agent asks to read one, which asks). Tabs you attach with `@` in a message share that
   room the same way. A sleeping tab is woken to be read (an unloaded one loads
   again); one still loading after eight seconds (a news site waiting on its
   ads) is read as it stands, since its words are there long before it
@@ -984,6 +1001,10 @@ preserves that task page.
    press buttons and send forms**; your last choice is chosen next time, here
    and when an agent asks for your tabs. The dialog says in one plain sentence what the
    agent may do; **Show details** lists the profile, sites and exact actions.
+   Steed's own pages (New Tab, Settings) have no web address to hand over: with
+   one in front, the dialog offers **Your last website tab** (the one you had
+   in front of you last in this window), and with no website open it says
+   "Open a website first". Anything that goes wrong is said in plain words.
 3. **Give control** (then **Cancel**) is the approval; no second permission screen follows.
    Existing task authority is replaced by a fresh scope; prior task pages
    close. Resolve any pending permission request first. Giving a tab the task
@@ -1008,7 +1029,9 @@ yourself, then hand the page back. The banner above the tab says so too.
    **Take Back** removes
    that tab's authority immediately, including during pending input or loading.
    The agent cannot re-adopt it without a new explicit handoff. Address-bar
-   navigation, Back, Forward and Reload also take the tab back first.
+   navigation, Back, Forward and Reload also take the tab back first. Denying
+   a later request (to press buttons, say) leaves the tabs you already gave as
+   they were, and Take Back still ends them.
 
 New tabs and tabs from other profiles are never included automatically. You can
 browse other tabs while the agent works. Direct input into a delegated tab is
@@ -1483,6 +1506,14 @@ the top adds the day up. Tokens come from each assistant's own app: Claude
 Code also reports a cost, Codex and models Steed runs itself report tokens
 only, and Steed never estimates a price. It is built from the task journal,
 which keeps sites (not page text), so the page shows no page content.
+Lookups an agent made with its own web search or fetch, outside Steed, are
+counted on its row ("looked things up on the web 2 times with its own
+search"); a chat with nothing in the browser says so plainly ("Started, but
+nothing was sent in it"). Automation runs and watch looks get rows of their
+own ("Automation “BBC headlines”: Ran 1 time; last: …", "Watch “…”: Steed
+looked 3 times"). The page keeps itself up to date while open, and its totals
+are the chat's: a model call Codex reports after its reply ended counts with
+that reply, not as one still under way.
 
 **One day** or **A week** switches between a day and the seven days to it; a
 line under the totals adds usage up per assistant ("Claude Code 43k tokens,
@@ -1495,11 +1526,18 @@ the assistants report count, so Codex and models Steed runs itself never
 trigger it.
 
 In the chat itself, the status card at the top says what its agent reported
-using so far and whose account it comes out of ("Used so far: 58k tokens,
-about $0.16 at API prices, on your own Claude account. Steed charges
-nothing."): the cost is the agent's price-list figure, which is your bill if
-you pay as you go, and counts toward your plan's limits if you use a
-subscription. It counts the chat it carries on. The
+using so far in this chat and whose account it comes out of ("Used so far in
+this chat: 58k tokens, about $0.16 at API prices, on your own Claude account.
+Steed charges nothing."): the cost is the agent's price-list figure, which is
+your bill if you pay as you go, and counts toward your plan's limits if you use
+a subscription. It counts the chat it carries on, and only grows within a
+chat; a new chat starts from nothing. When most of the tokens were earlier
+messages and pages read again from the agent's prompt cache, which costs about
+a tenth, it says so ("279k tokens (252k of them read again from its cache,
+which costs less), about $0.10"), which is why a long chat can cost less than
+a shorter one. Agents are asked to describe Steed's tools in plain words, and
+a tool name in a reply (`browser.read_tab`) shows as words ("Steed's page
+reader"). The
 tokens grow while a reply is under way (Claude Code and Codex say what each
 model call used); the cost comes when the reply ends. An agent that reports
 nothing shows nothing.

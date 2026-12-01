@@ -127,7 +127,13 @@ each Never, Ask or Always (changing one shows the area as Custom).
   connected apps; your signed-in profiles. A request needing any Never
   capability is refused with the reason, without a prompt; one needing only
   Always capabilities is approved without a prompt; anything else asks as
-  before. Settings apply to new requests. **Approve every agent request
+  before, except **Reading public websites in a private window**: opening
+  and reading public sites (scripts running, nothing typed or sent) in a
+  private window, without your sign-ins, doesn't ask by default (**Don't ask
+  for public sites**); **Ask every time** brings that popup back, and a site
+  you allow with **Allow every time** in a popup stays allowed. Your own tabs
+  and signed-in profiles, pressing buttons and sending forms, your network
+  and files still ask. Settings apply to new requests. **Approve every agent request
   (unsafe)**, at the bottom of this page (this run only, after a warning),
   still approves everything except capabilities set to Never.
 - **Local pages** (default Nothing): web data, open tabs, history and bookmarks

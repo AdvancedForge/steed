@@ -467,6 +467,114 @@ class LiveTabsTests(unittest.TestCase):
         self.app.processEvents()
         self.assertIsNone(self.registry.task_approvals.dialog)
 
+    def test_give_tab_control_on_new_tab_offers_your_last_website_tab(self):
+        # The everyday reviewer, on New Tab: "follow links on newtab", then
+        # Give control failed with "Provide an exact origin without
+        # credentials or a path".
+        from PyQt6.QtWidgets import QDialog
+
+        from ui.tab_control import TabControlDialog
+
+        window, view = self.window()
+        task = self.task()
+        blank = window._new_tab(return_tab=True)
+        window._switch_tab(window.tabs.index(blank))
+        self.assertIsNot(window.tabs[window.current_tab_index], view)
+        dialog = TabControlDialog(window, task, "Codex")
+        self.assertEqual(
+            dialog.which.itemText(0), "Your last website tab: Live fixture"
+        )
+        self.assertNotIn("newtab", dialog.summary.text())
+        self.assertIn("127.0.0.1", dialog.summary.text())
+        dialog.give_button.click()
+        self.assertEqual(dialog.result(), QDialog.DialogCode.Accepted)
+        self.assertIsNotNone(self.service.backend.live_session(view))
+        self.assertIsNone(self.service.backend.live_session(blank))
+
+    def test_give_tab_control_with_no_website_open_says_open_one_first(self):
+        from ui.tab_control import TabControlDialog
+
+        window = BrowserWindow()
+        self.windows.append(window)
+        window._switch_to_profile("work")
+        window.show()
+        task = self.task()
+        dialog = TabControlDialog(window, task, "Codex")
+        self.assertIn("Open a website first", dialog.summary.text())
+        self.assertNotIn("newtab", dialog.summary.text())
+        self.assertFalse(dialog.give_button.isEnabled())
+        # Nothing to choose: the sentence and Close, no empty choices.
+        for widget in (dialog.which, dialog.sending, dialog.give_button):
+            self.assertFalse(widget.isVisibleTo(dialog))
+        self.assertEqual(dialog.cancel_button.text(), "Close")
+        self.assertEqual(self.service.store.grants(task), [])
+
+    def test_tab_control_never_shows_a_developers_message(self):
+        from ui.tab_control import TabControlDialog
+
+        window, view = self.window()
+        dialog = TabControlDialog(window, self.task(), "Codex")
+        for message in (
+            "Provide an exact origin without credentials or a path",
+            "Resolve this task's pending permission request first",
+            "Live delegation requires a browser window",
+        ):
+            dialog.failed(ValueError(message))
+            text = dialog.error.text()
+            for jargon in ("origin", "task", "delegat", "credentials"):
+                self.assertNotIn(jargon, text.lower())
+            self.assertTrue(text)
+
+    def open_give_control(self, window, task):
+        window.agent_sidebar_action.trigger()
+        sidebar = window.agent_sidebar
+        sidebar._task_id = task
+        sidebar._state = dict(sidebar.state, can_delegate=True, agent_name="Codex")
+        return sidebar.delegate_tabs()
+
+    def ask_to_read(self, task):
+        """The agent's own question, as Claude Code asked to open bestbuy.ca."""
+        return self.command(
+            "grant.request",
+            task_id=task,
+            scope={
+                "origins": [self.origin],
+                "profile": "private",
+                "allow_private_network": True,
+                "actions": ["read", "navigate"],
+            },
+        )
+
+    def test_an_agents_question_waits_while_give_tab_control_is_open(self):
+        # The everyday reviewer: Claude Code's "open www.bestbuy.ca?" was
+        # drawn into the Give control box, both sets of buttons showing.
+        window, view = self.window()
+        task = self.task()
+        mine = self.open_give_control(window, task)
+        queue = self.registry.task_approvals
+        self.ask_to_read(task)
+        for _ in range(5):
+            self.app.processEvents()
+        self.assertIsNone(queue.dialog)
+        self.assertTrue(mine.isVisible())
+        mine.cancel_button.click()
+        self.wait_for(lambda: queue.dialog is not None and queue.dialog.isVisible())
+        self.assertIn("Let", queue.dialog.windowTitle())
+
+    def test_give_tab_control_puts_an_open_question_aside_until_it_closes(self):
+        window, view = self.window()
+        task = self.task()
+        queue = self.registry.task_approvals
+        self.ask_to_read(task)
+        self.wait_for(lambda: queue.dialog is not None and queue.dialog.isVisible())
+        asked = queue.dialog
+        mine = self.open_give_control(window, task)
+        self.assertTrue(mine.isVisible())
+        self.assertFalse(asked.isVisible())
+        mine.cancel_button.click()
+        self.wait_for(asked.isVisible)
+        self.assertIs(queue.dialog, asked)
+
     def test_you_can_keep_pressing_buttons_and_sending_forms_for_yourself(self):
         from ui.tab_control import TabControlDialog
 
@@ -785,6 +893,77 @@ class LiveTabsTests(unittest.TestCase):
         with self.assertRaises(TaskPermissionError):
             self.inspect(task, session)
         self.assertEqual(self.service.store.get(task).status, "running")
+
+    def test_take_back_after_a_denied_request_still_returns_the_tab(self):
+        # The ai reviewer's run: Claude Code had the pizza form, asked to
+        # press Submit order, was refused; Take Back, clicked twice, left the
+        # banner up (only Stop chat removed it).
+        window, view = self.window()
+        task, _, session = self.share(window)
+        self.command("session.adopt", task_id=task, tab_id=view.agent_tab_id)
+        request = self.command(
+            "grant.request",
+            task_id=task,
+            scope={
+                "origins": [self.origin],
+                "profile": "existing:work",
+                "allow_private_network": True,
+                "actions": sorted(
+                    {"live", "read", "inspect", "navigate", "edit", "submit"}
+                ),
+            },
+        )
+        self.assertEqual(request.status, "requested")
+        self.service.deny_grant(task, request.grant_id)
+        # Refusing more leaves what you gave: the tab is still the agent's.
+        self.assertIsNotNone(self.service.backend.live_session(view))
+        self.assertEqual(
+            [t["tab_id"] for t in self.command("browser.tabs", task_id=task)["tabs"]],
+            [view.agent_tab_id],
+        )
+        self.assertTrue(window.live_bar.isVisible())
+        window.take_back_button.click()
+        self.assertIsNone(self.service.backend.live_session(view))
+        self.assertFalse(window.live_bar.isVisible())
+        self.assertEqual(view.focusPolicy(), view.original_policy)
+        with self.assertRaises(TaskPermissionError):
+            self.inspect(task, session)
+
+    def test_take_back_closes_a_session_whose_offer_went(self):
+        # Whatever took the offer away, Take Back still ends the session.
+        window, view = self.window()
+        task, _, session = self.share(window)
+        self.service.live_tabs.offers.clear()
+        self.assertTrue(window.live_bar.isVisible())
+        window.take_back_button.click()
+        self.assertIsNone(self.service.backend.live_session(view))
+        self.assertFalse(window.live_bar.isVisible())
+        self.assertEqual(view.focusPolicy(), view.original_policy)
+        self.assertEqual(self.service.store.get(task).status, "running")
+
+    def test_pausing_agents_takes_back_every_tab_and_the_pill_resumes(self):
+        # Pause All Agents (the Agents menu, Ctrl+Alt+P and the palette's
+        # ">pause" all trigger this action) is a kill switch: tabs come back.
+        window, view = self.window()
+        task, _, session = self.share(window)
+        self.assertTrue(window.live_bar.isVisible())
+        window.pause_agents_action.trigger()
+        self.assertTrue(self.service.agents_paused)
+        self.assertIsNone(self.service.backend.live_session(view))
+        self.assertFalse(window.live_bar.isVisible())
+        self.assertEqual(view.focusPolicy(), view.original_policy)
+        # The pill beside the menu says what is paused, and resumes.
+        pill = window.address_bar.paused_btn
+        self.assertTrue(pill.isVisibleTo(window))
+        self.assertIn("Resume", pill.text())
+        for words in ("chats", "tasks", "automations", "tab control"):
+            self.assertIn(words, pill.toolTip())
+        self.assertNotIn("paused", window.address_bar.menu_btn.text())
+        pill.click()
+        self.assertFalse(self.service.agents_paused)
+        self.assertFalse(pill.isVisibleTo(window))
+        self.assertFalse(window.pause_agents_action.isChecked())
+        self.assertEqual(window.pause_agents_action.shortcut().toString(), "Ctrl+Alt+P")
 
     def test_user_input_is_shielded_until_take_back(self):
         window, view = self.window()

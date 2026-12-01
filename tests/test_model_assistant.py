@@ -308,19 +308,25 @@ class ChatTests(unittest.TestCase):
         self.sidebar.select_task(task)
         self.sidebar.refresh()
         self.assertTrue(self.sidebar.state["paused"])
+        # Pause All Agents is a kill switch: a message waits, unanswered…
         self.service.send_message(task, "read my tabs")
-        self.assertEqual(self.replies(task, 1), ["Your browser: agents_paused"])
-        # Checking its own task still works while paused.
-        self.service.send_message(task, "use a tool")
-        self.assertEqual(self.replies(task, 2)[1], "Your browser: ok")
+        with self.assertRaises(AssertionError):
+            self.wait_for(
+                lambda: any(
+                    m["role"] == "agent"
+                    for m in self.service.messages.read(task)["messages"]
+                ),
+                timeout=1,
+            )
+        self.assertEqual(len(self.manager.chats[task]["queue"]), 1)
         kinds = [e.kind for e in self.service.store.events(task)]
         self.assertIn("agents.paused", kinds)
+        # …until you resume.
         self.sidebar._on_command(
             {"action": "resume_agents", "context": self.sidebar._context}
         )
         self.assertFalse(self.service.agents_paused)
-        self.service.send_message(task, "read my tabs")
-        self.assertEqual(self.replies(task, 3)[2], "Your browser: ok")
+        self.assertEqual(self.replies(task, 1), ["Your browser: ok"])
 
     def test_api_errors_end_the_chat_clearly(self):
         FakeChatApi.status = 401

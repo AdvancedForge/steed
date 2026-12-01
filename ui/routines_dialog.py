@@ -104,9 +104,11 @@ class RoutineEditor(HtmlSettingsDialog):
             layout.addWidget(self.steps_label)
             layout.addWidget(self.keep_steps)
         note = QLabel(
-            "Each run starts a new conversation in the agent sidebar. The pages "
-            "are read with this profile's sign-ins and their text goes to your "
-            "agent with the message; anything more it wants to do asks you first."
+            "Each run starts a new conversation in the agent sidebar. Running an "
+            "automation you set up (on its schedule or with Run now) is your "
+            "say-so: Steed reads its pages without asking, with this profile's "
+            "sign-ins, and their text goes to your agent with the message. "
+            "Anything more the agent wants to do asks as usual."
         )
         note.setWordWrap(True)
         note.setProperty("role", "note")

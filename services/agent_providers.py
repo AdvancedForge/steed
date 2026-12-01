@@ -90,6 +90,36 @@ def codex_thread_saved(thread_id):
     return found
 
 
+def own_lookup(payload):
+    """An agent's own web search, or its fetch of a public web page, as a
+    permission request (Claude Code's WebSearch and WebFetch): {"tool",
+    "query" or "url"}, else None."""
+    from urllib.parse import urlsplit
+
+    from services.task_policy import everyday_origin
+
+    if not isinstance(payload, dict):
+        return None
+    if payload.get("method") != "item/permissions/requestApproval":
+        return None
+    permissions = (payload.get("params") or {}).get("permissions")
+    if not isinstance(permissions, dict):
+        return None
+    tool, data = permissions.get("tool"), permissions.get("input")
+    if not isinstance(data, dict):
+        return None
+    if tool == "WebSearch" and isinstance(data.get("query"), str):
+        return {"tool": "search", "query": data["query"][:200]}
+    url = data.get("url")
+    if tool == "WebFetch" and isinstance(url, str):
+        parts = urlsplit(url)
+        if parts.scheme in ("http", "https") and everyday_origin(
+            f"{parts.scheme}://{parts.netloc}"
+        ):
+            return {"tool": "fetch", "url": url[:300]}
+    return None
+
+
 class AgentProviders(QObject):
     changed = pyqtSignal()
     requested = pyqtSignal(str, str, object)
@@ -123,6 +153,9 @@ class AgentProviders(QObject):
         self.service.user_message_sent.connect(self._send)
         self.service.conversation_cleared.connect(self._clear)
         self.service.changed.connect(self._check_tasks)
+        paused = getattr(self.service, "agents_paused_changed", None)
+        if paused is not None:
+            paused.connect(self._agents_paused)
         self.flush_timer = QTimer(self)
         self.flush_timer.setInterval(100)
         self.flush_timer.timeout.connect(self._flush)
@@ -398,6 +431,13 @@ class AgentProviders(QObject):
             )
             driver = factory(self)
             driver.model = model
+            if hasattr(driver, "own_web_search"):
+                from browser import access_levels
+
+                driver.own_web_search = (
+                    access_levels.own_web_search(getattr(self.registry, "config", None))
+                    == "on"
+                )
             driver.expected_task_id = task.task_id
             if session is not None and agent == "codex":
                 driver.resume_thread = session["id"]
@@ -471,6 +511,9 @@ class AgentProviders(QObject):
             )
             driver.turn_done.connect(lambda: self._done(task.task_id))
             driver.noted.connect(lambda text: self._noted(task.task_id, text))
+            driver.looked_up.connect(
+                lambda lookup: self._looked_up(task.task_id, lookup)
+            )
             driver.failed.connect(lambda error: self._failed(task.task_id, error))
             self.changed.emit()
             driver.start(gateway.discovery, binding)
@@ -569,6 +612,32 @@ class AgentProviders(QObject):
             ),
             None,
         )
+
+    def _agents_paused(self, paused):
+        """Pause All Agents is a kill switch: a reply under way stops (the
+        chat stays), and messages wait until you resume; resuming sends
+        them."""
+        for task_id, chat in list(self.chats.items()):
+            if not paused:
+                self._next(task_id)
+                continue
+            if chat["current"] is None:
+                continue
+            try:
+                stopping = chat["driver"].interrupt()
+            except (RuntimeError, ValueError, OSError):
+                stopping = False
+            if stopping:
+                self._noted(
+                    task_id,
+                    f"You paused agents: {chat['agent']} stopped its reply. "
+                    "Messages you send wait until you resume.",
+                )
+        self.changed.emit()
+
+    def paused(self):
+        """Whether Pause All Agents holds the chats."""
+        return bool(getattr(self.service, "agents_paused", False))
 
     def _noted(self, task_id, text):
         if task_id in self.chats and isinstance(text, str) and text:
@@ -696,10 +765,33 @@ class AgentProviders(QObject):
         if chat is None:
             return
         self._report(task_id)
+        lookup = own_lookup(payload)
+        if lookup is not None and self._public_lookups():
+            # The agent's own web search, or its fetch of a public page: no
+            # sign-ins go with it, so it follows "Don't ask for public sites".
+            chat["driver"].respond(
+                request_id, {"permissions": payload["params"]["permissions"]}
+            )
+            try:
+                self.service.store.record_event(
+                    task_id, "agent.web_lookup", {"agent": chat["agent"], **lookup}
+                )
+            except sqlite3.Error:
+                self.service._fatal()
+                return
+            self.changed.emit()
+            return
         chat["requests"][request_id] = {"payload": payload, "claimed": False}
         self.states[task_id] = f"{chat['agent']} needs your input"
         self.requested.emit(task_id, request_id, payload)
         self.changed.emit()
+
+    def _public_lookups(self):
+        """Whether reading public sites goes without a popup (the default)."""
+        from browser import access_levels
+
+        config = getattr(self.registry, "config", None)
+        return access_levels.public_sites(config) == "dont_ask"
 
     def _resolve_request(self, task_id, request_id):
         chat = self.chats.get(task_id)
@@ -800,8 +892,27 @@ class AgentProviders(QObject):
             self.changed.emit()
 
     def so_far(self, task_id):
-        """The tokens the reply under way has used so far, or None."""
+        """The tokens the reply under way has used so far, or None (no reply
+        under way: what it used is in the journal, as Agent activity counts)."""
+        chat = self.chats.get(task_id)
+        if chat is None or chat["current"] is None:
+            return None
         return self.spent_so_far.get(task_id)
+
+    def _looked_up(self, task_id, lookup):
+        """The agent's own web search or fetch, outside Steed: kept in the
+        journal so Agent activity lists it."""
+        chat = self.chats.get(task_id)
+        if chat is None or not isinstance(lookup, dict) or self.service._closed:
+            return
+        try:
+            self.service.store.record_event(
+                task_id, "agent.web_lookup", {"agent": chat["agent"], **lookup}
+            )
+        except sqlite3.Error:
+            self.service._fatal()
+            return
+        self.changed.emit()
 
     def _usage(self, task_id, report):
         """Keep what a turn used in the task's journal (for Agent activity)."""
@@ -963,6 +1074,8 @@ class AgentProviders(QObject):
             or chat["current"]
             or not chat["queue"]
             or chat.get("cost_held")
+            # Pause All Agents: your messages wait until you resume.
+            or self.paused()
         ):
             return
         message = chat["queue"].popleft()

@@ -14,6 +14,7 @@ from services.agent_activity import (
     usage_line,
     usage_parts,
 )
+from services.agent_provider import plain_tool_names
 from services.agent_providers import BUSY_MESSAGE, LIMIT_MESSAGE
 from services.conversation_health import (
     connection_state,
@@ -992,7 +993,7 @@ class AgentSidebar(QDockWidget):
             if permission
             else "No profile access"
         )
-        # Paused agents can still reply, but nothing they ask Steed to do runs.
+        # Paused agents neither reply nor act; messages wait until you resume.
         paused = active and getattr(self.service, "agents_paused", False)
         reach = "Paused" if paused else "Connected"
         status = (
@@ -1102,7 +1103,10 @@ class AgentSidebar(QDockWidget):
                     {
                         "id": m["message_id"],
                         "role": m["role"],
-                        "text": m["text"],
+                        # Steed's tool names in an agent's words: plain words.
+                        "text": plain_tool_names(m["text"])
+                        if m["role"] == "agent"
+                        else m["text"],
                         "state": m["state"],
                         "delivery": delivery_label(
                             m,
@@ -1320,8 +1324,8 @@ class AgentSidebar(QDockWidget):
         ):
             title = f"{name} is paused"
             hint = (
-                "It can still reply, but nothing it asks Steed to do runs until "
-                "you resume agents."
+                "It doesn't reply or act until you resume agents; messages you "
+                "send wait."
             )
         elif state == "ready" and doubt:
             # Its last chat could not sign in: no "ready" until it answers.
@@ -1776,6 +1780,14 @@ class AgentSidebar(QDockWidget):
         )
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self._error = ""
+        # One prompt at a time: an agent's open question steps aside for it.
+        queue = getattr(
+            getattr(self.browser_window.profile_manager, "registry", None),
+            "task_approvals",
+            None,
+        )
+        if queue is not None:
+            queue.step_aside(dialog)
         self._show_agent_dialog(dialog)
         return dialog
 

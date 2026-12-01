@@ -11,10 +11,11 @@ from ui.html_surface import HtmlSurface
 AREA_TEXT = {
     "agents": (
         "Agents",
-        "Any agent or model you use. Never: it can't. Ask: you approve each "
-        "request. Always: no prompt (only for public sites and your Downloads "
-        "folder). Applies to new requests; access already approved stays until "
-        "the task ends.",
+        "Any agent or model you use. Never: it can't. Ask: a popup asks you "
+        "first, except for reading public websites in a private window without "
+        "your sign-ins (the choice below). Always: no popup (only for public "
+        "sites and your Downloads folder). Applies to new requests; access "
+        "already approved stays until the task ends.",
     ),
     "pages": (
         "Local pages",
@@ -55,6 +56,30 @@ class AccessPage(QWidget):
                     "id": area,
                     "title": title,
                     "text": text,
+                    # Agents: whether reading public sites in a private
+                    # window asks (it doesn't by default).
+                    "public_sites": {
+                        "label": access_levels.PUBLIC_SITES_TEXT[0],
+                        "help": access_levels.PUBLIC_SITES_TEXT[1],
+                        "value": access_levels.public_sites(self.config),
+                        "choices": [
+                            {"id": key, "label": label}
+                            for key, label in access_levels.PUBLIC_SITES.items()
+                        ],
+                    }
+                    if area == "agents"
+                    else None,
+                    "own_search": {
+                        "label": access_levels.OWN_SEARCH_TEXT[0],
+                        "help": access_levels.OWN_SEARCH_TEXT[1],
+                        "value": access_levels.own_web_search(self.config),
+                        "choices": [
+                            {"id": key, "label": label}
+                            for key, label in access_levels.OWN_SEARCH.items()
+                        ],
+                    }
+                    if area == "agents"
+                    else None,
                     "preset": access_levels.preset_of(self.config, area),
                     "capabilities": [
                         {
@@ -112,6 +137,12 @@ class AccessPage(QWidget):
                     self.config, area, command.get("capability"), command.get("policy")
                 )
                 self.notice = "Saved."
+            elif command.get("action") == "public_sites":
+                access_levels.set_public_sites(self.config, command.get("value"))
+                self.notice = "Saved."
+            elif command.get("action") == "own_search":
+                access_levels.set_own_web_search(self.config, command.get("value"))
+                self.notice = "Saved. Chats you start from now on use it."
             elif command.get("action") == "approve_all":
                 # After this command returns: turning it on shows a warning.
                 enabled = command.get("enabled") is True

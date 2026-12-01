@@ -553,6 +553,20 @@ class AcpProvider(AgentProvider):
                 "another chat."
             )
 
+    def interrupt(self):
+        """Pause All Agents: session/cancel; the prompt ends as cancelled."""
+        require_owner_thread(self)
+        if self.stopped or not self.turn_active or not self.session_id:
+            return False
+        self._write(
+            {
+                "jsonrpc": "2.0",
+                "method": "session/cancel",
+                "params": {"sessionId": self.session_id},
+            }
+        )
+        return True
+
     def stop(self):
         require_owner_thread(self)
         if self.stopped:

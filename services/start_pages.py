@@ -1569,8 +1569,11 @@ def welcome_steps(background, glass, ready=(), given=None, agents=True):
 AGENT_STEP = (
     '<section id="agent" class="step"><h1>Bring an assistant, or don\'t.</h1>'
     "<p>Steed works fully without one. If you would like help, any assistant "
-    "you like works here, gets the same tools and asks you before it does "
-    "anything.</p>"
+    "you like works here and gets the same tools. It asks you before it uses "
+    "your own tabs or sign-ins, presses a button or sends a form; reading "
+    "public websites in a private window doesn't ask. Codex and Claude Code "
+    "can also search the web with their own tools, outside Steed (Access & "
+    "Permissions turns that off).</p>"
 )
 AGENT_ACTIONS = (
     '<div class="actions"><a class="button" href="steed://action/start">Start browsing</a>'
@@ -1592,7 +1595,8 @@ TOUR = (
     (
         "Ask about any page",
         "Right-click a page → Ask Agent About This Page, or type @ and your "
-        "question in the address bar.",
+        "question in the address bar: the page in front of you goes with your "
+        "question (no popup, as you sent it), other tabs only if you add them.",
     ),
     (
         "Hand it errands",
@@ -1601,9 +1605,13 @@ TOUR = (
     ),
     (
         "It asks you first",
-        "Before it uses your tabs, a site or a file, a popup asks (unless you "
-        "chose Always in Access & Permissions). When a page needs you (a "
-        "captcha, a code), it hands the page over and waits.",
+        "Before it uses your own tabs or sign-ins, presses a button, sends a "
+        "form or uses a file, a popup asks. Reading public websites in a "
+        "private window, without your sign-ins, doesn't ask (Access & "
+        "Permissions → Ask every time brings the popup back). Codex and Claude "
+        "Code also search the web with their own tools, outside Steed, unless "
+        "you turn that off there. When a page needs you (a captcha, a code), "
+        "it hands the page over and waits.",
     ),
     (
         "Keep an eye on things",

@@ -24,6 +24,22 @@ function area(data) {
   const ends = element('p', 'axis-ends'); ends.append(element('span', '', 'Most private'), element('span', '', 'Fewest prompts'));
   const custom = element('p', 'hint', 'Custom: these settings differ from every preset.'); custom.hidden = data.preset !== 'custom';
   section.append(heading, element('p', 'area-text', data.text), axis, ends, custom);
+  // Agents: whether reading public sites in a private window asks (not by
+  // default), and whether Codex and Claude Code search the web themselves.
+  for (const key of ['public_sites', 'own_search']) {
+    const choice = data[key];
+    if (!choice) continue;
+    const row = element('div', 'option'), text = element('div'), label = element('label', '', choice.label), select = element('select');
+    label.htmlFor = 'choice-' + key; select.id = label.htmlFor;
+    for (const item of choice.choices) {
+      const option = element('option', '', item.label); option.value = item.id;
+      option.selected = item.id === choice.value; select.append(option);
+    }
+    select.addEventListener('focus', () => { editing = true; });
+    select.addEventListener('blur', () => { editing = false; });
+    select.addEventListener('change', () => { editing = false; command(key, {value: select.value}); });
+    text.append(label, element('p', '', choice.help)); row.append(text, select); section.append(row);
+  }
   for (const capability of data.capabilities) {
     const row = element('div', 'option'), text = element('div'), label = element('label', '', capability.label), select = element('select');
     label.htmlFor = 'cap-' + data.id + '-' + capability.id; select.id = label.htmlFor;

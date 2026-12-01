@@ -155,11 +155,17 @@ class RoutineTests(unittest.TestCase):
         self.assertEqual(kept["trigger"]["kind"], "schedule")
         self.assertEqual([s["do"] for s in kept["steps"]], ["gather", "chat"])
         self.assertEqual(kept["steps"][0]["value"], [self.url])
-        # Paused agents (Agents → Pause All Agents) show on the menu button.
+        # Paused agents (Agents → Pause All Agents) show beside the menu
+        # button, with Resume; Run now waits until you resume.
         self.window.pause_agents_action.setChecked(True)
         self.assertTrue(self.window.profile_manager.registry.tasks.agents_paused)
-        self.assertEqual(self.window.address_bar.menu_btn.text(), "⏸ Agents paused")
+        self.assertTrue(self.window.address_bar.paused_btn.isVisibleTo(self.window))
+        self.assertEqual(
+            self.window.address_bar.paused_btn.text(), "⏸ Agents paused · Resume"
+        )
+        self.assertFalse(self.service.run(routine))
         self.window.pause_agents_action.setChecked(False)
+        self.assertFalse(self.window.address_bar.paused_btn.isVisibleTo(self.window))
         automations.pause(routine["id"])
         self.assertTrue(automations.get(routine["id"])["paused"])
 

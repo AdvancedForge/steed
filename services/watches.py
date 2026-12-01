@@ -370,10 +370,13 @@ class WatchService(QObject):
             return
         watch["last_change"] = time.time()
         self._save()
+        tasks = getattr(self.registry, "_tasks", None)
         if (
             watch["instruction"]
             and not _any_change(watch["instruction"])
             and self.agent()
+            # Paused agents: the change is told as it is, no agent asked.
+            and not getattr(tasks, "agents_paused", False)
         ):
             self._ask_agent(watch, before, text)
             return

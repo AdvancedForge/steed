@@ -241,6 +241,15 @@ def toolbar_stylesheet(colors, density="comfortable"):
 #SteedToolbar QPushButton#WarningBadge:hover {{
   background: {"rgba(255,110,40,80)" if colors["dark"] else "rgba(230,90,20,55)"};
 }}
+#SteedToolbar QPushButton#PausedBadge {{
+  max-width: 260px; padding: 0 11px 0 9px; font-weight: 700; font-size: 12px;
+  color: {"#ffb27d" if colors["dark"] else "#a8380a"};
+  background: {"rgba(255,110,40,46)" if colors["dark"] else "rgba(230,90,20,30)"};
+  border: 1px solid {"rgba(255,130,60,120)" if colors["dark"] else "rgba(210,80,20,110)"};
+}}
+#SteedToolbar QPushButton#PausedBadge:hover {{
+  background: {"rgba(255,110,40,80)" if colors["dark"] else "rgba(230,90,20,55)"};
+}}
 #SteedToolbar QPushButton#IncognitoBadge {{
   max-width: 140px; padding: 0 12px 0 9px; font-weight: 700; font-size: 12px;
   color: #efe6ff; background: #5a3d99; border: 1px solid #9a78e0;

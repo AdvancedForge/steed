@@ -332,6 +332,22 @@ for line in sys.stdin:
                     },
                 }
             )
+        elif mode in ("websearch", "webfetch-local"):
+            # Its own web search (or a fetch of a page on this computer).
+            waiting = ("web-1", "WebSearch")
+            emit(
+                {
+                    "type": "control_request",
+                    "request_id": "web-1",
+                    "request": {
+                        "subtype": "can_use_tool",
+                        "tool_name": "WebSearch" if mode == "websearch" else "WebFetch",
+                        "input": {"query": "synthetic headphones review"}
+                        if mode == "websearch"
+                        else {"url": "http://127.0.0.1:9/", "prompt": "Read"},
+                    },
+                }
+            )
         elif mode == "question":
             waiting = ("ask-1", "AskUserQuestion")
             emit(

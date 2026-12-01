@@ -142,7 +142,8 @@ TIPS = {
     "Watches…": "Pages Steed checks for you, and what it last found",
     "Agent Activity": "What your agents did each day: pages, actions, "
     "permissions and usage",
-    "Pause All Agents": "Stop every agent from acting until you resume",
+    "Pause All Agents": "Stop every agent until you resume: replies, tasks, "
+    "automations and tab control",
     "What Can My Assistant Do?": "A short tour of what your assistant can do here",
     "Skills": "Instructions you use often, saved to run in one go (type / in the chat)",
     "Automations": "Skills and questions that run on a schedule or when "

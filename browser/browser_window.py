@@ -1741,6 +1741,9 @@ class BrowserWindow(QMainWindow):
             lambda: self.password_assistant.show_menu()
         )
         self.address_bar.reset_zoom_requested.connect(lambda: self._zoom())
+        self.address_bar.resume_agents_requested.connect(
+            lambda: self._toggle_agents_paused(False)
+        )
         self.address_bar.zoom_offer_accepted.connect(self._accept_zoom_offer)
         self.address_bar.site_menu_requested.connect(self._show_site_menu)
         self.address_bar.bookmark_requested.connect(self._bookmark_current)
@@ -3953,9 +3956,9 @@ class BrowserWindow(QMainWindow):
         if hasattr(self, "status_bar") and not self.isFullScreen():
             self.status_bar.setVisible(self._status_bar_wanted())
         if hasattr(self, "address_bar"):
-            self.address_bar.set_menu_badge(
-                "⏸ Agents paused" if paused else "⚠ Auto-approve" if enabled else ""
-            )
+            # Paused: its own pill beside the menu says so, with Resume.
+            self.address_bar.show_paused(paused)
+            self.address_bar.set_menu_badge("⚠ Auto-approve" if enabled else "")
             self.address_bar.menu_btn.setToolTip(
                 "Browser menu · unsafe agent auto-approval is enabled"
                 if enabled
@@ -5487,7 +5490,7 @@ class BrowserWindow(QMainWindow):
 
     def _take_back_tab(self, tab):
         if self._live_tasks is not None:
-            self._live_tasks.live_tabs.release_id(tab.agent_tab_id)
+            self._live_tasks.live_tabs.release_id(tab.agent_tab_id, tab)
 
     def _take_back_current_tab(self):
         if self.tabs:
@@ -5495,7 +5498,9 @@ class BrowserWindow(QMainWindow):
             self._take_back_tab(tab)
             tab.setFocus()
 
-    def delegate_tabs(self, task_id, *, whole_profile=False, send_forms=True):
+    def delegate_tabs(self, task_id, *, whole_profile=False, send_forms=True, tab=None):
+        """Hand tabs to a task: tab (else the one in front), or the profile's
+        website tabs."""
         if self.workspace_agents() == "never":
             raise ValueError("Agents are not allowed in this workspace.")
         service = self.profile_manager.registry.tasks
@@ -5504,6 +5509,8 @@ class BrowserWindow(QMainWindow):
 
             # Up to ten, the first ones, as Give tab control says.
             tabs = website_tabs(self)[:10]
+        elif tab is not None:
+            tabs = [tab] if tab in self.tabs else []
         else:
             tabs = [self.tabs[self.current_tab_index]] if self.tabs else []
             if tabs and tabs[0].workspace_name:

@@ -43,7 +43,13 @@ from services.task_artifacts import artifact_input
 from services.task_client import TaskClient
 from services.task_downloads import DownloadDestination
 from services.task_messages import TaskMessages
-from services.task_policy import LiveGrant, TaskPermissionError, TaskScope, everyday
+from services.task_policy import (
+    LiveGrant,
+    TaskPermissionError,
+    TaskScope,
+    everyday,
+    public_reading,
+)
 from services.task_recovery import (
     MAX_RECOVERY_ARTIFACTS,
     MAX_RECOVERY_FILES,
@@ -63,6 +69,8 @@ class TaskService(QObject):
 
     failed = pyqtSignal(str)
     changed = pyqtSignal()
+    # Pause All Agents switched (True: paused); chats stop and wait on it.
+    agents_paused_changed = pyqtSignal(bool)
     user_message_sent = pyqtSignal(str, object)
     conversation_cleared = pyqtSignal(str)
 
@@ -1875,6 +1883,16 @@ class TaskService(QObject):
             self._fatal()
             raise
         self.agents_paused = paused
+        if paused:
+            # A kill switch: tabs you handed over come back at once, as with
+            # Take Back, whatever an agent was doing in them.
+            for session_id in list(self._sessions):
+                if getattr(self.backend.inspect(session_id), "mode", "") != "live":
+                    continue
+                view = self.backend.live_view(session_id)
+                if view is not None:
+                    self.live_tabs.release_id(view.agent_tab_id, view)
+        self.agents_paused_changed.emit(paused)
         self.changed.emit()
 
     def set_auto_approval(self, enabled):
@@ -1981,7 +1999,7 @@ class TaskService(QObject):
             if recovery["status"] == "approved" or self.always_asks(task_id):
                 # Recovered work, and cloud agents, always ask afresh.
                 automatic = None
-            elif self.auto_approve_requests or decision == "approve":
+            elif self.auto_approve_requests or decision in ("approve", "public"):
                 automatic = {}
             elif rule is not None:
                 automatic = {"_rule": rule}
@@ -2005,7 +2023,7 @@ class TaskService(QObject):
                     )
                 else:
                     result = approved
-                    if self.auto_approve_requests or decision == "approve":
+                    if self.auto_approve_requests or decision in ("approve", "public"):
                         self.store.record_event(
                             task_id,
                             "permission.auto_approved",
@@ -2013,6 +2031,8 @@ class TaskService(QObject):
                                 "grant_id": result.grant_id,
                                 "mode": "yolo"
                                 if self.auto_approve_requests
+                                else "public_sites"
+                                if decision == "public"
                                 else "access_settings",
                             },
                         )
@@ -2034,6 +2054,13 @@ class TaskService(QObject):
         )
         if decision == "approve" and not everyday(scope):
             return "ask"  # Your network, this computer or other files.
+        if (
+            decision == "ask"
+            and public_reading(scope)
+            and access_levels.public_sites(config) == "dont_ask"
+        ):
+            # Reading public sites in a private window, without your sign-ins.
+            return "public"
         return decision
 
     def _approval_profile_key(self, scope, *, create=False):
@@ -2173,7 +2200,9 @@ class TaskService(QObject):
         require_owner_thread(self)
         self._usable()
         result = self.store.resolve_grant(task_id, grant_id, "denied", reason="user")
-        self.live_tabs.discard(task_id)
+        # Only the tabs offered with this request: refusing more access
+        # leaves the tabs you already gave (and Take Back on them) as they were.
+        self.live_tabs.discard(task_id, grant_id)
         self.changed.emit()
         return result
 
@@ -2304,7 +2333,7 @@ class TaskService(QObject):
                 except TaskPermissionError:
                     view = self.backend.live_view(snapshot.session_id)
                     if view is not None:
-                        self.live_tabs.release_id(view.agent_tab_id)
+                        self.live_tabs.release_id(view.agent_tab_id, view)
                     else:
                         QTimer.singleShot(
                             0,

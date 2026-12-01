@@ -333,6 +333,8 @@ class AddressBar(QWidget):
     forward_requested = pyqtSignal()
     reload_requested = pyqtSignal()
     home_requested = pyqtSignal()
+    # The Agents paused pill's Resume.
+    resume_agents_requested = pyqtSignal()
     passwords_requested = pyqtSignal()
     reset_zoom_requested = pyqtSignal()
     zoom_offer_accepted = pyqtSignal()
@@ -499,6 +501,18 @@ class AddressBar(QWidget):
         self.menu_btn.setToolTip("Browser menu")
         self.menu_btn.setAccessibleName("Browser menu")
         self.buttons["menu"] = self.menu_btn
+        # Pause All Agents is on: a pill beside the menu says what that stops,
+        # and a click resumes.
+        self.paused_btn = QPushButton("⏸ Agents paused · Resume")
+        self.paused_btn.setObjectName("PausedBadge")
+        self.paused_btn.setToolTip(
+            "All agents are paused: chats, tasks, automations and tab control "
+            "are stopped, and messages you send wait. Click to resume."
+        )
+        self.paused_btn.setAccessibleName("Agents paused. Resume agents")
+        self.paused_btn.clicked.connect(self.resume_agents_requested)
+        self.paused_btn.hide()
+        self.paused_shown = False
         self.toolbar_order = list(TOOLBAR_ORDER)
         self.hidden_toolbar: list[str] = []
         self.density = "comfortable"
@@ -510,6 +524,7 @@ class AddressBar(QWidget):
         for widget in list(self.buttons.values()) + [
             self.address_input,
             self.workspace_btn,
+            self.paused_btn,
         ]:
             layout.removeWidget(widget)
         for name, button in self.buttons.items():
@@ -539,6 +554,8 @@ class AddressBar(QWidget):
                 name == "profile" and self.profile_private
             ):
                 layout.addWidget(self.buttons[name])
+                if name == "menu" and self.paused_shown:
+                    layout.addWidget(self.paused_btn)
 
     def show_zoom(self, percent: int, offer: int = 0) -> None:
         """The zoom level beside the address, only when it is not 100%; at
@@ -1002,6 +1019,13 @@ class AddressBar(QWidget):
         for button in self.findChildren(QPushButton):
             if button.objectName() not in ("WarningBadge", "IncognitoBadge"):
                 glide.attach(button)
+
+    def show_paused(self, paused: bool) -> None:
+        """The Agents paused pill (with Resume) beside the menu, or not."""
+        if paused != self.paused_shown:
+            self.paused_shown = paused
+            self._apply_toolbar()
+        self.paused_btn.setVisible(paused)
 
     def set_menu_badge(self, text: str) -> None:
         """Show a short label beside the menu icon (for example YOLO mode)."""

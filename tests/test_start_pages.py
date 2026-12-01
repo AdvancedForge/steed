@@ -381,6 +381,33 @@ class StartPageTests(unittest.TestCase):
 
 
 class AgentTourTests(unittest.TestCase):
+    def test_the_tour_says_exactly_what_asks_first(self):
+        # Round 7: "a popup asks before it uses a site", yet reading public
+        # sites and the address bar's "@" went without one.
+        from services.start_pages import AGENT_STEP, TOUR
+
+        tour = dict(TOUR)
+        asks = tour["It asks you first"]
+        for words in (
+            "your own tabs or sign-ins",
+            "presses a button",
+            "sends a form",
+            "Reading public websites in a private window",
+            "doesn't ask",
+            "Ask every time",
+        ):
+            self.assertIn(words, asks)
+        self.assertNotIn("a site or a file", asks)
+        self.assertIn(
+            "the page in front of you goes with your question",
+            tour["Ask about any page"],
+        )
+        self.assertIn("public websites in a private window doesn't ask", AGENT_STEP)
+        # Their own web search is on, outside Steed, and says so.
+        self.assertIn("search the web with their own tools, outside Steed", asks)
+        self.assertIn("search the web with their own tools, outside Steed", AGENT_STEP)
+        self.assertNotIn("before it does anything", AGENT_STEP)
+
     def test_welcome_has_the_agent_tour_and_steed_pages_keep_a_place(self):
         from services.start_pages import TOUR, internal_url, welcome_steps
 

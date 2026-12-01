@@ -439,6 +439,114 @@ class AgentProviderTests(unittest.TestCase):
                 self.assertEqual(self.service.store.get(task).status, "cancelled")
                 self.assertFalse(self.sidebar.state["active"])
 
+    def launched(self, provider, own_web_search):
+        """The arguments a provider starts its program with."""
+        driver = provider(command=["agent-program"])
+        driver.own_web_search = own_web_search
+        folder = Path(self.directory.name)
+        with patch.object(QProcess, "start"):
+            driver.start(folder / "discovery.json", folder / "binding.json")
+        driver.deadline.stop()
+        arguments = driver.process.arguments()
+        driver.stopped = True
+        driver.deleteLater()
+        return arguments
+
+    def test_turning_off_the_agents_own_web_search_reaches_codex(self):
+        # Codex looked up prices with its own web search, outside Steed.
+        # On (the default), its own settings stand; off, Steed starts it
+        # with web_search = "disabled".
+        on = self.launched(CodexProvider, True)
+        self.assertNotIn('web_search="disabled"', on)
+        self.assertFalse(any(a.startswith("web_search") for a in on))
+        off = self.launched(CodexProvider, False)
+        self.assertIn('web_search="disabled"', off)
+        self.assertEqual(off[off.index('web_search="disabled"') - 1], "-c")
+        self.assertLess(off.index('web_search="disabled"'), off.index("app-server"))
+
+    def test_chats_follow_the_own_web_search_setting(self):
+        from browser import access_levels
+
+        values = {}
+        self.manager.registry.config = SimpleNamespace(
+            config_dir=Path(self.directory.name) / "settings",
+            get=lambda key, default=None: values.get(key, default),
+        )
+        task = self.chat()
+        self.assertTrue(self.drivers[-1].own_web_search)
+        self.assertEqual(
+            access_levels.own_web_search(self.manager.registry.config), "on"
+        )
+        values[access_levels.OWN_SEARCH_KEY] = "off"
+        second = self.manager.new_chat()
+        self.wait_for(lambda: self.manager.status(second) == "Codex ready")
+        self.assertFalse(self.drivers[-1].own_web_search)
+        self.assertIn('web_search="disabled"', self.drivers[-1].process.arguments())
+        self.assertIn(task, self.manager.chats)
+
+    def test_pausing_agents_stops_a_reply_and_holds_messages_until_resume(self):
+        # Round 7: after ">pause" an "Agents paused" pill showed, then Codex
+        # answered a new message. Pause All Agents is a kill switch now.
+        task = self.chat("interruptible")
+        self.send("Write a long essay")
+        self.wait_for(
+            lambda: any(
+                "Partial answer" in m["text"]
+                for m in self.messages(task)
+                if m["role"] == "agent"
+            )
+        )
+        self.service.set_agents_paused(True)
+        # The reply under way stops; the chat stays, with a plain note.
+        self.wait_for(lambda: self.manager.chats[task]["current"] is None)
+        self.assertIn(task, self.manager.chats)
+        self.assertIn("You paused agents", self.manager.note(task))
+        # A new message waits while paused…
+        self.send("And another thing")
+        for _ in range(20):
+            self.app.processEvents()
+        self.assertIsNone(self.manager.chats[task]["current"])
+        self.assertEqual(len(self.manager.chats[task]["queue"]), 1)
+        # …and goes once you resume.
+        self.service.set_agents_paused(False)
+        self.complete(task, count=2)
+        self.assertEqual(
+            self.messages(task)[-1]["text"], "Synthetic reply: And another thing"
+        )
+
+    def test_the_chats_total_and_agent_activity_agree(self):
+        # Round 7: Codex 139k in Agent Activity, 261k in the sidebar. The
+        # last call's usage came after its turn ended: the sidebar showed it
+        # as a reply "under way" and the journal never got it.
+        from datetime import date
+
+        from services.agent_activity import chat_total, summarize, task_line
+
+        task = self.chat("late-usage")
+        self.send("Find the price")
+        self.complete(task)
+        self.wait_for(
+            lambda: (
+                sum(
+                    e.payload.get("input_tokens", 0)
+                    for e in self.service.store.recent_events(
+                        task, kinds=("agent.usage",)
+                    )
+                )
+                == 5100
+            )
+        )
+        self.assertIsNone(self.manager.so_far(task))
+        shown = chat_total(self.service.store, [task], self.manager.so_far(task))
+        (day,) = [
+            d for d in summarize(self.service.store, date.today()) if d.task_id == task
+        ]
+        self.assertEqual(shown.tokens, day.tokens)
+        self.assertEqual(day.tokens, 2 * (50 + 7) + 5000 + 20)
+        self.assertEqual(day.turns, 1)
+        # Its own web search is listed too.
+        self.assertIn("looked things up on the web 1 time", task_line(day))
+
     def test_native_permission_settings_are_preserved(self):
         task = self.chat("unsafe-profile")
         self.assertIn(task, self.manager.chats)
