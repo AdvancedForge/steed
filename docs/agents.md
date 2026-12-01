@@ -984,6 +984,10 @@ preserves that task page.
    press buttons and send forms**; your last choice is chosen next time, here
    and when an agent asks for your tabs. The dialog says in one plain sentence what the
    agent may do; **Show details** lists the profile, sites and exact actions.
+   Steed's own pages (New Tab, Settings) have no web address to hand over: with
+   one in front, the dialog offers **Your last website tab** (the one you had
+   in front of you last in this window), and with no website open it says
+   "Open a website first". Anything that goes wrong is said in plain words.
 3. **Give control** (then **Cancel**) is the approval; no second permission screen follows.
    Existing task authority is replaced by a fresh scope; prior task pages
    close. Resolve any pending permission request first. Giving a tab the task

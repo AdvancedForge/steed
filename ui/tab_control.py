@@ -41,6 +41,61 @@ def website_tabs(window):
     ]
 
 
+def is_website(tab):
+    """A tab showing a website, which can be handed to an agent; Steed's own
+    pages (New Tab, Settings, the agents' tab) have no web address to give."""
+    return (
+        tab is not None
+        and not getattr(tab, "agent_panel", False)
+        and not getattr(tab, "workspace_name", None)
+        and getattr(tab, "native_panel", None) is None
+        and tab.url().scheme() in ("http", "https")
+    )
+
+
+def offered_tab(window):
+    """The tab Give tab control offers: the one in front when it shows a
+    website, else the website tab in this window you had in front of you
+    last (New Tab is in front after Ctrl+T), else None."""
+    tab = window.tabs[window.current_tab_index] if window.tabs else None
+    if getattr(tab, "agent_panel", False):
+        tab = getattr(tab, "agent_source", None)
+    if is_website(tab):
+        return tab, True
+    shown = [t for t in window.tabs if is_website(t)]
+    if not shown:
+        return None, False
+    return max(shown, key=lambda t: getattr(t, "last_active", 0)), False
+
+
+# What went wrong, in words for the person (the services' own messages are
+# meant for developers and agents: "Provide an exact origin…").
+PLAIN_ERRORS = {
+    "Choose between one and ten tabs": "Open a website first: only website tabs "
+    "can be handed to an agent.",
+    "Select a website tab; internal Steed workspaces cannot be delegated": (
+        "Open a website first: Steed's own pages can't be handed to an agent."
+    ),
+    "Select a browsing tab before delegating it": "Open a website first: Steed's "
+    "own pages can't be handed to an agent.",
+    "Tab closed before delegation": "That tab was closed. Choose another.",
+    "This tab is already shared with another task": "Another chat is using this "
+    "tab. Take it back there first.",
+    "Take back this tab before delegating it again": "An agent is already using "
+    "this tab. Press Take Back above it first.",
+    "Close this tab's Developer Tools before delegating": "Close this tab's "
+    "Developer Tools first.",
+    "Choose tabs from one named profile": "Choose tabs from one profile.",
+    "Resolve this task's pending permission request first": "The agent is "
+    "waiting for your answer to another question. Answer it first.",
+    "Agents are not allowed in this workspace.": "Agents are turned off for this "
+    "workspace.",
+}
+GENERIC_ERROR = (
+    "Control could not be given; the tabs or the chat changed. Try again in a moment."
+)
+
+
 def _origin(view):
     url = urlsplit(view.url().toString())
     return f"{url.scheme}://{url.netloc}"
@@ -118,7 +173,8 @@ class TabControl(HtmlSettingsDialog):
             layout.addWidget(widget)
         self.summary = permission_prompt.sentence("")
         layout.addWidget(self.summary)
-        layout.addWidget(QLabel("Buttons and forms"))
+        self.sending_label = QLabel("Buttons and forms")
+        layout.addWidget(self.sending_label)
         self.sending = QComboBox()
         for key, text in SEND_CHOICES:
             self.sending.addItem(text, key)
@@ -171,14 +227,10 @@ class TabControl(HtmlSettingsDialog):
                 "Your access settings don't let agents control tabs. Change "
                 "that in Access & permissions."
             )
-        elif isinstance(error, AgentRequestError) or not str(error):
-            # Its words are meant for the agent.
-            text = (
-                "Control could not be given; the tabs or the chat changed. "
-                "Try again in a moment."
-            )
         else:
-            text = str(error).strip("'")
+            # The services' words are meant for developers and agents: only
+            # those with a plain version reach you.
+            text = PLAIN_ERRORS.get(str(error).strip("'"), GENERIC_ERROR)
         self.error.setText(text)
         self._republish()
 
@@ -194,22 +246,48 @@ class TabControlDialog(TabControl):
         self.window_, self.task_id, self.agent = window, task_id, agent
         self.setWindowTitle(f"Let {agent} use your tabs?")
         self.which = QComboBox()
-        tab = window.tabs[window.current_tab_index] if window.tabs else None
-        if getattr(tab, "agent_panel", False):
-            tab = getattr(tab, "agent_source", None)
+        # Steed's own pages (New Tab…) have no web address to hand over: the
+        # website tab you had in front of you last is offered instead.
+        tab, current = offered_tab(window)
         self.tab = tab
         title = (tab.title() or tab.url().host()) if tab is not None else ""
-        self.which.addItem(f"This tab: {title[:60]}" if title else "This tab", False)
+        label = "This tab" if current else "Your last website tab"
+        if tab is not None:
+            self.which.addItem(f"{label}: {title[:60]}" if title else label, False)
         count = len(website_tabs(window))
-        self.which.addItem(
-            f"All {count} website tabs in this profile"
-            if 1 < count <= 10
-            else "All website tabs in this profile (up to 10)",
-            True,
-        )
-        self.build(window.config, (QLabel("Which tabs"), self.which))
+        if count:
+            self.which.addItem(
+                f"All {count} website tabs in this profile"
+                if 1 < count <= 10
+                else "All website tabs in this profile (up to 10)",
+                True,
+            )
+        self.which_label = QLabel("Which tabs")
+        self.build(window.config, (self.which_label, self.which))
         self.which.currentIndexChanged.connect(lambda _: self.update_text())
         self.update_text()
+
+    def update_text(self):
+        if self.which.count():
+            super().update_text()
+            return
+        self.summary.setText(
+            "Open a website first. Steed's own pages, such as New Tab and "
+            "Settings, can't be handed to an agent."
+        )
+        self.details.setText("")
+        # Nothing to choose: just the sentence, and Close.
+        for widget in (
+            self.which_label,
+            self.which,
+            self.sending_label,
+            self.sending,
+            self.more,
+            self.give_button,
+        ):
+            widget.setHidden(True)
+        self.give_button.setEnabled(False)
+        self.cancel_button.setText("Close")
 
     def views(self):
         if self.which.currentData():
@@ -226,6 +304,7 @@ class TabControlDialog(TabControl):
                 self.task_id,
                 whole_profile=bool(self.which.currentData()),
                 send_forms=self.send_forms,
+                tab=self.tab,
             )
             if grant.status == "requested":
                 # This dialog is the approval: nothing more to confirm.

@@ -467,6 +467,64 @@ class LiveTabsTests(unittest.TestCase):
         self.app.processEvents()
         self.assertIsNone(self.registry.task_approvals.dialog)
 
+    def test_give_tab_control_on_new_tab_offers_your_last_website_tab(self):
+        # The everyday reviewer, on New Tab: "follow links on newtab", then
+        # Give control failed with "Provide an exact origin without
+        # credentials or a path".
+        from PyQt6.QtWidgets import QDialog
+
+        from ui.tab_control import TabControlDialog
+
+        window, view = self.window()
+        task = self.task()
+        blank = window._new_tab(return_tab=True)
+        window._switch_tab(window.tabs.index(blank))
+        self.assertIsNot(window.tabs[window.current_tab_index], view)
+        dialog = TabControlDialog(window, task, "Codex")
+        self.assertEqual(
+            dialog.which.itemText(0), "Your last website tab: Live fixture"
+        )
+        self.assertNotIn("newtab", dialog.summary.text())
+        self.assertIn("127.0.0.1", dialog.summary.text())
+        dialog.give_button.click()
+        self.assertEqual(dialog.result(), QDialog.DialogCode.Accepted)
+        self.assertIsNotNone(self.service.backend.live_session(view))
+        self.assertIsNone(self.service.backend.live_session(blank))
+
+    def test_give_tab_control_with_no_website_open_says_open_one_first(self):
+        from ui.tab_control import TabControlDialog
+
+        window = BrowserWindow()
+        self.windows.append(window)
+        window._switch_to_profile("work")
+        window.show()
+        task = self.task()
+        dialog = TabControlDialog(window, task, "Codex")
+        self.assertIn("Open a website first", dialog.summary.text())
+        self.assertNotIn("newtab", dialog.summary.text())
+        self.assertFalse(dialog.give_button.isEnabled())
+        # Nothing to choose: the sentence and Close, no empty choices.
+        for widget in (dialog.which, dialog.sending, dialog.give_button):
+            self.assertFalse(widget.isVisibleTo(dialog))
+        self.assertEqual(dialog.cancel_button.text(), "Close")
+        self.assertEqual(self.service.store.grants(task), [])
+
+    def test_tab_control_never_shows_a_developers_message(self):
+        from ui.tab_control import TabControlDialog
+
+        window, view = self.window()
+        dialog = TabControlDialog(window, self.task(), "Codex")
+        for message in (
+            "Provide an exact origin without credentials or a path",
+            "Resolve this task's pending permission request first",
+            "Live delegation requires a browser window",
+        ):
+            dialog.failed(ValueError(message))
+            text = dialog.error.text()
+            for jargon in ("origin", "task", "delegat", "credentials"):
+                self.assertNotIn(jargon, text.lower())
+            self.assertTrue(text)
+
     def test_you_can_keep_pressing_buttons_and_sending_forms_for_yourself(self):
         from ui.tab_control import TabControlDialog
 

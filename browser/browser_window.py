@@ -5438,7 +5438,9 @@ class BrowserWindow(QMainWindow):
             self._take_back_tab(tab)
             tab.setFocus()
 
-    def delegate_tabs(self, task_id, *, whole_profile=False, send_forms=True):
+    def delegate_tabs(self, task_id, *, whole_profile=False, send_forms=True, tab=None):
+        """Hand tabs to a task: tab (else the one in front), or the profile's
+        website tabs."""
         if self.workspace_agents() == "never":
             raise ValueError("Agents are not allowed in this workspace.")
         service = self.profile_manager.registry.tasks
@@ -5447,6 +5449,8 @@ class BrowserWindow(QMainWindow):
 
             # Up to ten, the first ones, as Give tab control says.
             tabs = website_tabs(self)[:10]
+        elif tab is not None:
+            tabs = [tab] if tab in self.tabs else []
         else:
             tabs = [self.tabs[self.current_tab_index]] if self.tabs else []
             if tabs and tabs[0].workspace_name:
