@@ -1028,8 +1028,11 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertEqual(
             self.value(sidebar, "$('recover').textContent"), "Carry on in another chat…"
         )
-        # The menu says what the tab is: the sidebar, in a tab.
-        labels = [a.text() for a in window._layout_menus["agents"].actions()]
+        # The menu says what the tab is: the sidebar, in a tab (under Agent
+        # Settings now, which the command palette walks).
+        from ui.command_palette import menu_commands
+
+        labels = [text for _path, text, _action in menu_commands(window._layout_menus)]
         self.assertIn("Agents in a Tab", labels)
         self.assertNotIn("Agent Chat Tab", labels)
         # A shortcut you gave it under its old name keeps working.
