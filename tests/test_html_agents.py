@@ -1452,3 +1452,22 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertIs(sidebar.surface.page, page)
         self.assertEqual(sidebar.draft, "Keep this draft")
         self.assertEqual(sidebar.state["task_id"], task)
+
+    def test_the_empty_message_box_says_plainly_what_it_is_for(self):
+        _, sidebar = self.loaded()
+        self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        name = self.value(sidebar, "state.agent_name")
+        self.assertEqual(
+            self.value(sidebar, "composer.placeholder"), f"Message {name}…"
+        )
+        # Not connected yet (a chat starting, or its agent gone): the box
+        # still says plainly what it is for.
+        self.assertEqual(
+            self.value(
+                sidebar,
+                "(() => { const away = structuredClone(state); away.active = false;"
+                " window.steedUI.render(away); return composer.placeholder; })()",
+            ),
+            f"Message {name}…",
+        )

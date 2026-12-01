@@ -729,7 +729,9 @@ window.steedUI = {focus() {
   composer.disabled = !next.can_draft;
   if (next.error) focusComposer = false;  // No new chat came of it.
   if (focusComposer && next.usable && !next.ended && !composer.disabled) { focusComposer = false; composer.focus(); }
-  composer.placeholder = next.active ? `Message ${next.agent_name || "your agent"}…` : "Write a draft while the agent is away…";
+  // Plain words, whether or not the agent is connected yet: what you type
+  // waits in the box until it is.
+  composer.placeholder = `Message ${next.agent_name || "your agent"}…`;
   fitComposer();
   renderSend();
   renderAttached();
