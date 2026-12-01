@@ -4491,12 +4491,14 @@ class BrowserWindow(QMainWindow):
             return
         ink = colors.get("ink", "palette(text)")
         hover = colors.get("hover", "palette(midlight)")
+        muted = colors.get("muted", "palette(mid)")
         bar.setStyleSheet(
             "#BookmarksBar { background: transparent; }"
             f"#BookmarksBar QToolButton {{ background: transparent; border: none;"
             f" border-radius: 8px; padding: 3px 9px; color: {ink}; font-size: 12.5px; }}"
             f"#BookmarksBar QToolButton:hover {{ background: {hover}; }}"
-            "#BookmarksBar QToolButton:disabled { color: palette(mid); }"
+            # What the empty bar says, readable on the toolbar (glass too).
+            f"#BookmarksBar QToolButton:disabled {{ color: {muted}; }}"
             "#BookmarksBar QToolButton::menu-indicator { image: none; width: 0; }"
         )
 

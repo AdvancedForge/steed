@@ -292,6 +292,8 @@ class WindowTests(unittest.TestCase):
         self.assertIn(
             "Bookmarks Bar (Ctrl+Shift+B) shows it on every page", bar.empty.text()
         )
+        # Readable on the toolbar, glass over a photo too (it was faint grey).
+        self.assertIn(window.address_bar.colors["muted"], bar.styleSheet())
         asked = []
         bar.import_requested.connect(lambda: asked.append(True))
         bar.import_button.click()
