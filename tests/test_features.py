@@ -258,6 +258,18 @@ class FeatureTests(unittest.TestCase):
         compatibility.interceptRequest(info)
         info.setHttpHeader.assert_not_called()
 
+    def test_compiled_lists_give_back_what_compiling_used(self):
+        # Compiling EasyList and EasyPrivacy used far more memory than the
+        # compiled rules keep, on its thread's heap, which glibc keeps until
+        # it is trimmed: 44 MB stayed in Steed's own process for good.
+        with patch("browser.ad_blocker.QNetworkAccessManager"):
+            service = AdBlocker(self.config)
+        rules = ["||ads.fixture.example^"]
+        with patch("browser.memory_trim.schedule") as schedule:
+            service.install(FilterEngine(rules), rules)
+        schedule.assert_called_once()
+        self.assertEqual(service.base_rules, rules)
+
     def test_google_compatibility_keeps_network_filtering_active(self):
         with patch("browser.ad_blocker.QNetworkAccessManager"):
             service = AdBlocker(self.config)

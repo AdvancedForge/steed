@@ -477,6 +477,12 @@ class AdBlocker(QObject):
         self.engine = engine
         self.base_rules = rules
         self.extra_rules = extras
+        # Compiling used far more memory than the compiled rules keep, on its
+        # thread's heap, which glibc keeps until it is trimmed (EasyList and
+        # EasyPrivacy: 44 MB measured, in Steed's own process for good).
+        from browser import memory_trim
+
+        memory_trim.schedule()
         downloaded, self.updating = self.updating, False
         failures, self._list_failures = self._list_failures, []
         own = len(own_rules(self.config))
