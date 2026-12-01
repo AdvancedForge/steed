@@ -4975,6 +4975,7 @@ class BrowserWindow(QMainWindow):
                 self._start_page_changed(profile_name)
         self.tab_bar.remove_tab(index)
         self._dispose_tab(tab)
+        self._settings_maybe_unused()
         self.current_tab_index = (
             self.tabs.index(active) if active in self.tabs else max(0, index - 1)
         )
@@ -5554,6 +5555,7 @@ class BrowserWindow(QMainWindow):
             return
         tab.workspace_back = tab.workspace_forward = []
         self._detach_workspace(tab)
+        self._settings_maybe_unused()
         if getattr(tab, "agent_panel", False):
             self._return_agent_sidebar(tab)
         self.navigation.navigate(tab, self._text_to_qurl(url_text))
@@ -10380,10 +10382,14 @@ class BrowserWindow(QMainWindow):
             controller.dispose()
             controller.hide()
             controller.deleteLater()
+
+    def _settings_maybe_unused(self):
+        """A tab closed, or left Steed's pages for a web page: Settings is
+        kept for Back from a page shown in its tab (and, with its draft,
+        across a profile switch), but once no tab leads back to it, it goes
+        (hidden, it kept a page process of its own for the rest of the
+        session)."""
         if self.settings_dialog is not None:
-            # Settings is kept for Back from a page shown in its tab; once no
-            # tab leads back to it, it goes (hidden, it kept a page process of
-            # its own for the rest of the session).
             QTimer.singleShot(0, self._drop_unused_settings)
 
     def _drop_unused_settings(self):
