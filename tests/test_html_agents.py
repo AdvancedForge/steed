@@ -1,6 +1,7 @@
 """Real HTML/bridge acceptance with synthetic conversations and local pages."""
 
 import json
+import time
 import unittest
 from unittest.mock import patch
 
@@ -842,7 +843,18 @@ class HtmlAgentTests(unittest.TestCase):
             self.assertEqual(
                 self.value(sidebar, f"[{pick}.hidden, {pick}.disabled]"), [False, True]
             )
-            starting = self.value(sidebar, top)
+            # Measured once the window has settled (a new window's panel can
+            # still move a pixel or two as it finishes laying out).
+            seen = [(self.value(sidebar, top), time.monotonic())]
+
+            def settled():
+                now = self.value(sidebar, top)
+                if now != seen[-1][0]:
+                    seen.append((now, time.monotonic()))
+                return time.monotonic() - seen[-1][1] >= 0.4
+
+            self.wait_for(settled)
+            starting = seen[-1][0]
             self.service.external_connection(task, True)
             sidebar.refresh()
             self.wait_for(lambda: self.value(sidebar, "state.active"))
