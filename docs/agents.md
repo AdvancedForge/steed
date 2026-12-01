@@ -811,7 +811,9 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   chat (the other keeps going in the chat list; with two chats already in
   use, the current one), with a draft: the selection quoted under the page's
   title (**From “Duterte trial” (page attached):**, a long title shortened,
-  never the whole address), or the page's title, and room for your question,
+  never the whole address; the quote takes in whole words even when your drag
+  stopped inside one, and one over 4,000 characters is shortened at a word
+  with a line saying so), or the page's title, and room for your question,
   with the cursor in the message box after it. The **Ask Agent To ▸**
   requests below choose their chat the same way. Asking about a selection or
   the page itself sends the page's text with your message (the message box

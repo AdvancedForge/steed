@@ -92,6 +92,60 @@ READ_WAIT_MS = 8000
 LAST_READ_MS = 2000
 
 
+# A selection quoted in a message (Ask Agent About Selection, Extract This):
+# at most this many characters, ending on a whole word, and said when it is
+# shortened.
+SELECTION_CHARS = 4000
+# The selection's partial words at either end, from the page as it was
+# right-clicked ([before, after], each "" when it starts or ends on a word's
+# edge): a drag that stopped inside a word ("two-beat pa|ce") quotes the
+# whole word. Run in Steed's script world, which shares the page's DOM.
+WHOLE_WORDS = r"""(() => {
+  const selection = getSelection();
+  if (!selection || !selection.rangeCount) return null;
+  const range = selection.getRangeAt(0), word = /[\p{L}\p{N}'’_-]/u;
+  const inside = (node, at) => node.nodeType === 3 && at > 0 && at < node.data.length
+    && word.test(node.data[at - 1]) && word.test(node.data[at]);
+  let before = "", after = "";
+  const start = range.startContainer, end = range.endContainer;
+  if (inside(start, range.startOffset)) {
+    let i = range.startOffset;
+    while (i > 0 && word.test(start.data[i - 1])) i--;
+    before = start.data.slice(i, range.startOffset);
+  }
+  if (inside(end, range.endOffset)) {
+    let j = range.endOffset;
+    while (j < end.data.length && word.test(end.data[j])) j++;
+    after = end.data.slice(range.endOffset, j);
+  }
+  return [before.slice(-40), after.slice(0, 40)];
+})()"""
+
+
+def whole_words(selection, around):
+    """The selection with the rest of a word it starts or ends inside
+    (around: WHOLE_WORDS's answer, or None when the page gave none)."""
+    if (
+        not isinstance(around, list)
+        or len(around) != 2
+        or not all(isinstance(part, str) for part in around)
+    ):
+        return selection
+    return around[0] + selection + around[1]
+
+
+def quoted_selection(text, limit=SELECTION_CHARS):
+    """(text, shortened): a selection to quote, at most limit characters and
+    ending on a whole word (with "…") when it is longer."""
+    if len(text) <= limit:
+        return text, False
+    cut = text[: limit - 2]
+    space = max(cut.rfind(" "), cut.rfind("\n"))
+    if space > limit - 200:
+        cut = cut[:space]
+    return cut.rstrip() + " …", True
+
+
 def sendable(text):
     """Page text as lines worth sending: no blank lines, table rules or
     control characters, and single spaces."""

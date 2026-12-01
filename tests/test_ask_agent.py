@@ -193,6 +193,49 @@ class AskAgentTests(unittest.TestCase):
         )
         self.assertEqual(self.sidebar.attached[-1], ("new-task", self.tab))
 
+    def test_a_selection_is_quoted_in_whole_words_and_says_when_shortened(self):
+        from PyQt6.QtTest import QTest
+
+        self.tab.setHtml(
+            "<title>Horse</title><p id=p>Besides these basic gaits, some horses"
+            " perform a two-beat pace, instead of the trot.</p>",
+            QUrl("https://example.org/horse"),
+        )
+        self.wait(lambda: self.tab.title() == "Horse")
+        # The drag stopped inside "pace".
+        selected = []
+        self.tab.page().runJavaScript(
+            "(() => { const text = document.getElementById('p').firstChild;"
+            " const range = document.createRange(); range.setStart(text, 0);"
+            " range.setEnd(text, text.data.indexOf('pace') + 2);"
+            " getSelection().removeAllRanges(); getSelection().addRange(range);"
+            " return getSelection().toString(); })()",
+            selected.append,
+        )
+        self.wait(lambda: selected)
+        self.assertTrue(selected[0].endswith("two-beat pa"))
+        menu = QMenu()
+        menu.addAction("Back")
+        self.window._add_ask_agent_item(menu, self.tab, Request(selection=selected[0]))
+        QTest.qWait(500)  # The menu is up a moment before you choose.
+        next(
+            a for a in menu.actions() if a.text() == "Ask Agent About Selection"
+        ).trigger()
+        self.assertIn(
+            "\n> Besides these basic gaits, some horses perform a two-beat pace\n",
+            self.sidebar.drafts[-1],
+        )
+        # A long selection is cut at a whole word, and says so.
+        self.window.ask_agent(self.tab, selection="horses " * 1000)
+        draft = self.sidebar.drafts[-1]
+        quoted = [line for line in draft.splitlines() if line.startswith("> ")]
+        self.assertTrue(quoted[-1].endswith(" horses …"))
+        self.assertIn(
+            "(Your selection was shortened to its first 3,996 of 7,000 characters;"
+            " the whole page is attached.)",
+            draft,
+        )
+
     def test_ask_agent_to_fill_extract_and_compare(self):
         menus = []
 

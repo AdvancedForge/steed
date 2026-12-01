@@ -3092,6 +3092,19 @@ class BrowserWindow(QMainWindow):
             write.triggered.connect(lambda: self.help_me_write(tab))
             menu.insertAction(first, write)
         selection = (request.selectedText() or "").strip() if request else ""
+        # A drag that stopped inside a word quotes the whole word: the page
+        # says what the selection's ends cut off, by the time the menu is used.
+        from ui.page_text import WHOLE_WORDS, whole_words
+
+        around = []
+        if selection:
+            webengine.run_script(
+                tab.page(), WHOLE_WORDS, around.append, world=webengine.STEED_WORLD
+            )
+
+        def selected():
+            return whole_words(selection, around[0] if around else None)
+
         link = request.linkUrl() if request else QUrl()
         if selection:
             label, kind, value = "Ask Agent About Selection", "selection", selection
@@ -3116,7 +3129,11 @@ class BrowserWindow(QMainWindow):
                 first = menu.actions()[index - 1]
         menu.insertSeparator(first)
         action = QAction(label, menu)
-        action.triggered.connect(lambda: self.ask_agent(tab, **{kind: value}))
+        action.triggered.connect(
+            lambda: self.ask_agent(
+                tab, **{kind: selected() if kind == "selection" else value}
+            )
+        )
         menu.insertAction(first, action)
         web = tab.url().scheme() in ("http", "https")
         if web:
@@ -3132,7 +3149,7 @@ class BrowserWindow(QMainWindow):
                 "Extract This",
                 lambda: self.ask_agent(
                     tab,
-                    selection=selection,
+                    selection=selected() if selection else "",
                     question=EXTRACT_SELECTION if selection else EXTRACT_PAGE,
                 ),
             )
@@ -3474,7 +3491,10 @@ class BrowserWindow(QMainWindow):
             # A short quote under the page's title, not its whole address:
             # the page goes along (attached), so the agent has it all.
             short = title if len(title) <= 60 else title[:59].rstrip() + "…"
-            quoted = "\n".join("> " + line for line in selection[:4000].splitlines())
+            from ui.page_text import quoted_selection
+
+            quote, shortened = quoted_selection(selection)
+            quoted = "\n".join("> " + line for line in quote.splitlines())
             head = (
                 f"From “{short}” (page attached)"
                 if web
@@ -3483,6 +3503,12 @@ class BrowserWindow(QMainWindow):
                 else "On the page"
             )
             parts.append(f"{head}:\n{quoted}")
+            if shortened:
+                parts.append(
+                    f"(Your selection was shortened to its first {len(quote) - 2:,} "
+                    f"of {len(selection):,} characters"
+                    + ("; the whole page is attached.)" if web else ".)")
+                )
         elif link:
             parts.append(f"About this link: {link}\n{source}")
         elif web and send:
