@@ -75,6 +75,36 @@ class BrowserLayoutTests(unittest.TestCase):
                 self.assertNotEqual(label, name)
                 self.assertTrue(label[0].isupper())
 
+    def test_toolbar_icons_say_what_they_are_after_400_ms(self):
+        # The key, puzzle and reader icons explained nothing until clicked
+        # (design reviews): each icon has a tooltip, shown after the pointer
+        # rests 400 ms (Qt's own wait is 700), in the chrome's colours.
+        from PyQt6.QtTest import QTest
+        from PyQt6.QtWidgets import QToolTip
+
+        window = self.window()
+        window.show()
+        window.activateWindow()
+        self.wait_for(window.isActiveWindow)
+        bar = window.address_bar
+        self.assertEqual(bar.extensions_btn.toolTip(), "Extensions")
+        self.assertTrue(bar.passwords_btn.toolTip().startswith("Passwords"))
+        for name, button in bar.buttons.items():
+            # The puzzle's box holds the button with the tooltip; the
+            # profile's says whose, once one shows.
+            if name not in ("extensions", "profile"):
+                self.assertTrue(button.toolTip(), name)
+        bar.set_reader(True)
+        self.assertTrue(bar.reader_action.toolTip().startswith("Reader View"))
+        self.assertIn("QToolTip", bar.styleSheet())
+        key = bar.passwords_btn
+        point = window.mapFromGlobal(key.mapToGlobal(key.rect().center()))
+        QTest.mouseMove(window.windowHandle(), point)
+        QTest.qWait(550)
+        self.assertTrue(QToolTip.isVisible())
+        self.assertTrue(QToolTip.text().startswith("Passwords"))
+        QToolTip.hideText()
+
     def test_a_new_window_starts_on_todays_defaults(self):
         window = self.window()
         self.assertEqual(

@@ -831,6 +831,10 @@ class BrowserWindow(QMainWindow):
         app_url: str | None = None,
     ):
         super().__init__()
+        from ui.chrome_style import quick_tooltips
+
+        # Tooltips after 400 ms, not Qt's 700 (design reviews).
+        quick_tooltips(QApplication.instance())
         # A site app's window (site_apps.py): one site, no tabs or address bar.
         self.app_url = app_url
         self.browser_window_id = uuid4().hex

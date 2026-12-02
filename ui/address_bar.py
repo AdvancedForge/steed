@@ -572,6 +572,7 @@ class AddressBar(QWidget):
         self.downloads_btn = QPushButton()
         self.downloads_btn.setObjectName("TextButton")
         self.downloads_btn.setAccessibleName("Downloads")
+        self.downloads_btn.setToolTip("Downloads")
         self.downloads_btn.clicked.connect(self.downloads_requested.emit)
         self.downloads_btn.setIconSize(QSize(DOWNLOAD_ICON, DOWNLOAD_ICON))
         self.downloads_shown = False
@@ -583,6 +584,7 @@ class AddressBar(QWidget):
         self.media_btn = QPushButton()
         self.media_btn.setObjectName("MediaButton")
         self.media_btn.setAccessibleName("Media controls")
+        self.media_btn.setToolTip("Media controls")
         self.media_btn.clicked.connect(self.media_requested.emit)
         self.media_btn.installEventFilter(self)
         self.media_shown = False

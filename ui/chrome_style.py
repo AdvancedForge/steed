@@ -42,6 +42,10 @@ ICONS = {
 }
 # The design tokens' corners (root.css --radius-*), for the Qt-drawn parts.
 RADII = {"chip": 6, "control": 10, "card": 14, "sheet": 20}
+# A tooltip shows after the pointer rests this long (milliseconds): Qt's 700
+# read as none at all, and the key, puzzle and reader icons explained
+# nothing until clicked (design reviews: 400).
+TOOLTIP_DELAY_MS = 400
 # Each profile's own colour for its letter in the toolbar.
 AVATAR_COLORS = ("#4f7cff", "#1b998b", "#f08a24", "#e0457b", "#2f9e44", "#5c6f84")
 
@@ -184,6 +188,39 @@ def page_colors(tint, dark, accent=None):
     return palette
 
 
+def quick_tooltips(app):
+    """Tooltips after TOOLTIP_DELAY_MS everywhere in Steed's own widgets: the
+    application's style, unchanged but for that (once)."""
+    from PyQt6.QtWidgets import QProxyStyle, QStyle, QStyleFactory
+
+    if app is None or getattr(app.style(), "steed_quick_tips", False):
+        return
+
+    class QuickTips(QProxyStyle):
+        steed_quick_tips = True
+
+        def styleHint(self, hint, option=None, widget=None, returnData=None):
+            if hint == QStyle.StyleHint.SH_ToolTip_WakeUpDelay:
+                return TOOLTIP_DELAY_MS
+            return super().styleHint(hint, option, widget, returnData)
+
+    base = QStyleFactory.create(app.style().name())
+    style = QuickTips(base) if base is not None else QuickTips()
+    app.setStyle(style)
+    app._steed_style = style  # Kept alive with the application.
+
+
+def tooltip_stylesheet(colors):
+    """Tooltips in the chrome's own colours (a menu's fill, its hairline),
+    not the desktop's yellow or grey box."""
+    return f"""
+QToolTip {{
+  background: {colors.get("menu", colors["toolbar"])}; color: {colors["ink"]};
+  border: 1px solid {colors["border"]}; padding: 4px 8px; font-size: 12px;
+}}
+"""
+
+
 def chrome_colors(toolbar, dark, accent=None, glass=False):
     """Derive every toolbar colour from the toolbar background; secondary
     text and the accent are kept readable on it."""
@@ -233,7 +270,8 @@ def toolbar_stylesheet(colors, density="comfortable"):
     # Density (the design tokens' --row): Compact, Comfortable, Airy.
     button = {"compact": 28, "airy": 36}.get(density, 32)
     radius = button // 2
-    return f"""
+    return (
+        f"""
 #SteedToolbar {{ background: {colors["toolbar"]}; border-bottom: 1px solid {colors["border"]}; }}
 #SteedToolbar QWidget#ToolbarGroup {{ background: transparent; }}
 #SteedToolbar QPushButton {{
@@ -287,12 +325,15 @@ def toolbar_stylesheet(colors, density="comfortable"):
 }}
 #SteedToolbar QLineEdit:hover {{ border-color: {colors["border"]}; }}
 #SteedToolbar QLineEdit:focus {{ border: 2px solid {colors["accent"]}; padding: {2 if compact else 4}px 11px; }}
-""" + (
-        glass_toolbar(colors, radius)
-        if colors.get("glass")
-        else lumen_toolbar(colors, button)
-        if colors.get("lumen")
-        else ""
+"""
+        + tooltip_stylesheet(colors)
+        + (
+            glass_toolbar(colors, radius)
+            if colors.get("glass")
+            else lumen_toolbar(colors, button)
+            if colors.get("lumen")
+            else ""
+        )
     )
 
 
