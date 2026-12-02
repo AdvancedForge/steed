@@ -325,6 +325,26 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(len(incognito.tabs), before + 1)
         incognito.close()
 
+    def test_incognito_says_whose_bookmarks_it_shows(self):
+        # Its New Tab said it "belongs to none of your profiles" beside Work's
+        # bookmarks, which read as a leak (power, round 10): as in Chrome it
+        # shows the bookmarks of the profile it came from, and says so.
+        from services.start_pages import INCOGNITO_NOTE, profile_title
+
+        self.assertNotIn("belongs to none of your profiles", INCOGNITO_NOTE)
+        self.assertIn("profile you opened it from", INCOGNITO_NOTE)
+        title = profile_title(self.window.profile_manager.current_profile_name)
+        self.window.bookmarks_bar_action.trigger()  # The bar on, everywhere.
+        incognito = self.window._open_window("search")  # Ctrl+Shift+N
+        try:
+            badge = incognito.address_bar.profile_btn.toolTip()
+            self.assertIn(f"Bookmarks: {title}'s", badge)
+            self.assertIn(f"{title}'s bookmarks", incognito.bookmarks_bar.toolTip())
+            # Not in a window of the profile itself.
+            self.assertEqual(self.window.bookmarks_bar.toolTip(), "")
+        finally:
+            incognito.close()
+
     def test_a_bookmark_made_in_incognito_is_kept_in_the_profile_it_came_from(self):
         from services.start_pages import profile_title
         from ui.bookmarks_dialog import BookmarkDialog

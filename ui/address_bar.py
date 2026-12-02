@@ -612,20 +612,24 @@ class AddressBar(QWidget):
         self._apply_toolbar()
         self.workspace_btn.setVisible(self.workspace_shown)
 
-    def show_profile(self, title: str, *, private: bool, shown: bool) -> None:
-        """The window's profile: its letter and name, or the incognito badge."""
+    def show_profile(
+        self, title: str, *, private: bool, shown: bool, bookmarks: str = ""
+    ) -> None:
+        """The window's profile: its letter and name, or the incognito badge
+        (bookmarks: the profile whose bookmarks an incognito window shows)."""
         self.profile_private = private
         self.profile_shown = shown or private
         button = self.profile_btn
         button.setText("Incognito" if private else title)
         if private:
-            from services.start_pages import INCOGNITO_WHY
+            from services.start_pages import INCOGNITO_WHY, incognito_bookmarks
 
             button.setIcon(icon("incognito", "#efe6ff", 18))
             button.setToolTip(
                 "Incognito window: Steed keeps no history here and forgets its"
                 " cookies and site data when you close your incognito windows.\n"
                 + INCOGNITO_WHY
+                + (f"\n{incognito_bookmarks(bookmarks)}" if bookmarks else "")
             )
         else:
             from services.start_pages import PROFILES_EXPLAINED

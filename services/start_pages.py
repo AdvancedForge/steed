@@ -2306,12 +2306,26 @@ body.glass .card p, body.glass .card .arrow, body.glass .section-actions { color
 """
 
 
-# Why an incognito window has no extensions or profile buttons: it belongs
-# to no profile, and extensions (each installed in a profile) don't run here.
+# Why an incognito window has no extensions or profile buttons, and whose
+# bookmarks its bar shows: as in Chrome, those of the profile it was opened
+# from ("belongs to none of your profiles" beside Work's bookmarks read as a
+# leak: power, round 10).
 INCOGNITO_WHY = (
-    "Extensions don't run here, and it belongs to none of your profiles, so "
-    "their buttons aren't shown."
+    "Extensions don't run here, and it uses none of your profiles' history or "
+    "sign-ins, so their buttons aren't shown. Its bookmarks bar shows the "
+    "bookmarks of the profile you opened it from, and bookmarks you save here "
+    "go there."
 )
+
+
+def incognito_bookmarks(title):
+    """Whose bookmarks an incognito window shows, named (its badge says it)."""
+    return (
+        f"Bookmarks: {title}'s, the profile this window was opened from; "
+        "Ctrl+D saves there."
+    )
+
+
 INCOGNITO_NOTE = (
     '<p class="incognito-note"><strong>You’re incognito</strong>'
     "Steed keeps no history of what you open here, and forgets its cookies"

@@ -2260,8 +2260,11 @@ profiles' style, with the same purple light whatever the site, and an
 Its New Tab has its own colour instead of your profiles' photo and says what
 incognito keeps. Extensions don't run in incognito (each is installed in a
 profile, and there is no per-extension "allow in incognito" yet), and an
-incognito window belongs to none of your profiles, so it shows neither the
-extensions nor the profile button: its New Tab and the badge's tooltip say so. A style you save in Style while incognito replaces this until
+incognito window uses none of your profiles' history or sign-ins, so it shows
+neither the extensions nor the profile button. Bookmarks are the exception, as
+in Chrome: its bookmarks bar shows those of the profile you opened it from, and
+Ctrl+D saves there. Its New Tab says so, and the badge's tooltip (and the
+bookmarks bar's) names that profile. A style you save in Style while incognito replaces this until
 the incognito session ends.
 
 **Profile → Quick Switch** lists existing profiles immediately at startup,

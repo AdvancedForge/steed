@@ -4857,7 +4857,15 @@ class BrowserWindow(QMainWindow):
         if bar is None or bar.isHidden():
             return
         source = self._bookmarks_profile()
-        bar.can_import = not self.profile_manager.is_search_profile()
+        private = self.profile_manager.is_search_profile()
+        bar.can_import = not private
+        # Incognito shows the bookmarks of the profile it came from: say whose.
+        bar.setToolTip(
+            f"{profile_title(source)}'s bookmarks: the profile this incognito"
+            " window was opened from"
+            if private and source
+            else ""
+        )
         try:
             bookmarks = (
                 self.profile_manager.registry.start_pages.state(source).get(
@@ -5090,6 +5098,7 @@ class BrowserWindow(QMainWindow):
                 here if here != "search" else getattr(self, "_before_incognito", None)
             )
             win._refresh_bookmarks_bar()
+            win._show_profile_button()  # Its badge names whose bookmarks.
         # Free a closed pop-out now instead of when its opener closes.
         win.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         # The size of the window it came from, as in other browsers: opened at
@@ -5129,10 +5138,13 @@ class BrowserWindow(QMainWindow):
         if bar is None:
             return
         name = self.profile_manager.current_profile_name
+        private = name == "search"
+        source = self._bookmarks_profile() if private else None
         bar.show_profile(
             profile_title(name),
-            private=name == "search",
+            private=private,
             shown=len(self.profile_manager.list_profiles()) > 1,
+            bookmarks=profile_title(source) if source else "",
         )
 
     def _update_profile_shortcuts(self):
