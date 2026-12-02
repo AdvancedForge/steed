@@ -202,6 +202,22 @@ class ProfileSessionTests(unittest.TestCase):
         self.windows.append(reopened)
         self.assertIn("https://example.org/work-two", urls(reopened))
 
+    def test_switching_to_a_profile_shown_elsewhere_says_where_its_tabs_are(self):
+        window = self.window
+        self.open_tabs(window, ["https://example.org/mine"])
+        window.profile_manager.create_profile("Work")
+        work = window._pop_out_profile_named("Work")
+        self.windows.append(work)
+        # The Work window switches to Global, which this window shows.
+        work._switch_to_profile("global")
+        self.assertEqual(len(work.tabs), 1)
+        (toast,) = work._toasts
+        self.assertEqual(toast.title.text(), "Global is open in another window too")
+        with patch.object(window, "raise_") as raised:
+            toast.on_click()
+        raised.assert_called_once()
+        self.assertIn("https://example.org/mine", urls(window))
+
 
 if __name__ == "__main__":
     unittest.main()

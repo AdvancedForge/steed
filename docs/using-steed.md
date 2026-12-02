@@ -2391,7 +2391,10 @@ Extension pages (popups, options and background pages) don't get this yet.
    even while another window shows that profile (a status line says how
    many were kept and the keys that switch back). Until then they are never
    dropped: Steed quitting keeps them, and they come back as a window of
-   their own the next time that profile opens its session.
+   their own the next time that profile opens its session. Switching to a
+   profile another window already shows starts this window with a new tab,
+   and a note at the top right says that profile's tabs are in the other
+   window (click it to bring that window forward).
 
 With more than one profile, the toolbar shows the window's profile (its letter
 and name) at the right; clicking it opens the Profile menu, and hovering it says

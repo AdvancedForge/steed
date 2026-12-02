@@ -4966,8 +4966,10 @@ class BrowserWindow(QMainWindow):
         self.tabs.clear()
         self.tab_bar.clear_all_tabs()
         # Restore tabs for new profile
-        self._restore_tabs()
+        shown = self._restore_tabs()
         self._closed_tabs_changed()
+        if shown == "beside":
+            self._say_open_beside(profile_name)
         if kept:
             self._profile_windows_changed(leaving)
             keys = self._quick_switch_keys(leaving)
@@ -4978,6 +4980,33 @@ class BrowserWindow(QMainWindow):
                 + " to see them again.",
                 8000,
             )
+
+    def _say_open_beside(self, profile):
+        """Switched to a profile another window shows: its tabs are there,
+        and a click brings that window forward (one opened over this one
+        looked like this window having lost them: power review, round 13)."""
+        others = self._same_profile_windows()
+        if not others:
+            return
+        from ui.notifications import show_toast
+
+        other = others[-1]
+
+        def show():
+            if sip.isdeleted(other) or other._closing:
+                return
+            if other.isMinimized():
+                other.showNormal()
+            other.raise_()
+            other.activateWindow()
+
+        show_toast(
+            self,
+            f"{profile_title(profile)} is open in another window too",
+            "Its tabs are there; this window starts with a new tab. "
+            "Click to show that window.",
+            on_click=show,
+        )
 
     def _quick_switch_keys(self, profile):
         """The keys that switch this window to profile ("Ctrl+Shift+1"), or ""."""
@@ -9497,7 +9526,7 @@ class BrowserWindow(QMainWindow):
             # window starts fresh instead of duplicating every saved tab.
             self._new_tab()
             self._save_current_tabs()
-            return
+            return "beside"
         windows = self.tab_manager.claim_saved()
         self._restore_states(windows[0] if windows else None)
         if reopen_windows:
