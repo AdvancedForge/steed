@@ -1072,6 +1072,48 @@ class ManagementPageTests(unittest.TestCase):
             answers[0], {"answers": {"secret": {"answers": ["synthetic-secret-value"]}}}
         )
 
+    def test_enter_in_an_agents_question_sends_the_answer(self):
+        # Enter in the answer field did nothing: "Send answer" wasn't the
+        # dialog's main button.
+        from ui.agent_request import AgentRequestDialog
+
+        window = self.window()
+        answers = []
+        source = AgentRequestDialog(
+            {
+                "method": "item/tool/requestUserInput",
+                "params": {"questions": [{"id": "city", "question": "Which city?"}]},
+            },
+            answers.append,
+            window,
+        )
+        # The main button (it reads as one, too).
+        self.assertTrue(source.allow.property("primary"))
+        source.show()
+        host = source.presentation_host()
+        self.ready(host)
+        field = json.dumps(
+            "[data-control="
+            + chr(34)
+            + self.control(host, source.answers["city"][1])
+            + chr(34)
+            + "]"
+        )
+        self.value(
+            host,
+            f"""(() => {{ const box = document.querySelector({field});
+              box.value = 'Lisbon'; box.dispatchEvent(new Event('input', {{bubbles: true}}));
+              return true; }})()""",
+        )
+        self.wait_for(lambda: source.answers["city"][1].text() == "Lisbon")
+        self.value(
+            host,
+            f"""document.querySelector({field}).dispatchEvent(new KeyboardEvent(
+              'keydown', {{key: 'Enter', bubbles: true}})); true""",
+        )
+        self.wait_for(lambda: bool(answers))
+        self.assertEqual(answers[0], {"answers": {"city": {"answers": ["Lisbon"]}}})
+
     def test_large_tables_page_and_refuse_stale_row_targets(self):
         from ui.html_dialog import HtmlSettingsDialog
 
