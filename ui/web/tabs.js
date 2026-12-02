@@ -249,7 +249,9 @@ function render(next) {
   const strip = $("strip"), list = $("tabs");
   const keys = next.keys || {};
   $("new-end").title = keyed("New tab", keys.new_tab);
-  $("all-tabs").title = keyed("Search tabs", keys.search_tabs);
+  // "List and search all tabs": a bare chevron, or "Search tabs", went
+  // unexplained (everyday review, r11).
+  $("all-tabs").title = keyed("List and search all tabs", keys.search_tabs);
   const scroll = vertical() ? list.scrollTop : list.scrollLeft;
   const look = next.appearance;
   strip.className = ["strip", `pos-${look.position}`, `style-${look.style}`, `size-${look.size}`,

@@ -364,7 +364,14 @@ class TabStripTests(unittest.TestCase):
         # The tab search button (Chrome's) is there from the first tab, not
         # only once tabs overflow.
         self.assertFalse(shown("all-tabs"))
-        self.assertIn("Search tabs", shown("all-tabs", "title"))
+        # It says what it does: a bare chevron went unexplained (everyday
+        # review, r11).
+        self.assertEqual(
+            shown("all-tabs", "title"), "List and search all tabs (Ctrl+Shift+E)"
+        )
+        self.assertEqual(
+            shown("all-tabs", "getAttribute('aria-label')"), "List and search all tabs"
+        )
         # A dozen tabs: they shrink, keeping part of their titles.
         for number in range(11):
             self.strip.insert_tab(self.strip.count(), f"Hacker News {number}")
@@ -406,7 +413,9 @@ class TabStripTests(unittest.TestCase):
         native.list_requested.connect(lambda: listed.append(True))
         native.list_button.click()
         self.assertEqual(listed, [True])
-        self.assertEqual(native.list_button.accessibleName(), "Search tabs")
+        self.assertEqual(
+            native.list_button.accessibleName(), "List and search all tabs"
+        )
         self.assertTrue(native.bar.usesScrollButtons())
         native.deleteLater()
 
