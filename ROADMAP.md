@@ -103,6 +103,14 @@ daily-use workflow; they do not automatically block the agent milestones.
   just its draft instead); pausing agents mid-reply was tested against
   stand-in agents only. Asked for: an about:config-style settings editor,
   containers within one profile, named sessions, sync between devices.
+- **Left from the eighth reviews (December 1, 2026):** an agent holding
+  your tab can't also open a private window (the task store keeps one grant
+  per chat; side-by-side grants would need a store change); "Allow in
+  incognito" per extension (each incognito window is a fresh profile:
+  load chosen extensions into it); a tab group colour of your own beyond
+  the nine; notes between steps are told apart for Claude Code only; YouTube
+  ads (no scriptlets). Asked for again: about:config, containers, sync,
+  Firefox extensions, settings export and import.
 - **Bookmarks B1 — implemented above:** per-profile search/folder labels, stable-ID
   editing and atomic HTML import/export. Hierarchical empty-folder management and
   sync remain optional follow-ups.

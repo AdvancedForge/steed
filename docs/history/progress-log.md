@@ -7,6 +7,73 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**A walk through before the ninth reviews — December 2, 2026.** On the
+merged build in the reviewers' sandbox: Welcome's "I'll explore myself"
+went straight to New Tab; a one-line question about Wikipedia's Horse page
+cost about $0.08 and 17k tokens (177k in the eighth reviews); Claude Code
+followed a link in the tab handed to it, the banner said it was done, and
+Take Back said the tab was yours again; Style held Layout and led back to
+Settings; a new tab group took its name and colour in one box. Fixed, each
+with a test: the toolbar's ☰ opened a plain menu cut off below Tabs, without
+the zoom row (it now opens Steed's own menu, whole or scrolling); a long
+page's description (59,000 characters on Horse) was more than Claude Code
+holds, so it asked to run commands to search it (pages now come in parts,
+`find` returns just what matches, and browser chats leave out running
+commands); a page the agent opened in its own tab was refused by address
+and a refusal card shown; an agent's notes between steps showed as replies
+(now a quiet line); the address bar kept an "@" question after it was
+sent; a chat's cost stood still during a reply (it now says more is
+coming); the model chip was cut off; a dialog briefly outgrew itself while
+rising into place.
+
+**What the eighth reviews found — December 1, 2026.** The three users rated
+Steed 6, 6 and 6 out of 10 (from 5, 5 and 6), with no crashes. Fixed:
+- *Agents and your tabs*: a tab you hand over stays handed over (the
+  agent's next message names it, and a private-window request no longer
+  ends it); every website tab can be handed over, each with a tick (the
+  limit was ten), and frozen or unloaded tabs wake to be read; the chat says
+  why a tab is yours again; the control popup, its menu and the banner say
+  in one wording that you press buttons and send forms, and the banner says
+  when the agent is done; refusals say what was refused, in plain words.
+- *How much agents ask*: four modes in Settings → Agents and Agent
+  permissions: Always ask, Read public sites (the default, as before), Read
+  everything, and YOLO (confirmed once; the banner and Take Back stay). Each
+  site can have its own rule (Ask every time, Don't ask, Never), set from
+  the site icon's Agents on This Site or the popup's "Always / Never on this
+  site"; a starter list of banking, health, email and password sites asks
+  even in Read everything and YOLO. The popup can deny everything from a
+  chat. One name each: Agent permissions and Approvals. Turning agent
+  features off pauses watches and automations that use an agent and offers
+  to pause the rest.
+- *Cost*: a Claude Code chat's first request carried about 61,000
+  characters of its own tools, skills and subagent lists plus Steed's long
+  guide; browser chats now bring only the tools they use (Settings and tools
+  → Claude Code's tools: all, or your own list), Steed's chats get a short
+  guide, and a page the chat already had goes as a note. The chat list says
+  what agents used today and this month; a chat's cost is one line. Codex
+  reads pages in 40,000-character parts.
+- *Chat*: Ask Agent About Selection puts the words on a quote chip; chat
+  names drop leading marks; "Model for new chats"; the chat list says what
+  its green dots mean; Watches says a look's result once; a new chat says
+  the three ways to ask.
+- *Browsing*: Welcome has "I'll explore myself" on every step and the agent
+  step is optional; Settings says it holds every Steed page and each Steed
+  page on its own has a "‹ Settings" link; Settings cards no longer grow
+  under the pointer (details behind "More"); Settings and Ad blocking say
+  one line each; the ☰ menu has a zoom row, Find, Save Page As and Quit; a
+  new tab group takes a name and colour in one box, chips wear the theme's
+  colours and a folded group shows its tabs; New Tab shows one tile per site
+  with a name; the media button has room and the key says Passwords; status
+  notes sit bottom-centre and stand out; the current tab stands out in
+  dark mode; the zoom offer says why; a site's own check page (Cloudflare's
+  403) no longer reports a load error.
+- *Power*: Layout is part of Style (Save changes / Undo changes / Steed's
+  defaults); the Memory page says sign-in sharing is off when it is, one
+  short line per figure, and each Memory saver mode its timings, with Keep
+  This Tab Loaded at hand; profiles and incognito say what they are; Style
+  says which profiles it styles; the site menu counts ads and trackers
+  blocked on the page.
+
 **A walk through before the eighth reviews — December 1, 2026.** On the
 merged build in the reviewers' sandbox: Claude Code filled httpbin's test
 form after Give tab control; Pause All Agents stopped it mid-reply and took
