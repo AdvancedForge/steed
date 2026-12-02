@@ -136,6 +136,13 @@ page read one after another share a line: **Codex read “Horse gait” (the who
 page, in 2 parts)**). The task's records keep only how
 much was read, never the words or the address.
 
+What an agent writes on its way to an answer, before another of its tool
+calls ("I've opened the article and I'm reading it now"), shows as a quiet
+line in italics, not as a reply; its answer, after its last tool call, is the
+reply. Steed's guide asks agents to write only for you (no tool names, plans
+or notes to themselves). Claude Code's notes are told apart this way; other
+agents' text all shows as replies.
+
 **The page you are on.** Above the message box, a dashed chip offers the web
 page you are on in this window (the one you came from, with the chats in a
 tab): **+ Attach this page: …** (not attached until you click it). It follows

@@ -418,9 +418,10 @@ function messageNode(log, previous, message, agentName) {
   }
   previous.delete(message.id);
   const user = message.role === "user";
-  if (message.role === "note") {
-    // Steed's own note (the agent read a page): a line, not a message.
-    node.className = "message note";
+  if (message.role === "note" || message.role === "progress") {
+    // Steed's own note (the agent read a page), or the agent's words on its
+    // way to an answer (between its tool calls): a line, not a message.
+    node.className = "message note" + (message.role === "progress" ? " step" : "");
     node.querySelector(".message-tools")?.remove();
     node.firstChild.hidden = true;
     node.querySelector(".message-body").textContent = message.text;

@@ -406,6 +406,38 @@ class ClaudeCodeProviderTests(unittest.TestCase):
         self.assertEqual(self.agent_texts(task), ["Synthetic reply: Plain"])
         self.assertEqual(self.manager.model_info(task)["model"], "claude-haiku")
 
+    def test_notes_on_the_way_to_an_answer_are_a_quiet_line_not_a_reply(self):
+        # Round 9: "Need a snapshot with the link target. Load page.inspect /
+        # page.target." showed as a reply between the agent's tool calls.
+        for mode in ("notes", "notes-plain"):
+            with self.subTest(mode=mode):
+                task = self.chat(mode)
+                self.service.send_message(task, "Find the gait")
+                self.agent_texts(task, 2)
+                self.wait_for(
+                    lambda task=task: self.manager.chats[task]["current"] is None
+                )
+                self.sidebar.select_task(task)
+                self.sidebar.refresh()
+                shown = [
+                    (m["role"], m["text"])
+                    for m in self.sidebar.state["messages"]
+                    if m["role"] != "user"
+                ]
+                self.assertEqual(
+                    shown,
+                    [
+                        ("progress", "Need a snapshot. Load page.inspect."),
+                        ("agent", "Synthetic reply: Find the gait"),
+                    ],
+                )
+        # The guide says to write only for the person.
+        import agent_mcp
+        from services.claude_code_provider import INSTRUCTIONS
+
+        self.assertIn("write only for them", agent_mcp.CHAT_INSTRUCTIONS)
+        self.assertIn("no notes to yourself", INSTRUCTIONS)
+
     def test_subagent_output_is_not_this_chats_reply(self):
         task = self.chat("subagent")
         self.service.send_message(task, "Delegate")

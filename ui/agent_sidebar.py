@@ -1224,6 +1224,9 @@ class AgentSidebar(QDockWidget):
                 ),
                 None,
             )
+        # The agent's notes on its way to an answer (written between its tool
+        # calls) are a quiet line each, not replies.
+        progress = self.service.messages.progress(task_id)
         state.update(
             usable=True,
             active=active,
@@ -1244,7 +1247,9 @@ class AgentSidebar(QDockWidget):
                 [
                     {
                         "id": m["message_id"],
-                        "role": m["role"],
+                        "role": "progress"
+                        if m["message_id"] in progress
+                        else m["role"],
                         # Steed's tool names in an agent's words: plain words.
                         "text": plain_tool_names(m["text"])
                         if m["role"] == "agent"
