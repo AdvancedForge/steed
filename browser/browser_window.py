@@ -1270,12 +1270,12 @@ class BrowserWindow(QMainWindow):
         source_action.setShortcut(QKeySequence("Ctrl+U"))
         source_action.triggered.connect(self.view_source)
         view_menu.addAction(source_action)
-        access_action = QAction("Access && Permissions…", self)
+        access_action = QAction("Agent Permissions…", self)
         access_action.triggered.connect(
             lambda: self._new_tab(url="steed:access", return_tab=True)
         )
         agents_menu.addAction(access_action)
-        task_action = QAction("Task Permissions…", self)
+        task_action = QAction("Approvals…", self)
         task_action.triggered.connect(self._open_tasks)
         agents_menu.addAction(task_action)
         tour_action = QAction("What Can My Assistant Do?", self)
@@ -1288,8 +1288,8 @@ class BrowserWindow(QMainWindow):
             lambda: self._new_tab(url="steed:activity", return_tab=True)
         )
         agents_menu.addAction(activity_action)
-        # Not in the menu, one click away: Access & permissions turns it on,
-        # after a warning.
+        # Not in the menu (the palette finds it): YOLO, as Settings → Agents
+        # chooses it, after the same confirmation.
         self.auto_approval_action = QAction("Approve All Agent Requests (unsafe)", self)
         self.auto_approval_action.setCheckable(True)
         self.auto_approval_action.toggled.connect(self._toggle_auto_approval)
@@ -1658,7 +1658,7 @@ class BrowserWindow(QMainWindow):
             "Customize New Tab",
             "Manage Bookmarks",
             "Bookmark This Page",
-            "Task Permissions",
+            "Approvals",
             "App Connections",
             "Agent File Library",
             "Agent Connection Setup",

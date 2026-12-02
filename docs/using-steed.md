@@ -92,7 +92,7 @@ Open **Tools → Customize New Tab**, or click Customize on a built-in page:
   `steed://newtab/api/fetch?url=<encoded https address>` (web data, no cookies,
   2 MB, 15 s), `/api/tabs`, `/api/history` (latest 200) and `/api/bookmarks`
   (on the Welcome page use `steed://welcome/api/…`). Each follows **Agents →
-  Access & Permissions** (`steed:access`) → Local pages: Never (default),
+  Agent permissions** (`steed:access`) → Local pages: Never (default),
   Ask (a question the first time each session; "Always allow" saves it) or
   Always. Refused requests answer `{"error": "denied"}`. Only the start page
   itself can call these addresses; websites cannot.
@@ -116,7 +116,7 @@ with its own CSS and JavaScript (up to 256 KB), kept per profile (up to 12).
   its app. Websites cannot load or call app addresses. Panel apps are off in
   incognito, and the panel follows the window's profile.
 
-### Access & Permissions (`steed:access`)
+### Agent permissions (`steed:access`)
 
 One place to choose how much agents and your own pages may do. Each area has
 presets — **Nothing**, **Ask** and **Everything** — over individual capabilities,
@@ -209,7 +209,7 @@ the exact source and lets the user choose a normal display profile. Decline is
 the default. Every edit requires Apply; request IDs pin exact bytes and identical
 retries return the original receipt. Changed pages/profile identities invalidate
 a preview. Applied pages survive task completion; pending proposals are cancelled
-or interrupted rather than replayed. Deferred reviews remain in **Task Permissions
+or interrupted rather than replayed. Deferred reviews remain in **Approvals
 → Page suggestions**. Database schema 21 migrates existing journals in place.
 
 Agents can also propose a **user script** (CSS and JavaScript for listed sites,
@@ -258,7 +258,7 @@ about, how often and the Then… action, pick the profile whose sign-ins it uses
 and choose **Add watch**, **Decline** or **Later**. Only you can let a Then…
 action start without asking (automatic mode adds watches that ask first).
 Nothing is watched before you add it, and a proposal reads nothing from the
-browser. Pending suggestions are in **Task Permissions → Page suggestions**.
+browser. Pending suggestions are in **Approvals → Page suggestions**.
 
 Steed registers a host-based local URL scheme before application startup, following
 the [Qt URL-scheme documentation](https://doc.qt.io/qt-6/qwebengineurlscheme.html).
@@ -465,7 +465,7 @@ The menu bar has six categories, in this order:
 - **Cookies:** Clear Browsing History, View Cookies, Clear All Cookies and Use
   Global Cookies for This Site. Clearing history affects the current profile's
   visits and address suggestions; it does not clear cookies.
-- **Agents:** Task Permissions, App Connections, Agent File Library, Enable Local
+- **Agents:** Approvals, App Connections, Agent File Library, Enable Local
   Agent Access, Agent Connection Setup, Agent Sidebar, Agents in a Tab and Website
   Chats. Connecting an account, enabling files and approving task actions remain
   separate controls.
@@ -647,7 +647,7 @@ Settings (New tab page: `steed:dashboard`). Names are lowercase letters,
 digits and dashes; Steed's own page names stay Steed's.
 
 A page's scripts reach Steed with `fetch("/api/…")`, each capability allowed in
-**Access & Permissions → Local pages** (never by default, ask, or always). While a
+**Agent permissions → Local pages** (never by default, ask, or always). While a
 capability is still at its default, a page of yours that asks for it shows a
 bar above it: **Allow** gives that one page that capability (kept with the
 page, never in a pack), **Not now** leaves it for this session. Your Pages
@@ -948,7 +948,7 @@ These**, which drafts a message to your agent with the pages' text (you send
 it). Clearing browsing history (all of it or a time range) clears this too.
 
 Your agent can search it too (`steed_reading_search` and
-`steed_reading_status`), as Agents → Access & Permissions → **Search what
+`steed_reading_status`), as Agents → Agent permissions → **Search what
 you've read** allows: **Ask** (the default) shows you the words it wants to
 search for, with **Allow**, **Deny** and **Always allow searches**; **Always**
 answers at once; **Never** refuses. An answer has the matching pages' titles,
@@ -1752,7 +1752,7 @@ or **could_not_submit**. The agent never receives the password, the code or
 the username, and the task's records keep only the site, the step and the
 outcome.
 
-Agents → Access & Permissions → **Sign in with your saved passwords** decides:
+Agents → Agent permissions → **Sign in with your saved passwords** decides:
 **Ask** (the default) shows the site and, when you have several logins there,
 lets you pick the account, with **Sign in**, **Deny** and **Always allow**;
 **Always** signs in at once with the login you used most recently there;
@@ -1857,7 +1857,7 @@ weekday morning, tell me what's on my calendar"): `steed_routine_capabilities`,
 every 1–12 hours, up to five pages) and `steed_routine_status`. A review popup
 shows it in the routine editor, where you can change anything, then **Add
 routine**, **Decline** or **Later**; nothing runs before you add it. Pending
-suggestions are in Task Permissions → Page suggestions.
+suggestions are in Approvals → Page suggestions.
 
 **Saved steps: routines that need no model.** A routine can carry up to 20
 steps that Steed does itself, in the routine's profile, before reading: open a

@@ -21,7 +21,7 @@ PAGES = {
     "history": "History",
     "library": "File library",
     "connections": "App connections",
-    "tasks": "Agent tasks & permissions",
+    "tasks": "Approvals",
     "activity": "Agent activity",
     "panels": "Agent dashboards",
     "passwords": "Passwords",
@@ -47,7 +47,7 @@ TITLES = {
     "memory": "Memory & performance",
     "features": "Engine & features",
     "userscripts": "User scripts",
-    "access": "Access & permissions",
+    "access": "Agent permissions",
     "apps": "Panel apps",
 }
 

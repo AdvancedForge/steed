@@ -305,7 +305,7 @@ class TaskApprovalDialog(HtmlSettingsDialog):
                 if "submit" in scope["actions"]
                 else ""
             )
-            + "You can take this access back in Agents → Task permissions."
+            + "You can take this access back in Agents → Approvals."
         )
         notice.setWordWrap(True)
         notice.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
@@ -378,7 +378,7 @@ class TaskApprovalDialog(HtmlSettingsDialog):
                 "From now on Steed allows the same request from any agent you "
                 f"connect, {where}, without asking: the same sites, actions, files "
                 "and app destinations, never more. Each chat still gets its own "
-                "time limit. Remove it in Agents → Task permissions."
+                "time limit. Remove it in Agents → Approvals."
             )
         self.remember_notice.setText(message)
 

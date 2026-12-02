@@ -116,7 +116,7 @@ def main():
     print(
         f"{env.name} ready: PDF, XLSX and PNG generation verified inside the sandbox."
     )
-    print("Restart Steed or use Task Permissions → Workers → Check Worker Setup.")
+    print("Restart Steed or use Approvals → Programs → Check Worker Setup.")
     return 0
 
 

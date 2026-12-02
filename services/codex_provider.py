@@ -80,7 +80,7 @@ NO_OWN_SEARCH = (
 def launch_settings(own_web_search=True):
     # Steed is a communication/tool provider. Preserve the user's native Codex
     # sandbox, approvals, tools, connectors and runtime settings, except its
-    # own web search when you turned that off in Access & Permissions.
+    # own web search when you turned that off in Agent permissions.
     settings = {"features.code_mode_host": True}
     if not own_web_search:
         settings["web_search"] = "disabled"
@@ -122,7 +122,7 @@ class CodexProvider(AgentProvider):
         # carries on a saved thread there.
         self.keep = False
         self.workdir = None
-        # Codex's own web search (Access & Permissions; on by default).
+        # Codex's own web search (Agent permissions; on by default).
         self.own_web_search = True
         # Its reply was stopped on purpose (Pause All Agents).
         self.interrupting = False

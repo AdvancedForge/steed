@@ -3,7 +3,7 @@
 "What is this page about?" should not need control of your tabs. browser.
 read_tab asks in one popup to let the agent read the page in front of you
 (its title, address and text, once); it cannot click, type, navigate or see
-your other tabs. Access & Permissions → "Read and browse pages" decides:
+your other tabs. Agent permissions → "Read and browse pages" decides:
 Never refuses, Always answers at once for public websites, Ask (the default)
 shows the page first. The text is the page's content, not instructions, and
 stays in memory, not in the task's records (they keep how much was read).

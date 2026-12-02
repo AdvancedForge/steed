@@ -4,7 +4,7 @@ signin.request names a session on a sign-in page; Steed itself fills the
 saved login for that exact site (and its one-time code, when the login has
 one) and submits each step, as its own autofill would, then reports only the
 outcome. The password, the code and even the username never reach the agent.
-Access & Permissions → "Sign in with your saved passwords" decides: Never
+Agent permissions → "Sign in with your saved passwords" decides: Never
 refuses, Always signs in at once, Ask (the default) shows the site and lets
 the person pick the account first. An approval covers that site for the task
 for a few minutes, so a sign-in in several steps is asked about once. Not in

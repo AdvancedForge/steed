@@ -55,7 +55,7 @@ class TaskDialog(HtmlSettingsDialog):
     def __init__(self, service, parent=None):
         super().__init__(parent)
         self.service = service
-        self.setWindowTitle("Agent tasks & permissions")
+        self.setWindowTitle("Approvals")
         self.resize(800, 600)
         layout = QVBoxLayout(self)
         notice = QLabel("What your agents are doing, and what they may do.")
@@ -1669,7 +1669,7 @@ class TaskDialog(HtmlSettingsDialog):
                 }
                 methods[operation](task.task_id, grant.grant_id)
         except ValueError as error:
-            QMessageBox.warning(self, "Task Permissions", str(error))
+            QMessageBox.warning(self, "Approvals", str(error))
         except (
             PermissionError,
             KeyError,
@@ -1679,7 +1679,7 @@ class TaskDialog(HtmlSettingsDialog):
         ):
             QMessageBox.warning(
                 self,
-                "Task Permissions",
+                "Approvals",
                 "The task or permission changed, or its journal could not be saved. Review the current state before trying again.",
             )
         self.refresh()

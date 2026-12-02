@@ -8,7 +8,7 @@ replacing or removing one. Each change opens a review with what it is now and
 what it would be; only your Apply changes anything. New ones are still
 proposed with custom_page/automation/customization/watch.propose.
 
-Access & Permissions → "See and change your customizations": Never refuses
+Agent permissions → "See and change your customizations": Never refuses
 all three; otherwise agents may read them, and every change still asks you.
 """
 

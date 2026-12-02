@@ -78,8 +78,8 @@ PALETTE_ONLY = {
             "Agent Dashboards",
             "Website Chats",
             "Add an Assistant…",
-            "Access & Permissions…",
-            "Task Permissions…",
+            "Agent Permissions…",
+            "Approvals…",
             "App Connections…",
             "Agent File Library…",
             "Agent Connection Setup…",
@@ -176,8 +176,8 @@ TIPS = {
     "chat sidebar",
     "Add an Assistant…": "Connect another assistant: a model, a coding agent or "
     "your own",
-    "Access & Permissions…": "Choose what agents may do: never, ask you, or always",
-    "Task Permissions…": "The permissions you gave each chat or task, their "
+    "Agent Permissions…": "How much agents ask first, each site's rule, and what they may never do",
+    "Approvals…": "The permissions you gave each chat or task, their "
     "steps and receipts; revoke them here",
     "App Connections…": "Accounts and services agents may use through Steed",
     "Agent File Library…": "Files and folders you share with your agents",
@@ -239,7 +239,7 @@ ICONS = {
     "Watches…": "eye",
     "Routines…": "clock",
     "Website Chats": "chat",
-    "Access & Permissions…": "lock",
+    "Agent Permissions…": "lock",
     "New Profile…": "user",
     "Switch Profile…": "users",
     "Browsing History…": "clock",

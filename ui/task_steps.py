@@ -1,4 +1,4 @@
-"""The Steps tab of Task Permissions: what an agent did, step by step, with
+"""The Steps tab of Approvals: what an agent did, step by step, with
 a picture of the page after each step when pictures are on."""
 
 from PyQt6.QtCore import QSize, Qt

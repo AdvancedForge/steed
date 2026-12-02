@@ -578,6 +578,43 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertEqual(paused()["Blog"], True)
         del judged, plain, brief, reminder
 
+    def test_each_permission_page_has_one_name_everywhere(self):
+        # Round 8: "Agent permissions" in Settings opened "Access &
+        # permissions", beside "Task permissions" and "Agent tasks &
+        # permissions": one clear name for each page, the same everywhere.
+        from browser import shortcuts
+        from ui.management_pages import page_title
+        from ui.menu_layout import label
+
+        window, dialog = self.loaded(section="agents")
+        self.assertEqual(page_title("access"), "Agent permissions")
+        self.assertEqual(page_title("tasks"), "Approvals")
+        names = {label(a) for _, a in shortcuts.commands(window)} | {
+            label(a) for a in window.findChildren(type(window.auto_approval_action))
+        }
+        self.assertIn("Agent Permissions…", names)
+        self.assertIn("Approvals…", names)
+        for old in ("Access & Permissions…", "Task Permissions…"):
+            self.assertNotIn(old, names)
+        words = self.value(dialog, "document.body.textContent")
+        for old in ("Access &", "Task permissions", "Task Permissions"):
+            self.assertNotIn(old, words)
+        self.assertEqual(
+            self.value(
+                dialog,
+                "[...document.querySelectorAll('[data-page=tasks]')]"
+                ".map(b => (b.querySelector('strong') || b).textContent)",
+            ),
+            ["Approvals", "Approvals"],
+        )
+        # A shortcut set under the old name keeps working.
+        window.config.set("shortcuts", {"Access & Permissions…": "Ctrl+Alt+K"})
+        self.assertEqual(
+            shortcuts.overrides(window.config), {"Agent Permissions…": "Ctrl+Alt+K"}
+        )
+        tab = window._new_tab(url="steed:access", return_tab=True)
+        self.assertEqual(tab.title(), "Agent permissions")
+
     def test_each_setting_says_what_it_does_in_one_plain_line(self):
         # Nearly every switch had two or three lines of explanation, some of
         # it the browser's insides ("sign-in-host workaround", "closing
@@ -808,7 +845,7 @@ class HtmlSettingsTests(unittest.TestCase):
         words = self.value(
             dialog, "document.querySelector('[data-panel=agents]').textContent"
         )
-        for name in ("Agent permissions", "Task permissions", "Local Agent Access"):
+        for name in ("Agent permissions", "Approvals", "Local Agent Access"):
             self.assertIn(name, words)
         # Everything names the page for what it is.
         self.assertIn(

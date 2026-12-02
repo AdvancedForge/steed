@@ -237,7 +237,7 @@ class TabControl(HtmlSettingsDialog):
         if isinstance(error, AgentRequestError) and error.code == "access_blocked":
             text = (
                 "Your access settings don't let agents control tabs. Change "
-                "that in Access & permissions."
+                "that in Agent permissions."
             )
         else:
             # The services' words are meant for developers and agents: only
