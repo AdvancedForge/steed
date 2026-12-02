@@ -154,8 +154,8 @@ rows. Changing it reaches every open page at once.
 
 Every menu is one component (`ui/html_menu.py`, `ui/web/menu.*`): the ☰
 menu and its sub-menus, right-click menus on pages, links, images,
-selections and tabs, the site, key and extensions menus, the media button's
-menu, the workspace button's, History, Bookmarks and Downloads rows' menus,
+selections and tabs, the site, key, profile and extensions menus, the media
+button's menu, the workspace button's, History, Bookmarks and Downloads rows' menus,
 and Steed's pages' own Copy / Select All menu. A panel with
 `--radius-card` corners and 6 px inside, rows of `--row-menu` (32 px at
 Comfortable) with a `--radius-control` highlight in `--accent-soft`,

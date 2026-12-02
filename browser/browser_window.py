@@ -1975,7 +1975,9 @@ class BrowserWindow(QMainWindow):
 
         # Steed's menu under it, as every menu (setMenu showed a Qt one).
         attach(self.address_bar.workspace_btn, self.workspaces_menu, self)
-        self.address_bar.profile_btn.setMenu(self._layout_menus["profile"])
+        # The profile menu is Steed's menu too (a Qt one here was the small
+        # square style, and didn't take the keyboard: design review).
+        attach(self.address_bar.profile_btn, self._layout_menus["profile"], self)
         self._show_profile_button()
         # A window opened incognito has no extensions to show either.
         self.address_bar.show_extensions(not self.profile_manager.is_search_profile())
