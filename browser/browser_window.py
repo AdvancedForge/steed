@@ -1351,14 +1351,35 @@ class BrowserWindow(QMainWindow):
         self.full_screen_action.setShortcut(QKeySequence("F11"))
         self.full_screen_action.triggered.connect(self.toggle_full_screen)
         view_menu.addAction(self.full_screen_action)
-        self.bookmarks_bar_action = QAction("Bookmarks Bar", self)
+        # When the bookmarks bar shows, as Firefox offers it: always, on New
+        # Tab only (until you choose) or never. It showed on New Tab and in
+        # incognito but not on other pages, with no setting in sight (power
+        # review, round 12). Ctrl+Shift+B turns Always on and off.
+        bar_menu = view_menu.addMenu("Bookmarks Bar")
+        self.bookmarks_bar_action = QAction("Always Show Bookmarks Bar", self)
         self.bookmarks_bar_action.setCheckable(True)
-        self.bookmarks_bar_action.setChecked(
-            bool(self.config.get("bookmarks_bar", False))
-        )
         self.bookmarks_bar_action.setShortcut(QKeySequence("Ctrl+Shift+B"))
         self.bookmarks_bar_action.toggled.connect(self.show_bookmarks_bar)
-        view_menu.addAction(self.bookmarks_bar_action)
+        self.bookmarks_bar_new_tab_action = QAction(
+            "Show Bookmarks Bar on New Tab Only", self
+        )
+        self.bookmarks_bar_never_action = QAction("Never Show Bookmarks Bar", self)
+        for action, mode in (
+            (self.bookmarks_bar_new_tab_action, "newtab"),
+            (self.bookmarks_bar_never_action, "never"),
+        ):
+            action.setCheckable(True)
+            action.triggered.connect(
+                lambda _=False, mode=mode: self.set_bookmarks_bar_mode(mode)
+            )
+        bar_menu.addActions(
+            [
+                self.bookmarks_bar_action,
+                self.bookmarks_bar_new_tab_action,
+                self.bookmarks_bar_never_action,
+            ]
+        )
+        self._check_bookmarks_bar_mode()
         hints_action = QAction("Follow a Link with the Keyboard", self)
         hints_action.setShortcut(QKeySequence("Ctrl+;"))
         hints_action.triggered.connect(lambda: self.link_hints(new_tab=False))
@@ -1944,6 +1965,11 @@ class BrowserWindow(QMainWindow):
         self.bookmarks_bar.opened.connect(self._open_bookmark)
         self.bookmarks_bar.import_requested.connect(self._open_import)
         self.bookmarks_bar.setVisible(self._bookmarks_bar_mode() == "always")
+        # Right-click: when it shows, as in Chrome and Firefox.
+        self.bookmarks_bar.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.bookmarks_bar.customContextMenuRequested.connect(
+            self._show_bookmarks_bar_menu
+        )
         layout.addWidget(self.bookmarks_bar)
         self.loading_indicator = QProgressBar()
         self.loading_indicator.setRange(0, 100)
@@ -5032,26 +5058,50 @@ class BrowserWindow(QMainWindow):
         return host
 
     def show_bookmarks_bar(self, shown):
-        """Every window's bookmarks bar, on or off (kept for next time)."""
-        self.config.set("bookmarks_bar", bool(shown))
+        """Every window's bookmarks bar, on or off (kept for next time):
+        Always Show (Ctrl+Shift+B) on, or off: Never Show."""
+        self.set_bookmarks_bar_mode("always" if shown else "never")
+
+    def set_bookmarks_bar_mode(self, mode):
+        """When every window's bookmarks bar shows (kept for next time):
+        "always", "newtab" (on New Tab only) or "never". Incognito windows
+        follow it too."""
+        if mode not in ("always", "newtab", "never"):
+            return
+        self.config.set(
+            "bookmarks_bar",
+            True if mode == "always" else False if mode == "never" else "newtab",
+        )
         for window in QApplication.topLevelWidgets():
             if isinstance(window, BrowserWindow) and not window._closing:
                 bar = getattr(window, "bookmarks_bar", None)
                 if bar is None:
                     continue
-                bar.setVisible(bool(shown))
-                window.bookmarks_bar_action.blockSignals(True)
-                window.bookmarks_bar_action.setChecked(bool(shown))
-                window.bookmarks_bar_action.blockSignals(False)
+                window._check_bookmarks_bar_mode()
+                if mode != "newtab":
+                    bar.setVisible(mode == "always")
                 window._refresh_bookmarks_bar()
                 window._fit_bookmarks_bar()
 
+    def _check_bookmarks_bar_mode(self):
+        """View → Bookmarks Bar ticks the choice in force."""
+        mode = self._bookmarks_bar_mode()
+        for action, value in (
+            (self.bookmarks_bar_action, "always"),
+            (getattr(self, "bookmarks_bar_new_tab_action", None), "newtab"),
+            (getattr(self, "bookmarks_bar_never_action", None), "never"),
+        ):
+            if action is not None:
+                action.blockSignals(True)
+                action.setChecked(mode == value)
+                action.blockSignals(False)
+
     def _bookmarks_bar_mode(self):
-        """always (View → Bookmarks Bar on), never (turned off), or newtab:
-        not chosen yet, it shows on New Tab only, as in Chrome and Firefox, so
-        people find it (with nothing imported it was simply missing)."""
+        """always (Always Show), never (Never Show), or newtab: on New Tab
+        only, chosen or not chosen yet (as in Chrome and Firefox, so people
+        find it: with nothing imported it was simply missing)."""
         chosen = self.config.get("bookmarks_bar", None)
-        if chosen is None:
+        if chosen is None or chosen == "newtab":
             return "newtab"
         return "always" if chosen is True else "never"
 
@@ -5077,6 +5127,26 @@ class BrowserWindow(QMainWindow):
             bar.setVisible(shown)
             if shown:
                 self._refresh_bookmarks_bar()
+
+    def _bookmarks_bar_menu(self):
+        menu = QMenu(self)
+        menu.addAction("Manage Bookmarks…", self._manage_bookmarks)
+        menu.addSeparator()
+        menu.addActions(
+            [
+                self.bookmarks_bar_action,
+                self.bookmarks_bar_new_tab_action,
+                self.bookmarks_bar_never_action,
+            ]
+        )
+        return menu
+
+    def _show_bookmarks_bar_menu(self, position):
+        self._show_html_menu(
+            self._bookmarks_bar_menu(),
+            self.bookmarks_bar.mapToGlobal(position),
+            context=True,
+        )
 
     def bookmarks_imported(self, added):
         """After an import brings bookmarks in, the bookmarks bar shows them,

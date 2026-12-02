@@ -173,7 +173,7 @@ addresses and folder labels while preserving bookmark IDs. Type a new folder nam
 when saving/editing; an empty folder means Unfiled. Changes from another window
 refresh the manager. New Tab shows the first 24 bookmarks with **Manage all**.
 
-**Bookmarks bar.** View → **Bookmarks Bar** (`Ctrl+Shift+B`) shows your
+**Bookmarks bar.** It shows your
 bookmarks under the toolbar in every window, in the order you keep them; a
 folder is one button that opens its bookmarks, and what does not fit goes
 under **»**. As in Chrome, a click opens a bookmark in the current tab, a
@@ -181,20 +181,24 @@ middle-click or `Ctrl`+click in a new tab behind it at the end of the strip
 (with `Shift` too, in front), and `Shift`+click in a new window: on the bar,
 in its folders' menus and in the bookmark manager (where a single click
 selects, so `Shift`+`Enter` or `Shift`+double-click opens a new window, and
-right-click offers Open in New Tab and Open in New Window). Until you choose, it shows on New Tab pages only (as in Chrome and
-Firefox), so you can find it; empty, it says "Press Ctrl+D to bookmark a page"
-(its tooltip says how to show it on every page) and offers **Import
-bookmarks…**. Turned on it shows on
-every page, as it does after an import brings bookmarks in (from another
-browser, a bookmarks file or the manager's Import…); once you have turned it
-off yourself, it stays off, on New Tab too, and imports leave it off.
+right-click offers Open in New Tab and Open in New Window). When it shows is
+yours to choose, as in Firefox: View → **Bookmarks Bar** (or a right-click on
+the bar) offers **Always Show Bookmarks Bar** (`Ctrl+Shift+B` turns it on
+and off), **Show Bookmarks Bar on New Tab Only** and **Never Show Bookmarks
+Bar**, and every window follows, incognito ones too. Until you choose, it
+shows on New Tab pages only (as in Chrome and Firefox), so you can find it;
+empty, it says "Press Ctrl+D to bookmark a page" (its tooltip says how to
+show it on every page) and offers **Import bookmarks…**. An import that
+brings bookmarks in (from another browser, a bookmarks file or the manager's
+Import…) shows it on every page, until you have chosen yourself: a choice
+you made stays, whatever is imported.
 Incognito windows show the bookmarks of the profile they were opened from, to
 open there, and a bookmark you add in incognito (Ctrl+D or the star) is saved
 to that profile ("Saved to Global's bookmarks"), as Firefox keeps bookmarks
 made in private windows; incognito keeps none of its own.
 Press **Ctrl+Shift+O** to open the manager directly.
 Type in its search field and press **Enter** to open the first matching bookmark;
-the current folder filter applies. If nothing matches, the manager stays open.
+the folder chosen on the left applies. If nothing matches, the manager stays open.
 To choose a different match, focus the results list, select it with the arrow
 keys, and press **Enter** (keypad Enter also works) to open the selected bookmark.
 Select a bookmark and click **Open**, or double-click it: as in other
