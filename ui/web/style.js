@@ -335,8 +335,26 @@ window.steedUI = {render(next) {
   if (!busy && autoPending) { autoPending = false; autosave(); }
   if (!busy) flushPersonality();
   updateDirty();
+  badges();
   return true;
 }};
+// Which profiles each setting applies to, as a quiet badge after its name,
+// the same as Settings' (design reviews, 2026-12-02): data-scope on it or
+// around it says "every" (light or dark, tabs and layout), "this" (always
+// this profile: its colours' source) or "profile" (this one, or every one
+// with Use this style in all my profiles). A group of fields (the colours,
+// the toolbar's buttons) has one, on its heading (data-badge).
+function badges() {
+  if (!state?.scopes || !window.steedControls?.scope) return;
+  const words = kind => kind === 'profile' ? state.scopes[$('all_profiles').checked ? 'every' : 'this'] : state.scopes[kind];
+  const kindOf = node => node.closest('[data-scope]')?.dataset.scope || 'profile';
+  for (const name of document.querySelectorAll('.style-shell [data-badge]')) window.steedControls.scope(name, kindOf(name), words(kindOf(name)));
+  for (const field of document.querySelectorAll('.style-shell :is(select, input, textarea)')) {
+    if (field.type === 'hidden' || field.closest('[data-badge-group]') || !field.labels?.length) continue;
+    window.steedControls.scope(field.labels[0], kindOf(field), words(kindOf(field)));
+  }
+}
+$('all_profiles').addEventListener('change', badges);
 // The saved layout the fields were filled from: only what you change is
 // saved over another window's changes.
 let saving = false, sectionShown = 0, layoutFrom = null;

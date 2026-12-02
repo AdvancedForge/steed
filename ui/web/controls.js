@@ -317,6 +317,17 @@
     }
   }).observe(document.documentElement, {childList: true, subtree: true, attributes: true, characterData: true,
     attributeFilter: ['disabled', 'hidden', 'label', 'value', 'aria-label', 'title', 'data-control']});
-  window.steedControls = {enhance, refresh, controlOf: select => controls.get(select)?.element || null};
+  // Which profiles a setting applies to, beside its name (a label, or the
+  // name in a switch's row): scope is "every", "profile" (this one, or every
+  // one when the page says so) or "this" (always this one); words are what
+  // the badge says ("Every profile", "This profile only").
+  function scope(name, kind, words) {
+    if (!name) return null;
+    let badge = name.querySelector(':scope > .steed-scope');
+    if (!badge) { badge = document.createElement('span'); badge.className = 'steed-scope'; name.append(badge); }
+    badge.dataset.scope = kind; badge.dataset.words = words;
+    return badge;
+  }
+  window.steedControls = {enhance, refresh, scope, controlOf: select => controls.get(select)?.element || null};
   scan(document);
 })();

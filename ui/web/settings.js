@@ -79,6 +79,7 @@ window.steedUI = {render(next) {
   if ($('browser_colours') && document.activeElement !== $('browser_colours')) $('browser_colours').value = next.browser_colours;
   if ($('browser_colours')) $('browser_colours').disabled = next.private;
   accent(next.accent);
+  scopeBadges(next);
   if ($('bookmarks_bar_mode') && document.activeElement !== $('bookmarks_bar_mode')) $('bookmarks_bar_mode').value = next.bookmarks_bar;
   text('default-status', next.default_browser ? 'Steed opens links from other apps.' : 'Open links from other apps in Steed.');
   $('make-default').hidden = !!next.default_browser;
@@ -151,6 +152,18 @@ for (const field of fields) {
 $('tab_position').addEventListener('change', () => command('tab_position', {position: $('tab_position').value}));
 $('density').addEventListener('change', () => command('density', {value: $('density').value}));
 $('browser_colours').addEventListener('change', () => command('browser_colours', {value: $('browser_colours').value}));
+// Which profiles each setting applies to, as a quiet badge after its name
+// (design reviews, 2026-12-02): every profile, or this profile only (marked
+// data-scope="profile": its colours and accent).
+function scopeBadges(next) {
+  if (!next.scopes || !window.steedControls?.scope) return;
+  for (const field of document.querySelectorAll('[data-panel] :is(select, input[data-pref], input[role=switch])')) {
+    if (field.id.startsWith('new-profile') || field.closest('#profile-list, #rename-form')) continue;
+    const kind = field.dataset.scope === 'profile' ? 'this' : 'every';
+    const name = field.closest('.toggle-row')?.querySelector('strong') || field.labels?.[0];
+    window.steedControls.scope(name, kind, next.scopes[kind]);
+  }
+}
 // View → Accent colour: Automatic, one of Steed's, or your own; at once.
 function accent(value) {
   const list = $('accent_choice'), own = $('accent_own');

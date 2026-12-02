@@ -202,6 +202,8 @@ class StylePage(QWidget):
                     self.window, ("Compact Mode", "Show Top Menu Bar")
                 ),
                 "personality": self._personality_state(),
+                # Each setting's badge: which profiles it applies to.
+                "scopes": {"this": SCOPE_THIS, "every": SCOPE_EVERY},
             }
         )
 

@@ -1013,6 +1013,60 @@ class HtmlSettingsTests(unittest.TestCase):
                 self.wait_for(lambda: not self.value(dialog, footer))
                 self.assertEqual(dialog.state["notice"], "Saved.")
 
+    def test_each_setting_says_which_profiles_it_applies_to(self):
+        # "Settings say both 'every profile' and 'this profile's windows'. I
+        # couldn't tell what applies where" (design reviews, 2026-12-02): a
+        # quiet badge after each setting's name, in the words Style uses.
+        from services.start_pages import SCOPE_EVERY, SCOPE_THIS
+
+        window, dialog = self.loaded(section="view")
+        badge = (
+            "(id => { const f = document.getElementById(id);"
+            " const n = f.closest('.toggle-row')?.querySelector('strong')"
+            " || f.labels[0]; return [...n.querySelectorAll('.steed-scope')]"
+            ".map(b => b.dataset.words); })(%r)"
+        )
+        self.wait_for(lambda: self.value(dialog, badge % "dark_mode") == [SCOPE_EVERY])
+        for field, words in (
+            ("browser_colours", SCOPE_THIS),
+            ("accent_choice", SCOPE_THIS),
+            ("tab_position", SCOPE_EVERY),
+            ("search_suggestions", SCOPE_EVERY),
+            ("cookie_banners", SCOPE_EVERY),
+            ("agent_mode", SCOPE_EVERY),
+        ):
+            with self.subTest(field=field):
+                self.assertEqual(self.value(dialog, badge % field), [words])
+        # Every setting in every section has one; the profile list has none.
+        missing = self.value(
+            dialog,
+            "[...document.querySelectorAll('[data-panel] :is(select,"
+            " input[data-pref], input[role=switch])')]"
+            ".filter(f => !f.id.startsWith('new-profile')"
+            " && !f.closest('#profile-list, #rename-form'))"
+            ".filter(f => !(f.closest('.toggle-row')?.querySelector('strong')"
+            " || f.labels?.[0])?.querySelector('.steed-scope')).map(f => f.id)",
+        )
+        self.assertEqual(missing, [])
+        self.assertFalse(
+            self.value(dialog, "!!document.querySelector('#profile-list .steed-scope')")
+        )
+        # Its words are drawn, not text: a setting's name (and what search
+        # reads) stays its own.
+        self.assertEqual(
+            self.value(
+                dialog,
+                "document.querySelector('label[for=dark_mode] strong').textContent",
+            ),
+            "Dark appearance",
+        )
+        quiet = "getComputedStyle(document.querySelector('label[for=dark_mode] .steed-scope'))"
+        self.assertEqual(self.value(dialog, quiet + ".fontSize"), "12px")
+        self.assertEqual(
+            self.value(dialog, quiet.replace("))", "), '::before').content")),
+            '"Every profile"',
+        )
+
     def test_cookies_section_in_plain_words_with_blocking_and_the_list(self):
         window, dialog = self.loaded(section="cookies")
         # Cookies is part of Privacy & security now; its old name opens it.
@@ -1681,8 +1735,11 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertIn(
             "unless a setting says this profile only", self.value(dialog, footer)
         )
-        colours = "document.querySelector('#browser_colours ~ .help').textContent"
-        self.assertTrue(self.value(dialog, colours).startswith("This profile only:"))
+        colours = (
+            "document.querySelector('label[for=browser_colours] .steed-scope')"
+            ".dataset.words"
+        )
+        self.assertEqual(self.value(dialog, colours), "This profile only")
 
     def test_a_new_install_shares_no_sign_ins_until_you_choose(self):
         window, dialog = self.loaded(section="privacy")

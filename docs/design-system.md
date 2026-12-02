@@ -206,6 +206,19 @@ sets the select and fires `input` and `change` as a person's would.
 panel's, for now: `NATIVE_SELECT_PAGES` in `ui/html_surface.py`);
 `window.steedControls.enhance(select)` turns one on by hand.
 
+### Scope
+
+Every setting in Settings and Style says which profiles it applies to, in
+a small quiet pill after its name: **Every profile**, or **This profile
+only** in the accent's soft tint (the words are `SCOPE_EVERY` and
+`SCOPE_THIS` in `services/start_pages.py`). `steedControls.scope(name,
+kind, words)` (`controls.js`, `.steed-scope` in `controls.css`) puts
+one after a name: `kind` is `every`, `this` or `profile` (Style's
+settings that follow its scope control). The words are drawn from
+`data-words`, so a page's search and a label's own text never count them.
+A group of fields (Style's colours, the toolbar's buttons) has one, on its
+heading.
+
 ### Dialogs
 
 A modal dialog (one you must answer before going back to the window, such

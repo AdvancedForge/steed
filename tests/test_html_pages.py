@@ -468,6 +468,43 @@ class HtmlPageTests(unittest.TestCase):
             self.value(controller, "document.querySelector('[for=css]').textContent"),
         )
 
+    def test_style_says_which_profiles_each_setting_applies_to(self):
+        # Scope was unclear ("every profile" vs "this profile's windows"):
+        # each setting has the same quiet badge as Settings' (design reviews,
+        # 2026-12-02), and follows Use this style in all my profiles.
+        from services.start_pages import SCOPE_EVERY, SCOPE_THIS
+
+        window, _, controller = self.loaded("style")
+        badge = (
+            "(n => n ? [...n.querySelectorAll(':scope > .steed-scope')]"
+            ".map(b => b.dataset.words) : null)(%s)"
+        )
+        label = "document.querySelector('label[for=%s]')"
+        self.wait_for(
+            lambda: self.value(controller, badge % (label % "theme")) == [SCOPE_EVERY]
+        )
+        for node, words in (
+            (label % "colours", SCOPE_THIS),
+            ("$('glass').labels[0]", SCOPE_THIS),
+            ("$('lumen-card_radius').labels[0]", SCOPE_THIS),
+            (label % "tab-position", SCOPE_EVERY),
+            ("$('toolbar-heading')", SCOPE_EVERY),
+            ("document.querySelector('#personality-section h2')", SCOPE_THIS),
+        ):
+            with self.subTest(node=node):
+                self.assertEqual(self.value(controller, badge % node), [words])
+        # Every profile, with the box: what follows the page's scope says so.
+        self.value(controller, "$('all_profiles').click(); true")
+        self.wait_for(
+            lambda: (
+                self.value(controller, badge % "$('glass').labels[0]") == [SCOPE_EVERY]
+            )
+        )
+        # The colours' source stays this profile's own.
+        self.assertEqual(
+            self.value(controller, badge % (label % "colours")), [SCOPE_THIS]
+        )
+
     def test_style_names_the_shortcuts_commands_have_now(self):
         from browser import shortcuts
 

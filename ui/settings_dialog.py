@@ -19,6 +19,7 @@ from services.agent_activity import (
     set_spending,
     spending,
 )
+from services.start_pages import SCOPE_EVERY, SCOPE_THIS
 from ui.html_surface import HtmlSurface
 
 DEFAULTS = {
@@ -220,6 +221,8 @@ class SettingsDialog(QDialog):
             else self.effective_ua,
             "ua_warning": user_agent_mismatch(self._draft["user_agent_override"]),
             "keys": self._keys(),
+            # Each setting's badge: which profiles it applies to.
+            "scopes": {"this": SCOPE_THIS, "every": SCOPE_EVERY},
             "tab_position": self._tab_position(),
             "density": self._density(),
             "browser_colours": self._browser_colours(),
