@@ -11,8 +11,11 @@ from ui.html_dialog import place_popup
 from ui.html_surface import HtmlSurface
 from ui.menu_layout import ICONS, label
 
-# A compact popup: rows and separators in pixels (see menu.css).
-WIDTH, ROW, SEPARATOR = 290, 31, 11
+# A compact popup: rows and separators in pixels (menu.css: --row-menu),
+# inside 6 pixels of padding.
+WIDTH, ROW, SEPARATOR = 290, 32, 11
+# The panel's corners (menu.css: --radius-card).
+RADIUS = 14
 # A panel grows to fit its longest label and shortcut, up to this.
 MAX_WIDTH = 440
 # The ☰ menu itself is as tall as its rows (up to the screen): it holds
@@ -65,19 +68,14 @@ class HtmlMenu(QDialog):
         self.glass = bool(chrome.get("glass") or chrome.get("lumen"))
         self.motion = bool(chrome.get("glide"))
         self.backdrop = self.frosted = None
-        if self.glass:
-            # Rounded glass without asking the desktop for see-through
-            # windows: paintEvent draws what is behind (a snapshot of the
-            # browser), frosted inside the rounded shape, and the page draws
-            # its tint over it.
-            self.setStyleSheet("QDialog QWidget { background: transparent; }")
-            self.surface.transparent = True
-            body.setContentsMargins(0, 0, 0, 0)
-        else:
-            body.setContentsMargins(1, 1, 1, 1)
-            border = self._colors().get("border")
-            if border:  # The 1px margin is the menu's border, in the toolbar's colour.
-                self.setStyleSheet(f"QDialog {{ background: {border}; }}")
+        # Every menu is the same rounded panel (menu.css), glass or not: a
+        # square one with a 1px Qt border was a second menu style. Rounded
+        # without asking the desktop for see-through windows: paintEvent
+        # draws what is behind (a snapshot of the browser), frosted inside
+        # the rounded shape, and the page draws the panel over it.
+        self.setStyleSheet("QDialog QWidget { background: transparent; }")
+        self.surface.transparent = True
+        body.setContentsMargins(0, 0, 0, 0)
         body.addWidget(self.surface)
         self.timer = QTimer(self)
         self.timer.setInterval(150)
@@ -170,8 +168,7 @@ class HtmlMenu(QDialog):
         self.backdrop, self.frosted = backdrop, blurred(backdrop)
 
     def showEvent(self, event):
-        if self.glass:
-            self._snapshot()
+        self._snapshot()
         super().showEvent(event)
         # The menu has the keyboard (Escape, the arrow keys, Enter) as soon
         # as it shows, not only once clicked.
@@ -183,12 +180,12 @@ class HtmlMenu(QDialog):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        if self.glass and self.isVisible():
+        if self.isVisible():
             self._snapshot()
             self.update()
 
     def paintEvent(self, event):
-        if not self.glass or self.backdrop is None:
+        if self.backdrop is None:
             return super().paintEvent(event)
         from PyQt6.QtCore import QRectF
         from PyQt6.QtGui import QPainter, QPainterPath
@@ -197,7 +194,9 @@ class HtmlMenu(QDialog):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.drawPixmap(0, 0, self.backdrop)  # The corners: what is behind.
         shape = QPainterPath()
-        shape.addRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 14, 14)
+        shape.addRoundedRect(
+            QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), RADIUS, RADIUS
+        )
         painter.setClipPath(shape)
         painter.drawPixmap(0, 0, self.frosted)
         painter.end()

@@ -300,7 +300,7 @@ class TokenTests(unittest.TestCase):
 
 
 # The stylesheets every Steed surface shares: values come from the tokens.
-SHARED = ("theme.css", "lumen.css", "dialog.css")
+SHARED = ("theme.css", "lumen.css", "dialog.css", "menu.css")
 
 
 def stray_values(css):

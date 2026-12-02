@@ -1065,6 +1065,88 @@ class HtmlMenuTests(unittest.TestCase):
         )
         popup.close()
 
+    def test_every_menu_is_one_component(self):
+        # Three menu styles (design reviews): rounded page menus, small square
+        # ones, native-looking ones. Every menu is one panel: 14 corners, 6
+        # inside, 32 px rows with a 10-corner highlight, shortcuts in the
+        # tertiary text, a 12 px chevron, 28 px zoom buttons, and icons on
+        # every row of a panel or on none, glass or not.
+        window = self.window()
+        window.address_bar.colors = {
+            k: v
+            for k, v in window.address_bar.colors.items()
+            if k not in ("glass", "lumen")
+        }
+        root = window._show_html_menu(
+            window.browser_menu, window.mapToGlobal(QPoint(300, 60))
+        )
+        self.ready(root)
+        self.assertTrue(root.surface.transparent)  # Rounded, not a square box.
+        style = "getComputedStyle(document.querySelector({})).{}"
+
+        def css(host, selector, name):
+            return self.value(host, style.format(json.dumps(selector), name))
+
+        self.assertEqual(css(root, "body", "borderTopLeftRadius"), "14px")
+        self.assertEqual(css(root, "body", "paddingLeft"), "6px")
+        self.assertEqual(css(root, "body", "paddingRight"), "6px")
+        self.assertEqual(css(root, "nav button", "height"), "32px")
+        self.assertEqual(css(root, "nav button", "borderTopLeftRadius"), "10px")
+        tertiary = self.value(
+            root,
+            "(() => { const p = document.createElement('span');"
+            " p.style.color = 'var(--text-tertiary)'; document.body.append(p);"
+            " const c = getComputedStyle(p).color; p.remove(); return c; })()",
+        )
+        self.assertEqual(css(root, ".shortcut", "color"), tertiary)
+        self.assertEqual(css(root, ".shortcut", "fontVariantNumeric"), "tabular-nums")
+        # Every ☰ row has an icon; its sub-menus a 12 px chevron icon.
+        self.assertTrue(
+            self.value(
+                root, "document.getElementById('items').classList.contains('icons')"
+            )
+        )
+        self.assertEqual(
+            self.value(
+                root,
+                "[...document.querySelectorAll('nav button .icon')].filter(i => getComputedStyle(i).display === 'none').length",
+            ),
+            0,
+        )
+        self.assertEqual(
+            self.value(
+                root,
+                "document.querySelector('nav button svg.arrow').getBoundingClientRect().width",
+            ),
+            12,
+        )
+        self.assertNotIn(
+            "›", self.value(root, "document.getElementById('items').textContent")
+        )
+        for button in ("zoom-out", "zoom-in"):
+            size = self.value(
+                root,
+                f"(b => [b.offsetWidth, b.offsetHeight])(document.querySelector('.{button}'))",
+            )
+            self.assertGreaterEqual(min(size), 28, button)
+        root.close()
+        # A panel whose rows don't all have icons shows none.
+        tabs = window._show_html_menu(
+            window._layout_menus["tabs"], window.mapToGlobal(QPoint(300, 60))
+        )
+        self.ready(tabs)
+        shown = self.value(
+            tabs,
+            "[...document.querySelectorAll('nav button:not(.zoom-row button) .icon')]"
+            ".map(i => getComputedStyle(i).display !== 'none')",
+        )
+        self.assertIn(len(set(shown)), (1,))
+        rows = self.value(
+            tabs, "state.rows.filter(r => !r.separator).map(r => !!(r.icon || r.image))"
+        )
+        self.assertEqual(shown[0], all(rows))
+        tabs.close()
+
     def test_menus_over_pages_are_solid_enough_to_read(self):
         # The tab menu's see-through glass let the page behind show through
         # its words (power review): menus stay rounded and lit, but solid.
