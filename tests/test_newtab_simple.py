@@ -505,7 +505,7 @@ class SimpleNewTabTests(unittest.TestCase):
     def test_the_corner_panel_changes_the_page_and_stays_open(self):
         pages, window = self.pages, self.window
         html = pages.render("global", "newtab").decode()
-        self.assertIn('<details class="customize" name="newtab-menus">', html)
+        self.assertIn('<details class="customize">', html)
         self.assertIn("steed://action/newtab-set?background=color", html)
         self.assertIn("steed://action/newtab-photo", html)
         self.assertIn("steed://action/customize", html)
@@ -521,16 +521,15 @@ class SimpleNewTabTests(unittest.TestCase):
         # The page that comes back after a choice keeps the panel open, also
         # when it renders twice in quick succession; later, it starts closed.
         html = pages.render("global", "newtab").decode()
-        self.assertIn('<details class="customize kept" name="newtab-menus" open>', html)
+        self.assertIn('<details class="customize kept" open>', html)
         self.assertIn('class="swatch on" style="background:#1f3a5f"', html)
         self.assertIn(
-            '<details class="customize kept" name="newtab-menus" open>',
+            '<details class="customize kept" open>',
             pages.render("global", "newtab").decode(),
         )
         pages.keep_open.marked["global"] -= pages.keep_open.seconds
         self.assertIn(
-            '<details class="customize" name="newtab-menus">',
-            pages.render("global", "newtab").decode(),
+            '<details class="customize">', pages.render("global", "newtab").decode()
         )
         # Anything the panel does not offer is refused and changes nothing.
         for bad in (
@@ -1204,14 +1203,13 @@ class SimpleNewTabTests(unittest.TestCase):
         tab = self.window._new_tab(url="steed:newtab", return_tab=True)
         self.loaded(tab)
         gear = "document.querySelector('.customize')"
-        menu = "document.querySelector('.browser-menu')"
         elsewhere = "document.querySelector('main').click();"
         escape = (
             "document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));"
         )
         # As a popup closes: a click elsewhere, or Escape (each tried until
         # Steed's own script is in the page, which may load again meanwhile).
-        for details, action in ((gear, elsewhere), (gear, escape), (menu, elsewhere)):
+        for details, action in ((gear, elsewhere), (gear, escape)):
             self.wait(
                 lambda details=details, action=action: self.js(
                     tab, f"{details}.open = true; {action} !{details}.open"
@@ -1434,43 +1432,99 @@ class SimpleNewTabTests(unittest.TestCase):
                     True,
                 )
 
-    def test_opening_one_corner_menu_closes_the_other(self):
+    def test_one_customize_button_names_itself_and_the_menu_is_the_toolbars(self):
+        # The gear and a ☰ of New Tab's own (Tools, Profile, Tabs… again)
+        # sat side by side (design review, 2026-12-02): one Customize button,
+        # a pencil that says its name as you point at it or open it; the ☰
+        # menu is the toolbar's, the same on every page.
         tab = self.window._new_tab(url="steed:newtab", return_tab=True)
         self.loaded(tab)
-        state = (
-            "[document.querySelector('.customize').open,"
-            " document.querySelector('.browser-menu').open]"
+        corner = (
+            "(() => { const corner = document.querySelector('.corner'), b ="
+            " corner.querySelector('.customize-button'), l = b.querySelector("
+            "'.customize-label'); return [corner.children.length,"
+            " b.getAttribute('aria-label'), b.title, !!b.querySelector('svg'),"
+            " l.textContent, Math.round(l.getBoundingClientRect().width),"
+            " getComputedStyle(l).opacity,"
+            " !!document.querySelector('.browser-menu, [href^=\"steed://action/menu\"]')]; })()"
         )
-        gear = "document.querySelector('.customize > summary').click();"
-        menu = "document.querySelector('.browser-menu > summary').click();"
-        self.assertEqual(self.js(tab, gear + state), [True, False])
-        self.assertEqual(self.js(tab, menu + state), [False, True])
-        self.assertEqual(self.js(tab, gear + state), [True, False])
+        found = self.js(tab, corner)
+        self.assertEqual(
+            found[:5], [1, "Customize New Tab", "Customize New Tab", True, "Customize"]
+        )
+        self.assertEqual(found[5:], [0, "0", False])  # Only its pencil, at rest.
+        # Open, it says its name (opened again if the page was drawn again).
+        opened = "document.querySelector('.customize').open = true; " + corner
+        self.wait(
+            lambda: self.js(tab, opened)[5] > 40 and self.js(tab, opened)[6] == "1"
+        )
+        html = self.pages.render("global", "newtab").decode()
+        self.assertNotIn("browser-menu", html)
+        self.assertNotIn("newtab-menus", html)
+        # Style's "Show browser menu dropdown on New Tab" went with it; a
+        # style saved with it still loads.
+        styles = self.window.profile_manager.registry.page_style
+        self.assertNotIn("newtab_menu", styles.get("global"))
+        self.window.config.set(
+            "page_style",
+            {
+                "version": 1,
+                "default": {**styles.get("global"), "newtab_menu": False},
+                "profiles": {},
+            },
+        )
+        self.assertNotIn("newtab_menu", styles.get("global"))
+        self.assertTrue(styles.get("global")["status_bar"] is False)
+        # So does a theme made with it.
+        from browser.start_page_format import parse_page
 
-    def test_customize_can_live_inside_the_menu(self):
-        pages = self.pages
+        theme = parse_page(
+            json.dumps(
+                {
+                    "version": 1,
+                    "name": "older",
+                    "page": "style",
+                    "mode": "theme",
+                    "style": {"newtab_menu": False, "glass": True},
+                }
+            )
+        )
+        self.assertTrue(theme.candidate(styles.get("global"))["glass"])
+
+    def test_customize_opens_in_place_from_the_menu_with_its_button_hidden(self):
+        # Show settings button: Hidden leaves the corner bare; ☰ → Tools →
+        # Customize New Tab… opens the same panel in place (the gear used to
+        # move into New Tab's own ☰ menu, now gone).
+        pages, window = self.pages, self.window
         html = pages.render("global", "newtab").decode()
-        self.assertIn('<summary class="icon" title="Customize New Tab"', html)
         self.assertIn("steed://action/newtab-set?gear_in_menu=1", html)
         pages.set_from_page("global", [("gear_in_menu", "1")])
         self.assertTrue(pages.state("global")["settings"]["gear_in_menu"])
         html = pages.render("global", "newtab").decode()  # Opened by the choice.
-        menu = html.split('<details class="browser-menu" name="newtab-menus" open>', 1)[
-            1
-        ]
-        self.assertTrue(menu.startswith("<summary>☰ Browser menu</summary><div>"))
-        self.assertIn(
-            '<details class="customize kept" open><summary class="row">', menu
-        )
-        self.assertNotIn('class="icon" title="Customize New Tab"', html)
+        self.assertIn('<details class="customize kept hidden-button" open>', html)
         with self.assertRaises(ValueError):
             pages.set_from_page("global", [("gear_in_menu", "maybe")])
-        # Without the ☰ menu the gear stays its own button.
-        styles = self.window.profile_manager.registry.page_style
-        styles.save("global", {**styles.get("global"), "newtab_menu": False})
-        html = pages.render("global", "newtab").decode()
-        self.assertIn('<summary class="icon" title="Customize New Tab"', html)
-        self.assertNotIn("gear_in_menu=", html)
+        pages.keep_open.marked["global"] -= pages.keep_open.seconds
+        tab = window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        state = (
+            "[document.querySelector('.customize-button').offsetWidth,"
+            " document.querySelector('.customize').open]"
+        )
+        self.assertEqual(self.js(tab, state), [0, False])
+        count = len(window.tabs)
+        window._customize_new_tab()
+        self.wait(lambda: self.js(tab, state) == [0, True])
+        self.assertEqual(len(window.tabs), count)
+        # Anywhere else, it is All New Tab settings (and so is the panel's
+        # own link to them).
+        with patch.object(window, "_open_management") as opened:
+            window._start_page_action(tab, QUrl("steed://action/customize"))
+            window._new_tab(url="about:blank")
+            window._customize_new_tab()
+        self.assertEqual(
+            opened.call_args_list, [(("newtab-settings",),), (("newtab-settings",),)]
+        )
 
     def test_menus_are_compact_and_in_the_browser_colours(self):
         from ui.html_menu import WIDTH
@@ -1503,7 +1557,7 @@ class SimpleNewTabTests(unittest.TestCase):
         self.wait(lambda: self.js(tab, "!!document.querySelector('.credit')"))
         self.js(
             tab,
-            "window.steedMark = 1; document.querySelector('.browser-menu').open = true;"
+            "window.steedMark = 1; document.querySelector('.customize').open = true;"
             " document.getElementById('steed-live').textContent = 'stale'; true",
         )
         self.pages.photos.changed.emit(True)
@@ -1513,9 +1567,9 @@ class SimpleNewTabTests(unittest.TestCase):
                 != "stale"
             )
         )
-        # Not reloaded: the open menu and the page's state are as they were.
+        # Not reloaded: the open panel and the page's state are as they were.
         self.assertEqual(self.js(tab, "window.steedMark"), 1)
-        self.assertTrue(self.js(tab, "document.querySelector('.browser-menu').open"))
+        self.assertTrue(self.js(tab, "document.querySelector('.customize').open"))
 
     def test_your_own_css_colours_reach_the_tabs_toolbar_and_window(self):
         # :root { --bg; --surface; --accent } saved in Style recoloured

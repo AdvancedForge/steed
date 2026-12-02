@@ -31,15 +31,16 @@ from PyQt6.QtWidgets import (
 TIPS = {
     "address": "Type to search or go. Start with @ to ask your agent.",
     "dictation": "Press Ctrl+Shift+Space to speak instead of typing.",
-    "customize": "Make this page yours: Customize is in the ☰ menu.",
+    "customize": "Make this page yours: ☰ → Tools → Customize New Tab.",
     "agent": "Select text on any page, right-click, and choose Ask Agent.",
     # Tabs so many along the top that their titles are cut to a word or so
     # (everyday review, r11: nothing offered groups or tabs on the side).
     "side_tabs": "Lots of tabs? Their titles fit down the side, or right-click "
     "one to group it.",
 }
-# The New Tab tip when its gear is showing (not tucked into the ☰ menu).
-CUSTOMIZE_GEAR = "Make this page yours: the gear in the corner customizes it."
+# The New Tab tip when its Customize button is showing (not hidden: then
+# Customize is in the ☰ menu).
+CUSTOMIZE_GEAR = "Make this page yours: Customize is the pencil in the corner."
 SHOW_MS = 14000  # A tip left alone goes away (and counts as seen).
 # Its buttons' padding and corners: in the window's bars (chrome) lower.
 PADDING = {False: "4px 12px", True: "3px 11px"}

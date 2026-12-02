@@ -6,7 +6,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 
 from browser.layout_preferences import clean_name
-from services.page_style import DEFAULTS, clean_style, style_guide
+from services.page_style import DEFAULTS, RETIRED_SETTINGS, clean_style, style_guide
 from services.start_pages import CUSTOM_EXAMPLE, MODULES, clean_html, clean_settings
 
 MAX_SOURCE_BYTES = 32768
@@ -73,6 +73,13 @@ def parse_page(source):
     ):
         raise ValueError("Use the published version, name, page and mode")
     if document["page"] == "style":
+        if isinstance(document.get("style"), dict):
+            # A theme made before a setting retired still applies.
+            document["style"] = {
+                key: value
+                for key, value in document["style"].items()
+                if key not in RETIRED_SETTINGS
+            }
         if (
             document["mode"] != "theme"
             or set(document) != base | {"style"}

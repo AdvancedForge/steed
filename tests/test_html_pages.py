@@ -89,7 +89,7 @@ class HtmlPageTests(unittest.TestCase):
         self.wait_for(lambda: self.value(controller, "$('dirty').hidden") is True)
         before = self.value(controller, where)
         # (A setting that leaves the window's own bars as they are.)
-        self.value(controller, "$('newtab_menu').click(); $('save').click(); true")
+        self.value(controller, "$('loading_percent').click(); $('save').click(); true")
         self.wait_for(
             lambda: self.value(
                 controller,
@@ -650,16 +650,14 @@ class HtmlPageTests(unittest.TestCase):
             )
         )
         self.assertEqual(self.value(probe, "document.images.length"), 0)
+        # Customize stays in reach on a minimal page (the one corner button;
+        # the ☰ menu is the toolbar's).
         self.assertNotEqual(
             self.value(
                 probe,
-                "getComputedStyle(document.querySelector('.browser-menu')).display",
+                "getComputedStyle(document.querySelector('.customize-button')).display",
             ),
             "none",
-        )
-        value = window.profile_manager.registry.page_style.get("global")
-        window.profile_manager.registry.page_style.save(
-            "global", {**value, "newtab_menu": False}
         )
         self.assertNotIn(
             'class="browser-menu"', pages.render("global", "newtab").decode()
@@ -898,20 +896,22 @@ class HtmlPageTests(unittest.TestCase):
 
     def test_builtin_start_page_links_open_maintained_tabs(self):
         # With Style open in a tab, Settings from New Tab takes New Tab's place.
+        # (A link to it, as New Tab's own ☰ menu had: the toolbar's is the
+        # one menu now.)
         window, _, controller = self.loaded()
         tab = window._new_tab(url="steed:newtab", return_tab=True)
         result = []
 
         def loaded():
             tab.page().runJavaScript(
-                "!!document.querySelector('a[href=\"steed://settings/\"]')",
-                result.append,
+                "!!document.querySelector('.search')", result.append
             )
             return bool(result and result[-1])
 
         self.wait_for(loaded)
         tab.page().runJavaScript(
-            "document.querySelector('a[href=\"steed://settings/\"]').click()"
+            "const link = document.createElement('a');"
+            " link.href = 'steed://settings/'; document.body.append(link); link.click()"
         )
         self.wait_for(lambda: tab.workspace_name == "settings")
         self.assertEqual(window.address_bar.address_input.text(), "steed:settings")

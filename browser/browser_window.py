@@ -882,13 +882,6 @@ class BrowserWindow(QMainWindow):
         self._html_dialogs = []
         # Websites' questions (location, notifications…), never in your way.
         self.permission_bubbles = PermissionBubbles(self)
-        self._newtab_hover = None
-        self._newtab_hover_opened = False
-        self._newtab_hover_since = 0
-        self._newtab_hover_pending = False
-        self._newtab_hover_timer = QTimer(self)
-        self._newtab_hover_timer.setInterval(250)
-        self._newtab_hover_timer.timeout.connect(self._poll_newtab_menu)
         self.setup_window()
         self.setup_menus()
         self.setup_ui()
@@ -956,7 +949,6 @@ class BrowserWindow(QMainWindow):
             self._new_tab(url=self._startup_page())
         # Ctrl+Shift+T can bring back a window closed before (no tab yet).
         self._closed_tabs_changed()
-        self._newtab_hover_timer.start()
         QTimer.singleShot(0, lambda: not self._closing and self._watch_alerts())
         if app_url:
             self._enter_app_mode()
@@ -11934,7 +11926,6 @@ class BrowserWindow(QMainWindow):
             event.accept()
             return
         self._closing = True
-        self._newtab_hover_timer.stop()
         if self._dictation is not None:
             self._dictation.cancel()
         if self._web_speech is not None:
@@ -12308,133 +12299,6 @@ class BrowserWindow(QMainWindow):
         host.activateWindow()
         return host
 
-    def _builtin_menu_page(self, tab):
-        return (
-            not self._closing
-            and tab in self.tabs
-            and tab is self.tabs[self.current_tab_index]
-            and tab.native_panel is None
-            and not getattr(tab, "agent_panel", False)
-            and page_name(tab.url()) in ("newtab", "welcome")
-            and not self.profile_manager.registry.start_pages.state(
-                self.profile_manager.current_profile_name
-            )["html" if page_name(tab.url()) == "newtab" else "welcome_html"]
-        )
-
-    def _newtab_menu_at(self, tab, name, *, hover=False):
-        """Read trigger geometry from the maintained page, never authored HTML."""
-        if name not in self._layout_menus or not self._builtin_menu_page(tab):
-            return
-        profile = self.profile_manager.current_profile
-        page = tab.page()
-        selector = f'.browser-menu a[href="steed://action/menu?name={name}"]'
-        script = (
-            "(() => { const e=document.querySelector("
-            + json.dumps(selector)
-            + "); if (!e || !e.getClientRects().length) return null; "
-            + ("if (!e.matches(':hover')) return null; " if hover else "")
-            + "const r=e.getBoundingClientRect(), d=(e.closest('.browser-menu > div')||e)"
-            + ".getBoundingClientRect(); "
-            + "return [r.right,r.top,innerWidth,innerHeight,d.left,d.top,d.right,d.bottom]; })()"
-        )
-
-        def opened(point):
-            if (
-                not sip.isdeleted(self)
-                and not self._closing
-                and not sip.isdeleted(tab)
-                and self._builtin_menu_page(tab)
-                and self.profile_manager.current_profile is profile
-                and tab.page() is page
-                and self.isActiveWindow()
-                and (not hover or self._html_menu is None)
-                and isinstance(point, list)
-                and len(point) == 8
-                and all(type(value) in (int, float) for value in point)
-                and point[2] > 0
-                and point[3] > 0
-                and 0 <= point[0] <= point[2]
-                and 0 <= point[1] <= point[3]
-            ):
-                self._newtab_hover = (tab, name)
-                self._newtab_hover_opened = True
-
-                def screen(x, y):
-                    return tab.mapToGlobal(
-                        QPoint(
-                            int(x * tab.width() / point[2]),
-                            int(y * tab.height() / point[3]),
-                        )
-                    )
-
-                # The dropdown it came from stays visible: open beside it.
-                beside = QRect(screen(point[4], point[5]), screen(point[6], point[7]))
-                self._show_html_menu(
-                    self._layout_menus[name], screen(point[0], point[1]), beside=beside
-                )
-
-        webengine.run_in(page, script, opened)
-
-    def _poll_newtab_menu(self):
-        """Long hover applies only inside maintained New Tab, not desktop menus."""
-        if self._closing or not self.tabs:
-            self._newtab_hover = None
-            return
-        if (
-            self._html_menu is not None
-            or self._newtab_hover_pending
-            or not self.isActiveWindow()
-        ):
-            return
-        tab = self.tabs[self.current_tab_index]
-        if not self._builtin_menu_page(tab):
-            self._newtab_hover = None
-            return
-        profile = self.profile_manager.current_profile
-        self._newtab_hover_pending = True
-
-        def hovered(value):
-            # The page answers asynchronously; the window may have closed since.
-            if sip.isdeleted(self) or self._closing:
-                return
-            self._newtab_hover_pending = False
-            if (
-                sip.isdeleted(tab)
-                or not self._builtin_menu_page(tab)
-                or self.profile_manager.current_profile is not profile
-                or self._html_menu is not None
-                or not self.isActiveWindow()
-            ):
-                return
-            # Sections (General, Tabs…) open on hover; pages wait for a click.
-            if value != "summary" and value not in self._layout_menus:
-                value = None
-            key = (tab, value) if isinstance(value, str) else None
-            if key != self._newtab_hover:
-                self._newtab_hover, self._newtab_hover_since = key, monotonic()
-                self._newtab_hover_opened = False
-            elif (
-                key is not None
-                and not self._newtab_hover_opened
-                and monotonic() - self._newtab_hover_since >= 0.65
-            ):
-                self._newtab_hover_opened = True
-                if value == "summary":
-                    webengine.run_in(
-                        tab.page(), "document.querySelector('.browser-menu').open=true"
-                    )
-                else:
-                    self._newtab_menu_at(tab, value, hover=True)
-
-        webengine.run_in(
-            tab.page(),
-            "(() => { const s=document.querySelector('.browser-menu summary:hover'); "
-            "if(s && !s.parentElement.open) return 'summary'; "
-            "const a=document.querySelector('.browser-menu a:hover'); "
-            "return a ? new URL(a.href).searchParams.get('name') : null; })()",
-            hovered,
-        )
-
     def _open_management(self, name):
         """One of Steed's pages (Downloads, History…) in its tab, as Ctrl+J
         opens Downloads, from every menu: from New Tab's ☰ Downloads was a
@@ -12445,18 +12309,6 @@ class BrowserWindow(QMainWindow):
         if self._closing or name not in PAGES:
             return
         return self._new_tab(url="steed:" + name, return_tab=True)
-
-    def _close_newtab_menu(self):
-        """New Tab's own ☰ dropdown closes once something in its panels is
-        chosen (it stayed open under what opened: everyday review, r10)."""
-        tab = self._current_browser_tab() if self.tabs else None
-        if tab is not None and self._builtin_menu_page(tab):
-            webengine.run_script(
-                tab.page(),
-                "document.querySelectorAll('details.browser-menu[open]')"
-                ".forEach(d => { d.open = false; })",
-                world=webengine.STEED_WORLD,
-            )
 
     def _embed_workspace(self, tab, name):
         if name == "settings":
@@ -13292,6 +13144,24 @@ class BrowserWindow(QMainWindow):
             self.status_bar.showMessage(str(error), 6000)
 
     def _customize_new_tab(self):
+        """☰ → Tools → Customize New Tab…: on Steed's own New Tab its
+        Customize panel opens in place (its button shown or not); elsewhere,
+        All New Tab settings."""
+        tab = self._current_browser_tab() if self.tabs else None
+        if (
+            tab is not None
+            and page_name(tab.url()) == "newtab"
+            and not self.profile_manager.registry.start_pages.state(
+                self.profile_manager.current_profile_name
+            )["html"]
+        ):
+            webengine.run_script(
+                tab.page(),
+                "(() => { const panel = document.querySelector('details.customize');"
+                " if (panel) panel.open = true; return !!panel; })()",
+                world=webengine.STEED_WORLD,
+            )
+            return None
         return self._open_management("newtab-settings")
 
     def _start_news_changed(self, profile):
@@ -13516,8 +13386,6 @@ class BrowserWindow(QMainWindow):
             and [key for key, _ in params] == ["q", "a"]
         ):
             self._welcome_answer(params[0][1], params[1][1])
-        elif action == "menu" and len(params) == 1 and params[0][0] == "name":
-            self._newtab_menu_at(tab, params[0][1])
         elif action == "newtab-set" and params:
             if params in ([("glass", "1")], [("glass", "0")]):
                 pages.keep_open.add(profile)
@@ -13528,8 +13396,8 @@ class BrowserWindow(QMainWindow):
             except (ValueError, OSError) as error:
                 self.status_bar.showMessage(str(error), 5000)
         elif not params:
-            if action == "customize":
-                self._customize_new_tab()
+            if action == "customize":  # The panel's All New Tab settings…
+                self._open_management("newtab-settings")
             elif action == "bookmark":
                 self._edit_bookmark()
             elif action == "bookmarks":

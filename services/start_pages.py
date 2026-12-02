@@ -1122,9 +1122,8 @@ class StartPages(QObject):
             title="Welcome to Steed",
             css=css,
             body=body,
-            menu=newtab_menu(agents=agent_features(self.registry.config))
-            if styles.get(profile)["newtab_menu"]
-            else "",
+            # The ☰ menu is the toolbar's, one for every page.
+            menu="",
             profile=escape(profile_label + private_note),
             profile_help=escape(profile_help),
             body_class="onboarding",
@@ -1181,7 +1180,6 @@ class StartPages(QObject):
         styles = self.registry.page_style
         dark = styles.dark(profile)
         agents = agent_features(self.registry.config)
-        menu = newtab_menu(agents=agents) if styles.get(profile)["newtab_menu"] else ""
         private = profile == "search"
         glass = styles.get(profile)["glass"]
         classic = sections is not None
@@ -1203,20 +1201,13 @@ class StartPages(QObject):
             else ""
         )
         live, credit, scrim = self.live_parts(profile, settings)
-        has_menu = bool(menu)
-        in_menu = has_menu and settings["gear_in_menu"]
-        opened = profile in self.keep_open
         panel = customize_panel(
             settings,
-            open_=opened,
+            open_=profile in self.keep_open,
             glass=glass,
-            in_menu=in_menu,
-            menu_available=has_menu,
             photo=self.photos.current(),
             more_open=profile in self.keep_more,
         )
-        if in_menu:
-            menu, panel = newtab_menu(panel, open_=opened, agents=agents), ""
         return (
             Template(SIMPLE_PAGE)
             .substitute(
@@ -1244,7 +1235,6 @@ class StartPages(QObject):
                     name for name, on in (("scrim", scrim), ("glass", glass)) if on
                 ),
                 svg=REFRACT_SVG if glass else "",
-                menu=menu,
                 # Incognito says what it means under the search box (it has
                 # no errands: agents are not available there).
                 errands=INCOGNITO_NOTE
@@ -1792,9 +1782,6 @@ AGENT_TOUR = (
 )
 
 
-# The gear's panel and the ☰ menu are one group: opening one closes the
-# other (the page runs no script; <details name> does it).
-MENU_GROUP = ' name="newtab-menus"'
 # A click elsewhere or Escape closes them, as a popup closes. Steed runs this
 # in its own script world once New Tab has loaded (the page has no script).
 LIGHT_DISMISS = """(() => {
@@ -1802,7 +1789,7 @@ LIGHT_DISMISS = """(() => {
   window.steedLightDismiss = true;
   const close = inside => {
     for (const menu of document.querySelectorAll(
-        "details.customize[open], details.browser-menu[open]"))
+        "details.customize[open]"))
       if (!inside || !menu.contains(inside)) menu.open = false;
   };
   document.addEventListener("click", event => close(event.target), true);
@@ -1827,19 +1814,13 @@ LIGHT_DISMISS = """(() => {
 })()"""
 
 
-def customize_panel(
-    settings,
-    open_=False,
-    glass=False,
-    in_menu=False,
-    menu_available=True,
-    photo=None,
-    more_open=False,
-):
-    """The gear's panel: links to Steed actions (the page runs no script).
-    Calm first: the background as three tiles, what goes with the one
-    chosen, and glass; everything else under More options.
-    in_menu: a row inside the ☰ menu rather than its own button."""
+def customize_panel(settings, open_=False, glass=False, photo=None, more_open=False):
+    """New Tab's one corner button, Customize, and its panel: links to Steed
+    actions (the page runs no script). Calm first: the background as three
+    tiles, what goes with the one chosen, and glass; everything else under
+    More options. With the button hidden (Show settings button), ☰ → Tools
+    → Customize New Tab… opens the same panel in place."""
+    hidden = settings.get("gear_in_menu", False)
     from urllib.parse import quote
 
     # Every choice is one segmented control (✓ pills, Shown/Hidden pairs and
@@ -2020,17 +2001,16 @@ def customize_panel(
             settings["layout"],
         )
     )
-    if menu_available:
-        more.append(
-            # Hidden, Customize is in the ☰ menu ("This button: On its own /
-            # In the ☰ menu" didn't say which button: design review).
-            segmented(
-                "Show settings button",
-                "gear_in_menu",
-                (("0", "Shown"), ("1", "Hidden")),
-                "1" if in_menu else "0",
-            )
+    more.append(
+        # Hidden, Customize is in the ☰ menu ("This button: On its own / In
+        # the ☰ menu" didn't say which button: design review, 2026-12-02).
+        segmented(
+            "Show settings button",
+            "gear_in_menu",
+            (("0", "Shown"), ("1", "Hidden")),
+            "1" if hidden else "0",
         )
+    )
     more.append(
         '<a class="more" href="steed://action/customize">All New Tab settings…</a>'
     )
@@ -2038,17 +2018,20 @@ def customize_panel(
         f'<details class="more-options"{" open" if more_open else ""}>'
         "<summary>More options</summary>" + "".join(more) + "</details>"
     )
+    # One button (a pencil, named as you point at it): the gear and a second
+    # ☰ menu of New Tab's own sat side by side (design review, 2026-12-02).
     summary = (
-        '<summary class="row">' + GEAR + "Customize New Tab</summary>"
-        if in_menu
-        else '<summary class="icon" title="Customize New Tab"'
-        ' aria-label="Customize New Tab">' + GEAR + "</summary>"
+        '<summary class="customize-button" title="Customize New Tab"'
+        ' aria-label="Customize New Tab">' + PENCIL + '<span class="customize-label"'
+        ' aria-hidden="true">Customize</span></summary>'
+    )
+    classes = (
+        "customize" + (" kept" if open_ else "") + (" hidden-button" if hidden else "")
     )
     return (
         # Kept open after a choice (the page is drawn again): it is already
         # there, so it does not arrive again.
-        f'<details class="customize{" kept" if open_ else ""}"'
-        f"{'' if in_menu else MENU_GROUP}{' open' if open_ else ''}>"
+        f'<details class="{classes}"{" open" if open_ else ""}>'
         + summary
         + '<div class="panel">'
         + "".join(parts)
@@ -2096,10 +2079,25 @@ body.scrim { color: #fff; }
   background: linear-gradient(#ffffffbf, #ffffff9e 40%, #ffffffc7); }
 :root:not([data-theme=dark]) body.scrim { color: var(--ink); }
 .corner { position: fixed; top: 14px; right: 18px; display: flex; gap: 8px; align-items: center; z-index: 5; }
-.corner .icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
-  color: inherit; background: color-mix(in srgb, var(--surface) 35%, transparent); backdrop-filter: blur(6px); }
-.corner .icon:hover { background: color-mix(in srgb, var(--surface) 70%, transparent); }
-.corner .icon svg { width: 20px; height: 20px; }
+/* One corner button, Customize: a pencil that says its name as you point
+   at it, focus it, or open it. */
+.customize-button { display: flex; align-items: center; height: 38px; padding: 0 9px; border-radius: var(--radius-full);
+  color: inherit; font-size: var(--text-sm); font-weight: var(--weight-label); white-space: nowrap;
+  background: color-mix(in srgb, var(--surface) 35%, transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur)); backdrop-filter: blur(var(--glass-blur));
+  transition: background-color var(--motion-micro) var(--ease-enter), padding var(--motion-popover) var(--ease-enter); }
+.customize-button svg { flex: none; width: 20px; height: 20px; }
+.customize-label { display: inline-block; max-width: 0; overflow: hidden; opacity: 0;
+  transition: max-width var(--motion-popover) var(--ease-enter), opacity var(--motion-popover) var(--ease-enter),
+    margin var(--motion-popover) var(--ease-enter); }
+.customize-button:hover, .customize-button:focus-visible, .customize[open] > .customize-button { padding-right: 14px; }
+.customize-button:hover .customize-label, .customize-button:focus-visible .customize-label,
+.customize[open] > .customize-button .customize-label { max-width: 120px; margin-left: 7px; opacity: 1; }
+.customize-button:hover { background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.customize-button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+/* Shown or not (Show settings button), the panel is there for ☰ → Tools →
+   Customize New Tab… to open. */
+.customize.hidden-button > .customize-button { display: none; }
 /* The name, search box and errands sit at the same height whatever comes
    below them, as in Chrome (centred, two rows of top sites lifted them, so
    a click by position missed in another window: power review, round 9). */
@@ -2132,33 +2130,11 @@ body.scrim .wordmark { text-shadow: 0 2px 24px #0006; }
 .incognito-note { margin: 18px auto 0; max-width: 520px; font-size: 14px; line-height: 1.5; opacity: .85; }
 .incognito-note strong { display: block; font-size: 16px; }
 .credit:hover { opacity: 1; text-decoration: underline; }
-.browser-menu { position: relative; font-size: 14px; }
-.browser-menu > summary { list-style: none; cursor: pointer; font-size: 0; display: grid; place-items: center;
-  width: 38px; height: 38px; border-radius: 50%; background: color-mix(in srgb, var(--surface) 35%, transparent);
-  backdrop-filter: blur(6px); }
-.browser-menu > summary::-webkit-details-marker { display: none; }
-.browser-menu > summary::before { content: "☰"; font-size: 18px; }
-.browser-menu > div { position: absolute; right: 0; top: 100%; margin-top: 6px; min-width: 190px; padding: 7px;
-  border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: 0 8px 24px #0002; }
-.browser-menu a { display: block; padding: 8px 12px; text-decoration: none; color: var(--ink); border-radius: 6px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
 .customize { position: relative; }
-.browser-menu .customize summary.row { display: flex; align-items: center; gap: 9px; padding: 8px 12px; white-space: nowrap;
-  border-radius: 6px; color: var(--ink); font-size: 14px; }
-.browser-menu .customize summary.row svg { width: 16px; height: 16px; flex: none; }
-.browser-menu .customize summary.row:hover, .browser-menu .customize[open] summary.row { background: var(--soft); }
-.browser-menu .customize .panel { position: static; width: 290px; margin: 4px 0 0; padding: 8px 6px 4px;
-  border: 0; border-top: 1px solid var(--border); border-radius: 0; box-shadow: none; background: none; }
-.browser-menu .customize[open] ~ a, .browser-menu .customize[open] ~ hr { display: none; }
-.browser-menu .panel .pill { display: inline-block; padding: 5px 11px; border-radius: 999px; }
-.browser-menu .panel .swatch { display: block; padding: 0; border-radius: 50%; }
-.browser-menu .panel .more { padding: 0; }
-.browser-menu > div { max-height: calc(100vh - 80px); overflow-y: auto; }
-body.glass .browser-menu .customize .panel { background: none; backdrop-filter: none; box-shadow: none; border-top-color: var(--glass-edge); }
-body.glass .browser-menu .customize summary.row { color: inherit; }
 .customize summary { list-style: none; cursor: pointer; }
 .customize summary::-webkit-details-marker { display: none; }
-.customize[open] > summary.icon { background: var(--surface); color: var(--ink); }
+.customize[open] > .customize-button { background: var(--surface); color: var(--ink); }
 .panel { position: absolute; right: 0; top: calc(100% + 8px); width: var(--customize-width); padding: 14px 16px 16px;
   border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--ink);
   box-shadow: 0 12px 40px #0003; text-align: left; font-size: 14px; }
@@ -2248,16 +2224,11 @@ html:not([data-effects=minimal]) .ghost-tile > span::after {
 :root[data-theme="dark"] .top-sites .letter.initial { color: hsl(var(--hue) 80% 84%);
   background: color-mix(in srgb, hsl(var(--hue) 60% 45%) 45%, var(--surface)); }
 """
-GEAR = (
+# Customize's pencil.
+PENCIL = (
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"'
     ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-    '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8'
-    " 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0"
-    " 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7"
-    " 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2"
-    " 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7"
-    " 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3"
-    ' 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
+    '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>'
 )
 GLASS_CSS = """
 /* ---- Liquid glass ---- */
@@ -2267,19 +2238,16 @@ body.glass:not(.scrim) { --glass: #ffffff8c; --glass-low: #ffffff40; --glass-edg
   --glass-panel: #ffffffa6; }
 :root[data-theme="dark"] body.glass:not(.scrim) { --glass: #ffffff1f; --glass-low: #ffffff0a;
   --glass-edge: #ffffff40; --glass-shine: #ffffff66; --glass-panel: #1e273599; }
-body.glass .search, body.glass .panel, body.glass .corner .icon, body.glass .browser-menu > summary,
-body.glass .browser-menu > div {
+body.glass .search, body.glass .panel, body.glass .customize-button {
   color: var(--glass-ink); border: 1px solid var(--glass-edge);
   background: linear-gradient(160deg, var(--glass), var(--glass-low));
   -webkit-backdrop-filter: blur(16px) saturate(190%); backdrop-filter: url(#steed-refract) blur(16px) saturate(190%);
   box-shadow: inset 0 1px 0 var(--glass-shine), inset 0 -1px 1px #ffffff26, inset 0 0 22px #ffffff14,
     0 12px 36px #00000033; }
-body.glass .panel, body.glass .browser-menu > div { background: var(--glass-panel); color: inherit;
+body.glass .panel { background: var(--glass-panel); color: inherit;
   backdrop-filter: blur(30px) saturate(200%); }
-body.glass.scrim .panel, body.glass.scrim .browser-menu > div { background: #14182466; }
+body.glass.scrim .panel { background: #14182466; }
 body.glass .panel h2, body.glass .panel h3 { color: inherit; opacity: .75; }
-body.glass .browser-menu a { color: inherit; }
-body.glass .browser-menu hr { border: 0; border-top: 1px solid var(--glass-edge); opacity: .45; }
 body.glass .search { position: relative; height: 58px; border-radius: 29px; overflow: hidden;
   transition: transform .45s cubic-bezier(.25, 1.6, .45, 1), box-shadow .3s; }
 body.glass .search:focus-within { transform: scale(1.015); border-color: var(--glass-shine);
@@ -2296,20 +2264,18 @@ body.glass .search input::placeholder { color: inherit; opacity: .86; }
 body.glass .search { background: linear-gradient(160deg, var(--glass), var(--glass-low)),
   color-mix(in srgb, var(--canvas) 78%, transparent); }
 body.glass .wordmark { text-shadow: 0 1px 0 #ffffff59, 0 8px 32px #00000040; }
-body.glass .corner .icon:hover, body.glass .browser-menu > summary:hover { transform: scale(1.06); }
-body.glass .corner .icon, body.glass .browser-menu > summary { transition: transform .35s cubic-bezier(.25, 1.6, .45, 1); }
 body.glass .pill { border-color: var(--glass-edge); color: inherit; background: var(--glass-low); }
 body.glass .pill:hover { background: var(--glass); }
 body.glass .pill.on { background: var(--glass-shine); border-color: var(--glass-shine); color: #141824;
   box-shadow: inset 0 1px 0 #fff, 0 2px 8px #0000002e; }
 body.glass .more { color: inherit; }
-body.glass .customize[open] > summary.icon { background: var(--glass-shine); color: #141824; }
+body.glass .customize[open] > .customize-button { background: var(--glass-shine); color: #141824; }
 body.glass .top-sites .letter { color: inherit; border-color: var(--glass-edge);
   background: linear-gradient(160deg, var(--glass), var(--glass-low)); box-shadow: inset 0 1px 0 var(--glass-shine), 0 10px 26px -16px #000a; }
 body.glass .top-sites .letter.initial { color: #fff; text-shadow: 0 1px 3px #0006;
   background: linear-gradient(160deg, hsl(var(--hue) 70% 58% / .78), hsl(var(--hue) 65% 38% / .62)); }
 @media (prefers-reduced-motion: reduce) { body.glass .search::before { animation: none; }
-  body.glass .search, body.glass .corner .icon { transition: none; } }
+  body.glass .search { transition: none; } }
 """
 # Bends what shows through the glass near its edges, like thick glass.
 REFRACT_SVG = (
@@ -2340,8 +2306,6 @@ body { font-family: var(--steed-font, "Mona Sans", system-ui, sans-serif); font-
     0 0 32px -14px var(--accent), 0 18px 50px -18px #000a; transform: translateY(-1px) scale(1.01); }
 .search input { font-weight: 500; }
 .search input::placeholder { color: var(--text-secondary); font-weight: 450; }
-.corner .icon, .browser-menu > summary { transition: background-color .2s, transform .35s cubic-bezier(.34, 1.45, .64, 1); }
-.corner .icon:hover, .browser-menu > summary:hover { transform: scale(1.08); }
 html:not([data-effects=minimal]) body::before { transition: background-image .9s ease; }
 /* Customize: calm first, the rest under More options. */
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -2371,7 +2335,7 @@ body.glass .panel .setting-label { color: inherit; opacity: .8; }
 body.glass .panel .steed-segmented { background: color-mix(in srgb, var(--canvas) 45%, transparent); }
 body.glass .panel .steed-segmented > a { color: inherit; }
 .panel .photo-tools { margin-top: 8px; }
-.panel .pill.primary, .browser-menu .panel .pill.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600; }
+.panel .pill.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600; }
 .more-options { margin-top: 14px; border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); padding-top: 10px; }
 /* A button of its own, readable on any photo (grey text on the panel's glass
    all but vanished over a dark one). */
@@ -2531,7 +2495,7 @@ SIMPLE_PAGE = (
     " object-src 'none'\">"
     '<title>New Tab</title><style>$css</style><style id="steed-live">$live</style>'
     '</head><body class="$scrim">$svg'
-    '<div class="corner">$panel$menu</div>$note'
+    '<div class="corner">$panel</div>$note'
     '<main class="$main">$wordmark$search$errands$sections</main>'
     '<span id="steed-credit">$credit</span></body></html>'
 )
@@ -2854,31 +2818,6 @@ def errand_links(settings, private, ready=True):
             for name, label in ERRANDS
         )
         + "</nav>"
-    )
-
-
-def newtab_menu(extra="", open_=False, agents=True):
-    """The ☰ menu; extra goes first in its dropdown (the Customize row).
-    agents: Settings → Agents → Agent features is on."""
-    links = "".join(
-        f'<a href="steed://action/menu?name={name}">{label}</a>'
-        for name, label in (
-            ("general", "Tools"),
-            ("profile", "Profile"),
-            ("tabs", "Tabs"),
-            ("view", "View"),
-            ("cookies", "History"),
-            ("agents", "Agents"),
-        )
-        if agents or name != "agents"
-    )
-    return (
-        f'<details class="browser-menu"{MENU_GROUP}{" open" if open_ else ""}>'
-        "<summary>☰ Browser menu</summary><div>"
-        + extra
-        + links
-        + '<a href="steed://style/">Style</a><hr>'
-        + '<a href="steed://settings/">Open in Settings</a></div></details>'
     )
 
 

@@ -58,9 +58,9 @@ titles are cut to a word or so (about ten in a 1280-pixel window), a tip
 offers **Put tabs on the side**, where titles fit, or groups (right-click a
 tab); **Not now** leaves the tabs as they are, and it is not offered again.
 
-Steed starts calm: in the New Tab's ☰ menu, pointing at a section (Tools,
-Tabs…) opens its panel, while pages (Settings, Style, Customize) wait for a
-click; Customize New Tab shows the background as three pictures (photo, colour,
+Steed starts calm: New Tab has one button in its corner, **Customize** (Steed's
+menus are the toolbar's ☰, the same on every page); Customize shows the
+background as three pictures (photo, colour,
 your image) and what goes with the one chosen, with the rest under *More
 options*; the agent sidebar shows one way to start (others under *Other ways
 to start*); Settings shows each explanation as one quiet line, the rest
@@ -678,10 +678,12 @@ or in Customize); until it arrives, or offline, the page shows the dusk colours
 of Welcome's Photo tile under light text, never Colour's pale wash. While a
 New Tab's photo (or your own image) is still being drawn, the page shows the
 picture's own colour, not a grey page.
-Picsum is only contacted while a profile uses the photo background. The gear
-at the top right opens a panel on the page itself, and ☰ opens Steed's menus;
-opening one closes the other, and a click elsewhere on the page or Escape
-closes either, as a popup closes. The panel opens beside the page and the
+Picsum is only contacted while a profile uses the photo background.
+**Customize**, the pencil at the top right (it says its name as you point at
+it), is New Tab's one button: it opens a panel on the page itself, and a click
+elsewhere on the page or Escape closes it, as a popup closes. Steed's menus are
+the toolbar's ☰, the same on every page (New Tab had a ☰ of its own, a second
+copy of them). The panel opens beside the page and the
 page makes room for it, so it never covers the search box or the chips you
 are tuning (in a narrow window it rises from the bottom and the page moves
 up). Each choice in it is one segmented control (the arrows move along it).
@@ -702,7 +704,7 @@ In the panel you can choose:
   colour, in light and dark mode; *Steed's own* keeps Steed's usual ones.
   Custom colours set in Style always win.
 - **Layout**: Simple (above) or Classic: the same page (the name, the
-  search box, the background and its colours, the corner buttons) with your
+  search box, the background and its colours, the Customize button) with your
   sections under the search box as cards, in your order: bookmarks, recently
   closed, recent visits, news. Classic's name is smaller and higher and its
   sites one row, so the cards fit a 1280×800 window; each card shows as many
@@ -762,12 +764,12 @@ In the panel you can choose:
   nearly solid and frosted (smoked glass with Liquid glass), so the hint
   reads at 4.5:1 or more over any photo, white or black. Incognito's
   box always says it. **All New Tab settings…** has the same switch.
-- **Show settings button**: *Shown*, the gear as its own button, or *Hidden*,
-  where Customize New Tab is the first row of the ☰ menu and opens the same
-  panel in place (the gear stays when the New Tab ☰ menu is turned off in
-  Style). **All New Tab settings…** has the same switch.
+- **Show settings button**: *Shown*, Customize in the corner, or *Hidden*,
+  a bare corner: ☰ → Tools → **Customize New Tab…** opens the same panel in
+  place (on New Tab it always does; elsewhere it opens All New Tab
+  settings). **All New Tab settings…** has the same switch.
 
-**More options…** (also Tools → Customize New Tab…) opens the full dialog
+**All New Tab settings…**, at the foot of More options, opens the full page
 with the classic sections, a feed, a custom colour and your own HTML.
 
 ### Your own steed: pages
@@ -1302,12 +1304,11 @@ Enter opens a sub-menu at its first row, ← goes back, Enter chooses, and
 Escape closes one panel at a time; the window's shortcuts (Ctrl+Shift+P, F11…)
 close it and run. With *Simpler tabs and menus* (Settings → View) it is a Qt menu, as tall
 as the screen allows, scrolling past it.
-A section opened from the New Tab ☰ menu appears beside the menu (on its
-left when there is no room on the right), never over it, and a sub-menu
-(such as Extensions ›) opens as its own panel beside the section. Hovering
-only opens sub-menus; everything else (Settings, Downloads, …) needs a click,
-and a pick closes every panel, the ☰ menu under a sub-menu's sub-menu too
-(New Tab's own ☰ dropdown as well). Steed's pages (Settings, Downloads,
+A sub-menu (such as Extensions ›) opens as its own panel beside the one it
+came from (on its left when there is no room on the right), never over it.
+Hovering only opens sub-menus; everything else (Settings, Downloads, …) needs
+a click, and a pick closes every panel, the ☰ menu under a sub-menu's
+sub-menu too. Steed's pages (Settings, Downloads,
 History, Style…) open in their tabs from every menu, as `Ctrl+J` opens
 Downloads; dialogs (Keyboard Shortcuts, Manage Extensions…) open beside the
 click. A
@@ -1339,7 +1340,7 @@ classic scroll bars, set `"thin_scrollbars": false` in
 
 ### Liquid glass
 
-**View → Appearance → Liquid Glass** (also the new tab's gear panel under *Look*, or the
+**View → Appearance → Liquid Glass** (also New Tab's Customize panel, or the
 Style page's Browser bars section) switches the profile to a glass look: tabs
 become frosted pills lit by the accent colour (the current one, along the top,
 grows out of the toolbar with curved feet), the toolbar and address field
