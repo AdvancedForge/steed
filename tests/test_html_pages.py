@@ -152,6 +152,37 @@ class HtmlPageTests(unittest.TestCase):
             self.value(controller, "$('color-surface').value"), in_use["surface"]
         )
 
+    def test_opening_style_from_new_tabs_menu_is_not_a_load_error(self):
+        # Design review (pass 1): New Tab's ☰ → Style showed Style with an
+        # "Error loading page" toast over it, nothing broken. Steed refuses
+        # the link and shows its page in place; the engine reports that
+        # refused load as failed, which is not an error to report.
+        window = BrowserWindow()
+        self.windows.append(window)
+        window.show()
+        tab = window._new_tab(return_tab=True)
+        link = "document.querySelector('a[href=\"steed://style/\"]')"
+        found = []
+
+        def look():
+            tab.page().runJavaScript(f"!!{link}", found.append)
+            return bool(found and found[-1])
+
+        self.wait_for(look)
+        messages, finished = [], []
+        window.status_bar.messageChanged.connect(messages.append)
+        tab.loadFinished.connect(finished.append)
+        tab.page().runJavaScript(
+            "document.querySelector('details.browser-menu').open = true;"
+            f" {link}.click()"
+        )
+        self.wait_for(lambda: tab.workspace_name == "style" and finished)
+        controller = tab.workspace_controller
+        self.wait_for(lambda: controller.surface.ready)
+        self.assertIn(False, finished)  # The refused load, as the engine says.
+        self.assertNotIn("Error loading page", messages)
+        self.assertNotEqual(window.status_bar.currentMessage(), "Error loading page")
+
     def test_style_page_sets_tab_and_toolbar_style_for_every_window(self):
         from browser.layout_preferences import preferences_from_config
 

@@ -9584,7 +9584,14 @@ class BrowserWindow(QMainWindow):
         if tab == self.tabs[self.current_tab_index]:
             self._update_history_buttons()
             if ok or not getattr(tab, "quiet_stop", False):
-                answered = ok or getattr(tab, "site_answered", False)
+                # One of Steed's own pages shown in place (New Tab's ☰ →
+                # Style): the engine reports the load Steed refused for it
+                # as failed, with nothing broken (design review, 2026-12-02).
+                answered = (
+                    ok
+                    or getattr(tab, "site_answered", False)
+                    or bool(tab.workspace_name)
+                )
                 self.status_bar.showMessage(
                     "Ready" if answered else "Error loading page"
                 )
