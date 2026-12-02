@@ -720,6 +720,30 @@ class LiveTabsTests(unittest.TestCase):
             window.live_label.text().startswith("Codex is using this tab."),
         )
 
+    def test_the_details_are_a_few_short_lines_without_counts(self):
+        # Round 9 (ai): Show details was a dense block of eleven lines with
+        # an oddly exact "102 actions". A few short lines, the time limit
+        # the only number.
+        from ui.tab_control import details
+
+        window, view = self.window()
+        for send in (False, True):
+            with self.subTest(send_forms=send):
+                text = details("work", [view], send)
+                lines = text.splitlines()
+                self.assertLessEqual(len(lines), 7)
+                self.assertNotRegex(text, r"\d+ actions")
+                self.assertNotIn("•", text)
+                self.assertIn("after 10 minutes", text)
+                self.assertIn("Take Back", text)
+                self.assertIn("Where: your work profile", text)
+                for line in lines:
+                    self.assertLessEqual(len(line.split()), 30, line)
+        self.assertIn(
+            "can't press buttons or send forms", details("work", [view], False)
+        )
+        self.assertIn("press buttons, send forms", details("work", [view], True))
+
     def test_handing_a_tab_over_never_moves_the_page(self):
         # Round 9 (everyday): the banner pushed the page down when a tab was
         # handed over, so the page jumped under the pointer. It sits over the

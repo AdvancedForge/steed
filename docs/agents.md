@@ -1152,7 +1152,9 @@ preserves that task page.
    and send forms** (not offered in Always ask, where every button and form
    is yours); your last choice is chosen next time, here
    and when an agent asks for your tabs. The dialog says in one plain sentence what the
-   agent may do; **Show details** lists the profile, sites and exact actions.
+   agent may do; **Show details** adds a few short lines: the profile, the
+   sites, what it may and can't do, and that it stops at Take Back or after
+   10 minutes (no counts of actions).
    Steed's own pages (New Tab, Settings) have no web address to hand over: with
    one in front, the dialog offers **Your last website tab** (the one you had
    in front of you last in this window), and with no website open it says
