@@ -266,9 +266,40 @@ class CommandPalette(QDialog):
         self.surface = HtmlSurface("palette", self, label="command palette")
         self.surface.command.connect(self.command)
         layout.addWidget(self.surface)
+        # Glass in the menus' rounded panel (palette.css on the tokens): it
+        # was a dark rectangle with no blur and corners of its own (design
+        # review). Its page draws the tint over the frosted window behind.
+        self.backdrop = self.frosted = None
+        self.setStyleSheet("QDialog QWidget { background: transparent; }")
+        self.surface.transparent = True
+        layout.setContentsMargins(0, 0, 0, 0)
+
+    def _frost(self):
+        if getattr(self, "backdrop", False) is False or self.native:
+            return
+        from ui.html_menu import behind
+
+        colors = getattr(getattr(self.browser, "address_bar", None), "colors", {})
+        self.backdrop, self.frosted = behind(
+            self, self.browser, colors.get("menu") or colors.get("toolbar") or "#202020"
+        )
+
+    def paintEvent(self, event):
+        if getattr(self, "backdrop", None) is None:
+            return super().paintEvent(event)
+        from ui.html_menu import paint_rounded
+
+        paint_rounded(self, self.backdrop, self.frosted)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if self.isVisible():
+            self._frost()
+            self.update()
 
     def showEvent(self, event):
         self.idle.stop()
+        self._frost()
         super().showEvent(event)
 
     # Set by the window from the memory mode; negative keeps the palette loaded.

@@ -27,6 +27,45 @@ ROOT_MAX_HEIGHT = 760
 ZOOM_STEPS = {"zoom-out": -1, "zoom-reset": 0, "zoom-in": 1}
 
 
+def behind(popup, owner, fill):
+    """What a window shows behind a frameless popup (its corners, outside
+    its rounded panel), and a frosted copy for inside it. Rounded panels
+    without asking the desktop for see-through windows (not every desktop
+    draws one)."""
+    from PyQt6.QtGui import QColor, QPainter, QPixmap
+
+    from ui.chrome_style import blurred
+
+    backdrop = QPixmap(popup.size())
+    backdrop.fill(QColor(fill))
+    area = QRect(owner.mapFromGlobal(popup.pos()), popup.size())
+    shown = area.intersected(owner.rect())
+    if not shown.isEmpty():
+        painter = QPainter(backdrop)
+        painter.drawPixmap(shown.topLeft() - area.topLeft(), owner.grab(shown))
+        painter.end()
+    return backdrop, blurred(backdrop)
+
+
+def paint_rounded(popup, backdrop, frosted, radius=None):
+    """Paint behind(): the window's own corners, frosted glass in the
+    rounded panel (its page draws the panel's tint over it)."""
+    from PyQt6.QtCore import QRectF
+    from PyQt6.QtGui import QPainter, QPainterPath
+
+    radius = RADIUS if radius is None else radius
+    painter = QPainter(popup)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.drawPixmap(0, 0, backdrop)  # The corners: what is behind.
+    shape = QPainterPath()
+    shape.addRoundedRect(
+        QRectF(popup.rect()).adjusted(0.5, 0.5, -0.5, -0.5), radius, radius
+    )
+    painter.setClipPath(shape)
+    painter.drawPixmap(0, 0, frosted)
+    painter.end()
+
+
 def browser_window_of(widget):
     """The browser window a widget is in (the one that shows Steed's
     menus), or None for a widget on its own."""
@@ -188,21 +227,9 @@ class HtmlMenu(QDialog):
 
     def _snapshot(self):
         """What the browser window shows behind this panel, and a frosted copy."""
-        from PyQt6.QtCore import QRect
-        from PyQt6.QtGui import QColor, QPainter, QPixmap
-
-        from ui.chrome_style import blurred
-
-        backdrop = QPixmap(self.size())
-        backdrop.fill(QColor(self._colors().get("menu", "#202020")))
-        owner = self.owner
-        area = QRect(owner.mapFromGlobal(self.pos()), self.size())
-        shown = area.intersected(owner.rect())
-        if not shown.isEmpty():
-            painter = QPainter(backdrop)
-            painter.drawPixmap(shown.topLeft() - area.topLeft(), owner.grab(shown))
-            painter.end()
-        self.backdrop, self.frosted = backdrop, blurred(backdrop)
+        self.backdrop, self.frosted = behind(
+            self, self.owner, self._colors().get("menu", "#202020")
+        )
 
     def showEvent(self, event):
         self._snapshot()
@@ -225,19 +252,7 @@ class HtmlMenu(QDialog):
     def paintEvent(self, event):
         if self.backdrop is None:
             return super().paintEvent(event)
-        from PyQt6.QtCore import QRectF
-        from PyQt6.QtGui import QPainter, QPainterPath
-
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.drawPixmap(0, 0, self.backdrop)  # The corners: what is behind.
-        shape = QPainterPath()
-        shape.addRoundedRect(
-            QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), RADIUS, RADIUS
-        )
-        painter.setClipPath(shape)
-        painter.drawPixmap(0, 0, self.frosted)
-        painter.end()
+        paint_rounded(self, self.backdrop, self.frosted)
 
     def _root(self):
         """This is the ☰ menu itself (no title or footer: it is all rows)."""
