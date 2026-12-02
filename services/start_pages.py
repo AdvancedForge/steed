@@ -55,10 +55,14 @@ DEFAULT_SETTINGS = {
     # will appear there), and the ones you removed from it.
     "top_sites": True,
     "hidden_sites": [],
+    # Sites pinned to the top sites, first and in this order, whatever your
+    # history says ([site, address] each; Firefox's Pin).
+    "pinned_sites": [],
     # "Search or enter a web address" in the search box (More options hides it).
     "search_hint": True,
 }
 MAX_HIDDEN_SITES = 200
+MAX_PINNED_SITES = 8  # As many as New Tab shows top sites.
 # Incognito's New Tab: its own dark purple, not a profile's photo.
 INCOGNITO_SETTINGS = {**DEFAULT_SETTINGS, "background": "color", "color": "#1d1630"}
 LAYOUTS = ("simple", "classic")
@@ -459,6 +463,22 @@ def clean_settings(value):
         or not all(isinstance(site, str) and site_host(site) for site in hidden_sites)
     ):
         raise ValueError("Choose the sites to leave out of top sites")
+    pinned_sites = value.get("pinned_sites", [])
+    if (
+        not isinstance(pinned_sites, list)
+        or len(pinned_sites) > MAX_PINNED_SITES
+        or not all(
+            isinstance(pin, list)
+            and len(pin) == 2
+            and all(isinstance(part, str) for part in pin)
+            and site_host(pin[0])
+            for pin in pinned_sites
+        )
+    ):
+        raise ValueError("Choose the sites to pin to New Tab")
+    pinned = {}
+    for site, address in pinned_sites:
+        pinned.setdefault(site_host(site), web_url(address))
     if layout not in LAYOUTS or background not in BACKGROUNDS or every not in PERIODS:
         raise ValueError("Choose a layout, background and photo schedule Steed offers")
     if not isinstance(color, str) or (
@@ -479,6 +499,7 @@ def clean_settings(value):
         "errands": errands,
         "top_sites": top_sites,
         "hidden_sites": list(dict.fromkeys(site_host(site) for site in hidden_sites)),
+        "pinned_sites": [[site, address] for site, address in pinned.items()],
         "search_hint": search_hint,
         "photo_source": source,
         "photo_folder": folder,
@@ -1362,15 +1383,51 @@ class StartPages(QObject):
             self.refresh_photo(settings)
 
     def hide_site(self, profile, site):
-        """Leave a site out of New Tab's top sites (its history stays)."""
+        """Leave a site out of New Tab's top sites (its history stays), pinned
+        or not."""
         site = site_host(site) if isinstance(site, str) else ""
         if not site:
             raise ValueError("Not a site")
         settings = self.state(profile)["settings"]
         hidden = [s for s in settings["hidden_sites"] if s != site] + [site]
+        pinned = [p for p in settings.get("pinned_sites", []) if p[0] != site]
         self.configure(
-            profile, {**settings, "hidden_sites": hidden[-MAX_HIDDEN_SITES:]}
+            profile,
+            {
+                **settings,
+                "hidden_sites": hidden[-MAX_HIDDEN_SITES:],
+                "pinned_sites": pinned,
+            },
         )
+
+    def pin_site(self, profile, site, address):
+        """Keep a site's tile on New Tab, after those pinned before it and
+        ahead of the most visited (everyday review, r11: tiles were only
+        recent history, with no way to keep one)."""
+        site = site_host(site) if isinstance(site, str) else ""
+        if not site:
+            raise ValueError("Not a site")
+        address = web_url(address)
+        settings = self.state(profile)["settings"]
+        pinned = [p for p in settings.get("pinned_sites", []) if p[0] != site]
+        if len(pinned) >= MAX_PINNED_SITES:
+            raise ValueError(f"New Tab keeps at most {MAX_PINNED_SITES} pinned sites")
+        hidden = [s for s in settings["hidden_sites"] if s != site]
+        self.configure(
+            profile,
+            {
+                **settings,
+                "pinned_sites": [*pinned, [site, address]],
+                "hidden_sites": hidden,
+            },
+        )
+
+    def unpin_site(self, profile, site):
+        """A pinned site goes back to taking its place by your visits."""
+        site = site_host(site) if isinstance(site, str) else ""
+        settings = self.state(profile)["settings"]
+        pinned = [p for p in settings.get("pinned_sites", []) if p[0] != site]
+        self.configure(profile, {**settings, "pinned_sites": pinned})
 
     def _background(self, settings, dark):
         """(CSS, photo credit HTML, whether light text needs a scrim)."""
@@ -2038,6 +2095,13 @@ body.scrim .top-sites .name { text-shadow: 0 1px 6px #0009; }
   border-radius: 50%; font-size: 13px; line-height: 1; color: var(--ink); background: var(--surface); text-decoration: none;
   box-shadow: 0 2px 6px #0004; opacity: 0; transition: opacity .15s; }
 .top-sites li:hover .remove, .top-sites li:focus-within .remove { opacity: 1; }
+/* Pin keeps a site's tile, first: on hover, and always shown once pinned. */
+.top-sites .pin { position: absolute; top: -6px; left: 4px; display: grid; place-items: center; width: 20px; height: 20px;
+  border-radius: 50%; color: var(--ink); background: var(--surface); text-decoration: none;
+  box-shadow: 0 2px 6px #0004; opacity: 0; transition: opacity .15s; }
+.top-sites .pin svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.top-sites li.pinned .pin svg { fill: currentColor; }
+.top-sites li:hover .pin, .top-sites li:focus-within .pin, .top-sites li.pinned .pin { opacity: 1; }
 .top-sites-empty { margin: 22px 0 0; font-size: 13.5px; opacity: .8; }
 .top-sites .letter img { width: 28px; height: 28px; border-radius: 6px; }
 """
@@ -2500,14 +2564,28 @@ def site_title(site, entries):
     return short[:1].upper() + short[1:]
 
 
+# A pin, for a top site's Pin button (filled once pinned, by CSS).
+PIN_ICON = (
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 3 3v2h-4v6'
+    'l-1 1-1-1v-6H7v-2l3-3z"/></svg>'
+)
+
+
 def top_sites_row(settings, entries, private, icons=None):
-    """New Tab's row of your most visited sites, each removable (×), with
+    """New Tab's row of your sites: those you pinned first, then your most
+    visited, each with a Pin (or Unpin) and a × to remove it on hover, and
     the site's icon when Steed knows it (icons: site to PNG data URL), else
     its first letter."""
     if private or not settings.get("top_sites"):
         return ""
-    found = top_sites(entries, set(settings.get("hidden_sites", ())))
-    if not found:
+    pinned = [
+        (site_host(site), address)
+        for site, address in settings.get("pinned_sites", ())
+        if site_host(site)
+    ][:TOP_SITES]
+    hidden = set(settings.get("hidden_sites", ())) | {site for site, _ in pinned}
+    found = top_sites(entries, hidden, TOP_SITES - len(pinned))
+    if not found and not pinned:
         return (
             '<p class="top-sites-empty">The sites you visit most will appear here.</p>'
         )
@@ -2520,17 +2598,32 @@ def top_sites_row(settings, entries, private, icons=None):
             return f'<img src="{escape(data, quote=True)}" alt="">'
         return escape(site_name(site)[0].upper())
 
-    tiles = "".join(
-        f'<li><a class="site" href="{escape(address, quote=True)}"'
-        f' title="{escape(site)}" data-site="{escape(site, quote=True)}">'
-        f'<span class="letter" aria-hidden="true">{face(site, address)}</span>'
-        f'<span class="name">{escape(site_title(site, entries))}</span></a>'
-        f'<a class="remove" href="steed://action/topsite-remove?{urlencode({"site": site})}"'
-        f' title="Remove {escape(site)} from top sites"'
-        f' aria-label="Remove {escape(site)} from top sites">×</a></li>'
-        for site, address in found
+    def tile(site, address, on):
+        if on:
+            pin = "topsite-unpin?" + urlencode({"site": site})
+            said = f"Unpin {site} from New Tab"
+        else:
+            pin = "topsite-pin?" + urlencode({"site": site, "address": address})
+            said = f"Pin {site} to New Tab"
+        marked = ' class="pinned"' if on else ""
+        return (
+            f"<li{marked}>"
+            f'<a class="site" href="{escape(address, quote=True)}"'
+            f' title="{escape(site)}" data-site="{escape(site, quote=True)}">'
+            f'<span class="letter" aria-hidden="true">{face(site, address)}</span>'
+            f'<span class="name">{escape(site_title(site, entries))}</span></a>'
+            f'<a class="pin" href="steed://action/{escape(pin, quote=True)}"'
+            f' title="{escape(said)}" aria-label="{escape(said)}"'
+            f' aria-pressed="{"true" if on else "false"}">{PIN_ICON}</a>'
+            f'<a class="remove" href="steed://action/topsite-remove?{urlencode({"site": site})}"'
+            f' title="Remove {escape(site)} from top sites"'
+            f' aria-label="Remove {escape(site)} from top sites">×</a></li>'
+        )
+
+    tiles = "".join(tile(site, address, True) for site, address in pinned) + "".join(
+        tile(site, address, False) for site, address in found
     )
-    return f'<ul class="top-sites" aria-label="Your most visited sites">{tiles}</ul>'
+    return f'<ul class="top-sites" aria-label="Your top sites">{tiles}</ul>'
 
 
 def errand_links(settings, private, ready=True):

@@ -12554,6 +12554,27 @@ class BrowserWindow(QMainWindow):
             self.status_bar.showMessage(
                 f"Removed {params[0][1]} from top sites. Your history keeps it.", 5000
             )
+        elif action in ("topsite-pin", "topsite-unpin") and params:
+            # A tile's Pin keeps it on New Tab, first; Unpin lets it go back
+            # to its place by your visits.
+            values = dict(params)
+            wanted = {"site", "address"} if action == "topsite-pin" else {"site"}
+            if len(values) != len(params) or set(values) != wanted:
+                return
+            try:
+                if action == "topsite-pin":
+                    pages.pin_site(profile, values["site"], values["address"])
+                else:
+                    pages.unpin_site(profile, values["site"])
+            except (ValueError, OSError) as error:
+                self.status_bar.showMessage(str(error), 5000)
+                return
+            self.status_bar.showMessage(
+                f"Pinned {values['site']} to New Tab."
+                if action == "topsite-pin"
+                else f"Unpinned {values['site']}: its place follows your visits.",
+                5000,
+            )
         elif (
             action == "welcome-answer"
             and action_page(tab.url()) == "welcome"

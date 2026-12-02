@@ -702,7 +702,11 @@ closes either, as a popup closes. In the panel you can choose:
   a tile shows the site's icon once a tab of the site has shown it (kept in
   the profile's `site_icons.json`, forgotten with the site's history; not in
   incognito), its first letter until then;
-  the × on a tile leaves that site out (its history stays). Not in incognito.
+  the × on a tile leaves that site out (its history stays), and its pin
+  (beside it on hover) keeps the site there: pinned sites come first, in the
+  order you pinned them, whatever your history says, show their pin all the
+  time, and stay without visits (up to eight, `pinned_sites` in the New Tab
+  settings); the pin again unpins one, and its × removes it. Not in incognito.
   **All New Tab settings…** has the same switch.
 - **Hint in the search box** (shown): *Search or enter a web address* in the
   box until you type; *Hidden* leaves it empty over the picture. Incognito's
