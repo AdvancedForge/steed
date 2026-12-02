@@ -985,7 +985,9 @@ class HtmlAgentTests(unittest.TestCase):
         _, sidebar = self.loaded()
         self.connect_task(sidebar)
         self.wait_for(lambda: self.value(sidebar, "state.active && innerWidth > 0"))
-        box = "composer.getBoundingClientRect().height"
+        # In whole pixels: the box can measure 220.00003 (it did with main's
+        # page too, now and then).
+        box = "Math.round(composer.getBoundingClientRect().height)"
         # Sized when the panel had no width yet, it fits again once it has.
         self.wait_for(lambda: self.value(sidebar, f"{box} < 60"))
         self.value(
