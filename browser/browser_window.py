@@ -95,6 +95,9 @@ LOAD_SETTLE_MS = 10_000
 
 # Enough to merge a redirect chain or a SPA's boot sequence into one write.
 TAB_SAVE_DEBOUNCE_MS = 750
+# The notes a window shows about its profile (a new profile's window, a
+# profile open in another window): gone when the window switches again.
+PROFILE_NOTE = "profile"
 AGENT_CONNECT_MS = 60000  # A new chat's text waits this long to be sent.
 # Ad blocking's hiding: once a page has loaded this far, and again this long
 # after it finished (for ads added late).
@@ -4947,6 +4950,10 @@ class BrowserWindow(QMainWindow):
             return
         self.find_bar.close_find(clear_query=True)
         self.find_bar.set_page(None)
+        # Notes about the profile it showed are old news now.
+        from ui.notifications import dismiss_toasts
+
+        dismiss_toasts(self, PROFILE_NOTE)
         # Save current tabs, then leave that profile's session: they stay in
         # it, kept for when this window switches back.
         leaving = self.profile_manager.current_profile_name
@@ -5030,6 +5037,7 @@ class BrowserWindow(QMainWindow):
             "Its tabs are there; this window starts with a new tab. "
             "Click to show that window.",
             on_click=show,
+            about=PROFILE_NOTE,
         )
 
     def _quick_switch_keys(self, profile):
@@ -5126,6 +5134,7 @@ class BrowserWindow(QMainWindow):
             f"{profile_title(name)} opened in a new window",
             f"Your {here} window is still open with its tabs. Click to show it.",
             on_click=show,
+            about=PROFILE_NOTE,
         )
 
     def _pop_out_profile_named(self, profile: str):
