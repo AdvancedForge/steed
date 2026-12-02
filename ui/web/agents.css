@@ -4,22 +4,10 @@
    Lumen (which come later) do not undo them. */
 .workspace { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
   height: 100dvh; min-height: 0; max-width: none; margin: 0; position: relative; }
-/* The sidebar's own design values (round 14, phase A), named after the
-   shared tokens phase B brings (design review: an agent colour of its own,
-   radii 6/10/14, 24 px chips, 120/180 ms motion), so they can be mapped onto
-   them in one place. */
-.workspace {
-  --agent-hue: #8b5cf6;
-  --agent-soft: color-mix(in srgb, var(--agent-hue) 14%, transparent);
-  --agent-glow: color-mix(in srgb, var(--agent-hue) 30%, transparent);
-  --chip-height: 24px;
-  --chip-radius: 6px;
-  --control-radius: 10px;
-  --menu-radius: 14px;
-  --motion-quick: 120ms ease-out;
-  --motion-standard: 180ms cubic-bezier(.2, .8, .2, 1);
-}
-:root[data-theme=dark] .workspace { --agent-hue: #a78bfa; }
+/* The sidebar takes its values from the shared design tokens (root.css,
+   docs/design-system.md): the agent's own colour (--agent, --agent-soft),
+   the radii, motion and type scale. Only a chip's height has no token. */
+.workspace { --chip-height: 24px; }
 .workspace .rail { display: flex; flex-direction: column; min-height: 0; background: var(--surface);
   border-bottom: 1px solid var(--border); z-index: 2; }
 .workspace .rail-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px 10px 14px; }
@@ -31,10 +19,10 @@
   stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* + says what it does: a new chat (your other chats keep going). */
 .workspace .new-chat { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 12px 0 8px;
-  border-radius: 11px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  border-radius: 11px; font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
 /* A narrow sidebar makes room for its words by leaving out the mark. */
 @media (max-width: 379px) { .workspace .rail-head .brand-mark { display: none; } }
-.workspace .chats-toggle { min-height: 32px; padding: 4px 12px; border-radius: 999px; font-size: 12.5px; }
+.workspace .chats-toggle { min-height: 32px; padding: 4px 12px; border-radius: 999px; font-size: var(--text-sm); }
 .workspace .chats-toggle[aria-expanded=true] { background: var(--soft); border-color: var(--accent); }
 /* Narrow: the rail body drops down over the conversation. */
 .workspace .rail-body { display: none; flex-direction: column; min-height: 0; overflow: auto; padding: 0 10px 10px; }
@@ -49,13 +37,13 @@
 .workspace .chat-row:hover { background: var(--soft); }
 .workspace .chat-row:focus-visible { border-color: var(--accent); }
 .workspace .chat-row.current { background: var(--soft); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
-.workspace .chat-title { font-size: 13px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.workspace .chat-meta { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.workspace .chat-title { font-size: var(--text-sm); font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.workspace .chat-meta { font-size: var(--text-xs); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .workspace .chat-row.live .chat-title::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px;
   border-radius: 50%; background: var(--green); vertical-align: 1px; }
-.workspace .more-chats { align-self: flex-start; margin: 4px 10px 0; font-size: 12px; }
+.workspace .more-chats { align-self: flex-start; margin: 4px 10px 0; font-size: var(--text-xs); }
 /* What the chosen model is for ("Fast, for everyday questions."), under it. */
-.workspace .model-hint { margin: -4px 0 8px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.workspace .model-hint { margin: -4px 0 8px; font-size: var(--text-xs); line-height: 1.4; color: var(--muted); }
 .workspace .welcome .model-hint { margin: 0; max-width: 380px; }
 /* A chat's use: a small ring on the message box's row, filling toward the
    size where Steed suggests a new chat. Pointed at (or clicked, to keep it
@@ -68,30 +56,30 @@
 .workspace .usage-ring:hover, .workspace .usage-ring[aria-expanded=true] { background: var(--soft); }
 .workspace .usage-ring svg { width: 18px; height: 18px; transform: rotate(-90deg); fill: none; stroke-width: 2.6; }
 .workspace .usage-ring .ring-track { stroke: color-mix(in srgb, var(--muted) 30%, transparent); }
-.workspace .usage-ring .ring-arc { stroke: var(--agent-hue); stroke-linecap: round; transition: stroke-dasharray var(--motion-standard); }
+.workspace .usage-ring .ring-arc { stroke: var(--agent); stroke-linecap: round; transition: stroke-dasharray var(--motion-popover) var(--ease-enter); }
 .workspace .usage-wrap[data-level=near] .ring-arc { stroke: var(--warning); }
 .workspace .usage-wrap[data-level=past] .ring-arc { stroke: var(--warning); }
 .workspace .usage-more { position: absolute; right: -4px; bottom: calc(100% + 8px); z-index: 30; width: min(290px, calc(100vw - 40px));
-  padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--menu-radius); background: var(--surface);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, .18); font-size: 12px; line-height: 1.45; color: var(--muted); text-align: left;
-  animation: usage-in var(--motion-standard) both; }
+  padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .18); font-size: var(--text-xs); line-height: 1.45; color: var(--muted); text-align: left;
+  animation: usage-in var(--motion-popover) var(--ease-enter) both; }
 .workspace .usage-more[hidden] { display: none; }
 /* Pointed at, it shows; clicked, it stays until a click elsewhere or Escape. */
 .workspace .usage-wrap:hover > .usage-more[hidden], .workspace .usage-wrap:focus-within > .usage-more[hidden] { display: block; }
 @keyframes usage-in { from { opacity: 0; transform: translateY(4px) scale(.98); } }
 @media (prefers-reduced-motion: reduce) { .workspace .usage-more { animation: none; } }
 .workspace .usage-more p { margin: 6px 0 0; }
-.workspace .usage-more .usage-head { margin: 0; color: var(--ink); font-weight: 600; font-size: 12.5px; }
+.workspace .usage-more .usage-head { margin: 0; color: var(--ink); font-weight: 600; font-size: var(--text-sm); }
 .workspace .usage-meter { height: 4px; margin: 8px 0 2px; border-radius: 999px; background: color-mix(in srgb, var(--muted) 22%, transparent); overflow: hidden; }
-.workspace .usage-meter span { display: block; height: 100%; border-radius: inherit; background: var(--agent-hue); }
+.workspace .usage-meter span { display: block; height: 100%; border-radius: inherit; background: var(--agent); }
 .workspace .usage-wrap[data-level] .usage-meter span { background: var(--warning); }
-.workspace .usage-wrap[data-level=""] .usage-meter span { background: var(--agent-hue); }
-.workspace .ask-cost { margin: 6px 0 0; padding: 0; min-height: 0; font-size: 12px; color: var(--accent); }
+.workspace .usage-wrap[data-level=""] .usage-meter span { background: var(--agent); }
+.workspace .ask-cost { margin: 6px 0 0; padding: 0; min-height: 0; font-size: var(--text-xs); color: var(--accent); }
 .workspace .ask-cost[hidden] { display: none; }
 .workspace .usage-ask { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 6px 0 0; }
 .workspace .usage-ask[hidden] { display: none; }
-.workspace .usage-ask label { margin: 0; font-size: 11.5px; color: var(--muted); }
-.workspace .usage-ask select { width: auto; min-height: 0; padding: 2px 6px; font-size: 11.5px; }
+.workspace .usage-ask label { margin: 0; font-size: var(--text-xs); color: var(--muted); }
+.workspace .usage-ask select { width: auto; min-height: 0; padding: 2px 6px; font-size: var(--text-xs); }
 
 /* The conversation column. */
 .workspace .chat { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
@@ -104,34 +92,34 @@
 .workspace .notice.quiet { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 12px; white-space: nowrap; }
 .workspace .notice.quiet #failure-title, .workspace .notice.quiet #failure-guidance { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .workspace .notice.quiet #failure-title { flex: 0 0 auto; max-width: 100%; }
-.workspace .notice.quiet #failure-guidance { flex: 1 1 auto; font-size: 11px; }
+.workspace .notice.quiet #failure-guidance { flex: 1 1 auto; font-size: var(--text-xs); }
 .workspace .notice.quiet .failure-actions { display: none; }
-.workspace .notice .notice-close { flex: 0 0 auto; width: 24px; min-height: 24px; margin: 0 0 0 auto; padding: 0; border: 0; border-radius: 8px; background: none; box-shadow: none; color: inherit; font-size: 15px; line-height: 1; }
+.workspace .notice .notice-close { flex: 0 0 auto; width: 24px; min-height: 24px; margin: 0 0 0 auto; padding: 0; border: 0; border-radius: 8px; background: none; box-shadow: none; color: inherit; font-size: var(--text-md); line-height: 1; }
 .workspace .notice .notice-close:hover { background: rgba(0, 0, 0, .07); }
 .workspace .notice .notice-close[hidden] { display: none; }
 .workspace .activity { margin: 10px 16px 0; padding: 7px 12px; border-radius: 14px; }
 /* Connected and waiting for you: the state is its dot and a quiet line, not
    a card (round 14, design: the status card read as plumbing). */
 .workspace .activity.calm { margin-top: 6px; padding: 3px 12px; background: transparent; border-color: transparent; box-shadow: none; }
-.workspace .activity.calm .activity-heading { color: var(--muted); font-size: 11.5px; }
+.workspace .activity.calm .activity-heading { color: var(--muted); font-size: var(--text-xs); }
 .workspace .activity.calm #activity-title { font-weight: 550; }
 
 /* Messages: the person's in a bubble on the right, the agent's as text. */
 .workspace .message { margin: 0 0 18px; max-width: 100%; }
 .workspace .message.user { margin-left: auto; max-width: min(88%, 620px); }
-.workspace .message-heading { font-size: 11.5px; font-weight: 600; margin: 0 2px 4px; }
+.workspace .message-heading { font-size: var(--text-xs); font-weight: 600; margin: 0 2px 4px; }
 .workspace .message.user .message-heading span:first-child { display: none; }
 .workspace .message.user .message-body { padding: 9px 13px; border-radius: 16px 16px 5px 16px; background: var(--soft); border: 0; }
 /* Read by the agent: a small tick at the bubble's corner. */
 .workspace .message.user.read .message-body { padding-right: 30px; position: relative; }
-.workspace .message.user .read-tick { position: absolute; right: 9px; bottom: 7px; font-size: 10px; letter-spacing: -3px;
-  line-height: 1; color: var(--agent-hue); font-weight: 700; }
+.workspace .message.user .read-tick { position: absolute; right: 9px; bottom: 7px; font-size: var(--text-xs); letter-spacing: -3px;
+  line-height: 1; color: var(--agent); font-weight: 700; }
 .workspace .message.agent .message-body { padding: 0 2px; border: 0; border-radius: 0; background: none; box-shadow: none;
-  white-space: normal; font-size: 13.5px; line-height: 1.6; }
+  white-space: normal; font-size: var(--text-sm); line-height: 1.6; }
 .workspace .message.earlier { opacity: .72; }
 .workspace .message.user.sending { opacity: .7; }
 /* Steed's note in the chat (the agent read a page): one quiet line. */
-.workspace .message.note { margin: -8px 0 14px; color: var(--muted); font-size: 12px; text-align: center; }
+.workspace .message.note { margin: -8px 0 14px; color: var(--muted); font-size: var(--text-xs); text-align: center; }
 .workspace .message.note .message-body { padding: 0 8px; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; }
 /* The agent's words on its way to an answer: quieter than a reply, its own. */
 .workspace .message.note.step { margin: -6px 0 10px; text-align: left; font-style: italic; }
@@ -139,7 +127,7 @@
 .workspace .message-tools { display: flex; gap: 6px; margin-top: 4px; }
 .workspace .message.streaming .message-tools { visibility: hidden; }
 .workspace .copy-reply { min-height: 0; padding: 2px 6px; margin-left: -6px; border: 0; border-radius: 6px; background: none;
-  box-shadow: none; color: var(--muted); font-size: 11.5px; font-weight: 600; cursor: pointer; }
+  box-shadow: none; color: var(--muted); font-size: var(--text-xs); font-weight: 600; cursor: pointer; }
 .workspace .copy-reply:hover:enabled { background: var(--soft); color: var(--ink); }
 .workspace .copy-reply[hidden] { display: none; }
 /* Quiet until the reply is pointed at (or the latest): they don't crowd the chat. */
@@ -151,25 +139,25 @@
 .workspace .message-body li + li { margin-top: .2em; }
 /* A quote, in a reply or what you sent (words from a page): a block with a
    bar in the agent's colour, where it is from under it. */
-.workspace .message-body blockquote { margin: 4px 0 .7em; padding: 2px 0 2px 10px; border-left: 2px solid var(--agent-hue);
+.workspace .message-body blockquote { margin: 4px 0 .7em; padding: 2px 0 2px 10px; border-left: 2px solid var(--agent);
   color: inherit; font-style: italic; }
 .workspace .message-body li > blockquote { margin-top: 4px; }
 /* Words quoted from a page this chat has: a dotted underline in the agent's
    colour; pointed at or clicked, they glow on the page (Show on page). */
-.workspace .message-body .on-page { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--agent-hue) 70%, transparent);
-  text-underline-offset: 3px; border-radius: 3px; transition: background var(--motion-quick); }
+.workspace .message-body .on-page { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--agent) 70%, transparent);
+  text-underline-offset: 3px; border-radius: 3px; transition: background var(--motion-micro) var(--ease-enter); }
 .workspace .message-body blockquote.on-page { text-decoration: none; }
 .workspace .message-body .on-page:hover { background: var(--agent-soft); }
-.message.user blockquote.quoted { margin: 0 0 6px; padding: 1px 0 1px 9px; border-left: 2px solid var(--agent-hue); font-style: italic;
+.message.user blockquote.quoted { margin: 0 0 6px; padding: 1px 0 1px 9px; border-left: 2px solid var(--agent); font-style: italic;
   white-space: pre-wrap; color: var(--ink); }
-.message.user blockquote.quoted cite { display: block; margin-top: 2px; font-style: normal; font-size: 11.5px; color: var(--muted); }
+.message.user blockquote.quoted cite { display: block; margin-top: 2px; font-style: normal; font-size: var(--text-xs); color: var(--muted); }
 .message.user blockquote.quoted cite::before { content: "From "; }
-.workspace .message-body code { font: 12px/1.4 ui-monospace, "JetBrains Mono", monospace; padding: 1px 5px; border-radius: 6px;
+.workspace .message-body code { font: var(--text-xs)/1.4 var(--font-mono); padding: 1px 5px; border-radius: 6px;
   background: var(--soft); }
 .workspace .message-body pre { margin: 0 0 .8em; padding: 10px 12px; border-radius: 10px; background: var(--soft); overflow: auto;
-  white-space: pre; font: 12px/1.5 ui-monospace, "JetBrains Mono", monospace; }
+  white-space: pre; font: var(--text-xs)/1.5 var(--font-mono); }
 .workspace .message-body .table { overflow-x: auto; margin: 0 0 .8em; }
-.workspace .message-body table { border-collapse: collapse; font-size: 12.5px; }
+.workspace .message-body table { border-collapse: collapse; font-size: var(--text-sm); }
 .workspace .message-body :is(th, td) { padding: 5px 10px; border: 1px solid var(--border); text-align: left; vertical-align: top; }
 /* A cell wraps between words, never inside one ("Availabilit / y"): the
    reply's own "break anywhere" would let a column shrink to a letter. A table
@@ -180,7 +168,7 @@
 /* A link that opens (a web address): the reply's colour, a hand to click. */
 .workspace .message-body a.link { color: inherit; cursor: pointer; }
 .workspace .message-body a.link:hover { text-decoration-color: var(--accent); }
-.workspace .continued { display: flex; align-items: center; gap: 10px; margin: 6px 0 20px; color: var(--muted); font-size: 11.5px; }
+.workspace .continued { display: flex; align-items: center; gap: 10px; margin: 6px 0 20px; color: var(--muted); font-size: var(--text-xs); }
 .workspace .continued::before, .workspace .continued::after { content: ""; flex: 1; height: 1px; background: var(--border); }
 
 /* Composer: the text grows with what is written; Send sits inside it. */
@@ -192,7 +180,7 @@
 .workspace .composer-tools .send { margin-left: auto; }
 .workspace .agent-switch { width: auto; field-sizing: content; max-width: calc(100% - 48px); min-height: 28px; margin: 0; padding: 4px 21px 4px 9px;
   border: 1px solid var(--border); border-radius: 999px; appearance: none; background-color: var(--surface); color: var(--ink);
-  font-size: 12px; text-overflow: ellipsis;
+  font-size: var(--text-xs); text-overflow: ellipsis;
   background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
   background-position: calc(100% - 13px) 52%, calc(100% - 9px) 52%; background-size: 4px 4px; background-repeat: no-repeat; }
 .workspace .agent-switch[hidden] { display: none; }
@@ -235,10 +223,10 @@
 /* Readable: ordinary small text in the ink colour, one per line. */
 .workspace .chat-more:not([open]) .chat-more-menu { display: none; }
 .workspace .chat-more-menu .text-button { display: block; width: 100%; padding: 6px 8px; border-radius: 8px; text-align: left;
-  font-size: 12.5px; color: var(--ink); white-space: nowrap; }
+  font-size: var(--text-sm); color: var(--ink); white-space: nowrap; }
 .workspace .chat-more-menu .text-button:hover:enabled { background: var(--soft); }
 .workspace .chat-more-menu .text-button[hidden] { display: none; }
-.workspace .chat-more-menu .hint { margin: 4px 8px 2px; color: var(--muted); font-size: 11.5px; line-height: 1.4; white-space: normal; }
+.workspace .chat-more-menu .hint { margin: 4px 8px 2px; color: var(--muted); font-size: var(--text-xs); line-height: 1.4; white-space: normal; }
 .workspace .chat-more-menu hr { margin: 4px 6px; border: 0; border-top: 1px solid var(--border); }
 .workspace .chat-more-menu .text-button.danger { color: var(--danger, #d92d20); }
 .workspace .chat-more-menu .text-button:disabled { opacity: .45; }
@@ -247,7 +235,7 @@
 .workspace .ended { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px 14px;
   border-top: 1px solid var(--border); }
 .workspace .ended button:not(.text-button) { border-radius: 999px; padding: 7px 16px; }
-.workspace .ended .text-button { margin-left: auto; font-size: 12px; }
+.workspace .ended .text-button { margin-left: auto; font-size: var(--text-xs); }
 
 /* Nothing open yet. */
 .workspace .welcome { flex: 1 1 auto; justify-content: center; align-items: flex-start; text-align: left; gap: 10px; padding: 28px 22px; }
@@ -255,7 +243,7 @@
 .workspace .welcome .start-row { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; max-width: 380px; margin-top: 6px; }
 .workspace .welcome .start-row .primary { flex: 1 1 120px; width: auto; max-width: none; margin: 0; }
 .workspace .welcome .model-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; max-width: 380px;
-  margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+  margin-top: 8px; font-size: var(--text-sm); color: var(--muted); }
 /* Inside the panel: a model's hint ("Fable · most capable, slowest…") is cut
    short in the closed box and shows whole in the open list. */
 .workspace .welcome .model-row .agent-pick { flex: 1 1 180px; max-width: 100%; }
@@ -265,7 +253,7 @@
   background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
   background-position: calc(100% - 19px) 52%, calc(100% - 14px) 52%; background-size: 5px 5px; background-repeat: no-repeat; }
 .workspace .welcome .more-ways { display: flex; flex-wrap: wrap; gap: 4px 16px; max-width: 380px; }
-.workspace .welcome .more-ways button { width: auto; margin: 0; font-size: 12.5px; color: var(--accent); }
+.workspace .welcome .more-ways button { width: auto; margin: 0; font-size: var(--text-sm); color: var(--accent); }
 .workspace .welcome .more-ways button:hover:enabled { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 
 /* Wide: the rail stands on the left. */
@@ -294,8 +282,8 @@
   background: var(--surface); box-shadow: var(--shadow); max-height: 240px; overflow: auto; }
 .mentions li { display: flex; flex-direction: column; gap: 1px; padding: 7px 10px; border-radius: 8px; cursor: pointer; }
 .mentions li[aria-selected=true], .mentions li:hover { background: var(--soft); }
-.mentions strong { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mentions span { font-size: 11.5px; color: var(--muted); }
+.mentions strong { font-size: var(--text-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mentions span { font-size: var(--text-xs); color: var(--muted); }
 .attached-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
 /* What goes with your message, as small tokens inside the message box, above
    what you type (round 14, design: chips stacked above the box took 70 px). */
@@ -303,25 +291,25 @@
 .workspace .composer-chips[hidden] { display: none; }
 .workspace .composer-chips > .attached-tabs:not([hidden]) { display: contents; }
 /* The page you are on, offered: a dashed chip that adds it. */
-.page-offer { display: flex; align-items: center; max-width: 100%; margin: 0; height: var(--chip-height, 24px); }
+.page-offer { display: flex; align-items: center; max-width: 100%; margin: 0; height: var(--chip-height); }
 .page-offer[hidden] { display: none; }
 .page-offer #offer-page { display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 100%; min-height: 0; padding: 0 8px;
-  border: 1px dashed var(--border); border-radius: var(--chip-radius, 6px) 0 0 var(--chip-radius, 6px); border-right: 0; background: none; box-shadow: none;
-  color: var(--muted); font-size: 12px; cursor: pointer; }
+  border: 1px dashed var(--border); border-radius: var(--radius-chip) 0 0 var(--radius-chip); border-right: 0; background: none; box-shadow: none;
+  color: var(--muted); font-size: var(--text-xs); cursor: pointer; }
 .page-offer #offer-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* It reads as an offer: what clicking does comes first, never shortened. */
 .page-offer .offer-verb { flex: none; color: var(--ink); font-weight: 600; }
 .page-offer #offer-page:hover { color: var(--ink); border-color: var(--accent); background: var(--soft); }
 .page-offer #decline-page { height: 100%; min-height: 0; padding: 0 7px; border: 1px dashed var(--border); border-left: 0;
-  border-radius: 0 var(--chip-radius, 6px) var(--chip-radius, 6px) 0; background: none; box-shadow: none; color: var(--muted); font-size: 13px; cursor: pointer; }
+  border-radius: 0 var(--radius-chip) var(--radius-chip) 0; background: none; box-shadow: none; color: var(--muted); font-size: var(--text-sm); cursor: pointer; }
 .page-offer #decline-page:hover { color: var(--ink); }
 .attached-tabs[hidden] { display: none; }
-.tab-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; height: var(--chip-height, 24px); padding: 0 2px 0 7px;
-  border-radius: var(--chip-radius, 6px); background: var(--soft); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+.tab-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; height: var(--chip-height); padding: 0 2px 0 7px;
+  border-radius: var(--radius-chip); background: var(--soft); font-size: var(--text-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   box-sizing: border-box; }
 .tab-chip .chip-icon { flex: none; width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; opacity: .7; }
 /* Words you selected: the agent's colour, so it reads as a quote. */
-.tab-chip.quote { background: var(--agent-soft); border-left: 2px solid var(--agent-hue); padding-left: 6px; font-style: italic; }
+.tab-chip.quote { background: var(--agent-soft); border-left: 2px solid var(--agent); padding-left: 6px; font-style: italic; }
 /* A long name is cut with "…"; its × stays in view. */
 .tab-chip .chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tab-chip button { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border: 0; border-radius: 4px; background: transparent;
@@ -329,7 +317,7 @@
 .tab-chip button:hover { background: color-mix(in srgb, var(--muted) 18%, transparent); color: var(--ink); }
 
 /* What agents have used so far, under the chat list. */
-.workspace .spent { margin: 6px 10px 0; font-size: 11px; line-height: 1.45; color: var(--muted); white-space: pre-line; }
+.workspace .spent { margin: 6px 10px 0; font-size: var(--text-xs); line-height: 1.45; color: var(--muted); white-space: pre-line; }
 /* A new chat: its question, then the ways to ask, with the message box below.
    One column in the flow, so the question taking a second line never runs
    into the ways (round 9: a centred heading crowded the tips under it). */
@@ -337,31 +325,31 @@
   justify-content: safe center; gap: 10px; padding: 18px 18px 24px; }
 .workspace .intro[hidden], .workspace .intro [hidden] { display: none; }
 .workspace .intro > * { width: 100%; max-width: 520px; margin-left: auto; margin-right: auto; }
-.workspace .intro .empty-chat { position: static; inset: auto; text-align: left; font-size: 15px; font-weight: 600;
+.workspace .intro .empty-chat { position: static; inset: auto; text-align: left; font-size: var(--text-md); font-weight: 600;
   line-height: 1.3; color: var(--ink); pointer-events: auto; }
-.workspace .intro-note { margin-top: -6px; font-size: 12px; line-height: 1.4; color: var(--muted); }
-.workspace .ways { margin-top: 4px; margin-bottom: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.workspace .intro-note { margin-top: -6px; font-size: var(--text-xs); line-height: 1.4; color: var(--muted); }
+.workspace .ways { margin-top: 4px; margin-bottom: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: var(--text-xs); line-height: 1.45; color: var(--muted); }
 /* A new chat: three things to ask about the page you're on, then one quiet
    line on the other ways in. */
 .workspace .suggestions[hidden] { display: none; }
-.workspace .suggestions-about { margin: 0 0 6px; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.workspace .suggestions-about { margin: 0 0 6px; font-size: var(--text-xs); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .workspace .suggestion-list { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .workspace .suggestion { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 32px; padding: 6px 12px 6px 10px;
-  border: 1px solid color-mix(in srgb, var(--agent-hue) 28%, var(--border)); border-radius: var(--control-radius, 10px);
-  background: color-mix(in srgb, var(--agent-hue) 6%, var(--surface)); box-shadow: none; color: var(--ink);
-  font-size: 13px; font-weight: 550; text-align: left; cursor: pointer;
-  transition: background var(--motion-quick), border-color var(--motion-quick), transform var(--motion-quick); }
-.workspace .suggestion::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--agent-hue); opacity: .75; }
-.workspace .suggestion:hover:enabled { background: var(--agent-soft); border-color: var(--agent-hue); transform: translateX(2px); }
+  border: 1px solid color-mix(in srgb, var(--agent) 28%, var(--border)); border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--agent) 6%, var(--surface)); box-shadow: none; color: var(--ink);
+  font-size: var(--text-sm); font-weight: 550; text-align: left; cursor: pointer;
+  transition: background var(--motion-micro) var(--ease-enter), border-color var(--motion-micro) var(--ease-enter), transform var(--motion-micro) var(--ease-enter); }
+.workspace .suggestion::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--agent); opacity: .75; }
+.workspace .suggestion:hover:enabled { background: var(--agent-soft); border-color: var(--agent); transform: translateX(2px); }
 @media (prefers-reduced-motion: reduce) { .workspace .suggestion:hover:enabled { transform: none; } }
-.workspace .ways-line { margin: 2px 0 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.workspace .ways-line { margin: 2px 0 0; font-size: var(--text-xs); line-height: 1.45; color: var(--muted); }
 .workspace .ways-line kbd { font: inherit; font-weight: 600; color: var(--ink); }
 .workspace .ways-line em { font-style: normal; color: var(--ink); }
 .workspace .ways strong { color: var(--ink); font-weight: 600; }
 /* What else agents do for you: one line until opened. */
-.workspace .also-box { font-size: 12px; color: var(--muted); }
+.workspace .also-box { font-size: var(--text-xs); color: var(--muted); }
 .workspace .also-box summary { cursor: pointer; width: fit-content; list-style: none; display: inline-flex; align-items: center; gap: 6px;
-  margin: 0; padding: 0; font-size: 12.5px; font-weight: 600; color: var(--accent); }
+  margin: 0; padding: 0; font-size: var(--text-sm); font-weight: 600; color: var(--accent); }
 .workspace .also-box summary::-webkit-details-marker { display: none; }
 .workspace .also-box summary::before { content: "›"; transition: transform .15s; }
 .workspace .also-box[open] summary::before { transform: rotate(90deg); }
@@ -371,11 +359,11 @@
 .workspace .ways em { font-style: normal; color: var(--ink); }
 
 /* No chats yet: say so, rather than an empty box. */
-.workspace .chat-list:empty::before { content: "No chats yet."; display: block; padding: 10px 12px; color: var(--muted); font-size: 12.5px; }
+.workspace .chat-list:empty::before { content: "No chats yet."; display: block; padding: 10px 12px; color: var(--muted); font-size: var(--text-sm); }
 
 /* A page sent with a message: one line, opened to see what went. */
 .message.user .typed { white-space: pre-wrap; }
-.message.user .attachment { margin-top: 8px; font-size: 12.5px; }
+.message.user .attachment { margin-top: 8px; font-size: var(--text-sm); }
 .message.user .typed + .attachment, .message.user .attachment + .attachment { margin-top: 6px; }
 .message.user .attachment summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 6px;
   padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); }
@@ -389,7 +377,7 @@
 /* Only part of a page went: "· read the first 8%", then Send all. */
 .message.user .attachment.part { display: inline-block; vertical-align: middle; max-width: calc(100% - 70px); }
 .message.user .attachment.part[open] { display: block; max-width: none; }
-.message.user .send-all { display: inline-block; margin: 8px 0 0 6px; padding: 0; min-height: 0; font-size: 12px; font-weight: 600;
+.message.user .send-all { display: inline-block; margin: 8px 0 0 6px; padding: 0; min-height: 0; font-size: var(--text-xs); font-weight: 600;
   color: var(--accent); vertical-align: middle; }
 .message.earlier .send-all, .workspace:has(#ended:not([hidden])) .send-all { display: none; }
 
@@ -400,7 +388,7 @@
    of its own under the chat, never covering its words. */
 .workspace .messages { overflow-anchor: none; }
 .workspace .new-reply { position: static; flex: none; align-self: center; margin: 4px auto 2px;
-  min-height: 0; padding: 5px 14px; border: 0; border-radius: 999px; font-size: 12px; font-weight: 600;
+  min-height: 0; padding: 5px 14px; border: 0; border-radius: 999px; font-size: var(--text-xs); font-weight: 600;
   background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow); }
 .workspace .new-reply:hover:enabled { background: var(--accent-hover); }
 .workspace .new-reply[hidden] { display: none; }
