@@ -2376,7 +2376,9 @@ INCOGNITO_NOTE = (
 ERRANDS = (
     ("price", "Watch a price"),
     ("tabs", "Summarise my tabs"),
-    ("form", "Fill a form from my notes"),
+    # Round 11 (ai): "from my notes" promised notes Steed has no place for;
+    # it asks for your details when you start it.
+    ("form", "Fill a form for me"),
 )
 
 

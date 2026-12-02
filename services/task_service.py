@@ -2390,7 +2390,8 @@ class TaskService(QObject):
 
         reason "closed": Steed closed the chat (quitting, or agent access
         turned off) while it was idle or mid-turn; "room": it closed the
-        chat to make room for a new one."""
+        chat to make room for a new one; "rested": its agent stopped while
+        unused, to free memory."""
         require_owner_thread(self)
         self._usable()
         return self._finish_task(task_id, "interrupted", reason=reason)

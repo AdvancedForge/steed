@@ -664,13 +664,15 @@ closes either, as a popup closes. In the panel you can choose:
   and how often. The tab in front stays where it is: the dialog names the
   page it watches. A pasted address that doesn't open (a page the site no
   longer has) is said in the dialog, with the address to fix.
-  **Fill a form from my notes** asks which page has the form
+  **Fill a form for me** asks which page has the form
   (only tabs with at least two visible boxes to write your details in are
   offered: a search box, a shop's quantity and "buy once or subscribe"
   choices, a menu's hidden checkboxes and a PDF don't count; with none, it
   asks for the page's address)
-  and for your notes, then sends both to your assistant, which fills the form
-  in without sending it; **Summarise my tabs** opens
+  and for your details (your name, email, what you want), then sends both to
+  your assistant, which fills the form in without sending it and asks, in one
+  message, for anything left out (Steed keeps no details of yours for it); Ask
+  Agent ▸ **Fill a Form on This Page** asks the same way; **Summarise my tabs** opens
   the Compare dialog with your web tabs ticked (up to six; untick any you'd
   rather keep) and sends a request to summarise each to a new chat, with the
   tabs attached (shown as chips under your request). The tabs share the room
@@ -788,8 +790,9 @@ nothing from incognito) to your assistant, which groups them into topics such
 as "Planning a trip to Lisbon". Reopen a topic's pages, or ask your agent to
 help you pick up where you left off. Nothing is kept; run it whenever you like.
 
-**Find a Page I Saw…** (in the Bookmarks and History menu, and **Describe it instead…** on
-the History page) finds a page from a description, such as "that heat pump
+**Find a Page I Saw…** (in the Bookmarks and History menu, and **Describe it to your
+agent…** on the History page, or **Describe it to your search service…** when an
+embeddings service finds pages) finds a page from a description, such as "that heat pump
 article last week". Your assistant gets the titles, sites and dates of the
 past month's pages under the same rules (no page text, no banking, health or
 sign-in sites, nothing from incognito) and picks up to five matches; open the

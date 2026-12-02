@@ -364,6 +364,16 @@ class WatchesDialog(HtmlSettingsDialog):
             self.status.setText(f"Removed {watch['title']}.")
 
 
+def describe_label(window):
+    """History's way to find a page from a description, named for who reads
+    the titles: your agent, or the embeddings service you chose for it."""
+    config = getattr(window, "config", None)
+    mode = config.get("find_page_with", "assistant") if config is not None else ""
+    if mode == "embeddings":
+        return "Describe it to your search service…"
+    return "Describe it to your agent…"
+
+
 class HistoryDialog(HtmlSettingsDialog):
     def __init__(self, history, parent, open_url):
         super().__init__(parent)
@@ -398,12 +408,26 @@ class HistoryDialog(HtmlSettingsDialog):
             ("Copy address", self.copy_selected),
             ("Remove from history", self.remove_selected),
             ("Clear history…", parent._clear_browsing_history),
-            ("Describe it instead…", parent.find_in_history),
+            (describe_label(parent), parent.find_in_history),
         ):
             button = QPushButton(text)
             button.clicked.connect(callback)
             row.addWidget(button)
             made.append(button)
+        # Round 11 (everyday): "Describe it instead…" sent page titles to an
+        # agent without saying so. The button names who reads them; the
+        # window it opens says what goes and has the switch.
+        made[-1].setToolTip(
+            "Find a page from a description, such as “that heat pump article "
+            "last week”. "
+            + (
+                "Your embeddings service gets"
+                if "service" in made[-1].text()
+                else "Your agent gets"
+            )
+            + " the titles, sites and dates of your last month's pages (no page "
+            "text) and picks the ones that match."
+        )
         body.addLayout(row)
         needs_selection(self.items, made[:3])
         needs_rows(self.items, made[3:])

@@ -137,7 +137,9 @@ page, in 2 parts)**). The task's records keep only how
 much was read, never the words or the address. Pages an agent reads where you
 don't see them, in a private window of its own (Read public sites lets it
 without asking), get a line too: **Codex read rei.com and gearjunkie.com in
-private windows** (reads with nothing said between them share it). Agents are
+private windows** (reads with nothing said between them share it), with
+**See which pages**, which opens Approvals on the chat's **Steps**: each page
+it opened, in order. Agents are
 told those windows are out of sight, so when you ask for tabs they say they
 read the pages there; Steed doesn't yet open an agent's pages as tabs in your
 window.
@@ -156,7 +158,11 @@ you at once: switch tabs, or follow a link, and it names the page you are on
 now. Click it
 and the page goes with your message like an `@` tab, shown as **Attached: …**
 with its × to take it off, so a question about "the site I have open" needs
-no address; × on the offer leaves it out of this chat. A chat that has had a page is not offered it again, until you are
+no address; × on the offer leaves it out of this chat. A message that asks
+about "this page" (or this tab, article, site, listing…) while the page is
+offered takes it along as that click would: your words say which page, so the
+agent gets it without asking to read your tab (round 11: "Summarise this
+page" went without it, then "Let Claude Code read this page?" asked). A chat that has had a page is not offered it again, until you are
 on another page. **Settings and tools → The page you're on** chooses: **Offer
 to add it** (the default), **Add it to my message** (a chip already there,
 which you can remove), or **Don't offer it** (`agent_page_offer` in
@@ -607,7 +613,12 @@ was said in the chat, Steed asks first (**Switch to Codex?**):
 conversation over: what was said (your words and the replies, pages named
 rather than repeated, the latest 4 KB) goes with your first message in the new
 chat, shown by the message box as **Earlier conversation with Claude Code**
-(× leaves it out) and in your message as a chip; **Start fresh** starts the
+(× leaves it out) and in your message as a chip; when your last question
+there has no answer yet (its agent went quiet, or you switch before it
+replies), it goes in the new chat's message box instead, with the pages sent
+with it attached again (still open in a tab), ready to send with Enter, and
+the question says so ("Continuing puts your question Codex hasn't answered in
+its message box, to send again"); **Start fresh** starts the
 new chat with nothing carried; **Cancel** (Escape) keeps the chat as it was.
 While Steed asks, the box shows the agent you picked and the model its new
 chat would start with (not yet to change), never the old agent's model.
@@ -616,8 +627,9 @@ keyboard goes to the new chat's message box, and choosing a model there hands
 it back too, so typing straight away isn't lost in the list; a message sent
 while the chat still connects shows as sending and goes once it is), and the
 chat you leave keeps going, or closes if nothing was sent in it (or if Steed
-already runs as many chats as it can and that one is waiting for you: the
-question says it closes to make room). The message box keeps its
+already runs as many chats as it can: the question says it closes to make
+room, and one still replying stops and closes, rather than Steed asking you
+to close another chat). The message box keeps its
 shape while the new chat starts (its model shows, to change once it is
 ready), and a click anywhere in the box types in it. Beside it is the chat's model (for Codex, Claude Code and ACP
 agents that list theirs; the agent's own default reads as what it runs, such
@@ -647,6 +659,27 @@ Pending approvals and unanswered agent questions stay visible above the chat.
 Private browsing hides these controls and clears regular-profile text and
 drafts: the panel says chats are off there and offers no agent, model or other
 way to start one. Hiding the sidebar keeps chats running; stopping one is explicit.
+
+**Unused agents stop to free memory.** An agent's runtime (Claude Code or
+Codex, with its Steed tools) holds memory while its chat is open, used or not
+(round 11: 526 MB with no chat in view). A chat left unused for 10 minutes
+(nothing under way, queued, asked or typed, no tab handed over) has its agent
+stopped; the chat stays, its card says **Codex stopped to free memory**, "It
+wasn't used for a while. Your next message starts it again, where it left
+off.", and its message box stays. What you send there starts the agent again,
+carrying on its saved conversation (as **Continue this chat** does: the new
+chat shows the earlier messages above), and goes once it is connected, shown
+as sending meanwhile; a chat nothing was said in starts afresh with the same
+agent. A chat whose conversation isn't saved (Settings → Agents turned that
+off) keeps its agent. **Settings and tools → Stop unused agents** chooses
+after 5, 10 (the default), 30 or 60 minutes, or **Never**
+(`agent_rest_minutes` in config.json takes any number of minutes, shown as
+"(yours)"). Approvals says **Stopped while unused, to free memory**.
+The sidebar's own page (an engine process of its own) is freed too a minute
+after you hide it, as the command palette's is; shown again it loads at once,
+with the chat and your draft as they were (chats keep running meanwhile).
+Memory settings that keep the palette loaded (**Preload and keep**) keep it
+loaded too.
 
 **Chats and profiles.** A chat belongs to the profile of the window it
 started in (recorded with it; a continued chat keeps it). Only that profile's
@@ -716,6 +749,21 @@ replays a queued message or resumes a turn. When the runtime has reported
 anything, the card ends with **Last agent update HH:MM:SS**, a transport fact
 only. Messages the agent never read from a stopped chat show as **Not read by
 agent**.
+
+A reply with no sign of life for 45 seconds (nothing from the agent at all,
+not a word of its reply, a step or a tool call, and nothing in the chat's
+journal) says so plainly: the card reads **Codex isn't answering**, and a
+notice says "Nothing has come from Codex since 02:58:50. It may still be
+working, or its service may be stuck." with **Retry** and **Stop**. Retry
+stops that reply and sends your message again (the chat stays; a reply that
+doesn't stop within 15 seconds closes the chat instead, with why, and
+**Continue this chat** carries on where it was saved); Stop ends the reply
+and keeps the chat. Nothing shows while it waits for you (a question, an
+approval, Pause All Agents, the cost you chose to be asked at). Round 11's
+Codex chat that never answered had sent its request and got its service's
+first response, then nothing at all came back for minutes (its session log
+shows no reasoning, text or error); Codex itself only retries a silent
+stream after five minutes, so Steed says so sooner.
 
 When the agent is not signed in (Claude Code's "Not logged in · Please run
 /login", Codex's expired sign-in, an ACP agent's "authentication required"),
@@ -1049,7 +1097,9 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   finishes; one that gives nothing by then goes with its title and address
   and a note that it couldn't be read, so a message never waits much longer
   than that. As soon as you type `@` the suggestions list your
-  assistants ("Ask Codex: “summarize this”", the chat's own agent first)
+  assistants ("Ask Codex: “summarize this”", the chat's own agent first,
+  else the agent for new chats, the one chosen in setup, even in a new
+  profile's window)
   instead of a web search, and nothing you type after `@` is sent to the
   search engine for suggestions. Name one to ask it (`@claude summarize this`,
   `@codex …`: the first word of its name): its chat is used, or a new one
@@ -1787,10 +1837,17 @@ on a Claude plan the line reads "This chat: 77k tokens on your Claude plan",
 as Codex's does on a ChatGPT plan, since a question there has no price of its
 own (the price at API rates is in the details); with an API key, "This chat:
 about $0.35 · 77k tokens on your Anthropic API key". An agent that doesn't say
-reads "This chat: about $0.16 · 58k tokens". A click on it says the rest: whose account it comes out of ("About
-$0.16 at API prices, on your own Claude account: your plan's limits, or your
-bill if you pay as you go. Steed charges nothing."), and **Ask me before it
-passes an amount…** while none is chosen; a click anywhere else, Escape,
+reads "This chat: about $0.16 · 58k tokens". Beside the figure, in plain
+words, is what makes it grow: "· long pages and long chats use more" (Steed
+doesn't know what share of a plan that is, so it says no more). A click on it
+opens its menu: what tokens are ("Tokens measure the text Claude Code reads
+and writes: your messages, pages you attach, its own instructions and the
+chat so far, read again with each message…"), whose account it comes out of
+("About $0.16 at API prices, on your own Claude account: your plan's limits,
+or your bill if you pay as you go. Steed charges nothing."), **Ask me before
+this chat passes** with the amounts (Don't ask, the default, $0.25 to $10, or
+Other amount…) for an agent that reports a cost, and **Spending settings…**
+(Settings → Agents → Spending); a click anywhere else, Escape,
 sending a message or another chat folds that away again, so it never stays
 open over the chat. The cost is the agent's price-list
 figure, which is your bill if you pay as you go, and counts toward your plan's
@@ -1830,12 +1887,12 @@ and week.
 **Settings → Agents → Spending** is the one place for both amounts: **Ask me
 before a chat passes** and **Tell me when a day passes**, each with Never, the
 amounts above or **Other amount…** of your own up to $1,000. Agent activity
-shows and sets the same two under **Spending**, and **Ask me before it passes
-an amount…** under a chat's cost (shown while none is chosen) opens Settings
-there (it is in the cost line's details, a click away).
+shows and sets the same two under **Spending**, and **Spending settings…** in
+a chat's cost line menu opens Settings there.
 
 **Ask me before a chat passes** (Settings → Agents → Spending, Agent
-activity, or Settings and tools in the agent panel: Don't ask, the default,
+activity, the chat's cost line menu (**Ask me before this chat passes**), or
+Settings and tools in the agent panel: Don't ask, the default,
 $0.25 to $10, or **Other amount…** of your own up to $1,000; config
 `agent_chat_cost_ask`) holds a chat
 once its reported cost passes that amount: the chat says so, with **Keep

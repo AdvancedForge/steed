@@ -44,6 +44,9 @@ TASK_STATES = {
 # chat closed for a new one was not Steed closing (round 10).
 INTERRUPTED = {
     "room": "Closed for a new chat",
+    # Its agent stopped while unused, to free memory; it starts again with
+    # the chat's next message.
+    "rested": "Stopped while unused, to free memory",
     "closed": "Stopped when Steed closed",
     "restart": "Stopped when Steed closed",
     "": "Cut off mid-reply",

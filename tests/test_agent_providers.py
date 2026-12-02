@@ -157,6 +157,70 @@ class AgentProviderTests(unittest.TestCase):
             # It runs the model it was started with, not the agent's default.
             self.assertEqual(self.drivers[-1].model, "gpt-6.2-sol")
 
+    def test_an_unused_agent_stops_to_free_memory_and_starts_with_your_next_message(
+        self,
+    ):
+        # Round 11 (power): Codex, Claude Code and their tools held 526 MB
+        # with no chat open. An agent left unused stops; the chat stays, says
+        # so, and its next message starts it again where it left off.
+        import time
+
+        settings = Path(self.directory.name) / "settings"
+        codex_home = Path(self.directory.name) / "codex"
+        chosen = {}
+        self.manager.registry.config = SimpleNamespace(
+            config_dir=settings,
+            get=lambda key, default=None: chosen.get(key, default),
+        )
+        with unittest.mock.patch.dict("os.environ", {"CODEX_HOME": str(codex_home)}):
+            first = self.chat("keep")
+            self.send("Remember the plan")
+            self.complete(first)
+            saved = self.manager.saved_session(first)
+            day = codex_home / "sessions" / "2026" / "12" / "02"
+            day.mkdir(parents=True)
+            (day / f"rollout-2026-12-02T00-00-00-{saved['session_id']}.jsonl").touch()
+            spare = self.chat()  # Opened, nothing said: nothing to keep.
+            self.sidebar.select_task(first)
+            # Used lately: it keeps running.
+            self.manager._rest_idle()
+            self.assertEqual(set(self.manager.chats), {first, spare})
+            # Ten minutes unused (the default): both stop.
+            long_ago = time.time() - 11 * 60
+            for task in (first, spare):
+                self.manager.chats[task]["used_at"] = long_ago
+                self.manager.reported[task] = long_ago
+            # "Never" keeps them.
+            chosen["agent_rest_minutes"] = 0
+            self.manager._rest_idle()
+            self.assertEqual(set(self.manager.chats), {first, spare})
+            del chosen["agent_rest_minutes"]
+            self.manager._rest_idle()
+            self.assertEqual(self.manager.chats, {})
+            self.assertEqual(self.service.store.get(first).status, "interrupted")
+            self.assertEqual(self.manager.connection(first)["reason"], "rested")
+            self.sidebar.refresh()
+            state = self.sidebar.state
+            self.assertTrue(state["rested"])
+            self.assertEqual(state["activity"]["title"], "Codex stopped to free memory")
+            self.assertEqual(
+                state["activity"]["hint"].split(" Last agent update")[0],
+                "It wasn't used for a while. Your next message starts it again, "
+                "where it left off.",
+            )
+            # Your next message starts it again, carrying on its thread.
+            self.mode = "continue"
+            self.send("Where were we?")
+            second = self.sidebar.state["task_id"]
+            self.assertNotEqual(second, first)
+            self.complete(second)
+            self.assertEqual(
+                self.messages(second)[-1]["text"],
+                f"Resumed {saved['session_id']} in {settings / 'agent_chats' / first}:"
+                " Where were we?",
+            )
+            self.assertEqual(self.service.store.continuations(), {first: second})
+
     def test_a_codex_chats_model_changes_from_its_next_message(self):
         settings = Path(self.directory.name) / "settings"
         self.manager.registry.config = SimpleNamespace(
@@ -590,6 +654,77 @@ class AgentProviderTests(unittest.TestCase):
         self.assertEqual(
             self.messages(task)[-1]["text"], "Synthetic reply: And another thing"
         )
+
+    def test_a_reply_that_goes_quiet_says_so_and_retry_asks_again(self):
+        # Round 11 (power): "Codex is thinking…" for 40+ seconds, its last
+        # update time unchanged, no error, timeout or retry. The stream from
+        # Codex's service went silent; the chat now says so, with Retry.
+        task = self.chat("interruptible")
+        driver = self.drivers[-1]
+        given = []
+        original = driver.send
+
+        def send(message_id, text):
+            given.append((message_id, text))
+            return original(message_id, text)
+
+        with patch.object(driver, "send", side_effect=send):
+            self.send("Sum up this page")
+            self.wait_for(
+                lambda: any(
+                    "Partial answer" in m["text"]
+                    for m in self.messages(task)
+                    if m["role"] == "agent"
+                )
+            )
+            self.assertIsNone(self.manager.quiet(task))  # It just spoke.
+            self.sidebar.refresh()
+            self.assertIsNone(self.sidebar.state["quiet"])
+            with patch("services.agent_providers.QUIET_SECONDS", 0):
+                self.assertIsNotNone(self.manager.quiet(task))
+                self.sidebar.refresh()
+                quiet = self.sidebar.state["quiet"]
+                self.assertEqual(quiet["title"], "Codex isn't answering")
+                self.assertIn("Nothing has come from Codex since", quiet["text"])
+                self.assertIn("Retry asks again", quiet["text"])
+                self.assertEqual(
+                    self.sidebar.state["activity"]["title"], "Codex isn't answering"
+                )
+                self.sidebar._on_command(
+                    {"action": "retry_reply", "context": self.sidebar._context}
+                )
+                self.assertIsNone(self.manager.quiet(task))  # Being asked again.
+            self.complete(task, count=2)
+        # The same message went again, once the quiet reply stopped.
+        self.assertEqual(
+            [text for _, text in given], ["Sum up this page", "Sum up this page"]
+        )
+        self.assertEqual(given[0][0], given[1][0])
+        self.assertEqual(
+            self.messages(task)[-1]["text"], "Synthetic reply: Sum up this page"
+        )
+        self.assertIsNone(self.manager.chats[task].get("retry"))
+        self.sidebar.refresh()
+        self.assertIsNone(self.sidebar.state["quiet"])
+
+    def test_a_quiet_reply_that_wont_stop_closes_its_chat_and_says_why(self):
+        task = self.chat("hang")
+        self.send("Hello?")
+        self.wait_for(lambda: self.manager.chats[task]["current"] is not None)
+        # Codex never took the turn: nothing to stop, so Retry says so.
+        with patch("services.agent_providers.QUIET_SECONDS", 0):
+            self.sidebar.refresh()
+            self.assertIsNotNone(self.sidebar.state["quiet"])
+            self.sidebar._on_command(
+                {"action": "retry_reply", "context": self.sidebar._context}
+            )
+        self.assertIn("couldn't be asked to stop", self.sidebar.state["error"])
+        # A retry that doesn't stop the reply in time closes the chat, with why.
+        chat = self.manager.chats[task]
+        chat["retry"], chat["retry_at"] = chat["current"], 0.0
+        self.manager._check_quiet()
+        self.assertNotIn(task, self.manager.chats)
+        self.assertIn("didn't answer, nor stop when asked", self.manager.status(task))
 
     def test_the_chats_total_and_agent_activity_agree(self):
         # Round 7: Codex 139k in Agent Activity, 261k in the sidebar. The
@@ -1287,6 +1422,71 @@ class AgentProviderTests(unittest.TestCase):
             self.sidebar.switch_agent("codex")
         self.assertNotIn(self.sidebar.state["task_id"], (first, second))
         self.assertIsNone(self.sidebar.state["carried"])
+
+    def test_switching_from_a_chat_that_never_answered_takes_the_question(self):
+        # Round 11 (power): Codex never answered. Switching to Claude Code
+        # hit "Steed runs two chats at once", so another chat had to be
+        # closed first, and "Continue this conversation" carried the old
+        # chat only as background: the question had to be typed again.
+        from PyQt6.QtCore import QUrl
+
+        from ui.prompts import MessageBox
+
+        self.manager.factories["claude"] = self.manager.factories["codex"]
+        waiting = self.chat()
+        self.send("Plan a trip")
+        self.complete(waiting)
+        stuck = self.chat("hang")
+        page = SimpleNamespace(
+            url=lambda: QUrl("https://shop.example/kettle"), title=lambda: "Kettles"
+        )
+        from PyQt6.QtWidgets import QWidget
+
+        window = QWidget()
+        self.addCleanup(window.deleteLater)
+        window.tabs = [page]
+        self.sidebar.browser_window = window
+        self.service.send_message(
+            stuck,
+            "Summarise this page in two sentences\n\n[This page: Kettles — "
+            "https://shop.example/kettle]\nSteel kettles last longest.",
+        )
+        self.wait_for(lambda: self.manager.chats[stuck]["current"] is not None)
+        self.sidebar.refresh()
+        self.assertTrue(self.manager.full(self.sidebar))
+        shown = []
+
+        def answer(box):
+            shown.append(box.text())
+            box.defaultButton().click()  # Continue this conversation.
+            return 0
+
+        with (
+            patch.object(MessageBox, "exec", answer),
+            patch.object(self.sidebar, "_choose_chat_to_end") as close_another,
+        ):
+            self.sidebar.switch_agent("claude")
+        self.assertEqual(
+            shown,
+            [
+                "Claude Code starts a new chat. Continuing puts your question "
+                "Codex hasn't answered in its message box, to send again. Your "
+                "chat with Codex stops and closes to make room (it stays in "
+                "Chats)."
+            ],
+        )
+        # No other chat to close: the one replaced made room.
+        close_another.assert_not_called()
+        new = self.sidebar.state["task_id"]
+        self.assertNotIn(new, (waiting, stuck))
+        self.assertEqual(set(self.manager.chats), {waiting, new})
+        self.assertEqual(self.service.store.get(stuck).status, "interrupted")
+        # The question waits in the new chat's box, with its page attached
+        # (sent as yours: no second prompt to read it), not as background.
+        self.assertEqual(self.sidebar.draft, "Summarise this page in two sentences")
+        self.assertEqual(self.sidebar._attached[new], [page])
+        self.assertFalse(self.sidebar.draft_prepared())  # Enter sends it.
+        self.assertIsNone(self.sidebar.state["carried"])  # Nothing else said.
 
     def test_the_switch_question_is_short_and_answered_from_the_keyboard(self):
         from ui.prompts import MessageBox

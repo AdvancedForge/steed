@@ -3,7 +3,7 @@
 Watch a price asks which page has the price, then opens the watch dialog for
 it (what to tell you about, how often) over the tab you are on. Fill a form
 asks which page has the
-form (only tabs with one are offered) and what your notes say, then hands
+form (only tabs with one are offered) and your details for it, then hands
 both to your assistant.
 """
 
@@ -52,7 +52,7 @@ FORM_CHECK_MS = 1500
 QUESTIONS = {
     "price": ("Watch a price", "Which page has the price?", "Next"),
     "form": (
-        "Fill a form from my notes",
+        "Fill a form for me",
         "Which page has the form?",
         "Ask my assistant",
     ),
@@ -87,7 +87,10 @@ class ErrandDialog(HtmlSettingsDialog):
         self.opened = None  # The tab a pasted address opened in.
         if kind == "form":
             layout.addWidget(
-                QLabel("Your notes: your name, email, what you want, and so on")
+                QLabel(
+                    "Your details for it: your name, email, what you want, and so "
+                    "on (anything left out, your assistant asks for)"
+                )
             )
             self.notes = QPlainTextEdit()
             layout.addWidget(self.notes)
@@ -188,7 +191,7 @@ class ErrandDialog(HtmlSettingsDialog):
         # What you answered, kept before the dialog closes.
         kind = self.kind
         notes = self.notes.toPlainText().strip()[:3000] if self.notes else ""
-        question = self.fill_form + (f"\n\nMy notes:\n{notes}" if notes else "")
+        question = self.fill_form + (f"\n\nMy details:\n{notes}" if notes else "")
 
         def carry_on(tab):
             """The next step, on the page you chose."""

@@ -150,6 +150,196 @@ class HtmlAgentTests(unittest.TestCase):
             [0, True, "none"],
         )
 
+    def test_the_hidden_sidebar_frees_its_page_and_comes_back_as_it_was(self):
+        # Round 11 (power): memory held with no chat in view. Hidden a while,
+        # the sidebar's page is freed, as the palette's is; shown again, the
+        # chat and your draft are as they were.
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.service.messages.post_user(task, "Plan a trip")
+        sidebar.refresh()
+        self.input(sidebar, "And a hotel?")
+        with patch("ui.agent_sidebar.PAGE_KEEP_MS", 50):
+            sidebar.hide()
+            self.wait_for(lambda: sidebar.surface.asleep)
+        self.assertFalse(sidebar.surface.ready)
+        self.assertIn(task, self.service.external_tasks)  # The chat runs on.
+        sidebar.show()
+        self.wait_for(lambda: sidebar.surface.ready)
+        self.wait_for(lambda: self.value(sidebar, "composer.value") == "And a hotel?")
+        self.assertIn(
+            "Plan a trip",
+            self.value(sidebar, "$('messages').textContent"),
+        )
+        # Shown again within the minute, nothing is freed; nor with memory
+        # settings that keep the palette loaded (Preload and keep).
+        with patch("ui.agent_sidebar.PAGE_KEEP_MS", 300):
+            sidebar.hide()
+            sidebar.show()
+            for _ in range(5):
+                time.sleep(0.1)
+                self.app.processEvents()
+        self.assertFalse(sidebar.surface.asleep)
+        window = sidebar.browser_window
+        with (
+            patch("ui.agent_sidebar.PAGE_KEEP_MS", 50),
+            patch.dict(window._memory, {"palette_keep_seconds": -1}),
+        ):
+            sidebar.hide()
+            for _ in range(5):
+                time.sleep(0.1)
+                self.app.processEvents()
+        self.assertFalse(sidebar.surface.asleep)
+        sidebar.show()
+
+    def test_a_chat_whose_agent_stopped_unused_keeps_its_message_box(self):
+        # Round 11 (power): idle agents held 526 MB. One left unused stops;
+        # its chat keeps the message box, and a message starts it again.
+        window, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.service.messages.post_user(task, "Plan a trip")
+        self.service.interrupt_task(task, "rested")
+        sidebar.refresh()
+        self.wait_for(lambda: self.value(sidebar, "state.rested === true"))
+        self.assertFalse(self.value(sidebar, "$('compose').hidden"))
+        self.assertTrue(self.value(sidebar, "$('ended').hidden"))
+        self.assertEqual(
+            self.value(sidebar, "$('activity-title').textContent"),
+            "The agent stopped to free memory",
+        )
+        # It couldn't start again (no room, say): your message comes back.
+        with patch.object(sidebar, "_wake_and_send", return_value=False) as wake:
+            self.input(sidebar, "Where were we?")
+            self.click(sidebar, "send")
+            self.wait_for(lambda: wake.called)
+        self.wait_for(lambda: self.value(sidebar, "composer.value") == "Where were we?")
+        self.assertTrue(self.value(sidebar, "!pendingSend"))
+        with patch.object(sidebar, "_wake_and_send", return_value=True) as wake:
+            self.click(sidebar, "send")
+            self.wait_for(lambda: wake.called)
+        # While it starts again, what you sent shows as sending.
+        self.value(sidebar, "pendingSend = null; true")
+        sidebar._held_sends[task] = ("Where were we?", 0)
+        sidebar._publish()
+        self.wait_for(
+            lambda: self.value(
+                sidebar,
+                "document.querySelector('.message.user.sending')?.textContent || ''",
+            ).startswith("YouSending…Where were we?")
+        )
+        sidebar._held_sends.clear()
+        # Stop unused agents: a choice in Settings and tools, ten minutes
+        # until you choose.
+        self.assertEqual(self.value(sidebar, "$('rest-choice').value"), "10")
+        self.assertEqual(
+            self.value(
+                sidebar, "[...$('rest-choice').options].map(o => o.textContent)"
+            ),
+            [
+                "After 5 minutes",
+                "After 10 minutes (default)",
+                "After 30 minutes",
+                "After an hour",
+                "Never",
+            ],
+        )
+        self.value(
+            sidebar,
+            "$('rest-choice').value = '0';"
+            " $('rest-choice').dispatchEvent(new Event('change')); true",
+        )
+        self.wait_for(lambda: window.config.get("agent_rest_minutes") == 0)
+        # One of your own in config.json shows as yours.
+        window.config.set("agent_rest_minutes", 45)
+        sidebar._publish()
+        self.wait_for(lambda: self.value(sidebar, "$('rest-choice').value") == "45")
+        self.assertEqual(
+            self.value(sidebar, "$('rest-choice').selectedOptions[0].textContent"),
+            "After 45 minutes (yours)",
+        )
+
+    def test_a_quiet_reply_says_so_with_retry_and_stop(self):
+        # Round 11 (power): "Codex is thinking…" for 40+ seconds and nothing
+        # else; a reply with no sign of life now says so, with what to do.
+        window, sidebar = self.loaded()
+        providers = window.profile_manager.registry.agent_providers
+        self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        self.assertTrue(self.value(sidebar, "$('quiet').hidden"))
+        with (
+            patch.object(providers, "quiet", return_value=60, create=True),
+            patch.object(providers, "retry", return_value=True, create=True) as retry,
+            patch.object(
+                providers, "stop_reply", return_value=True, create=True
+            ) as stop,
+        ):
+            sidebar.refresh()
+            self.wait_for(lambda: self.value(sidebar, "!$('quiet').hidden"))
+            self.assertEqual(
+                self.value(sidebar, "$('quiet-title').textContent"),
+                "The agent isn't answering",
+            )
+            self.assertIn(
+                "It may still be working, or its service may be stuck.",
+                self.value(sidebar, "$('quiet-text').textContent"),
+            )
+            self.assertEqual(
+                self.value(
+                    sidebar,
+                    "[...$('quiet').querySelectorAll('button')].map(b => b.textContent)",
+                ),
+                ["Retry", "Stop"],
+            )
+            self.value(sidebar, "$('quiet').querySelector('button').click(); true")
+            self.wait_for(lambda: retry.called)
+            self.value(
+                sidebar, "$('quiet').querySelectorAll('button')[1].click(); true"
+            )
+            self.wait_for(lambda: stop.called)
+        retry.assert_called_once_with(sidebar.state["task_id"])
+        stop.assert_called_once_with(sidebar.state["task_id"])
+
+    def test_pages_read_in_a_private_window_link_to_the_steps(self):
+        # Round 11 (ai): "Claude Code read books.toscrape.com in a private
+        # window" showed no way to see which pages.
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.service.messages.post_user(task, "Find the cheapest poetry book")
+        record = self.service.store.record_event
+        record(task, "session.open_requested", {"profile": "private"})
+        record(task, "session.opened", {"session_id": "p", "url": ""})
+        record(
+            task,
+            "session.navigation_requested",
+            {"session_id": "p", "url": "https://books.example/poetry"},
+        )
+        record(task, "page.inspected", {"session_id": "p"})
+        sidebar.refresh()
+        self.wait_for(
+            lambda: self.value(
+                sidebar, "document.querySelector('.message.note .note-link') !== null"
+            )
+        )
+        self.assertEqual(
+            self.value(
+                sidebar,
+                "(() => { const note = document.querySelector('.message.note');"
+                " const link = note.querySelector('.note-link');"
+                " return [note.textContent, link.dataset.action]; })()",
+            ),
+            [
+                "The agent read books.example in a private window. See which pages",
+                "steps",
+            ],
+        )
+        with patch.object(sidebar, "open_details") as opened:
+            self.value(
+                sidebar,
+                "document.querySelector('.message.note .note-link').click(); true",
+            )
+            self.wait_for(lambda: opened.called)
+        opened.assert_called_once_with("Steps")
+
     def test_numbered_lists_keep_counting_across_gaps_and_nested_content(self):
         _, sidebar = self.loaded()
 
@@ -413,6 +603,48 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(lambda: tab.url().scheme() == "steed")
         sidebar._publish()
         self.wait_for(lambda: self.value(sidebar, "state.current_page === null"))
+
+    def test_a_question_about_this_page_takes_the_offered_page_along(self):
+        # Round 11 (power): "Summarise this page in two sentences" with
+        # "+ Attach this page" showing went without it, and Steed then asked
+        # "Let Claude Code read this page?". Your words say which page.
+        window, sidebar = self.loaded()
+        tab = window.tabs[window.current_tab_index]
+        tab.setHtml(
+            "<title>uBlock</title><p>A content blocker for Chrome.</p>",
+            QUrl("https://store.example/ublock"),
+        )
+        self.wait_for(lambda: tab.title() == "uBlock")
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        offered = "!$('page-offer').hidden && $('offer-title').textContent"
+        self.wait_for(lambda: self.value(sidebar, offered) == "uBlock")
+        messages = lambda: self.service.messages.read(task)["messages"]  # noqa: E731
+        # A question about something else leaves it out.
+        self.input(sidebar, "What is a content blocker?")
+        self.click(sidebar, "send")
+        self.wait_for(lambda: len(messages()) == 1)
+        self.assertNotIn("[Attached tab:", messages()[0]["text"])
+        self.wait_for(lambda: self.value(sidebar, offered) == "uBlock")
+        # One about this page takes it, as a click on the offer would.
+        self.input(sidebar, "Summarise this page in two sentences.")
+        self.click(sidebar, "send")
+        self.wait_for(lambda: len(messages()) == 2)
+        sent = messages()[1]["text"]
+        self.assertTrue(sent.startswith("Summarise this page in two sentences."))
+        self.assertIn("[Attached tab: uBlock — https://store.example/ublock]", sent)
+        self.assertIn("A content blocker for Chrome.", sent)
+        # Left out with ×, it stays out.
+        tab.setHtml("<title>Radios</title><p>Old.</p>", QUrl("https://store.example/r"))
+        self.wait_for(lambda: tab.title() == "Radios")
+        sidebar._publish()
+        self.wait_for(lambda: self.value(sidebar, offered) == "Radios")
+        self.click(sidebar, "decline-page")
+        self.wait_for(lambda: self.value(sidebar, "$('page-offer').hidden"))
+        self.input(sidebar, "Is this page any good?")
+        self.click(sidebar, "send")
+        self.wait_for(lambda: len(messages()) == 3)
+        self.assertNotIn("[Attached tab:", messages()[2]["text"])
 
     def test_a_page_steed_attached_is_a_chip_you_can_take_off(self):
         window, sidebar = self.loaded()
@@ -828,14 +1060,24 @@ class HtmlAgentTests(unittest.TestCase):
                 self.value(
                     sidebar,
                     "!document.getElementById('usage').hidden &&"
-                    " document.getElementById('usage').textContent",
+                    " document.getElementById('usage-text').textContent",
                 )
                 == "This chat: about $0.16 · 58k tokens"
             )
         )
+        # Round 11: in plain words beside the tokens, what makes them grow.
+        self.assertEqual(
+            self.value(sidebar, "$('usage-plain').textContent"),
+            " · long pages and long chats use more",
+        )
         self.assertTrue(self.value(sidebar, "$('usage-more').hidden"))
         self.click(sidebar, "usage")
         self.wait_for(lambda: self.value(sidebar, "!$('usage-more').hidden"))
+        self.assertTrue(
+            self.value(sidebar, "$('usage-what').textContent").startswith(
+                "Tokens measure the text"
+            )
+        )
         self.assertEqual(
             self.value(sidebar, "$('usage-detail').textContent"),
             "About $0.16 at API prices, on your own account with its maker: your "
@@ -851,7 +1093,7 @@ class HtmlAgentTests(unittest.TestCase):
             sidebar.refresh()
             self.wait_for(
                 lambda: (
-                    self.value(sidebar, "$('usage').textContent")
+                    self.value(sidebar, "$('usage-text').textContent")
                     == "This chat: about $0.16 + … · 259k tokens"
                 )
             )
@@ -862,7 +1104,7 @@ class HtmlAgentTests(unittest.TestCase):
         sidebar.refresh()
         self.wait_for(
             lambda: (
-                self.value(sidebar, "$('usage').textContent")
+                self.value(sidebar, "$('usage-text').textContent")
                 == "This chat: about $0.16 · 58k tokens"
             )
         )
@@ -876,7 +1118,7 @@ class HtmlAgentTests(unittest.TestCase):
         self.service.changed.emit()
         self.wait_for(
             lambda: (
-                self.value(sidebar, "$('usage').textContent")
+                self.value(sidebar, "$('usage-text').textContent")
                 == "This chat: about $0.16 (where reported) · 258k tokens"
             )
         )
@@ -888,10 +1130,26 @@ class HtmlAgentTests(unittest.TestCase):
         )
         self.assertIn("not from Steed", self.value(sidebar, "$('usage').title"))
         # Ask me before a chat passes $N: off until you choose an amount, and
-        # offered by the cost itself.
+        # offered in the cost line's menu (round 11: a link tucked inside the
+        # details), as well as in Settings and tools.
         self.assertEqual(self.value(sidebar, "$('cost-ask').value"), "0")
         self.assertIn("$1", self.value(sidebar, "$('cost-ask').textContent"))
+        self.assertFalse(self.value(sidebar, "$('usage-ask').hidden"))
+        self.assertEqual(self.value(sidebar, "$('usage-cost-ask').value"), "0")
+        self.assertEqual(
+            self.value(sidebar, "$('usage-cost-ask').selectedOptions[0].textContent"),
+            "Don't ask",
+        )
         self.assertFalse(self.value(sidebar, "$('ask-cost').hidden"))
+        # Chosen in the menu, it is the amount.
+        self.value(
+            sidebar,
+            "$('usage-cost-ask').value = '2';"
+            " $('usage-cost-ask').dispatchEvent(new Event('change')); true",
+        )
+        self.wait_for(lambda: window.config.get("agent_chat_cost_ask") == 2.0)
+        self.wait_for(lambda: self.value(sidebar, "$('cost-ask').value") == "2")
+        sidebar.set_cost_ask("0")
         # The link opens the one place for both amounts: Settings → Agents
         # → Spending.
         with patch.object(window, "_open_settings") as opened:
@@ -912,7 +1170,7 @@ class HtmlAgentTests(unittest.TestCase):
         asked.assert_called_once()
         self.wait_for(lambda: self.value(sidebar, "$('cost-ask').value") == "3.5")
         self.assertIn("$3.50", self.value(sidebar, "$('cost-ask').textContent"))
-        self.assertTrue(self.value(sidebar, "$('ask-cost').hidden"))
+        self.assertEqual(self.value(sidebar, "$('usage-cost-ask').value"), "3.5")
         with patch("ui.prompts.InputDialog.getText", return_value=("lots", True)):
             sidebar.set_cost_ask("__other")
         self.assertEqual(window.config.get("agent_chat_cost_ask"), 3.5)
@@ -1012,7 +1270,7 @@ class HtmlAgentTests(unittest.TestCase):
             self.service.changed.emit()
 
         def line():
-            return self.value(sidebar, "$('usage').textContent")
+            return self.value(sidebar, "$('usage-text').textContent")
 
         def detail():
             return self.value(sidebar, "$('usage-detail').textContent")
@@ -1073,7 +1331,7 @@ class HtmlAgentTests(unittest.TestCase):
         self.service.changed.emit()
         self.wait_for(
             lambda: (
-                self.value(sidebar, "$('usage').textContent")
+                self.value(sidebar, "$('usage-text').textContent")
                 == "This chat: 55k tokens on your ChatGPT plan"
             )
         )
@@ -1084,10 +1342,12 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertIn(
             "count toward its usage limits, with no price per question", detail
         )
-        self.assertNotIn("$", detail + self.value(sidebar, "$('usage').textContent"))
+        self.assertNotIn(
+            "$", detail + self.value(sidebar, "$('usage-text').textContent")
+        )
         self.assertIn("its usage limits", self.value(sidebar, "$('usage').title"))
         # Nothing to ask before: no cost is reported to pass.
-        self.assertTrue(self.value(sidebar, "$('ask-cost').hidden"))
+        self.assertTrue(self.value(sidebar, "$('usage-ask').hidden"))
 
     def test_the_message_box_grows_only_with_its_text(self):
         _, sidebar = self.loaded()

@@ -54,6 +54,11 @@
 .workspace .usage-more p { margin: 2px 0 0; }
 .workspace .ask-cost { margin: 2px 0 0; padding: 0; min-height: 0; font-size: 11.5px; color: var(--accent); }
 .workspace .ask-cost[hidden] { display: none; }
+.workspace .usage-plain { opacity: .8; }
+.workspace .usage-ask { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 0; }
+.workspace .usage-ask[hidden] { display: none; }
+.workspace .usage-ask label { margin: 0; font-size: 11.5px; color: var(--muted); }
+.workspace .usage-ask select { width: auto; min-height: 0; padding: 2px 6px; font-size: 11.5px; }
 
 /* The conversation column. */
 .workspace .chat { display: flex; flex-direction: column; min-height: 0; min-width: 0; }

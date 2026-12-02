@@ -703,6 +703,8 @@ class CodexProvider(AgentProvider):
 
     def _read(self):
         self.buffer.extend(bytes(self.process.read(LINE_LIMIT + 1)))
+        if self.buffer and not self.stopped:
+            self.alive.emit()  # Codex said something: not stuck.
         context = "notification"
         try:
             while b"\n" in self.buffer and not self.stopped:

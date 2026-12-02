@@ -198,6 +198,28 @@ class WindowTests(unittest.TestCase):
         dialog.remove_selected()
         self.assertEqual([e.url for e in history.entries()], ["https://one.test/"])
 
+    def test_history_says_describing_a_page_goes_to_your_agent(self):
+        # Round 11 (everyday): "Describe it instead…" sent page titles to an
+        # agent with no word of it on the button.
+        from PyQt6.QtWidgets import QPushButton
+
+        history = self.window.history
+        history.record("https://one.test/", "One")
+        dialog = HistoryDialog(history, self.window, lambda url: None)
+        self.addCleanup(dialog.deleteLater)
+        texts = {b.text(): b for b in dialog.findChildren(QPushButton)}
+        self.assertNotIn("Describe it instead…", texts)
+        describe = texts["Describe it to your agent…"]
+        self.assertIn("Your agent gets the titles", describe.toolTip())
+        self.assertIn("no page text", describe.toolTip())
+        # Set to an embeddings service, it says that instead.
+        self.window.config.set("find_page_with", "embeddings")
+        other = HistoryDialog(history, self.window, lambda url: None)
+        self.addCleanup(other.deleteLater)
+        labels = [b.text() for b in other.findChildren(QPushButton)]
+        self.assertIn("Describe it to your search service…", labels)
+        self.window.config.set("find_page_with", "assistant")
+
     def test_history_shows_a_long_address_in_one_or_two_lines(self):
         # Amazon's tracking address took twelve lines of the list.
         long = (

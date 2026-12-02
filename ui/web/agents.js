@@ -30,8 +30,23 @@ function command(action, values = {}) {
 // A chat still connecting takes a message too: it shows as sending, and
 // goes once the chat is connected (round 10: typed straight away, lost).
 const connecting = next => next?.connection?.state === "connecting" && !next.ended;
+// A chat whose agent stopped while unused takes a message too: it starts the
+// agent again (round 11: idle agents held 526 MB with no chat open).
+const resting = next => !!(next?.rested && next.ended);
+// A message about "this page" while the page you are on is offered: it goes
+// along, as if you had clicked the offer (round 11: "Summarise this page"
+// with "Attach this page" showing, and Steed then asked whether the agent
+// may read it). Your words are your say, as the click is; × on the offer, or
+// "Don't offer it", leaves it out.
+const THIS_PAGE = /\b(?:this|the current|current) (?:page|tab|article|site|website|post|story|listing|product|recipe|video|thread|form|document|doc)\b/i;
+function takeOfferedPage() {
+  const page = state?.current_page;
+  if (!page || $("page-offer").hidden || attached.length >= 5 || !THIS_PAGE.test(composer.value)) return;
+  if (!attached.some(tab => tab.id === page.id)) attached.push({id: page.id, title: page.title, host: page.host});
+}
 function send() {
-  if (!(state?.active || connecting(state)) || composer.disabled || pendingSend || !composer.value.trim()) return;
+  if (!(state?.active || connecting(state) || resting(state)) || composer.disabled || pendingSend || !composer.value.trim()) return;
+  takeOfferedPage();
   pendingSend = {context, version: ++draftVersion, text: composer.value,
     pages: attached.map(tab => tab.title), users: userMessages(state)};
   toEnd();  // You see what you sent, and the reply to it.
@@ -54,7 +69,11 @@ function send() {
 let sendingNode = null;
 const userMessages = next => (next?.messages || []).filter(m => m.role === "user").length;
 function renderSending(next) {
-  const waiting = pendingSend && userMessages(next) <= pendingSend.users;
+  // A message Steed holds for a chat still starting (its agent stopped while
+  // unused, and your message starts it again) shows as sending too.
+  const held = !pendingSend && next?.held ? {text: next.held, pages: [], users: userMessages(next)} : null;
+  const sending = pendingSend || held;
+  const waiting = sending && userMessages(next) <= sending.users;
   if (!waiting) { sendingNode?.remove(); sendingNode = null; return; }
   if (!sendingNode) {
     sendingNode = document.createElement("article");
@@ -67,8 +86,8 @@ function renderSending(next) {
     heading.lastChild.textContent = "Sending…";
     const body = document.createElement("div");
     body.className = "message-body";
-    userBody(body, pendingSend.text.trim());
-    for (const title of pendingSend.pages) {
+    userBody(body, sending.text.trim());
+    for (const title of sending.pages) {
       const chip = document.createElement("details");
       chip.className = "attachment";
       const summary = document.createElement("summary");
@@ -148,7 +167,7 @@ const declined = new Set(), added = new Set();
 function renderOffer() {
   const page = state && state.current_page;
   const key = page ? `${state.task_id} ${page.address}` : "";
-  const open = !!(page && state.usable && !state.ended && !composer.disabled && state.page_offer !== "off"
+  const open = !!(page && state.usable && (!state.ended || resting(state)) && !composer.disabled && state.page_offer !== "off"
     && !page.sent && !declined.has(key) && !attached.some(tab => tab.id === page.id)
     && !(state.attached_pages || []).includes(page.id));
   if (open && state.page_offer === "attach" && !added.has(key)) {
@@ -434,7 +453,17 @@ function messageNode(log, previous, message, agentName) {
     node.className = "message note" + (message.role === "progress" ? " step" : "");
     node.querySelector(".message-tools")?.remove();
     node.firstChild.hidden = true;
-    node.querySelector(".message-body").textContent = message.text;
+    const line = node.querySelector(".message-body");
+    line.textContent = message.text;
+    if (message.steps) {
+      // Pages read where you don't see them (a private window): which ones,
+      // in order, are in Approvals → Steps.
+      const link = document.createElement("button");
+      link.type = "button"; link.className = "link-button note-link";
+      link.dataset.action = "steps"; link.textContent = "See which pages";
+      link.title = "Approvals → Steps: each page it opened, in order";
+      line.append(" ", link);
+    }
     log.append(node);
     return;
   }
@@ -699,14 +728,14 @@ window.steedUI = {focus() {
   if (switched) setChatsOpen(false);
   const answered = !switched && pendingSend && next.send_result.context === context && next.send_result.version >= pendingSend.version;
   // The chat went away before it was sent: it can't go now either.
-  const dropped = !switched && pendingSend && !answered && !next.active && !connecting(next);
+  const dropped = !switched && pendingSend && !answered && !next.active && !connecting(next) && !resting(next);
   if ((answered && !next.send_result.sent) || dropped) {
     // Not sent: your message goes back in the box, before anything typed since.
     const typed = composer.value.trim();
     composer.value = pendingSend.text + (typed ? "\n\n" + typed : "");
     command("draft", {value: composer.value, version: ++draftVersion});
   }
-  if (switched || (!next.active && !connecting(next)) || answered) pendingSend = null;
+  if (switched || (!next.active && !connecting(next) && !resting(next)) || answered) pendingSend = null;
   document.documentElement.dataset.theme = next.dark ? "dark" : "light";
   visible("unsafe", next.yolo);
   visible("paused", next.paused);
@@ -743,8 +772,13 @@ window.steedUI = {focus() {
   const plan = !!used.plan;
   const whose = used.billed ? ` on ${next.billed}` : "";
   const priced = used.cost && !plan ? `about ${used.cost}${used.partial ? " (where reported)" : ""}${more} · ` : "";
-  text("usage", next.usage ? `This chat: ${priced}${tokens}${whose}` : "");
+  text("usage-text", next.usage ? `This chat: ${priced}${tokens}${whose}` : "");
+  // Round 11: tokens mean nothing to most people (136k for one compare,
+  // 40k for a two-sentence summary). Beside them, in plain words, what
+  // makes them grow (Steed doesn't know a plan's share, so it says no more).
+  text("usage-plain", next.usage ? " · long pages and long chats use more" : "");
   visible("usage", !!next.usage);
+  text("usage-what", next.usage ? `Tokens measure the text ${next.agent_name || "the agent"} reads and writes: your messages, pages you attach, its own instructions and the chat so far, read again with each message. Long pages and long chats use more; a new chat starts from nothing.` : "");
   // "In this chat": a new chat starts from nothing, so its line can be lower
   // than the last one's; cache reads say why many tokens can cost little.
   const cached = used.cached ? `${tokens} (${used.cached}). ` : "";
@@ -755,9 +789,16 @@ window.steedUI = {focus() {
   if (!next.usage) usageOpen = false;
   $("usage").setAttribute("aria-expanded", String(usageOpen));
   visible("usage-more", !!next.usage && usageOpen);
-  // No amount to ask at yet, and this agent reports a cost: set one here.
-  visible("ask-cost", !!used.cost && !next.cost_ask);
+  // Ask me before this chat passes an amount: in the cost line's menu, where
+  // the cost is (round 11: a link tucked inside the details), for an agent
+  // that reports a cost. Don't ask is the default.
+  visible("usage-ask", !!used.cost);
   $("usage").title = next.usage ? `What ${next.agent_name || "the agent"} reported this chat used so far. It comes out of ${next.billed} (${plan ? "its usage limits" : used.billed ? "billed as you go" : "your plan's limits, or your bill if you pay as you go"}), not from Steed, which doesn't estimate it. Click for more.` : "";
+  // A reply with no sign of life for a while: said plainly, with Retry and
+  // Stop (round 11: "Codex is thinking…" for 40+ seconds, nothing else).
+  visible("quiet", !!next.quiet);
+  text("quiet-title", next.quiet ? next.quiet.title : "");
+  text("quiet-text", next.quiet ? next.quiet.text : "");
   // Past the amount you chose: the chat waits for your word.
   visible("cost-held", !!next.cost_held);
   text("cost-held-title", next.cost_held ? `This chat has used ${next.cost_held.spent}` : "");
@@ -768,6 +809,13 @@ window.steedUI = {focus() {
     $("page-offer-choice").dataset.known = offers;
   }
   $("page-offer-choice").value = next.page_offer || "offer";
+  // How long an unused agent keeps running before it stops to free memory.
+  const rests = JSON.stringify(next.rest_choices || []);
+  if ($("rest-choice").dataset.known !== rests) {
+    $("rest-choice").replaceChildren(...(next.rest_choices || []).map(([value, label]) => option(label, value)));
+    $("rest-choice").dataset.known = rests;
+  }
+  $("rest-choice").value = String(next.rest_minutes ?? "");
   // Claude Code's tools for new chats (shown when it is set up here).
   const toolSets = JSON.stringify(next.claude_tools_choices || []);
   if ($("claude-tools").dataset.known !== toolSets) {
@@ -777,11 +825,13 @@ window.steedUI = {focus() {
   $("claude-tools").value = next.claude_tools || "browsing";
   visible("claude-tools-row", !!(next.claude_tools_choices || []).length);
   const asks = JSON.stringify(next.cost_asks || []);
-  if ($("cost-ask").dataset.known !== asks) {
-    $("cost-ask").replaceChildren(...(next.cost_asks || []).map(([value, label]) => option(label, value)));
-    $("cost-ask").dataset.known = asks;
+  for (const id of ["cost-ask", "usage-cost-ask"]) {
+    if ($(id).dataset.known !== asks) {
+      $(id).replaceChildren(...(next.cost_asks || []).map(([value, label]) => option(label, value)));
+      $(id).dataset.known = asks;
+    }
+    $(id).value = String(next.cost_ask || 0);
   }
-  $("cost-ask").value = String(next.cost_ask || 0);
   // A closed chat already says so in its title.
   text("connection", next.ended ? "" : next.connection.label); $("connection").dataset.tone = next.connection.tone;
   visible("connection", !next.ended && !!next.connection.label);
@@ -815,9 +865,10 @@ window.steedUI = {focus() {
   visible("pending", next.usable && next.pending > 0); text("pending", `Review ${next.pending} approval${next.pending === 1 ? "" : "s"}`);
   visible("agent-requests", next.usable && next.requests > 0); text("agent-requests", `Answer the agent (${next.requests})`);
   visible("conversation", next.usable);
-  // A closed chat offers what can happen next instead of a dead composer.
-  visible("compose", next.usable && !next.ended);
-  visible("ended", next.usable && next.ended);
+  // A closed chat offers what can happen next instead of a dead composer;
+  // one whose agent stopped while unused keeps its message box.
+  visible("compose", next.usable && (!next.ended || resting(next)));
+  visible("ended", next.usable && next.ended && !resting(next));
   visible("continue-chat", next.can_continue);
   // The agent was not signed in: another one set up here is a click away.
   visible("switch-to", !!next.switch_to);
@@ -904,7 +955,7 @@ window.steedUI = {focus() {
 }};
 
 function renderSend() {
-  $("send").disabled = !(state?.active || connecting(state)) || !!pendingSend;
+  $("send").disabled = !(state?.active || connecting(state) || resting(state)) || !!pendingSend;
   $("send").classList.toggle("ready", !!composer.value.trim() && !$("send").disabled);
 }
 
@@ -1059,10 +1110,10 @@ for (const id of ["chat-model", "model", "welcome-model"]) {
   });
   for (const kind of ["change", "blur"]) pick.addEventListener(kind, shut);
 }
-$("cost-ask").addEventListener("change", () => {
-  const value = $("cost-ask").value;
+for (const id of ["cost-ask", "usage-cost-ask"]) $(id).addEventListener("change", () => {
+  const value = $(id).value;
   // Other amount… asks for yours; until then the list shows the one chosen.
-  if (value === "__other") $("cost-ask").value = String(state?.cost_ask || 0);
+  if (value === "__other") $(id).value = String(state?.cost_ask || 0);
   command("cost_ask", {value});
 });
 // Settings → Agents → Spending, where both amounts are (the one a chat may
@@ -1081,6 +1132,7 @@ document.addEventListener("keydown", event => {
   $("usage").focus();
 });
 $("page-offer-choice").addEventListener("change", () => command("page_offer", {value: $("page-offer-choice").value}));
+$("rest-choice").addEventListener("change", () => command("rest_minutes", {value: $("rest-choice").value}));
 $("claude-tools").addEventListener("change", () => {
   const value = $("claude-tools").value;
   // Your own list… asks for it; until then the list shows the one chosen.

@@ -136,9 +136,12 @@ FIND_BOX_WIDTH = 400
 LIVE_BAR_WIDTH = 640
 
 # Ask Agent ▸ in the page menu: ready-made requests, in the person's words.
+# Round 11 (ai): "from what you know about me" promised details Steed keeps
+# nowhere; the agent said it had none. It asks for them, all at once.
 FILL_FORM = (
-    "Fill in the form on this page for me from what you know about me. Ask me "
-    "for anything you don't know, and don't send the form: I'll check it first."
+    "Fill in the form on this page for me, with any details I gave you here. "
+    "Ask me for the rest it needs in one message, and don't send the form: "
+    "I'll check it first."
 )
 EXTRACT_SELECTION = "Pull the key facts out of this into a short table I can copy."
 # New Tab's errands (each asks its questions in a dialog of its own).
@@ -3726,7 +3729,10 @@ class BrowserWindow(QMainWindow):
 
     def _suggestion_agents(self):
         """[(token, name)] for "@" in the address bar: the chat's agent
-        first, then every other one set up (none in incognito)."""
+        first, else the agent for new chats (the one chosen in setup), then
+        every other one set up (none in incognito). Round 11: a new profile's
+        window, with no chat open, listed Codex first, and Enter asked Codex
+        though Claude Code was chosen."""
         self._agent_keys = []
         if self._closing or self.profile_manager.current_profile_name == "search":
             return []
@@ -3744,7 +3750,8 @@ class BrowserWindow(QMainWindow):
         sidebar = self.agent_sidebar
         shown = getattr(sidebar, "_task_id", None)
         current = providers.chats.get(shown, {}).get("agent_key")
-        choices.sort(key=lambda choice: choice[0] != current)
+        chosen = self.config.get("new_chat_agent")
+        choices.sort(key=lambda choice: (choice[0] != current, choice[0] != chosen))
         found = []
         for key, name in choices:
             token = agent_token(name)
