@@ -242,6 +242,10 @@ AGENT_RECOVERS = frozenset(
         "value_format",
         # It holds the person's tabs and is told to work in them.
         "tabs_in_hand",
+        # Its own wrong call: a page by an address this chat never had, or
+        # one no longer open. It is told why and reads the tab instead.
+        "page_not_shared",
+        "page_not_open",
     }
 )
 

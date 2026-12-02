@@ -132,6 +132,15 @@ class AgentHealthTests(unittest.TestCase):
         )
         self.service.changed.emit()
         self.assertIsNone(sidebar.state["failure"])
+        # Its own wrong call (round 9: reading by an address it was never
+        # sent) is no refusal of yours: it was told why and read the tab
+        # another way, so no card ("Steed didn't let the agent read your tab").
+        for code in ("page_not_shared", "page_not_open"):
+            self.service.store.record_event(
+                task, "client.rejected", {"command": "browser.read_tab", "code": code}
+            )
+            self.service.changed.emit()
+            self.assertIsNone(sidebar.state["failure"])
 
     def test_a_refusal_with_nothing_to_check_says_so_plainly(self):
         _, sidebar = self.loaded()

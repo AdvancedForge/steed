@@ -1398,7 +1398,9 @@ selected task's details; a refusal with nothing to check (an agent trying to
 read one of Steed's own pages, asking for tabs with only Steed's pages open, a
 tab that isn't a website, an incognito tab, or anything while agents are
 paused) says so and offers only Dismiss, which hides that event locally until
-another failure. A refusal Steed has no words for says what was refused, by the
+another failure. The agent's own slips that it fixes by itself (a page that
+changed under it, or asking to read a page by an address the chat never had)
+show no card. A refusal Steed has no words for says what was refused, by the
 tool the agent used ("Steed didn't let the agent use your tabs", "…read your
 tab", "…use one of your apps"), that the agent was told why and can try another
 way; only for an app, where something may have gone through, does it offer
