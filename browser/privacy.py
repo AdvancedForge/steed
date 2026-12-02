@@ -7,9 +7,10 @@
   IP addresses and explicit ports are left alone.
 - Fingerprinting resistance (off by default; some sites may break): what
   pages read back from canvas, WebGL and audio has tiny noise (the same for a
-  site until Steed quits, however often it reads). Navigator values and the
-  graphics name stay as Chrome reports them, since bot checks refuse browsers
-  whose values look made up.
+  site until Steed quits, however often it reads), in the page and in the
+  frames and popups it makes. Navigator values and the graphics name stay as
+  Chrome reports them, since bot checks refuse browsers whose values look
+  made up.
 """
 
 import ipaddress
@@ -77,108 +78,241 @@ def site_of(host: str) -> str:
 
 FINGERPRINT = r"""
 (() => {
-  const seed = __SEED__ + location.hostname;
+  // By the page's origin: an empty frame or a popup a site opens (with no
+  // address of its own) counts as that site.
+  let host = location.hostname;
+  try {
+    host = new URL(self.origin).hostname || host;
+  } catch (error) {
+    // An opaque origin ("null"): by its address.
+  }
+  const seed = __SEED__ + host;
   let hash = 2166136261;
   for (const c of seed) hash = Math.imul(hash ^ c.charCodeAt(0), 16777619) >>> 0;
   // Only what pages read back from drawing and sound changes. Navigator
   // values (plugins, cores, languages) and the graphics card's name stay as
   // Chrome reports them: bot checks (Akamai and others) refuse browsers whose
   // values look made up, such as an empty plugin list.
-  // Canvas reads: a few low bits change, the same way for a site this
-  // session, and the same each time a page reads the same picture.
+  const step = (state) => Math.imul(state ^ (state >>> 15), 2246822507) >>> 0;
+  // Canvas reads: the lowest bit of about one value in 32 changes, the same
+  // way for a site this session, and the same each time a page reads the
+  // same picture. The bit is set rather than flipped, so a read that two
+  // copies of this script change (a frame's own and its page's) comes out
+  // as from one.
   const noise = (data) => {
     let state = hash;
     for (let i = 0; i < data.length; i += 4) {
-      state = Math.imul(state ^ (state >>> 15), 2246822507) >>> 0;
-      if ((state & 31) === 0) data[i] ^= 1;
+      state = step(state);
+      if ((state & 15) === 0) data[i] = (data[i] & 254) | ((state >>> 4) & 1);
     }
   };
-  const getImageData = CanvasRenderingContext2D.prototype.getImageData;
-  CanvasRenderingContext2D.prototype.getImageData = function (...args) {
-    const image = getImageData.apply(this, args);
-    noise(image.data);
-    return image;
+  // Sound read back (rendered audio and its analysis): the lowest bit of a
+  // few samples, far below anything anyone can hear, the same way each time.
+  const nudge = (data) => {
+    const bits = new Uint32Array(data.buffer, data.byteOffset, data.length);
+    let state = hash;
+    for (let i = 0; i < data.length; i++) {
+      state = step(state);
+      if ((state & 15) === 0 && Number.isFinite(data[i])) {
+        bits[i] = (bits[i] & ~1) | ((state >>> 4) & 1);
+      }
+    }
   };
-  // toDataURL and toBlob encode a changed copy; the page's own canvas (2D or
-  // WebGL) stays as it was, so reading it again gives the same picture.
+  // Typed arrays by name: one from a frame's window is no instance of ours.
+  const kind = (value) => Object.prototype.toString.call(value).slice(8, -1);
+  const bytes = (value) => ["Uint8Array", "Uint8ClampedArray"].includes(kind(value));
+  // toDataURL and toBlob encode a changed copy, drawn with the functions as
+  // they were before any page ran; the page's own canvas (2D or WebGL) stays
+  // as it was, so reading it again gives the same picture.
   const createElement = Document.prototype.createElement;
+  const getContext = HTMLCanvasElement.prototype.getContext;
+  const plain = CanvasRenderingContext2D.prototype;
+  const [getImageData, putImageData, drawImage] = [
+    plain.getImageData, plain.putImageData, plain.drawImage,
+  ];
   const copy = (canvas) => {
     try {
       if (!canvas.width || !canvas.height) return canvas;
       const clone = createElement.call(document, "canvas");
       clone.width = canvas.width;
       clone.height = canvas.height;
-      const context = clone.getContext("2d");
-      context.drawImage(canvas, 0, 0);
+      const context = getContext.call(clone, "2d");
+      drawImage.call(context, canvas, 0, 0);
       const image = getImageData.call(context, 0, 0, clone.width, clone.height);
       noise(image.data);
-      context.putImageData(image, 0, 0);
+      putImageData.call(context, image, 0, 0);
       return clone;
     } catch (error) {
       return canvas;
     }
   };
-  for (const name of ["toDataURL", "toBlob"]) {
-    const original = HTMLCanvasElement.prototype[name];
-    HTMLCanvasElement.prototype[name] = function (...args) {
-      return original.apply(copy(this), args);
-    };
-  }
-  for (const kind of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) {
-    if (!kind) continue;
-    // Pixels read back from WebGL change the same way as canvas reads.
-    const readPixels = kind.prototype.readPixels;
-    kind.prototype.readPixels = function (...args) {
-      const result = readPixels.apply(this, args);
-      const pixels = args[6];
-      if (pixels instanceof Uint8Array || pixels instanceof Uint8ClampedArray) {
-        noise(pixels);
-      }
-      return result;
-    };
-  }
-  // Sound read back (rendered audio and its analysis): a few samples move by
-  // far less than anyone can hear, the same way each time.
-  const nudge = (data) => {
-    let state = hash;
-    for (let i = 0; i < data.length; i++) {
-      state = Math.imul(state ^ (state >>> 15), 2246822507) >>> 0;
-      if ((state & 31) === 0) data[i] += state & 32 ? 1e-7 : -1e-7;
+  // The same for a canvas drawn off screen (OffscreenCanvas).
+  const Offscreen = window.OffscreenCanvas;
+  const offscreen = Offscreen && [
+    Offscreen.prototype.getContext,
+    OffscreenCanvasRenderingContext2D.prototype.getImageData,
+    OffscreenCanvasRenderingContext2D.prototype.putImageData,
+    OffscreenCanvasRenderingContext2D.prototype.drawImage,
+  ];
+  const offscreenCopy = (canvas) => {
+    try {
+      if (!canvas.width || !canvas.height) return canvas;
+      const [context2d, read, write, draw] = offscreen;
+      const clone = new Offscreen(canvas.width, canvas.height);
+      const context = context2d.call(clone, "2d");
+      draw.call(context, canvas, 0, 0);
+      const image = read.call(context, 0, 0, clone.width, clone.height);
+      noise(image.data);
+      write.call(context, image, 0, 0);
+      return clone;
+    } catch (error) {
+      return canvas;
     }
   };
-  if (window.AudioBuffer) {
-    // getChannelData hands out the buffer itself: changed once, so every
-    // read of it agrees.
-    const nudged = new WeakSet();
-    const getChannelData = AudioBuffer.prototype.getChannelData;
-    AudioBuffer.prototype.getChannelData = function (...args) {
-      const data = getChannelData.apply(this, args);
-      if (!nudged.has(data)) {
-        nudged.add(data);
-        nudge(data);
-      }
-      return data;
+  const nudged = new WeakSet();
+  const nudgeOnce = (data) => {
+    if (!nudged.has(data)) {
+      nudged.add(data);
+      nudge(data);
+    }
+  };
+  // Every window this page reaches gets the same changes: its own, and the
+  // frames and popups it makes that no copy of this script runs in (an
+  // empty frame's drawing functions gave browserleaks.com its unchanged
+  // canvas). Reached again, a window is left as it is.
+  const realms = new WeakSet();
+  const install = (win) => {
+    const realm = win.CanvasRenderingContext2D; // Another site's window throws.
+    if (!realm || realms.has(realm)) return;
+    realms.add(realm);
+    const wrap = (owner, name, make) => {
+      const original = owner && owner[name];
+      if (typeof original === "function") owner[name] = make(original);
     };
-    const copyFromChannel = AudioBuffer.prototype.copyFromChannel;
-    AudioBuffer.prototype.copyFromChannel = function (destination, ...args) {
-      const data = getChannelData.call(this, args[0]);
-      if (!nudged.has(data)) {
-        nudged.add(data);
-        nudge(data);
-      }
-      return copyFromChannel.call(this, destination, ...args);
-    };
-  }
-  if (window.AnalyserNode) {
+    const readBack = (original) =>
+      function (...args) {
+        const image = original.apply(this, args);
+        noise(image.data);
+        return image;
+      };
+    wrap(realm.prototype, "getImageData", readBack);
+    const offscreen2d = win.OffscreenCanvasRenderingContext2D;
+    wrap(offscreen2d && offscreen2d.prototype, "getImageData", readBack);
+    for (const name of ["toDataURL", "toBlob"]) {
+      wrap(win.HTMLCanvasElement.prototype, name, (original) =>
+        function (...args) {
+          return original.apply(copy(this), args);
+        });
+    }
+    const offscreenCanvas = win.OffscreenCanvas;
+    wrap(offscreenCanvas && offscreenCanvas.prototype, "convertToBlob", (original) =>
+      function (...args) {
+        return original.apply(offscreenCopy(this), args);
+      });
+    for (const gl of [win.WebGLRenderingContext, win.WebGL2RenderingContext]) {
+      // Pixels read back from WebGL change the same way as canvas reads.
+      wrap(gl && gl.prototype, "readPixels", (original) =>
+        function (...args) {
+          const result = original.apply(this, args);
+          if (bytes(args[6])) noise(args[6]);
+          return result;
+        });
+    }
+    if (win.AudioBuffer) {
+      // getChannelData hands out the buffer itself: changed once, so every
+      // read of it agrees.
+      const channel = win.AudioBuffer.prototype.getChannelData;
+      wrap(win.AudioBuffer.prototype, "getChannelData", (original) =>
+        function (...args) {
+          const data = original.apply(this, args);
+          nudgeOnce(data);
+          return data;
+        });
+      wrap(win.AudioBuffer.prototype, "copyFromChannel", (original) =>
+        function (destination, ...args) {
+          nudgeOnce(channel.call(this, args[0]));
+          return original.call(this, destination, ...args);
+        });
+    }
     for (const name of ["getFloatFrequencyData", "getFloatTimeDomainData"]) {
-      const original = AnalyserNode.prototype[name];
-      AnalyserNode.prototype[name] = function (array) {
-        const result = original.call(this, array);
-        if (array instanceof Float32Array) nudge(array);
+      wrap(win.AnalyserNode && win.AnalyserNode.prototype, name, (original) =>
+        function (array) {
+          const result = original.call(this, array);
+          if (kind(array) === "Float32Array") nudge(array);
+          return result;
+        });
+    }
+    // Frames: when the page reaches one (contentWindow, contentDocument),
+    // and right after it adds one to its document (window[0] reaches it
+    // without asking).
+    const reach = (child) => {
+      try {
+        if (child) install(child);
+      } catch (error) {
+        // Another site's frame: its own copy of this script runs there.
+      }
+    };
+    const frameDocument = Object.getOwnPropertyDescriptor(
+      win.HTMLIFrameElement.prototype, "contentDocument"
+    ).get;
+    const byTag = win.Document.prototype.getElementsByTagName;
+    const frames = () => {
+      const found = byTag.call(win.document, "iframe");
+      for (let i = 0; i < found.length; i++) {
+        const inside = frameDocument.call(found[i]);
+        if (inside) reach(inside.defaultView);
+      }
+    };
+    for (const element of [win.HTMLIFrameElement, win.HTMLFrameElement,
+                           win.HTMLObjectElement]) {
+      for (const name of ["contentWindow", "contentDocument"]) {
+        const property = element && Object.getOwnPropertyDescriptor(element.prototype, name);
+        if (!property || !property.get) continue;
+        Object.defineProperty(element.prototype, name, {
+          ...property,
+          get() {
+            const value = property.get.call(this);
+            if (value) reach(name === "contentDocument" ? value.defaultView : value);
+            return value;
+          },
+        });
+      }
+    }
+    const added = (original) =>
+      function (...args) {
+        const result = original.apply(this, args);
+        frames();
         return result;
       };
+    for (const [owner, names] of [
+      [win.Node, ["appendChild", "insertBefore", "replaceChild"]],
+      [win.Element, ["append", "prepend", "before", "after", "replaceWith",
+                     "replaceChildren", "insertAdjacentElement", "insertAdjacentHTML"]],
+      [win.CharacterData, ["before", "after", "replaceWith"]],
+      [win.Document, ["write", "writeln"]],
+    ]) {
+      for (const name of names) wrap(owner && owner.prototype, name, added);
     }
-  }
+    for (const name of ["innerHTML", "outerHTML"]) {
+      const property = Object.getOwnPropertyDescriptor(win.Element.prototype, name);
+      if (!property || !property.set) continue;
+      Object.defineProperty(win.Element.prototype, name, {
+        ...property,
+        set(value) {
+          property.set.call(this, value);
+          frames();
+        },
+      });
+    }
+    // A popup the page opens starts empty, as a frame does.
+    wrap(win, "open", (original) =>
+      function (...args) {
+        const opened = original.apply(this, args);
+        reach(opened);
+        return opened;
+      });
+  };
+  install(window);
 })();
 """
 # Fresh each time Steed starts: sites cannot follow you from one run to the next.

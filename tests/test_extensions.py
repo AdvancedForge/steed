@@ -811,6 +811,26 @@ class WindowTests(WindowBase):
         self.assertFalse(bar.isHidden())
         self.assertFalse(bar.reload.isVisibleTo(bar))
 
+    def test_adding_ends_when_the_extension_is_added(self):
+        # "Adding Vimium…" stayed on screen after the store bar said it was
+        # added (power, round 12): the message ends with the install.
+        Pages.store = {STORE_ID: crx(write_extension(self.root / "store"))}
+        page = QUrl(f"https://chromewebstore.google.com/detail/test/{STORE_ID}")
+        bar = self.window.store_bar
+        bar.update_for(page)
+        seen = []
+        self.window.status_bar.messageChanged.connect(seen.append)
+        bar.add.click()
+        self.wait(lambda: "is added" in bar.label.text())
+        # Said once it is in, after "Adding …" (other messages, such as a
+        # page's loading, may come between).
+        self.wait(lambda: "Steed Test Extension is added." in seen)
+        self.assertLess(
+            seen.index("Adding Steed Test Extension…"),
+            seen.index("Steed Test Extension is added."),
+        )
+        self.assertEqual(self.window.extension_installer.adding, {})
+
     def test_added_from_a_file_it_says_which_tabs_need_a_reload(self):
         archive = self.root / "test.zip"
         archive.write_bytes(zipped(write_extension(self.root / "source")))

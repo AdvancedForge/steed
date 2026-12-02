@@ -147,7 +147,8 @@ class ExtensionInstaller(QObject):
         self.extensions.failed.connect(self._failed)
         self.extensions.changed.connect(self._changed)
         self.waiting = set()  # (profile, store id) this window asked for
-        self.adding = {}  # (profile, id) -> name, added from a file
+        # (profile, id) -> (name, store id or None) while "Adding …" shows.
+        self.adding = {}
 
     @property
     def profile(self):
@@ -175,13 +176,14 @@ class ExtensionInstaller(QObject):
             self.say(str(error))
             return False
         self.say(f"Adding {details['name']}…")
-        if store is None:
-            # From a file: no store bar to offer the reload, so say it here.
-            self.adding[(self.profile, added)] = details["name"]
+        self.adding[(self.profile, added)] = (details["name"], store)
         return True
 
     def _changed(self, profile):
-        """A file's extension installed: the tabs it needs a reload in."""
+        """An extension being added is in: "Adding …" ends there ("Adding
+        Vimium…" stayed on after the store bar said it was added: power,
+        round 12). One from a file also says which tabs need a reload (from
+        the store, its page's bar offers that)."""
         for key in [k for k in self.adding if k[0] == profile]:
             entry = next(
                 (e for e in self.extensions.installed(profile) if e["id"] == key[1]),
@@ -189,14 +191,18 @@ class ExtensionInstaller(QObject):
             )
             if entry is None:
                 continue
-            name = self.adding.pop(key)
-            count = len(tabs_it_runs_on(self.window, entry))
-            if count and profile == self.profile:
+            name, store = self.adding.pop(key)
+            if profile != self.profile:
+                continue
+            count = 0 if store else len(tabs_it_runs_on(self.window, entry))
+            if count:
                 self.say(
                     f"{name} is added. Reload the {count} tab"
                     f"{'s' if count != 1 else ''} you opened before (F5) to use"
                     " it there."
                 )
+            else:
+                self.say(f"{name} is added.")
 
     def add_store(self, text) -> bool:
         """Download from a Chrome Web Store address or id, then add_path."""
@@ -231,6 +237,8 @@ class ExtensionInstaller(QObject):
             self.extensions.discard_download(path)
 
     def _failed(self, profile, message):
+        for key in [k for k in self.adding if k[0] == profile]:
+            del self.adding[key]  # Not added after all: nothing is coming.
         if profile == self.profile:
             self.say(f"Extension not added: {message}")
             self.not_added.emit("", message)

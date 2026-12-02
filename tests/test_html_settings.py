@@ -1328,19 +1328,27 @@ class HtmlSettingsTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertIn(words, actions[name].statusTip())
 
-    def test_fingerprinting_says_a_unique_canvas_is_it_working(self):
+    def test_fingerprinting_says_what_test_sites_will_show(self):
         # browserleaks called the canvas 99.97% unique and nothing said
         # whether that was the protection working (each site sees its own).
+        # Round 12: Cover Your Tracks said "unique fingerprint" with the
+        # protection on, and Settings' note didn't say why (power).
         window, dialog = self.loaded(section="privacy")
+        row = "document.querySelector('label[for=resist_fingerprinting] > span')"
         shown = self.value(
             dialog,
-            "(() => { const c = document.querySelector("
-            "'label[for=resist_fingerprinting] > span').cloneNode(true);"
+            f"(() => {{ const c = {row}.cloneNode(true);"
             " c.querySelectorAll('.more').forEach(m => m.remove());"
             " return c.textContent; })()",
         )
-        self.assertIn("unique", shown)
-        self.assertIn("each site sees a different one", shown)
+        # What tests show, and why, without opening More.
+        self.assertIn("Test sites still call your canvas unique", shown)
+        self.assertIn("it differs per site", shown)
+        self.assertIn("can't be matched across sites", shown)
+        more = self.value(dialog, f"{row}.querySelector('.more').textContent")
+        self.assertIn("Cover Your Tracks", more)
+        self.assertIn("randomized by first party domain", more)
+        self.assertIn("four of its values change", more)
 
     def test_importing_has_a_home_in_settings(self):
         window, dialog = self.loaded()

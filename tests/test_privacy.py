@@ -58,6 +58,14 @@ class Site(BaseHTTPRequestHandler):
         if self.path == "/go":
             self.redirect("/landing?id=1&utm_source=news")
             return
+        if self.path == "/framed":
+            # Empty frames in the page itself: browserleaks.com's runs no
+            # scripts (sandboxed), so no copy of Steed's runs in it either.
+            self.page(
+                b"<title>Site</title><p>hi<iframe id=f></iframe>"
+                b"<iframe id=s sandbox=allow-same-origin></iframe>"
+            )
+            return
         if self.path == "/send":
             body = (
                 b"<title>Send</title><form method=post action=/sent>"
@@ -91,6 +99,13 @@ class Site(BaseHTTPRequestHandler):
         Site.paths.append("POST " + self.path)
         self.rfile.read(int(self.headers.get("Content-Length") or 0))
         self.redirect("/landing?id=2&utm_source=mail", 303)
+
+    def page(self, body):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def redirect(self, location, status=302):
         self.send_response(status)
@@ -297,6 +312,58 @@ class WindowTests(unittest.TestCase):
         self.assertNotEqual(first, plain[0])
         self.window.config.set("resist_fingerprinting", False)
         self.window.profile_manager.refresh_settings()
+
+    def test_fingerprint_noise_reaches_the_frames_a_page_makes(self):
+        # browserleaks.com/canvas draws on a canvas from an empty frame of its
+        # page, whose drawing functions Steed's script never reached: its
+        # signature was Chrome's own, shared with 73 others (power, round 12).
+        reads = (
+            "(() => { const draw = c => { c.width = c.height = 64;"
+            " const x = c.getContext('2d'); x.fillStyle = '#808080';"
+            " x.fillRect(0, 0, 64, 64); x.fillStyle = '#f60';"
+            " x.fillText('Steed', 4, 30); return c; };"
+            " const changed = data => [...data]"
+            ".filter((v, i) => i % 4 === 0 && v !== 128).length;"
+            " const own = draw(document.createElement('canvas'));"
+            " const gray = document.createElement('canvas').getContext('2d');"
+            " gray.fillStyle = '#808080'; gray.fillRect(0, 0, 64, 64);"
+            " const parsed = document.getElementById('f').contentDocument;"
+            " const sandboxed = document.getElementById('s').contentDocument;"
+            " const made = document.createElement('iframe');"
+            " document.body.appendChild(made);"
+            # window[n] reaches a frame without asking its element for it.
+            " const added = document.createElement('iframe');"
+            " document.body.append(added);"
+            " const indexed = window[window.length - 1];"
+            " const offscreen = new OffscreenCanvas(64, 64).getContext('2d');"
+            " offscreen.fillStyle = '#808080'; offscreen.fillRect(0, 0, 64, 64);"
+            " return {own: own.toDataURL(),"
+            " parsed: draw(parsed.createElement('canvas')).toDataURL(),"
+            " sandboxed: draw(sandboxed.createElement('canvas')).toDataURL(),"
+            " made: made.contentWindow.HTMLCanvasElement.prototype"
+            ".toDataURL.call(own),"
+            " indexed: indexed.HTMLCanvasElement.prototype.toDataURL.call(own),"
+            " pixels: changed(indexed.CanvasRenderingContext2D.prototype"
+            ".getImageData.call(gray, 0, 0, 64, 64).data),"
+            " offscreen: changed(offscreen.getImageData(0, 0, 64, 64).data)}; })()"
+        )
+        plain = self.evaluate(self.open(self.origin + "/framed"), reads)
+        self.window.config.set("resist_fingerprinting", True)
+        self.window.profile_manager.refresh_settings()
+        guarded = self.evaluate(self.open(self.origin + "/framed"), reads)
+        self.window.config.set("resist_fingerprinting", False)
+        self.window.profile_manager.refresh_settings()
+        # Unguarded, every way reads the same picture, unchanged.
+        for way in ("parsed", "sandboxed", "made", "indexed"):
+            self.assertEqual(plain[way], plain["own"], way)
+        self.assertEqual((plain["pixels"], plain["offscreen"]), (0, 0))
+        # Guarded, every way reads the page's own changed picture: no way
+        # round the change, and no two answers to compare.
+        self.assertNotEqual(guarded["own"], plain["own"])
+        for way in ("parsed", "sandboxed", "made", "indexed"):
+            self.assertEqual(guarded[way], guarded["own"], way)
+        self.assertGreater(guarded["pixels"], 0)
+        self.assertGreater(guarded["offscreen"], 0)
 
     def page_text(self, tab):
         found = []

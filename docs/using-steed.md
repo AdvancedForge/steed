@@ -975,11 +975,18 @@ browsing data):
   (canvas, WebGL pixels, rendered audio and its analysis) get tiny changes, so
   sites cannot recognize this computer by them as easily. The changes are the
   same for a site however often it reads (a page that reads twice can't
-  compare), differ from site to site, and change each time Steed starts, so a
-  fingerprint site still calls the picture unique but sees a new one after a
-  restart. Settings says so under the switch: a test site calling the canvas
-  unique is the protection working, since each site sees a different one.
-  Navigator values (plugins, processor cores, memory, languages) and
+  compare), in the page and in the frames and popups it makes (an empty,
+  sandboxed frame's drawing functions, which browserleaks.com uses, give the
+  same changed picture), differ from site to site, and change each time Steed
+  starts, so a fingerprint site still calls the picture unique but sees a new
+  one after a restart. Settings says so under the switch: test sites still
+  call the canvas unique, since it differs per site and so can't be matched
+  across sites. Browserleaks shows a signature no other
+  browser has; Cover Your Tracks lists the canvas and audio as "randomized by
+  first party domain" (and WebGL where the computer has it) yet still says
+  "unique fingerprint", since it calls a browser randomized only when four of
+  the values it compares across two sites change (it also compares plugins
+  and processor cores). Navigator values (plugins, processor cores, memory, languages) and
   the graphics card's name stay as Chrome reports them: bot checks such as
   Akamai's refuse browsers whose values look made up, such as an empty plugin
   list. Incognito windows get it too. Some sites may misbehave; it applies to
@@ -1430,8 +1437,9 @@ then what it is, which profile it goes in and its version, with **Add
 Extension** and Cancel. uBlock Origin Lite, for one, asks for user
 scripts: its built-in lists still block, and only its custom filters need
 them. Cancel (or a failed download) leaves the bar offering the extension
-again. Once it is added, pages you opened before don't have it until they load
-again (as in Chrome): the bar says so and offers **Reload N Tabs**, the open
+again. While it installs the status bar says "Adding Vimium…", and "Vimium is
+added." once it is in. Once it is added, pages you opened before don't have it
+until they load again (as in Chrome): the bar says so and offers **Reload N Tabs**, the open
 tabs of this profile it runs on (its content scripts' sites, or with none the
 sites it may use; not the store's own pages). The offer stays on the tab it
 was added in until you reload them, close the bar, or that tab closes or
@@ -1776,8 +1784,9 @@ of the page's prose (Tom's Hardware's buying guides mark their picks hidden
 while a sign-up wall decides, and every extractor dropped them), Reader View
 shows the page's main content instead (the visible part holding most of its
 prose, without menus) and says so under the title. The same choice serves
-Read Aloud and the reading list. **When an agent reads a page** sends it the article (as Markdown
-with headings and lists, link addresses left out so the text fits) or
+Read Aloud and the reading list. **When an agent reads a page** sends it the
+article (as Markdown with headings and lists, link addresses left out so the
+text fits; Defuddle reads the page once for both its HTML and its Markdown) or
 everything on the page; pages with no article always send everything, and so
 do pages whose article holds less than a third of their prose (an extractor
 can drop a buying guide's picks as clutter). A page that gives no text, or
