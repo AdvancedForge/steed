@@ -67,11 +67,8 @@
         <div id="intro" class="intro">
           <p id="empty-chat" class="empty-chat">What would you like to work on?</p>
           <p id="others-note" class="intro-note" hidden></p>
-          <ul id="ways" class="ways" aria-label="Ways to ask">
-            <li><strong>Here:</strong> type a question. <em>Attach this page</em> adds the page you're on; <em>@</em> adds any open tab.</li>
-            <li><strong>Address bar:</strong> start with <em>@</em> to ask about the page you're on.</li>
-            <li><strong>On a page:</strong> right-click, or select words first, and choose <em>Ask Agent ▸</em>.</li>
-          </ul>
+          <div id="suggestions" class="suggestions" role="group" aria-labelledby="suggestions-about"><p id="suggestions-about" class="suggestions-about"></p><div id="suggestion-list" class="suggestion-list"></div></div>
+          <p id="ways" class="ways-line">Type <kbd>@</kbd> to add a tab, or select words on a page and right-click for <em>Ask Agent ▸</em>.</p>
           <details id="also-box" class="also-box"><summary id="also-heading">What else agents do for you</summary><ul id="also" class="ways also" aria-labelledby="also-heading"></ul></details>
         </div>
         <button id="new-reply" class="new-reply" type="button" hidden>New reply ↓</button>

@@ -177,12 +177,17 @@ which you can remove), or **Don't offer it** (`agent_page_offer` in
 `~/.custom_browser/config.json`: `offer`, `attach` or `off`). Steed's own
 pages are never offered, nor anything in incognito.
 
-**Three ways to ask.** A new chat lists them under its question, a line each:
-**Here** (type; **Attach this page** sends the page you're on, `@` picks any
-of your open tabs), **In the address bar** (start with `@` to ask about the
-page you're on without opening the sidebar first) and **On a page**
-(right-click, or select words first, and choose **Ask Agent ▸**: it comes
-to the sidebar for you to finish). Under them, **What else agents do for you**
+**Three things to ask.** A new chat offers three suggestions drawn from the
+page you're on, under "About <the page's title>": an article's **Summarise
+this page**, **What's the main point?**, **Explain it simply**; a shop's
+**Find the price**, **Summarise the reviews**, **Is this a good deal?**; a
+search's **Which result is best?**; a video's, a PDF's or a code project's
+own; with no web page, **Summarise my open tabs** and the like. Clicking one
+asks it, with the page attached (round 14's design review: the empty chat was
+a wall of tips on how to ask, not what). One quiet line under them says the
+other ways in: type `@` to add a tab (in the message box, or in the address
+bar to ask about the page you're on), or select words on a page and
+right-click for **Ask Agent ▸**. Under it, **What else agents do for you**
 (folded to one line, and in the empty sidebar too) says in a few words what
 the other places are for: **Watches** (Steed checks a page and tells you when
 it changes), **Automations** (a skill or question on a schedule, or when

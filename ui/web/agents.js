@@ -607,6 +607,64 @@ document.addEventListener("contextmenu", event => {
   contextMessage = event.target.closest ? event.target.closest(".message.agent") : null;
 });
 
+// A new chat starts with three things to ask, drawn from the page you are
+// on (round 14, design: a wall of tips said how to ask, not what): a shop
+// page's price, a search's best result, an article's main point. Clicking one
+// asks it, with the page.
+const SUGGESTIONS = {
+  shop: ["Find the price", "Summarise the reviews", "Is this a good deal?"],
+  search: ["Which result is best?", "Summarise the top results", "What do these results agree on?"],
+  video: ["What's this video about?", "Summarise this page", "What do the comments say?"],
+  pdf: ["Summarise this PDF", "What's the main point?", "Find the key numbers"],
+  code: ["What does this project do?", "How do I install it?", "Summarise the README"],
+  page: ["Summarise this page", "What's the main point?", "Explain it simply"],
+  none: ["Summarise my open tabs", "Compare two of my tabs", "What can you do in Steed?"],
+};
+function pageKind(page) {
+  if (!page) return "none";
+  const host = (page.host || "").toLowerCase(), address = (page.address || "").toLowerCase(), title = (page.title || "").toLowerCase();
+  let path = "";
+  try { path = new URL(page.address).pathname.toLowerCase(); } catch (_) { path = ""; }
+  if (/\.pdf$/.test(path)) return "pdf";
+  if (/(^|\.)(google|bing|duckduckgo|startpage|kagi|ecosia|search\.brave)\./.test(host) || /[?&](q|query|search_query)=/.test(address) || /\/search\b/.test(path)) return "search";
+  if (/(^|\.)(youtube\.com|youtu\.be|vimeo\.com|twitch\.tv)$/.test(host)) return "video";
+  if (/(^|\.)(github\.com|gitlab\.com|codeberg\.org|bitbucket\.org)$/.test(host)) return "code";
+  if (/(^|\.)(amazon|ebay|etsy|walmart|bestbuy|target|aliexpress|ikea)\./.test(host) || /\/(dp|product|products|item|itm|p)\//.test(path) || /(shop|store)/.test(host)
+      || /(buy|price|£|\$|€|add to (cart|basket))/.test(title)) return "shop";
+  return "page";
+}
+function renderSuggestions(next, shown) {
+  const page = next.current_page;
+  const kind = pageKind(page);
+  const key = JSON.stringify([shown, kind, page?.id, page?.title]);
+  visible("suggestions", shown);
+  if ($("suggestions").dataset.key === key) return;
+  $("suggestions").dataset.key = key;
+  text("suggestions-about", page ? `About ${page.title || page.host}` : "Try");
+  $("suggestions-about").title = page ? `${page.title} (${page.host}): each goes with this page` : "";
+  $("suggestion-list").replaceChildren(...SUGGESTIONS[kind].map(question => {
+    const chip = document.createElement("button");
+    chip.type = "button"; chip.className = "suggestion"; chip.textContent = question;
+    chip.dataset.question = question;
+    chip.title = page ? `Ask “${question}” about ${page.title || page.host}` : `Ask “${question}”`;
+    return chip;
+  }));
+}
+$("suggestion-list").addEventListener("click", event => {
+  const chip = event.target.closest?.(".suggestion");
+  if (!chip || composer.disabled) return;
+  const page = state?.current_page;
+  // Asked about the page you are on: it goes along, as a click on
+  // Attach this page does.
+  if (page && pageKind(page) !== "none" && attached.length < 5 && !attached.some(tab => tab.id === page.id)
+      && !(state.attached_pages || []).includes(page.id) && !page.sent) {
+    attached.push({id: page.id, title: page.title, host: page.host});
+  }
+  composer.value = chip.dataset.question;
+  command("draft", {value: composer.value, version: ++draftVersion});
+  send();
+});
+
 // The chat follows new replies while you are at (or near) its end. Scrolled
 // up to read (the wheel, the keys, the scroll bar, a finger), it stays where
 // you are and "New reply ↓" says one came, while there is unseen text below.
@@ -993,6 +1051,7 @@ window.steedUI = {focus() {
   visible("intro", fresh);
   visible("empty-chat", fresh);
   visible("ways", fresh && !next.ended);
+  renderSuggestions(next, fresh && !next.ended && !!next.can_draft);
   // And what else agents do for you, and where, in a few words each (the
   // Agents menu's tooltips say the same).
   // Folded to one line, so a new chat isn't a wall of words; the empty

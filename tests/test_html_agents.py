@@ -2181,24 +2181,57 @@ class HtmlAgentTests(unittest.TestCase):
             sidebar._publish()
         again.assert_not_called()
 
-    def test_a_new_chat_says_the_three_ways_to_ask(self):
-        _, sidebar = self.loaded()
+    def test_a_new_chat_offers_three_things_to_ask_about_the_page(self):
+        # Round 14 (design): the empty chat was a wall of tips ("Here:…
+        # Address bar:… On a page:…"). Three suggestions drawn from the page
+        # you're on, one quiet line on @ and Ask Agent; clicking one asks it,
+        # with the page.
+        from PyQt6.QtCore import QUrl
+
+        window, sidebar = self.loaded()
+        tab = window.tabs[window.current_tab_index]
+        tab.setHtml(
+            "<title>Horse - Wikipedia</title><p>Horses run.</p>",
+            QUrl("https://en.wikipedia.org/wiki/Horse"),
+        )
+        self.wait_for(lambda: tab.title() == "Horse - Wikipedia")
         task = self.connect_task(sidebar)
         self.wait_for(lambda: self.value(sidebar, "state.active"))
-        ways = self.value(
-            sidebar,
-            "[!document.getElementById('ways').hidden,"
-            " [...document.querySelectorAll('#ways li')].map(li => li.textContent)]",
+        sidebar._publish()
+        chips = "[...document.querySelectorAll('#suggestion-list .suggestion')].map(b => b.textContent)"
+        self.wait_for(
+            lambda: (
+                self.value(sidebar, chips)
+                == [
+                    "Summarise this page",
+                    "What's the main point?",
+                    "Explain it simply",
+                ]
+            )
         )
-        self.assertTrue(ways[0])
-        # Here (Attach this page: the page you're on; @: any tab), the address
-        # bar's @, and the page's right-click menu, a short line each.
-        self.assertEqual(len(ways[1]), 3)
-        self.assertTrue(ways[1][0].startswith("Here:"))
-        self.assertIn("Attach this page adds the page you're on", ways[1][0])
-        self.assertIn("@ adds any open tab", ways[1][0])
-        self.assertTrue(ways[1][1].startswith("Address bar: start with @"))
-        self.assertIn("choose Ask Agent ▸.", ways[1][2])
+        self.assertFalse(self.value(sidebar, "$('suggestions').hidden"))
+        self.assertEqual(
+            self.value(sidebar, "$('suggestions-about').textContent"),
+            "About Horse - Wikipedia",
+        )
+        self.assertEqual(
+            self.value(sidebar, "$('ways').textContent"),
+            "Type @ to add a tab, or select words on a page and right-click for "
+            "Ask Agent ▸.",
+        )
+        # A shop's page: its price; a search: the best result.
+        for address, title, first in (
+            ("https://shop.example/products/kettle", "Steel kettle", "Find the price"),
+            (
+                "https://duckduckgo.com/?q=kettles",
+                "kettles at DuckDuckGo",
+                "Which result is best?",
+            ),
+        ):
+            tab.setHtml(f"<title>{title}</title><p>x</p>", QUrl(address))
+            self.wait_for(lambda t=title: tab.title() == t)
+            sidebar._publish()
+            self.wait_for(lambda f=first: self.value(sidebar, chips)[:1] == [f])
         # Round 9 (everyday, ai): Watches, Automations, Errands and Agent
         # Activity read as four overlapping ideas. A new chat says once what
         # each is for, in the Agents menu's own words, folded to one line
@@ -2223,30 +2256,13 @@ class HtmlAgentTests(unittest.TestCase):
             self.assertEqual(words[0].upper() + words[1:], TIPS[item])
         self.assertIn("watch a price, sum up your tabs", also[3][3])
         self.assertEqual(also[4], 4)
-        # Right under the question, however tall the panel (at the bottom it
-        # ran into the question in a short one).
-        gap = self.value(
-            sidebar,
-            "$('ways').getBoundingClientRect().top"
-            " - $('empty-chat').getBoundingClientRect().bottom",
-        )
-        self.assertTrue(0 <= gap <= 40, gap)
-        # Opened, all of it stays above the message box.
-        self.value(sidebar, "$('also-box').open = true; true")
-        self.assertTrue(
-            self.value(
-                sidebar,
-                "$('also').getBoundingClientRect().bottom"
-                " <= $('compose').getBoundingClientRect().top",
-            )
-        )
-        # Once something is said, the chat is the chat.
-        self.service.messages.post_user(task, "How fast can a horse run?")
-        sidebar.refresh()
-        self.wait_for(
-            lambda: self.value(sidebar, "document.getElementById('ways').hidden")
-        )
-        self.assertTrue(self.value(sidebar, "$('also-box').hidden"))
+        # Clicking one asks it, with the page you're on.
+        self.value(sidebar, "document.querySelector('.suggestion').click(); true")
+        self.wait_for(lambda: self.service.messages.read(task)["messages"])
+        (sent,) = self.service.messages.read(task)["messages"]
+        self.assertTrue(sent["text"].startswith("Which result is best?"), sent["text"])
+        self.assertIn("[Attached tab: kettles at DuckDuckGo", sent["text"])
+        self.wait_for(lambda: self.value(sidebar, "$('suggestions').hidden"))
 
     def test_a_new_chats_question_has_room_above_the_ways_to_ask(self):
         # Round 9 (ai): with another chat going, the centred question took a
