@@ -74,8 +74,9 @@ Light and dark reach every surface: Steed's pages, menus, dialogs, the
 command palette (the menus' glass panel) and New Tab, whose photo (or a dark
 colour) sits under a pale scrim with dark text in light mode and a dark
 scrim with white text in dark mode (62% white at its thinnest keeps text
-4.5:1 even over black). Steed's own error page, when it replaces Chromium's,
-gets the same tokens from `root.css`.
+4.5:1 even over black). Steed's own error page, which replaces Chromium's
+(`ui/error_page.py`, `ui/web/error.css`), gets the same tokens from
+`root.css` and the profile's colours.
 
 ## Shapes
 

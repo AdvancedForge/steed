@@ -19,9 +19,12 @@ HIDE_MS = 5000
 
 def routine(text):
     """What Steed shows all the time (progress, which tab of how many is
-    selected): in the bar, not over the page."""
+    selected), and what the page itself says (a page that didn't load shows
+    Steed's error page, and the address bar a warning sign): in the bar, not
+    over the page. "Error loading page" over the page said nothing the page
+    didn't, with no way on (design review, 2026-12-02)."""
     return (
-        text == "Ready"
+        text in ("Ready", "Error loading page")
         or text.startswith("Loading")
         or re.fullmatch(r"Tab \d+ of \d+", text) is not None
     )

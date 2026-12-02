@@ -1834,6 +1834,24 @@ recognised from the file's own bytes (never SVG). **Images** in the reader's
 toolbar turns them off and on; the choice is remembered. Pages with less than about 400 characters of article text say
 "Reader view found no article on this page".
 
+### When a page doesn't load
+
+A site that can't be found, refuses or drops the connection, takes too long,
+or has a certificate Steed can't trust shows Steed's own page in its tab, in
+your light or dark colours, instead of Chromium's: what happened in a few
+words ("Can't find example.tset"), one line of help, **Try again**, **Search
+for it** and **Ask agent** (opens the agent sidebar with the address and the
+error, for you to send; not in incognito or with agent features off). A name
+that isn't found offers **Did you mean …** when a site in your history,
+bookmarks or a short list of popular sites is a typo or two away, and a
+site that may be gone offers **See an archived copy** (the Wayback Machine's
+latest). The error's code (ERR_NAME_NOT_RESOLVED…) and the address are under
+**Details**. Offline, the page offers only Try again. A certificate Steed
+can't trust is refused, as before (there is no "visit anyway"); the page
+offers Go back. No toast says "Error loading page": the page and the
+address bar's warning sign say it. The address bar keeps what you typed, and
+Back, Forward and Reload work as on any page.
+
 ### Site settings
 
 Click the lock (or open-lock) icon at the start of the address bar for the

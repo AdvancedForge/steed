@@ -517,16 +517,20 @@ ACCESS_DENIED = r"""(() => {
 
 
 def on_load_failed(page, callback) -> None:
-    """callback(url, code) when a page's own load fails: code is the HTTP
-    status the site answered (403…) or a network error (negative, such as
-    HTTP2_RESET)."""
+    """callback(url, code, name, error_page) when a page's own load fails:
+    code is the HTTP status the site answered (403…) or a network error
+    (negative, such as HTTP2_RESET), name the engine's for it
+    ("net::ERR_NAME_NOT_RESOLVED"), and error_page whether the engine shows
+    its own error page for it (nothing came from the site)."""
     from PyQt6.QtWebEngineCore import QWebEngineLoadingInfo
 
     failed = QWebEngineLoadingInfo.LoadStatus.LoadFailedStatus
 
     def changed(info):
         if info.status() == failed and not info.isDownload():
-            callback(info.url(), info.errorCode())
+            callback(
+                info.url(), info.errorCode(), info.errorString(), info.isErrorPage()
+            )
 
     page.loadingChanged.connect(changed)
 
