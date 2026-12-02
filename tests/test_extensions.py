@@ -804,6 +804,44 @@ chrome.storage.local.get("seen").then((items) => {
 """
 
 
+class PromptTests(WindowBase):
+    def test_the_permission_prompt_has_steeds_look(self):
+        # An unstyled grey system box among Steed's own pages (power, r9).
+        from ui.html_dialog import HtmlPresentation
+
+        confirm = self.confirm.temp_original
+        shown = []
+
+        def present(dialog, **options):
+            shown.append((dialog, options))
+            return 0
+
+        details = {
+            "name": "Dark Reader",
+            "version": "4.9",
+            "description": "Dark mode for every website.",
+            "permissions": ["Read and change everything on all websites"],
+            "unsupported": [],
+            "icon": None,
+        }
+        from PyQt6.QtWidgets import QMessageBox
+
+        # A system box would open (and wait) here instead: it fails at once.
+        with (
+            patch.object(self.window, "_present_dialog", present),
+            patch.object(QMessageBox, "exec", lambda box: 0),
+        ):
+            self.assertFalse(confirm(self.window, details))
+        self.assertTrue(shown, "the prompt was not one of Steed's dialogs")
+        dialog, options = shown[0]
+        self.assertIsInstance(dialog, HtmlPresentation)
+        self.assertTrue(options["force_html"])
+        self.assertEqual(dialog.text(), "Add Dark Reader 4.9?")
+        self.assertIn("Read and change everything", dialog.informativeText())
+        add = next(b for b in dialog.buttons() if b.text() == "Add Extension")
+        self.assertTrue(add.property("primary"))
+
+
 class StandInTests(WindowBase):
     """The stand-ins for missing Chrome APIs, the toolbar, sites and updates."""
 

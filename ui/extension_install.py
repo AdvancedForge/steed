@@ -4,6 +4,7 @@ from PyQt6.QtCore import QObject, Qt, QUrl, pyqtSignal
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMessageBox, QPushButton
 
 from browser.extensions import icon_from, inspect, missing_words, store_id
+from ui.prompts import MessageBox
 
 # What an extension asking for one of these does with it, as an example.
 MISSING_EXAMPLES = {"userScripts": "an ad blocker's own custom filters"}
@@ -26,8 +27,9 @@ def missing_note(details) -> str:
 
 
 def confirm(window, details) -> bool:
-    """Ask before installing, listing what the extension asks for."""
-    box = QMessageBox(window)
+    """Ask before installing, listing what the extension asks for, in Steed's
+    own look (a grey system box among Steed's pages: power, round 9)."""
+    box = MessageBox(window)
     box.setWindowTitle("Add Extension")
     box.setText(f"Add {details['name']} {details['version']}?".replace("  ", " "))
     lines = details["permissions"] or ["Nothing beyond its own pages"]
@@ -45,6 +47,7 @@ def confirm(window, details) -> bool:
         "Add Anyway" if details["unsupported"] else "Add Extension",
         QMessageBox.ButtonRole.AcceptRole,
     )
+    add.setProperty("primary", True)
     box.addButton(QMessageBox.StandardButton.Cancel)
     box.exec()
     return box.clickedButton() is add
