@@ -5750,7 +5750,9 @@ class BrowserWindow(QMainWindow):
                 or tab.pending_url is not None
                 else self._saved_history(tab)
             )
-            self.closed_tabs.push(profile_name, state, index, pages)
+            self.closed_tabs.push(
+                profile_name, state, index, pages, self._steed_kept(tab)
+            )
             if self._closed_tabs_shown(profile_name):
                 self._start_page_changed(profile_name)
         self.tab_bar.remove_tab(index)
@@ -5787,6 +5789,7 @@ class BrowserWindow(QMainWindow):
         )
         if closed is not None:
             state = closed.state
+            before = list(self.tabs)
             tab = self._new_tab(
                 url="about:blank" if closed.history else state.url,
                 title=state.title,
@@ -5795,6 +5798,8 @@ class BrowserWindow(QMainWindow):
             )
             if closed.history:
                 self._load_history(tab, closed.history)
+            if tab is not None and tab not in before:
+                self._steed_restored(tab, closed.steed)
             tab.group = state.group
             tab.group_id = state.group_id
             tab.tab_id = state.tab_id
@@ -6541,6 +6546,41 @@ class BrowserWindow(QMainWindow):
         tab.workspace_back = tab.workspace_forward = []
         self._detach_workspace(tab)
 
+    def _steed_kept(self, tab):
+        """What a closed tab keeps of its Steed pages, for Reopen Closed Tab
+        to show them as they were: where each was (Settings' section, Style's),
+        the pages shown in place before and after the one it showed, and
+        those it left at places in its Back and Forward."""
+        sections = dict(tab.steed_sections)
+        section = self._steed_section(tab)
+        if section:
+            sections[tab.workspace_name] = section
+        return {
+            "sections": sections,
+            "back": list(getattr(tab, "workspace_back", ())),
+            "forward": list(getattr(tab, "workspace_forward", ())),
+            "places": dict(tab.steed_places),
+        }
+
+    def _steed_restored(self, tab, kept):
+        """A reopened tab's Steed pages as they were (_steed_kept): Settings
+        at the section it was on (it came back at General: power, round 12),
+        Style at its own, with their way Back and Forward."""
+        tab.steed_places = dict(kept.get("places", {}))
+        tab.steed_sections.update(kept.get("sections", {}))
+        if not tab.workspace_name:
+            return
+        tab.workspace_back = self._steps_here(tab, kept.get("back", ()))
+        tab.workspace_forward = self._steps_here(tab, kept.get("forward", ()))
+        self._show_section(tab, tab.steed_sections.get(tab.workspace_name))
+        self._update_history_buttons()
+
+    def _steps_here(self, tab, names):
+        """Steed's pages to step through in place in tab: Settings only when
+        no other tab has it (Settings keeps its one tab)."""
+        elsewhere = self._settings_tab() not in (None, tab)
+        return [name for name in names if not (elsewhere and name == "settings")]
+
     def _can_show_place(self, tab, shown):
         """Whether the Steed page kept at a place in tab can show there now:
         Settings keeps its one tab."""
@@ -6550,11 +6590,8 @@ class BrowserWindow(QMainWindow):
         """Back or Forward came to a place where tab showed a Steed page: it
         shows again as it was (Settings at its section), with its own Back
         and Forward."""
-        elsewhere = self._settings_tab() not in (None, tab)
-        tab.workspace_back, tab.workspace_forward = (
-            [name for name in steps if not (elsewhere and name == "settings")]
-            for steps in (shown.back, shown.forward)
-        )
+        tab.workspace_back = self._steps_here(tab, shown.back)
+        tab.workspace_forward = self._steps_here(tab, shown.forward)
         self._embed_workspace(tab, shown.name)
         self._schedule_tab_save()
 
@@ -11797,7 +11834,8 @@ class BrowserWindow(QMainWindow):
         elif name == "style":
             from ui.style_page import StylePage
 
-            controller = panel = StylePage(self)
+            # At the part it was at (Layout), coming back to it.
+            controller = panel = StylePage(self, tab.steed_sections.get("style"))
         elif name == "memory":
             from ui.memory_page import MemoryPage
 
@@ -11904,7 +11942,7 @@ class BrowserWindow(QMainWindow):
             self.find_bar.set_page(None)
         section = self._steed_section(tab)
         if section:
-            # Where it was, for Back to show it there.
+            # Where it was, for Back (or Reopen Closed Tab) to show it there.
             tab.steed_sections[name] = section
         tab.workspace_name = tab.workspace_controller = tab.native_panel = None
         if tab in self.tabs:

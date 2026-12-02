@@ -361,6 +361,45 @@ class ManagementPageTests(unittest.TestCase):
         self.assertEqual(tab.workspace_back, [])
         self.assertIs(window._settings_tab(), other)
 
+    def test_a_reopened_settings_tab_comes_back_where_it_was(self):
+        # Power review, round 12: Ctrl+Shift+T brought a closed Settings tab
+        # back at General, not at Everything where it was. Settings comes
+        # back at its section, Style at its own, and a page shown in place
+        # of Settings with its way back to Settings where you left it.
+        window, tab, host = self.opened("settings")
+        window.settings_dialog.open_section("everything")
+        window._close_tab(window.tabs.index(tab))
+        self.wait_for(lambda: window.settings_dialog is None)  # Gone with it.
+        window._restore_closed_tab()
+        reopened = window.tabs[window.current_tab_index]
+        self.assertEqual(reopened.workspace_name, "settings")
+        self.ready(reopened.workspace_controller)
+        self.assertEqual(window.settings_dialog._section, "everything")
+        self.wait_for(
+            lambda: (
+                self.value(reopened.workspace_controller, "state.section")
+                == "everything"
+            )
+        )
+        style = window._open_page_style("layout")
+        window._close_tab(window.tabs.index(style))
+        window._restore_closed_tab()
+        style = window.tabs[window.current_tab_index]
+        self.assertEqual(style.workspace_name, "style")
+        self.assertEqual(style.workspace_controller.section, "layout")
+        window.settings_dialog.open_section("privacy")
+        window._show_workspace_in(reopened, "watches")
+        window._switch_tab(window.tabs.index(reopened))
+        window._close_tab(window.tabs.index(reopened))
+        self.wait_for(lambda: window.settings_dialog is None)
+        window._restore_closed_tab()
+        watches = window.tabs[window.current_tab_index]
+        self.assertEqual(watches.workspace_name, "watches")
+        self.assertTrue(window.address_bar.back_btn.isEnabled())
+        window._go_back()
+        self.assertEqual(watches.workspace_name, "settings")
+        self.assertEqual(window.settings_dialog._section, "privacy")
+
     def settle(self, seconds):
         import time
 
