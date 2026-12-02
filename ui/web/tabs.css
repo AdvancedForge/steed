@@ -1,5 +1,5 @@
 /* Tab strip: overrides the shared screen theme for a single dense row or column. */
-:root { --tab-accent: var(--accent); --row: 36px; --toolbar: var(--surface); --tab-max: 220px; --tab-min: 76px;
+:root { --tab-accent: var(--accent); --row: 36px; --toolbar: var(--surface); --tab-max: 220px; --tab-min: 96px;
   --strip-bg: color-mix(in srgb, var(--toolbar) 90%, #000); }
 :root.native-dark { --strip-bg: color-mix(in srgb, var(--toolbar) 72%, #000); }
 .size-compact { --tab-max: 170px; }
@@ -39,13 +39,15 @@ button:hover:enabled { background: none; border-color: transparent; }
   outline: none; transition: background .12s, color .12s; }
 .overflow-scroll .tab, .overflow-wrap .tab { flex: 0 0 var(--tab-max); }
 /* Many tabs share the row, shrinking evenly (titles as wide as they can be)
-   down to an icon and a few letters of the title (Firefox's narrowest), then
-   the row scrolls and the tab search lists them all; the current tab keeps
-   its title and close button. Narrow tabs drop the close button (a click
-   there selects). */
+   down to an icon and several letters of the title, then the row scrolls and
+   the tab search lists them all; the current tab keeps its title and close
+   button. Narrow background tabs drop the close button, even under the
+   pointer, as in Chrome: a click there selects (with 13 tabs a click near a
+   tab's edge hit its hover × and closed it: everyday review, round 9). */
 .horizontal .tab { container-type: inline-size; }
 .horizontal .tab.active:not(.pinned) { min-width: max(var(--tab-min), 112px); }
-/* (Sizes inside the tab's padding: about 76 and 50 px wide tabs.) */
+/* (Sizes inside the tab's padding: about 118, 76 and 50 px wide tabs.) */
+@container (max-width: 100px) { .tab:not(.active) .close { display: none; } }
 @container (max-width: 58px) { .close, .audio { display: none; } }
 @container (max-width: 32px) { .title { display: none; } }
 .vertical .tab { flex: none; max-width: none; width: 100%; }
@@ -185,7 +187,7 @@ button:hover:enabled { background: none; border-color: transparent; }
 .horizontal .tab.drop-after::before { right: -2px; top: 4px; bottom: 4px; width: 3px; border: 0; height: auto; }
 .vertical .tab.drop-before::before { top: -2px; left: 4px; right: 4px; height: 3px; }
 .vertical .tab.drop-after::before { bottom: -2px; left: 4px; right: 4px; height: 3px; }
-.density-compact { --tab-min: 64px; }
+.density-compact { --tab-min: 84px; }
 .density-compact .strip { padding-top: 3px; }
 @media (prefers-reduced-motion: reduce) { body, .tab { transition: none; } .favicon.loading { animation-duration: 2s; } }
 

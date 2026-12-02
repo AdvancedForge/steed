@@ -473,6 +473,62 @@ class TabStripTests(unittest.TestCase):
         self.wait(lambda: target not in self.window.tabs)
         self.assertEqual(self.window.tabs, [arrived, *others])
 
+    def test_narrow_background_tabs_have_no_close_button_and_scroll(self):
+        # With 13 tabs in a 1280 px window a click near a background tab's
+        # right edge hit its hover × and closed it, and titles shrank to one
+        # letter before the row scrolled (everyday review, round 9). As in
+        # Chrome: narrow background tabs show no × (the current tab keeps
+        # its own), and tabs stop at a readable width, the row scrolling.
+        from PyQt6.QtCore import QPoint
+        from PyQt6.QtTest import QTest
+
+        self.window.resize(1280, 800)
+        for number in range(12):
+            self.strip.insert_tab(self.strip.count(), f"Downloads page {number}")
+        widths = (
+            "[...document.querySelectorAll('.tab:not(.active)')]"
+            ".map(t => Math.round(t.getBoundingClientRect().width))"
+        )
+        self.wait(lambda: len(self.js(widths)) == 12)
+        self.wait(lambda: self.js("document.getAnimations().length") == 0)
+        self.assertGreaterEqual(min(self.js(widths)), 96)
+        self.wait(
+            lambda: self.js(
+                "document.getElementById('strip').classList.contains('overflowing')"
+            )
+        )
+        # The pointer near a background tab's right edge: no × there.
+        x, y, ident = self.js(
+            "(t => { const b = t.getBoundingClientRect();"
+            " return [Math.round(b.right - 9), Math.round(b.top + b.height / 2),"
+            " t.dataset.id]; })(document.querySelectorAll('.tab:not(.active)')[1])"
+        )
+        proxy = self.strip.surface.view.focusProxy() or self.strip.surface.view
+        QTest.mouseMove(proxy, QPoint(x, y))
+        self.wait(
+            lambda: self.js("document.querySelector('.tab:hover')?.dataset.id") == ident
+        )
+        self.assertFalse(
+            self.js(
+                f"(e => !!e.closest('.close'))(document.elementFromPoint({x}, {y}))"
+            )
+        )
+        self.assertGreater(
+            self.js(
+                "document.querySelector('.tab:hover .title').getBoundingClientRect()"
+                ".width"
+            ),
+            40,
+        )
+        # The current tab keeps its ×.
+        self.assertEqual(
+            self.js(
+                "(c => [getComputedStyle(c).display, getComputedStyle(c).visibility])"
+                "(document.querySelector('.tab.active .close'))"
+            ),
+            ["grid", "visible"],
+        )
+
     def test_after_closing_by_mouse_the_others_keep_their_widths(self):
         # Enough to shrink them, not so many they reach their narrowest.
         for number in range(8):
