@@ -244,6 +244,45 @@ class MediaTests(unittest.TestCase):
         self.wait(lambda: button.text() == "Player")
         self.assertIsNone(self.media.paused_since)
 
+    def test_paused_media_names_itself_on_hover_and_its_tooltip_says_where(self):
+        # Everyday review, round 13: paused a while, the button was a bare
+        # play icon with nothing saying what it would play. Pointing at it
+        # brings the title back, and its tooltip names the title and site.
+        from PyQt6.QtCore import QEvent, QPointF
+        from PyQt6.QtGui import QEnterEvent
+        from PyQt6.QtWidgets import QApplication
+
+        from browser.browser_window import MEDIA_PAUSED_QUIET
+
+        tab = self.playing_tab()
+        bar = self.window.address_bar
+        button = bar.media_btn
+        self.media.toggle()
+        self.wait(lambda: not self.media.playing)
+        self.media.paused_since -= MEDIA_PAUSED_QUIET
+        self.window._media_quiet_timer.timeout.emit()
+        self.assertEqual(button.text(), "")
+        self.assertEqual(button.toolTip().splitlines()[0], "Paused: Player · 127.0.0.1")
+        self.assertIn("Paused: Player", button.accessibleDescription())
+        point = QPointF(button.rect().center())
+        QApplication.sendEvent(
+            button, QEnterEvent(point, point, QPointF(button.mapToGlobal(point)))
+        )
+        self.assertEqual(button.text(), "Player")
+        QApplication.sendEvent(button, QEvent(QEvent.Type.Leave))
+        self.assertEqual(button.text(), "")
+        # On its own tab, paused a moment: "Paused", and the title on hover.
+        self.media.paused_since = time.monotonic()
+        self.assertIs(self.window.tabs[self.window.current_tab_index], tab)
+        self.window._media_changed()
+        self.assertEqual(button.text(), "Paused")
+        QApplication.sendEvent(
+            button, QEnterEvent(point, point, QPointF(button.mapToGlobal(point)))
+        )
+        self.assertEqual(button.text(), "Player")
+        QApplication.sendEvent(button, QEvent(QEvent.Type.Leave))
+        self.assertEqual(button.text(), "Paused")
+
     def test_the_mini_player_keeps_you_on_the_tab_and_selecting_it_brings_it_back(
         self,
     ):

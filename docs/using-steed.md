@@ -1735,7 +1735,8 @@ While a tab plays sound, a media button appears in the address bar (a
 both sides so it reads as a control; once paused, a play icon and
 **Paused**, and after two minutes paused (or at once when another tab is in
 front) the play icon alone, as Chrome's media button, still there to resume
-it. Its menu offers **Pause/Play**,
+it. Paused, pointing at it brings its title back, and its tooltip names the
+title and the site ("Paused: Lofi hip hop radio · youtube.com"). Its menu offers **Pause/Play**,
 **Mute Tab**, **Go to Tab** and **Open Mini Player**; **View → Media → Play or Pause
 Media** and **View → Media → Mini Player** do the same. The title comes from the site's
 Media Session information when the page's own title agrees (a video's title

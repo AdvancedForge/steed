@@ -7469,10 +7469,13 @@ class BrowserWindow(QMainWindow):
             timer = getattr(self, "_media_quiet_timer", None)
             if not quiet and timer is not None:
                 timer.start(max(1, round((MEDIA_PAUSED_QUIET - paused) * 1000)))
+        # Where it plays too: "Paused: Lofi hip hop radio · youtube.com".
+        site = media.tab.url().host().removeprefix("www.")
         self.address_bar.show_media(
             name,
-            f"{'Playing' if media.playing else 'Paused'}: {name} · click for media "
-            "controls (play, mute, mini player)",
+            f"{'Playing' if media.playing else 'Paused'}: {name}"
+            + (f" · {site}" if site else "")
+            + "\nClick for media controls (play, mute, mini player)",
             media.playing,
             quiet=quiet,
         )

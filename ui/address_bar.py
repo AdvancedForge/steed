@@ -542,8 +542,14 @@ class AddressBar(QWidget):
         self.media_btn.setObjectName("MediaButton")
         self.media_btn.setAccessibleName("Media controls")
         self.media_btn.clicked.connect(self.media_requested.emit)
+        self.media_btn.installEventFilter(self)
         self.media_shown = False
         self.media_playing = True
+        # What plays, and whether the pointer is on the button: paused, its
+        # title comes back while you point at it (show_media).
+        self.media_title = ""
+        self.media_quiet = False
+        self.media_hovered = False
         # Hidden in incognito windows, which have no extensions.
         # Pinned extensions' buttons, then the puzzle button listing them all.
         self.extensions_box = QWidget(self)
@@ -754,24 +760,37 @@ class AddressBar(QWidget):
         ("▶ The Dreamer / 3…") didn't read as one (everyday review, r10).
         Paused, it says so in a word: the title stayed as if still playing
         (everyday review, r11). quiet (paused a while, or in a tab behind):
-        its play icon alone, as Chrome's media button."""
+        its play icon alone, as Chrome's media button. Paused, its title
+        comes back while you point at it: a bare play icon didn't say what
+        it would play (everyday review, r13)."""
         self.media_playing = playing
+        self.media_title = text
+        self.media_quiet = quiet and not playing
+        # A pointer that left while the button was away isn't on it now.
+        self.media_hovered = self.media_hovered and self.media_btn.underMouse()
         self.media_btn.setIcon(
             icon("pause" if playing else "play", self.colors["ink"], 16)
         )
         self.media_btn.setIconSize(QSize(16, 16))
-        self.media_btn.setText(
-            ""
-            if quiet and not playing
-            else self.media_btn.fontMetrics().elidedText(
-                text if playing else "Paused",
-                Qt.TextElideMode.ElideRight,
-                MEDIA_TEXT_WIDTH,
-            )
-        )
+        self._label_media()
         self.media_btn.setToolTip(tooltip)
+        self.media_btn.setAccessibleDescription(tooltip)
         self.media_shown = True
         self.media_btn.setVisible("media" not in self.hidden_toolbar)
+
+    def _label_media(self) -> None:
+        text = (
+            self.media_title
+            if self.media_playing or self.media_hovered
+            else ""
+            if self.media_quiet
+            else "Paused"
+        )
+        self.media_btn.setText(
+            self.media_btn.fontMetrics().elidedText(
+                text, Qt.TextElideMode.ElideRight, MEDIA_TEXT_WIDTH
+            )
+        )
 
     def hide_media(self) -> None:
         self.media_shown = False
@@ -855,9 +874,19 @@ class AddressBar(QWidget):
 
     def eventFilter(self, watched, event):
         """Enter on the suggestions: the list hands it to the box first (its
-        returnPressed), then takes the highlighted row itself."""
-        if (
-            watched is self.completer.popup()
+        returnPressed), then takes the highlighted row itself. The pointer on
+        the media button: paused, it shows its title (show_media)."""
+        # Both checked by name: a bar being torn down has lost its attributes
+        # while its button still hears of it.
+        completer = getattr(self, "completer", None)
+        if watched is getattr(self, "media_btn", None):
+            if event.type() in (QEvent.Type.Enter, QEvent.Type.Leave):
+                self.media_hovered = event.type() == QEvent.Type.Enter
+                if self.media_shown and not self.media_playing:
+                    self._label_media()
+        elif (
+            completer is not None
+            and watched is completer.popup()
             and event.type() == QEvent.Type.KeyPress
             and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
         ):
