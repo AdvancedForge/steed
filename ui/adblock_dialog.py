@@ -2,6 +2,7 @@
 
 from PyQt6.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QDialogButtonBox,
     QGroupBox,
     QLabel,
@@ -16,6 +17,7 @@ from browser.ad_blocker import (
     LIMITS,
     MAX_OWN_LISTS,
     MAX_OWN_RULES,
+    UPDATE_CHOICES,
     extra_sources,
     list_address,
     own_lists,
@@ -47,10 +49,27 @@ class AdBlockDialog(HtmlSettingsDialog):
         self.status.setWordWrap(True)
         self.status.setProperty("role", "note")
         blocking.addWidget(self.status)
-        update = QPushButton("Download / Update EasyList and EasyPrivacy")
+        # Downloaded lists update by themselves; the button only hurries one
+        # ("Download / Update EasyList…" read as fetching lists by hand:
+        # everyday review, r11).
+        self.lists_note = QLabel()
+        self.lists_note.setWordWrap(True)
+        self.lists_note.setProperty("role", "note")
+        blocking.addWidget(self.lists_note)
+        update = QPushButton("Update now")
         self.update_button = update
         update.clicked.connect(service.update)
         blocking.addWidget(update)
+        often = QLabel("Keep the lists up to date")
+        blocking.addWidget(often)
+        self.update_days = QComboBox()
+        self.update_days.setAccessibleName("Keep the lists up to date")
+        for days, label in UPDATE_CHOICES:
+            self.update_days.addItem(label, days)
+        self.update_days.setCurrentIndex(
+            self.update_days.findData(service.update_days())
+        )
+        blocking.addWidget(self.update_days)
         sites = self.section(layout, "Sites to leave alone")
         note = QLabel(
             "Nothing is blocked on these sites' pages. The site menu (the icon "
@@ -155,6 +174,13 @@ class AdBlockDialog(HtmlSettingsDialog):
         self.status.setText(
             f"Blocking is {state}. {self.service.status}\n{self.service.summary()}"
         )
+        summary = self.service.lists_summary()
+        self.lists_note.setText(summary)
+        self.lists_note.setVisible(bool(summary))
+        # Only the starter list yet: the button fetches the full lists.
+        self.update_button.setText(
+            "Update now" if summary else "Download EasyList and EasyPrivacy"
+        )
         self.update_button.setEnabled(
             not self.service.updating and not self.service.compiling
         )
@@ -194,6 +220,7 @@ class AdBlockDialog(HtmlSettingsDialog):
                 "adblock_rules": [line for line in rules if line],
                 "adblock_annoyances": self.annoyances.isChecked(),
                 "adblock_lists": lists,
+                "adblock_update_days": self.update_days.currentData(),
             }
         )
         self.service.refresh_settings()
