@@ -208,10 +208,11 @@ class HtmlMenu(QDialog):
         # The menu has the keyboard (Escape, the arrow keys, Enter) as soon
         # as it shows, not only once clicked.
         self.surface.focus_content()
-        if self.motion:
-            from ui.lumen import open_window
+        from ui.lumen import FADE_MS, POPOVER_MS, open_window
 
-            open_window(self)
+        # Its page grows from where it was opened (menu.css); the window
+        # fades in with it. Less motion: a short fade, nothing moves.
+        open_window(self, rise=0, duration=POPOVER_MS if self.motion else FADE_MS)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -409,8 +410,22 @@ class HtmlMenu(QDialog):
                     self.owner.profile_manager.current_profile_name
                 ),
                 "focus_first": self.focus_first,
+                # Where it was opened from, in its own pixels: it grows from
+                # there (a dropdown from its button, a right-click menu from
+                # the pointer, a sub-menu from its row).
+                "origin": self._origin(),
             }
         )
+
+    def _origin(self):
+        anchor = self.anchor
+        if anchor is None:
+            return [0, 0]
+        point = anchor - self.pos()
+        return [
+            max(0, min(self.width(), point.x())),
+            max(0, min(self.height(), point.y())),
+        ]
 
     def _image(self, action):
         """An action's own icon as a small PNG (data: address), or ""."""

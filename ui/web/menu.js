@@ -9,9 +9,12 @@ function command(action, id, button, extra = {}) {
 // (Measured to the fraction of a pixel: half a pixel short already cuts.)
 function fitLabels() {
   const text = document.createRange();
+  // Measured in the page's own pixels while the menu still grows in (its
+  // scale would make every label look shorter).
+  const scale = document.body.getBoundingClientRect().width / (document.body.offsetWidth || 1) || 1;
   const extra = Math.max(0, ...[...document.querySelectorAll('nav .label')].map(label => {
     text.selectNodeContents(label);
-    return text.getBoundingClientRect().width - label.getBoundingClientRect().width;
+    return (text.getBoundingClientRect().width - label.getBoundingClientRect().width) / scale;
   }));
   if (extra > 0.01) command('fit', null, null, {width: Math.ceil(innerWidth + extra + 2)});
 }
@@ -79,6 +82,9 @@ window.steedUI = {render(next) {
   state = next; document.documentElement.dataset.theme = next.dark ? 'dark' : 'light';
   document.documentElement.classList.toggle('glass', !!next.glass);
   document.documentElement.classList.toggle('motion', !!next.motion);
+  // It grows from where it was opened (its button, the pointer, its row).
+  const [x, y] = next.origin || [0, 0];
+  document.documentElement.style.setProperty('--origin', x + 'px ' + y + 'px');
   // The browser's toolbar colours (checked: six-digit hex only).
   const css = {menu: '--surface', field: '--field', ink: '--ink', muted: '--muted', border: '--border', hover: '--soft', accent: '--accent'};
   for (const [key, name] of Object.entries(css)) {
@@ -143,6 +149,8 @@ window.steedUI = {render(next) {
 }};
 function rows() { return [...document.querySelectorAll('nav button:not(:disabled)')]; }
 document.getElementById('back').onclick = () => command('back');
+// Once it has grown in, its labels are measured again at full size.
+document.body.addEventListener('animationend', () => fitLabels());
 // The keyboard, as in other menus: Escape closes this panel (a sub-menu
 // first, then the menu it came from), ↑ ↓ Home End move, → or Enter opens a
 // sub-menu, ← goes back to the menu it came from, Enter chooses, and a letter

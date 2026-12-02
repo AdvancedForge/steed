@@ -1151,9 +1151,9 @@ class HtmlMenuTests(unittest.TestCase):
         self.assertEqual(
             self.value(
                 root,
-                "document.querySelector('nav button svg.arrow').getBoundingClientRect().width",
+                "getComputedStyle(document.querySelector('nav button svg.arrow')).width",
             ),
-            12,
+            "12px",
         )
         self.assertNotIn(
             "›", self.value(root, "document.getElementById('items').textContent")
@@ -1233,6 +1233,55 @@ class HtmlMenuTests(unittest.TestCase):
         window.address_bar.workspace_btn.show()
         window.address_bar.workspace_btn.click()
         shown(window.workspaces_menu)
+
+    def test_menus_grow_from_where_they_were_opened(self):
+        # State changes snapped (design reviews): a menu grows from where it
+        # was opened, on the motion tokens (190 ms, --ease-enter, from .96),
+        # and the window fades in with it; less motion is a short fade.
+        from PyQt6.QtWidgets import QMenu
+
+        from ui import lumen
+
+        window = self.window()
+
+        def menu():
+            found = QMenu(window)
+            for text in ("Back", "Reload", "Inspect"):
+                found.addAction(text)
+            return found
+
+        point = window.mapToGlobal(QPoint(420, 260))
+        popup = window._show_html_menu(menu(), point, context=True)
+        self.ready(popup)
+        self.wait_for(
+            lambda: self.value(
+                popup, "document.documentElement.classList.contains('motion')"
+            )
+        )
+        style = "getComputedStyle(document.body)"
+        self.assertEqual(self.value(popup, f"{style}.animationName"), "popover-in")
+        self.assertEqual(self.value(popup, f"{style}.animationDuration"), "0.19s")
+        self.assertEqual(
+            self.value(popup, f"{style}.animationTimingFunction"),
+            "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        )
+        x, y = (point - popup.pos()).x(), (point - popup.pos()).y()
+        self.assertEqual(
+            self.value(popup, f"{style}.transformOrigin"),
+            f"{max(0, min(popup.width(), x))}px {max(0, min(popup.height(), y))}px",
+        )
+        animation = popup._opening
+        self.assertEqual(animation.duration(), lumen.POPOVER_MS)
+        self.assertEqual(animation.easingCurve().type().name, "BezierSpline")
+        popup.close()
+        # Less motion (Motion: Minimal): the window only fades, briefly, and
+        # nothing grows.
+        window.address_bar.colors = {**window.address_bar.colors, "glide": False}
+        popup = window._show_html_menu(menu(), point, context=True)
+        self.ready(popup)
+        self.assertEqual(popup._opening.duration(), lumen.FADE_MS)
+        self.assertEqual(self.value(popup, f"{style}.animationName"), "none")
+        popup.close()
 
     def test_menus_over_pages_are_solid_enough_to_read(self):
         # The tab menu's see-through glass let the page behind show through

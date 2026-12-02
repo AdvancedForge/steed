@@ -92,6 +92,10 @@ button.control.toggle::before { transition: background-color .22s var(--stride),
 
 :root[data-effects=minimal] *, :root[data-effects=minimal] *::before, :root[data-effects=minimal] *::after { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+/* Less motion keeps one thing: a popover fades in and out, briefly, and
+   nothing moves (--motion-popover is 120 ms then; --popover-scale 1). */
+:root[data-effects=minimal] .steed-list { transition: opacity var(--motion-popover) linear !important; }
+@media (prefers-reduced-motion: reduce) { .steed-list { transition: opacity var(--motion-popover) linear !important; } }
 
 /* Section titles speak for themselves. */
 .section-heading .eyebrow { display: none; }

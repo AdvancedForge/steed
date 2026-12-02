@@ -75,8 +75,10 @@ html.glass[data-theme="light"] body { border-color: color-mix(in srgb, var(--ink
 html.motion nav button, html.motion footer button { transition: background-color var(--motion-micro) var(--ease-enter),
   transform var(--motion-popover) var(--ease-enter); }
 html.motion nav button:active:enabled { transform: scale(.985); }
-@keyframes rows-in { from { opacity: 0; transform: translateY(-3px); } }
-html.motion nav { animation: rows-in var(--motion-popover) var(--ease-enter); }
-@media (prefers-reduced-motion: reduce) { html.motion nav, html.motion nav button { animation: none; transition: none; } }
+/* A menu grows from where it was opened (--origin, set by menu.js): from
+   --popover-scale, in --motion-popover on --ease-enter. */
+@keyframes popover-in { from { opacity: 0; transform: scale(var(--popover-scale)); } }
+html.motion body { transform-origin: var(--origin, 0 0); animation: popover-in var(--motion-popover) var(--ease-enter); }
+@media (prefers-reduced-motion: reduce) { html.motion body, html.motion nav button { animation: none; transition: none; } }
 /* An extension's own icon, in its colours. */
 img.icon.image { object-fit: contain; }

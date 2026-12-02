@@ -114,6 +114,14 @@ With less motion (the desktop's reduce-motion setting, or Settings → View →
 Motion: Minimal) the durations drop to 120 ms and `--popover-scale` to 1:
 short fades, nothing moves.
 
+Menus grow from where they were opened (their button, the pointer, the row
+of their parent menu: `--origin`, set by `menu.js`) while their window fades
+in (`ui.lumen.open_window` with `POPOVER_MS` and `enter_curve()`, the same
+timing in Qt); dialogs arrive in `PANEL_MS`. The choice lists in Steed's pages
+grow in and shrink out (`--motion-exit`, `--ease-exit`). A menu closes at
+once: it is a window of its own, which not every desktop can fade (Wayland
+can't), and a close that waited would hold up the click that closed it.
+
 ## Density
 
 | Token | Compact | Comfortable | Airy |
