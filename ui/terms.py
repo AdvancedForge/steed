@@ -31,7 +31,7 @@ TERMS = {
     "apps": (
         "Panel apps",
         "Small HTML apps of your own beside the page, like a notepad or a timer.",
-        "Small HTML apps beside the page, like a notepad or a timer",
+        "Small HTML apps of your own beside the page, like a notepad",
         "A notepad in the App Panel, beside the page.",
     ),
     "watches": (
@@ -45,7 +45,7 @@ TERMS = {
         "Agent dashboards",
         "Panels your agent keeps up to date beside the page, like today's "
         "weather and calendar.",
-        "Kept up to date beside the page, like weather and calendar",
+        "Panels your agent keeps up to date, like weather and calendar",
         "A dashboard of today's weather and calendar, beside the page.",
     ),
 }
