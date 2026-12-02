@@ -27,6 +27,6 @@
 ::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--ink) 42%, transparent); }
 ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
 ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
-/* A word with what it means when you point at it ("Global": the profile Steed
-   starts with). */
+/* A word with what it means when you point at it (a profile's name: which
+   one Steed starts with). */
 .term[title] { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
