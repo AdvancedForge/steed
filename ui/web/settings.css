@@ -37,6 +37,12 @@ input[type="text"]:disabled { opacity: .6; }
 .more-toggle:hover { text-decoration: underline; background: none; }
 .more-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 body.searching .more-toggle { display: none; }
+/* A card's rarely used fields, behind its More options. */
+.card-more { margin-top: 14px; }
+.card-more > summary { display: block; padding: 2px 0; cursor: pointer; width: fit-content; color: var(--accent); font-size: 12.5px; font-weight: 600; }
+.card-more > summary::after { content: " ▸"; }
+.card-more[open] > summary::after { content: " ▾"; }
+.card-more > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 /* What a switch leaves running is never cut short. */
 .toggle-row small.whole { display: block; -webkit-line-clamp: unset; overflow: visible; }
 input[role="switch"] { appearance: none; flex-shrink: 0; width: 36px; height: 21px; background: var(--border); border-radius: 20px; position: relative; cursor: pointer; border: 1px solid var(--border); }

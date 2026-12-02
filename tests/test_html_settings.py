@@ -574,6 +574,49 @@ class HtmlSettingsTests(unittest.TestCase):
         self.value(dialog, f"{toggle}.click(); true")
         self.assertEqual(self.value(dialog, display), "none")
 
+    def test_rarely_used_fields_wait_behind_more_options(self):
+        # Too much text (all three reviewers, round 8): the cookie banner card
+        # showed four fields and a home-folder path, the tracking card three.
+        # Their rarely used fields wait behind More options; searching finds
+        # them and opens it.
+        window, dialog = self.loaded(section="privacy")
+        hidden = "(id => !document.getElementById(id).checkVisibility())"
+        for field in (
+            "cookie_banners_agents",
+            "cookie_banner_skip",
+            "cookie_banner_rules_file",
+            "link_rules_extra",
+        ):
+            with self.subTest(field=field):
+                self.assertTrue(self.value(dialog, f"{hidden}('{field}')"))
+        for field in ("cookie_banners", "link_rules"):  # The choice itself shows.
+            self.assertFalse(self.value(dialog, f"{hidden}('{field}')"))
+        self.assertNotIn(
+            "/home/you",
+            self.value(
+                dialog,
+                "document.getElementById('cookie_banner_rules_file').placeholder",
+            ),
+        )
+        box = "document.getElementById('settings-search')"
+        self.value(
+            dialog,
+            f"{box}.value = 'leave these sites'; {box}.dispatchEvent(new Event('input'));"
+            " true",
+        )
+        self.assertFalse(self.value(dialog, f"{hidden}('cookie_banner_skip')"))
+        self.value(
+            dialog, f"{box}.value = ''; {box}.dispatchEvent(new Event('input')); true"
+        )
+        self.assertTrue(self.value(dialog, f"{hidden}('cookie_banner_skip')"))
+        # A click on More options shows them.
+        self.value(
+            dialog,
+            "document.getElementById('cookie_banner_skip').closest('details')"
+            ".querySelector('summary').click(); true",
+        )
+        self.assertFalse(self.value(dialog, f"{hidden}('cookie_banner_skip')"))
+
     def test_saving_keeps_the_settings_tab_open(self):
         window, dialog = self.loaded(section="view")
         tab = window.tabs[window.current_tab_index]

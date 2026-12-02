@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import (
     QPlainTextEdit,
     QPushButton,
     QVBoxLayout,
+    QWidget,
 )
 
 from browser.ad_blocker import (
@@ -19,6 +20,11 @@ from browser.ad_blocker import (
     own_rules,
 )
 from ui.html_dialog import HtmlSettingsDialog
+
+# What it can't block, in one line; the rest (LIMITS) behind More.
+SHORT_LIMITS = (
+    "It can't block ads a site plays from its own servers, such as YouTube's video ads."
+)
 
 
 class AdBlockDialog(HtmlSettingsDialog):
@@ -38,15 +44,42 @@ class AdBlockDialog(HtmlSettingsDialog):
             service.config.get("adblock_annoyances", False) is True
         )
         layout.addWidget(self.annoyances)
+        # One line each, the rest a click away (too much text: all three
+        # reviewers, round 8).
         about = QLabel(
-            "Fanboy's Annoyance List, from easylist.to: a site's own promotions "
-            "and pop-ups, newsletter boxes, cookie notices and social buttons. "
-            "Steed downloads it with EasyList and EasyPrivacy."
+            "Fanboy's Annoyance List: sites' own pop-ups, newsletter boxes and "
+            "social buttons."
         )
         about.setWordWrap(True)
         about.setProperty("role", "note")
         layout.addWidget(about)
-        layout.addWidget(
+        layout.addWidget(QLabel("Sites to leave alone (separate with commas)"))
+        self.exceptions = QLineEdit(
+            ", ".join(service.config.get("adblock_exceptions", []))
+        )
+        layout.addWidget(self.exceptions)
+        self.status = QLabel()
+        self.status.setWordWrap(True)
+        layout.addWidget(self.status)
+        layout.addWidget(QLabel(SHORT_LIMITS))
+        self.limits_button = QPushButton("More about what it blocks")
+        self.limits_button.setCheckable(True)
+        layout.addWidget(self.limits_button)
+        self.limits = QLabel(LIMITS)
+        self.limits.setWordWrap(True)
+        self.limits.setProperty("role", "note")
+        self.limits.hide()
+        self.limits_button.toggled.connect(self.limits.setVisible)
+        layout.addWidget(self.limits)
+        # Lists and rules of your own: for those who want them, open when
+        # there are some.
+        self.own_button = QPushButton("Your own lists and rules")
+        self.own_button.setCheckable(True)
+        layout.addWidget(self.own_button)
+        self.own = QWidget()
+        own = QVBoxLayout(self.own)
+        own.setContentsMargins(0, 0, 0, 0)
+        own.addWidget(
             QLabel(
                 f"Other lists to download, by address (https, up to {MAX_OWN_LISTS},"
                 " separate with commas)"
@@ -54,20 +87,13 @@ class AdBlockDialog(HtmlSettingsDialog):
         )
         self.lists = QLineEdit(", ".join(own_lists(service.config)))
         self.lists.setPlaceholderText("https://example.org/filters.txt")
-        layout.addWidget(self.lists)
+        own.addWidget(self.lists)
         self.list_error = QLabel()
         self.list_error.setWordWrap(True)
         self.list_error.setProperty("role", "warning")
         self.list_error.hide()
-        layout.addWidget(self.list_error)
-        layout.addWidget(QLabel("Sites to leave alone (separate with commas)"))
-        self.exceptions = QLineEdit(
-            ", ".join(service.config.get("adblock_exceptions", []))
-        )
-        layout.addWidget(self.exceptions)
-        layout.addWidget(
-            QLabel(f"Your own rules, one per line (up to {MAX_OWN_RULES:,})")
-        )
+        own.addWidget(self.list_error)
+        own.addWidget(QLabel(f"Your own rules, one per line (up to {MAX_OWN_RULES:,})"))
         self.rules = QPlainTextEdit("\n".join(own_rules(service.config)))
         self.rules.setPlaceholderText(
             "||ads.example.com^   blocks a site's requests\n"
@@ -75,13 +101,12 @@ class AdBlockDialog(HtmlSettingsDialog):
             "@@||example.com^   lets a site through\n"
             "! a line starting with ! is a note"
         )
-        layout.addWidget(self.rules, 1)
-        self.status = QLabel()
-        self.status.setWordWrap(True)
-        layout.addWidget(self.status)
-        limits = QLabel(LIMITS)
-        limits.setWordWrap(True)
-        layout.addWidget(limits)
+        own.addWidget(self.rules, 1)
+        layout.addWidget(self.own, 1)
+        self.own_button.toggled.connect(self.own.setVisible)
+        mine = bool(own_lists(service.config) or own_rules(service.config))
+        self.own_button.setChecked(mine)
+        self.own.setVisible(mine)
         update = QPushButton("Download / Update EasyList and EasyPrivacy")
         self.update_button = update
         update.clicked.connect(service.update)
@@ -111,11 +136,13 @@ class AdBlockDialog(HtmlSettingsDialog):
                 f"{wrong[0]} isn't a list Steed can download: give its https address."
             )
             self.list_error.show()
+            self.own_button.setChecked(True)  # Where the mistake is.
             return
         lists = list(dict.fromkeys(list_address(text) for text in entered))
         if len(lists) > MAX_OWN_LISTS:
             self.list_error.setText(f"Add at most {MAX_OWN_LISTS} lists of your own.")
             self.list_error.show()
+            self.own_button.setChecked(True)
             return
         self.list_error.hide()
         before = extra_sources(self.service.config)

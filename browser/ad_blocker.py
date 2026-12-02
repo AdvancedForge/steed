@@ -348,11 +348,7 @@ class AdBlocker(QObject):
     def summary(self):
         """What blocking has done this session, in words."""
         if not self.count:
-            return (
-                "Nothing blocked yet since Steed started. Each page is checked "
-                "as it loads; a site with no ads or trackers on the lists has "
-                "nothing to block."
-            )
+            return "Nothing blocked yet since Steed started."
         busiest = sorted(self.sites.items(), key=lambda item: -item[1])[:3]
         return (
             f"Blocked since Steed started: {self.count:,} "

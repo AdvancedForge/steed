@@ -354,6 +354,9 @@ function applySearch() {
         const shown = hits.length > 0 || says(child, terms);
         miss(child, !shown);
         if (shown && child.tagName === 'DETAILS' && !child.open) { child.open = true; opened.add(child); }
+        // A card's More options open when the words found are in them.
+        for (const more of shown ? child.querySelectorAll('details.card-more:not([open])') : [])
+          if (says(more, terms)) { more.open = true; opened.add(more); }
         if (shown) { any = true; first = first || child; }
       } else if (child.classList.contains('directory')) {
         let some = false;

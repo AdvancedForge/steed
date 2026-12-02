@@ -90,6 +90,35 @@ class HtmlMenuTests(unittest.TestCase):
             )
             host.reject()
 
+    def test_the_ad_blocking_page_says_one_line_each_with_the_rest_a_click_away(self):
+        # Too much text (all three reviewers, round 8): the page showed four
+        # paragraphs and every field. What it can't block stays in one line;
+        # the rest, and your own lists and rules, are a click away (open when
+        # you have some).
+        from browser.ad_blocker import LIMITS
+        from ui.adblock_dialog import SHORT_LIMITS
+
+        window = self.window()
+        service = window.adblock
+        page = AdBlockDialog(service, window)  # Goes with its window.
+        self.assertIn("YouTube's video ads", SHORT_LIMITS)
+        self.assertLess(len(SHORT_LIMITS), len(LIMITS) // 3)
+        self.assertTrue(page.limits.isHidden())
+        self.assertTrue(page.own.isHidden())
+        self.assertFalse(page.exceptions.isHidden())
+        if not service.count:
+            self.assertEqual(
+                service.summary(), "Nothing blocked yet since Steed started."
+            )
+        page.limits_button.click()
+        self.assertFalse(page.limits.isHidden())
+        self.assertEqual(page.limits.text(), LIMITS)
+        page.own_button.click()
+        self.assertFalse(page.own.isHidden())
+        # With rules of your own, they show from the start.
+        service.config.set("adblock_rules", ["||ads.example^"])
+        self.assertFalse(AdBlockDialog(service, window).own.isHidden())
+
     def test_adblock_editor_roundtrip_keeps_controller_validation_and_save(self):
         window = self.window()
         source = AdBlockDialog(window.adblock, window)
