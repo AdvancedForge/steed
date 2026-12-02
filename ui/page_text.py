@@ -68,8 +68,8 @@ TRIMMED_ROOM = len(trimmed(9_999_999, 9_999_999).encode())
 # What to do when a page can't be read: said to the agent, which passes it
 # on, and shown in the chat with the message (agents.js: "couldn't be read").
 READ_FIX = (
-    "To ask about it, select the words you mean and choose Ask Agent About "
-    "Selection, or paste them in the chat."
+    "To ask about it, select the words you mean, right-click and choose Ask "
+    "Agent ▸ About Selection, or paste them in the chat."
 )
 # Sent instead of a page's text when the tab did not answer in time.
 UNREAD = (

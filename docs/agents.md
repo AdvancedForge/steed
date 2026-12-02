@@ -9,8 +9,8 @@ chats, and local MCP access. [Documentation index](README.md).
 
 **Agent features, on or off.** Settings → Agents → **Agent features** is one
 switch for all of them. Off, Steed is a plain browser: the Agents menu,
-Tabs → Organize and Compare Tabs with Agent, Ask Agent (and Ask Agent To,
-Help Me Write, Watch This Page) in the page menu, New Tab's errands and its
+Tabs → Organize and Compare Tabs with Agent, Ask Agent ▸ (with its errands
+and Watch This Page) and Help Me Write in the page menu, New Tab's errands and its
 ☰ menu's Agents, "@" questions in the address bar (an "@…" there is an
 ordinary search) and the agent sidebar (Ctrl+Shift+A) are hidden, also from
 the command palette. Nothing is deleted. Watches and automations that use an
@@ -161,7 +161,7 @@ pages are never offered, nor anything in incognito.
 **Here** (type; **Attach this page** sends the page you're on, `@` picks any
 of your open tabs), **In the address bar** (start with `@` to ask about the
 page you're on without opening the sidebar first) and **On a page**
-(right-click, or select words first, and choose **Ask Agent**: it comes
+(right-click, or select words first, and choose **Ask Agent ▸**: it comes
 to the sidebar for you to finish). Under them, **What else agents do for you**
 (folded to one line, and in the empty sidebar too) says in a few words what
 the other places are for: **Watches** (Steed checks a page and tells you when
@@ -656,7 +656,7 @@ you right-click it) puts it on the clipboard twice over: as the agent wrote it
 into a document or spreadsheet. Right-click elsewhere offers Copy and Select
 All, and in the message box Cut, Copy, Paste and Undo. The message box grows as you type; **Enter**
 sends and **Shift+Enter** starts a new line (**Ctrl+Enter** also sends), in a
-draft Steed put there for you (Ask Agent To ▸ Extract This) as in one you
+draft Steed put there for you (Ask Agent ▸ Extract This) as in one you
 typed. What you send leaves
 the box at once and shows in the chat at once, marked **Sending…** with the
 busy bar (a page sent with it may take a moment to read: its chip says
@@ -925,7 +925,7 @@ answer, carried in every later call of the chat).
 `tests/test_agent_prompt_size.py` keeps them within those sizes.
 
 **A page sent again.** Asking about the same page again in a chat (an `@`
-question after Ask Agent About This Page, or the page attached a second time)
+question after Ask Agent ▸ About This Page, or the page attached a second time)
 doesn't send its words twice: the agent gets the page's line and a note that it
 already has that text (with where to read on, for a page cut short, and how to
 read it again if it no longer has it); a page that goes on from what was sent
@@ -969,8 +969,12 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
 
 #### Asking your agent from anywhere
 
-- **Right-click a page** → **Ask Agent About Selection** (with text selected),
-  **Ask Agent About Link** (on a link) or **Ask Agent About This Page**. The
+- **Right-click a page** → **Ask Agent ▸**: the agent's items, together under
+  one entry after the browser's usual ones (as in Chrome: Back, Forward,
+  Reload, Save Page As…, Print…, Select All; Copy over a selection, Copy Link
+  Address over a link; View Page Source and Inspect last). It starts with
+  **About Selection** (with text selected), **About This Link** (on a link) or
+  **About This Page**. The
   sidebar opens on your current conversation when it is about this page (or
   nothing was sent in it yet, or it is an outside agent's), else on a new
   chat (the other keeps going in the chat list; with two chats already in
@@ -983,21 +987,22 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   stopped inside one, and one over 4,000 characters is shortened at a word
   with a line saying so), then your question. Asking about the page itself
   puts a draft with the page's title in the box, and room for your question
-  with the cursor after it. The **Ask Agent To ▸**
-  requests below choose their chat the same way. Asking about a selection or
+  with the cursor after it. The ready-made requests
+  below choose their chat the same way. Asking about a selection or
   the page itself sends the page's text with your message (the message box
   shows it as **Attached: …**, × to leave it out), so the agent can answer
   without asking for the tab. Nothing is sent until you press Send; a message
   that can't be sent leaves your draft as you typed it, and the page goes
-  with the next try. One click does it, even with **Ask Agent To ▸** open
+  with the next try. One click does it, even with a sub-menu open
   beside it (that click used to close the sub-menu only).
-- **Right-click a page → Ask Agent To ▸** has ready-made requests: **Fill a
+- **Right-click a page → Ask Agent ▸** also has ready-made requests: **Fill a
   Form on This Page** (**Fill This Form** on a form field: a draft asking the
   agent to fill the form from what it knows about you and ask about the rest,
   without sending it), **Extract
   This** (the selection, or the page's main facts and figures, as a table to
   copy; put in the message box for you to add to and send) and **Compare with Other Tabs…** (the Compare dialog,
-  when another web page is open).
+  when another web page is open), then **Run Automation ▸** (your automations
+  for pages) and **Watch This Page…** (**Watch This…** over a selection).
 - **Type `@` in the address bar**, then a question (`@summarize this`), and
   press Enter: it goes straight to your agent (the chat shown, as a follow-up;
   with none, a new chat with the agent for new chats) with the page's title, address

@@ -473,6 +473,84 @@ class TabStripTests(unittest.TestCase):
         self.wait(lambda: target not in self.window.tabs)
         self.assertEqual(self.window.tabs, [arrived, *others])
 
+    def test_narrow_background_tabs_have_no_close_button_and_scroll(self):
+        # With 13 tabs in a 1280 px window a click near a background tab's
+        # right edge hit its hover × and closed it, and titles shrank to one
+        # letter before the row scrolled (everyday review, round 9). As in
+        # Chrome: narrow background tabs show no × (the current tab keeps
+        # its own), and tabs stop at a readable width, the row scrolling.
+        from PyQt6.QtCore import QPoint
+        from PyQt6.QtTest import QTest
+
+        self.window.resize(1280, 800)
+        for number in range(12):
+            self.strip.insert_tab(self.strip.count(), f"Downloads page {number}")
+        widths = (
+            "[...document.querySelectorAll('.tab:not(.active)')]"
+            ".map(t => Math.round(t.getBoundingClientRect().width))"
+        )
+        self.wait(lambda: len(self.js(widths)) == 12)
+        self.wait(lambda: self.js("document.getAnimations().length") == 0)
+        self.assertGreaterEqual(min(self.js(widths)), 96)
+        self.wait(
+            lambda: self.js(
+                "document.getElementById('strip').classList.contains('overflowing')"
+            )
+        )
+        # The pointer near a background tab's right edge: no × there.
+        x, y, ident = self.js(
+            "(t => { const b = t.getBoundingClientRect();"
+            " return [Math.round(b.right - 9), Math.round(b.top + b.height / 2),"
+            " t.dataset.id]; })(document.querySelectorAll('.tab:not(.active)')[1])"
+        )
+        proxy = self.strip.surface.view.focusProxy() or self.strip.surface.view
+        QTest.mouseMove(proxy, QPoint(x, y))
+        self.wait(
+            lambda: self.js("document.querySelector('.tab:hover')?.dataset.id") == ident
+        )
+        self.assertFalse(
+            self.js(
+                f"(e => !!e.closest('.close'))(document.elementFromPoint({x}, {y}))"
+            )
+        )
+        self.assertGreater(
+            self.js(
+                "document.querySelector('.tab:hover .title').getBoundingClientRect()"
+                ".width"
+            ),
+            40,
+        )
+        # The current tab keeps its ×.
+        self.assertEqual(
+            self.js(
+                "(c => [getComputedStyle(c).display, getComputedStyle(c).visibility])"
+                "(document.querySelector('.tab.active .close'))"
+            ),
+            ["grid", "visible"],
+        )
+
+    def test_a_new_current_tab_scrolls_into_view_once_it_has_grown_in(self):
+        # With the row scrolling, a new tab at the end was scrolled to while
+        # it was still growing in from nothing: once grown, it was out of
+        # sight past the row's end.
+        self.window.resize(1280, 800)
+        for _ in range(14):
+            self.window._new_tab(url="about:blank")
+            self.wait(lambda: self.js("document.getAnimations().length") == 0)
+        self.settle(len(self.window.tabs))
+        self.wait(
+            lambda: self.js(
+                "document.getElementById('strip').classList.contains('overflowing')"
+            )
+        )
+        shown = (
+            "(l => { const a = document.querySelector('.tab.active')"
+            ".getBoundingClientRect(), b = l.getBoundingClientRect();"
+            " return a.left >= b.left - 1 && a.right <= b.right + 1; })"
+            "(document.getElementById('tabs'))"
+        )
+        self.wait(lambda: self.js(shown))
+
     def test_after_closing_by_mouse_the_others_keep_their_widths(self):
         # Enough to shrink them, not so many they reach their narrowest.
         for number in range(8):
@@ -795,6 +873,102 @@ class TabStripTests(unittest.TestCase):
         page("document.getElementById('g').focus(); true")
         choose(QPoint(60, 95), "Paste")
         self.wait(lambda: page("document.getElementById('g').value") == "menu copy")
+
+    def test_the_page_menu_starts_with_the_browsers_usual_items(self):
+        # The page menu was mostly the agent's items plus Inspect: no Print,
+        # Select All or Save As, and three agent entries over a selection
+        # (round 9 reviews). As in Chrome: the usual items first, Copy over a
+        # selection and Copy Link Address over a link, and the agent's items
+        # together under one Ask Agent ▸.
+        from PyQt6.QtCore import QPoint, Qt, QUrl
+        from PyQt6.QtTest import QTest
+
+        tab = self.window._new_tab(url="about:blank", return_tab=True)
+        loaded = []
+        tab.loadFinished.connect(loaded.append)
+        tab.setHtml(
+            '<p id=t style="position:absolute;left:20px;top:0;font-size:30px">'
+            "Plain words here</p><a href='https://example.com/x' style='position:"
+            "absolute;left:20px;top:120px;font-size:30px'>A link</a>",
+            QUrl("https://doc.test/"),
+        )
+        self.wait(lambda: bool(loaded))
+        target = tab.focusProxy() or tab
+
+        def menu_at(point):
+            QTest.mouseClick(
+                target,
+                Qt.MouseButton.RightButton,
+                Qt.KeyboardModifier.NoModifier,
+                point,
+            )
+            self.wait(lambda: self.window._html_menu is not None)
+            popup = self.window._html_menu
+            self.wait(lambda: popup.surface.ready and popup.actions)
+            shown = self.js_in(
+                popup.surface,
+                "[...document.querySelectorAll('nav > *')].map(n => n.tagName === 'HR'"
+                " ? '---' : n.querySelector('.label').textContent)",
+            )
+            submenus = {
+                a.text(): [b.text() for b in a.menu().actions() if not b.isSeparator()]
+                for a in popup.actions.values()
+                if a.menu() is not None
+            }
+            popup.close()
+            self.wait(lambda: self.window._html_menu is None)
+            return shown, submenus
+
+        page, submenus = menu_at(QPoint(600, 400))
+        self.assertEqual(
+            [item for item in page if item != "---"],
+            [
+                "Back",
+                "Forward",
+                "Reload",
+                "Save Page As…",
+                "Print…",
+                "Select All",
+                "Ask Agent",
+                "View Page Source",
+                "Inspect",
+            ],
+        )
+        self.assertEqual(
+            submenus["Ask Agent"],
+            [
+                "About This Page",
+                "Fill a Form on This Page",
+                "Extract This",
+                "Watch This Page…",
+            ],
+        )
+        self.js_in(
+            type("Surface", (), {"page": tab.page()}),
+            "getSelection().selectAllChildren(document.getElementById('t')); true",
+        )
+        selection, submenus = menu_at(QPoint(60, 46))
+        self.assertEqual(selection[0], "Copy")
+        self.assertTrue(selection[1].startswith("Search "))
+        self.assertIn("Ask Agent", selection)
+        self.assertEqual(submenus["Ask Agent"][0], "About Selection")
+        self.assertNotIn("Back", selection)
+        self.js_in(
+            type("Surface", (), {"page": tab.page()}),
+            "getSelection().removeAllRanges(); true",
+        )
+        link, submenus = menu_at(QPoint(40, 150))
+        self.assertEqual(
+            [item for item in link if item != "---"][:4],
+            [
+                "Open Link in New Tab",
+                "Open Link in New Window",
+                "Save Link As…",
+                "Copy Link Address",
+            ],
+        )
+        self.assertNotIn("Back", link)
+        self.assertEqual(submenus["Ask Agent"][0], "About This Link")
 
     def js_in(self, surface, code):
         results = []

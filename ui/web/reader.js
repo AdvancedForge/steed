@@ -1,4 +1,8 @@
 const $ = id => document.getElementById(id);
+// The colour buttons only: the page's root is marked data-theme too (light or
+// dark), and wiring it made every click set the colours back (Sepia and Dark
+// did nothing: everyday review, round 9).
+const themeButtons = [...document.querySelectorAll('.themes button[data-theme]')];
 let state = null, bridge = null, sequence = 0, context = null;
 function command(action, extra = {}) {
   if (!bridge || !state) return;
@@ -87,10 +91,19 @@ function openNote(span) {
   $('note-text').focus();
 }
 function closeNote() { noting = null; $('note-editor').hidden = true; }
-document.addEventListener('selectionchange', () => { $('highlight').disabled = !selected(); });
+// Highlight is greyed until words are selected, and says so when clicked
+// (a greyed button that did nothing puzzled the AI review, round 9).
+let hintTimer = null;
+function hint(text) {
+  $('hint').textContent = text; $('hint').hidden = false;
+  clearTimeout(hintTimer); hintTimer = setTimeout(() => { $('hint').hidden = true; }, 4000);
+}
+document.addEventListener('selectionchange', () => { $('highlight').setAttribute('aria-disabled', String(!selected())); });
+$('highlight').onmousedown = event => event.preventDefault();  // Keeps the selection.
 $('highlight').onclick = () => {
   const span = selected();
-  if (span) { command('highlight', span); document.getSelection().removeAllRanges(); }
+  if (span) { command('highlight', span); document.getSelection().removeAllRanges(); $('hint').hidden = true; }
+  else hint('Select some words in one paragraph first, then click Highlight. Click a highlight to add a note.');
 };
 $('note-editor').onsubmit = event => {
   event.preventDefault();
@@ -116,7 +129,7 @@ window.steedUI = {render(next) {
   if (backdrop) root.setProperty('--reader-photo', `url("${backdrop}")`); else root.removeProperty('--reader-photo');
   document.documentElement.classList.toggle('reader-photo', !!backdrop);
   document.documentElement.style.setProperty('--reader-size', next.size + 'px');
-  for (const button of document.querySelectorAll('[data-theme]')) button.setAttribute('aria-checked', String(button.dataset.theme === next.theme));
+  for (const button of themeButtons) button.setAttribute('aria-checked', String(button.dataset.theme === next.theme));
   // One article per reader page; settings changes keep the reading position.
   if (shown !== next.context) { shown = next.context; marked = ''; render(next.article); }
   paintHighlights(next.highlights || []);
@@ -135,7 +148,7 @@ $('smaller').onclick = () => command('size', {step: -1});
 $('larger').onclick = () => command('size', {step: 1});
 $('close').onclick = () => command('close');
 $('images').onclick = () => command('images', {show: !state.show_images});
-for (const button of document.querySelectorAll('[data-theme]')) button.onclick = () => command('theme', {theme: button.dataset.theme});
+for (const button of themeButtons) button.onclick = () => command('theme', {theme: button.dataset.theme});
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape') return;
   event.preventDefault();

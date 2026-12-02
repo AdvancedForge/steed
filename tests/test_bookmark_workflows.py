@@ -192,6 +192,39 @@ class BookmarkWorkflowTests(unittest.TestCase):
         self.assertEqual(shown[0].windowTitle(), "Save Bookmark")
         self.assertEqual(shown[0].title.text(), "Notes")
 
+    def test_the_saved_note_is_brief_and_a_click_takes_it_away(self):
+        # "Saved to your bookmarks" stayed on screen too long (AI review,
+        # round 9): it is brief, and a click anywhere takes it away.
+        from PyQt6.QtCore import QPoint
+
+        window = self.window
+        window.show()
+        tab = window._new_tab(url="about:blank", return_tab=True)
+        tab.setHtml("<title>Notes</title>", QUrl("https://notes.example/"))
+        self.wait(lambda: tab.title() == "Notes" and not tab.page().isLoading())
+        QTest.qWait(500)  # Loaded and settled ("Ready" said).
+
+        def answer(dialog):
+            dialog.save()
+            return QDialog.DialogCode.Accepted
+
+        bar = window.status_bar
+        with (
+            patch.object(bar, "showMessage", wraps=bar.showMessage) as said,
+            patch.object(BookmarkDialog, "exec", answer),
+        ):
+            window._bookmark_current()
+        text, timeout = said.call_args.args
+        self.assertEqual(text, "Saved to your bookmarks.")
+        self.assertLessEqual(timeout, 2000)
+        label = window.status_overlay.label
+        self.assertTrue(label.isVisible())
+        target = tab.focusProxy() or tab
+        QTest.mouseClick(target, Qt.MouseButton.LeftButton, pos=QPoint(40, 40))
+        # At once, well before its two seconds are up.
+        QTest.qWait(200)
+        self.assertFalse(label.isVisible())
+
     def test_edit_keeps_identity_and_rejects_duplicate_addresses(self):
         self.pages.add_bookmark("global", "https://one.example/", "One")
         self.pages.add_bookmark("global", "https://two.example/", "Two")

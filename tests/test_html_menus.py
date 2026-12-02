@@ -691,6 +691,72 @@ class HtmlMenuTests(unittest.TestCase):
         )
         self.assertEqual(window._html_dialogs, [])
 
+    def click_row(self, host, text):
+        self.value(
+            host,
+            "[...document.querySelectorAll('nav button')].find(b =>"
+            f" b.querySelector('.label')?.textContent === {json.dumps(text)}).click();"
+            " true",
+        )
+
+    def test_a_pick_in_a_sub_menus_sub_menu_closes_every_panel(self):
+        # ☰ → Tools → Extensions → Chrome Web Store: the store loaded behind
+        # the ☰ panel, which stayed open until Escape (power review, round 9).
+        window = self.window()
+        QTest.mouseClick(window.address_bar.menu_btn, Qt.MouseButton.LeftButton)
+        self.wait_for(lambda: window._html_menu is not None)
+        root = window._html_menu
+        self.ready(root)
+        self.click_row(root, "Tools")
+        self.wait_for(lambda: root.child is not None)
+        tools = root.child
+        self.ready(tools)
+        self.click_row(tools, "Extensions")
+        self.wait_for(lambda: tools.child is not None)
+        extensions = tools.child
+        self.ready(extensions)
+        self.click_row(extensions, "Manage Extensions…")
+        self.wait_for(lambda: bool(window._html_dialogs))
+        self.wait_for(lambda: extensions.closed and tools.closed and root.closed)
+        self.assertIsNone(window._html_menu)
+        window._html_dialogs[-1].reject()
+
+    def test_a_sub_menu_is_as_wide_as_its_labels(self):
+        # "Clear Browsing Dat…" was cut off in ☰ → Tools (power review,
+        # round 9): a sub-menu grows to fit its labels and shortcuts.
+        window = self.window()
+        # Fonts differ by a few pixels from screen to screen: a label surely
+        # longer than the narrowest panel.
+        long = window._layout_menus["general"].addAction(
+            "Import Bookmarks, Passwords and Settings…"
+        )
+        long.setShortcut("Ctrl+Shift+Alt+I")
+        QTest.mouseClick(window.address_bar.menu_btn, Qt.MouseButton.LeftButton)
+        self.wait_for(lambda: window._html_menu is not None)
+        root = window._html_menu
+        self.ready(root)
+        self.click_row(root, "Tools")
+        self.wait_for(lambda: root.child is not None)
+        tools = root.child
+        self.ready(tools)
+        # (To the fraction of a pixel: half a pixel short cut the word.)
+        whole = (
+            "(r => [...document.querySelectorAll('nav .label')].every(l =>"
+            " (r.selectNodeContents(l), r.getBoundingClientRect().width"
+            " <= l.getBoundingClientRect().width)))(document.createRange())"
+        )
+        self.wait_for(lambda: self.value(tools, whole))
+        self.assertTrue(
+            self.value(
+                tools,
+                "[...document.querySelectorAll('nav .label')]"
+                ".some(l => l.textContent === 'Clear Browsing Data…')",
+            )
+        )
+        # Still beside the ☰ menu, never over it.
+        self.assertFalse(tools.geometry().intersects(root.geometry()))
+        root.close()
+
     def test_a_plain_browser_menu_is_as_tall_as_the_screen_allows(self):
         # In the plain interface the ☰ is Qt's menu. A 460 px cap cut it off
         # below Tabs (a Qt menu scrolls only past the screen's height); one

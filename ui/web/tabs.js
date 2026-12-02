@@ -5,6 +5,9 @@ let bridge = null, state = null, dragged = null, focusedId = null;
 // changes, never under the pointer otherwise); a middle button held on a tab;
 // a drawing that waits for it to come up; widths held after closing by mouse.
 let shownActive = null, middleId = null, waiting = null, heldWidths = null;
+// The new current tab still growing in, to show whole once grown.
+let growing = null;
+const showWhole = tab => { if (!dragged) tab.scrollIntoView({block: "nearest", inline: "nearest"}); };
 // Lumen: tabs seen in the last render (new ones grow in) and the light that
 // slides behind the current tab.
 let knownTabs = null, litFrom = null;
@@ -339,7 +342,13 @@ function render(next) {
   overflow();
   placeGap();
   const active = list.querySelector(".tab.active");
-  if (active && !dragged && active.dataset.id !== shownActive) active.scrollIntoView({block: "nearest", inline: "nearest"});
+  if (active && !dragged && active.dataset.id !== shownActive) {
+    showWhole(active);
+    growing = active.classList.contains("entering") ? active.dataset.id : null;
+  } else if (active && growing === active.dataset.id && !active.classList.contains("entering")) {
+    growing = null;  // Drawn again at its full width before its growth ended.
+    showWhole(active);
+  }
   shownActive = active ? active.dataset.id : null;
   if (focusedId) list.querySelector(`[data-id="${focusedId}"]`)?.focus();
   if (lumen) placeLit(active);
@@ -436,6 +445,15 @@ function measureAgain() {
 addEventListener("resize", measureAgain);
 addEventListener("resize", () => $("tabs").querySelector(".tab.active")?.scrollIntoView({block: "nearest", inline: "nearest"}));
 $("tabs").addEventListener("animationend", measureAgain);
+// A new current tab is first scrolled to while it still grows in from
+// nothing (Lumen): once it has its width, it is shown whole again (it ended
+// past the row's end, out of sight).
+for (const type of ["animationend", "animationcancel"]) {
+  $("tabs").addEventListener(type, event => {
+    const tab = event.target.closest?.(".tab");
+    if (tab && tab.dataset.id === growing) { growing = null; showWhole(tab); }
+  });
+}
 
 function tabOf(event) { return event.target.closest(".tab"); }
 

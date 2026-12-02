@@ -78,7 +78,11 @@ def agent_token(name):
 
 
 def looks_like_address(text):
+    from services.navigation_service import TYPED_SCHEMES
+
     text = text.strip()
+    if text.lower().startswith(TYPED_SCHEMES):
+        return True  # data:text/html,<h1>Hi there</h1>, spaces and all.
     if not text or " " in text:
         return False
     if "://" in text or text.startswith(("steed:", "about:", "localhost")):

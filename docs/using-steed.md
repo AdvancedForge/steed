@@ -69,6 +69,11 @@ in **Tools → Settings**; Home uses the first setting, while Ctrl+T uses the
 second. Saved sessions continue to restore normally. The earlier double-colon
 spellings are accepted as aliases; the address bar shows one colon. On New Tab
 itself the address bar is empty, ready to type in, as in Chrome and Firefox.
+Other browsers' settings addresses (`about:config`, `about:preferences`,
+`chrome://settings`) open Steed's Settings with its search box ready (in
+the Settings tab when there is one); every setting can be found there by its
+words. A typed `data:` or `view-source:` address opens as typed, spaces and
+all, as in Chrome (never searched, nor sent ahead as suggestions).
 
 Open **Tools → Customize New Tab**, or click Customize on a built-in page:
 
@@ -401,8 +406,13 @@ The menu bar has six categories, in this order:
   and Move Tab to New Window do the same for the current tab from **Tabs → More
   Tab Tools**, so they are in the command palette (">pin") and Keyboard
   Shortcuts, where each can take a key. A page's right-click menu starts with
-  the usual items; your agent's (Ask Agent About…, Watch This Page) come after
-  them.
+  the usual items, as in Chrome: Back, Forward, Reload, Save Page As…, Print…
+  and Select All on a page; Copy and Search for “…” over a selection (no Copy
+  without one, as in Chrome); Open Link in New Tab or Window, Save Link As… and
+  Copy Link Address over a link; Save, Copy and Copy Address over an image.
+  Your agent's items come together under one **Ask Agent ▸** after them (Help
+  Me Write stays first in a text field), and View Page Source and Inspect
+  last.
   Tab, group and page right-click menus use Steed's own menu style.
   Middle-click closes the tab it was pressed on (the strip doesn't move while
   the button is down), and after closing tabs with the mouse the others keep
@@ -411,11 +421,13 @@ The menu bar has six categories, in this order:
   drag to reorder, and the strip is keyboard navigable (arrow keys, Enter,
   Delete, Shift+F10). Clicking a tab gives its page the keyboard; choosing one
   with Enter keeps the keyboard in the strip. With more tabs than fit, tabs shrink evenly, keeping
-  as much of their titles as there is room for, down to an icon and a few
-  letters (as Firefox's narrowest; narrow tabs drop their close button; the
-  current tab keeps its title), and only then the row scrolls (mouse wheel, or
+  as much of their titles as there is room for, down to an icon and several
+  letters (96 px; 84 px with compact density; the current tab keeps its
+  title), and only then the row scrolls (mouse wheel, or
   the arrows at either end); the ⌄ tab search button at the end, always there
-  as in Chrome, lists every tab to search and pick from (as `Ctrl+Shift+E` does), and **View → Tabs on the Side** shows them as a
+  as in Chrome, lists every tab to search and pick from (as `Ctrl+Shift+E` does). As in Chrome, background tabs narrower than about 120 px
+  show no close button, even under the pointer (a click there selects the
+  tab; middle-click or Ctrl+W closes it); the current tab keeps its ×. **View → Tabs on the Side** shows them as a
   vertical list. Pinned tabs show only their site icon, stay together at
   the start of the strip (a row at the top of side tabs), never join a group,
   and are saved with the session; new tabs never open inside the pinned block.
@@ -569,7 +581,8 @@ loaded or reloaded afterwards. Incognito windows run none.
 
 By default a new tab shows **Steed**, a search box (it says *Search or enter a
 web address*) and your most visited sites over a photo that changes every six
-hours: free Unsplash photos from Lorem Picsum, with the
+hours (the name, search box and errands sit at the same height in every
+window, as in Chrome; more top sites only add rows below them): free Unsplash photos from Lorem Picsum, with the
 photographer credited at the bottom left. When Picsum does not answer (it was
 down for hours in November 2026), Steed asks Wikimedia Commons for one of its
 featured landscape photos instead, credited with the photographer and its
@@ -1174,7 +1187,9 @@ as the screen allows, scrolling past it.
 A section opened from the New Tab ☰ menu appears beside the menu (on its
 left when there is no room on the right), never over it, and a sub-menu
 (such as Extensions ›) opens as its own panel beside the section. Hovering
-only opens sub-menus; everything else (Settings, Downloads, …) needs a click.
+only opens sub-menus; everything else (Settings, Downloads, …) needs a click,
+and a pick closes every panel, the ☰ menu under a sub-menu's sub-menu too. A
+section or sub-menu grows to fit its longest label and shortcut.
 Rows have no boxes, and the thin scrollbar sits on the left. With Liquid
 Glass (and Steed's own look) both kinds of menu are rounded and lit, but
 solid, so a page behind never shows through their words; Liquid Glass stays
@@ -1235,7 +1250,9 @@ Top Menu Bar (Ctrl+Shift+M) or Show Bottom Status Bar brings them back. With
 the status bar hidden, its messages (not loading progress, nor which tab of how
 many is selected; "Declined the cookie banner", "Saved…") show for a few
 seconds as a note at the bottom middle of the window, in the toolbar's
-colours the other way round, so they stand out in light and dark.
+colours the other way round, so they stand out in light and dark. A click
+anywhere takes the note away; "Saved to your bookmarks" shows for two
+seconds.
 
 Hovering a tab shows one card: its title and site, its state (frozen,
 unloaded, kept loaded, pinned) and, with previews on, a snapshot: live for
@@ -1519,8 +1536,9 @@ first. Saving a page again refreshes it and marks it unread. Each profile keeps
 its own list (up to 500 pages) in `reading_list.json`; incognito keeps none.
 
 In reader view (also when reading offline), select text in a paragraph and
-press **Highlight**; click a highlight to add or change its note or to remove
-it. Highlights are kept per article in `reader_notes.json` (incognito: while
+press **Highlight** (grey until words are selected; clicked without a
+selection, it says what to do); click a highlight to add or change its note
+or to remove it. Highlights are kept per article in `reader_notes.json` (incognito: while
 reading only). **Export as E-book…** in the Reading List puts every article
 kept for offline reading into one EPUB file, a chapter each.
 
@@ -1620,11 +1638,13 @@ article as plain, calm text over the tab: site name, title, author, an estimated
 then headings, paragraphs, lists, quotes, code and captions. Footnote markers
 (a raised link to a note, "[2]", "[citation needed]") are left out so their
 numbers never run into the words; the notes themselves stay. **A− / A+** change
-the text size (14–30 px) and **Photo / Light / Sepia / Dark** the colours;
+the text size (14–30 px) and **Colours: Photo / Light / Sepia / Dark** the colours;
 both are remembered. **Photo** (the default) takes its colours from the New
 Tab photo and sets the text on a frosted card over a soft blur of it, with a
 glass toolbar (light or dark with the theme; plain colours without a photo). **F9**, **Esc** or **Exit reader** returns to the page, as does
-following a link in the tab.
+following a link in the tab. A link left focused on the page (Find's Escape
+focuses the match) loses its focus when reader view opens, so a site's
+preview of a focused link (Wikipedia's) doesn't open on the way back.
 
 **Finding a page's article** (Settings → General) picks the extractor:
 **Defuddle** (the default; the extractor of Obsidian's web clipper),
@@ -1645,7 +1665,7 @@ everything on the page; pages with no article always send everything, and so
 do pages whose article holds less than a third of their prose (an extractor
 can drop a buying guide's picks as clutter). A page that gives no text, or
 doesn't answer in time, goes with a note saying so and what to do (select the
-words and Ask Agent About Selection), which the chat shows you too. This
+words and Ask Agent ▸ About Selection), which the chat shows you too. This
 covers `@` questions, tabs attached in the chat, skills that use the page,
 `browser.read_tab` and Compare Tabs.
 A PDF counts too: Chromium's PDF viewer gives page scripts no text, so Steed
@@ -1699,8 +1719,10 @@ are stored. Incognito keeps them in memory until its session ends. Internal
 ### Find in page and zoom
 
 Press **Ctrl+F**, type a query, and use Enter or the ↑/↓ buttons to move
-through matches. Find opens as a small box over the top right of the page, as
-in Chrome, so the page stays where it is; **View → Appearance → Find Bar Across
+through matches. Find opens as a small box (about Chrome's size) over the top
+right of the page, as in Chrome, so the page stays where it is; when the match
+you are on is under it, the box moves to the page's top left, out of its way,
+and back once it is not (as Chrome's does). **View → Appearance → Find Bar Across
 the Page** makes it a bar across the window above the page instead, as in
 Firefox (with worded Previous/Next buttons), for every window. It shows the
 current match and total count, or **No matches**. **Aa** (Match case) searches
@@ -1730,7 +1752,11 @@ Successful HTTP/HTTPS visits are stored newest first, with up to 10,000 unique
 URLs per profile. Ordinary profile history survives restarts and is shared by
 windows using that profile. Incognito suggestions stay in memory and do not
 include ordinary profile history. Local files and URLs containing embedded
-usernames/passwords are excluded.
+usernames/passwords are excluded. **History** (Ctrl+H) lists them newest first
+under a heading for each day (Today, Yesterday, then the date), each page with
+its time and its site's icon (a plain globe when the site showed none);
+search and right-click (Open, Open in New Tab, Copy Address, Remove) work as
+before.
 
 **Search engine** (Settings → General): DuckDuckGo (the default), Google,
 Bing, Ecosia, Brave Search or Startpage from the list, or **Other…** to type
@@ -1969,7 +1995,7 @@ watched page changing (with what changed), Steed starting, or:
 - **visiting a site** such as `shop.example` or its subdomains (the page's title
   and address; at most once every ten minutes, never in incognito);
 - **a keyboard shortcut** with Ctrl, Alt or Meta, such as `Ctrl+Alt+K`;
-- **a page's right-click menu**: *Run Automation on This Page* lists these, and
+- **a page's right-click menu**: *Ask Agent ▸ Run Automation* lists these, and
   the page's title, address and text become `{last}`.
 
 **Its steps, in order**, each able to use what the step before found by
@@ -2016,7 +2042,7 @@ pages can list automations and run them (`/api/automations`,
 
 Ask Steed to keep an eye on a page for you. Right-click a page — or select the
 part you care about first (a price, a status, a list of replies) — and choose
-**Watch This with Agent…**. Say what matters in your own words ("tell me when
+**Ask Agent ▸ Watch This…** (**Watch This Page…** with nothing selected). Say what matters in your own words ("tell me when
 it's under $50", "when grades are posted"; empty means any change) and how
 often to look (15 minutes to daily). The example in the box fits what you
 watch: where there is a price, the page's own currency, a little under the

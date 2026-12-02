@@ -49,6 +49,33 @@ def local_address(text: str) -> bool:
     return address.is_loopback or address.is_private or address.is_link_local
 
 
+# Addresses typed whole, spaces and all, as Chrome opens them (a typed data:
+# address was searched: AI review, round 9).
+TYPED_SCHEMES = ("data:", "view-source:")
+
+
+# Other browsers' settings pages. Until about:config is a page of its own (the
+# user's call), they open Steed's Settings with its search ready: typed, it
+# had turned the tab into a blank about:blank#blocked (power review, round 9).
+SETTINGS_ADDRESSES = (
+    "about:config",
+    "about:preferences",
+    "about:settings",
+    "chrome://settings",
+    "edge://settings",
+    "brave://settings",
+)
+
+
+def settings_address(text) -> bool:
+    """Another browser's address for its settings (about:config…)."""
+    text = (text or "").strip().lower() if isinstance(text, str) else ""
+    return any(
+        text == address or text.startswith((address + "/", address + "#"))
+        for address in SETTINGS_ADDRESSES
+    )
+
+
 class NavigationService(QObject):
     """Accept engine pages or views; address parsing belongs only to user browsing."""
 
@@ -62,7 +89,7 @@ class NavigationService(QObject):
             return internal
         if text.startswith(
             ("http://", "https://", "file://", "about:", "chrome-extension://")
-        ):
+        ) or text.lower().startswith(TYPED_SCHEMES):
             return QUrl(text)
         if " " not in text and ("." in text or text.startswith(("localhost", "["))):
             scheme = "http" if local_address(text) else "https"

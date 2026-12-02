@@ -11,7 +11,7 @@ a small dark box in a dark corner (everyday review, round 8).
 import re
 
 from PyQt6.QtCore import QEvent, QObject, Qt, QTimer
-from PyQt6.QtWidgets import QLabel
+from PyQt6.QtWidgets import QApplication, QLabel
 
 # Long enough to read; the status bar (View menu) keeps messages longer.
 HIDE_MS = 5000
@@ -37,13 +37,23 @@ class StatusOverlay(QObject):
         self.label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.label.hide()
         self.timer = QTimer(self, singleShot=True, interval=HIDE_MS)
-        self.timer.timeout.connect(self.label.hide)
+        self.timer.timeout.connect(self.hide)
+        # While the note shows, a click anywhere takes it away (as a toast
+        # goes in Chrome: "Saved to your bookmarks" stayed too long).
+        self.watching = False
         window.installEventFilter(self)
+
+    def hide(self):
+        self.label.hide()
+        self.timer.stop()
+        if self.watching:
+            self.watching = False
+            QApplication.instance().removeEventFilter(self)
 
     def show_message(self, text):
         bar = getattr(self.window, "status_bar", None)
         if not text or bar is None or bar.isVisible() or routine(text):
-            self.label.hide()
+            self.hide()
             return
         colors = getattr(getattr(self.window, "address_bar", None), "colors", None)
         if colors:
@@ -63,6 +73,9 @@ class StatusOverlay(QObject):
         self.label.show()
         self.label.raise_()
         self.timer.start()
+        if not self.watching:
+            self.watching = True
+            QApplication.instance().installEventFilter(self)
 
     def _place(self):
         self.label.move(
@@ -73,4 +86,12 @@ class StatusOverlay(QObject):
     def eventFilter(self, watched, event):
         if watched is self.window and event.type() == QEvent.Type.Resize:
             self._place()
+        elif (
+            self.watching
+            and event.type() == QEvent.Type.MouseButtonPress
+            and isinstance(watched, QObject)
+            and watched.isWidgetType()
+            and watched.window() is self.window
+        ):
+            self.hide()
         return False

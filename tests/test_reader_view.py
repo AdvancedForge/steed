@@ -395,6 +395,102 @@ class ReaderTests(unittest.TestCase):
         self.wait(lambda: tab.reader_panel is None)
         self.assertTrue(panel.disposed)
 
+    def test_every_colour_button_sets_its_colours(self):
+        # Sepia and Dark did nothing (everyday review, round 9): the page's
+        # root is marked data-theme (light or dark) too, so the colour
+        # buttons' wiring caught it, and every click anywhere then set the
+        # colours back to Light.
+        tab = self.open()
+        panel = self.reader(tab)
+        page = panel.surface.page
+
+        def settled():
+            end = time.monotonic() + 0.4
+            while time.monotonic() < end:
+                self.app.processEvents()
+                time.sleep(0.01)
+
+        colours = {"sepia": "#f4ecd8", "dark": "#16191f", "light": "#fbfaf7"}
+        for theme in ("sepia", "dark", "light", "photo"):
+            self.js(
+                page,
+                f"document.querySelector('.themes [data-theme={theme}]').click(); true",
+            )
+            self.wait(lambda t=theme: self.window.config.get("reader_theme") == t)
+            settled()
+            self.assertEqual(self.window.config.get("reader_theme"), theme)
+            self.wait(
+                lambda t=theme: (
+                    self.js(page, "document.documentElement.dataset.reader") == t
+                )
+            )
+            if theme in colours:
+                self.assertEqual(
+                    self.js(
+                        page,
+                        "getComputedStyle(document.documentElement)"
+                        ".getPropertyValue('--reader-bg').trim()",
+                    ),
+                    colours[theme],
+                )
+        # Other buttons leave the colours alone.
+        self.js(page, "document.getElementById('larger').click(); true")
+        self.wait(lambda: self.window.config.get("reader_font_size") == 20)
+        settled()
+        self.assertEqual(self.window.config.get("reader_theme"), "photo")
+
+    def test_the_bars_buttons_say_what_they_do(self):
+        # "Photo colours" and a greyed Highlight that did nothing puzzled
+        # the AI review (round 9): the colours are named as such, each
+        # button says what it does, and Highlight says how to use it.
+        tab = self.open()
+        panel = self.reader(tab)
+        page = panel.surface.page
+        self.assertEqual(
+            self.js(page, "document.getElementById('themes-label').textContent"),
+            "Colours",
+        )
+        titles = self.js(
+            page,
+            "[...document.querySelectorAll('.reader-bar button')]"
+            ".map(b => [b.textContent, b.title || b.getAttribute('aria-label')])",
+        )
+        self.assertTrue(all(title for _, title in titles), titles)
+        self.assertIn("New Tab photo", dict(titles)["Photo"])
+        self.js(page, "document.getElementById('highlight').click(); true")
+        self.wait(lambda: not self.js(page, "document.getElementById('hint').hidden"))
+        self.assertIn(
+            "Select some words",
+            self.js(page, "document.getElementById('hint').textContent"),
+        )
+
+    def test_a_link_preview_does_not_come_back_after_reader_view(self):
+        # Find's Escape left a link focused; leaving reader view (F9) gave
+        # the page its keyboard back, and Wikipedia's link preview, which
+        # opens on a focused link, stayed on screen (power review, round 9).
+        tab = self.open()
+        preview = (
+            "(() => { const a = document.createElement('a'); a.id = 'l';"
+            " a.href = '/next'; a.textContent = 'Firefox';"
+            " const card = document.createElement('div'); card.id = 'card';"
+            " card.hidden = true; card.textContent = 'Preview';"
+            " a.addEventListener('focus', () => { card.hidden = false; });"
+            " a.addEventListener('blur', () => { card.hidden = true; });"
+            " document.body.prepend(a, card); a.focus(); return !card.hidden; })()"
+        )
+        self.window.activateWindow()
+        tab.setFocus()
+        self.wait(lambda: self.js(tab.page(), "document.hasFocus()"))
+        self.assertTrue(self.js(tab.page(), preview))
+        self.reader(tab)
+        self.window._toggle_reader()
+        self.wait(lambda: tab.reader_panel is None)
+        self.assertTrue(self.js(tab.page(), "document.getElementById('card').hidden"))
+        self.assertNotEqual(
+            self.js(tab.page(), "document.activeElement && document.activeElement.id"),
+            "l",
+        )
+
     def test_the_exit_button_names_reader_views_shortcut_now(self):
         from browser import shortcuts
 

@@ -1505,7 +1505,7 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertIn("Attach this page adds the page you're on", ways[1][0])
         self.assertIn("@ adds any open tab", ways[1][0])
         self.assertTrue(ways[1][1].startswith("Address bar: start with @"))
-        self.assertIn("choose Ask Agent.", ways[1][2])
+        self.assertIn("choose Ask Agent ▸.", ways[1][2])
         # Round 9 (everyday, ai): Watches, Automations, Errands and Agent
         # Activity read as four overlapping ideas. A new chat says once what
         # each is for, in the Agents menu's own words, folded to one line

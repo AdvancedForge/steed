@@ -311,6 +311,19 @@ def label(action):
     return text[:-3] + "…" if text.endswith("...") else text
 
 
+def tidy_separators(menu):
+    """No separator first, last or twice in a row."""
+    previous = True  # The start counts as one.
+    for action in menu.actions():
+        if action.isSeparator() and previous:
+            menu.removeAction(action)
+        else:
+            previous = action.isSeparator()
+    actions = menu.actions()
+    while actions and actions[-1].isSeparator():
+        menu.removeAction(actions.pop())
+
+
 def tip(action):
     """Give an item its line saying what it does, unless it has one."""
     text = TIPS.get(label(action))

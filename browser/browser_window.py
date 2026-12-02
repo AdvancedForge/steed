@@ -109,7 +109,29 @@ def reorder_menus(menubar, menus: dict, order) -> None:
         menubar.addMenu(menu)
 
 
-# Ask Agent To ▸ in the page menu: ready-made requests, in the person's words.
+# The page menu's own items by the names Chrome gives them (Qt names them in
+# lower case: "Save page", "Copy link address").
+CHROME_NAMES = {
+    "save page": "Save Page As…",
+    "view page source": "View Page Source",
+    "open link in new tab": "Open Link in New Tab",
+    "open link in new window": "Open Link in New Window",
+    "open link in this window": "Open Link",
+    "save link": "Save Link As…",
+    "copy link address": "Copy Link Address",
+    "save image": "Save Image As…",
+    "copy image": "Copy Image",
+    "copy image address": "Copy Image Address",
+    "save media": "Save Media As…",
+    "copy media address": "Copy Media Address",
+    "paste and match style": "Paste and Match Style",
+    "select all": "Select All",
+}
+
+# The floating find box's widest, about Chrome's.
+FIND_BOX_WIDTH = 400
+
+# Ask Agent ▸ in the page menu: ready-made requests, in the person's words.
 FILL_FORM = (
     "Fill in the form on this page for me from what you know about me. Ask me "
     "for anything you don't know, and don't send the form: I'll check it first."
@@ -458,17 +480,24 @@ class BrowserTab(webengine.View):
                 menu, self.page(), self.lastContextMenuRequest()
             )
         if self.browser_window is not None and not self.workspace_name:
-            # Search goes first, above the agent's items.
-            self.browser_window._add_ask_agent_item(
+            # The browser's usual items first, as in Chrome (Back… Print…,
+            # Copy, Search for "…"); the agent's under one Ask Agent ▸.
+            self.browser_window._chrome_menu_items(
                 menu, self, self.lastContextMenuRequest()
             )
             self.browser_window._add_search_item(
                 menu, self, self.lastContextMenuRequest()
             )
+            self.browser_window._add_ask_agent_item(
+                menu, self, self.lastContextMenuRequest()
+            )
             self.browser_window._add_extension_menu_items(
                 menu, self, self.lastContextMenuRequest()
             )
-            menu.addSeparator()
+            # Next to View Page Source, as in Chrome.
+            last = menu.actions()[-1] if menu.actions() else None
+            if last is None or last.text() != "View Page Source":
+                menu.addSeparator()
             menu.addAction("Inspect").triggered.connect(
                 lambda: self.browser_window._inspect_page_element(self)
             )
@@ -1834,6 +1863,9 @@ class BrowserWindow(QMainWindow):
         self.find_bar.apply_style(self.address_bar.colors)
         self.find_bar.closed.connect(self._focus_page)
         self.find_bar.shown.connect(self._place_find_box)
+        self.find_bar.matched.connect(self._keep_find_box_off_match)
+        # The floating box moved to the left, off the match it covered.
+        self._find_box_left = False
         layout.addWidget(self.find_bar)
         # Who is using the tab, with Take Back: a banner over the top of the
         # page, not a bar above it, so handing a tab over never moves the
@@ -3114,9 +3146,73 @@ class BrowserWindow(QMainWindow):
                 else self._new_tab(url=target)
             )
         )
-        first = menu.actions()[0] if menu.actions() else None
+        # Right after Copy, as in Chrome; otherwise first.
+        from ui.menu_layout import label as shown
+
+        actions = menu.actions()
+        copy = next((a for a in actions if shown(a) == "Copy"), None)
+        if copy is not None:
+            after = actions.index(copy) + 1
+            menu.insertAction(actions[after] if after < len(actions) else None, action)
+            return
+        first = actions[0] if actions else None
         menu.insertAction(first, action)
         menu.insertSeparator(first)
+
+    def _chrome_menu_items(self, menu, tab, request):
+        """The page menu's own items as Chrome has them: Chrome's names; a
+        page's Save Page As… (Steed's, with its formats), Print… and Select
+        All; Copy first over a selection; and over a link or an image only
+        what is about it (no Back or Reload). The agent's items had crowded
+        the usual ones out (round 9 reviews)."""
+        from ui.menu_layout import label, tidy_separators
+
+        for action in menu.actions():
+            name = CHROME_NAMES.get(label(action).lower())
+            if name and not action.isSeparator():
+                action.setText(name)
+        page = tab.page()
+        link = request.linkUrl() if request is not None else QUrl()
+        media = request.mediaUrl() if request is not None else QUrl()
+        editable = request is not None and request.isContentEditable()
+        selection = (request.selectedText() or "").strip() if request else ""
+        navigation = [
+            webengine.menu_action(page, name)
+            for name in ("back", "forward", "reload", "save_page")
+        ]
+        save = navigation[-1]
+        if (link.isValid() and not link.isEmpty()) or (
+            media.isValid() and not media.isEmpty()
+        ):
+            # A link's or an image's menu is about it.
+            for action in navigation:
+                if action in menu.actions():
+                    menu.removeAction(action)
+        elif not editable and save in menu.actions():
+            ours = QAction("Save Page As…", menu)
+            ours.triggered.connect(lambda: self.save_page_as())
+            menu.insertAction(save, ours)
+            menu.removeAction(save)
+            printing = QAction("Print…", menu)
+            printing.triggered.connect(lambda: self.print_page(tab))
+            actions = menu.actions()
+            after = actions.index(ours) + 1
+            following = actions[after] if after < len(actions) else None
+            menu.insertAction(following, printing)
+            if not selection:
+                select_all = webengine.menu_action(page, "select_all")
+                select_all.setText("Select All")
+                menu.insertSeparator(following)
+                menu.insertAction(following, select_all)
+        if selection and not editable:
+            copy = webengine.menu_action(page, "copy")
+            actions = menu.actions()
+            if copy in actions:
+                menu.removeAction(copy)
+            first = menu.actions()[0] if menu.actions() else None
+            menu.insertAction(first, copy)
+            menu.insertSeparator(first)
+        tidy_separators(menu)
 
     def history_topics(self):
         """Your past week grouped into topics by your assistant, on request."""
@@ -3201,7 +3297,9 @@ class BrowserWindow(QMainWindow):
         webengine.run_script(tab.page(), READ_FIELD, read, world=webengine.STEED_WORLD)
 
     def _add_ask_agent_item(self, menu, tab, request):
-        """Ask Agent About … (selection, link or page) in the page menu."""
+        """Ask Agent ▸ in the page menu: about the selection, link or page,
+        its errands, automations and Watch, together under one entry after
+        the browser's usual items (they had crowded those out: round 9)."""
         from browser.config import agent_features
 
         if self.profile_manager.current_profile_name == "search":
@@ -3230,13 +3328,13 @@ class BrowserWindow(QMainWindow):
 
         link = request.linkUrl() if request else QUrl()
         if selection:
-            label, kind, value = "Ask Agent About Selection", "selection", selection
+            label, kind, value = "About Selection", "selection", selection
         elif link.isValid() and link.scheme() in ("http", "https"):
-            label, kind, value = "Ask Agent About Link", "link", link.toString()
+            label, kind, value = "About This Link", "link", link.toString()
         else:
-            label, kind, value = "Ask Agent About This Page", "page", ""
+            label, kind, value = "About This Page", "page", ""
         # The agent's items come after the ordinary ones (Back, Reload, Save…),
-        # just before View page source and Inspect.
+        # just before View Page Source and Inspect.
         first = next(
             (
                 a
@@ -3251,24 +3349,27 @@ class BrowserWindow(QMainWindow):
             if index and menu.actions()[index - 1].isSeparator():
                 first = menu.actions()[index - 1]
         menu.insertSeparator(first)
-        action = QAction(label, menu)
+        agent = QMenu("Ask Agent", menu)
+        action = agent.addAction(label)
+        action.setStatusTip(
+            "Opens your agent's chat with this attached, for your question"
+        )
         action.triggered.connect(
             lambda: self.ask_agent(
                 tab, **{kind: selected() if kind == "selection" else value}
             )
         )
-        menu.insertAction(first, action)
+        menu.insertMenu(first, agent)
         web = tab.url().scheme() in ("http", "https")
         if web:
-            errands = QMenu("Ask Agent To", menu)
             in_field = editable is not None and editable()
-            errands.addAction(
+            agent.addAction(
                 "Fill This Form" if in_field else "Fill a Form on This Page",
                 lambda: self.ask_agent(tab, question=FILL_FORM),
             )
-            # Like Ask Agent About This Page, its ask waits in the message
-            # box: you may say what to pull out before it goes.
-            errands.addAction(
+            # Like About This Page, its ask waits in the message box: you
+            # may say what to pull out before it goes.
+            agent.addAction(
                 "Extract This",
                 lambda: self.ask_agent(
                     tab,
@@ -3282,26 +3383,24 @@ class BrowserWindow(QMainWindow):
                 if t is not tab and t.url().scheme() in ("http", "https")
             ]
             if others:
-                errands.addAction("Compare with Other Tabs…", self.compare_tabs)
-            menu.insertMenu(first, errands)
+                agent.addAction("Compare with Other Tabs…", self.compare_tabs)
         on_page = self.profile_manager.registry.automations.for_trigger(
             "page", self.profile_manager.current_profile_name
         )
         if on_page and tab.url().scheme() in ("http", "https"):
-            runs = QMenu("Run Automation on This Page", menu)
+            runs = QMenu("Run Automation", agent)
             for item in on_page:
                 runs.addAction(item["name"]).triggered.connect(
                     lambda _=False, identity=item["id"]: self.run_automation_on_page(
                         tab, identity
                     )
                 )
-            menu.insertMenu(first, runs)
+            agent.addMenu(runs)
         if tab.url().scheme() in ("http", "https"):
+            agent.addSeparator()
             watch = QAction(
-                "Watch This with Agent…"
-                if selection
-                else "Watch This Page with Agent…",
-                menu,
+                "Watch This…" if selection else "Watch This Page…",
+                agent,
             )
             watch.setStatusTip(
                 "Steed checks "
@@ -3309,7 +3408,7 @@ class BrowserWindow(QMainWindow):
                 + " in the background and tells you when it changes"
             )
             watch.triggered.connect(lambda: self.watch_page(tab))
-            menu.insertAction(first, watch)
+            agent.addAction(watch)
 
     def run_automation_on_page(self, tab, automation_id):
         """An automation started from the page menu: the page is its {last}."""
@@ -5974,6 +6073,14 @@ class BrowserWindow(QMainWindow):
             self.ask_typed(tab, url_text)
             self.address_bar.set_url(display_url(tab.url()))
             return
+        from services.navigation_service import settings_address
+
+        if settings_address(url_text):
+            # about:config and the like: Steed's Settings, its search ready.
+            self._navigate_tab_to_url(tab, "steed:settings")
+            if self.settings_dialog is not None:
+                self.settings_dialog.open_section("general", intent="search")
+            return
         tab.workspace_exit_token = None
         self._take_back_tab(tab)
         workspace = workspace_name(url_text)
@@ -6117,9 +6224,11 @@ class BrowserWindow(QMainWindow):
         area = getattr(self, "tab_container", None)
         if bar is None or area is None or not bar.floating or bar.isHidden():
             return
-        width = max(240, min(460, area.width() - 24))
+        # About Chrome's size (it was 460 px and covered the top of the page).
+        width = max(240, min(FIND_BOX_WIDTH, area.width() - 24))
         bar.resize(width, bar.sizeHint().height())
-        bar.move(area.mapTo(self, QPoint(max(0, area.width() - width - 14), 10)))
+        x = 14 if self._find_box_left else max(0, area.width() - width - 14)
+        bar.move(area.mapTo(self, QPoint(x, 10)))
         bar.raise_()
 
     def _place_live_bar(self):
@@ -6148,8 +6257,71 @@ class BrowserWindow(QMainWindow):
         bar.move(area.mapTo(self, QPoint((area.width() - width) // 2, 8)))
         bar.raise_()
 
+    def _keep_find_box_off_match(self, page, text, case, active, total):
+        """As Chrome's find box does, move out of the way of the match you
+        are on when it is under the box (to the left of the page), and back
+        to the top right once it is not. The engine does not say where its
+        match is: Steed finds the same words in the page's text, and moves
+        only when it counts as many matches as the engine."""
+        bar = self.find_bar
+        if not bar.floating or bar.isHidden() or sip.isdeleted(page):
+            return
+        view = webengine.view_for(page)
+        if view is None:
+            return
+        script = (
+            "((query, sensitive, which) => {"
+            " const fold = s => sensitive ? s : s.toLocaleLowerCase();"
+            " const needle = fold(query), rects = [];"
+            " const walker = document.createTreeWalker(document.body || document,"
+            "  NodeFilter.SHOW_TEXT, {acceptNode: n => n.parentElement"
+            "  && n.parentElement.closest('script, style, noscript, template')"
+            "  ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});"
+            " const range = document.createRange();"
+            " for (let node; (node = walker.nextNode());) {"
+            "  const text = fold(node.data);"
+            "  for (let at = text.indexOf(needle); at >= 0 && needle;"
+            "   at = text.indexOf(needle, at + needle.length)) {"
+            "   range.setStart(node, at); range.setEnd(node, at + query.length);"
+            "   const box = range.getBoundingClientRect();"
+            "   if (box.width || box.height)"
+            "    rects.push([box.left, box.top, box.right, box.bottom]); } }"
+            " return JSON.stringify({count: rects.length, rect: rects[which - 1]"
+            "  || null}); })"
+            f"({json.dumps(text)}, {json.dumps(bool(case))}, {int(active)})"
+        )
+
+        def placed(raw):
+            if self._closing or sip.isdeleted(view) or bar.isHidden():
+                return
+            try:
+                found = json.loads(raw) if isinstance(raw, str) else {}
+            except ValueError:
+                return
+            rect = found.get("rect")
+            if found.get("count") != total or not isinstance(rect, list):
+                return
+            zoom = view.zoomFactor()
+            left, top = (
+                view.mapTo(self, QPoint(0, 0)).x(),
+                view.mapTo(self, QPoint(0, 0)).y(),
+            )
+            match = QRect(
+                QPoint(int(left + rect[0] * zoom), int(top + rect[1] * zoom)),
+                QPoint(int(left + rect[2] * zoom), int(top + rect[3] * zoom)),
+            ).adjusted(-6, -6, 6, 6)
+            # Where the box would be at the top right.
+            self._find_box_left = False
+            self._place_find_box()
+            if bar.geometry().intersects(match):
+                self._find_box_left = True
+                self._place_find_box()
+
+        webengine.run_script(page, script, placed, world=webengine.STEED_WORLD)
+
     def _open_find(self):
         if not self._closing and self.tabs:
+            self._find_box_left = False
             self.find_bar.set_page(
                 self._visible_page(self.tabs[self.current_tab_index])
             )
@@ -6350,6 +6522,16 @@ class BrowserWindow(QMainWindow):
             panel = ReaderPanel(self, tab, content, url)
             tab.reader_panel = panel
             self._update_reader_button()
+            # A link left focused (Find's Escape does that) loses its focus:
+            # the page gets the keyboard back when reader view closes, and a
+            # site's preview of a focused link (Wikipedia's) opened then and
+            # stayed (power review, round 9).
+            webengine.run_script(
+                tab.page(),
+                "(a => a && a.matches && a.matches('a, area, [role=link]')"
+                " && a.blur())(document.activeElement)",
+                world=webengine.STEED_WORLD,
+            )
 
             def closed():
                 if not sip.isdeleted(tab):
@@ -11980,7 +12162,9 @@ class BrowserWindow(QMainWindow):
                 if self.profile_manager.is_search_profile()
                 else "your bookmarks"
             )
-            self.status_bar.showMessage(f"Saved to {where}.", 3000)
+            # Brief (it stayed too long: AI review, round 9); a click
+            # anywhere takes it away sooner.
+            self.status_bar.showMessage(f"Saved to {where}.", 2000)
 
     def _manage_bookmarks(self):
         return self._open_management("bookmarks")

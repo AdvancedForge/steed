@@ -942,7 +942,7 @@ def starters():
         ),
         (
             "Summarize the page I right-click",
-            "Right-click any page → Run Automation on This Page: a five-bullet "
+            "Right-click any page → Ask Agent ▸ Run Automation: a five-bullet "
             "summary, saved to your files.",
             {
                 "name": "Summarize this page",
@@ -956,7 +956,7 @@ def starters():
                     {"do": "notify", "value": "Saved a summary to Automations."},
                 ],
             },
-            "Save, then right-click a page and choose Run Automation on This Page.",
+            "Save, then right-click a page and choose Ask Agent ▸ Run Automation.",
         ),
         (
             "Weekday reading digest",

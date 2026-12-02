@@ -113,6 +113,8 @@ window.steedUI = {render(next) {
     if (lastIntent !== null) $('settings-content').scrollTop = 0;
     lastIntent = next.intent_revision;
     if (next.intent === 'create') $('new-profile-name').focus();
+    // Another browser's settings address (about:config): search, ready.
+    if (next.intent === 'search') $('settings-search').focus();
   }
   lock();
   return true;

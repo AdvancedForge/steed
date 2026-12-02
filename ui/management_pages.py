@@ -12,7 +12,12 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from ui.html_dialog import HtmlSettingsDialog, needs_rows, needs_selection
+from ui.html_dialog import (
+    HEADING_ROLE,
+    HtmlSettingsDialog,
+    needs_rows,
+    needs_selection,
+)
 
 PAGES = {
     "cookies": "Cookies",
@@ -371,10 +376,15 @@ class HistoryDialog(HtmlSettingsDialog):
         self.search.textChanged.connect(self.refresh)
         body.addWidget(self.search)
         self.search.setFocus()  # Opening History lands here.
-        body.addWidget(QLabel("Newest first. Right-click a page for more."))
+        body.addWidget(QLabel("Newest first, by day. Right-click a page for more."))
         self.items = QTableWidget(0, 3)
         self.items.setProperty("empty", "No history yet. Pages you visit appear here.")
-        self.items.setHorizontalHeaderLabels(["When", "Page", "Address"])
+        self.items.setHorizontalHeaderLabels(["Time", "Page", "Address"])
+        # Each page with its site's icon, under a heading for its day, as in
+        # Chrome (a bare table: AI review, round 9).
+        self.items.setProperty("row_icons", True)
+        self.items.setProperty("icon_column", 1)
+        self.site_icons = {}
         self.items.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.items.customContextMenuRequested.connect(self.row_menu)
         self.items.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
@@ -410,16 +420,49 @@ class HistoryDialog(HtmlSettingsDialog):
             if query in (entry.title + " " + entry.url).casefold()
         ]
         self.items.setRowCount(0)
+        day = None
         for entry in entries:
+            heading = day_heading(entry.time)
+            if heading != day:
+                day = heading
+                row = self.items.rowCount()
+                self.items.insertRow(row)
+                item = QTableWidgetItem(heading)
+                item.setData(HEADING_ROLE, True)
+                item.setFlags(Qt.ItemFlag.ItemIsEnabled)
+                self.items.setItem(row, 0, item)
+                self.items.setSpan(row, 0, 1, self.items.columnCount())
             row = self.items.rowCount()
             self.items.insertRow(row)
-            shown = (when(entry.time), entry.title, short_address(entry.url))
+            shown = (time_of_day(entry.time), entry.title, short_address(entry.url))
             for column, value in enumerate(shown):
                 item = QTableWidgetItem(value)
                 item.setData(Qt.ItemDataRole.UserRole, entry.url)
+                if column == 1:
+                    item.setIcon(self.site_icon(entry.url))
                 self.items.setItem(row, column, item)
             if entry.url == selected:
                 self.items.selectRow(row)
+
+    def site_icon(self, url):
+        """The icon the site showed in a tab (kept for New Tab's top sites),
+        else a plain globe, as Chrome shows for a site without one."""
+        from services.start_pages import site_host
+
+        site = site_host(url)
+        if site not in self.site_icons:
+            window = self.parent()
+            data = ""
+            try:
+                manager = window.profile_manager
+                data = manager.registry.start_pages.icons(
+                    manager.current_profile_name
+                ).get(site, "")
+            except (AttributeError, OSError, ValueError):
+                pass
+            icon = png_icon(data)
+            self.site_icons[site] = globe_icon() if icon.isNull() else icon
+        return self.site_icons[site]
 
     def selected(self):
         item = self.items.item(self.items.currentRow(), 0)
@@ -468,6 +511,75 @@ def short_address(url, room=64):
         return text
     head = room * 2 // 3
     return text[:head] + "…" + text[-(room - head - 1) :]
+
+
+def day_heading(seconds):
+    """A day as History heads it: Today, Yesterday, Monday 24 November (or
+    24 November 2025 in another year)."""
+    import time as clock
+
+    if not seconds:
+        return "Earlier"
+    moment = clock.localtime(seconds)
+    today = clock.localtime()
+    days = (
+        clock.mktime(today[:3] + (0, 0, 0, 0, 0, -1))
+        - clock.mktime(moment[:3] + (0, 0, 0, 0, 0, -1))
+    ) // 86400
+    if days == 0:
+        return "Today"
+    if days == 1:
+        return "Yesterday"
+    if moment.tm_year == today.tm_year:
+        return clock.strftime("%A %-d %B", moment)
+    return clock.strftime("%-d %B %Y", moment)
+
+
+def time_of_day(seconds):
+    """A visit's time under its day's heading: 14:32."""
+    import time as clock
+
+    return clock.strftime("%H:%M", clock.localtime(seconds)) if seconds else ""
+
+
+def png_icon(data):
+    """A QIcon from a PNG data URL ("" or anything else: a null icon)."""
+    import base64
+    import binascii
+
+    from PyQt6.QtGui import QIcon, QPixmap
+
+    prefix = "data:image/png;base64,"
+    if not isinstance(data, str) or not data.startswith(prefix):
+        return QIcon()
+    pixmap = QPixmap()
+    try:
+        pixmap.loadFromData(base64.b64decode(data[len(prefix) :], validate=True), "PNG")
+    except (binascii.Error, ValueError):
+        return QIcon()
+    return QIcon(pixmap) if not pixmap.isNull() else QIcon()
+
+
+_GLOBE = []
+
+
+def globe_icon():
+    """A quiet globe, drawn once, for sites without an icon of their own."""
+    from PyQt6.QtCore import QRectF
+    from PyQt6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
+
+    if not _GLOBE:
+        pixmap = QPixmap(32, 32)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(QPen(QColor("#7b8494"), 2.2))
+        painter.drawEllipse(QRectF(5, 5, 22, 22))
+        painter.drawEllipse(QRectF(11.5, 5, 9, 22))
+        painter.drawLine(5, 16, 27, 16)
+        painter.end()
+        _GLOBE.append(QIcon(pixmap))
+    return _GLOBE[0]
 
 
 def when(seconds):

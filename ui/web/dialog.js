@@ -133,8 +133,17 @@ function update(entry, node) {
     const table = document.createElement('table'), head = document.createElement('thead'), body = document.createElement('tbody'), header = document.createElement('tr');
     node.headers.forEach(text => { const th = document.createElement('th'); th.textContent = text; header.append(th); });
     head.append(header); table.append(head, body);
+    // Rows that can be chosen (not the headings between them: History's days).
+    const choosable = node.rows.filter(item => !item.heading);
+    const rowOf = (tr, step) => { let next = step > 0 ? tr.nextElementSibling : tr.previousElementSibling; while (next && next.classList.contains('row-heading')) next = step > 0 ? next.nextElementSibling : next.previousElementSibling; return next; };
     node.rows.forEach(row => {
-      const tr = document.createElement('tr'); tr.dataset.row = row.id; tr.tabIndex = row.selected || (!node.rows.some(item => item.selected) && row === node.rows[0]) ? 0 : -1; tr.setAttribute('aria-selected', row.selected);
+      if (row.heading) {
+        // A heading over the rows under it (Today, Yesterday, a date).
+        const tr = document.createElement('tr'); tr.className = 'row-heading';
+        const th = document.createElement('th'); th.scope = 'colgroup'; th.colSpan = Math.max(1, node.headers.length || row.cells.length);
+        th.textContent = row.cells[0] || ''; tr.append(th); body.append(tr); return;
+      }
+      const tr = document.createElement('tr'); tr.dataset.row = row.id; tr.tabIndex = row.selected || (!node.rows.some(item => item.selected) && row === choosable[0]) ? 0 : -1; tr.setAttribute('aria-selected', row.selected);
       const send = (action, value, additive = false, extra = {}) => command(action, node.id, value, {item: row.id, additive, ...extra});
       tr.onclick = event => send('select', null, event.ctrlKey || event.metaKey); tr.ondblclick = () => send('activate');
       // Right-click: the row's menu (Open, Copy, Remove…) where the list has one.
@@ -148,15 +157,15 @@ function update(entry, node) {
         if (event.key === 'Enter') { event.preventDefault(); send('activate'); }
         else if (event.key === ' ') { event.preventDefault(); send('select'); }
         else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-          event.preventDefault(); const next = event.key === 'ArrowDown' ? tr.nextElementSibling : tr.previousElementSibling;
+          event.preventDefault(); const next = rowOf(tr, event.key === 'ArrowDown' ? 1 : -1);
           if (next) { next.tabIndex = 0; next.focus(); command('select', node.id, null, {item: next.dataset.row}); }
         }
       };
       row.cells.forEach((text, index) => {
         const td = document.createElement('td');
+        // The row's icon (a file's kind, a page's site), where the list has them.
+        if (index === (node.icon_column || 0) && row.icon && node.icons?.[row.icon]) { const icon = document.createElement('img'); icon.className = 'row-icon'; icon.alt = ''; icon.src = node.icons[row.icon]; td.append(icon); }
         if (index === 0) {
-          // The row's icon (a file's kind), where the list has them.
-          if (row.icon && node.icons?.[row.icon]) { const icon = document.createElement('img'); icon.className = 'row-icon'; icon.alt = ''; icon.src = node.icons[row.icon]; td.append(icon); }
           if (row.checkable) { const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = row.checked; checkbox.onclick = event => { event.stopPropagation(); send('check', checkbox.checked); }; td.append(checkbox); }
           if (row.expandable) { const button = document.createElement('button'); button.textContent = row.expanded ? '−' : '+'; button.className = 'row-button'; button.onclick = event => { event.stopPropagation(); send('expand'); }; td.append(button); }
           if (node.reorder) for (const [label, direction] of [['↑', -1], ['↓', 1]]) { const button = document.createElement('button'); button.className = 'row-button'; button.textContent = label; button.onclick = event => { event.stopPropagation(); send('move', direction); }; td.append(button); }
