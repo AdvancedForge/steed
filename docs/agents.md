@@ -1485,8 +1485,10 @@ Gemini**. These open `chatgpt.com`, `claude.ai` and `gemini.google.com` in the
 chat sidebar beside your browsing (and your agent chat), using the current
 profile's ordinary cookies and sign-in. To use another HTTPS chat website, open
 it normally and choose **Current tab in chat sidebar** to move that exact page
-beside your browsing. **Back to tab**, or selecting its
-existing tab, returns it without reloading or copying its conversation. Changing
+beside your browsing. The tab in front stays where it was (moving a chat's own
+tab to the sidebar shows the tab you used before it). **Back to tab**, or
+selecting its existing tab, returns it without reloading or copying its
+conversation. Changing
 profiles closes the old profile's chat view. Its address, profile/loading status,
 **Share instructions…** and **Back to tab** controls now use themed, offline HTML.
 The website stays in its original profile's separate engine. Only its displayed

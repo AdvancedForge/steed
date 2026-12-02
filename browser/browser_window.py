@@ -4364,16 +4364,23 @@ class BrowserWindow(QMainWindow):
         self._open_website_assistant(site["url"])
 
     def _open_website_assistant(self, url):
-        """A chatbot website in the sidebar's place, beside the agent chat."""
+        """A chatbot website in the sidebar's place, beside the agent chat.
+        The tab you were on stays in front."""
+        here = self.tabs[self.current_tab_index] if self.tabs else None
         view = self._new_tab(url=url, return_tab=True)
-        self._dock_web_chat(view)
+        self._dock_web_chat(view, keep=here)
         if self.web_chat_dock is not None and self.agent_sidebar is not None:
             if self.agent_sidebar.isVisible():
                 self.tabifyDockWidget(self.agent_sidebar, self.web_chat_dock)
             self.web_chat_dock.show()
             self.web_chat_dock.raise_()
 
-    def _dock_web_chat(self, view=None):
+    def _dock_web_chat(self, view=None, keep=None):
+        """A tab's website chat in the sidebar. The tab in front stays (keep:
+        the one you were on before the chat's tab opened); when the chat's
+        own tab was in front, the tab you used before it takes its place,
+        not the first tab (round 9: opening ChatGPT pulled the window back
+        to it)."""
         from ui.web_chat import WebChatDock
 
         if not self.tabs:
@@ -4392,11 +4399,18 @@ class BrowserWindow(QMainWindow):
             self.addDockWidget(
                 Qt.DockWidgetArea.RightDockWidgetArea, self.web_chat_dock
             )
+        current = self.tabs[self.current_tab_index]
         others = [t for t in self.tabs if t is not view]
         if not others:
             others = [self._new_tab(url="about:blank", return_tab=True)]
         self.web_chat_dock.adopt(view)
-        self._switch_tab(self.tabs.index(others[0]))
+        if keep not in others:
+            keep = (
+                current
+                if current in others
+                else max(others, key=lambda t: getattr(t, "last_active", 0))
+            )
+        self._switch_tab(self.tabs.index(keep))
 
     def _choose_web_chat(self):
         from services.website_chats import WEB_CHATS

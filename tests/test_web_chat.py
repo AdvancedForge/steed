@@ -120,6 +120,31 @@ class WebChatTests(unittest.TestCase):
             self.value(view, "document.querySelector('textarea').value"), "Draft"
         )
 
+    def test_opening_a_website_chat_keeps_the_tab_you_were_on(self):
+        # Round 9 (ai): opening ChatGPT in the sidebar from Settings pulled the
+        # window back to the first tab. The tab in front stays.
+        window = self.window()
+        for _ in range(3):
+            window._new_tab(url="about:blank")
+        window._switch_tab(2)
+        here = window.tabs[2]
+        window._open_website_assistant("about:blank")
+        chat = window.web_chat_dock.view
+        self.assertIsNotNone(chat)
+        self.assertIsNot(chat, here)
+        self.assertIs(window.tabs[window.current_tab_index], here)
+        # A chat's own tab in front, moved to the sidebar: the tab used
+        # before it comes back, not the first.
+        view = self.chat(window)
+        self.assertIs(window.tabs[window.current_tab_index], view)
+        with patch(
+            "browser.browser_window.QMessageBox.information",
+            side_effect=AssertionError("Not a chat website"),
+        ):
+            window._dock_web_chat()
+        self.assertIs(window.web_chat_dock.view, view)
+        self.assertIs(window.tabs[window.current_tab_index], here)
+
     def test_the_website_chats_menu_opens_them_in_the_chat_sidebar(self):
         from unittest.mock import patch as patched
 
