@@ -61,6 +61,23 @@ NO_OWN_SEARCH = (
 )
 
 
+def calling_steed(server):
+    """How Codex calls Steed's tools in this chat, said once in its
+    instructions. Without it Codex spent a whole model call on every page
+    question that read on, listing its tools to find read_tab (round 9:
+    18,079 of a turn's 59,358 input tokens, and 20,702 of 68,391). And it
+    printed a tool's whole answer (text(r)), which escapes Steed's answer a
+    second time: a page's rest read 13,220 characters for 6,576 of answer."""
+    name = f"tools.mcp__{server}__steed_"
+    return (
+        f" Steed's tools are {name}<name, dots as underscores>: call them"
+        " directly, without looking them up. To read on in a page:"
+        f" {name}browser_read_tab({{request_id: <a new id>, url: <its address>,"
+        " offset: <the offset you were given>}). Print an answer as"
+        " text(r.content[0].text): the whole result is twice the size."
+    )
+
+
 def launch_settings(own_web_search=True):
     # Steed is a communication/tool provider. Preserve the user's native Codex
     # sandbox, approvals, tools, connectors and runtime settings, except its
@@ -99,6 +116,9 @@ class CodexProvider(AgentProvider):
         super().__init__(parent)
         require_owner_thread(self)
         self.turn_usage = {}  # This turn's tokens so far (thread/tokenUsage).
+        # What its use comes out of (account/read's kind): "chatgpt_plan",
+        # "openai_api", or None when Codex didn't say.
+        self.billing = None
         self.command = command
         self.environment = environment
         self.model = model
@@ -215,7 +235,16 @@ class CodexProvider(AgentProvider):
             self.signin_failed = True
             self._fail(SIGNIN_HELP)
             return
+        # Only what its use comes out of (a ChatGPT plan, or an API key), so
+        # the chat can say so beside the tokens Codex reports; never who.
+        account = result.get("account")
+        kind = account.get("type") if isinstance(account, dict) else None
+        self.billing = {"chatgpt": "chatgpt_plan", "apiKey": "openai_api"}.get(kind)
         self._request("config/read", {"includeLayers": False}, self._config)
+
+    def _billed(self):
+        """What a usage report says its tokens come out of, when known."""
+        return {"billing": self.billing} if self.billing else {}
 
     def _config(self, result):
         # Inspect names only. Never log or persist account/configuration contents.
@@ -263,6 +292,7 @@ class CodexProvider(AgentProvider):
             "config": config,
             "model": self.model,
             "developerInstructions": INSTRUCTIONS
+            + calling_steed(self.server_name)
             + ("" if self.own_web_search else NO_OWN_SEARCH),
         }
         if self.resume_thread is not None:
@@ -421,7 +451,9 @@ class CodexProvider(AgentProvider):
                     last.get("cachedInputTokens"),
                 )
                 if late is not None:
-                    self.usage_reported.emit({**late, "addendum": True})
+                    self.usage_reported.emit(
+                        {**late, **self._billed(), "addendum": True}
+                    )
                 return
             if params.get("threadId") == self.thread_id and isinstance(last, dict):
                 for name in ("inputTokens", "cachedInputTokens", "outputTokens"):
@@ -434,7 +466,7 @@ class CodexProvider(AgentProvider):
                     self.turn_usage.get("cachedInputTokens"),
                 )
                 if so_far is not None:
-                    self.usage_progress.emit(so_far)
+                    self.usage_progress.emit({**so_far, **self._billed()})
             return
         if method == "item/started" and params.get("threadId") == self.thread_id:
             item = params.get("item", {})
@@ -542,7 +574,7 @@ class CodexProvider(AgentProvider):
                     spent.get("cachedInputTokens"),
                 )
                 if report is not None:
-                    self.usage_reported.emit(report)
+                    self.usage_reported.emit({**report, **self._billed()})
                 self.turn_done.emit()
         elif method == "error" and not params.get("willRetry", False):
             if signin_error(params.get("error")):

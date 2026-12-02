@@ -8,6 +8,7 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QDockWidget
 
 from services.agent_activity import (
+    BILLING,
     CHAT_COST_ASK,
     chat_cost_ask,
     chat_total,
@@ -25,6 +26,7 @@ from services.task_messages import MESSAGE_BYTES
 from services.task_store import ACTIVE_STATUSES
 from ui.agent_request import AgentRequestDialog
 from ui.html_surface import HtmlSurface
+from ui.menu_layout import AGENT_PLACES
 from ui.task_dialog import TaskDialog
 
 _ERRORS = (sqlite3.Error, OSError, RuntimeError, ValueError)
@@ -56,6 +58,11 @@ OTHER_AMOUNT = "__other"
 COST_ASK_MOST = 1000.0
 # "Your own list…" of Claude Code's tools.
 OWN_TOOLS = "__own"
+# New Tab's errands, said beside the Agents menu's places in a new chat.
+ERRANDS = (
+    "Errands",
+    "New Tab's one-click starts: watch a price, sum up your tabs, fill a form",
+)
 # What agents used so far (the chat list) is worked out again at most this
 # often, or when a chat finishes a reply.
 SPENT_SECONDS = 20
@@ -260,6 +267,8 @@ class AgentSidebar(QDockWidget):
         # chat, sent with your first message there.
         self._carried = {}
         self._switches_cancelled = 0
+        # The agent the open chat may switch to, while Steed asks.
+        self._switching = None
         self._send_result = {"context": -1, "version": -1, "sent": False}
         self._error = ""
         self._load_failed = False
@@ -524,6 +533,24 @@ class AgentSidebar(QDockWidget):
                 "chat_model_hints": {},
                 "chat_model_ready": False,
             }
+        return self._model_choice(agent, model, bool(active))
+
+    def _switching_state(self):
+        """While Steed asks whether to switch the open chat to another agent,
+        the message box shows that agent and the model its new chat starts
+        with, not yet to change (round 9: "Codex" beside "Sonnet")."""
+        agent = self._switching
+        if agent is None:
+            return {}
+        from services import agent_models
+
+        config = self._config()
+        model = agent_models.chosen(config, agent) if config is not None else None
+        return {"chat_agent": agent, **self._model_choice(agent, model or "", False)}
+
+    def _model_choice(self, agent, model, ready):
+        """The model chip by the message box: this agent's models, with
+        model chosen."""
         name = dict(self._agent_choices()).get(agent, agent)
         found = [
             [key, label]
@@ -531,7 +558,17 @@ class AgentSidebar(QDockWidget):
             if key != OTHER_MODEL
         ]
         if model and model not in {key for key, _ in found}:
-            found.append([model, model])
+            from services import agent_models
+
+            config = self._config()
+            if config is not None and model == agent_models.default_model(
+                config, agent
+            ):
+                # Back to the agent's default (Codex and ACP agents take it
+                # by name): the default's own entry, listed once.
+                model = ""
+            else:
+                found.append([model, model])
         return {
             "chat_model": model,
             "chat_models": found if len(found) > 1 else [],
@@ -544,7 +581,7 @@ class AgentSidebar(QDockWidget):
                 if not key and not label.endswith("(default)")
             },
             "chat_model_hints": self._model_hints(agent),
-            "chat_model_ready": bool(active),
+            "chat_model_ready": ready,
         }
 
     def set_chat_model(self, model):
@@ -572,7 +609,14 @@ class AgentSidebar(QDockWidget):
         ):
             return
         unused = getattr(self.providers, "unused", lambda _task: False)(previous)
-        choice = "fresh" if unused else self._ask_switch(previous, agent)
+        choice = "fresh"
+        if not unused:
+            self._switching = agent
+            self._publish()
+            try:
+                choice = self._ask_switch(previous, agent)
+            finally:
+                self._switching = None
         if choice is None:
             # Cancelled: the list by the message box shows this chat's agent.
             self._switches_cancelled += 1
@@ -883,6 +927,11 @@ class AgentSidebar(QDockWidget):
             "chat_model_hints": {},
             "chat_model_ready": False,
             "others_live": 0,
+            # What else agents do for you, and where (a new chat lists it):
+            # the Agents menu's places, in its tooltips' words, and New Tab's
+            # errands.
+            "also": [[name, words] for _, name, words in AGENT_PLACES]
+            + [list(ERRANDS)],
             "switch_to": None,
             "signin": False,
             "note": "",
@@ -996,7 +1045,7 @@ class AgentSidebar(QDockWidget):
                 )
             ),
         )
-        self.surface.publish(dict(self._state))
+        self.surface.publish({**self._state, **self._switching_state()})
 
     def _apply_style(self):
         self._publish()
@@ -1315,7 +1364,8 @@ class AgentSidebar(QDockWidget):
             usage=usage_line(used),
             # The same, apart: worded as tokens and the price list's cost.
             usage_parts=usage_parts(used),
-            billed=whose_account(self.chat_agent(task_id)),
+            # Where the agent said (Codex: a ChatGPT plan or an API key).
+            billed=BILLING.get(used.billing) or whose_account(self.chat_agent(task_id)),
             cost_held=self._cost_held(task_id),
         )
         self._state = state
@@ -1447,7 +1497,16 @@ class AgentSidebar(QDockWidget):
             else None
         )
         if model:
-            text = "Model: " + model["model"]
+            # As the model list names it ("GPT-6.1 Terra"), where it does.
+            from services import agent_models
+
+            config = self._config()
+            named = (
+                dict(agent_models.listed(config, self.chat_agent() or ""))
+                if config is not None
+                else {}
+            )
+            text = "Model: " + named.get(model["model"], model["model"])
             if model.get("provider"):
                 text += " · " + model["provider"]
             agent = model.get("agent", "the agent")

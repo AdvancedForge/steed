@@ -161,8 +161,19 @@ pages are never offered, nor anything in incognito.
 **Here** (type; **Attach this page** sends the page you're on, `@` picks any
 of your open tabs), **In the address bar** (start with `@` to ask about the
 page you're on without opening the sidebar first) and **On a page**
-(right-click, or select words first, and choose **Ask Agent About…**: it comes
-to the sidebar for you to finish). The list goes once the chat has a message.
+(right-click, or select words first, and choose **Ask Agent**: it comes
+to the sidebar for you to finish). Under them, **What else agents do for you**
+(folded to one line, and in the empty sidebar too) says in a few words what
+the other places are for: **Watches** (Steed checks a page and tells you when
+it changes), **Automations** (a skill or question on a schedule, or when
+something happens), **Agent Activity** (what your agents did and used, day by
+day) and New Tab's **Errands** (one-click starts: watch a price, sum up your
+tabs, fill a form). The Agents menu's tooltips use the same words
+(`AGENT_PLACES` in `ui/menu_layout.py`). The lists go once the chat has a
+message.
+The question, a line on where your other chat went (when one keeps going),
+and the list sit in one left-aligned column above the message box, so a
+longer question never runs into the list.
 
 **Skills.** Things you ask your assistant often, kept to run in one go:
 **Agents → Skills** lists them (each is also in the command palette), and
@@ -580,6 +591,8 @@ rather than repeated, the latest 4 KB) goes with your first message in the new
 chat, shown by the message box as **Earlier conversation with Claude Code**
 (× leaves it out) and in your message as a chip; **Start fresh** starts the
 new chat with nothing carried; **Cancel** (Escape) keeps the chat as it was.
+While Steed asks, the box shows the agent you picked and the model its new
+chat would start with (not yet to change), never the old agent's model.
 Your unsent draft comes along, even what you type while it starts, and the
 chat you leave keeps going, or closes if nothing was sent in it (or if Steed
 already runs as many chats as it can and that one is waiting for you: the
@@ -842,7 +855,10 @@ chat's), and Steed remembers it per agent (`agent_models` in
 - **Codex:** its default, or any model Codex lists (Steed asks Codex's
   app-server `model/list` about once a day, in the background). Its default
   names the model your Codex `config.toml` sets, which is what Codex runs,
-  or Codex's own default when it sets none.
+  or Codex's own default when it sets none. Each model is listed once (the
+  default only as the default) and named one way ("GPT-6.2 Sol", where Codex
+  writes "GPT-6.2-Sol" beside "GPT-6.1 Terra"); the chat's model line names
+  the running model the same way.
 - **Claude Code:** its default, Fable, Opus, Sonnet or Haiku.
 - **ACP agents:** its default, or the models the agent reported when you last
   chatted with it; the one you choose is set with `session/set_model` when a
@@ -896,6 +912,14 @@ Code used to cut that one at about 4,100, and Codex adds it to every Steed
 tool's description it looks up); Claude Code's and Codex's own instructions
 from Steed are about 1,300 and 1,600 (`CHAT_BASICS` in
 `services/agent_provider.py`). Each tool's description says what it needs.
+Codex is also told how its own code calls Steed's tools in that chat
+(`tools.mcp__steed_…__steed_browser_read_tab({request_id, url, offset})`):
+round 9's Codex spent a whole model call on each page question that read on
+just listing its tools to find that name (18,079 of a turn's 59,358 input
+tokens; 20,702 of 68,391). It is told to print a tool's answer as
+`text(r.content[0].text)`: printing the whole result escaped Steed's answer a
+second time (the rest of a PCMag page was 13,220 characters for 6,576 of
+answer, carried in every later call of the chat).
 `tests/test_agent_prompt_size.py` keeps them within those sizes.
 
 **A page sent again.** Asking about the same page again in a chat (an `@`
@@ -1720,14 +1744,22 @@ a tool name in a reply (`browser.read_tab`) shows as words ("Steed's page
 reader"). The
 tokens grow while a reply is under way (Claude Code and Codex say what each
 model call used); the cost comes when the reply ends. An agent that reports
-nothing shows nothing.
+nothing shows nothing. Codex reports tokens, not dollars: signed in with
+ChatGPT, its line says whose plan they count toward ("This chat: 124k tokens
+on your ChatGPT plan"; with an API key, "on your OpenAI API account"), and the
+details say they count toward the plan's usage limits with no price per
+question. Steed keeps only that kind of sign-in (from Codex's
+`account/read`), never the account itself, and never estimates a price.
 
-**Agents so far.** Under the chat list, one line says what your agents have
-used today and this month, all chats together ("Agents so far: Today $0.74 +
-276k tokens · This month $3.10"): costs where the assistant reported them, and
-the tokens of one that reports none (Codex). Pointing at it, and Settings and
-tools under the list, give it per assistant ("Today: Claude Code $0.74 (688k
-tokens), Codex 276k tokens (no cost reported). This month: …"). It is worked
+**Used so far.** Under the chat list, a line says what your agents have used
+today, all chats together, per assistant in what each reported ("Used today:
+Claude Code $0.74 · Codex 276k tokens on your ChatGPT plan"), and a second
+line the month's when it differs ("This month: …"). Dollars and tokens are
+never added together, and an assistant that reports tokens without saying
+what they come out of reads "(no price reported)". Pointing at it, and
+Settings and tools under the list, add each one's tokens and what the numbers
+are ("Today: Claude Code $0.74 (688k tokens), Codex 276k tokens on your
+ChatGPT plan. This month: …"). It is worked
 out from the agents' own reports in the task journal, again when a reply ends
 (and at most every 20 seconds otherwise). Agent activity has the same per day
 and week.

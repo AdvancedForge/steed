@@ -32,6 +32,17 @@ for line in sys.stdin:
         result = {"userAgent": "codex_cli_rs/0.160.0"}
     elif method == "account/read":
         result = {"account": None, "requiresOpenaiAuth": mode == "signin"}
+        if mode == "plan":
+            # Signed in with ChatGPT: who stays with Codex, what plan it is
+            # on is all Steed keeps.
+            result = {
+                "account": {
+                    "type": "chatgpt",
+                    "email": "someone@example.com",
+                    "planType": "plus",
+                },
+                "requiresOpenaiAuth": True,
+            }
     elif method == "config/read":
         result = {"config": {"mcp_servers": {"synthetic-other": {"enabled": True}}}}
     elif method in ("thread/start", "thread/resume"):

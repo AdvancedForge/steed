@@ -94,30 +94,36 @@ class AgentSidebarTests(unittest.TestCase):
             return_value=[("codex", "Codex"), ("claude", "Claude Code")],
         ):
             agent_models.remember_list(
-                window.config, "codex", [("gpt-6.2-sol", "GPT-6.2-Sol")], "gpt-6.2-sol"
+                window.config,
+                "codex",
+                [("gpt-6.2-sol", "GPT-6.2-Sol"), ("gpt-6.2-astra", "GPT-6.2-Astra")],
+                "gpt-6.2-sol",
             )
             sidebar._publish()
             codex = next(a for a in sidebar.state["agents"] if a["id"] == "codex")
+            # The default once, as the default; names written one way.
             self.assertEqual(
                 codex["models"],
                 [
-                    ["", "GPT-6.2-Sol (default)"],
-                    ["gpt-6.2-sol", "GPT-6.2-Sol"],
+                    ["", "GPT-6.2 Sol (default)"],
+                    ["gpt-6.2-astra", "GPT-6.2 Astra"],
                     [OTHER_MODEL, "Other model…"],
                 ],
             )
-            sidebar.set_model("gpt-6.2-sol")
-            self.assertEqual(sidebar._new_model, "gpt-6.2-sol")
-            self.assertEqual(agent_models.chosen(window.config, "codex"), "gpt-6.2-sol")
+            sidebar.set_model("gpt-6.2-astra")
+            self.assertEqual(sidebar._new_model, "gpt-6.2-astra")
+            self.assertEqual(
+                agent_models.chosen(window.config, "codex"), "gpt-6.2-astra"
+            )
             sidebar.set_model("not-in-the-list")  # Only listed ones, or typed.
-            self.assertEqual(sidebar._new_model, "gpt-6.2-sol")
+            self.assertEqual(sidebar._new_model, "gpt-6.2-astra")
             # Back to the agent's own default, as the Model list sends it.
             sidebar._on_command(
                 {"action": "model", "context": sidebar._context, "value": ""}
             )
             self.assertIsNone(sidebar._new_model)
             self.assertIsNone(agent_models.chosen(window.config, "codex"))
-            sidebar.set_model("gpt-6.2-sol")
+            sidebar.set_model("gpt-6.2-astra")
             sidebar.set_agent("claude")
             self.assertIsNone(sidebar._new_model)
             with patch(
@@ -133,7 +139,60 @@ class AgentSidebarTests(unittest.TestCase):
                 sidebar.set_model(OTHER_MODEL)
             self.assertIn("letters, digits", sidebar.state["error"])
             sidebar.set_agent("codex")  # Back: its own remembered model.
-            self.assertEqual(sidebar._new_model, "gpt-6.2-sol")
+            self.assertEqual(sidebar._new_model, "gpt-6.2-astra")
+
+    def test_the_running_model_is_named_as_the_model_list_names_it(self):
+        from services import agent_models
+
+        window, sidebar = self.sidebar()
+        self.connect_task(sidebar)
+        providers = window.profile_manager.registry.agent_providers
+        agent_models.remember_list(
+            window.config, "codex", [("gpt-6.1-terra", "GPT-6.1 Terra")], None
+        )
+        report = {
+            "model": "gpt-6.1-terra",
+            "provider": "openai",
+            "live": True,
+            "source": "thread",
+        }
+        with (
+            patch.object(sidebar, "chat_agent", return_value="codex"),
+            patch.object(providers, "model_info", return_value=report, create=True),
+        ):
+            sidebar.refresh()
+        # Round 9: "Model: gpt-6.1-terra" above a model list saying
+        # "GPT-6.1 Terra".
+        self.assertEqual(
+            sidebar.state["activity"]["model"], "Model: GPT-6.1 Terra · openai"
+        )
+
+    def test_a_chat_back_on_its_default_shows_the_default_once(self):
+        # Codex and ACP agents go back to their default by its name: the
+        # chip shows the default's entry, not the name again beside it.
+        from services import agent_models
+
+        window, sidebar = self.sidebar()
+        self.connect_task(sidebar)
+        providers = window.profile_manager.registry.agent_providers
+        agent_models.remember_list(
+            window.config,
+            "codex",
+            [("gpt-6.2-sol", "GPT-6.2-Sol"), ("gpt-6.2-astra", "GPT-6.2-Astra")],
+            "gpt-6.2-sol",
+        )
+        with (
+            patch.object(sidebar, "chat_agent", return_value="codex"),
+            patch.object(
+                providers, "chat_model", return_value="gpt-6.2-sol", create=True
+            ),
+        ):
+            sidebar.refresh()
+        self.assertEqual(sidebar.state["chat_model"], "")
+        self.assertEqual(
+            sidebar.state["chat_models"],
+            [["", "GPT-6.2 Sol (default)"], ["gpt-6.2-astra", "GPT-6.2 Astra"]],
+        )
 
     def test_the_agent_for_new_chats_is_remembered_after_a_restart(self):
         from browser.config import Config

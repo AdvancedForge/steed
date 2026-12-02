@@ -322,6 +322,7 @@ class ActivityTests(unittest.TestCase):
                 "partial": False,
                 "pending": False,
                 "cached": "",
+                "plan": False,
             },
         )
         # A reply under way: its tokens count in, its cost is still to come.
@@ -393,7 +394,14 @@ class ActivityTests(unittest.TestCase):
             cost_usd=0.74,
             agent="Claude Code",
         )
-        used(other, today, input_tokens=270000, output_tokens=6000, agent="Codex")
+        used(
+            other,
+            today,
+            input_tokens=270000,
+            output_tokens=6000,
+            agent="Codex",
+            billing="chatgpt_plan",
+        )
         used(
             chat,
             date(2026, 11, 3),
@@ -407,24 +415,37 @@ class ActivityTests(unittest.TestCase):
             chat, date(2026, 10, 31), input_tokens=5, cost_usd=9.0, agent="Claude Code"
         )
         words = activity.spent_words(self.store, today)
-        # Short, for under the chat list: costs where reported, and the tokens
-        # of an assistant that reports none.
+        # Short, for under the chat list, per assistant in what each reported:
+        # dollars, or tokens on the plan they count toward. Never dollars and
+        # tokens added together (round 9: "Today $0.74 + 276k tokens").
         self.assertEqual(
             words["line"],
-            "Today $0.74 + 276k tokens · This month $3.10 + 276k tokens",
+            "Used today: Claude Code $0.74 · Codex 276k tokens on your ChatGPT plan"
+            "\nThis month: Claude Code $3.10 · Codex 276k tokens on your ChatGPT plan",
         )
         self.assertEqual(
             words["detail"],
-            "Today: Claude Code $0.74 (688k tokens), Codex 276k tokens (no cost "
-            "reported). This month: Claude Code $3.10 (1.6M tokens), Codex 276k "
-            "tokens (no cost reported). Costs are what each assistant reported at "
-            "API prices (on a plan they come out of its limits); Steed charges "
-            "nothing.",
+            "Today: Claude Code $0.74 (688k tokens), Codex 276k tokens on your "
+            "ChatGPT plan. This month: Claude Code $3.10 (1.6M tokens), Codex 276k "
+            "tokens on your ChatGPT plan. Costs are what each assistant reported at "
+            "API prices (on a plan they come out of its limits). Codex reports "
+            "tokens, not dollars: on a plan (Codex's ChatGPT plan) they count "
+            "toward its limits, with no price per question. Steed charges nothing "
+            "and estimates nothing.",
         )
         # Nothing today yet: this month's only.
         self.assertEqual(
             activity.spent_words(self.store, date(2026, 11, 21))["line"],
-            "This month $3.10 + 276k tokens",
+            "This month: Claude Code $3.10 · Codex 276k tokens on your ChatGPT plan",
+        )
+        # All of the month today: one line. An assistant that didn't say what
+        # its tokens come out of says no price was reported.
+        events[:] = []
+        used(chat, today, input_tokens=9000, cost_usd=0.04, agent="Claude Code")
+        used(other, today, input_tokens=55000, agent="Codex")
+        self.assertEqual(
+            activity.spent_words(self.store, today)["line"],
+            "Used today: Codex 55k tokens (no price reported) · Claude Code $0.04",
         )
 
     def test_bounds_cover_the_local_day_in_utc(self):

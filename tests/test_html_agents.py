@@ -601,6 +601,55 @@ class HtmlAgentTests(unittest.TestCase):
             ["And a hotel?", "Earlier conversation with Codex"],
         )
 
+    def test_the_model_chip_follows_the_agent_you_switch_to_at_once(self):
+        # Round 9 (ai): right after choosing Codex, while Steed asked whether
+        # to carry the conversation over, the chip beside it still said
+        # "Sonnet", Claude Code's model.
+        from services import agent_models
+
+        window, sidebar = self.loaded()
+        providers = window.profile_manager.registry.agent_providers
+        agents = [("codex", "Codex"), ("claude", "Claude Code")]
+        agent_models.remember_list(
+            window.config,
+            "codex",
+            [("gpt-6.2-sol", "GPT-6.2-Sol"), ("gpt-6.2-astra", "GPT-6.2-Astra")],
+            "gpt-6.2-sol",
+        )
+        agent_models.choose(window.config, "codex", "gpt-6.2-astra")
+        self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        chip = "[$('chat-agent').value, $('chat-model').selectedOptions[0]?.text, $('chat-model').disabled]"
+        seen = []
+
+        def asked(previous, agent):
+            # While the question is open: the agent you picked, and the model
+            # its new chat starts with (yours for Codex), not yet to change.
+            self.wait_for(lambda: self.value(sidebar, chip)[0] == "codex")
+            self.wait_for(lambda: self.value(sidebar, chip)[1] == "GPT-6.2 Astra")
+            seen.append(self.value(sidebar, chip))
+            return None  # Cancel.
+
+        with (
+            patch.object(sidebar, "_agent_choices", return_value=agents),
+            patch.object(sidebar, "chat_agent", return_value="claude"),
+            patch.object(providers, "chat_model", return_value="sonnet", create=True),
+            patch.object(sidebar, "_ask_switch", side_effect=asked),
+        ):
+            sidebar.refresh()
+            self.wait_for(lambda: self.value(sidebar, chip)[:2] == ["claude", "Sonnet"])
+            self.value(
+                sidebar,
+                "$('chat-agent').value = 'codex';"
+                " $('chat-agent').dispatchEvent(new Event('change')); true",
+            )
+            self.wait_for(lambda: bool(seen))
+            self.assertEqual(seen, [["codex", "GPT-6.2 Astra", True]])
+            # Cancelled: this chat's agent and model again.
+            self.wait_for(
+                lambda: self.value(sidebar, chip) == ["claude", "Sonnet", False]
+            )
+
     def test_new_chat_is_labelled_and_the_chats_agent_is_by_the_message_box(self):
         _, sidebar = self.loaded()
         agents = [("codex", "Codex"), ("claude", "Claude Code")]
@@ -894,11 +943,51 @@ class HtmlAgentTests(unittest.TestCase):
             ["Keep going", "Stop chat"],
         )
 
+    def test_codex_on_a_chatgpt_plan_says_so_beside_its_tokens(self):
+        # Round 9 (ai): one question took Codex from 55k to 124k tokens, with
+        # no dollar figure and no word on what that means. Codex reports no
+        # cost: on a ChatGPT plan the tokens count toward its limits, and the
+        # line says so (Steed never estimates a price).
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        for tokens, cached in ((17706, 13696), (18193, 13696), (18677, 13696)):
+            self.service.store.record_event(
+                task,
+                "agent.usage",
+                {
+                    "input_tokens": tokens,
+                    "cached_tokens": cached,
+                    "agent": "Codex",
+                    "billing": "chatgpt_plan",
+                },
+            )
+        self.service.changed.emit()
+        self.wait_for(
+            lambda: (
+                self.value(sidebar, "$('usage').textContent")
+                == "This chat: 55k tokens on your ChatGPT plan"
+            )
+        )
+        self.click(sidebar, "usage")
+        self.wait_for(lambda: self.value(sidebar, "!$('usage-more').hidden"))
+        detail = self.value(sidebar, "$('usage-detail').textContent")
+        self.assertIn("55k tokens so far, on your ChatGPT plan", detail)
+        self.assertIn(
+            "count toward its usage limits, with no price per question", detail
+        )
+        self.assertNotIn("$", detail + self.value(sidebar, "$('usage').textContent"))
+        self.assertIn("its usage limits", self.value(sidebar, "$('usage').title"))
+        # Nothing to ask before: no cost is reported to pass.
+        self.assertTrue(self.value(sidebar, "$('ask-cost').hidden"))
+
     def test_the_message_box_grows_only_with_its_text(self):
         _, sidebar = self.loaded()
         self.connect_task(sidebar)
         self.wait_for(lambda: self.value(sidebar, "state.active && innerWidth > 0"))
-        box = "composer.getBoundingClientRect().height"
+        # In whole pixels: the box can measure 220.00003 (it did with main's
+        # page too, now and then).
+        box = "Math.round(composer.getBoundingClientRect().height)"
         # Sized when the panel had no width yet, it fits again once it has.
         self.wait_for(lambda: self.value(sidebar, f"{box} < 60"))
         self.value(
@@ -1373,9 +1462,11 @@ class HtmlAgentTests(unittest.TestCase):
         _, sidebar = self.loaded()
         self.connect_task(sidebar)
         words = {
-            "line": "Today $0.74 + 276k tokens · This month $3.10",
+            "line": "Used today: Claude Code $0.74 · Codex 276k tokens on your "
+            "ChatGPT plan\nThis month: Claude Code $3.10 · Codex 276k tokens on "
+            "your ChatGPT plan",
             "detail": "Today: Claude Code $0.74 (688k tokens), Codex 276k tokens "
-            "(no cost reported).",
+            "on your ChatGPT plan.",
         }
         with patch("services.agent_activity.spent_words", return_value=words):
             sidebar._spent_cache = None
@@ -1386,11 +1477,11 @@ class HtmlAgentTests(unittest.TestCase):
                 sidebar,
                 "[$('spent').textContent, $('spent').title, $('spent-detail').textContent]",
             ),
-            [
-                "Agents so far: Today $0.74 + 276k tokens · This month $3.10",
-                words["detail"],
-                words["detail"],
-            ],
+            [words["line"], words["detail"], words["detail"]],
+        )
+        # A line each: today, then this month.
+        self.assertEqual(
+            self.value(sidebar, "getComputedStyle($('spent')).whiteSpace"), "pre-line"
         )
         # Worked out again only now and then (it reads a month of records).
         with patch("services.agent_activity.spent_words", return_value={}) as again:
@@ -1408,13 +1499,37 @@ class HtmlAgentTests(unittest.TestCase):
         )
         self.assertTrue(ways[0])
         # Here (Attach this page: the page you're on; @: any tab), the address
-        # bar's @, and the page's right-click menu, each said in a line.
+        # bar's @, and the page's right-click menu, a short line each.
         self.assertEqual(len(ways[1]), 3)
         self.assertTrue(ways[1][0].startswith("Here:"))
-        self.assertIn("Attach this page sends the page you're on", ways[1][0])
-        self.assertIn("@ picks any of your open tabs", ways[1][0])
-        self.assertTrue(ways[1][1].startswith("In the address bar: start with @"))
-        self.assertIn("Ask Agent About…", ways[1][2])
+        self.assertIn("Attach this page adds the page you're on", ways[1][0])
+        self.assertIn("@ adds any open tab", ways[1][0])
+        self.assertTrue(ways[1][1].startswith("Address bar: start with @"))
+        self.assertIn("choose Ask Agent.", ways[1][2])
+        # Round 9 (everyday, ai): Watches, Automations, Errands and Agent
+        # Activity read as four overlapping ideas. A new chat says once what
+        # each is for, in the Agents menu's own words, folded to one line
+        # (the empty sidebar has the same).
+        from ui.menu_layout import TIPS
+
+        also = self.value(
+            sidebar,
+            "[!$('also-box').hidden, $('also-box').open, $('also-heading').textContent,"
+            " [...document.querySelectorAll('#also li')].map(li => li.textContent),"
+            " [...document.querySelectorAll('#welcome-also li')].length]",
+        )
+        self.assertEqual(also[:3], [True, False, "What else agents do for you"])
+        self.assertEqual(
+            [line.split(":")[0] for line in also[3]],
+            ["Watches", "Automations", "Agent Activity", "Errands"],
+        )
+        for line, item in zip(
+            also[3], ("Watches…", "Automations", "Agent Activity"), strict=False
+        ):
+            words = line.split(": ", 1)[1].rstrip(".")
+            self.assertEqual(words[0].upper() + words[1:], TIPS[item])
+        self.assertIn("watch a price, sum up your tabs", also[3][3])
+        self.assertEqual(also[4], 4)
         # Right under the question, however tall the panel (at the bottom it
         # ran into the question in a short one).
         gap = self.value(
@@ -1423,12 +1538,71 @@ class HtmlAgentTests(unittest.TestCase):
             " - $('empty-chat').getBoundingClientRect().bottom",
         )
         self.assertTrue(0 <= gap <= 40, gap)
+        # Opened, all of it stays above the message box.
+        self.value(sidebar, "$('also-box').open = true; true")
+        self.assertTrue(
+            self.value(
+                sidebar,
+                "$('also').getBoundingClientRect().bottom"
+                " <= $('compose').getBoundingClientRect().top",
+            )
+        )
         # Once something is said, the chat is the chat.
         self.service.messages.post_user(task, "How fast can a horse run?")
         sidebar.refresh()
         self.wait_for(
             lambda: self.value(sidebar, "document.getElementById('ways').hidden")
         )
+        self.assertTrue(self.value(sidebar, "$('also-box').hidden"))
+
+    def test_a_new_chats_question_has_room_above_the_ways_to_ask(self):
+        # Round 9 (ai): with another chat going, the centred question took a
+        # second line and ran into the left-aligned tips under it.
+        window, sidebar = self.loaded()
+        self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        window.resizeDocks([sidebar], [320], Qt.Orientation.Horizontal)
+        self.wait_for(lambda: self.value(sidebar, "innerWidth <= 340"))
+        self.value(
+            sidebar,
+            "const next = structuredClone(state); next.others_live = 1;"
+            " window.steedUI.render(next); true",
+        )
+        self.wait_for(lambda: self.value(sidebar, "!$('others-note').hidden"))
+        found = self.value(
+            sidebar,
+            """(() => {
+              const box = id => $(id).getBoundingClientRect();
+              const question = box('empty-chat'), note = box('others-note');
+              const ways = box('ways'), compose = box('compose');
+              return {question: [question.left, question.top, question.bottom],
+                      note: [note.left, note.top, note.bottom],
+                      ways: [ways.left, ways.top, ways.bottom],
+                      compose: compose.top,
+                      align: getComputedStyle($('empty-chat')).textAlign,
+                      note_text: $('others-note').textContent,
+                      question_text: $('empty-chat').textContent};
+            })()""",
+        )
+        # The question, then what became of your other chat, then the ways to
+        # ask, each under the one before with room between, in one column.
+        self.assertEqual(found["question_text"], "What would you like to work on?")
+        self.assertEqual(
+            found["note_text"], "Your other chat keeps going in the chat list."
+        )
+        self.assertLessEqual(found["question"][2], found["note"][1], found)
+        self.assertGreaterEqual(found["ways"][1] - found["note"][2], 8, found)
+        self.assertLessEqual(abs(found["question"][0] - found["ways"][0]), 1, found)
+        self.assertLessEqual(abs(found["note"][0] - found["ways"][0]), 1, found)
+        self.assertIn(found["align"], ("left", "start"))
+        # All of it above the message box.
+        self.assertLessEqual(found["ways"][2], found["compose"], found)
+        # Sending the first message: the bubble shows, the ways go at once.
+        self.value(
+            sidebar,
+            "composer.value = 'How fast can a horse run?'; send(); true",
+        )
+        self.wait_for(lambda: self.value(sidebar, "$('intro').hidden"))
 
     def test_the_chat_list_says_what_a_green_dot_means(self):
         _, sidebar = self.loaded()
@@ -2049,12 +2223,13 @@ class HtmlAgentTests(unittest.TestCase):
             sidebar._publish()
             self.wait_for(
                 lambda: (
-                    "GPT-6-Astra · Frontier intelligence for the most demanding work"
+                    "GPT-6 Astra · Frontier intelligence for the most demanding work"
                     in self.value(sidebar, f"({texts})('model')")
                 )
             )
+            # The default once, with what it is for.
             self.assertIn(
-                "GPT-6-Luna · Fast and affordable model for easier tasks",
+                "GPT-6 Luna (default) · Fast and affordable model for easier tasks",
                 self.value(sidebar, f"({texts})('model')"),
             )
         # By the message box: the name, and the hints while its list is open.

@@ -78,13 +78,20 @@ def add_own(config, agent, model):
     choose(config, agent, model)
 
 
+def display_name(label):
+    """A model's name written one way: Codex lists "GPT-6.1 Terra" beside
+    "GPT-6.2-Sol" and "GPT-6-Luna"; each reads "GPT-6.2 Sol" here. A name
+    given as an id ("gpt-6.2-sol") stays as written."""
+    return re.sub(r"(?<=\d)-(?=[A-Z])", " ", str(label))
+
+
 def listed(config, agent):
     """[(id, label)] an agent reported (Codex's list, an ACP agent's)."""
     entry = _section(config, "agent_model_lists").get(agent)
     if not isinstance(entry, dict):
         return []
     return [
-        (item[0], item[1])
+        (item[0], display_name(item[1]))
         for item in entry.get("models", [])
         if isinstance(item, list) and len(item) >= 2 and valid(item[0])
     ]
@@ -194,16 +201,26 @@ def options(config, agent, name="the agent"):
     else:
         entry = _section(config, "agent_model_lists").get(agent)
         entry = entry if isinstance(entry, dict) else {}
-        default = dict(reported).get(entry.get("default"))
+        default_id = entry.get("default")
+        default = dict(reported).get(default_id)
         if agent == "codex":
             # What Codex really runs: your config's model, before its own.
             configured = codex_configured_model()
             if configured:
+                default_id = configured
                 default = dict(reported).get(configured, configured)
         # Named first, short enough to share the message box's row with
         # the agent's name.
         found = [("", f"{default} (default)" if default else f"{name}'s default")]
-        found += reported
+        # One entry per model: the default is that first one, not listed again
+        # under its own name (round 9: "GPT-6.1 Terra (default)", then
+        # "GPT-6.1 Terra"), unless you chose it by name.
+        mine = chosen(config, agent)
+        found += [
+            (model, label)
+            for model, label in reported
+            if model != default_id or model == mine
+        ]
     known = {model for model, _ in found}
     for model in _section(config, "agent_model_extra").get(agent, []):
         if valid(model) and model not in known:
