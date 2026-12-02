@@ -503,11 +503,16 @@ The menu bar has six categories, in this order:
   New Tab), but letters scattered through a word don't (">pin" doesn't list
   Print…). Commands are also found by what they do: "theme", "dark" or "css"
   find Page Style…, "vertical" Tabs on the Side, "task manager" Memory &
-  Performance… (`KEYWORDS` in `ui/command_palette.py`). It also finds this profile's bookmarks and history (newest first, up
+  Performance… (`KEYWORDS` in `ui/command_palette.py`). Settings' own
+  settings are there too, by name and by the words Settings' search knows
+  ("theme" and "dark" find Dark appearance, "vertical tabs" Tabs): choosing
+  one opens Settings at it, lit up and focused (Space switches a switch);
+  `>` lists them with the commands. It also finds this profile's bookmarks and history (newest first, up
   to 1,200 pages, skipping pages already open) and opens them in a new tab:
   `#` shows only history, `*` only bookmarks, and typing without a prefix ranks
   open tabs, then bookmarks, then history and commands. With nothing typed it
-  lists tabs only. Ctrl+Shift+E opens it on tabs (`%`) and Ctrl+Shift+Y on history
+  lists tabs only. Ctrl+Shift+E opens it on tabs (`%`, with the caret after
+  it, ready to type) and Ctrl+Shift+Y on history
   (View → Keyboard Navigation → Search History…). Ctrl+Tab / Ctrl+Shift+Tab and
   Ctrl+PgDn / Ctrl+PgUp move to the next or previous tab, Ctrl+1–8 open that tab
   and Ctrl+9 the last one; tabs hidden in a collapsed group are skipped.

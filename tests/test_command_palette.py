@@ -139,6 +139,75 @@ class CommandPaletteTests(unittest.TestCase):
             native.hide()
             native.deleteLater()
 
+    def test_settings_are_found_and_open_at_the_setting(self):
+        # "theme" and "dark" found Page Style but never Settings' own Dark
+        # appearance switch (power review, r11). Settings' settings are in
+        # the palette; choosing one opens Settings at it.
+        palette = self.opened()
+
+        def rows(text):
+            self.js(
+                palette,
+                "(() => { const q = document.getElementById('query'); q.value = "
+                + repr(text)
+                + "; q.dispatchEvent(new Event('input')); return true; })()",
+            )
+            return self.js(
+                palette,
+                "[...document.querySelectorAll('#results li')].map(li => ["
+                "li.querySelector('.badge').textContent,"
+                " li.querySelector('.title').textContent,"
+                " li.querySelector('.detail').textContent])",
+            )
+
+        self.assertIn(["Setting", "Dark appearance", "Settings › View"], rows("theme"))
+        self.assertIn(["Setting", "Dark appearance", "Settings › View"], rows(">dark"))
+        found = rows("dark")
+        self.assertEqual(found[0][:2], ["Setting", "Dark appearance"])
+        self.assertIn(["Setting", "Tabs", "Settings › View"], rows("vertical tabs"))
+        # Not a form's fields (a new profile's name).
+        self.assertNotIn("Profile name", [title for _, title, _ in rows("profile")])
+        rows("dark")
+        self.js(
+            palette,
+            "document.getElementById('query').dispatchEvent("
+            "new KeyboardEvent('keydown', {key: 'Enter'})); true",
+        )
+        self.wait(lambda: self.window.settings_dialog is not None)
+        dialog = self.window.settings_dialog
+        self.assertEqual(dialog._section, "view")
+        self.assertEqual(dialog._intent, "find:dark_mode")
+
+        def settings(script):
+            results = []
+            dialog.surface.page.runJavaScript(script, results.append)
+            self.wait(lambda: bool(results))
+            return results[0]
+
+        self.wait(lambda: dialog.surface.ready)
+        self.wait(
+            lambda: settings(
+                "document.activeElement === document.getElementById('dark_mode')"
+            )
+        )
+        self.assertTrue(
+            settings(
+                "!document.querySelector('[data-panel=view]').hidden &&"
+                " document.getElementById('dark_mode').closest('.toggle-row')"
+                ".classList.contains('found')"
+            )
+        )
+        # The lighter palette finds them too.
+        from ui.command_palette import NativeCommandPalette
+
+        native = NativeCommandPalette(self.window)
+        try:
+            native.present("dark")
+            self.assertEqual(native.results.item(0).text(), "Setting · Dark appearance")
+        finally:
+            native.hide()
+            native.deleteLater()
+
     def test_palette_ranks_word_starts_and_drops_scattered_letters(self):
         # A power user typed ">pin" and got Print, Settings, New Profile and
         # Split View: letters scattered through words matched. Whole words and
