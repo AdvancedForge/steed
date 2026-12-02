@@ -1986,7 +1986,23 @@ it would become; only **Apply** changes it. New things are still proposed with
 (access levels and approve-everything aren't preferences at all, and keeping
 agent chats or recording replays stay yours); a change that weakens security
 or privacy, such as turning off HTTPS first or safe browsing, is marked in the
-review. Agent permissions → **See and change your customizations** set to
+review.
+
+Agents read Steed's settings the way `steed:config` lists them, from the same
+description (`browser/config_settings.py`): `settings.capabilities` with no
+arguments gives every setting an agent may propose with its value now (plus
+the layout, shortcuts, keywords, blocking and per-site settings), and with
+`setting` (a name, such as `tab_freeze_minutes`) or `search` (words, such as
+"freeze") just those settings, each with its type, choices or range, default,
+description and where else it is changed, so an agent needn't take all of
+them each time. A proposed value is checked as `steed:config` checks it, and a
+wrong one is refused with the same plain reason ("tab_freeze_minutes is one
+of: 2, 10, 0."). The review popup shows each change as now → after, by the
+name Settings gives it ("Freeze background tabs: Never → After 2 minutes").
+Settings about how Steed treats agents (`agent_mode`, their tools and access,
+spending alerts) are read-only to agents; keys, tokens and passwords are never
+in `config.json` and can't be read or changed, and Steed's own records (window
+size, tips seen…) aren't settings at all. Agent permissions → **See and change your customizations** set to
 Never refuses all of this.
 
 ### When the agent needs you

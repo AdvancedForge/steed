@@ -80,6 +80,8 @@ GROUPS = {
 # Items kept out of a menu, listed in Settings instead, and still found in the
 # command palette under this name (they keep their shortcuts).
 PALETTE_ONLY = {
+    # Steed's about:config, for advanced use (Settings → Everything too).
+    "general": ("Advanced", ("Every Setting by Name (steed:config)…",)),
     "agents": (
         "Agent Settings",
         (

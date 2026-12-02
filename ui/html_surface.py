@@ -91,6 +91,7 @@ NAMES = {
     "features": "Features",
     "reader": "Reader view",
     "userscripts": "User scripts",
+    "config": "Every setting",
 }
 # Why a page failed, in words: what a failed page says after its name.
 FAILURES = {

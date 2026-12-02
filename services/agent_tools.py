@@ -252,13 +252,13 @@ TOOLS = (
     ),
     tool(
         "settings.capabilities",
-        "Discover what you may propose changing in Steed's settings, with their values now: the allowed preferences (memory_mode, steed:memory's mode, among them), the window's layout (layout.now: tabs, spacing, sidebar, toolbar), every menu command with its shortcut, search keywords, the ad-blocking rule syntax and per-site settings, with an example. Settings that affect agents are not proposable.",
-        {},
+        "Discover what you may propose changing in Steed's settings: every setting by name with its value now (memory_mode, steed:memory's mode, among them), the layout (layout.now), menu commands with shortcuts, search keywords, ad-blocking syntax and per-site settings, with an example. With setting (a name) or search (words): just those settings, each with type, choices or range, default and description. Settings about how Steed treats agents are read-only.",
+        {"setting": string(64), "search": string(100)},
         (),
     ),
     tool(
         "settings.propose",
-        'Propose changes to Steed\'s settings as one document: preferences (memory_mode: saver, balanced or performance), layout (only the values that change, e.g. {"tabs": {"vertical_width": 200}}: the rest of the layout stays as it is), shortcuts (command name as the menus show it: shortcut, "" for none), search_keywords (add / remove), blocking (add_rules, remove_rules, allow_sites, block_sites) and sites (host: zoom/javascript/autoplay/popups/auto_zoom), plus a one-line summary. The person sees every change as now -> after and must press Apply; nothing changes before that. Use a stable request_id and poll settings.status (awaiting_approval, applied with anything skipped, or denied).',
+        'Propose changes to Steed\'s settings as one document: preferences (setting: value, checked as steed:config checks it; memory_mode: saver, balanced or performance), layout (only the values that change, e.g. {"tabs": {"vertical_width": 200}}: the rest of the layout stays as it is), shortcuts (command name as the menus show it: shortcut, "" for none), search_keywords (add / remove), blocking (add_rules, remove_rules, allow_sites, block_sites) and sites (host: zoom/javascript/autoplay/popups/auto_zoom), plus a one-line summary. The person sees every change as now -> after and must press Apply; nothing changes before that. Use a stable request_id and poll settings.status (awaiting_approval, applied with anything skipped, or denied).',
         {
             "request_id": string(64),
             "summary": string(300),
