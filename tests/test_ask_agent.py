@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
+from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QMenu
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
@@ -361,7 +362,10 @@ class AskAgentTests(unittest.TestCase):
         self.assertIsNotNone(price.presentation_host())  # Steed's own dialog.
         self.assertEqual(price.windowTitle(), "Watch a price")
         self.assertEqual(price.page.itemText(0), "Tide pools (example.org)")
-        self.assertTrue(price.address.isHidden())  # Only for another page.
+        # A box to paste an address into is there from the start (round 12,
+        # ai: "it only lists my tabs, there's no box to paste a web address").
+        self.assertFalse(price.address.isHidden())
+        self.assertEqual(price.address_label.text(), "Or paste a web address")
         with patch.object(self.window, "watch_page") as watch:
             price.go.click()
         watch.assert_called_once_with(self.tab)
@@ -369,13 +373,16 @@ class AskAgentTests(unittest.TestCase):
         # the book's tab by itself); the watch form names the page.
         self.assertIs(self.window.tabs[self.window.current_tab_index], newtab)
         self.assertEqual(self.sidebar.drafts, [])  # No template in the chat.
-        # Another page: its address, checked, then opened and watched.
+        # Another page: an address pasted is the page (the choice above says
+        # so), checked, then opened and watched; a tab chosen instead clears it.
         price = self.window.start_errand("price")
-        price.page.setCurrentIndex(price.page.findData(ANOTHER))
-        self.assertFalse(price.address.isHidden())
-        price.address.setText("not a page")
+        price.address.setFocus()
+        QTest.keyClicks(price.address, "not a page")
+        self.assertEqual(price.page.currentData(), ANOTHER)
         price.go.click()
         self.assertEqual(price.error.text(), "Enter the address of a web page.")
+        price.page.setCurrentIndex(0)
+        self.assertEqual(price.address.text(), "")
         price.reject()
         # Fill a form: only a tab with a form to fill is offered. This one
         # has none (a search box doesn't count): the address is asked for.
@@ -404,7 +411,7 @@ class AskAgentTests(unittest.TestCase):
         self.wait(lambda: form.go.isEnabled())
         self.assertEqual(
             [form.page.itemText(i) for i in range(form.page.count())],
-            ["Pizza order (pizza.example)", "Another page: I'll paste its address"],
+            ["Pizza order (pizza.example)", "Another page: paste its address below"],
         )
         self.assertEqual(form.error.text(), "")
         # Which page and your notes, then your assistant.
