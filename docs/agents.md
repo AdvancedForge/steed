@@ -1735,12 +1735,15 @@ details say they count toward the plan's usage limits with no price per
 question. Steed keeps only that kind of sign-in (from Codex's
 `account/read`), never the account itself, and never estimates a price.
 
-**Agents so far.** Under the chat list, one line says what your agents have
-used today and this month, all chats together ("Agents so far: Today $0.74 +
-276k tokens · This month $3.10"): costs where the assistant reported them, and
-the tokens of one that reports none (Codex). Pointing at it, and Settings and
-tools under the list, give it per assistant ("Today: Claude Code $0.74 (688k
-tokens), Codex 276k tokens (no cost reported). This month: …"). It is worked
+**Used so far.** Under the chat list, a line says what your agents have used
+today, all chats together, per assistant in what each reported ("Used today:
+Claude Code $0.74 · Codex 276k tokens on your ChatGPT plan"), and a second
+line the month's when it differs ("This month: …"). Dollars and tokens are
+never added together, and an assistant that reports tokens without saying
+what they come out of reads "(no price reported)". Pointing at it, and
+Settings and tools under the list, add each one's tokens and what the numbers
+are ("Today: Claude Code $0.74 (688k tokens), Codex 276k tokens on your
+ChatGPT plan. This month: …"). It is worked
 out from the agents' own reports in the task journal, again when a reply ends
 (and at most every 20 seconds otherwise). Agent activity has the same per day
 and week.

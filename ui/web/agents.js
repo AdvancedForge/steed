@@ -844,7 +844,9 @@ window.steedUI = {focus() {
   // What agents have used so far: under the chat list, and per assistant
   // in Settings and tools.
   const spent = next.spent || {};
-  text("spent", spent.line ? `Agents so far: ${spent.line}` : "");
+  // Per assistant, each in what it reported (dollars, or tokens on a plan):
+  // "Today: Claude Code $0.34 · Codex 117k tokens on your ChatGPT plan".
+  text("spent", spent.line || "");
   $("spent").title = spent.detail || "";
   visible("spent", !!spent.line);
   text("spent-detail", spent.detail || "");

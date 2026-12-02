@@ -219,7 +219,7 @@
 .tab-chip button { flex: none; border: 0; background: transparent; color: var(--muted); padding: 0 6px; min-height: 0; font-size: 14px; cursor: pointer; }
 
 /* What agents have used so far, under the chat list. */
-.workspace .spent { margin: 6px 10px 0; font-size: 11px; color: var(--muted); }
+.workspace .spent { margin: 6px 10px 0; font-size: 11px; line-height: 1.45; color: var(--muted); white-space: pre-line; }
 /* A new chat: its question, then the ways to ask, with the message box below.
    One column in the flow, so the question taking a second line never runs
    into the ways (round 9: a centred heading crowded the tips under it). */

@@ -187,35 +187,47 @@ BILLING = {
 }
 
 
+def used_words(name, day: TaskDay):
+    """One assistant's use in plain words, in the unit it reported: "Claude
+    Code $0.74", "Codex 276k tokens on your ChatGPT plan" (Steed never
+    prices tokens it was not given a price for)."""
+    if day.turns_with_cost:
+        return f"{name} ${day.cost_usd:.2f}"
+    billed = BILLING.get(day.billing)
+    return f"{name} {tokens_text(day.tokens)} " + (
+        f"on {billed}" if billed else "(no price reported)"
+    )
+
+
 def _period_words(agents):
-    """One period's total: the cost reported, and the tokens of assistants
-    that report no cost ("$0.74 + 276k tokens")."""
-    priced = [day for day in agents.values() if day.turns_with_cost]
-    unpriced = sum(day.tokens for day in agents.values() if not day.turns_with_cost)
-    parts = [f"${sum(day.cost_usd for day in priced):.2f}"] if priced else []
-    if unpriced or not parts:
-        parts.append(tokens_text(unpriced))
-    return " + ".join(parts)
+    """One period's use, per assistant, biggest first ("Claude Code $0.74 ·
+    Codex 276k tokens on your ChatGPT plan"): dollars and tokens are never
+    added together (round 9 read "$0.74 + 276k tokens")."""
+    return " · ".join(
+        used_words(name, day)
+        for name, day in sorted(agents.items(), key=lambda item: -item[1].tokens)
+    )
 
 
 def spent_words(store, today: date):
-    """What agents have used so far, for the chat list: {"line": "Today
-    $0.74 · This month $3.10", "detail": per assistant, in words}; {} when
-    no assistant reported anything this month."""
+    """What agents have used so far, for the chat list: {"line": "Used today:
+    Claude Code $0.74 · Codex 276k tokens on your ChatGPT plan", a second
+    line for the month when it differs, "detail": the same with each one's
+    tokens, and what the numbers are}; {} when no assistant reported
+    anything this month."""
     periods = spent(store, today)
     if not periods["month"]:
         return {}
-    line = " · ".join(
-        f"{label} {_period_words(periods[key])}"
-        for key, label in (("today", "Today"), ("month", "This month"))
-        if periods[key]
-    )
+    shown = [("today", "Used today")] if periods["today"] else []
+    if _period_words(periods["month"]) != _period_words(periods["today"]):
+        shown.append(("month", "This month"))
+    line = "\n".join(f"{label}: {_period_words(periods[key])}" for key, label in shown)
 
     def each(agents):
         return ", ".join(
             f"{name} ${day.cost_usd:.2f} ({tokens_text(day.tokens)})"
             if day.turns_with_cost
-            else f"{name} {tokens_text(day.tokens)} (no cost reported)"
+            else used_words(name, day)
             for name, day in sorted(agents.items(), key=lambda item: -item[1].tokens)
         )
 
@@ -224,11 +236,22 @@ def spent_words(store, today: date):
         for key, label in (("today", "Today"), ("month", "This month"))
         if periods[key]
     )
+    tokens_only = sorted(
+        name for name, day in periods["month"].items() if not day.turns_with_cost
+    )
     return {
         "line": line,
         "detail": detail
         + " Costs are what each assistant reported at API prices (on a plan they"
-        " come out of its limits); Steed charges nothing.",
+        " come out of its limits)."
+        + (
+            f" {' and '.join(tokens_only)} {'reports' if len(tokens_only) == 1 else 'report'}"
+            " tokens, not dollars: on a plan (Codex's ChatGPT plan) they count"
+            " toward its limits, with no price per question."
+            if tokens_only
+            else ""
+        )
+        + " Steed charges nothing and estimates nothing.",
     }
 
 

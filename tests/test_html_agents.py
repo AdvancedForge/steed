@@ -1460,9 +1460,11 @@ class HtmlAgentTests(unittest.TestCase):
         _, sidebar = self.loaded()
         self.connect_task(sidebar)
         words = {
-            "line": "Today $0.74 + 276k tokens · This month $3.10",
+            "line": "Used today: Claude Code $0.74 · Codex 276k tokens on your "
+            "ChatGPT plan\nThis month: Claude Code $3.10 · Codex 276k tokens on "
+            "your ChatGPT plan",
             "detail": "Today: Claude Code $0.74 (688k tokens), Codex 276k tokens "
-            "(no cost reported).",
+            "on your ChatGPT plan.",
         }
         with patch("services.agent_activity.spent_words", return_value=words):
             sidebar._spent_cache = None
@@ -1473,11 +1475,11 @@ class HtmlAgentTests(unittest.TestCase):
                 sidebar,
                 "[$('spent').textContent, $('spent').title, $('spent-detail').textContent]",
             ),
-            [
-                "Agents so far: Today $0.74 + 276k tokens · This month $3.10",
-                words["detail"],
-                words["detail"],
-            ],
+            [words["line"], words["detail"], words["detail"]],
+        )
+        # A line each: today, then this month.
+        self.assertEqual(
+            self.value(sidebar, "getComputedStyle($('spent')).whiteSpace"), "pre-line"
         )
         # Worked out again only now and then (it reads a month of records).
         with patch("services.agent_activity.spent_words", return_value={}) as again:
