@@ -437,6 +437,49 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(lambda: self.value(sidebar, "$('attached').hidden"))
         self.assertNotIn(task, sidebar._attached)
 
+    def test_words_you_selected_are_a_chip_and_go_before_your_question(self):
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        quote = (
+            "From “Horse” (page attached):\n> some horses perform a two-beat pace,"
+            " instead of the trot."
+        )
+        sidebar.attach_quote(
+            task, quote, "some horses perform a two-beat pace, instead of the trot."
+        )
+        # A chip above an empty message box (not the words in it), and the
+        # box asks for your question.
+        self.wait_for(
+            lambda: self.value(sidebar, "$('attached').textContent").startswith(
+                "Quote: “some horses perform a two-beat pace, instead of the trot.”"
+            )
+        )
+        self.assertEqual(self.value(sidebar, "composer.value"), "")
+        self.assertEqual(
+            self.value(sidebar, "composer.placeholder"),
+            "Ask about the words you selected…",
+        )
+        self.assertEqual(
+            self.value(sidebar, "$('attached').querySelector('.quote').title"), quote
+        )
+        # Sent: the words go first, then what you typed; the chip goes.
+        self.input(sidebar, "What's a pace?")
+        self.value(sidebar, "send(); true")
+        self.wait_for(lambda: self.service.messages.read(task)["messages"])
+        (sent,) = self.service.messages.read(task)["messages"]
+        self.assertEqual(sent["text"], quote + "\n\nWhat's a pace?")
+        self.wait_for(lambda: self.value(sidebar, "$('attached').hidden"))
+        self.assertIsNone(sidebar.state["quote"])
+        # × leaves the words out.
+        sidebar.attach_quote(task, quote, "two-beat pace")
+        self.wait_for(lambda: self.value(sidebar, "!$('attached').hidden"))
+        self.value(
+            sidebar, "$('attached').querySelector('.quote button').click(); true"
+        )
+        self.wait_for(lambda: self.value(sidebar, "$('attached').hidden"))
+        self.assertIsNone(sidebar.state["quote"])
+
     def test_the_chat_follows_new_replies_unless_you_scrolled_up(self):
         _, sidebar = self.loaded()
         task = self.connect_task(sidebar)

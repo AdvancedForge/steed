@@ -847,12 +847,16 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   sidebar opens on your current conversation when it is about this page (or
   nothing was sent in it yet, or it is an outside agent's), else on a new
   chat (the other keeps going in the chat list; with two chats already in
-  use, the current one), with a draft: the selection quoted under the page's
+  use, the current one). A selection becomes a chip above an empty message
+  box, **Quote: “…”** (× leaves it out; pointing at it shows the whole quote),
+  with the cursor in the box for your question ("Ask about the words you
+  selected…"); when you send, the words go first, quoted under the page's
   title (**From “Duterte trial” (page attached):**, a long title shortened,
   never the whole address; the quote takes in whole words even when your drag
   stopped inside one, and one over 4,000 characters is shortened at a word
-  with a line saying so), or the page's title, and room for your question,
-  with the cursor in the message box after it. The **Ask Agent To ▸**
+  with a line saying so), then your question. Asking about the page itself
+  puts a draft with the page's title in the box, and room for your question
+  with the cursor after it. The **Ask Agent To ▸**
   requests below choose their chat the same way. Asking about a selection or
   the page itself sends the page's text with your message (the message box
   shows it as **Attached: …**, × to leave it out), so the agent can answer

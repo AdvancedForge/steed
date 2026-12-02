@@ -742,6 +742,7 @@ class AgentSidebar(QDockWidget):
             # You came to type: the page you are on now, if it changed.
             "page_check": self._publish,
             "drop_carry": self.drop_carried,
+            "drop_quote": self.drop_quote,
         }
         if (
             self._detached
@@ -954,6 +955,9 @@ class AgentSidebar(QDockWidget):
             # Another agent's conversation this chat carries on: it goes with
             # your next message (its agent's name, or None).
             carried=(self._carried.get(self._task_id) or (None,))[0],
+            # Words you selected (Ask Agent About Selection), shown as a chip
+            # above the empty message box; they go with your question.
+            quote=self._quote_state(),
             # Switching agent cancelled: the list shows this chat's agent.
             switches_cancelled=self._switches_cancelled,
             skills=[] if self._private else self._skill_names(),
@@ -2022,7 +2026,9 @@ class AgentSidebar(QDockWidget):
             self._send_now()
             return
         texts = {}
-        task_id, draft = self._task_id, self.draft
+        task_id, typed_draft = self._task_id, self.draft
+        # The words you selected go first, then what you typed.
+        draft = self._with_quote(task_id, typed_draft)
         version = self._draft_versions.get(task_id, 0)
         # Kept now: a tab may close while it is read.
         about = [(tab.title(), tab.url().toString()) for tab in tabs]
@@ -2047,11 +2053,14 @@ class AgentSidebar(QDockWidget):
             if not sent and attached:
                 # Not sent: the page you asked about waits for the next try.
                 self._attached.setdefault(task_id, attached)
-            if not shown and self.draft_of(task_id) != draft:
+            if not shown and self.draft_of(task_id) != typed_draft:
                 # You went to another chat meanwhile: the message waits in
-                # its box again, before anything you typed there since.
+                # its box again, before anything you typed there since (the
+                # words you selected stay on their chip).
                 typed = self.draft_of(task_id).strip()
-                self.set_draft_for(task_id, draft + (f"\n\n{typed}" if typed else ""))
+                self.set_draft_for(
+                    task_id, typed_draft + (f"\n\n{typed}" if typed else "")
+                )
 
         # A sleeping tab is woken to be read, and none holds the message up
         # for long (ui.page_text.READ_WAIT_MS).
@@ -2066,6 +2075,37 @@ class AgentSidebar(QDockWidget):
         """The keyboard goes to the message box, at the end of the draft."""
         if not self._private and not self._detached:
             self.surface.focus_content(field=True)
+
+    def attach_quote(self, task_id, quote, words=""):
+        """Send these quoted words (Steed's "From “page”:" line and the
+        quote) with the next message in that chat, before what you type:
+        a chip above an empty message box, not text in it. words: the
+        selection as you made it, for the chip."""
+        if not hasattr(self, "_quotes"):
+            self._quotes = {}
+        self._quotes[task_id] = (quote, " ".join(str(words or "").split()))
+        self._publish()
+
+    def drop_quote(self):
+        """× on the quote's chip: the selection stays behind."""
+        if getattr(self, "_quotes", {}).pop(self._task_id, None) is not None:
+            self._publish()
+
+    def _quote_state(self):
+        """The open chat's quote chip: {"words", "full"}, or None."""
+        quote = getattr(self, "_quotes", {}).get(self._task_id)
+        if quote is None:
+            return None
+        text, words = quote
+        return {"words": words or text, "full": text}
+
+    def _with_quote(self, task_id, text):
+        """Your message with the words you selected before it (the framing
+        chat_title knows), or as it is when there are none."""
+        quote = getattr(self, "_quotes", {}).get(task_id)
+        if quote is None:
+            return text
+        return quote[0].rstrip() + ("\n\n" + text.strip() if text.strip() else "")
 
     def attach_tab(self, task_id, tab):
         """Send this tab's title, address and text with the next message in
@@ -2108,7 +2148,7 @@ class AgentSidebar(QDockWidget):
             }
             self._publish()
             return False
-        text = self.draft if text is None else text
+        text = self._with_quote(self._task_id, self.draft) if text is None else text
         # A chat carrying on another agent's conversation: it goes along.
         carried = self._with_earlier(self._task_id, text)
         sent = False
@@ -2130,6 +2170,8 @@ class AgentSidebar(QDockWidget):
                 self._drafts.pop(self._task_id, None)
             if carried != text:
                 self._carried.pop(self._task_id, None)
+            # The words you selected went with it.
+            getattr(self, "_quotes", {}).pop(self._task_id, None)
             self._error = ""
             sent = True
         self._send_result = {

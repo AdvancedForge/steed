@@ -22,6 +22,7 @@ class FakeSidebar:
         self.drafts = []
         self.started = 0
         self.attached = []
+        self.quotes = []
         self.focused = 0
 
     def select_task(self, task):
@@ -54,6 +55,9 @@ class FakeSidebar:
 
     def attach_tab(self, task_id, tab):
         self.attached.append((task_id, tab))
+
+    def attach_quote(self, task_id, quote, words=""):
+        self.quotes.append((task_id, quote, words))
 
 
 class Shop(BaseHTTPRequestHandler):
@@ -156,15 +160,25 @@ class AskAgentTests(unittest.TestCase):
             self.assertEqual(texts[:2], ["Back", "Reload"])
             self.assertIn(label, texts)
             self.assertLess(texts.index(label), texts.index("View page source"))
-        # With no conversation yet: a new chat starts and the text waits as a draft.
+        # With no conversation yet: a new chat starts, with an empty message
+        # box for your question.
         self.window.ask_agent(self.tab, selection="Anemones and crabs.\nAnd kelp.")
         self.assertEqual(self.sidebar.started, 1)
         (draft,) = self.sidebar.drafts
-        # A short quote under the page's title (not its whole address), and
-        # the page attached, so the agent has the article it is from.
+        self.assertEqual(draft, "")
+        # The words are a chip (a short quote under the page's title, not its
+        # whole address) that goes before your question, and the page is
+        # attached, so the agent has the article it is from.
         self.assertEqual(
-            draft,
-            "From “Tide pools” (page attached):\n> Anemones and crabs.\n> And kelp.\n\n",
+            self.sidebar.quotes,
+            [
+                (
+                    "new-task",
+                    "From “Tide pools” (page attached):\n> Anemones and crabs.\n"
+                    "> And kelp.",
+                    "Anemones and crabs.\nAnd kelp.",
+                )
+            ],
         )
         self.assertEqual(self.sidebar.attached, [("new-task", self.tab)])
         # A long title is shortened in the quote's heading.
@@ -174,7 +188,7 @@ class AskAgentTests(unittest.TestCase):
         )
         self.wait(lambda: self.tab.title().startswith("Philippines"))
         self.window.ask_agent(self.tab, selection="Hague")
-        heading = self.sidebar.drafts[-1].split("\n")[0]
+        heading = self.sidebar.quotes[-1][1].split("\n")[0]
         self.assertEqual(
             heading,
             "From “Philippines ex-president goes on trial Philippines ex-presi…” "
@@ -221,13 +235,14 @@ class AskAgentTests(unittest.TestCase):
         next(
             a for a in menu.actions() if a.text() == "Ask Agent About Selection"
         ).trigger()
-        self.assertIn(
-            "\n> Besides these basic gaits, some horses perform a two-beat pace\n",
-            self.sidebar.drafts[-1],
+        self.assertTrue(
+            self.sidebar.quotes[-1][1].endswith(
+                "\n> Besides these basic gaits, some horses perform a two-beat pace"
+            )
         )
         # A long selection is cut at a whole word, and says so.
         self.window.ask_agent(self.tab, selection="horses " * 1000)
-        draft = self.sidebar.drafts[-1]
+        draft = self.sidebar.quotes[-1][1]
         quoted = [line for line in draft.splitlines() if line.startswith("> ")]
         self.assertTrue(quoted[-1].endswith(" horses …"))
         self.assertIn(
@@ -262,7 +277,7 @@ class AskAgentTests(unittest.TestCase):
         # the selection quoted, or the page attached.
         errands(Request(selection="Anemones: 4"))["Extract This"].trigger()
         self.assertTrue(self.sidebar.drafts[-1].startswith("Pull the key facts"))
-        self.assertIn("> Anemones: 4", self.sidebar.drafts[-1])
+        self.assertIn("> Anemones: 4", self.sidebar.quotes[-1][1])
         self.assertTrue(self.sidebar.prepared)
         errands(Request())["Extract This"].trigger()
         self.assertTrue(self.sidebar.drafts[-1].startswith("Pull the main facts"))
@@ -298,7 +313,7 @@ class AskAgentTests(unittest.TestCase):
             task = self.window.ask_agent(self.tab, selection="Anemones and crabs.")
             self.assertEqual(task, "new-task")
             self.assertEqual(self.sidebar.started, 1)
-            self.assertIn("> Anemones and crabs.", self.sidebar.drafts[-1])
+            self.assertIn("> Anemones and crabs.", self.sidebar.quotes[-1][1])
             self.assertEqual(self.sidebar.focused, 1)
             # A chat about this page takes more about it.
             chats["tides"] = chat({"https://example.org/tides"})

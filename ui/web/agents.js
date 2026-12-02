@@ -156,7 +156,23 @@ function renderAttached() {
     .map(id => ({id, steed: true, title: ((state.mention_tabs || []).find(tab => tab.id === id) || {}).title || "This page"}));
   // A tab's chip names the page it shows now (it may have moved on since).
   const titled = tab => ({...tab, title: ((state?.mention_tabs || []).find(t => t.id === tab.id) || tab).title});
-  $("attached").replaceChildren(...[...kept, ...attached].map(titled).map(tab => {
+  // Words you selected (Ask Agent About Selection): a chip, not text in the
+  // box; they go before your question when you send.
+  const quote = state?.quote;
+  const quoteChip = quote ? (() => {
+    const chip = document.createElement("span");
+    chip.className = "tab-chip quote";
+    const shown = quote.words.length > 60 ? quote.words.slice(0, 59).trimEnd() + "…" : quote.words;
+    chip.textContent = `Quote: “${shown}”`;
+    chip.title = quote.full;
+    const remove = document.createElement("button");
+    remove.type = "button"; remove.textContent = "×";
+    remove.setAttribute("aria-label", "Leave out the words you selected");
+    remove.addEventListener("click", () => command("drop_quote"));
+    chip.append(remove);
+    return chip;
+  })() : null;
+  $("attached").replaceChildren(...(quoteChip ? [quoteChip] : []), ...[...kept, ...attached].map(titled).map(tab => {
     const chip = document.createElement("span");
     chip.className = "tab-chip";
     // Plainly attached: it goes with your message (× takes it off).
@@ -175,7 +191,7 @@ function renderAttached() {
     chip.append(remove);
     return chip;
   }));
-  $("attached").hidden = !attached.length && !kept.length;
+  $("attached").hidden = !attached.length && !kept.length && !quoteChip;
   renderOffer();
 }
 
@@ -780,7 +796,7 @@ window.steedUI = {focus() {
   if (focusComposer && next.usable && !next.ended && !composer.disabled) { focusComposer = false; composer.focus(); }
   // Plain words, whether or not the agent is connected yet: what you type
   // waits in the box until it is.
-  composer.placeholder = `Message ${next.agent_name || "your agent"}…`;
+  composer.placeholder = next.quote ? "Ask about the words you selected…" : `Message ${next.agent_name || "your agent"}…`;
   fitComposer();
   renderSend();
   renderAttached();
