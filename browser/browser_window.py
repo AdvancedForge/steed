@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
     QDialog,
     QDockWidget,
     QFileDialog,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QMainWindow,
@@ -1829,17 +1830,25 @@ class BrowserWindow(QMainWindow):
         self.find_bar.closed.connect(self._focus_page)
         self.find_bar.shown.connect(self._place_find_box)
         layout.addWidget(self.find_bar)
-        self.live_bar = QWidget()
+        # Who is using the tab, with Take Back: a banner over the top of the
+        # page, not a bar above it, so handing a tab over never moves the
+        # page under the pointer (everyday, round 9).
+        self.live_bar = QFrame(self)
+        self.live_bar.setObjectName("AgentControlBar")
+        self.live_bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         live_layout = QHBoxLayout(self.live_bar)
+        live_layout.setContentsMargins(14, 5, 6, 5)
+        live_layout.setSpacing(10)
         self.live_label = QLabel()
         self.live_label.setTextFormat(Qt.TextFormat.PlainText)
         self.live_label.setWordWrap(True)
         live_layout.addWidget(self.live_label, 1)
         self.take_back_button = QPushButton("Take Back")
+        self.take_back_button.setToolTip("Stop the agent using this tab")
+        self.take_back_button.setProperty("primary", True)
         self.take_back_button.clicked.connect(self._take_back_current_tab)
         live_layout.addWidget(self.take_back_button)
         self.live_bar.hide()
-        layout.addWidget(self.live_bar)
         self._live_tasks = None
         # Chats whose reply finished while they hold tabs here: the banner
         # says they are done (control stays until Take Back).
@@ -2431,6 +2440,16 @@ class BrowserWindow(QMainWindow):
             if bar is not None:
                 bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
                 bar.setStyleSheet(sheet)
+        live = getattr(self, "live_bar", None)
+        if live is not None:
+            # The agent's banner over the page: the same colours, as a
+            # rounded card edged in the accent, so it reads as Steed's.
+            live.setStyleSheet(
+                sheet.replace("QFrame#PasswordBar", "QFrame#AgentControlBar")
+                + "QFrame#AgentControlBar { border: 1px solid "
+                + colors["accent"]
+                + "; border-radius: 12px; }"
+            )
 
     def _fade_stop(self):
         animation = getattr(self, "_fade", None)
@@ -4115,7 +4134,7 @@ class BrowserWindow(QMainWindow):
             "forms, sign in and download files, in every chat. Websites and what "
             "agents read can contain harmful instructions, so turn it on only for "
             "agents you trust.\n\n"
-            "The bar above a tab an agent uses stays, with Take Back, and Pause All "
+            "The banner over a tab an agent uses stays, with Take Back, and Pause All "
             "Agents stops everything. Your saved passwords are never handed to "
             "agents: Steed types them in itself.\n\n"
             "Your site rules still apply: sites set to Never stay off, and "
@@ -5551,6 +5570,13 @@ class BrowserWindow(QMainWindow):
             # The pages' area moved (a sidebar opened): the find box follows.
             QTimer.singleShot(0, self._place_find_box)
         if (
+            kind in (QEvent.Type.Resize, QEvent.Type.Move)
+            and watched is getattr(self, "tab_container", None)
+            and getattr(self, "live_bar", None) is not None
+            and not self.live_bar.isHidden()
+        ):
+            QTimer.singleShot(0, self._place_live_bar)
+        if (
             kind
             in (
                 QEvent.Type.Resize,
@@ -5785,6 +5811,7 @@ class BrowserWindow(QMainWindow):
         if session_id is not None:
             snapshot = service.backend.inspect(session_id)
             self.live_label.setText(self._live_control_text(service, snapshot.task_id))
+            self._place_live_bar()
 
     def _live_control_text(self, service, task_id):
         """Who is using the tab, in words: "Codex is using this tab…", or once
@@ -5813,8 +5840,8 @@ class BrowserWindow(QMainWindow):
             from ui.tab_control import YOU_PRESS
 
             # The same words as the choice you made giving it the tab.
-            return f"{who}. {YOU_PRESS}; Take Back stops it."
-        return who + ". You can keep browsing; Take Back stops it."
+            return f"{who}. {YOU_PRESS}."
+        return who + ". You can keep browsing."
 
     def _take_back_tab(self, tab, reason="taken_back"):
         if self._live_tasks is not None:
@@ -6054,6 +6081,32 @@ class BrowserWindow(QMainWindow):
         width = max(240, min(460, area.width() - 24))
         bar.resize(width, bar.sizeHint().height())
         bar.move(area.mapTo(self, QPoint(max(0, area.width() - width - 14), 10)))
+        bar.raise_()
+
+    def _place_live_bar(self):
+        """The banner of the agent using this tab: over the top of the
+        pages, in the middle, as wide as its words need (the page under it
+        stays where it is)."""
+        bar = getattr(self, "live_bar", None)
+        area = getattr(self, "tab_container", None)
+        if bar is None or area is None or bar.isHidden():
+            return
+        room = max(200, area.width() - 24)
+        layout = bar.layout()
+        margins = layout.contentsMargins()
+        button = self.take_back_button.sizeHint().width()
+        words = self.live_label.fontMetrics().horizontalAdvance(self.live_label.text())
+        width = min(
+            room,
+            words + button + layout.spacing() + margins.left() + margins.right() + 4,
+        )
+        height = (
+            layout.totalHeightForWidth(width)
+            if layout.hasHeightForWidth()
+            else bar.sizeHint().height()
+        )
+        bar.resize(width, max(height, bar.minimumSizeHint().height()))
+        bar.move(area.mapTo(self, QPoint((area.width() - width) // 2, 8)))
         bar.raise_()
 
     def _open_find(self):

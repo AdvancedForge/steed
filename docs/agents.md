@@ -49,7 +49,7 @@ says what it does.
 - **YOLO**: nothing asks: agents may use your tabs, press buttons, send forms,
   sign in and download. Choosing it asks once, in plain words, what it means
   and that your site rules still apply, and offers to remove the starter list
-  with it. The bar above a tab an agent uses and Take Back stay, Pause All
+  with it. The banner over a tab an agent uses and Take Back stay, Pause All
   Agents stops everything, and your saved passwords are never handed over
   (Steed types them in itself). It stays on after a restart; the status bar
   and the ☰ button say so.
@@ -1163,7 +1163,7 @@ preserves that task page.
    already has, with the same choice, changes nothing.
 
 With **You press buttons and send forms yourself** (the same words in the
-popup's sentence and the banner above the tab), the agent can read, scroll,
+popup's sentence and the banner over the tab), the agent can read, scroll,
 follow links and fill in fields, but not press buttons, send forms or use
 screenshot clicks and key presses (`submit` and `computer` are left out of the
 grant). Steed cannot hold one particular submission for approval: on a live
@@ -1172,7 +1172,9 @@ harmless button from one that sends something, and withholds them together.
 `steed_browser_tabs` reports `may_press_buttons: false` for such tabs; the
 agent fills the form in and calls `steed_browser_ask_person` with reason
 `confirm` and the button as its target, so you check the form and press it
-yourself, then hand the page back. The banner above the tab says so too.
+yourself, then hand the page back. The banner over the tab says so too: it
+sits over the top of the page, in the middle, with Take Back, so handing a tab
+over never moves the page under the pointer.
 4. The agent calls `steed_browser_tabs` to discover only those shared tabs and
    `steed_session_adopt` to obtain/reuse their session IDs. The selected tabs are
    also adopted automatically on approval. It uses the normal inspection/action

@@ -86,7 +86,7 @@ PLAIN_ERRORS = {
     "This tab is already shared with another task": "Another chat is using this "
     "tab. Take it back there first.",
     "Take back this tab before delegating it again": "An agent is already using "
-    "this tab. Press Take Back above it first.",
+    "this tab. Press Take Back at its top first.",
     "Close this tab's Developer Tools before delegating": "Close this tab's "
     "Developer Tools first.",
     "Choose tabs from one named profile": "Choose tabs from one profile.",
@@ -134,7 +134,7 @@ def details(profile, views, send_forms):
         "Sites: " + ", ".join(origins),
         "What it may do:",
         *("• " + ACTION_LABELS[action] for action in actions),
-        "Take Back, above the tab, stops it at any time. Otherwise access ends "
+        "Take Back, at the top of the tab, stops it at any time. Otherwise access ends "
         f"after 10 minutes or {live_operations(len(views))} actions.",
         "The pages keep running their own scripts while it works, so a button "
         "it presses does whatever the site makes it do.",
