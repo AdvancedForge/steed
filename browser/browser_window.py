@@ -82,6 +82,15 @@ logger = logging.getLogger(__name__)
 # How often a profile's open windows are recorded (only when they changed).
 SESSION_SNAPSHOT_MS = 10 * 60 * 1000
 DICTATION_TIP_AFTER = 25  # web pages loaded before the dictation tip
+# Tabs along the top narrower than this on average (pixels): their titles
+# are cut to a word, and a tip offers tabs down the side, once.
+NARROW_TABS = 130
+# A load still going this long after it started, with its page already shown
+# (parsed: DOMContentLoaded), is done as far as you can tell: its spinner
+# stops and Memory saver may freeze or unload it. What still loads is a part
+# that never finishes (power review, r11: NYT spun for over a minute, and the
+# Memory page offered no Unload for it).
+LOAD_SETTLE_MS = 10_000
 
 
 # Enough to merge a redirect chain or a SPA's boot sequence into one write.
@@ -346,7 +355,22 @@ class BrowserPage(webengine.Page):
                 return False
             # The request filter leaves this one as it is (see there).
             compatibility.following = QUrl(url)
+        tab = self.parent()
+        if is_main_frame and getattr(tab, "load_settled", False):
+            # The engine says nothing of a new load while the last one never
+            # finished: Steed shows it loading until it settles in turn.
+            window = getattr(tab, "browser_window", None)
+            if window is not None:
+                QTimer.singleShot(0, lambda: window._unsettle_load(tab))
         return True
+
+
+def _settle_in_its_window(tab):
+    """A long load's second look, by the window the tab is in by then (a tab
+    can move to another window while it loads)."""
+    window = getattr(tab, "browser_window", None)
+    if window is not None and not sip.isdeleted(window):
+        window._settle_load(tab)
 
 
 def _load_redirect_afresh(page, url) -> bool:
@@ -430,6 +454,8 @@ class BrowserTab(webengine.View):
         self.workspace_controller = None
         self.load_progress = 100
         self.is_loading = False
+        # Still loading, but its page is there (see _settle_load).
+        self.load_settled = False
         self.load_succeeded = None
         # When you last had it in front of you (opening counts).
         self.last_active = monotonic()
@@ -5561,6 +5587,7 @@ class BrowserWindow(QMainWindow):
 
         if not self._restoring_tabs:
             self._save_current_tabs()
+            self._offer_side_tabs()
         if return_tab:
             return tab
 
@@ -8452,6 +8479,8 @@ class BrowserWindow(QMainWindow):
     def _on_load_started(self, tab):
 
         tab.is_loading = True
+        tab.load_settled = False
+        self._watch_long_load(tab)
         if not getattr(tab, "quiet_stop", False):
             # A link Steed handles (steed://action/…) loads nothing: the page
             # shown is still the one from before, and may need refreshing.
@@ -8861,6 +8890,7 @@ class BrowserWindow(QMainWindow):
                     tab.setUrl(QUrl(target))
                     return
         tab.is_loading = False
+        tab.load_settled = False
         if (
             tab is self._current_browser_tab()
             and not tab.workspace_name
@@ -9412,7 +9442,7 @@ class BrowserWindow(QMainWindow):
             or webengine.devtools_of(page) is not None
         ):
             return True
-        if page.isLoading():
+        if page.isLoading() and not getattr(tab, "load_settled", False):
             return True
         tasks = self.profile_manager.registry._tasks
         if tasks is not None and tasks.backend.live_session(tab) is not None:
@@ -9769,6 +9799,26 @@ class BrowserWindow(QMainWindow):
         tab = self._new_tab(index=index, return_tab=True)
         if tab is not None and tab in self.tabs:
             self._set_tab_group_existing(self.tabs.index(tab), group.name)
+
+    def _offer_side_tabs(self):
+        """So many tabs along the top that their titles are cut to a word
+        ("Sir Michael…"): once, a tip offers them down the side, where
+        titles fit, or groups (everyday review, r11: nothing offered either
+        at ten tabs). Not now, or a choice, and it never comes back."""
+        from ui import tips
+
+        bar = self.tab_bar
+        if self._closing or bar.vertical or not bar.isVisible():
+            return None
+        count = sum(1 for tab in self.tabs if not getattr(tab, "pinned", False))
+        if count < 6 or bar.width() / count >= NARROW_TABS:
+            return None
+        return tips.offer(
+            self,
+            "side_tabs",
+            bar,
+            action=("Put tabs on the side", lambda: self.set_side_tabs(True)),
+        )
 
     def set_side_tabs(self, side):
         """View → Tabs on the Side: tabs in a list on the left (with their
@@ -11925,6 +11975,57 @@ class BrowserWindow(QMainWindow):
         )
         self._update_loading_indicator()
 
+    def _watch_long_load(self, tab):
+        """Look again LOAD_SETTLE_MS after a load starts (see _settle_load)."""
+        timer = getattr(tab, "settle_timer", None)
+        if timer is None:
+            timer = QTimer(tab)
+            timer.setSingleShot(True)
+            timer.timeout.connect(lambda: _settle_in_its_window(tab))
+            tab.settle_timer = timer
+        timer.start(LOAD_SETTLE_MS)
+
+    def _settle_load(self, tab):
+        """A load still going: once the page itself is there (parsed), the
+        tab counts as loaded (its spinner stops, Memory saver may freeze or
+        unload it); until then, look again in a while."""
+        if self._closing or sip.isdeleted(tab) or tab not in self.tabs:
+            return
+        if not tab.is_loading or tab.load_settled:
+            return
+        if webengine.tab_state(tab.page()) != webengine.ACTIVE:
+            return  # Frozen or unloaded meanwhile: nothing runs to ask.
+
+        def answered(state):
+            if self._closing or sip.isdeleted(tab) or tab not in self.tabs:
+                return
+            if not tab.is_loading or tab.load_settled:
+                return
+            if state not in ("interactive", "complete"):
+                tab.settle_timer.start(LOAD_SETTLE_MS // 2)
+                return
+            tab.load_settled = True
+            self.tab_bar.set_tab_state(self.tabs.index(tab), loading=False)
+            if tab is self._current_browser_tab():
+                self._update_loading_indicator()
+
+        webengine.run_script(
+            tab.page(), "document.readyState", answered, world=webengine.STEED_WORLD
+        )
+
+    def _unsettle_load(self, tab):
+        """A new page asked for in a tab whose last load never finished (the
+        engine sends no loadStarted then): loading again, for a while."""
+        if self._closing or sip.isdeleted(tab) or tab not in self.tabs:
+            return
+        if not tab.load_settled:
+            return
+        tab.load_settled = False
+        self.tab_bar.set_tab_state(self.tabs.index(tab), loading=True)
+        if tab is self._current_browser_tab():
+            self._update_loading_indicator()
+        self._watch_long_load(tab)
+
     def _update_loading_indicator(self):
         if not hasattr(self, "loading_indicator"):
             return
@@ -11939,6 +12040,7 @@ class BrowserWindow(QMainWindow):
         active = (
             tab is not None
             and tab.is_loading
+            and not getattr(tab, "load_settled", False)
             and not tab.workspace_name
             and not getattr(tab, "agent_panel", False)
         )
@@ -12605,6 +12707,27 @@ class BrowserWindow(QMainWindow):
                 return
             self.status_bar.showMessage(
                 f"Removed {params[0][1]} from top sites. Your history keeps it.", 5000
+            )
+        elif action in ("topsite-pin", "topsite-unpin") and params:
+            # A tile's Pin keeps it on New Tab, first; Unpin lets it go back
+            # to its place by your visits.
+            values = dict(params)
+            wanted = {"site", "address"} if action == "topsite-pin" else {"site"}
+            if len(values) != len(params) or set(values) != wanted:
+                return
+            try:
+                if action == "topsite-pin":
+                    pages.pin_site(profile, values["site"], values["address"])
+                else:
+                    pages.unpin_site(profile, values["site"])
+            except (ValueError, OSError) as error:
+                self.status_bar.showMessage(str(error), 5000)
+                return
+            self.status_bar.showMessage(
+                f"Pinned {values['site']} to New Tab."
+                if action == "topsite-pin"
+                else f"Unpinned {values['site']}: its place follows your visits.",
+                5000,
             )
         elif (
             action == "welcome-answer"

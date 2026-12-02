@@ -332,7 +332,9 @@ class FeatureTests(unittest.TestCase):
             service = AdBlocker(self.config)
         interceptor = FilterInterceptor(service)
         interceptor.blocked.connect(service.note_blocked)
-        page = SimpleNamespace(service=service, status=Mock(), update_button=Mock())
+        page = SimpleNamespace(
+            service=service, status=Mock(), update_button=Mock(), lists_note=Mock()
+        )
 
         def shown():
             AdBlockDialog.refresh(page)
@@ -376,7 +378,9 @@ class FeatureTests(unittest.TestCase):
                 "script",
             )
         )
-        page = SimpleNamespace(service=service, status=Mock(), update_button=Mock())
+        page = SimpleNamespace(
+            service=service, status=Mock(), update_button=Mock(), lists_note=Mock()
+        )
         AdBlockDialog.refresh(page)
         shown = page.status.setText.call_args.args[0]
         # "Basic blocking only" read as off: it says it's on, with what.
@@ -396,6 +400,74 @@ class FeatureTests(unittest.TestCase):
         # taken for blocking that did not work: it says those can show too.
         self.assertIn("own pop-ups", LIMITS)
         self.assertIn("keeps empty for an ad", LIMITS)
+
+    def test_downloaded_lists_update_by_themselves_and_the_page_says_so(self):
+        # "Download / Update EasyList and EasyPrivacy" read as fetching the
+        # lists by hand (everyday review, r11), and they were only fetched by
+        # hand. Downloaded lists update by themselves (every 4 days, as they
+        # ask; or 1 or 7, or only by hand) and the page says so.
+        from ui.adblock_dialog import AdBlockDialog
+
+        def page_for(service):
+            page = SimpleNamespace(
+                service=service, status=Mock(), update_button=Mock(), lists_note=Mock()
+            )
+            AdBlockDialog.refresh(page)
+            return page
+
+        with patch("browser.ad_blocker.QNetworkAccessManager"):
+            starter = AdBlocker(self.config)
+        # The starter list alone: nothing to keep up to date; the button
+        # downloads the full lists.
+        self.assertIsNone(starter.lists_updated())
+        with patch.object(starter, "update") as update:
+            self.assertFalse(starter.update_if_due())
+        update.assert_not_called()
+        page = page_for(starter)
+        page.update_button.setText.assert_called_with(
+            "Download EasyList and EasyPrivacy"
+        )
+        page.lists_note.setVisible.assert_called_with(False)
+        cache = self.config.config_dir / "filter_lists.json"
+        save_json(cache, ["||fixture^"])
+
+        def immediate_worker(*, target, daemon):
+            return Mock(start=target)
+
+        with (
+            patch("browser.ad_blocker.threading.Thread", side_effect=immediate_worker),
+            patch("browser.ad_blocker.QNetworkAccessManager"),
+        ):
+            service = AdBlocker(self.config)
+        self.assertFalse(service.compiling)
+        saved = cache.stat().st_mtime
+        day = 86400
+
+        def due(after_days):
+            with patch.object(service, "update") as update:
+                started = service.update_if_due(saved + after_days * day)
+            self.assertEqual(update.called, started)
+            return started
+
+        self.assertFalse(due(3))
+        self.assertTrue(due(5))
+        self.config.set("adblock_update_days", 7)
+        self.assertFalse(due(5))
+        self.assertTrue(due(8))
+        self.config.set("adblock_update_days", 0)  # Only when you press it.
+        self.assertFalse(due(60))
+        self.config.set("adblock_update_days", 4)
+        self.config.set("adblock_enabled", False)
+        self.assertFalse(due(60))
+        self.config.set("adblock_enabled", True)
+        page = page_for(service)
+        page.update_button.setText.assert_called_with("Update now")
+        said = page.lists_note.setText.call_args.args[0]
+        self.assertIn("EasyList and EasyPrivacy, updated today", said)
+        self.assertIn("They update by themselves every 4 days.", said)
+        self.assertIn("updated yesterday", service.lists_summary(saved + day))
+        self.config.set("adblock_update_days", 0)
+        self.assertIn("when you press Update now", service.lists_summary())
 
     def test_extra_lists_are_off_by_default_and_only_https(self):
         from browser.ad_blocker import (

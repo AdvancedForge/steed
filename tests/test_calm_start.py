@@ -157,6 +157,36 @@ class TipTests(unittest.TestCase):
         self.assertIsNotNone(tips.offer(window, "dictation"))
         self.assertIsNone(tips.offer(window, "no-such-tip"))
 
+    def test_crowded_tabs_offer_tabs_on_the_side_once(self):
+        # At ten tabs the titles were cut to "Sir Michael…" and nothing
+        # offered groups or tabs down the side (everyday review, r11).
+        window = self.window
+        window.resize(1280, 800)
+        window._new_tab(url="about:blank")
+        self.wait(lambda: window.tab_bar.width() > 1000)
+        while len(window.tabs) < 6:
+            window._new_tab(url="about:blank")
+        self.assertIsNone(getattr(window, "_tip", None))  # Room enough yet.
+        while getattr(window, "_tip", None) is None and len(window.tabs) < 14:
+            window._new_tab(url="about:blank")
+        tip = window._tip
+        self.assertEqual(tip.key, "side_tabs")
+        self.assertGreaterEqual(len(window.tabs), 9)
+        self.assertEqual(tip.action_button.text(), "Put tabs on the side")
+        self.assertEqual(tip.ok_button.text(), "Not now")
+        # Its words whole, not cut by the buttons beside them.
+        words = tip.findChild(QLabel)
+        self.assertGreaterEqual(words.height(), words.heightForWidth(words.width()))
+        tip.action_button.click()
+        self.wait(lambda: window.tab_bar.vertical)
+        self.assertIn("side_tabs", window.config.get("tips_seen"))
+        self.assertIsNone(getattr(window, "_tip", None))
+        # Along the top again, still crowded: never offered again.
+        window.set_side_tabs(False)
+        self.wait(lambda: not window.tab_bar.vertical)
+        window._new_tab(url="about:blank")
+        self.assertIsNone(getattr(window, "_tip", None))
+
     def test_a_tip_about_the_agent_panel_stays_off_its_chat(self):
         # Wider than the panel, it spilled over the toolbar beside it and
         # covered its buttons.
@@ -235,6 +265,48 @@ class TipTests(unittest.TestCase):
         self.assertIsNotNone(tips.offer(window, "customize", when=on_newtab))
         window._navigate_to_url("http://127.0.0.1:9/")
         self.assertIsNone(window._tip)
+
+    def test_welcomes_buttons_are_in_view_on_every_step(self):
+        # At 1280×800 Next was below the fold on the questions and the agent
+        # step (ai and everyday reviews, r11): each step's way on stays in
+        # view at the foot of the window.
+        window = self.window
+        window.resize(1280, 800)
+        tab = window._new_tab(url="steed:welcome", return_tab=True)
+        self.wait(lambda: tab.url().host() == "welcome" and not tab.page().isLoading())
+
+        def js(source):
+            out = []
+            tab.page().runJavaScript(source, out.append)
+            self.wait(lambda: bool(out))
+            return out[0]
+
+        self.wait(lambda: js("innerHeight") > 400)
+        for step in ("look", "you", "bring", "agent", "tour"):
+            tab.setUrl(QUrl(f"steed://welcome/#{step}"))  # As Next does.
+            self.wait(lambda step=step: js(f"location.hash === '#{step}'"))
+            js("scrollTo(0, 0); true")
+            # Once the step has slid in (it rises 10 px as it shows).
+            self.wait(
+                lambda: js(
+                    "document.getAnimations().every(a => a.playState !== 'running')"
+                )
+            )
+            box = js(
+                "(() => { const row = [...document.querySelectorAll("
+                f"'#{step} > .actions')].pop(); const r = row.getBoundingClientRect();"
+                " return [r.top, r.bottom, innerHeight,"
+                " document.documentElement.scrollHeight]; })()"
+            )
+            top, bottom, height, page = box
+            self.assertGreaterEqual(top, 0, (step, box))
+            self.assertLessEqual(bottom, height + 1, (step, box))
+        # A long step still scrolls (the questions): its buttons stay put.
+        tab.setUrl(QUrl("steed://welcome/#you"))
+        self.wait(lambda: js("location.hash === '#you'"))
+        self.assertGreater(
+            js("document.documentElement.scrollHeight"), js("innerHeight")
+        )
 
     def test_welcome_reads_as_one_page_on_every_step(self):
         from services.start_pages import assistant_cards, display_url

@@ -1,11 +1,15 @@
-"""Quick palette: run a menu command, jump to a tab, or reopen history/bookmarks.
+"""Quick palette: run a menu command, jump to a tab, open Settings at one of
+its settings, or reopen history/bookmarks.
 
-Prefixes narrow the search: > commands, % tabs (Firefox's token for open
-tabs), # history, * bookmarks and saved tab groups. "@" asks your agent, as
-in the address bar.
+Prefixes narrow the search: > commands (and settings), % tabs (Firefox's
+token for open tabs), # history, * bookmarks and saved tab groups. "@" asks
+your agent, as in the address bar.
 """
 
 import re
+from functools import cache
+from html.parser import HTMLParser
+from pathlib import Path
 from secrets import token_hex
 
 from PyQt6 import sip
@@ -89,6 +93,88 @@ def plain(label):
 def keywords(text):
     """The words a command is also found by (see KEYWORDS)."""
     return KEYWORDS.get(" ".join(text.split()), "")
+
+
+SETTINGS_PAGE = Path(__file__).resolve().parent / "web" / "settings.html"
+
+
+class _SettingsIndex(HTMLParser):
+    """Each named setting on the Settings page: a switch's bold name, or the
+    label of a list or field, with its section and the words it is found by
+    (its own data-keywords and its card's)."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.found = []
+        self.section = self.heading = None
+        self.in_heading = False
+        self.card = ""
+        self.label = None
+        self.skipping = 0
+
+    def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        classes = (values.get("class") or "").split()
+        if tag == "section" and values.get("data-panel"):
+            self.section, self.heading = values["data-panel"], None
+        elif tag == "h2" and self.section and self.heading is None:
+            self.heading, self.in_heading = "", True
+        if "settings-card" in classes:
+            self.card = values.get("data-keywords") or ""
+        if tag == "label" and values.get("for") and self.section:
+            self.label = {
+                "for": values["for"],
+                "keywords": values.get("data-keywords") or "",
+                "text": "",
+                "strong": None,
+                "in_strong": False,
+            }
+        elif self.label is not None:
+            if tag == "strong":
+                self.label["strong"], self.label["in_strong"] = "", True
+            elif tag == "small" or "more" in classes:
+                self.skipping += 1  # A switch's help, not its name.
+
+    def handle_endtag(self, tag):
+        if tag == "h2":
+            self.in_heading = False
+        if self.label is None:
+            return
+        if tag == "strong":
+            self.label["in_strong"] = False
+        elif tag in ("small", "span") and self.skipping:
+            self.skipping -= 1
+        elif tag == "label":
+            label, self.label, self.skipping = self.label, None, 0
+            name = label["strong"] if label["strong"] is not None else label["text"]
+            name = " ".join(name.split())
+            # Settings, not the fields of a form (a new profile's name).
+            if name and re.fullmatch(r"[a-z_]+", label["for"]):
+                words = f"{label['keywords']} {self.card}".strip()
+                self.found.append(
+                    (self.section, self.heading or "", label["for"], name, words)
+                )
+
+    def handle_data(self, data):
+        if self.in_heading:
+            self.heading += data
+        if self.label is not None and not self.skipping:
+            key = "strong" if self.label["in_strong"] else "text"
+            self.label[key] += data
+
+
+@cache
+def settings_index():
+    """Settings' own settings, for the palette: [(section, heading, element
+    id, name, keywords)], read from the Settings page once. A power user
+    looked for "theme" and "dark" and never found Dark appearance (r11)."""
+    try:
+        source = SETTINGS_PAGE.read_text(encoding="utf-8")
+    except OSError:
+        return ()
+    parser = _SettingsIndex()
+    parser.feed(source)
+    return tuple(parser.found)
 
 
 SEPARATORS = re.compile(r"[\s›·/.\-_:,;()…&?=]+")
@@ -229,7 +315,26 @@ class CommandPalette(QDialog):
                     "shortcut": action.shortcut().toString(),
                 }
             )
-        return rows[:MAX_ITEMS] + self._places(open_urls)
+        return rows[:MAX_ITEMS] + self._settings() + self._places(open_urls)
+
+    def _settings(self):
+        """Each of Settings' settings: choosing one opens Settings at it."""
+        if self.browser.profile_manager.current_profile_name == "search":
+            return []  # Incognito has no Settings of its own to open.
+        rows = []
+        for section, heading, element, name, words in settings_index():
+            token = token_hex(8)
+            self.items[token] = ("setting", None, (section, element))
+            rows.append(
+                {
+                    "id": token,
+                    "kind": "setting",
+                    "title": name,
+                    "detail": f"Settings › {heading}",
+                    "keywords": words,
+                }
+            )
+        return rows
 
     def _places(self, open_urls):
         """Bookmarks, then history, newest first, for pages not already open."""
@@ -393,6 +498,11 @@ class CommandPalette(QDialog):
             if not self.browser._closing:
                 self.browser._restore_closed_tab(target)
             return
+        if kind == "setting":
+            if not self.browser._closing:
+                section, element = target
+                self.browser._open_settings(section, intent="find:" + element)
+            return
         if kind == "tab":
             if (
                 sip.isdeleted(owner)
@@ -436,9 +546,9 @@ class NativeCommandPalette(CommandPalette):
         self.surface = None
         self.query = QLineEdit(self)
         self.query.setPlaceholderText(
-            "Search everything: tabs, history, bookmarks and commands"
-            "  (> only commands, % only tabs, # only history, * only bookmarks;"
-            " @ asks your agent)"
+            "Search everything: tabs, history, bookmarks, commands and settings"
+            "  (> only commands and settings, % only tabs, # only history,"
+            " * only bookmarks; @ asks your agent)"
         )
         self.query.setAccessibleName("Search tabs and commands")
         self.query.textChanged.connect(self._filter)
@@ -524,6 +634,7 @@ class NativeCommandPalette(CommandPalette):
                 or row["kind"] == kind
                 or (kind == "bookmark" and row["kind"] == "group")
                 or (kind == "tab" and row["kind"] == "closed")
+                or (kind == "command" and row["kind"] == "setting")
             ):
                 continue
             # With nothing typed, show tabs rather than every page ever visited.
@@ -545,6 +656,7 @@ class NativeCommandPalette(CommandPalette):
                 "bookmark": "Bookmark · ",
                 "group": "Group · ",
                 "closed": "Closed tab · ",
+                "setting": "Setting · ",
             }
             item = QListWidgetItem(badge.get(row["kind"], "") + label)
             item.setToolTip(row["detail"])

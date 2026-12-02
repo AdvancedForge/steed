@@ -760,6 +760,57 @@ class WindowTests(WindowBase):
         self.assertNotIn("need a reload", bar.label.text())
         self.assertIn(other, self.window.tabs)
 
+    def test_the_reload_offer_does_not_come_back_once_closed_or_its_tab_is(self):
+        # "Reload 1 Tab" came back on the store page reopened with
+        # Ctrl+Shift+T (power review, r11): the offer belongs to the tab the
+        # extension was added in, until it is acted on or closed.
+        Pages.store = {STORE_ID: crx(write_extension(self.root / "store"))}
+        page = QUrl(f"https://chromewebstore.google.com/detail/test/{STORE_ID}")
+        tab = self.window._new_tab(url=self.url, return_tab=True)
+        self.wait(lambda: tab.title() == "Plain" and not tab.page().isLoading())
+        store = self.window._new_tab(url="about:blank", return_tab=True)
+        bar = self.window.store_bar
+        with patch.object(store, "url", return_value=page):
+            bar.update_for(page)
+            bar.add.click()
+            self.wait(lambda: "is added" in bar.label.text())
+            self.assertEqual(bar.reload.text(), "Reload 1 Tab")
+            # Another tab and back: still offered on the tab it was added in.
+            self.window._switch_tab(self.window.tabs.index(tab))
+            self.assertTrue(bar.isHidden())
+            self.window._switch_tab(self.window.tabs.index(store))
+            self.assertTrue(bar.reload.isVisibleTo(bar))
+            # That tab closed and reopened (Ctrl+Shift+T): the page again,
+            # without the offer.
+            self.window._close_tab(self.window.tabs.index(store))
+        self.window._restore_closed_tab()
+        again = self.window.tabs[self.window.current_tab_index]
+        self.assertIsNot(again, store)
+        with patch.object(again, "url", return_value=page):
+            bar.update_for(page)
+            self.assertFalse(bar.isHidden())
+            self.assertFalse(bar.reload.isVisibleTo(bar))
+            self.assertNotIn("need a reload", bar.label.text())
+        self.assertEqual(bar.stale, [])
+
+    def test_closing_the_store_bar_ends_its_reload_offer(self):
+        Pages.store = {STORE_ID: crx(write_extension(self.root / "store"))}
+        page = QUrl(f"https://chromewebstore.google.com/detail/test/{STORE_ID}")
+        tab = self.window._new_tab(url=self.url, return_tab=True)
+        self.wait(lambda: tab.title() == "Plain" and not tab.page().isLoading())
+        self.window._new_tab(url="about:blank", return_tab=True)
+        bar = self.window.store_bar
+        bar.update_for(page)
+        bar.add.click()
+        self.wait(lambda: "is added" in bar.label.text())
+        self.assertTrue(bar.reload.isVisibleTo(bar))
+        bar.close_button.click()
+        self.assertTrue(bar.isHidden())
+        bar.update_for(QUrl("https://example.com/"))
+        bar.update_for(page)
+        self.assertFalse(bar.isHidden())
+        self.assertFalse(bar.reload.isVisibleTo(bar))
+
     def test_added_from_a_file_it_says_which_tabs_need_a_reload(self):
         archive = self.root / "test.zip"
         archive.write_bytes(zipped(write_extension(self.root / "source")))

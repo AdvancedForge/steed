@@ -152,20 +152,27 @@ class BookmarksBar(QWidget):
         self.items = []
 
     def show_keys(self, keys):
-        """The empty bar names the shortcuts Bookmark This Page and the bar
-        itself have now."""
+        """The empty bar says, in a few words, how to bookmark a page (with
+        the shortcut Bookmark This Page has now); the rest is its tooltip.
+        A whole sentence there read as a wordy help line (ai review, r11)."""
         from browser.shortcuts import with_keys
 
         self.keys = dict(keys)
-        text = with_keys("Bookmarks you add", keys.get("bookmark", "")) + " appear here"
+        key = keys.get("bookmark", "")
+        self.empty.setText(
+            f"Press {key} to bookmark a page"
+            if key
+            else "Bookmark a page with the star in the address bar"
+        )
+        tip = "Bookmarks you add appear here."
         if self.on_new_tab_only:
             # Shown on New Tab only (not yet chosen): how to keep it.
-            text += (
-                ". "
+            tip += (
+                " "
                 + with_keys("View → Bookmarks Bar", keys.get("bookmarks_bar", ""))
-                + " shows it on every page"
+                + " shows the bar on every page."
             )
-        self.empty.setText(text)
+        self.empty.setToolTip(tip)
 
     def set_new_tab_only(self, only):
         if only != self.on_new_tab_only:

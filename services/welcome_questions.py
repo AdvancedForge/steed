@@ -147,9 +147,9 @@ EFFECTS = {
             None,
             None,
             None,
-            "Steed downloads EasyList and EasyPrivacy now and keeps them up to "
-            "date. Video ads a site plays from its own servers, as YouTube does, "
-            "still show.",
+            "Steed downloads EasyList and EasyPrivacy now, and they update by "
+            "themselves every few days. Video ads a site plays from its own "
+            "servers, as YouTube does, still show.",
         ),
         "starter": (
             {"adblock_enabled": True},

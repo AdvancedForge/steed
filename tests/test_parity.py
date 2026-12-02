@@ -341,9 +341,12 @@ class WindowTests(unittest.TestCase):
         newtab = window._new_tab(url="steed:newtab", return_tab=True)
         self.wait(lambda: bar.isVisible())
         self.assertTrue(bar.import_button.isVisible())
-        self.assertIn("appear here", bar.empty.text())
+        # Short: how to bookmark, then Import (a whole sentence of help read
+        # as wordy, ai review r11); the rest is the hint's tooltip.
+        self.assertEqual(bar.empty.text(), "Press Ctrl+D to bookmark a page")
         self.assertIn(
-            "Bookmarks Bar (Ctrl+Shift+B) shows it on every page", bar.empty.text()
+            "Bookmarks Bar (Ctrl+Shift+B) shows the bar on every page",
+            bar.empty.toolTip(),
         )
         # Readable on the toolbar, glass over a photo too (it was faint grey).
         self.assertIn(window.address_bar.colors["muted"], bar.styleSheet())
@@ -356,7 +359,7 @@ class WindowTests(unittest.TestCase):
         # On (Ctrl+Shift+B): every page; off again: none, New Tab too.
         window.bookmarks_bar_action.trigger()
         self.assertTrue(bar.isVisible())
-        self.assertNotIn("every page", bar.empty.text())
+        self.assertNotIn("every page", bar.empty.toolTip())
         window.bookmarks_bar_action.trigger()
         window._switch_tab(window.tabs.index(newtab))
         self.assertTrue(bar.isHidden())

@@ -635,6 +635,79 @@ class SimpleNewTabTests(unittest.TestCase):
             (True, False, ["news.example"]),
         )
 
+    def test_a_top_site_can_be_pinned_first_and_unpinned(self):
+        # New Tab's tiles were only recent history, with no way to keep a
+        # site there (everyday review, r11). A tile's Pin keeps it, first.
+        history = self.window.profile_manager.registry.get_history("global")
+        for url in ("https://news.example/a", "https://news.example/b"):
+            history.record(url, "Page")
+        history.record("https://docs.example/guide", "Guide - Docs Example")
+        self.pages.set_from_page("global", [("top_sites", "1")])
+        html = self.pages.render("global", "newtab").decode()
+        self.assertLess(
+            html.index('data-site="news.example"'), html.index("docs.example")
+        )
+        self.assertIn('aria-label="Pin docs.example to New Tab"', html)
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        self.window._start_page_action(
+            tab,
+            QUrl(
+                "steed://action/topsite-pin?site=docs.example"
+                "&address=https%3A%2F%2Fdocs.example%2F"
+            ),
+        )
+        settings = self.pages.state("global")["settings"]
+        self.assertEqual(
+            settings["pinned_sites"], [["docs.example", "https://docs.example/"]]
+        )
+        html = self.pages.render("global", "newtab").decode()
+        # First, marked pinned, and offering Unpin; once only.
+        self.assertLess(
+            html.index('data-site="docs.example"'), html.index("news.example")
+        )
+        self.assertEqual(html.count('data-site="docs.example"'), 1)
+        self.assertIn(
+            '<li class="pinned"><a class="site" href="https://docs.example/"', html
+        )
+        self.assertIn('aria-label="Unpin docs.example from New Tab"', html)
+        # A pinned site stays even without visits (a name from its address).
+        self.window._start_page_action(
+            tab,
+            QUrl(
+                "steed://action/topsite-pin?site=weather.example"
+                "&address=https%3A%2F%2Fweather.example%2F"
+            ),
+        )
+        html = self.pages.render("global", "newtab").decode()
+        self.assertIn('<span class="name">Weather</span>', html)
+        # Only http(s) addresses, and never a forged extra value.
+        for forged in (
+            "topsite-pin?site=x.example&address=javascript%3Aalert(1)",
+            "topsite-pin?site=x.example",
+            "topsite-pin?site=x.example&address=https%3A%2F%2Fx.example%2F&x=1",
+        ):
+            self.window._start_page_action(tab, QUrl("steed://action/" + forged))
+        pinned = self.pages.state("global")["settings"]["pinned_sites"]
+        self.assertEqual(
+            [site for site, _ in pinned], ["docs.example", "weather.example"]
+        )
+        # Unpinned, it goes back to its place by visits.
+        self.window._start_page_action(
+            tab, QUrl("steed://action/topsite-unpin?site=docs.example")
+        )
+        html = self.pages.render("global", "newtab").decode()
+        self.assertLess(
+            html.index("news.example"), html.index('data-site="docs.example"')
+        )
+        # Removing a pinned one unpins it too.
+        self.window._start_page_action(
+            tab, QUrl("steed://action/topsite-remove?site=weather.example")
+        )
+        settings = self.pages.state("global")["settings"]
+        self.assertEqual(settings["pinned_sites"], [])
+        self.assertIn("weather.example", settings["hidden_sites"])
+
     def test_top_sites_are_one_tile_per_site_with_a_name_people_know(self):
         # Everyday review: wikipedia.org and en.wikipedia.org were two tiles,
         # and tiles read as cut-off bare domains ("duckduck…").
@@ -1416,6 +1489,37 @@ class SimpleNewTabTests(unittest.TestCase):
         x, y, width, height = self.pages.canvas
         self.assertEqual((x, y), (0, 0))  # The picture starts behind the bars.
         self.assertTrue(window.tab_bar.chrome["frost"].startswith("data:image/jpeg"))
+
+
+class TileNameTests(unittest.TestCase):
+    def test_a_part_of_a_larger_site_goes_by_its_own_name(self):
+        # The Chrome Web Store showed as a "Google" tile (power review, r11).
+        from browser.browsing_history import HistoryEntry
+        from services.start_pages import top_sites_row
+
+        entries = [
+            HistoryEntry(
+                "https://chromewebstore.google.com/detail/ublock-origin-lite/x",
+                "uBlock Origin Lite - Chrome Web Store",
+                9.0,
+                3,
+            ),
+            HistoryEntry(
+                "https://docs.google.com/document/d/1", "Budget - Google Docs", 8.0, 2
+            ),
+            HistoryEntry("https://news.ycombinator.com/", "Hacker News", 7.0, 2),
+            HistoryEntry(
+                "https://www.google.com/search?q=steed", "steed - Google Search", 6.0, 1
+            ),
+            HistoryEntry("https://www.bbc.co.uk/news", "Home - BBC News", 5.0, 1),
+        ]
+        row = top_sites_row({"top_sites": True}, entries, False)
+        names = [
+            part.split("</span>")[0] for part in row.split('<span class="name">')[1:]
+        ]
+        self.assertEqual(
+            names, ["Chrome Web Store", "Google Docs", "Hacker News", "Google", "BBC"]
+        )
 
 
 if __name__ == "__main__":

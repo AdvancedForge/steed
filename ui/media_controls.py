@@ -103,6 +103,19 @@ MINI_STATE = """(() => {
 })()"""
 
 
+def media_name(media_title, page_title):
+    """What plays, as the media button and the desktop name it: the page's
+    media title when the page's own title agrees (a video's title is in its
+    page's), else the page's title. During a YouTube ad the media title is
+    the ad's ("RogersWGY26 Poc…", everyday review, r11), which no page title
+    has; the second ad's was "The Dreamer / 30 / …"."""
+    media = " ".join(str(media_title or "").split())
+    page = " ".join(str(page_title or "").split())
+    if media and (not page or media.casefold() in page.casefold()):
+        return media
+    return page or media
+
+
 def run(tab, source, callback=None):
     if tab is not None and not sip.isdeleted(tab):
         webengine.run_script(
@@ -731,8 +744,11 @@ class MediaController(QObject):
         ):
             previous._media_changed()
         self.playing = bool(state.get("playing"))
-        self.title = str(state.get("title") or tab.title() or "")[:200]
-        self.artist = str(state.get("artist") or "")[:200]
+        title = media_name(state.get("title"), tab.title())
+        # Its artist goes with the media title only (not with an ad's).
+        own = bool(title) and title == media_name(state.get("title"), "")
+        self.title = title[:200]
+        self.artist = str(state.get("artist") or "")[:200] if own else ""
         self.changed()
 
     def forget(self, window=None):

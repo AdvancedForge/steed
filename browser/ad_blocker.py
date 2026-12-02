@@ -2,10 +2,11 @@
 
 import json
 import threading
+import time
 from collections import OrderedDict
 
 import adblock
-from PyQt6.QtCore import QObject, QUrl, pyqtSignal
+from PyQt6.QtCore import QCoreApplication, QObject, QTimer, QUrl, pyqtSignal
 from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 
 from browser import extension_rules, webengine
@@ -39,6 +40,20 @@ BOOTSTRAP = [
     "||rubiconproject.com^",
 ]
 
+
+# Downloaded lists update by themselves every this many days (EasyList's and
+# EasyPrivacy's own "Expires: 4 days"); config "adblock_update_days" chooses
+# 1, 4 or 7, or 0 for only when you press Update now.
+UPDATE_DAYS = 4
+UPDATE_CHOICES = (
+    (4, "Every 4 days, as the lists ask"),
+    (1, "Every day"),
+    (7, "Every week"),
+    (0, "Only when I press Update now"),
+)
+# How soon after Steed starts, and how often while it runs, they are checked.
+FIRST_CHECK_MS = 90_000
+CHECK_EVERY_MS = 3 * 60 * 60 * 1000
 
 # Blocking is on from the start, with BOOTSTRAP until the lists are downloaded.
 STARTER = (
@@ -252,10 +267,84 @@ class AdBlocker(QObject):
         self._refresh_exceptions()
         self.compiled.connect(self.install)
         self.compilation_failed.connect(self.fail)
+        # Downloaded lists (not only the starter list) are kept up to date:
+        # checked a little after Steed starts, then every few hours.
+        self.has_lists = bool(valid)
+        self.update_timer = QTimer(self)
+        self.update_timer.setSingleShot(True)
+        self.update_timer.timeout.connect(self._scheduled_check)
+        if QCoreApplication.instance() is not None:  # Not in a bare script.
+            self.update_timer.start(FIRST_CHECK_MS)
         # Initialize state and connect both outcomes before starting a worker:
         # even a tiny cached list can finish before __init__ returns.
         if valid or own_rules(config) or self._extra_now():
             self._compile_async(self.base_rules, self.status)
+
+    def update_days(self):
+        """How often the downloaded lists update by themselves, in days (0:
+        only when you press Update now)."""
+        days = self.config.get("adblock_update_days", UPDATE_DAYS)
+        known = [choice for choice, _ in UPDATE_CHOICES]
+        return days if type(days) is int and days in known else UPDATE_DAYS
+
+    def lists_updated(self):
+        """When EasyList and EasyPrivacy were last downloaded (a time), or
+        None while only the starter list is in use."""
+        if not self.has_lists:
+            return None
+        try:
+            return self.cache.stat().st_mtime
+        except OSError:
+            return None
+
+    def update_if_due(self, now=None):
+        """Download the lists again when they are older than the chosen
+        days; True when an update started."""
+        updated = self.lists_updated()
+        days = self.update_days()
+        if (
+            updated is None
+            or not days
+            or not self.config.get("adblock_enabled", True)
+            or self.updating
+            or self.compiling
+        ):
+            return False
+        if (now if now is not None else time.time()) - updated < days * 86400:
+            return False
+        self.update()
+        return True
+
+    def _scheduled_check(self):
+        self.update_if_due()
+        self.update_timer.start(CHECK_EVERY_MS)
+
+    def lists_summary(self, now=None):
+        """The lists in use and how they stay up to date, in words."""
+        updated = self.lists_updated()
+        if updated is None:
+            return ""
+        from datetime import datetime
+
+        when = datetime.fromtimestamp(updated)
+        today = datetime.fromtimestamp(now if now is not None else time.time())
+        age = (today.date() - when.date()).days
+        said = (
+            "today"
+            if age <= 0
+            else "yesterday"
+            if age == 1
+            else f"on {when.day} {when:%b}"
+        )
+        days = self.update_days()
+        how = (
+            "They update by themselves every day."
+            if days == 1
+            else f"They update by themselves every {days} days."
+            if days
+            else "They update when you press Update now."
+        )
+        return f"EasyList and EasyPrivacy, updated {said}. {how}"
 
     def _load_extras(self):
         raw = load_json(self.extra_cache, {})
@@ -521,6 +610,8 @@ class AdBlocker(QObject):
         self.engine = engine
         self.base_rules = rules
         self.extra_rules = extras
+        if self.updating:
+            self.has_lists = True  # Downloaded: kept up to date from now on.
         # Compiling used far more memory than the compiled rules keep, on its
         # thread's heap, which glibc keeps until it is trimmed (EasyList and
         # EasyPrivacy: 44 MB measured, in Steed's own process for good).

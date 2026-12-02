@@ -231,7 +231,12 @@ site can save, waits up to 5 seconds and a further 0.3 seconds for storage
 writes to land, and unloads only if the page answered; otherwise the tab stays
 frozen and is retried at a later check (three tries per session). Discord, for
 example, keeps its sign-in only by saving it at that moment. Tabs playing audio, shared with an agent,
-with DevTools open or still loading, and tabs you mark with
+with DevTools open or still loading (a load still going 10 seconds after it
+started, with its page already there, counts as done: its spinner stops and
+it may freeze or unload, since what is left is a part of the page that never
+finishes; Qt WebEngine signals no new load in such a tab, so a page asked for
+in it shows loading again until it settles in turn; `LOAD_SETTLE_MS` and
+`_settle_load` in `browser/browser_window.py`), and tabs you mark with
 **Keep This Tab Loaded** (tab right-click menu, beside Mute while tabs freeze
 or unload within the hour, else under More; a marked frozen tab wakes at
 once; the mark is saved with the session; a frozen or unloaded tab's hover card

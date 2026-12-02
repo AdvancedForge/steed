@@ -121,6 +121,14 @@ window.steedUI = {render(next) {
     if (next.intent === 'create') $('new-profile-name').focus();
     // Another browser's settings address (about:config): search, ready.
     if (next.intent === 'search') $('settings-search').focus();
+    // A setting the palette found ("dark": Dark appearance): shown (its
+    // More options opened), lit up, and focused for Space to switch it.
+    const wanted = typeof next.intent === 'string' && next.intent.startsWith('find:') ? $(next.intent.slice(5)) : null;
+    if (wanted && wanted.closest('[data-panel]')) {
+      for (let fold = wanted.closest('details'); fold; fold = fold.parentElement?.closest('details')) fold.open = true;
+      found = wanted.closest('.toggle-row') || wanted.closest('.settings-card') || wanted;
+      requestAnimationFrame(() => wanted.focus({preventScroll: true}));
+    }
   }
   lock();
   return true;

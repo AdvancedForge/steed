@@ -81,8 +81,8 @@ class NativeTabStrip(TabStrip):
         # Tabs that do not fit scroll (the bar's arrows); this lists them all.
         self.list_button = QToolButton(holder)
         self.list_button.setText("▾")
-        self.list_button.setToolTip("Search tabs")
-        self.list_button.setAccessibleName("Search tabs")
+        self.list_button.setToolTip("List and search all tabs")
+        self.list_button.setAccessibleName("List and search all tabs")
         self.list_button.setAutoRaise(True)
         self.list_button.clicked.connect(self.list_requested.emit)
         row.addWidget(self.bar, 1)
@@ -96,7 +96,9 @@ class NativeTabStrip(TabStrip):
 
         super().show_keys(keys)
         self.new_button.setToolTip(with_keys("New tab", self.keys["new_tab"]))
-        self.list_button.setToolTip(with_keys("Search tabs", self.keys["search_tabs"]))
+        self.list_button.setToolTip(
+            with_keys("List and search all tabs", self.keys["search_tabs"])
+        )
 
     def eventFilter(self, watched, event):
         if watched is self.bar:

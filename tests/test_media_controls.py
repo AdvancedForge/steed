@@ -169,6 +169,49 @@ class MediaTests(unittest.TestCase):
         self.assertIsNone(self.media.tab)
         self.assertTrue(button.isHidden())
 
+    def test_the_button_names_the_pages_video_not_an_ad(self):
+        # YouTube's media title was its ad's ("RogersWGY26 Poc…") and the
+        # button kept a title after pausing (everyday review, r11).
+        from ui.media_controls import media_name
+
+        self.assertEqual(
+            media_name("RogersWGY26 Pocket", "Sony WH-1000XM6 Review - YouTube"),
+            "Sony WH-1000XM6 Review - YouTube",
+        )
+        self.assertEqual(
+            media_name("Sony WH-1000XM6 Review", "Sony WH-1000XM6 Review - YouTube"),
+            "Sony WH-1000XM6 Review",
+        )
+        self.assertEqual(media_name("", "Player"), "Player")
+        self.assertEqual(media_name("Song", ""), "Song")
+        tab = self.playing_tab()
+        bar = self.window.address_bar
+        self.js(
+            tab,
+            "navigator.mediaSession.metadata = new MediaMetadata("
+            "{title: 'RogersWGY26 Pocket', artist: 'Rogers'}); 1",
+        )
+        self.media.refresh()
+        self.wait(lambda: self.media.title == "Player")
+        self.assertEqual(self.media.artist, "")
+        self.assertEqual(bar.media_btn.text(), "Player")
+        self.js(
+            tab,
+            "document.title = 'The Dreamer - Videos';"
+            " navigator.mediaSession.metadata = new MediaMetadata("
+            "{title: 'The Dreamer', artist: 'Someone'}); 1",
+        )
+        self.wait(lambda: tab.title() == "The Dreamer - Videos")
+        self.media.refresh()
+        self.wait(lambda: self.media.title == "The Dreamer")
+        self.assertEqual(self.media.artist, "Someone")
+        self.assertEqual(bar.media_btn.text(), "The Dreamer")
+        # Paused, it says so, and stays small.
+        self.media.toggle()
+        self.wait(lambda: not self.media.playing)
+        self.wait(lambda: bar.media_btn.text() == "Paused")
+        self.assertTrue(bar.media_btn.toolTip().startswith("Paused: The Dreamer"))
+
     def test_the_mini_player_keeps_you_on_the_tab_and_selecting_it_brings_it_back(
         self,
     ):

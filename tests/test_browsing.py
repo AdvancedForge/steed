@@ -269,5 +269,115 @@ class BrowsingTests(unittest.TestCase):
         self.assertEqual([t for t in window.tabs if t.isVisible()], [left, right])
 
 
+class Endless(BaseHTTPRequestHandler):
+    """A page that is all there at once, with a picture that never comes."""
+
+    release = threading.Event()
+
+    def do_GET(self):
+        if self.path == "/hang":
+            Endless.release.wait(WAIT_SECONDS * 2)  # Until the test ends.
+            return
+        body = b"<title>Endless</title><p>All here.</p><img src='/hang'>"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+class EndlessLoadTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from http.server import ThreadingHTTPServer
+
+        cls.app = application()
+        Endless.release.clear()
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), Endless)
+        cls.server.daemon_threads = True
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.origin = f"http://127.0.0.1:{cls.server.server_port}"
+
+    @classmethod
+    def tearDownClass(cls):
+        Endless.release.set()
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        keep_directory(self.directory)
+        self.home = patch("pathlib.Path.home", return_value=Path(self.directory.name))
+        self.home.start()
+        self.window = BrowserWindow()
+        self.window.resize(1200, 700)
+        self.window.show()
+
+    def tearDown(self):
+        self.window.close()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self.home.stop()
+
+    def wait(self, predicate):
+        end = time.monotonic() + WAIT_SECONDS
+        while time.monotonic() < end:
+            self.app.processEvents()
+            if predicate():
+                return
+            time.sleep(0.01)
+        self.fail("Timed out")
+
+    def test_a_page_that_never_finishes_loading_stops_spinning_and_can_unload(self):
+        # NYT kept its spinner for over a minute and the Memory page offered
+        # no Unload for it (power review, r11): a part of a page that never
+        # finishes kept the whole tab "loading". Once the page itself is there,
+        # it counts as loaded after a while.
+        from browser import memory_modes
+
+        window = self.window
+        with patch("browser.browser_window.LOAD_SETTLE_MS", 600):
+            tab = window._new_tab(url=self.origin + "/", return_tab=True)
+            self.wait(lambda: tab.title() == "Endless")
+            window._new_tab(url="about:blank")  # It goes to the background.
+            index = window.tabs.index(tab)
+            # Still loading, spinning, and kept running at first.
+            self.assertTrue(tab.page().isLoading())
+            self.assertTrue(window.tab_bar.records[index]["loading"])
+            self.assertTrue(window._tab_keeps_running(tab))
+            self.wait(lambda: tab.load_settled)
+            # Not finished (its picture never came), but done for you: no
+            # spinner, and Memory saver and the Memory page may unload it.
+            self.assertTrue(tab.page().isLoading())
+            self.assertFalse(window.tab_bar.records[index]["loading"])
+            self.assertFalse(window._tab_keeps_running(tab))
+            self.assertTrue(memory_modes.can_unload(window, tab))
+            # Another page in it (the engine signals no new load while the
+            # last never finished): it spins again, then settles in turn.
+            tab.load(QUrl(self.origin + "/again"))
+            self.wait(lambda: not tab.load_settled)
+            self.assertTrue(window.tab_bar.records[index]["loading"])
+            self.assertTrue(window._tab_keeps_running(tab))
+            self.wait(lambda: tab.load_settled)
+        self.assertEqual(tab.url().path(), "/again")
+        self.assertFalse(window.tab_bar.records[index]["loading"])
+
+    def test_a_long_load_settles_in_the_window_its_tab_moved_to(self):
+        window = self.window
+        with patch("browser.browser_window.LOAD_SETTLE_MS", 600):
+            tab = window._new_tab(url=self.origin + "/moved", return_tab=True)
+            window._new_tab(url="about:blank")
+            self.wait(lambda: tab.title() == "Endless")
+            window._move_tab_to_new_window(tab)
+            other = tab.browser_window
+            self.assertIsNot(other, window)
+            self.addCleanup(other.close)
+            self.wait(lambda: tab.load_settled)
+        self.assertTrue(tab.page().isLoading())
+        self.assertFalse(other.tab_bar.records[other.tabs.index(tab)]["loading"])
+
+
 if __name__ == "__main__":
     unittest.main()

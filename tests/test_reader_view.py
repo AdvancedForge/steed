@@ -456,7 +456,10 @@ class ReaderTests(unittest.TestCase):
             ".map(b => [b.textContent, b.title || b.getAttribute('aria-label')])",
         )
         self.assertTrue(all(title for _, title in titles), titles)
-        self.assertIn("New Tab photo", dict(titles)["Photo"])
+        # "Photo" was no name for a colour scheme (power review, r11): it
+        # matches Steed's theme, in the New Tab photo's colours.
+        self.assertNotIn("Photo", dict(titles))
+        self.assertIn("New Tab photo", dict(titles)["Match theme"])
         self.js(page, "document.getElementById('highlight').click(); true")
         self.wait(lambda: not self.js(page, "document.getElementById('hint').hidden"))
         self.assertIn(

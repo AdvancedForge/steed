@@ -262,8 +262,14 @@ class StoreBar(QFrame):
         self.pin.clicked.connect(self._pin)
         self.pin.hide()
         row.addWidget(self.pin)
-        # Just added: the tabs open before, where it runs only after a reload.
+        # Just added: the tabs open before, where it runs only after a reload,
+        # offered on the tab it was added in (offer_tab, for offer_id) until
+        # you reload them or close the bar, or that tab goes or leaves the
+        # extension's page. Kept for good, it came back on the store page
+        # reopened with Ctrl+Shift+T (power review, r11).
         self.stale = []
+        self.offer_tab = None
+        self.offer_id = None
         self.reload = QPushButton(self)
         self.reload.setProperty("primary", True)
         self.reload.setAutoDefault(False)
@@ -273,16 +279,33 @@ class StoreBar(QFrame):
         close = QPushButton("✕", self)
         close.setAccessibleName("Close")
         close.setAutoDefault(False)
-        close.clicked.connect(self.hide)
+        close.clicked.connect(self._close)
         row.addWidget(close)
+        self.close_button = close
         window.extension_installer.not_added.connect(self._not_added)
         self.hide()
+
+    def _close(self):
+        """Closed by its ✕: the reload offer goes with it."""
+        self._forget_offer()
+        self.hide()
+
+    def _forget_offer(self):
+        self.stale, self.offer_tab, self.offer_id = [], None, None
 
     def update_for(self, url: QUrl):
         self.url = QUrl(url)
         extension_id = store_id(url.toString())
         extensions = self.window.profile_manager.registry.extensions
         profile = self.window.profile_manager.current_profile_name
+        current = self.window._current_browser_tab()
+        tab = self.offer_tab
+        if tab is not None and (
+            sip.isdeleted(tab)
+            or tab not in self.window.tabs
+            or (tab is current and extension_id != self.offer_id)
+        ):
+            self._forget_offer()
         if extension_id is None or not extensions.available(profile):
             self.extension_id = None
             self.hide()
@@ -298,7 +321,7 @@ class StoreBar(QFrame):
             e["id"] for e in extensions.pinned(profile)
         }
         self.stale = [t for t in self.stale if not sip.isdeleted(t)] if added else []
-        count = len(self.stale)
+        count = len(self.stale) if current is self.offer_tab else 0
         self.reload.setText(f"Reload {count} Tab{'s' if count != 1 else ''}")
         self.reload.setVisible(bool(count))
         self.label.setText(
@@ -353,6 +376,8 @@ class StoreBar(QFrame):
         entry = extensions.from_store(profile, wanted) if wanted else None
         # Added just now: the open pages it runs on, to reload.
         self.stale = tabs_it_runs_on(self.window, entry) if entry else []
+        self.offer_tab = self.window._current_browser_tab() if self.stale else None
+        self.offer_id = wanted if self.stale else None
         self.update_for(self.url)
 
     def _reload(self):
@@ -363,7 +388,7 @@ class StoreBar(QFrame):
             f"Reloaded {len(self.stale)} tab{'s' if len(self.stale) != 1 else ''}.",
             4000,
         )
-        self.stale = []
+        self._forget_offer()
         self.extension_id = None
         self.update_for(self.url)
 
