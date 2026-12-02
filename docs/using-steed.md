@@ -439,6 +439,9 @@ The menu bar has six categories, in this order:
   Me Write stays first in a text field), and View Page Source and Inspect
   last.
   Tab, group and page right-click menus use Steed's own menu style.
+  Links middle-clicked (or `Ctrl`+clicked) on a page open in background tabs
+  after its tab, each after the one opened before it, so they line up in the
+  order you clicked them, as in Chrome; choosing another tab starts afresh.
   Middle-click closes the tab it was pressed on (the strip doesn't move while
   the button is down), and after closing tabs with the mouse the others keep
   their width until the pointer leaves the strip, so the next close button is

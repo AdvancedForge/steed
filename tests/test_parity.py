@@ -155,6 +155,26 @@ class WindowTests(unittest.TestCase):
         self.window.quit_steed()
         self.wait(lambda: not self.windows())
 
+    def test_background_tabs_from_one_page_line_up_in_click_order(self):
+        # Five links middle-clicked left to right lined up last-first
+        # (everyday and power reviews, round 12). As in Chrome, each new
+        # background tab goes after the last one opened from the same tab.
+        window = self.window
+        other = window._new_tab(url="about:blank", return_tab=True)
+        window._switch_tab(window.tabs.index(self.tab))
+        background = QWebEnginePage.WebWindowType.WebBrowserBackgroundTab
+        opened = [self.tab.page().createWindow(background) for _ in range(3)]
+        tabs = [next(t for t in window.tabs if t.page() is p) for p in opened]
+        start = window.tabs.index(self.tab)
+        self.assertEqual(window.tabs[start + 1 : start + 4], tabs)
+        self.assertIs(window.tabs[window.current_tab_index], self.tab)
+        self.assertIs(window.tabs[start + 4], other)
+        # Another tab chosen and back: the next one goes beside the page again.
+        window._switch_tab(window.tabs.index(other))
+        window._switch_tab(window.tabs.index(self.tab))
+        fresh = self.tab.page().createWindow(background)
+        self.assertIs(window.tabs[start + 1].page(), fresh)
+
     def test_closing_a_window_leaves_the_windows_it_opened(self):
         second = self.window.new_window()
         incognito = second._open_window("search")

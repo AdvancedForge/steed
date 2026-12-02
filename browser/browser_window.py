@@ -674,9 +674,16 @@ class BrowserTab(webengine.View):
             return opened.tabs[0] if opened is not None and opened.tabs else None
         if kind == "background_tab":
             current = window.tabs[window.current_tab_index] if window.tabs else None
-            tab = window._new_tab(return_tab=True)
+            opener = self if self in window.tabs else current
+            run = window._opened_run
+            tab = window._new_tab(
+                return_tab=True, index=window._background_tab_index(opener)
+            )
             if current in window.tabs:
                 window._switch_tab(window.tabs.index(current))
+            # Shown for a moment while it opened: still the same row.
+            window._opened_run = run
+            window._remember_opened(opener, tab)
             return tab
         return window._new_tab(return_tab=True)
 
@@ -813,6 +820,10 @@ class BrowserWindow(QMainWindow):
         self.browser_window_id = uuid4().hex
         # The window that opened this one; None for the application's root window.
         self._opener = None
+        # Background tabs opened from one tab (middle-clicked links): (that
+        # tab, the tabs it opened), so each new one goes after the last, in
+        # click order, as in Chrome. Switching tabs starts afresh.
+        self._opened_run = None
         # Closing as part of quitting keeps this window in the saved session.
         self._keep_session = False
         self.config = Config()
@@ -5678,6 +5689,27 @@ class BrowserWindow(QMainWindow):
             return None
         return tab
 
+    def _background_tab_index(self, opener):
+        """Where a background tab opened from opener goes: after the tabs
+        opener already opened in a row (five links middle-clicked left to
+        right line up in that order), else just after opener."""
+        if opener not in self.tabs:
+            return None
+        index = self.tabs.index(opener) + 1
+        run = self._opened_run
+        if run is not None and run[0] is opener:
+            while index < len(self.tabs) and self.tabs[index] in run[1]:
+                index += 1
+        return index
+
+    def _remember_opened(self, opener, tab):
+        if opener not in self.tabs or tab not in self.tabs:
+            return
+        run = self._opened_run
+        if run is None or run[0] is not opener:
+            run = self._opened_run = (opener, [])
+        run[1].append(tab)
+
     def _group_between(self, index):
         """The group whose tabs are on both sides of index, or None."""
         if not 0 < index < len(self.tabs):
@@ -5844,6 +5876,9 @@ class BrowserWindow(QMainWindow):
         # The keyboard was in the tab being left (Ctrl+Tab, Ctrl+H from a
         # page…): it goes to the one shown, not to whatever Qt picks next
         # once that tab hides (the tab strip).
+        if self._opened_run is not None and self._opened_run[0] is not self.tabs[index]:
+            # Another tab chosen: tabs opened next go beside it afresh.
+            self._opened_run = None
         held = self.focusWidget()
         follow = (
             previous is not None
