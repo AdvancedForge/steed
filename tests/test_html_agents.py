@@ -471,9 +471,23 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertEqual(sent["text"], quote + "\n\nWhat's a pace?")
         self.wait_for(lambda: self.value(sidebar, "$('attached').hidden"))
         self.assertIsNone(sidebar.state["quote"])
+        # A long quote is cut with "…" and its × stays in view.
+        sidebar.attach_quote(task, quote, "Besides these basic gaits, " * 6)
+        self.wait_for(lambda: self.value(sidebar, "!$('attached').hidden"))
+        self.assertTrue(
+            self.value(
+                sidebar,
+                """(() => { const chip = $('attached').querySelector('.quote');
+                  const box = $('attached').getBoundingClientRect();
+                  const x = chip.querySelector('button').getBoundingClientRect();
+                  return x.width > 0 && x.right <= box.right + 1; })()""",
+            )
+        )
         # × leaves the words out.
         sidebar.attach_quote(task, quote, "two-beat pace")
-        self.wait_for(lambda: self.value(sidebar, "!$('attached').hidden"))
+        self.wait_for(
+            lambda: "two-beat pace" in self.value(sidebar, "$('attached').textContent")
+        )
         self.value(
             sidebar, "$('attached').querySelector('.quote button').click(); true"
         )

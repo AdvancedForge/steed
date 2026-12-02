@@ -212,7 +212,9 @@
 .attached-tabs[hidden] { display: none; }
 .tab-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 3px 4px 3px 10px; border-radius: 999px;
   background: var(--soft); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tab-chip button { border: 0; background: transparent; color: var(--muted); padding: 0 6px; min-height: 0; font-size: 14px; cursor: pointer; }
+/* A long name is cut with "…"; its × stays in view. */
+.tab-chip .chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-chip button { flex: none; border: 0; background: transparent; color: var(--muted); padding: 0 6px; min-height: 0; font-size: 14px; cursor: pointer; }
 
 .workspace .empty-chat { white-space: pre-line; inset: 28% 10px auto; }
 /* What agents have used so far, under the chat list. */

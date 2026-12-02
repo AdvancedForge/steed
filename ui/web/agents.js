@@ -165,7 +165,10 @@ function renderAttached() {
     const chip = document.createElement("span");
     chip.className = "tab-chip quote";
     const shown = quote.words.length > 60 ? quote.words.slice(0, 59).trimEnd() + "…" : quote.words;
-    chip.textContent = `Quote: “${shown}”`;
+    const label = document.createElement("span");
+    label.className = "chip-label";
+    label.textContent = `Quote: “${shown}”`;
+    chip.append(label);
     chip.title = quote.full;
     const remove = document.createElement("button");
     remove.type = "button"; remove.textContent = "×";
@@ -178,7 +181,10 @@ function renderAttached() {
     const chip = document.createElement("span");
     chip.className = "tab-chip";
     // Plainly attached: it goes with your message (× takes it off).
-    chip.textContent = "Attached: " + tab.title;
+    const label = document.createElement("span");
+    label.className = "chip-label";
+    label.textContent = "Attached: " + tab.title;
+    chip.append(label);
     chip.title = `Attached: ${tab.title} goes with your message`;
     const remove = document.createElement("button");
     remove.type = "button"; remove.textContent = "×";
