@@ -668,7 +668,8 @@ class ManagementPageTests(unittest.TestCase):
         self.assertIsNone(other.workspace_name)
         self.assertEqual(window.address_bar.address_input.text(), "about:blank")
         # A steed: name that is no page: Steed's own page in Steed's
-        # colours, dark when Steed is, leading to Settings → Everything.
+        # colours, dark when Steed is, leading to Settings → All pages (its
+        # name since round 14).
         window.profile_manager.registry.page_style.set_dark(True)
         window._navigate_to_url("steed:nosuchpage")
         proxy = type("Host", (), {"surface": type("S", (), {"page": other.page()})})
@@ -687,6 +688,10 @@ class ManagementPageTests(unittest.TestCase):
         self.assertNotEqual(
             self.value(proxy, "getComputedStyle(document.body).backgroundColor"),
             "rgb(255, 255, 255)",
+        )
+        self.assertEqual(
+            self.value(proxy, "document.querySelector('a.button').textContent"),
+            "Open Settings → All pages",
         )
         self.value(proxy, "document.querySelector('a.button').click(); true")
         self.wait_for(lambda: window.tabs[window.current_tab_index] is tab)

@@ -913,7 +913,7 @@ class StartPages(QObject):
     def render_missing(self, profile, name):
         """Steed's own page for a steed:name that isn't one (a page of yours
         since removed, a mistyped name), in Steed's colours, light or dark,
-        pointing to Settings → Everything, where every Steed page is listed:
+        pointing to Settings → All pages, where every Steed page is listed:
         not Chromium's white "This site can't be reached" (power review,
         round 10)."""
         styles = self.registry.page_style
@@ -928,9 +928,9 @@ class StartPages(QObject):
             + "</style></head><body><main><h1>There is no steed:"
             + escape(name)
             + " page</h1><p>Steed's own pages are all listed in Settings, under"
-            + " Everything, and the pages you made under Your pages.</p><p>"
+            + " All pages, and the pages you made under Your pages.</p><p>"
             + '<a class="button" href="steed://everything/">Open Settings → '
-            + "Everything</a></p></main></body></html>"
+            + "All pages</a></p></main></body></html>"
         ).encode()
 
     def render_app(self, profile, identity):
@@ -1811,7 +1811,7 @@ def welcome_steps(
         '<div class="onboard-top">'
         '<ol class="progress" aria-label="Getting started">' + dots + "</ol>"
         '<a class="skip" href="steed://action/start" title="Start browsing now with '
-        "Steed's defaults. Welcome stays in Settings → Everything.\">"
+        "Steed's defaults. Welcome stays in Settings → All pages.\">"
         "I'll explore myself</a></div>"
         '<section id="look" class="step look" data-dot="1"><h1>Welcome to Steed.</h1>'
         "<p>Choose a personality; Steed takes it on as you choose.</p>"

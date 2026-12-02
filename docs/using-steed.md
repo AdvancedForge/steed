@@ -38,7 +38,7 @@ other agent by its name and the command that starts it. Every
 step can be skipped: **I'll explore myself**, beside the dots on every
 screen, starts browsing with Steed's defaults; *Your things* ends with **Start
 browsing**, so the agent step is a choice after it (**Next: an assistant
-(optional)**); and Settings → Everything → Welcome takes it again. A
+(optional)**); and Settings → All pages → Welcome takes it again. A
 step's own buttons (Next, Start browsing) stay at the foot of the window
 when the step is longer than it, so none is below the fold.
 

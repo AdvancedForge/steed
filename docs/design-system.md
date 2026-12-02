@@ -219,7 +219,7 @@ alone (`NATIVE_SELECT_PAGES` in `ui/html_surface.py`, empty now);
 Steed's names for its own things (Errands, Packs, Your pages, Panel apps,
 Watches, Agent dashboards) each come with a one-line example, kept in one
 place (`ui/terms.py`) and said where people meet them: the thing's page,
-its card in Settings → Everything and its menu's tooltip. While the page
+its card in Settings → All pages and its menu's tooltip. While the page
 has none of them yet (Packs: always), it shows a small picture of one in
 use: `terms.picture(key)` is a label Steed's pages draw from their own fixed
 pictures (`PICTURES` in `ui/web/dialog.js`, by name; Panel apps' page has its

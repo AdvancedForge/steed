@@ -41,7 +41,7 @@ class PieceTests(unittest.TestCase):
         self.assertLess(skip, page.index('id="look"'))  # First, near the top.
         link = page[page.rindex("<a ", 0, skip) : skip]
         self.assertIn('href="steed://action/start"', link)
-        self.assertIn("Settings → Everything", link)  # Where Welcome waits.
+        self.assertIn("Settings → All pages", link)  # Where Welcome waits.
         self.assertNotIn("Skip the tour", page)
         # Your things ends the tour too; the agent step is a choice after it.
         bring = page.split('id="bring"')[1].split("</section>")[0]
