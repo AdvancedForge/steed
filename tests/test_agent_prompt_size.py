@@ -31,6 +31,7 @@ class AgentPromptSizeTests(unittest.TestCase):
         for words in (
             "browser.read_tab",
             "read on with offset",
+            "a message says they handed you tabs",
             "controlled_tabs above 0",
             "browser.request_control",
             "grant.request",

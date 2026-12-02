@@ -82,9 +82,9 @@ CHAT_BASICS = (
 # instructions only in the tool descriptions it looks up (Codex).
 STEED_ROUTES = (
     "The page the person has open: browser.read_tab. Their own tabs: "
-    "browser.request_control (or browser.tabs when browser.context reports "
-    "controlled_tabs above 0). Other sites: grant.request an exact scope, then "
-    "session.open(profile='private'). "
+    "browser.request_control (or browser.tabs when a message says they handed "
+    "you tabs, or browser.context reports controlled_tabs above 0). Other "
+    "sites: grant.request an exact scope, then session.open(profile='private'). "
 )
 
 # Said to the agents Steed starts: people don't know the tools' names.
