@@ -23,6 +23,7 @@ import shutil
 import struct
 import zipfile
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from PyQt6.QtCore import QLocale
 
@@ -285,6 +286,43 @@ def narrow(patterns, sites):
             if narrowed not in result:
                 result.append(narrowed)
     return result
+
+
+def covers(pattern, address) -> bool:
+    """Whether a match pattern (<all_urls>, *://*.x.org/*) covers an address."""
+    parts = urlsplit(str(address))
+    scheme, host = parts.scheme.lower(), (parts.hostname or "").lower()
+    if pattern == "<all_urls>":
+        return scheme in ("http", "https", "file", "ftp")
+    match = _PATTERN.match(pattern) if isinstance(pattern, str) else None
+    if not match:
+        return False
+    want, where, path = match.group(1), match.group(2).lower(), match.group(3) or "/*"
+    if want == "*" and scheme not in ("http", "https") or want not in ("*", scheme):
+        return False
+    if where not in ("*", host) and not (
+        where.startswith("*.") and _within(host, where[2:])
+    ):
+        return False
+    rest = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
+    return re.fullmatch(re.escape(path).replace(r"\*", ".*"), rest) is not None
+
+
+def runs_on(manifest, address) -> bool:
+    """Whether an installed extension's scripts run on this page: its content
+    scripts (a page loaded before it was added has none until it loads again),
+    or, with none declared, the sites it may use (those registering their own,
+    as uBlock Origin Lite does)."""
+    manifest = manifest if isinstance(manifest, dict) else {}
+    scripts = [s for s in manifest.get("content_scripts") or [] if isinstance(s, dict)]
+    if not scripts:
+        sites = manifest.get("host_permissions")
+        return isinstance(sites, list) and any(covers(p, address) for p in sites)
+    return any(
+        any(covers(p, address) for p in script.get("matches") or [])
+        and not any(covers(p, address) for p in script.get("exclude_matches") or [])
+        for script in scripts
+    )
 
 
 def limit_to_sites(manifest: dict, sites: list[str]) -> dict:

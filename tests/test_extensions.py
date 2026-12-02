@@ -360,6 +360,32 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(eb.clean_site("https://www.Example.com:8080/a"), "example.com")
         self.assertIsNone(eb.clean_site("not a site!"))
 
+    def test_which_pages_an_added_extension_runs_on(self):
+        # Pages open before an extension is added need a reload for it: which
+        # ones it runs on (Dark Reader left a page white until F5: power, r10).
+        covers = eb.covers
+        self.assertTrue(covers("<all_urls>", "https://x.org/a?b=1"))
+        self.assertFalse(covers("<all_urls>", "steed://newtab/"))
+        self.assertTrue(covers("*://*.x.org/*", "https://www.x.org/a"))
+        self.assertTrue(covers("*://*.x.org/*", "http://x.org/"))
+        self.assertFalse(covers("*://*.x.org/*", "https://notx.org/"))
+        self.assertFalse(covers("*://*/*", "file:///tmp/a.html"))
+        self.assertTrue(covers("http://127.0.0.1/*", "http://127.0.0.1:8080/p"))
+        self.assertTrue(covers("https://x.org/docs/*", "https://x.org/docs/a"))
+        self.assertFalse(covers("https://x.org/docs/*", "https://x.org/blog/"))
+        self.assertFalse(covers("not a pattern", "https://x.org/"))
+        manifest = {
+            "content_scripts": [
+                {"matches": ["<all_urls>"], "exclude_matches": ["*://*.bank.com/*"]}
+            ],
+            "host_permissions": ["<all_urls>"],
+        }
+        self.assertTrue(eb.runs_on(manifest, "https://news.ycombinator.com/"))
+        self.assertFalse(eb.runs_on(manifest, "https://www.bank.com/"))
+        # None declared: the sites it may use (it registers its own scripts).
+        self.assertTrue(eb.runs_on({"host_permissions": ["*://*/*"]}, "https://a.b/"))
+        self.assertFalse(eb.runs_on({"permissions": ["storage"]}, "https://a.b/"))
+
     def test_the_built_copy_runs_the_stand_ins_first(self):
         source = write_extension(self.root / "plain")
         (source / "p.html").write_text("<html><head><title>x</title></head>")
@@ -695,6 +721,41 @@ class WindowTests(WindowBase):
         bar.add.click()
         self.wait(lambda: bar.add.isEnabled())
         self.assertIn("Not added:", bar.label.text())
+
+    def test_after_adding_the_bar_offers_to_reload_the_tabs_it_runs_on(self):
+        # Dark Reader added from the store left the open pages as they were
+        # until each was reloaded by hand (power, round 10).
+        Pages.store = {STORE_ID: crx(write_extension(self.root / "store"))}
+        tab = self.window._new_tab(url=self.url, return_tab=True)
+        other = self.window._new_tab(url="about:blank", return_tab=True)
+        self.wait(lambda: tab.title() == "Plain" and not tab.page().isLoading())
+        page = QUrl(f"https://chromewebstore.google.com/detail/test/{STORE_ID}")
+        bar = self.window.store_bar
+        bar.update_for(page)
+        self.assertFalse(bar.reload.isVisibleTo(bar))
+        bar.add.click()
+        self.wait(lambda: "is added" in bar.label.text())
+        self.assertEqual(bar.stale, [tab])  # Not the blank one.
+        self.assertTrue(bar.reload.isVisibleTo(bar))
+        self.assertEqual(bar.reload.text(), "Reload 1 Tab")
+        self.assertIn("need a reload", bar.label.text())
+        self.assertNotEqual(self.marker(tab), "ran yes")
+        bar.reload.click()
+        self.wait(lambda: self.marker(tab) == "ran yes")
+        self.assertFalse(bar.reload.isVisibleTo(bar))
+        self.assertNotIn("need a reload", bar.label.text())
+        self.assertIn(other, self.window.tabs)
+
+    def test_added_from_a_file_it_says_which_tabs_need_a_reload(self):
+        archive = self.root / "test.zip"
+        archive.write_bytes(zipped(write_extension(self.root / "source")))
+        tab = self.window._new_tab(url=self.url, return_tab=True)
+        self.wait(lambda: tab.title() == "Plain" and not tab.page().isLoading())
+        seen = []
+        self.window.status_bar.messageChanged.connect(seen.append)
+        self.assertTrue(self.window.extension_installer.add_path(archive))
+        self.wait(lambda: any("Reload the 1 tab" in m for m in seen))
+        self.assertEqual(self.window.extension_installer.adding, {})
 
     def test_add_from_the_store_page_bar_and_follow_sync(self):
         from browser import sync
