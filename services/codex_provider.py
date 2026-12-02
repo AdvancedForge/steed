@@ -34,6 +34,8 @@ from services.tab_reading import PAGE_RULE
 INSTRUCTIONS = CHAT_BASICS + STEED_ROUTES + PAGE_RULE + PLAIN_WORDS
 
 LINE_LIMIT = 1024 * 1024
+# Steed's connection in a chat (see CodexProvider.server_name).
+CHAT_SERVER = "steed_chat"
 
 
 def runtime_name(value):
@@ -200,7 +202,10 @@ class CodexProvider(AgentProvider):
         self.stopped = False
         self.started = False
         # Keep flattened MCP tool names below the provider's 64-character limit.
-        self.server_name = "steed_" + uuid4().hex[:12]
+        # The same in every chat unless your own Codex config has a server
+        # of that name: Steed's instructions name it, and the same words in
+        # every chat let a new one read the prompt cache others wrote.
+        self.server_name = CHAT_SERVER
         self.deadline = QTimer(self)
         self.deadline.setInterval(1000)
         self.deadline.timeout.connect(self._timeouts)
@@ -297,6 +302,9 @@ class CodexProvider(AgentProvider):
         inherited = result["config"].get("mcp_servers", {})
         if not isinstance(inherited, dict) or len(inherited) > 256:
             raise ValueError("Invalid Codex configuration")
+        if self.server_name in inherited:
+            # Yours has the name: this chat's own, as before.
+            self.server_name = "steed_" + uuid4().hex[:12]
         config = launch_settings()
         servers = {}
         servers[self.server_name] = {

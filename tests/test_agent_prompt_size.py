@@ -119,6 +119,31 @@ class AgentPromptSizeTests(unittest.TestCase):
         read_tab = next(t for t in TOOLS if t.command == "browser.read_tab")
         self.assertLessEqual(len(read_tab.description), READ_TAB_MOST)
 
+    def test_every_chat_names_steeds_tools_the_same_so_the_cache_carries_over(self):
+        # Round 13: the tools and instructions come first in every request;
+        # with a new random name for Steed's connection in each chat (now
+        # that read_tab is always loaded, among the tools), a chat's first
+        # request couldn't read what other chats had cached (round 12: 5,890
+        # tokens read, not written, when another chat had run that hour).
+        first, second = (claude_code_provider.ClaudeCodeProvider() for _ in "ab")
+        self.assertEqual(first.server_name, second.server_name)
+        codex = [codex_provider.CodexProvider() for _ in "ab"]
+        self.assertEqual(codex[0].server_name, codex[1].server_name)
+        sent = []
+        for provider, inherited in zip(
+            codex, ({}, {codex[1].server_name: {}}), strict=True
+        ):
+            provider._request = lambda method, params, _then: sent.append(params)
+            provider.discovery, provider.binding_file = "/nonexistent", "/nonexistent"
+            provider.cwd = "/nonexistent"
+            provider._config({"config": {"mcp_servers": inherited}})
+        self.assertEqual(
+            sent[0]["developerInstructions"].count(codex_provider.CHAT_SERVER), 2
+        )
+        # Your own Codex config has a server of that name: one of its own.
+        self.assertNotEqual(codex[1].server_name, codex_provider.CHAT_SERVER)
+        self.assertIn(codex[1].server_name, sent[1]["config"]["mcp_servers"])
+
     def test_the_tools_a_chat_is_offered_stay_within_their_size(self):
         excluded = set(claude_code_provider.EXCLUDED_TOOLS)
         size = sum(

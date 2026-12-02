@@ -1009,7 +1009,12 @@ Steed's page tools (`browser.read_tab` and its status) are marked always
 loaded (`anthropic/alwaysLoad`), so a page question calls them in its first
 request: round 12's everyday chat spent a whole request (15,338 tokens) on the
 tool search only to load `read_tab`. The rest of Steed's tools wait behind the
-tool search; the two cost about 700 tokens a request.
+tool search; the two cost about 700 tokens a request. Steed's connection has the
+same name in every chat (`steed_chat`; Codex takes a name of its own only if
+your Codex config already has one by that name), so the tools and instructions
+at the start of each request are the same from chat to chat and a new chat's
+first request reads the prompt cache the last one wrote (round 12: 5,890
+tokens read rather than written, when another chat had run within the hour).
 
 What Steed tells its own chats is short for the same reason: the Steed
 connection's guide for a chat (`CHAT_INSTRUCTIONS` in `agent_mcp.py`: which

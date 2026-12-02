@@ -29,6 +29,8 @@ from services.command_broker import require_owner_thread
 from services.tab_reading import PAGE_RULE
 
 LINE_LIMIT = 1024 * 1024
+# Steed's connection in a chat (see ClaudeCodeProvider.server_name).
+CHAT_SERVER = "steed_chat"
 PREVIEW_LIMIT = 32 * 1024
 # Steed captures assistant text itself and the chat task is already bound.
 EXCLUDED_TOOLS = (
@@ -231,7 +233,12 @@ class ClaudeCodeProvider(AgentProvider):
         self.started = False
         self.expected_task_id = None
         self.bound_task_id = None
-        self.server_name = "steed_" + uuid4().hex[:12]
+        # The same in every chat, so its tool names are too: the tools come
+        # first in each request, and a chat's first request reads the prompt
+        # cache other chats wrote (round 12: 5,890 tokens read, not written,
+        # when another chat had run within the hour). Only Steed's server
+        # loads in browsing chats; "all" keeps yours, whose names differ.
+        self.server_name = CHAT_SERVER
         self.deadline = QTimer(self)
         self.deadline.setInterval(1000)
         self.deadline.timeout.connect(self._timeouts)
