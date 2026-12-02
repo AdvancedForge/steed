@@ -7292,10 +7292,14 @@ class BrowserWindow(QMainWindow):
             # Each profile has its own (one added in Work was missing here).
             from services.start_pages import profile_title
 
-            placeholder(
+            empty = placeholder(
                 menu,
                 f"No extensions in {profile_title(name)}: each profile has its own",
             )
+            if name == "global":
+                # Which profile Global is (it puzzled people: round 11).
+                empty.setStatusTip("Global is the profile Steed starts with.")
+                empty.setToolTip(empty.statusTip())
         if menu.actions():
             menu.addSeparator()
         menu.addAction("Manage Extensions…").triggered.connect(self._open_extensions)

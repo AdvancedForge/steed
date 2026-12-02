@@ -8,9 +8,19 @@ function command(action, extra = {}) {
 // One short line per figure; what it counts opens on click (and stays open
 // through the page's refreshes).
 const opened = new Set();
+// "Global" says which profile it is when you point at it (it puzzled people:
+// round 11); the rest stays text.
+function withGlobal(text) {
+  return String(text).split(/(Global)/).filter(Boolean).map(part => {
+    if (part !== 'Global') return part;
+    const term = document.createElement('span');
+    term.className = 'term'; term.textContent = part; term.title = 'The profile Steed starts with';
+    return term;
+  });
+}
 function stat(key, value, label, details) {
   const strong = document.createElement('strong'), span = document.createElement('span');
-  strong.textContent = value; span.textContent = label;
+  strong.textContent = value; span.append(...[].concat(label));
   if (!details) {
     const box = document.createElement('div'); box.className = 'stat'; box.append(strong, span); return box;
   }
@@ -64,7 +74,8 @@ function sharingStat(sharing, helpers) {
   if (sharing.on) details = 'Copying Global\'s sign-ins (cookies, not passwords) to your other profiles' + (work ? ': ' + work.replace(/,$/, '') + '.' : '.');
   else if (!sharing.mode_off && !sharing.profiles) details = 'On, but there is no other profile to copy Global\'s sign-ins to.';
   else details = 'Each profile keeps its own sign-ins: nothing is copied.' + (work ? ' ' + work + (helpers.total === 1 ? ' reads' : ' read') + ' stored cookies for the cookie list.' : '');
-  return stat('sharing', sharing.on ? 'On' : 'Off', 'Sign-in sharing', details + ' Settings → Privacy & security changes it.');
+  // What it shares, not only its name ("Sign-in sharing" read as jargon).
+  return stat('sharing', sharing.on ? 'On' : 'Off', withGlobal('Global\'s sign-ins in your other profiles'), 'Sign-in sharing. ' + details + ' Settings → Privacy & security changes it.');
 }
 // The tabs using the most memory, heaviest first, each with Unload.
 function heavy(data) {
@@ -77,6 +88,7 @@ function heavy(data) {
     // With windows of more than one profile open, which one the tab is in.
     if (data.profiles > 1 && group.profile) {
       const profile = document.createElement('small'); profile.className = 'profile'; profile.textContent = group.profile;
+      if (group.profile === 'Global') profile.title = 'The profile Steed starts with';
       name.prepend(profile, ' ');
       name.title = group.profile + ': ' + name.title;
     }
@@ -121,7 +133,13 @@ function options() {
     select.addEventListener('focus', () => { editing = true; });
     select.addEventListener('blur', () => { editing = false; });
     select.addEventListener('change', () => { editing = false; command('set', {key: option.key, value: option.choices[Number(select.value)].value}); });
-    text.append(heading, help, presets); row.append(text, select); target.append(row);
+    text.append(heading, help, presets); row.append(text, select);
+    // A group's one plain line, above its first setting.
+    if (option.intro) {
+      const intro = document.createElement('p'); intro.className = 'option-intro'; intro.append(...withGlobal(option.intro));
+      target.append(intro);
+    }
+    target.append(row);
   }
 }
 function modes() {

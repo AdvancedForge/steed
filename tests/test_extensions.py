@@ -1010,6 +1010,11 @@ class ProfileHintTests(WindowBase):
             f"No extensions in {title}: each profile has its own",
             [action.text() for action in menu.actions()],
         )
+        # Which profile Global is, when you point at it ("Global" puzzled
+        # people: everyday, round 11).
+        self.assertEqual(self.name, "global")
+        empty = next(a for a in menu.actions() if a.text().startswith("No extensions"))
+        self.assertIn("the profile Steed starts with", empty.statusTip())
 
 
 class StandInTests(WindowBase):

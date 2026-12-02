@@ -2412,8 +2412,9 @@ Incognito windows do not save groups.
   and the item is checked while it is on. Other sites stay blocked. Qt
   WebEngine's cookie filter can't tell partitioned (CHIPS) cookies apart, so
   the block refuses those too, which Chrome's own setting lets through
-- **Share your Global profile's sign-ins** copies the Global profile's cookies
-  into your other profiles when you switch to one (or all the time), and **Also
+- **Use your Global profile's sign-ins in your other profiles** copies the
+  Global profile's cookies (Global is the profile Steed starts with, as its
+  tooltip says) into your other profiles when you switch to one (or all the time), and **Also
   when Steed starts** does it as Steed opens a profile too. A new install starts
   with **Never: each profile keeps its own sign-ins**; Steed from before keeps
   the choice it had (sharing when you switch, and when Steed starts). With

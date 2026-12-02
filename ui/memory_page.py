@@ -92,6 +92,7 @@ class MemoryPage(QWidget):
                     {
                         "key": key,
                         "label": spec["label"],
+                        "intro": spec.get("intro", ""),
                         "help": spec["help"],
                         "value": values[key],
                         "choices": [

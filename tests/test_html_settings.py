@@ -1301,6 +1301,28 @@ class HtmlSettingsTests(unittest.TestCase):
             )
             self.wait_for(lambda: opened.called)
 
+    def test_sign_in_sharing_says_in_plain_words_what_it_does(self):
+        # "Sign-in sharing" read as jargon and "Global" puzzled people (power
+        # and everyday, round 11): the setting says what it does, and Global
+        # says which profile that is when you point at it.
+        window, dialog = self.loaded(section="privacy")
+        label = "document.querySelector('label[for=global_cookie_sharing_mode]')"
+        self.assertEqual(
+            " ".join(self.value(dialog, label + ".textContent").split()),
+            "Use your Global profile's sign-ins in your other profiles",
+        )
+        self.assertEqual(
+            self.value(dialog, label + ".querySelector('.term').title"),
+            "The profile Steed starts with",
+        )
+        # The profile list's Global too.
+        named = (
+            "[...document.querySelectorAll('#profile-list strong')]"
+            ".filter(s => s.textContent === 'Global').map(s => s.title).join('|')"
+        )
+        self.wait_for(lambda: self.value(dialog, named))
+        self.assertEqual(self.value(dialog, named), "The profile Steed starts with")
+
     def test_a_new_install_shares_no_sign_ins_until_you_choose(self):
         window, dialog = self.loaded(section="privacy")
         mode = "document.getElementById('global_cookie_sharing_mode')"

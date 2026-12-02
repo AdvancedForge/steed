@@ -195,8 +195,11 @@ does, opens on click:
 Cookie helpers exist because Qt WebEngine can't list the cookies a profile
 has stored (see `browser/cookie_snapshot.py`): a hidden page in each profile
 reads them, for sharing the Global profile's sign-ins and for the cookie list.
-The Memory page calls them sign-in sharing and says what they cost (about
-60 MB each while working), not why they exist. With sharing off (a new
+The Memory page calls them sign-in sharing, says in one line what that is
+("Sign-in sharing uses your Global profile's sign-ins in your other
+profiles", its figure "Global's sign-ins in your other profiles", Global
+explained when you point at it) and what they cost (about 60 MB each while
+working), not why they exist. With sharing off (a new
 install's choice), **Only when needed** starts none until a site is chosen from
 the cookie list (**Use Global Cookies for This Site…**) or sharing is turned
 on; the cookie list then shows cookies as sites set them, as it does for

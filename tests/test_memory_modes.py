@@ -324,8 +324,9 @@ class MemoryModeTests(unittest.TestCase):
         # named when there are some: test_the_tab_counts_add_up_and_read_plainly).
         self.assertRegex(text, r"\d+ tabs?\n")
         self.assertIn("running", text)
-        # A new install shares no sign-ins, and the card says so.
-        self.assertIn("Sign-in sharing", text)
+        # A new install shares no sign-ins, and the card says so (what it
+        # shares, in words: test_sign_in_sharing_is_said_in_plain_words).
+        self.assertIn("sign-ins in your other profiles", text)
         self.assertNotIn("Copying Global's sign-ins", text)
         # The sign-in sharing settings say what they are for in plain words,
         # not how the web engine works inside ("Why cookie helpers: the web
@@ -404,6 +405,43 @@ class MemoryModeTests(unittest.TestCase):
             with patch.object(memory_modes, "usage", running):
                 self.wait(lambda: figure() == "2 tabs 1 running · 1 unloaded")
 
+    def test_sign_in_sharing_is_said_in_plain_words(self):
+        # "Sign-in sharing" read as jargon, and "Global" puzzled people
+        # (power and everyday, round 11): one plain line says what it is, and
+        # Global says which profile it is when you point at it.
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        page = tab.workspace_controller
+        self.wait(lambda: page.surface.ready)
+
+        def js(script):
+            out = []
+            page.surface.page.runJavaScript(script, out.append)
+            self.wait(lambda: out)
+            return out[0]
+
+        tip = "The profile Steed starts with"
+        self.wait(lambda: "sign-ins" in (js("document.body.innerText") or ""))
+        options = js("document.getElementById('options').innerText")
+        self.assertIn(
+            "Sign-in sharing uses your Global profile's sign-ins in your other "
+            "profiles.",
+            options,
+        )
+        # Said once, above its three settings.
+        self.assertLess(
+            options.index("profile's sign-ins in your other profiles."),
+            options.index("Sign-in sharing rests after"),
+        )
+        self.assertEqual(js("document.querySelector('#options .term').title"), tip)
+        # The figure says what it shares, not only its name.
+        card = js("document.querySelector('[data-key=sharing] summary').innerText")
+        self.assertIn(
+            "Global's sign-ins in your other profiles", " ".join(card.split())
+        )
+        self.assertEqual(
+            js("document.querySelector('[data-key=sharing] summary .term').title"), tip
+        )
+
     def test_memory_page_says_when_sign_in_sharing_is_off(self):
         # Sharing off and only the Global profile: its helper reads cookies
         # for the cookie list, and the card said "Copying Global's sign-ins
@@ -423,7 +461,7 @@ class MemoryModeTests(unittest.TestCase):
             self.wait(lambda: out)
             return out[0] or ""
 
-        self.wait(lambda: "Sign-in sharing" in card())
+        self.wait(lambda: "sign-ins in your other profiles" in card())
         text = card()
         self.assertIn("Off", text)
         self.assertIn("Each profile keeps its own sign-ins: nothing is copied", text)

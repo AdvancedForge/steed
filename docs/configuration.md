@@ -298,7 +298,7 @@ internal pages close at once. **Settings → Let sites save before closing** tur
 this off for instant closing, at the cost of such sign-outs.
 - `google_login_compatibility`: Account-host User-Agent workaround (enabled by default)
 - `global_cookie_sharing_mode`: `off`, `on_switch` or `all_profiles` (Settings →
-  Privacy & security → Share your Global profile's sign-ins). `off` for a new install; a
+  Privacy & security → Use your Global profile's sign-ins in your other profiles). `off` for a new install; a
   `config.json` without the key means `on_switch`, as before
 - `global_cookie_sharing_apply_on_startup`: Whether global cookies are reconciled automatically
   (Settings → Privacy & security → Also when Steed starts; off for a new install, on when
