@@ -333,8 +333,9 @@
   // setting's name (a switch's row, or its label), else after its control.
   // Its word is drawn from data-words, like the scope badge's.
   const SAVED_MS = 1500;
-  function saved(field, words = 'Saved', detail = '') {
-    const name = field.closest?.('.toggle-row')?.querySelector('strong') || field.labels?.[0] || null;
+  function saved(field, words = 'Saved', detail = '', at = null) {
+    // at: where it goes instead (a section's heading, for a group of fields).
+    const name = at || field?.closest?.('.toggle-row')?.querySelector('strong') || field?.labels?.[0] || null;
     const tick = document.createElement('span');
     tick.className = 'steed-saved'; tick.setAttribute('role', 'status'); tick.dataset.words = words;
     if (detail) tick.title = detail;

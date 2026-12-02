@@ -41,7 +41,10 @@ class HtmlPageTests(unittest.TestCase):
         # up under the pointer and the first click missed (power, round 9).
         window, _, controller = self.loaded()
         # Only your own CSS can be unsaved now (the rest saves at once).
-        where = "(r => [r.x, r.y, r.width])($('save').getBoundingClientRect())"
+        where = (
+            "(r => [r.x, r.y - $('css').getBoundingClientRect().y, r.width])"
+            "($('save').getBoundingClientRect())"
+        )
         edit = "$('css').value = %r; $('css').dispatchEvent(new Event('input')); true"
         self.wait_for(lambda: self.value(controller, "$('dirty').hidden") is True)
         before = self.value(controller, where)
@@ -80,33 +83,33 @@ class HtmlPageTests(unittest.TestCase):
             )
             self.assertNotEqual(window.address_bar.colors["toolbar"], "#1e1e1e")
 
-    def test_one_status_line_after_a_save_and_a_new_change(self):
-        # "Unsaved changes" showed under the last "Saved for this profile…",
-        # two lines that grew the bar and moved Save changes again (power,
-        # round 10): a new change makes the saved line go.
+    def test_your_css_says_saved_beside_save_css_and_unsaved_after_a_change(self):
+        # One status for your CSS, in its card: "Saved" beside Save CSS for a
+        # moment, then "Your CSS isn't saved yet" after a new change, with
+        # Save CSS staying where it is (power, rounds 9 and 10; design
+        # reviews, 2026-12-02: the bar at the foot is gone).
         window, _, controller = self.loaded()
-        where = "(r => [r.x, r.y, r.width])($('save').getBoundingClientRect())"
+        self.value(controller, "$('advanced-colours').open = true; true")
+        where = (
+            "(r => [r.x, r.y - $('css').getBoundingClientRect().y, r.width])"
+            "($('save').getBoundingClientRect())"
+        )
         self.wait_for(lambda: self.value(controller, "$('dirty').hidden") is True)
         before = self.value(controller, where)
-        # (A setting that leaves the window's own bars as they are.)
-        self.value(controller, "$('newtab_menu').click(); $('save').click(); true")
-        self.wait_for(
-            lambda: self.value(
-                controller,
-                "!$('notice').hidden && $('notice').textContent !== 'Saving…'",
-            )
-        )
-        self.assertEqual(self.value(controller, where), before)
-        # A new change (to your CSS, the one part that waits for Save CSS).
         self.value(
             controller,
             "$('css').value = '.x { color: red; }';"
             " $('css').dispatchEvent(new Event('input')); true",
         )
         self.wait_for(lambda: self.value(controller, "$('dirty').hidden") is False)
-        shown = "getComputedStyle($(%r)).display"
-        self.assertEqual(self.value(controller, shown % "notice"), "none")
-        self.assertEqual(self.value(controller, shown % "dirty"), "block")
+        self.assertEqual(self.value(controller, where), before)
+        self.assertTrue(
+            self.value(controller, "$('dirty').closest('.css-actions') !== null")
+        )
+        self.click(controller, "save")
+        tick = "!!$('css-status').querySelector('.steed-saved')"
+        self.wait_for(lambda: self.value(controller, tick))
+        self.assertTrue(self.value(controller, "$('dirty').hidden"))
         self.assertEqual(self.value(controller, where), before)
 
     def test_your_own_accent_reaches_the_hover_of_accent_buttons(self):
@@ -217,9 +220,7 @@ class HtmlPageTests(unittest.TestCase):
         for each in (window, other):
             self.wait_for(lambda each=each: each.tab_bar.vertical)
             self.assertEqual(each.tab_bar.width(), 300)
-        self.wait_for(
-            lambda: "every window" in self.value(controller, "$('notice').textContent")
-        )
+        self.wait_for(lambda: "every window" in controller.notice)
         # Other appearance settings were not touched.
         self.assertEqual(
             window.profile_manager.registry.page_style.get(
@@ -241,8 +242,8 @@ class HtmlPageTests(unittest.TestCase):
 
     def test_apply_style_says_applied_where_you_pressed_it(self):
         # Scrolled down to your own CSS, Save changes changed the colours
-        # after a pause, and its "Saved" showed at the top of the page,
-        # out of sight; Settings says "Saved." in its bottom bar.
+        # after a pause, and its "Saved" showed at the top of the page, out
+        # of sight: it is said beside Save CSS, in the CSS card.
         window, _, controller = self.loaded("style")
         self.wait_for(lambda: self.value(controller, "!!state"))
         self.value(
@@ -251,12 +252,9 @@ class HtmlPageTests(unittest.TestCase):
             " $('css').value = ':root { --accent: #2ec4b6; }';"
             " $('css').scrollIntoView(); $('save').click(); true",
         )
-        status = "document.querySelector('footer #notice')"
-        self.assertTrue(self.value(controller, f"!!{status}"))
-        self.wait_for(
-            lambda: self.value(controller, f"{status}.textContent").startswith("Saved")
-        )
-        self.assertFalse(self.value(controller, f"{status}.hidden"))
+        tick = "$('css-status').querySelector('.steed-saved')"
+        self.wait_for(lambda: self.value(controller, f"!!{tick}"))
+        self.assertEqual(self.value(controller, f"{tick}.dataset.words"), "Saved")
         self.assertIn(
             "#2ec4b6",
             window.profile_manager.registry.page_style.css(
@@ -301,33 +299,57 @@ class HtmlPageTests(unittest.TestCase):
             lambda: self.value(controller, "$('color-accent').value") == before
         )
 
-    def test_style_apply_bar_stays_at_the_bottom_of_the_window(self):
+    def test_style_has_no_bar_at_its_foot_and_says_saved_beside_each_setting(self):
+        # Design reviews (2026-12-02): Save CSS and Undo CSS changes were the
+        # most prominent buttons, at the foot, though they only covered your
+        # CSS; the rest saves as you change it. No bar: each setting says
+        # "Saved" beside itself for a moment, and Save CSS is in its card.
         window, _, controller = self.loaded("style")
         self.assertEqual(
             self.value(controller, "document.documentElement.dataset.effects"), "full"
         )
-        # The page's entrance used to leave a transform on the page, which
-        # held the bar at the end of the page instead of the window's bottom.
-        bottom = (
-            "Math.abs(document.querySelector('footer').getBoundingClientRect()"
-            ".bottom - innerHeight) < 2"
+        self.assertFalse(
+            self.value(controller, "!!document.querySelector('footer, .apply-bar')")
         )
-        self.wait_for(lambda: self.value(controller, bottom))
-        # It has a place of its own: the page scrolls above it, so a field
-        # scrolled to the bottom of the window is above the bar, not under it.
-        self.wait_for(
-            lambda: self.value(controller, "!!document.getElementById('tab-size')")
+        self.assertTrue(
+            self.value(controller, "$('save').closest('#advanced-colours') !== null")
         )
-        covered = (
-            "(() => { const bar = document.querySelector('footer')"
-            ".getBoundingClientRect().top; const field = $('tab-size');"
-            " field.scrollIntoView({block: 'end'});"
-            " const scroller = document.getElementById('style-scroll')"
-            ".getBoundingClientRect();"
-            " return [field.getBoundingClientRect().bottom <= bar + 1,"
-            " scroller.bottom <= bar + 1]; })()"
+        self.assertTrue(
+            self.value(controller, "$('reload').closest('#advanced-colours') !== null")
         )
-        self.assertEqual(self.value(controller, covered), [True, True])
+        # The page scrolls to the window's bottom: nothing covers a field.
+        self.assertTrue(
+            self.value(
+                controller,
+                "Math.abs($('style-scroll').getBoundingClientRect().bottom"
+                " - innerHeight) < 2",
+            )
+        )
+        self.value(controller, "$('status_bar').click(); true")
+        tick = "$('status_bar').labels[0].querySelector('.steed-saved')"
+        self.wait_for(lambda: self.value(controller, f"!!{tick}"))
+        self.assertIn("Saved", self.value(controller, f"{tick}.title"))
+        self.wait_for(lambda: not self.value(controller, f"!!{tick}"))
+
+    def test_steeds_defaults_come_back_with_an_undo(self):
+        window, _, controller = self.loaded("style")
+        styles = controller.styles
+        self.value(controller, "$('menu_bar').click(); true")
+        self.wait_for(lambda: styles.get("global")["menu_bar"] is True)
+        self.click(controller, "reset")
+        self.wait_for(lambda: styles.get("global")["menu_bar"] is False)
+        toast = "document.querySelector('.steed-toast')"
+        self.wait_for(lambda: self.value(controller, f"!!{toast}"))
+        self.assertEqual(
+            self.value(
+                controller, f"{toast}.querySelector('.steed-toast-text').textContent"
+            ),
+            "Steed's defaults are back.",
+        )
+        self.value(
+            controller, f"{toast}.querySelector('.steed-toast-action').click(); true"
+        )
+        self.wait_for(lambda: styles.get("global")["menu_bar"] is True)
 
     def test_style_advanced_headers_read_as_sections_and_all_profiles_says_what(
         self,
@@ -387,14 +409,13 @@ class HtmlPageTests(unittest.TestCase):
         self.assertEqual(
             self.value(
                 page,
-                "[...document.querySelectorAll('footer .actions button')]"
+                "[...document.querySelectorAll('.css-actions button')]"
                 ".map(b => b.textContent)",
             ),
-            ["Steed's defaults", "Undo CSS changes", "Save CSS"],
+            ["Undo CSS changes", "Save CSS"],
         )
-        self.assertIn(
-            "saved as you make them",
-            self.value(page, "$('apply-hint').textContent"),
+        self.assertEqual(
+            self.value(page, "$('reset').textContent"), "Put back Steed's defaults"
         )
         # Your CSS says it is unsaved until Save CSS; the rest saves at once.
         self.assertTrue(self.value(page, "$('dirty').hidden"))

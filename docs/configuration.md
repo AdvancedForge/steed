@@ -173,19 +173,22 @@ rest follows Apply to.
    Qt WebEngine's loading estimate. The percentage option uses an 18 px row for
    legibility. Progress follows the selected website tab and clears on completion,
    stop or failure; it is hidden for maintained workspaces and fullscreen video.
-4. Click **Save changes** for this profile, or check **Use this style in all my
-   profiles, and for new ones** first. The one Save changes also sets **Tabs &amp; toolbar**
-   (tab position, style and size, density and browser text) and
-   **Layout** (below), which always apply to every window and profile. Light or
-   dark is the one choice that changes at once (it is Settings → View's Dark
-   appearance); the bar at the bottom says so, and says **Unsaved changes** while
-   the page differs from what is saved. Synchronization replaces other appearance
-   overrides in one atomic configuration write and updates open windows. It
-   copies styling/bar preferences, not HTML, images, bookmarks, account data or
-   toolbar layouts. Incognito edits last for this session and cannot sync outward.
-   The bar at the bottom, beside the button, says "Saving…" at once and then
-   "Saved for this profile." (or for all profiles), as Settings says "Saved."
-   in its bottom bar; an error shows there too, wherever the page is scrolled.
+4. Everything on the page saves as you change it, for the profiles Apply to
+   says: **Tabs & toolbar** (tab position, style and size, density and
+   browser text) and **Layout** (below) always apply to every window and
+   profile, and light or dark is Settings → View's Dark appearance. A short
+   check, "✓ Saved", shows beside the setting's name for 1.5 s (pointing at
+   it says what was saved, such as "Saved for this profile."), as Settings
+   does; there is no bar at the foot of the page. Only your own CSS waits:
+   **Save CSS** and **Undo CSS changes** are in its card, which says **Your
+   CSS isn't saved yet** until you save, and "✓ Saved" beside them after. An
+   error stays at the top of the page while you scroll. **Put back Steed's
+   defaults**, at the end, puts back Steed's own choices for everything but
+   your CSS at once, and a toast offers **Undo**. Synchronization replaces
+   other appearance overrides in one atomic configuration write and updates
+   open windows. It copies styling/bar preferences, not HTML, images,
+   bookmarks, account data or toolbar layouts. Incognito edits last for this
+   session and cannot sync outward.
 5. **Layout** (once a page of its own; `steed:layout` and Tools → Layout
    Settings… now open Style there): show, hide and reorder the address bar's
    buttons with ↑ and ↓ (the ☰ button and the address field move but never

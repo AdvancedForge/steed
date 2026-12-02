@@ -321,7 +321,8 @@ window.steedUI = {render(next) {
   }
   // Which profile "This profile only" is (Global: the one Steed comes with).
   $('style_scope').title = next.scope;
-  for (const key of ['error', 'notice']) { $(key).textContent = next[key]; $(key).title = next[key] || ''; $(key).hidden = !next[key]; }
+  $('error').textContent = next.error; $('error').hidden = !next.error;
+  said(next);
   $('conflict').hidden = !next.external_changes;
   // Incognito's style lasts for its windows: never every profile's.
   $('style_scope').disabled = next.private;
@@ -390,8 +391,6 @@ function send(withCss) {
   // Saved values show again once they differ from what the fields show.
   const layout = collectLayout();
   restSent = restState(); layoutDirty = false; saving = true;
-  // Said at once, beside the button: the new look takes a moment.
-  $('error').hidden = true; $('notice').textContent = 'Saving…'; $('notice').hidden = false;
   command('save', {values, all_profiles: everyProfile(), layout, layout_from: layoutFrom});
 }
 document.addEventListener('change', event => {
@@ -421,6 +420,7 @@ function showPersonality(next) {
 function flushPersonality() {
   if (personalityWanted === null || busy) return;
   const [boldness, airiness] = personalityWanted; personalityWanted = null;
+  mark(null, document.querySelector('#personality-section h2'));
   command('personality', {boldness, airiness, all_profiles: everyProfile()});
 }
 function wantPersonality(boldness, airiness) {
@@ -440,14 +440,42 @@ $('personality-middle').onclick = () => {
 $('personality-undo').onclick = () => { personalityWanted = null; command('personality_undo'); };
 // Only your CSS can be unsaved: it says so beside Save CSS until saved.
 function updateDirty() { if (state) $('dirty').hidden = !cssDirty(); }
+// Each change is saved as you make it, and a short check beside it says so
+// (design reviews, 2026-12-02: no bar at the foot, whose Save CSS looked like
+// the page's main action); what isn't a setting's save (a saved layout used,
+// the look put back) shows in a toast.
+let tickFor = null, noticeShown = null, marking = false;
+function mark(field, name = null) { tickFor = {field, name, sequence: sequence + 1}; }
+document.addEventListener('change', event => {
+  const field = event.target;
+  if (marking || !(field instanceof Element) || !field.closest('.style-shell')) return;
+  if (['css', 'style_scope', 'named-name', 'named-list'].includes(field.id)) return;
+  marking = true; queueMicrotask(() => { marking = false; });
+  mark(field);
+}, true);
+function said(next) {
+  const notice = next.notice || '', key = next.ack + '|' + notice;
+  if (!notice || next.error || key === noticeShown) return;
+  noticeShown = key;
+  if (tickFor && next.ack >= tickFor.sequence) {
+    const {field, name} = tickFor; tickFor = null;
+    window.steedControls?.saved(field, 'Saved', notice, name);
+  } else if (!notice.startsWith('Saved')) window.steedControls?.toast(notice);
+}
 for (const event of ['input', 'change']) document.addEventListener(event, () => { if (state) updateDirty(); }, true);
 // Save CSS: your CSS, with anything else not saved yet.
-$('save').onclick = () => { clearTimeout(autoTimer); $('dirty').hidden = true; send(true); };
-// Steed's own choices for everything here but your CSS, saved at once.
-$('reset').onclick = () => {
-  fill({...state.defaults, css: $('css').value}); personality = {};
-  layoutFields(state.layout, state.layout.defaults);
+$('save').onclick = () => { clearTimeout(autoTimer); $('dirty').hidden = true; mark($('save'), $('css-status')); send(true); };
+// Steed's own choices for everything here but your CSS, saved at once,
+// with an Undo in a toast that puts back what you had.
+function restore(values, layout, chosen) {
+  fill({...values, css: $('css').value}); personality = {...chosen};
+  layoutFields(state.layout, layout);
   layoutDirty = true; updateDirty(); autosave();
+}
+$('reset').onclick = () => {
+  const before = [formValues(), collectLayout(), {...personality}];
+  restore(state.defaults, state.layout.defaults, {});
+  window.steedControls?.toast("Steed's defaults are back.", {action: 'Undo', onAction: () => restore(...before)});
 };
 // Light or dark applies at once (saved by its own command).
 $('theme').onchange = () => { paletteFields(); command('theme', {value: $('theme').value}); };

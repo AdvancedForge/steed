@@ -480,8 +480,9 @@ of its own), or use **View → Reset Layout** to return to today's defaults. The
   layouts available.
 
 Style saves them as you change them (as Settings does) and every window
-follows; only your own CSS waits for **Save CSS**, and **Undo CSS changes**
-puts back what is saved. Only what you changed is saved: unrelated edits from
+follows, each setting saying "✓ Saved" beside itself for a moment; only your
+own CSS waits for **Save CSS**, and **Undo CSS changes** puts back what is
+saved (both in its card). Only what you changed is saved: unrelated edits from
 another window are preserved, and competing changes to the same setting are
 refused with a message. Saved layouts act at once (save what is committed under
 a name, use one, delete one). Reset keeps committed named layouts. Sidebar
