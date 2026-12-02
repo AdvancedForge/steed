@@ -232,13 +232,42 @@ def agent_command(config):
             if chosen:
                 return chosen[0]
         if key in commands and shutil.which(commands[key][0]):
-            return with_model(config, key, commands[key])
+            return with_effort(config, key, with_model(config, key, commands[key]))
     if models:
         return models[0]
     for name in _in_order(commands):
         if shutil.which(commands[name][0]):
-            return with_model(config, name, commands[name])
+            return with_effort(config, name, with_model(config, name, commands[name]))
     return None
+
+
+# How hard quick jobs think (Settings → Agents → Quick jobs; config
+# quick_job_effort): as each agent is set (the default), or an effort of
+# their own. Lower costs less (thinking is billed as output) and may answer
+# less well, so it is your choice, never the default.
+QUICK_EFFORT = "quick_job_effort"
+EFFORTS = (
+    ("", "As each agent is set"),
+    ("low", "Briefly (low effort, costs less)"),
+    ("medium", "Medium effort"),
+    ("high", "Hard (high effort, costs more)"),
+)
+
+
+def quick_effort(config):
+    value = config.get(QUICK_EFFORT, "") if config is not None else ""
+    return value if value in dict(EFFORTS) else ""
+
+
+def with_effort(config, agent, command):
+    """The command with the effort you chose for quick jobs, if any."""
+    effort = quick_effort(config)
+    if not effort:
+        return command
+    if agent == "codex":
+        override = f'model_reasoning_effort="{effort}"'
+        return [*command[:-1], "-c", override, command[-1]]  # "-" stays last.
+    return [*command, "--effort", effort]
 
 
 def _in_order(commands):

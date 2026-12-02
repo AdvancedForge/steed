@@ -193,6 +193,24 @@ class HelperModelTests(unittest.TestCase):
         with patch("shutil.which", return_value="/usr/bin/codex"):
             command = agent_once.agent_command(Config(watch_agent="codex"))
         self.assertNotIn("-m", command)
+        self.assertFalse(any("reasoning_effort" in part for part in command))
+        # How hard they think: as each agent is set, unless you choose (round
+        # 13: lower costs less, and may answer less well, so never by default).
+        with patch("shutil.which", return_value="/usr/bin/codex"):
+            command = agent_once.agent_command(
+                Config(watch_agent="codex", quick_job_effort="low")
+            )
+        self.assertEqual(command[-3:], ["-c", 'model_reasoning_effort="low"', "-"])
+        with patch("shutil.which", return_value="/usr/bin/claude"):
+            command = agent_once.agent_command(
+                Config(watch_agent="claude", quick_job_effort="low")
+            )
+        self.assertEqual(command[-2:], ["--effort", "low"])
+        with patch("shutil.which", return_value="/usr/bin/claude"):
+            command = agent_once.agent_command(
+                Config(watch_agent="claude", quick_job_effort="bogus")
+            )
+        self.assertNotIn("--effort", command)
         # No helper chosen yet: your agent in the sidebar, not the first found.
         with patch("shutil.which", return_value="/usr/bin/agent"):
             command = agent_once.agent_command(Config(new_chat_agent="codex"))

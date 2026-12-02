@@ -2193,7 +2193,11 @@ each send one question to an assistant: your agent in the sidebar (the agent
 for new chats, the one Welcome set up) with the model chosen for it. Steed
 doesn't ask a second time. **Settings → Agents → Quick jobs use** picks
 another (a model you added, Codex, Claude Code), or goes back to **Your
-sidebar agent**. It gets only the question, with no browser access, and none
+sidebar agent**. **They think** chooses how hard: **As each agent is set** (the
+default), or **Briefly (low effort, costs less)**, medium or high
+(`quick_job_effort`: Claude Code's `--effort`, Codex's `model_reasoning_effort`);
+lower effort costs less, since thinking is billed as output, and may answer
+less well. It gets only the question, with no browser access, and none
 of the agent's own tools, skills, MCP servers or memory either: Claude Code
 runs with `--tools ""`, `--strict-mcp-config` and `--disable-slash-commands`
 (a request went from 22,176 tokens to 3,315 on a computer with Claude's apps,

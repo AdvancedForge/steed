@@ -1011,6 +1011,20 @@ class HtmlSettingsTests(unittest.TestCase):
             self.choose(dialog, "quick_jobs", "")
             self.wait_for(lambda: window.config.get("watch_agent") == "")
             self.assertEqual(agent_once.agent_command(window.config)[0], "claude")
+            # How hard they think: as each agent is set until you choose
+            # (round 13: lower effort costs less, and may answer less well).
+            self.assertEqual(self.value(dialog, "$('quick_effort').value"), "")
+            self.assertIn(
+                "Briefly (low effort, costs less)",
+                self.value(dialog, "$('quick_effort').textContent"),
+            )
+            self.choose(dialog, "quick_effort", "low")
+            self.wait_for(lambda: window.config.get("quick_job_effort") == "low")
+            self.assertEqual(
+                agent_once.agent_command(window.config)[-2:], ["--effort", "low"]
+            )
+            self.choose(dialog, "quick_effort", "")
+            self.wait_for(lambda: window.config.get("quick_job_effort") == "")
 
     def test_spending_has_one_place_for_both_amounts(self):
         # The amount a chat may reach before Steed asks was a small link

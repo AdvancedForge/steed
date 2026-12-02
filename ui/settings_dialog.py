@@ -232,6 +232,8 @@ class SettingsDialog(QDialog):
             ],
             # Agents → Quick jobs: your sidebar agent ("") or another.
             "quick_jobs": self._quick_jobs(),
+            # And how hard they think (the agent's own setting by default).
+            "quick_effort": self._quick_effort(),
             # Agents → How much agents ask first: [[mode, label, what it means]].
             "agent_mode": self._agent_mode(),
         }
@@ -269,6 +271,14 @@ class SettingsDialog(QDialog):
             # Cancelled or not, the menu shows what is set now.
             self._asking_mode = ""
         self.refresh()
+
+    def _quick_effort(self):
+        from services import agent_once
+
+        return {
+            "value": agent_once.quick_effort(self.config),
+            "choices": [list(choice) for choice in agent_once.EFFORTS],
+        }
 
     def _quick_jobs(self):
         from services import agent_once
@@ -689,6 +699,7 @@ class SettingsDialog(QDialog):
             "make_default": set(),
             "spending": {"kind", "value"},
             "quick_jobs": {"value"},
+            "quick_effort": {"value"},
             "agent_mode": {"value"},
         }
         if (
@@ -813,6 +824,13 @@ class SettingsDialog(QDialog):
                 self._review = None
             elif action == "spending":
                 self._set_spending(command["kind"], command["value"])
+                self._notice = "Saved."
+            elif action == "quick_effort":
+                from services import agent_once
+
+                if command["value"] not in dict(agent_once.EFFORTS):
+                    raise ValueError("Choose how hard quick jobs think.")
+                self.config.set(agent_once.QUICK_EFFORT, command["value"])
                 self._notice = "Saved."
             elif action == "quick_jobs":
                 from services import agent_once
