@@ -1191,7 +1191,12 @@ a sub-menu); Print…, Find in Page…, Save Page As…; Command Palette…,
 Settings…; then its sections, and **Quit Steed** last. It has no title or
 footer, so it shows whole without scrolling on a laptop screen; on a shorter
 one it stays below the button and its rows scroll. A second click on ☰ closes
-it. With *Simpler tabs and menus* (Settings → View) it is a Qt menu, as tall
+it, and so does one click anywhere outside it and its open sub-menus. It has
+the keyboard as soon as it opens, as other browsers' menus do: ↑ ↓ (Home,
+End) move through it, a letter goes to the next row starting with it, → or
+Enter opens a sub-menu at its first row, ← goes back, Enter chooses, and
+Escape closes one panel at a time; the window's shortcuts (Ctrl+Shift+P, F11…)
+close it and run. With *Simpler tabs and menus* (Settings → View) it is a Qt menu, as tall
 as the screen allows, scrolling past it.
 A section opened from the New Tab ☰ menu appears beside the menu (on its
 left when there is no room on the right), never over it, and a sub-menu

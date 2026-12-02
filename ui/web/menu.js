@@ -123,14 +123,35 @@ window.steedUI = {render(next) {
     button.onpointerleave = () => clearTimeout(hover);
     items.append(button);
   }
+  // Opened from the keyboard (→ or Enter on its row): its first row has it.
+  if (next.focus_first && !document.activeElement?.closest('nav')) rows()[0]?.focus();
   return true;
 }};
+function rows() { return [...document.querySelectorAll('nav button:not(:disabled)')]; }
 document.getElementById('back').onclick = () => command('back');
+// The keyboard, as in other menus: Escape closes this panel (a sub-menu
+// first, then the menu it came from), ↑ ↓ Home End move, → or Enter opens a
+// sub-menu, ← goes back to the menu it came from, Enter chooses, and a letter
+// goes to the next row starting with it.
 document.addEventListener('keydown', event => {
+  const buttons = rows(), index = buttons.indexOf(document.activeElement), focused = buttons[index];
+  const row = focused && state?.rows.find(item => item.id === focused.dataset.action);
   if (event.key === 'Escape') { event.preventDefault(); command('close'); }
-  if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
-    event.preventDefault(); const buttons = [...document.querySelectorAll('nav button:not(:disabled)')], index = buttons.indexOf(document.activeElement);
-    buttons[(index + (event.key === 'ArrowDown' ? 1 : buttons.length - 1)) % buttons.length]?.focus();
+  else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    const step = event.key === 'ArrowDown' ? 1 : -1;
+    const next = index < 0 ? (step > 0 ? 0 : buttons.length - 1) : (index + step + buttons.length) % buttons.length;
+    buttons[next]?.focus();
+  }
+  else if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); (event.key === 'Home' ? buttons[0] : buttons.at(-1))?.focus(); }
+  else if ((event.key === 'ArrowRight' || event.key === 'Enter' || event.key === ' ') && row?.submenu) { event.preventDefault(); clearTimeout(hover); command('open', row.id, focused); }
+  else if (event.key === 'ArrowLeft') { event.preventDefault(); command('left'); }
+  else if (event.key.length === 1 && /\S/.test(event.key) && !event.ctrlKey && !event.altKey && !event.metaKey) {
+    const letter = event.key.toLowerCase();
+    const label = button => (button.querySelector('.label')?.textContent || '').trim().toLowerCase();
+    const after = [...buttons.slice(index + 1), ...buttons.slice(0, index + 1)];
+    const match = after.find(button => label(button).startsWith(letter));
+    if (match) { event.preventDefault(); match.focus(); }
   }
 });
 new QWebChannel(qt.webChannelTransport, channel => { bridge = channel.objects.interface; bridge.ready(STEED_GENERATION); });

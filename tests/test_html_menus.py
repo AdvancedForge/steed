@@ -691,6 +691,96 @@ class HtmlMenuTests(unittest.TestCase):
         )
         self.assertEqual(window._html_dialogs, [])
 
+    def test_the_menu_has_the_keyboard_and_one_click_outside_closes_it(self):
+        # The ☰ menu kept the keyboard (Ctrl+Shift+P and typing went
+        # nowhere), Escape seemed to do nothing, and with Tools open it took
+        # two clicks outside to go (power review, round 10). As in other
+        # menus: it has the keyboard at once (↑ ↓, a letter, → and ← for a
+        # sub-menu, Escape one panel at a time), the window's shortcuts still
+        # work, and one click outside closes every panel.
+        from PyQt6.QtWidgets import QApplication
+
+        window = self.window()
+
+        def key(code, modifiers=Qt.KeyboardModifier.NoModifier):
+            popup = QApplication.activePopupWidget()
+            self.assertIsNotNone(popup)
+            QTest.keyClick(popup.windowHandle(), code, modifiers)
+
+        def focused(menu):
+            return self.value(
+                menu, "document.activeElement?.querySelector('.label')?.textContent"
+            )
+
+        def open_root():
+            QTest.mouseClick(window.address_bar.menu_btn, Qt.MouseButton.LeftButton)
+            self.wait_for(lambda: window._html_menu is not None)
+            root = window._html_menu
+            self.ready(root)
+            self.wait_for(
+                lambda: (
+                    QApplication.focusWidget() is not None
+                    and QApplication.focusWidget().window() is root
+                )
+            )
+            return root
+
+        root = open_root()
+        key(Qt.Key.Key_Down)
+        self.wait_for(lambda: focused(root) == "New Tab")
+        key(Qt.Key.Key_T)
+        self.wait_for(lambda: focused(root) == "Tools")
+        key(Qt.Key.Key_Right)
+        self.wait_for(lambda: root.child is not None)
+        tools = root.child
+        self.ready(tools)
+        first = "document.querySelector('nav button:not(:disabled) .label').textContent"
+        self.wait_for(lambda: focused(tools) == self.value(tools, first))
+        key(Qt.Key.Key_Left)
+        self.wait_for(lambda: tools.closed)
+        self.assertFalse(root.closed)
+        # The menu it came from has the keyboard again, on that row.
+        self.wait_for(
+            lambda: (
+                QApplication.focusWidget() is not None
+                and QApplication.focusWidget().window() is root
+            )
+        )
+        key(Qt.Key.Key_Down)
+        self.wait_for(lambda: focused(root) == "Profile")
+        self.assertTrue(self.value(root, "document.hasFocus()"))
+        self.assertTrue(
+            self.value(root, "document.activeElement.matches(':focus-visible')")
+        )
+        key(Qt.Key.Key_Escape)
+        self.wait_for(lambda: root.closed)
+        # A shortcut with the menu open: every panel closes and it runs.
+        root = open_root()
+        self.click_row(root, "Tools")
+        self.wait_for(lambda: root.child is not None)
+        tools = root.child
+        self.ready(tools)
+        with patch.object(window, "_open_palette") as palette:
+            key(
+                Qt.Key.Key_P,
+                Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier,
+            )
+            self.wait_for(lambda: palette.called)
+        self.assertTrue(root.closed and tools.closed)
+        # One click outside both panels closes both.
+        root = open_root()
+        self.click_row(root, "Tools")
+        self.wait_for(lambda: root.child is not None)
+        tools = root.child
+        self.ready(tools)
+        outside = tools.mapFromGlobal(window.mapToGlobal(window.rect().bottomRight()))
+        outside -= QPoint(30, 30)
+        self.assertFalse(tools.rect().contains(outside))
+        self.assertFalse(root.geometry().contains(tools.mapToGlobal(outside)))
+        QTest.mouseClick(tools, Qt.MouseButton.LeftButton, pos=outside)
+        self.wait_for(lambda: root.closed and tools.closed)
+        self.assertIsNone(window._html_menu)
+
     def click_row(self, host, text):
         self.value(
             host,

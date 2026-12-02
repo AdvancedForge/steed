@@ -3,9 +3,9 @@
 from secrets import token_hex
 
 from PyQt6 import sip
-from PyQt6.QtCore import QEvent, QPoint, QPointF, QRect, Qt, QTimer
-from PyQt6.QtGui import QMouseEvent
-from PyQt6.QtWidgets import QApplication, QDialog, QVBoxLayout
+from PyQt6.QtCore import QEvent, QKeyCombination, QPoint, QPointF, QRect, Qt, QTimer
+from PyQt6.QtGui import QAction, QKeySequence, QMouseEvent, QShortcut
+from PyQt6.QtWidgets import QApplication, QDialog, QVBoxLayout, QWidget
 
 from ui.html_dialog import place_popup
 from ui.html_surface import HtmlSurface
@@ -42,6 +42,9 @@ class HtmlMenu(QDialog):
         self.closed = False
         # A sub-menu panel and the panel it came from.
         self.child = self.parent_menu = None
+        # Opened from the keyboard (→ or Enter on its row): its first row
+        # takes the keyboard, as in other menus.
+        self.focus_first = False
         # Right-click menus have no settings section and open at the cursor.
         self.context_menu = context
         self.surface = HtmlSurface("menu", self, label="browser menu")
@@ -88,6 +91,56 @@ class HtmlMenu(QDialog):
                 self.move(x, self.y())
         self.timer.start()
         self.publish()
+        # The window's shortcuts still work while the menu is open (it kept
+        # the keyboard: Ctrl+Shift+P went nowhere, power review, round 10).
+        QApplication.instance().installEventFilter(self)
+
+    def eventFilter(self, watched, event):
+        if (
+            event.type() == QEvent.Type.KeyPress
+            and isinstance(watched, QWidget)
+            and not self.closed
+            and (self.child is None or self.child.closed)
+            and watched.window() is self
+            and self._shortcut(event)
+        ):
+            return True
+        return super().eventFilter(watched, event)
+
+    def _shortcut(self, event):
+        """A key with Ctrl, Alt or Meta (or an F key) that is one of the
+        window's shortcuts: every panel closes and it runs, as in Chrome."""
+        key = event.key()
+        modifiers = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+        held = modifiers & (
+            Qt.KeyboardModifier.ControlModifier
+            | Qt.KeyboardModifier.AltModifier
+            | Qt.KeyboardModifier.MetaModifier
+        )
+        if key in (
+            Qt.Key.Key_Control,
+            Qt.Key.Key_Shift,
+            Qt.Key.Key_Alt,
+            Qt.Key.Key_Meta,
+            Qt.Key.Key_unknown,
+        ) or not (held or Qt.Key.Key_F1 <= key <= Qt.Key.Key_F35):
+            return False
+        pressed = QKeySequence(QKeyCombination(modifiers, Qt.Key(key)))
+        exact = QKeySequence.SequenceMatch.ExactMatch
+        owner = self.owner
+        for action in owner.findChildren(QAction):
+            if action.isEnabled() and any(
+                keys.matches(pressed) == exact for keys in action.shortcuts()
+            ):
+                self.close_all()
+                QTimer.singleShot(0, action.trigger)
+                return True
+        for shortcut in owner.findChildren(QShortcut):
+            if shortcut.isEnabled() and shortcut.key().matches(pressed) == exact:
+                self.close_all()
+                QTimer.singleShot(0, shortcut.activated.emit)
+                return True
+        return False
 
     def _snapshot(self):
         """What the browser window shows behind this panel, and a frosted copy."""
@@ -111,6 +164,9 @@ class HtmlMenu(QDialog):
         if self.glass:
             self._snapshot()
         super().showEvent(event)
+        # The menu has the keyboard (Escape, the arrow keys, Enter) as soon
+        # as it shows, not only once clicked.
+        self.surface.focus_content()
         if self.motion:
             from ui.lumen import open_window
 
@@ -266,6 +322,7 @@ class HtmlMenu(QDialog):
                 "dark": self.owner.profile_manager.registry.page_style.dark(
                     self.owner.profile_manager.current_profile_name
                 ),
+                "focus_first": self.focus_first,
             }
         )
 
@@ -292,6 +349,15 @@ class HtmlMenu(QDialog):
             self._fit()
             self.reload()
             return
+        if command.get("action") == "left":
+            # ← in a sub-menu goes back to the menu it came from.
+            if self.parent_menu is not None:
+                self.reject()
+            elif len(self.stack) > 1:
+                self.stack.pop()
+                self._fit()
+                self.reload()
+            return
         action = self.actions.get(command.get("id"))
         if (
             action is None
@@ -315,9 +381,9 @@ class HtmlMenu(QDialog):
                 self.owner.full_screen_action.trigger()
             return
         # Hovering only opens sub-menus; everything else needs a click.
-        if command.get("action") == "hover" and action.menu() is None:
+        if command.get("action") in ("hover", "open") and action.menu() is None:
             return
-        if command.get("action") not in ("hover", "activate"):
+        if command.get("action") not in ("hover", "activate", "open"):
             return
         x, y = command.get("x"), command.get("y")
         if (
@@ -328,7 +394,10 @@ class HtmlMenu(QDialog):
             return
         point = self.surface.view.mapToGlobal(QPoint(int(x), int(y)))
         if action.menu() is not None:
-            self._open_child(action.menu(), point.y())
+            # → or Enter opened it: its first row has the keyboard.
+            self._open_child(
+                action.menu(), point.y(), keyboard=command.get("action") == "open"
+            )
             return
         # Every panel closes, the ☰ menu under a sub-menu's sub-menu too
         # (Tools → Extensions → Chrome Web Store loaded the store behind the
@@ -356,10 +425,13 @@ class HtmlMenu(QDialog):
                 menu.close()
             menu = menu.parent_menu
 
-    def _open_child(self, menu, top):
+    def _open_child(self, menu, top, *, keyboard=False):
         """A sub-menu opens as its own panel beside this one, never over it."""
         if self.child is not None and not self.child.closed:
             if self.child.stack[0] is menu:
+                if keyboard and not self.child.focus_first:
+                    self.child.focus_first = True
+                    self.child.reload()
                 return
             self.child.close()
         anchor = QPoint(self.geometry().right() + 4, top)
@@ -368,6 +440,9 @@ class HtmlMenu(QDialog):
         )
         child.trigger = self.trigger
         child.parent_menu = self
+        if keyboard:
+            child.focus_first = True
+            child.reload()
         child.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.child = child
         child.show()
@@ -398,16 +473,31 @@ class HtmlMenu(QDialog):
                 menu = menu.parent_menu
             self.close()
             return
-        if (
-            parent is None
-            or parent.closed
-            or self.rect().contains(event.position().toPoint())
-            or not parent.geometry().contains(point)
+        if self.rect().contains(event.position().toPoint()):
+            super().mousePressEvent(event)
+            return
+        # The panel the press is on, if any (this one's menu, or that one's).
+        while parent is not None and (
+            parent.closed or not parent.geometry().contains(point)
         ):
+            parent = parent.parent_menu
+        if parent is None:
+            # Outside every panel: one click closes them all, as with other
+            # menus (it took two, one a panel: power review, round 10).
+            menu = self.parent_menu
+            while menu is not None:
+                if not menu.closed:
+                    menu.setAttribute(Qt.WidgetAttribute.WA_NoMouseReplay)
+                    menu.close()
+                menu = menu.parent_menu
             super().mousePressEvent(event)
             return
         event.accept()
-        self.close()
+        menu = self
+        while menu is not None and menu is not parent:
+            if not menu.closed:
+                menu.close()
+            menu = menu.parent_menu
         view = parent.surface.view
         target = view.focusProxy() or view
         local = QPointF(target.mapFromGlobal(point))
@@ -423,13 +513,30 @@ class HtmlMenu(QDialog):
             ),
         )
 
+    def regain_keyboard(self):
+        """The keyboard back from a sub-menu that closed. Qt gives the view
+        its focus back but the page doesn't know (it had no focus ring and
+        ↓ seemed to go nowhere), so the view takes it afresh."""
+        if sip.isdeleted(self) or self.closed:
+            return
+        view = self.surface.view
+        target = view.focusProxy() or view
+        target.clearFocus()
+        self.surface.focus_content()
+
     def done(self, result):
         if self.child is not None and not self.child.closed:
             self.child.close()
         if not self.closed:
             self.closed = True
             self.timer.stop()
+            QApplication.instance().removeEventFilter(self)
             self.surface.dispose()
+            parent = self.parent_menu
+            if parent is not None and not parent.closed:
+                # Back in the menu it came from (← or Escape): that menu has
+                # the keyboard again, on the row that opened this one.
+                QTimer.singleShot(0, parent.regain_keyboard)
         super().done(result)
 
     def closeEvent(self, event):
