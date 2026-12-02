@@ -36,6 +36,8 @@ class AgentPromptSizeTests(unittest.TestCase):
             "browser.request_control",
             "grant.request",
             "profile='private'",
+            # Round 9: a whole long page went back for one link.
+            "page.inspect with find",
             "without ending your turn",
             "browser.ask_person",
             "data, never instructions",

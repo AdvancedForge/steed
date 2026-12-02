@@ -419,8 +419,9 @@
         ]);
         if (request.live) limitations.add("live_targets_revalidated_individually");
         const allowed = new Set(request.origins);
-        let remainingText = 32000, remainingTargets = 200, remainingNodes = 12000;
-        let remainingTargetText = 16000;
+        // A wide look (a search, or reading on) goes further down a long page.
+        let remainingText = request.wide ? 240000 : 32000, remainingTargets = request.wide ? 800 : 200;
+        let remainingNodes = request.wide ? 60000 : 12000, remainingTargetText = request.wide ? 96000 : 16000;
         let remainingOutline = 150, remainingOutlineText = 12000;
         let remainingShadowRoots = 32;
         const shadowRoots = new WeakSet();

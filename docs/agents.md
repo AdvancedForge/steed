@@ -1228,6 +1228,19 @@ the chosen option, checked or unchecked) with the constraint
 changed them, so an agent can check its own work without seeing yours.
 These flags describe coverage gaps, not a guarantee of completeness.
 
+Agents get it compactly (one line per control) and, for a long page, in parts
+of about 20,000 characters at most: the first 6,000 characters of its text
+and its first controls, with `more` saying where to read on (`text_offset`,
+`target_offset`). `find` with a few words (`find="Horse gait"`) gives only
+the controls whose name, link or help has them, searched down the whole page
+(past the 200 controls and 32,000 characters a first look reads), and the
+text around each place the words appear; `role` keeps one kind of control
+(`link`, `button`, `textbox`, or `field` for anything filled in or
+ticked). Measured on Wikipedia's Horse article: 59,370 characters in one
+answer before (Claude Code saved it to a file and asked to run commands to
+search it), about 18,900 now, and 2,800 for `find="Horse gait"`.
+`detail=full` still gives every field as JSON, unpaged.
+
 `page.fill` fills a form in one call: every field from one `page.inspect`
 (text boxes and dates with `enter`, a native list with `select` and an option
 index, checkboxes and radio buttons with `activate`; up to 20). Steed sets

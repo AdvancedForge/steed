@@ -355,7 +355,9 @@ class PageInspector(QObject):
             result.set_exception(error)
         return result
 
-    def inspect(self, metadata, page, grant, validate):
+    def inspect(self, metadata, page, grant, validate, wide=False):
+        """wide: further down a long page (more nodes, text and controls than
+        a first look reads), for a search or reading on."""
         require_owner_thread(self)
         session_id = metadata.session_id
         self.invalidate(session_id, "inspection_superseded")
@@ -482,6 +484,7 @@ class PageInspector(QObject):
                 "origins": grant.scope.origins,
                 "upload_available": "upload" in grant.scope.actions,
                 "live": metadata.mode == "live",
+                "wide": bool(wide),
             },
             validate,
             consume,

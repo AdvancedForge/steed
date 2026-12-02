@@ -148,25 +148,47 @@ class TaskClient:
                 "client.denied", task_id=self.task_id, reason="task_identity_mismatch"
             )
         if command == "page.inspect":
-            # Agents read pages compactly unless they ask for every field.
+            # Agents read pages compactly unless they ask for every field: a
+            # long page in parts, or what matches the words they look for.
             detail = arguments.pop("detail", "compact")
-            if detail not in ("compact", "full"):
+            view = {
+                "find": arguments.pop("find", ""),
+                "role": arguments.pop("role", ""),
+                "text_offset": arguments.pop("text_offset", 0),
+                "target_offset": arguments.pop("target_offset", 0),
+            }
+            if (
+                detail not in ("compact", "full")
+                or not isinstance(view["find"], str)
+                or len(view["find"]) > 200
+                or not isinstance(view["role"], str)
+                or len(view["role"]) > 32
+                or any(
+                    type(view[key]) is not int or not 0 <= view[key] <= 2_000_000
+                    for key in ("text_offset", "target_offset")
+                )
+            ):
                 return self._broker.submit(
                     "client.denied", task_id=self.task_id, reason="invalid_detail"
                 )
-            source = self._broker.submit(command, task_id=self.task_id, **arguments)
-            return source if detail == "full" else _compacted(source)
+            if detail == "full":
+                return self._broker.submit(command, task_id=self.task_id, **arguments)
+            wide = any(view.values())
+            source = self._broker.submit(
+                command, task_id=self.task_id, wide=bool(wide), **arguments
+            )
+            return _compacted(source, view)
         return self._broker.submit(command, task_id=self.task_id, **arguments)
 
 
-def _compacted(source):
+def _compacted(source, view):
     from services.page_compact import compact_snapshot
 
     result = Future()
 
     def done(future):
         try:
-            result.set_result(compact_snapshot(future.result()))
+            result.set_result(compact_snapshot(future.result(), **view))
         except Exception as error:
             result.set_exception(error)
 
