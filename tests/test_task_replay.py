@@ -52,7 +52,7 @@ class DescribeTests(unittest.TestCase):
         self.assertEqual(
             [sentence for _, sentence, _ in replay.steps("task")],
             [
-                "Opened a page",
+                "Opened a new page",
                 "Typed into a field",
                 "Sent a form",
                 "Tried something that did not work (target obscured)",
@@ -67,6 +67,39 @@ class DescribeTests(unittest.TestCase):
         self.assertEqual(
             describe(event(1, "page.action_finished", action_id="x"), {}),
             "Did something on the page",
+        )
+
+    def test_steps_say_which_page_and_window(self):
+        # Round 10 (ai): three "Opened a page" and "Read the page" lines
+        # without saying which; they were private windows reading rei.com.
+        events = [
+            event(1, "session.open_requested", profile="private"),
+            event(2, "session.opened", session_id="p", url=""),
+            event(
+                3,
+                "session.navigation_requested",
+                session_id="p",
+                url="https://:@www.rei.com",
+            ),
+            event(4, "page.inspected", session_id="p"),
+            event(5, "session.live_adopted", session_id="t", url="https://ddg.example"),
+            event(6, "page.inspected", session_id="t"),
+            event(7, "page.captured", session_id="t"),
+            event(8, "session.live_returned", session_id="t", reason="taken_back"),
+        ]
+        store = SimpleNamespace(recent_events=lambda task_id, limit: events)
+        replay = TaskReplay(SimpleNamespace(store=store, profiles=None))
+        self.assertEqual(
+            [sentence for _, sentence, _ in replay.steps("task")],
+            [
+                "Opened a private window",
+                "Went to https://www.rei.com",
+                "Read the page on www.rei.com",
+                "Started using your tab on ddg.example",
+                "Read the page on ddg.example",
+                "Looked at the screen on ddg.example",
+                "Your tab came back to you",
+            ],
         )
 
     def test_addresses_read_without_an_empty_sign_in(self):

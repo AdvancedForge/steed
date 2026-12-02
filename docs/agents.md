@@ -306,8 +306,10 @@ show only once the selected task has something in them or may use them, and
 while it is empty.
 
 **Agents → Approvals… → Steps** lists every step of the selected task
-in plain words: opened a page, typed into a field, clicked, sent a form, was
-refused, signed in with your saved login. The journal never holds page text,
+in plain words and with the site each was on: opened a private window, went to
+https://www.rei.com, read the page on www.rei.com, started using your tab on
+duckduckgo.com, typed into a field, clicked, sent a form, was refused, signed
+in with your saved login. The journal never holds page text,
 so the steps say what kind of thing happened, not what the page said. Times in
 Steps and Activity are on this computer's clock, as in the chat and Watches
 (the journal itself keeps UTC).

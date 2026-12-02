@@ -15,6 +15,7 @@ import re
 import shutil
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from PyQt6 import sip
 from PyQt6.QtCore import QObject, Qt, QTimer
@@ -37,11 +38,13 @@ OPERATIONS = {
     "upload": "Chose a file to upload",
 }
 STEPS = {
-    "session.opened": "Opened a page",
+    "session.opened": "Opened {url}",
+    "session.live_adopted": "Started using your tab on {site}",
+    "session.live_returned": "Your tab came back to you",
     "session.navigation_requested": "Went to {url}",
     "page.navigation_finished": "Followed a link to {url}",
-    "page.inspected": "Read the page",
-    "page.captured": "Looked at the screen",
+    "page.inspected": "Read the page{on}",
+    "page.captured": "Looked at the screen{on}",
     "page.action_failed": "Tried something that did not work ({reason})",
     "session.control_taken": "You took control",
     "session.control_returned": "You gave control back",
@@ -63,6 +66,16 @@ SECRETS_SHOWN = r"""
 PICTURE_AFTER = frozenset(
     {"page.action_finished", "page.navigation_finished", "session.opened"}
 )
+# Events that say which site a session's page is on.
+SITE_EVENTS = frozenset(
+    {
+        "session.opened",
+        "session.live_adopted",
+        "session.navigation_requested",
+        "session.updated",
+        "page.navigation_finished",
+    }
+)
 
 
 def _words(value):
@@ -79,8 +92,16 @@ def local_time(created_at):
         return str(created_at or "")[11:19]
 
 
-def describe(event, operations):
-    """A plain sentence for a journal event, or None for bookkeeping."""
+def _plain_url(value):
+    """An address as the journal keeps it (a site's origin), without the
+    empty sign-in journals before round 11 kept ("https://:@host")."""
+    return re.sub(r"^(https?://):@", r"\1", str(value or ""))
+
+
+def describe(event, operations, *, site="", private=False):
+    """A plain sentence for a journal event, or None for bookkeeping. site:
+    the address the step's page is on, when known; private: the page is in
+    a private window of the agent's own."""
     payload = event.payload if isinstance(event.payload, dict) else {}
     if event.kind == "page.action_finished":
         operation = operations.get(payload.get("action_id"))
@@ -90,11 +111,18 @@ def describe(event, operations):
     template = STEPS.get(event.kind)
     if template is None:
         return None
-    # Journals from before round 11 kept an empty sign-in: "https://:@host".
-    url = re.sub(r"^(https?://):@", r"\1", str(payload.get("url") or ""))
+    url = _plain_url(payload.get("url"))
+    if event.kind == "session.opened":
+        if not url:
+            # A new page, blank until it goes somewhere ("Went to" follows).
+            return "Opened a private window" if private else "Opened a new page"
+        url = urlsplit(url)._replace(path="", query="", fragment="").geturl()
+    host = (urlsplit(site).hostname or "") if site else ""
     return template.format(
         url=_words(url) or "a page",
         reason=_words(payload.get("reason")) or "no reason given",
+        site=_words(host or url) or "a page",
+        on=f" on {host}" if host else "",
     )
 
 
@@ -214,12 +242,29 @@ class TaskReplay(QObject):
         events = self.service.store.recent_events(task_id, limit=limit)
         pictures = self.pictures(task_id)
         operations, steps = {}, []
+        # Which page each step was on (round 10: "Opened a page", "Read the
+        # page", without which): where each session is, and which are the
+        # agent's private windows.
+        sites, private, opening = {}, set(), None
         for event in events:
             payload = event.payload if isinstance(event.payload, dict) else {}
+            session = payload.get("session_id")
             if event.kind == "page.action_requested":
                 operations[payload.get("action_id")] = payload.get("operation")
                 continue
-            sentence = describe(event, operations)
+            if event.kind == "session.open_requested":
+                opening = payload.get("profile")
+                continue
+            if event.kind == "session.opened" and opening == "private":
+                private.add(session)
+            if event.kind in SITE_EVENTS and _plain_url(payload.get("url")):
+                sites[session] = _plain_url(payload.get("url"))
+            sentence = describe(
+                event,
+                operations,
+                site=sites.get(session, ""),
+                private=session in private,
+            )
             if sentence is None:
                 continue
             steps.append(
