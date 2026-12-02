@@ -82,6 +82,9 @@ logger = logging.getLogger(__name__)
 # How often a profile's open windows are recorded (only when they changed).
 SESSION_SNAPSHOT_MS = 10 * 60 * 1000
 DICTATION_TIP_AFTER = 25  # web pages loaded before the dictation tip
+# Tabs along the top narrower than this on average (pixels): their titles
+# are cut to a word, and a tip offers tabs down the side, once.
+NARROW_TABS = 130
 
 
 # Enough to merge a redirect chain or a SPA's boot sequence into one write.
@@ -5525,6 +5528,7 @@ class BrowserWindow(QMainWindow):
 
         if not self._restoring_tabs:
             self._save_current_tabs()
+            self._offer_side_tabs()
         if return_tab:
             return tab
 
@@ -9700,6 +9704,26 @@ class BrowserWindow(QMainWindow):
         tab = self._new_tab(index=index, return_tab=True)
         if tab is not None and tab in self.tabs:
             self._set_tab_group_existing(self.tabs.index(tab), group.name)
+
+    def _offer_side_tabs(self):
+        """So many tabs along the top that their titles are cut to a word
+        ("Sir Michael…"): once, a tip offers them down the side, where
+        titles fit, or groups (everyday review, r11: nothing offered either
+        at ten tabs). Not now, or a choice, and it never comes back."""
+        from ui import tips
+
+        bar = self.tab_bar
+        if self._closing or bar.vertical or not bar.isVisible():
+            return None
+        count = sum(1 for tab in self.tabs if not getattr(tab, "pinned", False))
+        if count < 6 or bar.width() / count >= NARROW_TABS:
+            return None
+        return tips.offer(
+            self,
+            "side_tabs",
+            bar,
+            action=("Put tabs on the side", lambda: self.set_side_tabs(True)),
+        )
 
     def set_side_tabs(self, side):
         """View → Tabs on the Side: tabs in a list on the left (with their

@@ -32,6 +32,10 @@ TIPS = {
     "dictation": "Press Ctrl+Shift+Space to speak instead of typing.",
     "customize": "Make this page yours: Customize is in the ☰ menu.",
     "agent": "Select text on any page, right-click, and choose Ask Agent.",
+    # Tabs so many along the top that their titles are cut to a word or so
+    # (everyday review, r11: nothing offered groups or tabs on the side).
+    "side_tabs": "Lots of tabs? Down the side their titles fit. Or right-click "
+    "a tab to put it in a group.",
 }
 # The New Tab tip when its gear is showing (not tucked into the ☰ menu).
 CUSTOMIZE_GEAR = "Make this page yours: the gear in the corner customizes it."
@@ -55,7 +59,7 @@ def seen(config, key):
 class TipBubble(QWidget):
     """The bubble, over the window near what it is about."""
 
-    def __init__(self, window, key, anchor, text=None):
+    def __init__(self, window, key, anchor, text=None, action=None):
         super().__init__(window)
         self.window_, self.key = window, key
         colors = getattr(getattr(window, "address_bar", None), "colors", {}) or {}
@@ -70,7 +74,22 @@ class TipBubble(QWidget):
         text.setWordWrap(True)
         text.setStyleSheet(f"color: {ink}; background: transparent; font-size: 13px;")
         layout.addWidget(text, 1)
-        ok = QPushButton("Got it")
+        # A tip that offers to do something (action: (label, callable)): its
+        # button does it, and "Not now" leaves it, once as every tip.
+        self.action_button = None
+        if action is not None:
+            label, run = action
+            do = QPushButton(label)
+            do.setCursor(Qt.CursorShape.PointingHandCursor)
+            do.setStyleSheet(
+                f"QPushButton {{ color: {self.fill.name()}; background:"
+                f" {self.edge.name()}; border: 1px solid {self.edge.name()};"
+                " border-radius: 13px; padding: 4px 12px; font-weight: 600; }"
+            )
+            do.clicked.connect(lambda: (self.dismiss(), run()))
+            layout.addWidget(do)
+            self.action_button = do
+        ok = QPushButton("Not now" if action is not None else "Got it")
         ok.setCursor(Qt.CursorShape.PointingHandCursor)
         ok.setStyleSheet(
             f"QPushButton {{ color: {ink}; background: transparent; border: 1px solid"
@@ -79,7 +98,8 @@ class TipBubble(QWidget):
         )
         ok.clicked.connect(self.dismiss)
         layout.addWidget(ok)
-        self.setFixedWidth(360)
+        self.ok_button = ok
+        self.setFixedWidth(360 if action is None else 460)
         self.adjustSize()
         self._place(anchor)
         # The bubble, its words and its button fade in together.
@@ -161,9 +181,10 @@ class TipBubble(QWidget):
         self.deleteLater()
 
 
-def offer(window, key, anchor=None, when=None, text=None):
+def offer(window, key, anchor=None, when=None, text=None, action=None):
     """Show this tip if it has not been shown yet and none is showing (and,
-    for a tip about a page, ``when()`` says that page is still in front)."""
+    for a tip about a page, ``when()`` says that page is still in front);
+    action: (label, callable) for a button that does what it suggests."""
     if getattr(window, "_closing", False) or not window.isVisible():
         return None
     if when is not None and not when():
@@ -176,5 +197,5 @@ def offer(window, key, anchor=None, when=None, text=None):
     tab = window._current_browser_tab()
     if tab is not None and tab.url().host() == "welcome":
         return None  # The tour is talking.
-    window._tip = TipBubble(window, key, anchor, text)
+    window._tip = TipBubble(window, key, anchor, text, action)
     return window._tip

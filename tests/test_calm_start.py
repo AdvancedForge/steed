@@ -157,6 +157,33 @@ class TipTests(unittest.TestCase):
         self.assertIsNotNone(tips.offer(window, "dictation"))
         self.assertIsNone(tips.offer(window, "no-such-tip"))
 
+    def test_crowded_tabs_offer_tabs_on_the_side_once(self):
+        # At ten tabs the titles were cut to "Sir Michael…" and nothing
+        # offered groups or tabs down the side (everyday review, r11).
+        window = self.window
+        window.resize(1280, 800)
+        window._new_tab(url="about:blank")
+        self.wait(lambda: window.tab_bar.width() > 1000)
+        while len(window.tabs) < 6:
+            window._new_tab(url="about:blank")
+        self.assertIsNone(getattr(window, "_tip", None))  # Room enough yet.
+        while getattr(window, "_tip", None) is None and len(window.tabs) < 14:
+            window._new_tab(url="about:blank")
+        tip = window._tip
+        self.assertEqual(tip.key, "side_tabs")
+        self.assertGreaterEqual(len(window.tabs), 9)
+        self.assertEqual(tip.action_button.text(), "Put tabs on the side")
+        self.assertEqual(tip.ok_button.text(), "Not now")
+        tip.action_button.click()
+        self.wait(lambda: window.tab_bar.vertical)
+        self.assertIn("side_tabs", window.config.get("tips_seen"))
+        self.assertIsNone(getattr(window, "_tip", None))
+        # Along the top again, still crowded: never offered again.
+        window.set_side_tabs(False)
+        self.wait(lambda: not window.tab_bar.vertical)
+        window._new_tab(url="about:blank")
+        self.assertIsNone(getattr(window, "_tip", None))
+
     def test_a_tip_about_the_agent_panel_stays_off_its_chat(self):
         # Wider than the panel, it spilled over the toolbar beside it and
         # covered its buttons.

@@ -51,7 +51,10 @@ Steed teaches as you go: the first time you reach the address bar, a website,
 a New Tab or the agent sidebar, a small tip says one useful thing, once
 ("Got it", or it fades after a while; never twice, never over the tour). The
 agent sidebar's tip sits on the page beside the panel, by its message box,
-never over the chat.
+never over the chat. When so many tabs are open along the top that their
+titles are cut to a word or so (about ten in a 1280-pixel window), a tip
+offers **Put tabs on the side**, where titles fit, or groups (right-click a
+tab); **Not now** leaves the tabs as they are, and it is not offered again.
 
 Steed starts calm: in the New Tab's ☰ menu, pointing at a section (Tools,
 Tabs…) opens its panel, while pages (Settings, Style, Customize) wait for a
@@ -2348,7 +2351,9 @@ keeps its own.
 
 **Tabs on the side.** View → Appearance → **Tabs on the Side** puts tabs in a
 list on the left (Style → Tabs also offers the right, and the width can be
-dragged). Groups show as a heading over their tabs; click it to collapse the
+dragged); a one-time tip offers it once the tabs along the top get narrow.
+The chevron at the end of the tab strip (**List and search all tabs**,
+Ctrl+Shift+E) lists every tab, with a search. Groups show as a heading over their tabs; click it to collapse the
 group to its first tab with a count, and again to open it. A group stays one
 run of tabs: a web page opened beside a grouped tab joins its group (as in
 Chrome), while Steed's own pages (History, Bookmarks, Settings…) and tabs
