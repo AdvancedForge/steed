@@ -25,7 +25,7 @@ existing profile/isolation rules.
 **Search settings**, above the sections, finds settings by their words (and a
 few they go by, such as "dark mode" or "adblock") in every section at once:
 matching settings show in their sections and work there, a card of many
-switches shows just the matching ones, and Everything's pages are found too.
+switches shows just the matching ones, and the pages under All pages are found too.
 Enter, or a section's name in the results, opens that section at the match.
 Each setting says what it does in one plain line; the details (what is sent
 where, the exceptions) show when you point at the setting, move to it with the
@@ -295,7 +295,7 @@ Start pages, Website permissions; the page links to them). Steed's own records
 (the window's size, tips seen, Welcome's answers, the previous layout…) are
 under a folded **Steed's own records**, read-only.
 
-It is the last entry of Settings → Everything ("Every setting by name").
+It is the last entry of Settings → All pages ("Every setting by name").
 `browser/config_settings.py` describes each setting once, for this page and
 for agents; a test fails when the code reads a `config.json` key it doesn't
 describe, so a new setting gets its row.

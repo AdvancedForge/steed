@@ -572,6 +572,8 @@ RECORDS = tuple(
     Setting(key, kind, default, about, record=True)
     for key, kind, default, about in (
         ("window_width", "int", 1200, "The window's width when it last closed."),
+        ("settings_pages_opened", "object", {},
+         "How often each page was opened from Settings (All pages' Most used)."),
         ("window_height", "int", 800, "The window's height when it last closed."),
         ("tips_seen", "list", [], "One-time tips you have seen."),
         ("welcome_answers", "object", {}, "Your answers to Welcome's questions."),

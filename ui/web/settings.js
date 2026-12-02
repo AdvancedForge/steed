@@ -80,6 +80,7 @@ window.steedUI = {render(next) {
   if ($('browser_colours')) $('browser_colours').disabled = next.private;
   accent(next.accent);
   scopeBadges(next);
+  mostUsed(next);
   if ($('bookmarks_bar_mode') && document.activeElement !== $('bookmarks_bar_mode')) $('bookmarks_bar_mode').value = next.bookmarks_bar;
   text('default-status', next.default_browser ? 'Steed opens links from other apps.' : 'Open links from other apps in Steed.');
   $('make-default').hidden = !!next.default_browser;
@@ -174,6 +175,69 @@ function scopeBadges(next) {
     const name = field.closest('.toggle-row')?.querySelector('strong') || field.labels?.[0];
     window.steedControls.scope(name, kind, next.scopes[kind]);
   }
+}
+// All pages: a site map, each page with an icon in its group's colour
+// (design reviews, 2026-12-02: 30 cards of the same weight), the ones you
+// open most first.
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const ICONS = {
+  history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',
+  bookmarks: 'M6 3h12v18l-6-4-6 4z',
+  downloads: 'M12 3v12M7 10l5 5 5-5M5 21h14',
+  import: 'M10 17l5-5-5-5M15 12H3M21 4v16',
+  'tab-groups': 'M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v4H4zM14 15h6v4h-6z',
+  library: 'M4 5h6l2 3h8v11H4z',
+  passwords: 'M10.8 12.2L20 3M16 7l3 3M8 19a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  cookies: 'M12 3a9 9 0 1 0 9 9 4 4 0 0 1-4-4 4 4 0 0 1-5-5zM8.5 13h.01M12 16.5h.01M15.5 14h.01M9 9.5h.01',
+  permissions: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
+  adblock: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM7.5 7.5l9 9',
+  style: 'M12 3a9 9 0 0 0 0 18c1.1 0 2-.9 2-2s.9-2 2-2h2a3 3 0 0 0 3-3c0-6-4-11-9-11zM7.5 11h.01M10 7.5h.01M14.5 7.5h.01',
+  layout: 'M3 4h18v16H3zM3 9h18M9 9v11',
+  'newtab-settings': 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z',
+  welcome: 'M5 21V4M5 4h11l-2 4 2 4H5',
+  pages: 'M7 3h7l5 5v13H7zM14 3v5h5',
+  packs: 'M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10',
+  agents: 'M4 5h16v11H9l-5 4z',
+  'agent-setup': 'M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-10 0zM12 16v5',
+  watches: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  automations: 'M13 2L4 14h7l-1 8 9-12h-7z',
+  skills: 'M12 3l2.7 5.5 6 .9-4.4 4.2 1 6-5.3-2.8-5.3 2.8 1-6-4.4-4.2 6-.9z',
+  access: 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4',
+  tasks: 'M9 3h6v3H9zM7 4.5H5V21h14V4.5h-2M9 14l2 2 4-4',
+  activity: 'M3 12h4l3-8 4 16 3-8h4',
+  connections: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+  services: 'M12 8v8M8 12h8M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
+  panels: 'M4 20V10M10 20V4M16 20v-7M21 20H3',
+  apps: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  shortcuts: 'M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10',
+  dictation: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
+  'read-aloud': 'M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11',
+  userscripts: 'M8 8l-4 4 4 4M16 8l4 4-4 4M14 4l-4 16',
+  memory: 'M7 7h10v10H7zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4',
+  features: 'M12 2l9 5v10l-9 5-9-5V7zM12 22V12M21 7l-9 5-9-5',
+  config: 'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4',
+  web_chats: 'M7 9h10M7 13h6M4 4h16v13H8l-4 4z',
+  add_assistant: 'M12 4v16M4 12h16',
+};
+function pageOf(item) { return item.dataset.page || item.dataset.destination || ''; }
+function decorate(item) {
+  if (item.querySelector(':scope > .directory-icon')) return;
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('class', 'directory-icon');
+  const path = document.createElementNS(SVG_NS, 'path'); path.setAttribute('d', ICONS[pageOf(item)] || 'M5 5h14v14H5z');
+  svg.append(path); item.prepend(svg);
+  if (!item.dataset.group) item.dataset.group = item.closest('[data-group]')?.dataset.group || '';
+}
+for (const item of document.querySelectorAll('.directory-item')) decorate(item);
+let mostUsedKey = null;
+function mostUsed(next) {
+  const box = $('most-used'), pages = next.most_used || [];
+  const key = pages.join();
+  if (!box || key === mostUsedKey) return;
+  mostUsedKey = key;
+  box.replaceChildren(...pages.map(page => document.querySelector(
+    `[data-panel=everything] .directory:not(.most-used) :is([data-page="${page}"], [data-destination="${page}"])`)?.cloneNode(true)).filter(Boolean));
+  $('most-used-heading').hidden = box.hidden = !box.children.length;
 }
 // View → Accent colour: Automatic, one of Steed's, or your own; at once.
 function accent(value) {
@@ -509,6 +573,8 @@ function applySearch() {
         for (const more of shown ? child.querySelectorAll('details.card-more:not([open])') : [])
           if (says(more, terms)) { more.open = true; opened.add(more); }
         if (shown) { any = true; first = first || child; }
+      } else if (child.classList.contains('most-used')) {
+        miss(child, true);  // The same pages are found in their own groups.
       } else if (child.classList.contains('directory')) {
         let some = false;
         for (const item of child.children) {
@@ -533,7 +599,7 @@ function applySearch() {
   }
   const none = searching && !first;
   $('search-none').hidden = !none;
-  $('search-none').textContent = none ? `No settings match “${query.trim()}”. Try other words, or Everything for Steed's other pages.` : '';
+  $('search-none').textContent = none ? `No settings match “${query.trim()}”. Try other words, or All pages for Steed's other pages.` : '';
   return first;
 }
 function openAt(node) {

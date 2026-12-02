@@ -23,7 +23,7 @@ other agent by its name and the command that starts it. Every
 step can be skipped: **I'll explore myself**, beside the step names on every
 step, starts browsing with Steed's defaults; *Your things* ends with **Start
 browsing**, so the agent step is a choice after it (**Next: an assistant
-(optional)**); and Settings → Everything → Welcome takes it again. A
+(optional)**); and Settings → All pages → Welcome takes it again. A
 step's own buttons (Next, Start browsing) stay at the foot of the window
 when the step is longer than it, so none is below the fold.
 
@@ -66,9 +66,12 @@ options*; the agent sidebar shows one way to start (others under *Other ways
 to start*); Settings shows each explanation as one quiet line, the rest
 behind its **More** (a click: pointing at a setting never changes the page,
 so nothing moves under the pointer), and shows its Save bar only when
-something changed. **Settings → Everything** lists every
-Steed page, grouped (browsing, privacy and security, look, agents, more),
-each a click away.
+something changed. **Settings → All pages** lists every
+Steed page as a site map: the six you open most from Settings first (**Most
+used**: History, Bookmarks, Downloads, Passwords, Style and Ad blocking until
+you have opened some), then every page grouped (browsing, privacy and
+security, look, agents, more), each with an icon in its group's colour, a
+click away.
 `steed:newtab` is both the initial Home and New Tab address. Change them separately
 in **Tools → Settings**; Home uses the first setting, while Ctrl+T uses the
 second. Saved sessions continue to restore normally. The earlier double-colon
@@ -320,7 +323,7 @@ There is no general-purpose HTML app capability bridge in this milestone.
 - `Ctrl+Shift+F`: Search what you've read
 
 Every shortcut can be changed: **Tools → Keyboard Shortcuts…** (also Settings →
-General → Keyboard shortcuts, and Settings → Everything; searching Settings for
+General → Keyboard shortcuts, and Settings → All pages; searching Settings for
 "shortcut", "keys" or "hotkey" finds it) lists every
 command with its shortcut; **Change…** (press the new keys), **No shortcut**,
 **Steed's own** and **Reset all**; a search that finds nothing says "No
@@ -402,7 +405,7 @@ The menu bar has six categories, in this order:
   shows in Back or Forward, and a Steed page opened in a tab of its own has
   Back off, as Chrome's settings in a new tab. Settings keeps its one tab: with
   Settings open in another tab, Back passes over the place it had here.
-  A page opened from Settings (Settings → Everything, a section's button, a
+  A page opened from Settings (Settings → All pages, a section's button, a
   search result there, or a page already shown in the Settings tab) shows in
   the Settings tab in its place, as Chrome's settings pages do, History,
   Bookmarks and Downloads included: Back (or the page's × or Escape) returns
@@ -416,14 +419,13 @@ The menu bar has six categories, in this order:
   own, even with Settings open; typed into the address bar, it shows in the
   tab you typed in. Such a page has **‹ Settings** above its title, its way
   back in: Settings opens at the section with the page's card (Privacy &
-  security for Ad blocking, View for Style…, Everything for the rest), in the
+  security for Ad blocking, View for Style…, All pages for the rest), in the
   Settings tab if there is one, or else in the page's own tab (Back returns
-  to the page). Settings says it holds all of Steed ("every Steed page is
-  under Everything"), and `steed:everything` typed in the address bar opens
-  it there; `steed:extensions` (or `chrome://extensions`, `about:addons`)
+  to the page). Settings' **All pages** holds every Steed page, and
+  `steed:everything` typed in the address bar opens it there; `steed:extensions` (or `chrome://extensions`, `about:addons`)
   opens Manage Extensions, and a `steed:` address that is no page shows
   Steed's own note, in its light or dark colours, with a button to Settings →
-  Everything (not Chromium's white "This site can't be reached"). Settings itself always goes back to its one tab. Agents
+  All pages (not Chromium's white "This site can't be reached"). Settings itself always goes back to its one tab. Agents
   keeps a tab of its own either way.
 - **Bookmarks and History:** Bookmark This Page, Manage Bookmarks, Browsing
   History (with when you visited each page and its address, a long one
@@ -1053,7 +1055,7 @@ article (as reader view finds it), sentence by sentence. A bar at the bottom
 shows the sentence being read, with **Pause**, **Slower**, **Faster** (kept
 for next time), **Voice** and **Stop**.
 
-**View → Media → Read Aloud Voice…** (also **Voice** on the bar, and Settings → Everything) chooses who
+**View → Media → Read Aloud Voice…** (also **Voice** on the bar, and Settings → All pages) chooses who
 reads:
 
 - **The desktop's voices** (the default): speech-dispatcher, with any of its
@@ -1406,7 +1408,7 @@ space). **Complete addresses as you type** in Settings turns it off.
 ### Importing from another browser
 
 **Tools → Import from Another Browser…** (also **Settings → General → Import
-from another browser**, and Import in Settings → Everything) lists the Chrome, Chromium, Brave,
+from another browser**, and Import in Settings → All pages) lists the Chrome, Chromium, Brave,
 Edge, Vivaldi and Firefox profiles on this computer (including Snap and Flatpak
 installs, by each browser's own profile names) and imports into the current
 profile: **bookmarks** (top folders become labels; existing addresses are
@@ -2555,7 +2557,7 @@ Incognito windows do not save groups.
 ## Cookies and global sharing
 
 - View all cookies for current profile (**Settings → Privacy & security → See cookies**,
-  or Settings → Everything → Cookies)
+  or Settings → All pages → Cookies)
 - Delete selected cookies, selected sites, or all cookies through the viewer/menu
 - Filter cookies by domain or name
 - Search profile has no cookie persistence

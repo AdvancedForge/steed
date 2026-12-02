@@ -102,6 +102,11 @@ DIRECTORY = frozenset(
         "skills", "pages", "packs", "config",
     )
 )  # fmt: skip
+# Settings → All pages: what it shows first until you have opened some (then
+# the ones you open most from Settings); its other cards (Import, Keyboard
+# shortcuts) open dialogs.
+MOST_USED = ("history", "bookmarks", "downloads", "passwords", "style", "adblock")
+ALL_PAGES = DIRECTORY | {"import", "shortcuts"}
 
 
 class SettingsDialog(QDialog):
@@ -263,7 +268,40 @@ class SettingsDialog(QDialog):
             "new_chats": self._new_chats(),
             # Agents → How much agents ask first: [[mode, label, what it means]].
             "agent_mode": self._agent_mode(),
+            # All pages: the six you open most from here, first.
+            "most_used": self._most_used(),
         }
+
+    def _most_used(self):
+        """The six pages opened most from Settings (Steed's six until then)."""
+        counts = self.config.get("settings_pages_opened", {})
+        if not isinstance(counts, dict):
+            counts = {}
+        ranked = sorted(
+            ALL_PAGES,
+            key=lambda page: (
+                -counts.get(page, 0) if type(counts.get(page, 0)) is int else 0,
+                MOST_USED.index(page) if page in MOST_USED else len(MOST_USED),
+                page,
+            ),
+        )
+        return ranked[: len(MOST_USED)]
+
+    def _opened(self, page):
+        """Count a page opened from Settings, for All pages' Most used (not
+        in incognito windows)."""
+        if page not in ALL_PAGES or (
+            self.manager is not None and self.manager.is_search_profile()
+        ):
+            return
+        counts = self.config.get("settings_pages_opened", {})
+        counts = {
+            k: v
+            for k, v in (counts if isinstance(counts, dict) else {}).items()
+            if k in ALL_PAGES and type(v) is int
+        }
+        counts[page] = min(counts.get(page, 0) + 1, 10**6)
+        self.config.set("settings_pages_opened", counts)
 
     def _extension_names(self):
         """The extensions of this window's profile (a new one can get them)."""
@@ -1068,6 +1106,7 @@ class SettingsDialog(QDialog):
                 page = command["page"]
                 if page not in DIRECTORY or self.window is None:
                     raise ValueError("That is not a Steed page.")
+                self._opened(page)
                 if page == "dictation":
                     self.window.open_dictation_settings()
                 elif page == "read-aloud":
@@ -1107,6 +1146,7 @@ class SettingsDialog(QDialog):
                     else None
                 )
                 if method and self.window is not None:
+                    self._opened(command["destination"])
                     if (
                         command["destination"] == "newtab"
                         and self.manager.is_search_profile()

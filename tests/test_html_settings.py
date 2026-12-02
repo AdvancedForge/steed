@@ -270,7 +270,7 @@ class HtmlSettingsTests(unittest.TestCase):
                 "View",
                 "Privacy & security",
                 "Agents",
-                "Everything",
+                "All pages",
             ],
         )
         self.assertEqual(set(dialog.state["preferences"]), set(DEFAULTS))
@@ -286,6 +286,57 @@ class HtmlSettingsTests(unittest.TestCase):
         dialog.reject()
         self.wait_for(lambda: window.settings_dialog is None)
         self.assertEqual(self.config.config_file.read_bytes(), before)
+
+    def test_all_pages_is_a_site_map_with_icons_and_the_most_used_first(self):
+        # Design reviews (2026-12-02): "Everything" was 30 cards of the same
+        # weight, its name unclear until opened. All pages: an icon for each
+        # page in its group's colour, and the six opened most first.
+        from ui.settings_dialog import MOST_USED
+
+        window, dialog = self.loaded(section="everything")
+        panel = "document.querySelector('[data-panel=everything]')"
+        self.assertEqual(
+            self.value(dialog, f"{panel}.querySelector('h2').textContent"), "All pages"
+        )
+        items = f"[...{panel}.querySelectorAll('.directory:not(.most-used) .directory-item')]"
+        self.assertTrue(
+            self.value(
+                dialog,
+                f"{items}.every(i => i.querySelector('svg.directory-icon path')?.getAttribute('d'))",
+            )
+        )
+        # Each group's icons share a colour of their own.
+        colours = self.value(
+            dialog,
+            f"[...new Set({items}.map(i => getComputedStyle(i.querySelector('svg')).stroke))]",
+        )
+        self.assertGreaterEqual(len(colours), 4)
+        most = "[...document.querySelectorAll('#most-used .directory-item')].map(i => i.dataset.page || i.dataset.destination)"
+        self.wait_for(lambda: self.value(dialog, most) == list(MOST_USED))
+        # Searching finds each page once (Most used steps aside).
+        box = "document.getElementById('settings-search')"
+        self.value(
+            dialog,
+            f"{box}.value = 'memory'; {box}.dispatchEvent(new Event('input')); true",
+        )
+        shown = (
+            "[...document.querySelectorAll('.directory-item')]"
+            ".filter(i => i.getClientRects().length && i.dataset.page === 'memory').length"
+        )
+        self.assertEqual(self.value(dialog, shown), 1)
+        self.value(
+            dialog, f"{box}.value = ''; {box}.dispatchEvent(new Event('input')); true"
+        )
+        # The pages you open from here come first.
+        for _ in range(2):
+            self.native_command(dialog, "open_page", page="memory")
+            self.wait_for(
+                lambda: window.tabs[window.current_tab_index].workspace_name == "memory"
+            )
+            window._open_settings("everything")
+            self.wait_for(lambda: dialog.state["section"] == "everything")
+        self.assertEqual(self.config.get("settings_pages_opened"), {"memory": 2})
+        self.wait_for(lambda: self.value(dialog, most)[:2] == ["memory", "history"])
 
     def test_the_header_says_no_more_and_the_nav_fits_its_names(self):
         # Design reviews (2026-12-02): "All of Steed in one place: every
