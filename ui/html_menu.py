@@ -612,6 +612,17 @@ class HtmlMenu(QDialog):
                     menu.setAttribute(Qt.WidgetAttribute.WA_NoMouseReplay)
                     menu.close()
                 menu = menu.parent_menu
+            button = self._toolbar_button_at(point)
+            if button is not None:
+                # Another toolbar button (the key while the puzzle's menu is
+                # open): this closes and that one opens, in one click, as in
+                # Firefox. The first click only closed the open one (design
+                # review): Qt hands the press on to nothing here.
+                event.accept()
+                self.setAttribute(Qt.WidgetAttribute.WA_NoMouseReplay)
+                self.close()
+                QTimer.singleShot(0, button.click)
+                return
             super().mousePressEvent(event)
             return
         event.accept()
@@ -634,6 +645,21 @@ class HtmlMenu(QDialog):
                 event.modifiers(),
             ),
         )
+
+    def _toolbar_button_at(self, point):
+        """The owner's toolbar button (or address field icon: the star, the
+        reader's book) under a screen point, if any."""
+        from PyQt6.QtWidgets import QAbstractButton
+
+        bar = getattr(self.owner, "address_bar", None)
+        if bar is None or sip.isdeleted(bar) or not bar.isVisible():
+            return None
+        widget = bar.childAt(bar.mapFromGlobal(point))
+        while widget is not None and widget is not bar:
+            if isinstance(widget, QAbstractButton):
+                return widget if widget.isEnabled() and widget.isVisible() else None
+            widget = widget.parentWidget()
+        return None
 
     def regain_keyboard(self):
         """The keyboard back from a sub-menu that closed. Qt gives the view

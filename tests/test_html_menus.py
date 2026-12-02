@@ -1767,6 +1767,49 @@ class HtmlMenuTests(unittest.TestCase):
         self.wait_for(lambda: asked == [True])
         self.assertTrue(popup.closed)
 
+    def test_one_click_switches_from_one_toolbar_popover_to_another(self):
+        # With the puzzle's menu open, the first click on another toolbar
+        # button only closed it; a second opened that one's (design review).
+        # One click does both, as in Firefox, clicked as a person does
+        # (through the window, where the open menu takes the press).
+        from PyQt6.QtWidgets import QApplication
+
+        window = self.window()
+        bar = window.address_bar
+
+        def click_on(button):
+            point = button.mapToGlobal(button.rect().center())
+            local = window.mapFromGlobal(point)
+            handle = window.windowHandle()
+            QTest.mouseMove(handle, local)
+            QTest.mouseClick(
+                handle, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, local
+            )
+
+        QTest.mouseClick(bar.extensions_btn, Qt.MouseButton.LeftButton)
+        self.wait_for(lambda: window._html_menu is not None)
+        puzzle = window._html_menu
+        self.ready(puzzle)
+        self.assertIs(QApplication.activePopupWidget(), puzzle)
+        click_on(bar.menu_btn)
+        self.wait_for(lambda: window._html_menu not in (None, puzzle))
+        self.assertTrue(puzzle.closed)
+        root = window._html_menu
+        self.assertIs(root.stack[0], window.browser_menu)
+        self.ready(root)
+        # ...and back, the same.
+        click_on(bar.extensions_btn)
+        self.wait_for(lambda: window._html_menu not in (None, root))
+        self.assertTrue(root.closed)
+        again = window._html_menu
+        self.assertEqual(again.stack[0].title(), "Extensions")
+        self.ready(again)
+        # A press on the button that opened a menu still only closes it.
+        click_on(bar.extensions_btn)
+        self.wait_for(lambda: again.closed)
+        QTest.qWait(200)
+        self.assertIsNone(window._html_menu)
+
     def test_yolos_confirmation_highlights_cancel_and_enter_presses_it(self):
         # Its highlighted button was "Turn on YOLO" (ai, round 9): the risky
         # choice must never be the default. Cancel is the highlighted button
