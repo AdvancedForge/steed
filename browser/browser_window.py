@@ -9405,7 +9405,14 @@ class BrowserWindow(QMainWindow):
             if webengine.deeper(wanted, lightest):
                 wanted = lightest
             if webengine.deeper(wanted, tab.lifecycle()):
-                if wanted == webengine.UNLOADED:
+                if wanted == webengine.UNLOADED or (
+                    # Steed's own pages don't freeze: they sleep when a web
+                    # tab would freeze, and come back where they were at
+                    # once. Frozen web tabs save CPU; Settings, Style and
+                    # Memory kept about 80 MB each until the unload time
+                    # (power, round 11).
+                    wanted == webengine.FROZEN and getattr(tab, "workspace_name", None)
+                ):
                     self._discard_tab(tab)
                 elif not tab.page_released:  # Steed's pages unload, not freeze.
                     webengine.set_tab_state(page, wanted)

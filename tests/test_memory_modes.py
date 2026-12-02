@@ -1095,6 +1095,78 @@ class MemoryModeTests(unittest.TestCase):
         self.assertFalse(surface.asleep)
         self.assertGreater(webengine.renderer_pid(surface.page), 0)
 
+    def test_in_memory_saver_steed_pages_sleep_when_web_tabs_freeze(self):
+        # Memory saver froze background web tabs after 2 minutes, but Steed's
+        # own pages, which don't freeze, kept their page, process and drawing
+        # until 15 minutes: Settings, Style and Memory held about 80 MB each
+        # in a two-profile session (power, round 11). They sleep when a web
+        # tab would freeze, and come back where they were.
+        from time import monotonic
+
+        from browser import webengine
+
+        memory_modes.apply_mode(self.config, "balanced")
+        self.changed()
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        surface = tab.workspace_controller.surface
+        self.wait(lambda: surface.ready)
+        self.window._new_tab(url="about:blank#front", return_tab=True)
+        tab.last_active = monotonic() - 3 * 60
+        # Balanced freezes nothing: it stays as it is.
+        self.window._apply_tab_lifecycle()
+        self.settle(1)
+        self.assertFalse(surface.asleep)
+        tab.last_active = monotonic() - 60
+        memory_modes.apply_mode(self.config, "saver")
+        self.changed()
+        self.window._apply_tab_lifecycle()
+        self.settle(1)
+        self.assertFalse(surface.asleep)  # Not before its time.
+        tab.last_active = monotonic() - 3 * 60
+        self.window._apply_tab_lifecycle()
+        self.wait(lambda: surface.asleep)
+        self.assertEqual(tab.lifecycle(), webengine.UNLOADED)
+        # Shown again, it is back.
+        self.window._switch_tab(self.window.tabs.index(tab))
+        self.wait(lambda: surface.ready and not surface.asleep)
+
+    def test_memory_saver_freezes_and_unloads_in_every_profiles_window(self):
+        # Two profiles' windows: each one's background tabs freeze after 2
+        # minutes and unload after 15, as Memory saver says (checked after
+        # the power review of round 11 found 4 GB with tabs frozen).
+        from time import monotonic
+
+        from browser import webengine
+
+        memory_modes.apply_mode(self.config, "saver")
+        self.changed()
+        manager = self.window.profile_manager
+        manager.create_profile("Work")
+        work = self.window._open_window("Work", states=[])
+        self.addCleanup(lambda: work._closing or work.close())
+        windows = (self.window, work)
+        background = {}
+        for window in windows:
+            tabs = [
+                window._new_tab(url=f"about:blank#{n}", return_tab=True)
+                for n in range(2)
+            ]
+            window._new_tab(url="about:blank#front", return_tab=True)
+            background[window] = tabs
+        self.settle(1)
+        for minutes, state in ((3, webengine.FROZEN), (16, webengine.UNLOADED)):
+            for window in windows:
+                for tab in background[window]:
+                    tab.last_active = monotonic() - minutes * 60
+                window._apply_tab_lifecycle()
+            self.wait(
+                lambda state=state: all(
+                    tab.lifecycle() == state
+                    for window in windows
+                    for tab in background[window]
+                )
+            )
+
     def test_the_empty_page_under_a_steed_page_goes_at_once(self):
         # Each of Steed's pages in a tab is drawn over an empty page that kept
         # a view's drawing in Steed's own process (about 12 MB with software

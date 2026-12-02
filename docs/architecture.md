@@ -234,6 +234,10 @@ same way, as Chrome unloads its `chrome://` tabs (`ui/page_sleep.py`,
 `HtmlSurface.sleep` and `wake`): the page and its process go, with the
 empty page under it, but the page's controller stays, so shown again it comes
 back at its section, with a draft and Back to Settings, scrolled where it was.
+They can't freeze, so where a mode freezes background tabs (Memory saver, after
+2 minutes) they sleep then instead of at the unload time: frozen, a web tab
+saves CPU but keeps its memory, and a sleeping Steed page frees about 80 MB
+(its page, its process and its drawing) and comes back at once.
 A Steed page you typed into stays loaded until it is reloaded or closed. The
 empty page under a Steed page doesn't wait for that: it goes a second after it
 loads, in front or not (`page_sleep.release_under`; `BrowserTab.page_released`
@@ -250,7 +254,15 @@ and Memory about 35 MB more; with Settings and Memory open, letting their empty
 pages go took Steed itself from 237 to 217 MB and Steed's total from 381 to
 about 320 MB (two page processes fewer). With a GPU those frames live in
 graphics memory instead. Capping glibc's arenas (`MALLOC_ARENA_MAX=2`) and
-`malloc_trim` after loading saved under 10 MB. Background tabs
+`malloc_trim` after loading saved under 10 MB. Measured again in round 12 with
+two profiles and the power reviewer's sites (ten in Global, six in Work, with
+Memory and Style): Steed's total was 4,383 MB, 3,911 of it the sites' own
+processes and 451 MB Steed itself (about 120 MB with one window and no sites;
+a second profile's window adds about 20 MB, each loaded tab about 12 MB of
+drawing, each Steed page about 17 MB). Memory saver kept its timings in both
+windows: after 2.5 minutes in the background 17 tabs were frozen (frozen tabs
+keep their memory: 4,218 MB), after 16 minutes all 19 were unloaded (408 MB,
+Steed itself 240 MB). Background tabs
 are checked every 30 seconds. With delayed cookie wake-ups, cookies shared from
 the global profile reach other profiles up to that much later; opening or
 refreshing the cookie viewer always inspects immediately. The page also shows
