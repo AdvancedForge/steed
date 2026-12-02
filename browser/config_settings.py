@@ -890,9 +890,10 @@ def matches(found, words):
 # ----- Applying ---------------------------------------------------------------
 
 
-def apply(registry, changes, window=None):
+def apply(registry, changes, window=None, *, refresh=True):
     """Save checked changes and apply them as Settings' changes are: the
-    engine settings again, then every window (settings_changed)."""
+    engine settings again, then every window (settings_changed); refresh
+    False leaves that to the caller."""
     from browser.ad_blocker import extra_sources
 
     config = registry.config
@@ -920,13 +921,14 @@ def apply(registry, changes, window=None):
                 each._fit_bookmarks_bar()
     if "find_bar" in changes and windows:
         windows[0]._set_find_bar_across(changes["find_bar"] == "bar")
-    for owner in list(getattr(registry, "owners", ()) or ()):
-        refresh = getattr(owner, "refresh_settings", None)
-        if refresh is not None:
-            refresh()
-    changed = getattr(registry, "settings_changed", None)
-    if changed is not None:
-        changed.emit()
+    if refresh:
+        for owner in list(getattr(registry, "owners", ()) or ()):
+            again = getattr(owner, "refresh_settings", None)
+            if again is not None:
+                again()
+        changed = getattr(registry, "settings_changed", None)
+        if changed is not None:
+            changed.emit()
     if "agent_features" in changes and windows:
         turned = getattr(windows[0], "agent_features_turned", None)
         if turned is not None:

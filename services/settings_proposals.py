@@ -2,8 +2,8 @@
 
 The person asks "make Ctrl+K open the command palette, add an 'mdn' search
 keyword and hide that cookie banner on example.com". The agent proposes the
-changes as one document: preferences (an allow-list; nothing that weakens
-security or privacy, or touches agents), keyboard shortcuts, search keywords,
+changes as one document: preferences (any setting steed:config lists, but
+how Steed treats agents), keyboard shortcuts, search keywords,
 ad-blocking rules and sites, and per-site settings (zoom, JavaScript,
 autoplay, pop-ups). Steed checks it and shows every change as "now → after"
 in a popup; only the person's Apply changes anything. A proposal grants no
@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 
 from PyQt6.QtGui import QKeySequence
 
-from browser import memory_modes
+from browser import config_settings, memory_modes
 from browser import search_keywords as keywords_module
 from browser.ad_blocker import MAX_OWN_RULES, MAX_RULE_LENGTH, own_rules
 from browser.data_panel_format import stable_id
@@ -40,52 +40,11 @@ HOST = re.compile(
 )
 
 
-def _page(value):
-    return isinstance(value, str) and (
-        re.match(r"^https?://\S{1,2000}$", value) is not None
-        or re.match(r"^steed:[a-z-]{1,40}$", value) is not None
-    )
-
-
-def _search(value):
-    return (
-        isinstance(value, str) and re.match(r"^https?://\S{1,500}$", value) is not None
-    )
-
-
-# What a proposal may set, with a check and a label for the review. Settings
-# that weaken security or privacy (safe browsing, HTTPS-first, fingerprinting,
-# tracking removal, what Steed remembers, cookie sharing, the user agent) or
-# change agents are left to the person in Settings.
-PREFERENCES = {
-    "home_page": ("Home page", _page),
-    "new_tab_page": ("New tab page", _page),
-    "search_engine": ("Search engine address", _search),
-    "restore_tabs_on_startup": ("Reopen tabs on startup", bool),
-    "dark_mode": ("Dark mode", bool),
-    "dark_pages": ("Dark websites", bool),
-    "spellcheck_language": (
-        "Spell check language",
-        lambda v: isinstance(v, str) and re.match(r"^([a-z]{2}-[A-Z]{2})?$", v),
-    ),
-    "open_again": ("When Steed is opened again", ("front", "window", "tab")),
-    "devtools_side": ("Developer tools", ("right", "bottom", "window")),
-    "save_before_closing": ("Ask before closing pages with unsaved work", bool),
-    "search_suggestions": ("Search suggestions", bool),
-    "address_autocomplete": ("Complete addresses as you type", bool),
-    "tab_previews": ("Tab previews on hover", bool),
-    "visual_effects": ("Animations and effects", ("full", "balanced", "minimal")),
-    "tab_card_fixed_width": ("Same width for every tab card", bool),
-    "auto_zoom_small_text": ("Offer to enlarge small text", bool),
-    "translate_language": (
-        "Translate into",
-        lambda v: (
-            isinstance(v, str) and re.match(r"^([a-z]{2,3}(-[A-Za-z]{2,4})?)?$", v)
-        ),
-    ),
-    # Not one setting but a preset over several (steed:memory's modes).
-    "memory_mode": ("Memory mode", memory_modes.MODES),
-}
+# Settings are described once, for steed:config and for agents: what a
+# proposal may set is every setting steed:config changes, with the same check,
+# except how Steed treats agents (their access, their tools, what they cost),
+# which stays with the person. memory_mode is steed:memory's mode, a preset
+# over several of them.
 MEMORY_MODE = "memory_mode"
 
 # The layout's parts, in words, for the review.
@@ -157,10 +116,11 @@ def _at(value, path):
     return value
 
 
-# How Steed treats agents themselves stays with the person (access levels and
-# approve-everything are not preferences at all). Every other setting can be
-# proposed; one that weakens security or privacy is marked in the review.
-AGENT_SETTINGS = frozenset({"keep_agent_chats", "agent_replay"})
+# How Steed treats agents themselves stays with the person (steed:config
+# marks those settings; access levels and approve-everything are not
+# preferences at all). Every other setting can be proposed; one that weakens
+# security or privacy is marked in the review.
+AGENT_SETTINGS = frozenset(s.key for s in config_settings.SETTINGS if s.agents)
 WEAKENS = {
     "safe_browsing": False,
     "https_first": False,
@@ -183,31 +143,44 @@ def weakens(key, value):
     return key in WEAKENS and WEAKENS[key] == value
 
 
-def proposable():
-    """Every preference a proposal may set: (label, check) by key."""
-    from ui.settings_dialog import DEFAULTS
-
-    found = dict(PREFERENCES)
-    for key, default in DEFAULTS.items():
-        if key in found or key in AGENT_SETTINGS:
-            continue
-        kind = type(default)
-        found[key] = (
-            key.replace("_", " ").capitalize(),
-            lambda v, kind=kind: (
-                type(v) is kind and (not isinstance(v, str) or len(v) <= 4096)
-            ),
+def not_proposable(setting):
+    """Why an agent may not propose a setting, or ""."""
+    if setting.agents:
+        return (
+            f"{setting.key} decides how Steed treats agents: only the person "
+            "changes it."
         )
+    if not setting.editable:
+        found = config_settings.link(setting)
+        return f"{setting.key} is changed in {found['where'] if found else 'its page'}."
+    return ""
+
+
+def proposable():
+    """Every preference a proposal may set: its label for the review, by key."""
+    found = {MEMORY_MODE: "Memory mode"}
+    for setting in config_settings.SETTINGS:
+        if not not_proposable(setting):
+            found[setting.key] = config_settings.label(setting) or setting.key
     return found
 
 
-def _preference_ok(key, value):
-    check = proposable()[key][1]
-    if check is bool:
-        return isinstance(value, bool)
-    if isinstance(check, tuple):
-        return value in check
-    return bool(check(value))
+def _preference(key, value):
+    """A proposed value, checked as steed:config checks it."""
+    if key == MEMORY_MODE:
+        if value not in memory_modes.MODES:
+            raise ValueError("memory_mode is one of: saver, balanced, performance.")
+        return value
+    setting = config_settings.described(key)
+    if setting is None or setting.record:
+        raise ValueError(
+            f"{str(key)[:80]!r} is not one of Steed's settings; find it with "
+            "settings.capabilities and search."
+        )
+    reason = not_proposable(setting)
+    if reason:
+        raise ValueError(reason)
+    return config_settings.clean(key, value)
 
 
 def _sequence(value):
@@ -248,11 +221,7 @@ def check(document):
     preferences = document.get("preferences", {})
     if not isinstance(preferences, dict):
         raise ValueError("preferences is an object of setting: value.")
-    for key, value in preferences.items():
-        if key not in proposable():
-            raise ValueError(f"{key!r} cannot be proposed; see settings.capabilities.")
-        if not _preference_ok(key, value):
-            raise ValueError(f"{value!r} is not a valid value for {key}.")
+    preferences = {key: _preference(key, value) for key, value in preferences.items()}
     shortcuts = {}
     raw = document.get("shortcuts", {})
     if not isinstance(raw, dict):
@@ -351,6 +320,17 @@ class SettingsProposal:
         return "settings:" + self.task_id + ":" + self.request_id
 
 
+# Settings a search returns at once.
+MOST_FOUND = 15
+
+
+def _brief(value):
+    """A value as an agent reads it; a long structured one in a few words."""
+    if isinstance(value, (dict, list)) and len(json.dumps(value)) > 600:
+        return f"{len(value)} entries (too long to show here)"
+    return value
+
+
 def _show(value):
     if isinstance(value, bool):
         return "on" if value else "off"
@@ -373,7 +353,13 @@ class SettingsProposals:
         )
         return owner.parent() if owner is not None else None
 
-    def capabilities(self):
+    def capabilities(self, setting=None, search=None):
+        """What may be proposed: with setting (a name) or search (words),
+        just those settings, each with its type, choices or range, default
+        and description (as steed:config lists them); else every setting's
+        value now, the layout, shortcuts, keywords, blocking and sites."""
+        if setting is not None or search is not None:
+            return self.settings_found(setting, search)
         from browser import shortcuts
 
         window = self._window()
@@ -386,26 +372,19 @@ class SettingsProposals:
             if window is not None
             else {}
         )
-        from ui.settings_dialog import DEFAULTS as defaults
-
         return {
+            # Each setting an agent may propose, as it is now; its type,
+            # choices, default and description come with setting or search.
             "preferences": {
-                key: {
-                    "label": label,
-                    "values": list(test)
-                    if isinstance(test, tuple)
-                    else "true/false"
-                    if test is bool or isinstance(defaults.get(key), bool)
-                    else "text"
-                    if isinstance(defaults.get(key), str)
-                    else "see label",
-                    "now": memory_modes.mode(self.config)
-                    if key == MEMORY_MODE
-                    else self.config.get(key, defaults.get(key)),
-                    **({"weakens_when": WEAKENS[key]} if key in WEAKENS else {}),
-                }
-                for key, (label, test) in proposable().items()
+                key: memory_modes.mode(self.config)
+                if key == MEMORY_MODE
+                else config_settings.current(
+                    self.config, config_settings.described(key)
+                )
+                for key in proposable()
             },
+            "settings_help": "Pass setting (a name) or search (words) for a "
+            "setting's type, choices or range, default and description.",
             "layout": self.layout_capabilities(),
             "shortcuts": commands,
             "search_keywords": {
@@ -437,12 +416,83 @@ class SettingsProposals:
                 "request_id": "settings-1",
             },
             "notes": "The person sees every change as now → after and must press "
-            "Apply. Any setting can be proposed except how Steed treats agents; "
+            "Apply. Any setting steed:config lists can be proposed except how "
+            "Steed treats agents; "
             "a change that weakens security or privacy is marked in the review. "
             "memory_mode is steed:memory's mode (custom: the person set its "
             'parts one by one). layout names only what changes ({"tabs": '
             '{"vertical_width": 200}, "density": "compact"}); everything else '
             "stays as layout.now shows it.",
+        }
+
+    def settings_found(self, name=None, words=None):
+        """One setting by name, or those matching words (at most MOST_FOUND),
+        as steed:config describes them; never a secret or Steed's records."""
+        if name is not None:
+            if name == MEMORY_MODE:
+                return {"settings": [self._memory_row()]}
+            setting = config_settings.described(name)
+            if setting is None or setting.record:
+                raise ValueError(
+                    f"{name[:80]!r} is not one of Steed's settings; try search."
+                )
+            return {"settings": [self._agent_row(setting)]}
+        rows = [
+            (setting, config_settings.row(self.config, setting))
+            for setting in config_settings.SETTINGS
+        ]
+        found = [
+            self._agent_row(setting, row)
+            for setting, row in rows
+            if config_settings.matches(row, words or "")
+        ]
+        memory = self._memory_row()
+        if config_settings.matches(
+            {
+                "key": MEMORY_MODE,
+                "about": memory["about"],
+                "choices": memory["choices"],
+            },
+            words or "",
+        ):
+            found.insert(0, memory)
+        result = {"settings": found[:MOST_FOUND], "found": len(found)}
+        if len(found) > MOST_FOUND:
+            result["more"] = "Narrow the search to see the rest."
+        return result
+
+    def _agent_row(self, setting, row=None):
+        """A setting as an agent reads it: short, with what it may propose."""
+        row = row or config_settings.row(self.config, setting)
+        found = {
+            "name": setting.key,
+            "type": row["type"],
+            "now": _brief(row["value"]),
+            "default": _brief(row["default"]),
+            "about": setting.about,
+        }
+        for key in ("label", "choices", "range", "restart"):
+            if row.get(key):
+                found[key] = row[key]
+        if row["link"]:
+            found["where"] = row["link"]["where"]
+        reason = not_proposable(setting)
+        if reason:
+            found["proposable"] = False
+            found["why"] = reason
+        if setting.key in WEAKENS:
+            found["weakens_when"] = WEAKENS[setting.key]
+        return found
+
+    def _memory_row(self):
+        return {
+            "name": MEMORY_MODE,
+            "type": "choice",
+            "now": memory_modes.mode(self.config),
+            "default": memory_modes.DEFAULT_MODE,
+            "about": "steed:memory's mode, a preset over the memory settings "
+            "(custom: they were set one by one).",
+            "choices": [[m, memory_modes.MODE_LABELS[m]] for m in memory_modes.MODES],
         }
 
     def layout_capabilities(self):
@@ -503,19 +553,22 @@ class SettingsProposals:
                 rows.append(
                     (
                         "Setting",
-                        labels[key][0],
+                        labels[key],
                         memory_modes.MODE_LABELS[memory_modes.mode(self.config)],
                         memory_modes.MODE_LABELS[value],
                     )
                 )
                 continue
+            setting = config_settings.described(key)
             rows.append(
                 (
                     "Setting",
-                    labels[key][0]
+                    labels.get(key, key)
                     + (" (weakens security or privacy)" if weakens(key, value) else ""),
-                    _show(self.config.get(key)),
-                    _show(value),
+                    config_settings.shown(
+                        setting, config_settings.current(self.config, setting)
+                    ),
+                    config_settings.shown(setting, value),
                 )
             )
         if document.get("layout"):
@@ -569,19 +622,11 @@ class SettingsProposals:
         cleaned = check(document)
         if cleaned["layout"]:
             self._layout_after(cleaned["layout"])
-        if cleaned["preferences"]:
-            # The same checks as the Settings page, on the settings as they
-            # would be (a search address, a DNS server, a choice of rules).
-            from ui.settings_dialog import DEFAULTS, SettingsDialog
-
-            after = {k: self.config.get(k, d) for k, d in DEFAULTS.items()}
-            after.update(
-                {k: v for k, v in cleaned["preferences"].items() if k in DEFAULTS}
-            )
-            for k, d in DEFAULTS.items():
-                if type(after[k]) is not type(d):
-                    after[k] = d  # An odd stored value is not this proposal's.
-            SettingsDialog._validate_values(after)
+        settings = {k: v for k, v in cleaned["preferences"].items() if k != MEMORY_MODE}
+        if settings:
+            # The same checks as Settings and steed:config, on the settings
+            # as they would be (a search address, a DNS server, a rules file).
+            config_settings.validate(self.config, settings)
         key = (task_id, request_id)
         if key in self.requests:
             entry = self.requests[key]
@@ -654,7 +699,9 @@ class SettingsProposals:
         preferences = dict(document["preferences"])
         mode = preferences.pop(MEMORY_MODE, None)
         if preferences:
-            config.update(preferences)
+            # As steed:config applies a change (dark_mode with Style's
+            # Theme, ad blocking's lists…); every window follows below.
+            config_settings.apply(registry, preferences, self._window(), refresh=False)
         if mode is not None:
             memory_modes.apply_mode(config, mode)
         if document.get("layout"):

@@ -269,8 +269,15 @@ class DescriptionTests(unittest.TestCase):
         for where in sorted(dynamic):
             for key in known[where]:
                 self.assertIn(key, config_settings.BY_KEY, where)
-        # Nothing is described that the code no longer reads.
-        read = set(keys) | {key for where in dynamic for key in known[where]}
+        # Nothing is described that the code no longer reads (the settings'
+        # own description, and what lists it, read every key it names).
+        own = ("browser.config_settings:", "services.settings_proposals:")
+        read = set(keys) | {
+            key
+            for where in dynamic
+            if not where.startswith(own)
+            for key in known[where]
+        }
         unused = sorted(set(config_settings.BY_KEY) - read)
         self.assertEqual(unused, [])
 

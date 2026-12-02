@@ -3,6 +3,7 @@ search keywords, ad-blocking rules and per-site settings, applied only after
 you review every change; any setting but how Steed treats agents, with
 changes that weaken security or privacy marked."""
 
+import json
 import tempfile
 import time
 import unittest
@@ -63,8 +64,11 @@ class SettingsProposalTests(unittest.TestCase):
         self.assertIn("dark_pages", found["preferences"])
         for open_to_agents in ("safe_browsing", "https_first", "reader_engine"):
             self.assertIn(open_to_agents, found["preferences"])
-        self.assertIs(found["preferences"]["safe_browsing"]["weakens_when"], False)
-        self.assertIs(found["preferences"]["https_first"]["now"], True)
+        self.assertIs(found["preferences"]["https_first"], True)
+        (safe,) = self.command(
+            "settings.capabilities", client=client, setting="safe_browsing"
+        )["settings"]
+        self.assertIs(safe["weakens_when"], False)
         for agents in ("keep_agent_chats", "agent_replay"):
             self.assertNotIn(agents, found["preferences"])
         self.assertIn("Command Palette…", found["shortcuts"])
@@ -157,9 +161,12 @@ class SettingsProposalTests(unittest.TestCase):
         memory_modes.apply_mode(self.config, "performance")
         task, client = self.task()
         found = self.command("settings.capabilities", client=client)
-        self.assertEqual(found["preferences"]["memory_mode"]["now"], "performance")
+        self.assertEqual(found["preferences"]["memory_mode"], "performance")
+        (mode,) = self.command(
+            "settings.capabilities", client=client, setting="memory_mode"
+        )["settings"]
         self.assertEqual(
-            found["preferences"]["memory_mode"]["values"],
+            [value for value, _ in mode["choices"]],
             ["saver", "balanced", "performance"],
         )
         now = found["layout"]["now"]
@@ -217,6 +224,123 @@ class SettingsProposalTests(unittest.TestCase):
         self.service.settings_proposals.resolve(task, "w", approve=True)
         self.assertIs(self.config.get("safe_browsing"), False)
         self.assertEqual(self.config.get("reader_engine"), "readability")
+
+    def test_an_agent_reads_one_setting_or_a_search_as_steed_config_does(self):
+        # Round 13: agents read every setting steed:config lists (name,
+        # value, default, type, description) from the same description, one
+        # by name or a search, rather than all of them every time.
+        from browser import config_settings
+
+        self.config.set("tab_freeze_minutes", 10)
+        task, client = self.task()
+        found = self.command("settings.capabilities", client=client)
+        self.assertEqual(found["preferences"]["tab_freeze_minutes"], 10)
+        self.assertIn("setting", found["settings_help"])
+        (one,) = self.command(
+            "settings.capabilities", client=client, setting="tab_freeze_minutes"
+        )["settings"]
+        setting = config_settings.described("tab_freeze_minutes")
+        self.assertEqual(
+            {k: one[k] for k in ("name", "type", "now", "default", "about")},
+            {
+                "name": "tab_freeze_minutes",
+                "type": "choice",
+                "now": 10,
+                "default": 0,
+                "about": setting.about,
+            },
+        )
+        self.assertEqual(
+            one["choices"],
+            [[2, "After 2 minutes"], [10, "After 10 minutes"], [0, "Never"]],
+        )
+        self.assertEqual(one["where"], "Memory & performance")
+        self.assertNotIn("proposable", one)
+        searched = self.command("settings.capabilities", client=client, search="freeze")
+        self.assertIn("tab_freeze_minutes", [s["name"] for s in searched["settings"]])
+        self.assertLessEqual(len(searched["settings"]), 15)
+        self.assertNotIn("layout", searched)  # Just the settings asked about.
+        # How Steed treats agents is read, never proposed.
+        (mode,) = self.command(
+            "settings.capabilities", client=client, setting="agent_mode"
+        )["settings"]
+        self.assertIs(mode["proposable"], False)
+        self.assertIn("only the person", mode["why"])
+        with self.assertRaises(ValueError):
+            self.command("settings.capabilities", client=client, setting="no_such")
+
+    def test_an_agent_proposes_any_setting_and_the_review_shows_old_and_new(self):
+        task, client = self.task()
+        receipt = self.command(
+            "settings.propose",
+            client=client,
+            request_id="f1",
+            summary="Freeze background tabs sooner",
+            preferences={"tab_freeze_minutes": 2, "reader_font_size": 22},
+        )
+        self.assertEqual(receipt["state"], "awaiting_approval")
+        self.assertNotIn("tab_freeze_minutes", self.config._config)  # Not yet.
+        (proposal,) = self.service.settings_proposals.pending(task)
+        dialog = SettingsReviewDialog(self.service, proposal)
+        try:
+            rows = [
+                tuple(dialog.table.item(r, c).text() for c in range(4))
+                for r in range(dialog.table.rowCount())
+            ]
+            self.assertIn(
+                ("Setting", "Freeze background tabs", "Never", "After 2 minutes"), rows
+            )
+            self.assertIn(("Setting", "reader_font_size", "19", "22"), rows)
+            dialog.apply()
+        finally:
+            dialog.deleteLater()
+        self.assertEqual(self.config.get("tab_freeze_minutes"), 2)
+        self.assertEqual(self.config.get("reader_font_size"), 22)
+        # Applied as Settings applies a change: the window follows at once.
+        self.assertEqual(self.window._memory["tab_freeze_minutes"], 2)
+
+    def test_wrong_values_secrets_and_records_are_refused(self):
+        self.config.update(
+            {"service_token": "synthetic-not-a-secret", "window_width": 900}
+        )
+        task, client = self.task()
+
+        def refused(preferences):
+            with self.assertRaises(ValueError) as caught:
+                self.command(
+                    "settings.propose",
+                    client=client,
+                    request_id="r",
+                    preferences=preferences,
+                )
+            return str(caught.exception)
+
+        self.assertIn(
+            "tab_freeze_minutes is one of: 2, 10, 0.",
+            refused({"tab_freeze_minutes": 3}),
+        )
+        self.assertIn(
+            "reader_font_size is a whole number from 14 to 30.",
+            refused({"reader_font_size": "big"}),
+        )
+        self.assertIn("not one of Steed's settings", refused({"service_token": "x"}))
+        self.assertIn("not one of Steed's settings", refused({"window_width": 1}))
+        for agents in ("agent_mode", "claude_code_tools", "agent_tab_buttons"):
+            self.assertIn("only the person", refused({agents: "yolo"}))
+        self.assertEqual(self.config.get("service_token"), "synthetic-not-a-secret")
+        self.assertEqual(self.config.get("window_width"), 900)
+        # A secret can't be read either: not by name, not in a search, not
+        # among the values now.
+        with self.assertRaises(ValueError):
+            self.command(
+                "settings.capabilities", client=client, setting="service_token"
+            )
+        searched = self.command("settings.capabilities", client=client, search="token")
+        everything = self.command("settings.capabilities", client=client)
+        for answer in (searched, everything):
+            self.assertNotIn("synthetic-not-a-secret", json.dumps(answer))
+            self.assertNotIn("service_token", json.dumps(answer))
+        self.assertNotIn("window_width", everything["preferences"])
 
 
 if __name__ == "__main__":
