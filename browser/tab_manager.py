@@ -93,6 +93,9 @@ class ClosedTab:
     # (Settings' section), the pages shown in place before and after the one
     # it showed, and those left at places in its Back and Forward.
     steed: dict = field(default_factory=dict)
+    # When it closed (time.time()): Ctrl+Shift+T reopens whichever of the
+    # closed tabs and windows closed last, as in Chrome.
+    closed_at: float = field(default_factory=time.time)
 
 
 class ClosedTabHistory:
@@ -120,6 +123,11 @@ class ClosedTabHistory:
 
     def available(self, profile: str) -> bool:
         return bool(self._profiles.get(profile))
+
+    def last(self, profile: str) -> ClosedTab | None:
+        """The tab Ctrl+Shift+T would reopen, left in the list."""
+        history = self._profiles.get(profile)
+        return history[-1] if history else None
 
     def entries(self, profile: str) -> list[ClosedTab]:
         return list(reversed(self._profiles.get(profile, [])))

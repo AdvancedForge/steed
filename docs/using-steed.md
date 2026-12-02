@@ -339,7 +339,8 @@ shortcut, and Reader View's Exit button, show the one the command has now.
 - `Ctrl+Shift+T`: Restore the most recently closed tab for this profile, with
   its Back and Forward pages; one of Steed's pages comes back where it was
   (Settings at its section, Style at Layout if it was there, a page shown in
-  the Settings tab with Back to Settings)
+  the Settings tab with Back to Settings); or, as in Chrome, the window that
+  closed (or switched to another profile) after it
 - `Ctrl+Shift+N`: Open search profile in a separate window (incognito)
 - `Ctrl+Alt+N`: Make a new profile and open it in a separate window
 - `Ctrl+Shift+0`: Switch the current window to search profile
@@ -2482,7 +2483,12 @@ keeping the last 20. **Tabs → More Tab Tools → Session History…** lists th
 their tabs; **Open** brings an entry back in new windows (tabs load when
 selected, and tab groups the entry used return with their colours), **Delete**
 removes it. **Tabs → Reopen Closed Window** brings back the last closed window.
-Reopened closed windows leave the list; sessions stay. Stored in
+**Tabs → Recently Closed Windows** lists this profile's windows that are shown
+nowhere, newest first, each with its first tab and how many more: those closed
+while another window stayed open, those whose window switched to another
+profile ("switched to Work"; their tabs stay in this profile's session), and
+those from the last session not reopened yet; choosing one opens it in a new
+window. Reopened closed windows leave the list; sessions stay. Stored in
 `<profile>/session_history.json`; incognito keeps none.
 
 Right-click a group's label for **Colour** (blue, red, yellow, green, teal,
@@ -2507,7 +2513,7 @@ Incognito windows do not save groups.
   loads, with a second try half a second later for pages that build their
   content late) and stable tab/group identities. Typed form text and the
   back/forward list are not written to disk
-- `Ctrl+Shift+T` restores recently closed tabs for the current profile (up to 50, not saved across restart)
+- `Ctrl+Shift+T` restores recently closed tabs for the current profile (up to 50, not saved across restart); as in Chrome, when a window closed (or switched to another profile) after the last closed tab, it brings back that window instead
 
 ## Cookies and global sharing
 

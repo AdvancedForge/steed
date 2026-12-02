@@ -131,6 +131,77 @@ class ProfileSessionTests(unittest.TestCase):
         self.window._switch_to_profile("Work")
         self.assertEqual(urls(self.window), work)
 
+    def test_ctrl_shift_t_reopens_a_closed_window_when_no_tab_closed_since(self):
+        other = self.second_window(["https://example.org/closed-one"])
+        other.close()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        window = self.window
+        self.assertTrue(window.restore_tab_action.isEnabled())
+        # A tab closed after the window comes back first, then the window.
+        self.open_tabs(window, ["https://example.org/tab"])
+        window._close_tab(len(window.tabs) - 1)
+        children = list(window._child_windows)
+        window.restore_tab_action.trigger()
+        self.assertEqual(len(window.tabs), 2)
+        self.assertEqual(
+            window.tabs[-1].tab_id, window.tab_manager.tab_states[-1].tab_id
+        )
+        self.assertEqual(window._child_windows, children)
+        window.restore_tab_action.trigger()
+        reopened = window._child_windows[-1]
+        self.windows.append(reopened)
+        self.assertIn("https://example.org/closed-one", urls(reopened))
+        self.assertFalse(window.restore_tab_action.isEnabled())
+
+    def test_tabs_a_switch_left_are_listed_and_ctrl_shift_t_brings_them_back(self):
+        window = self.window
+        self.open_tabs(window, ["https://example.org/left"])
+        left = urls(window)
+        other = self.second_window(["https://example.org/stays"])
+        window.profile_manager.create_profile("Work")
+        window._switch_to_profile("Work")
+        # The other Global window lists them, saying where they went.
+        other.closed_windows_menu.aboutToShow.emit()
+        labels = [a.text() for a in other.closed_windows_menu.actions()]
+        self.assertEqual(len(labels), 1)
+        self.assertIn("and 1 more · switched to Work", labels[0])
+        self.assertTrue(other.restore_tab_action.isEnabled())
+        other.restore_tab_action.trigger()
+        reopened = other._child_windows[-1]
+        self.windows.append(reopened)
+        self.assertEqual(urls(reopened), left)
+        # Shown there now: switching back starts this window afresh, once.
+        window._switch_to_profile("global")
+        self.assertEqual(len(window.tabs), 1)
+        other.closed_windows_menu.aboutToShow.emit()
+        self.assertEqual(
+            [a.text() for a in other.closed_windows_menu.actions()],
+            ["No closed windows"],
+        )
+
+    def test_a_last_sessions_window_not_reopened_is_listed(self):
+        window = self.window
+        window.profile_manager.create_profile("Work")
+        window._switch_to_profile("Work")
+        self.open_tabs(window, ["https://example.org/work-one"])
+        self.second_window(["https://example.org/work-two"])
+        window.quit_steed()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        tab_manager._OPEN.clear()
+        getattr(tab_manager, "_AWAY_AT", {}).clear()
+        self.window = BrowserWindow()
+        self.window.show()
+        self.windows = [self.window]
+        self.window._switch_to_profile("Work")
+        self.assertIn("https://example.org/work-one", urls(self.window))
+        self.window._fill_closed_windows_menu()
+        (action,) = self.window.closed_windows_menu.actions()
+        self.assertIn("from your last session", action.text())
+        action.trigger()
+        reopened = self.window._child_windows[-1]
+        self.windows.append(reopened)
+        self.assertIn("https://example.org/work-two", urls(reopened))
+
 
 if __name__ == "__main__":
     unittest.main()
