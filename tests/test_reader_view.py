@@ -395,6 +395,50 @@ class ReaderTests(unittest.TestCase):
         self.wait(lambda: tab.reader_panel is None)
         self.assertTrue(panel.disposed)
 
+    def test_every_colour_button_sets_its_colours(self):
+        # Sepia and Dark did nothing (everyday review, round 9): the page's
+        # root is marked data-theme (light or dark) too, so the colour
+        # buttons' wiring caught it, and every click anywhere then set the
+        # colours back to Light.
+        tab = self.open()
+        panel = self.reader(tab)
+        page = panel.surface.page
+
+        def settled():
+            end = time.monotonic() + 0.4
+            while time.monotonic() < end:
+                self.app.processEvents()
+                time.sleep(0.01)
+
+        colours = {"sepia": "#f4ecd8", "dark": "#16191f", "light": "#fbfaf7"}
+        for theme in ("sepia", "dark", "light", "photo"):
+            self.js(
+                page,
+                f"document.querySelector('.themes [data-theme={theme}]').click(); true",
+            )
+            self.wait(lambda t=theme: self.window.config.get("reader_theme") == t)
+            settled()
+            self.assertEqual(self.window.config.get("reader_theme"), theme)
+            self.wait(
+                lambda t=theme: (
+                    self.js(page, "document.documentElement.dataset.reader") == t
+                )
+            )
+            if theme in colours:
+                self.assertEqual(
+                    self.js(
+                        page,
+                        "getComputedStyle(document.documentElement)"
+                        ".getPropertyValue('--reader-bg').trim()",
+                    ),
+                    colours[theme],
+                )
+        # Other buttons leave the colours alone.
+        self.js(page, "document.getElementById('larger').click(); true")
+        self.wait(lambda: self.window.config.get("reader_font_size") == 20)
+        settled()
+        self.assertEqual(self.window.config.get("reader_theme"), "photo")
+
     def test_the_exit_button_names_reader_views_shortcut_now(self):
         from browser import shortcuts
 

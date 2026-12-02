@@ -1,4 +1,8 @@
 const $ = id => document.getElementById(id);
+// The colour buttons only: the page's root is marked data-theme too (light or
+// dark), and wiring it made every click set the colours back (Sepia and Dark
+// did nothing: everyday review, round 9).
+const themeButtons = [...document.querySelectorAll('.themes button[data-theme]')];
 let state = null, bridge = null, sequence = 0, context = null;
 function command(action, extra = {}) {
   if (!bridge || !state) return;
@@ -116,7 +120,7 @@ window.steedUI = {render(next) {
   if (backdrop) root.setProperty('--reader-photo', `url("${backdrop}")`); else root.removeProperty('--reader-photo');
   document.documentElement.classList.toggle('reader-photo', !!backdrop);
   document.documentElement.style.setProperty('--reader-size', next.size + 'px');
-  for (const button of document.querySelectorAll('[data-theme]')) button.setAttribute('aria-checked', String(button.dataset.theme === next.theme));
+  for (const button of themeButtons) button.setAttribute('aria-checked', String(button.dataset.theme === next.theme));
   // One article per reader page; settings changes keep the reading position.
   if (shown !== next.context) { shown = next.context; marked = ''; render(next.article); }
   paintHighlights(next.highlights || []);
@@ -135,7 +139,7 @@ $('smaller').onclick = () => command('size', {step: -1});
 $('larger').onclick = () => command('size', {step: 1});
 $('close').onclick = () => command('close');
 $('images').onclick = () => command('images', {show: !state.show_images});
-for (const button of document.querySelectorAll('[data-theme]')) button.onclick = () => command('theme', {theme: button.dataset.theme});
+for (const button of themeButtons) button.onclick = () => command('theme', {theme: button.dataset.theme});
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape') return;
   event.preventDefault();
