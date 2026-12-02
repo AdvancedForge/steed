@@ -336,7 +336,9 @@ shortcut, and Reader View's Exit button, show the one the command has now.
   quits Steed if it was the last one, keeping its tabs for next start)
 - `Alt+Left` / `Alt+Right`, or the mouse's back/forward side buttons: Back / Forward
 - `Ctrl+Shift+T`: Restore the most recently closed tab for this profile, with
-  its Back and Forward pages
+  its Back and Forward pages; one of Steed's pages comes back where it was
+  (Settings at its section, Style at Layout if it was there, a page shown in
+  the Settings tab with Back to Settings)
 - `Ctrl+Shift+N`: Open search profile in a separate window (incognito)
 - `Ctrl+Alt+N`: Make a new profile and open it in a separate window
 - `Ctrl+Shift+0`: Switch the current window to search profile
@@ -390,6 +392,13 @@ The menu bar has six categories, in this order:
   and switching or closing tabs from the keyboard leaves it in the page shown.
   One already open is shown again rather than opened twice, and one opened
   from a New Tab takes that tab's place (Back returns to it), as in Chrome.
+  Leave a Steed page for a website in its tab (a bookmark, a typed address, a
+  link) and Back from the website returns to that page, as it was (Settings
+  at its section, with its own Back to Settings); Forward returns to a Steed
+  page you left with Back. The empty page Steed draws its pages over never
+  shows in Back or Forward, and a Steed page opened in a tab of its own has
+  Back off, as Chrome's settings in a new tab. Settings keeps its one tab: with
+  Settings open in another tab, Back passes over the place it had here.
   A page opened from Settings (Settings → Everything, a section's button, a
   search result there, or a page already shown in the Settings tab) shows in
   the Settings tab in its place, as Chrome's settings pages do, History,
@@ -1188,9 +1197,15 @@ same setting as **Settings → View → Colours** and the New Tab's *Browser
 colours*. Your own colours and CSS, and the browser colours one by one, are
 folded away below it as advanced, and win over both. As in Chrome
 (Settings → Appearance, then Customize Chrome), the everyday choices are in
-**Settings → View**: dark appearance, where the tabs go (along the top or
-bottom, or down the left or right side), animations and simpler tabs and
-menus. Style has the rest of the look (tab style and size, liquid glass,
+**Settings → View**: dark appearance, the colours, the **Accent colour**
+(Automatic, from the photo or theme; Blue, Purple, Teal, Green, Orange, Pink
+or Red; or your own from the picker beside it, for this profile, at once: the
+browser colour Style lists as *Accent: focus, selection, badges*), the
+**Bookmarks bar** (Always, On New Tab only or Never, the same choice as View →
+Bookmarks Bar), where the tabs go (along the top or bottom, or down the left
+or right side),
+animations and simpler tabs and menus; **More in Style…** under View's
+heading opens Style. Style has the rest of the look (tab style and size, liquid glass,
 compact mode, colours, your own CSS), and Layout arranges the address bar's
 buttons, the menus and the agent sidebar; the pages link to each other.
 
@@ -1230,8 +1245,10 @@ photo with *Match the background* on) and can be fixed with a colour picker;
 the theme or photo, worked out from your fixed toolbar and accent. **Keep
 these colours** fixes them all as they are now, so a new photo no longer
 changes the browser; **All automatic** undoes that. The New Tab page uses
-your fixed toolbar and accent too. Save changes saves, per profile (or for
-all profiles). Page colours (backgrounds, cards and text inside Steed's own
+your fixed toolbar and accent too. Everything on Style but your own CSS is
+saved as you change it, as in Settings, per profile (or for all profiles
+with the box at the bottom); your CSS waits for **Save CSS**, and says so
+beside it until saved. Page colours (backgrounds, cards and text inside Steed's own
 pages) are the separate *Theme colors* above them; each swatch shows the
 colour the pages wear now (yours, your CSS's, or the photo's). By default Steed's pages
 (New Tab, Welcome, Settings, Style and the other built-in pages) take their
@@ -1749,7 +1766,9 @@ preview of a focused link (Wikipedia's) doesn't open on the way back.
 **Readability** (Firefox's reader mode) or **Steed's own** small heuristic.
 Defuddle and Readability come with Steed (`browser/data`, MIT and Apache-2.0)
 and run in Steed's script world; their article becomes the same plain text
-blocks, and when one finds no article Steed's own has its turn. On 18 live
+blocks, spaced as the page shows them (Defuddle put a space between inline
+elements, so Wikipedia's /vɪm/ read "/ v ɪ m /"), and when one finds no
+article Steed's own has its turn. On 18 live
 pages Steed's own picked the wrong part of 5 (a photo caption on the BBC,
 Wikipedia's reference list, a two-line epigraph on an old-style essay site)
 where Defuddle found the article. When the article holds less than a third

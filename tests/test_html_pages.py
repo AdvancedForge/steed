@@ -40,13 +40,15 @@ class HtmlPageTests(unittest.TestCase):
         # "Unsaved changes" grew the bar at the foot, so Save changes moved
         # up under the pointer and the first click missed (power, round 9).
         window, _, controller = self.loaded()
+        # Only your own CSS can be unsaved now (the rest saves at once).
         where = "(r => [r.x, r.y, r.width])($('save').getBoundingClientRect())"
+        edit = "$('css').value = %r; $('css').dispatchEvent(new Event('input')); true"
         self.wait_for(lambda: self.value(controller, "$('dirty').hidden") is True)
         before = self.value(controller, where)
-        self.value(controller, "$('menu_bar').click(); true")
+        self.value(controller, edit % ":root { --muted: #777777; }")
         self.wait_for(lambda: self.value(controller, "$('dirty').hidden") is False)
         self.assertEqual(self.value(controller, where), before)
-        self.value(controller, "$('menu_bar').click(); true")
+        self.value(controller, edit % "")
         self.wait_for(lambda: self.value(controller, "$('dirty').hidden") is True)
         self.assertEqual(self.value(controller, where), before)
 
@@ -95,7 +97,12 @@ class HtmlPageTests(unittest.TestCase):
             )
         )
         self.assertEqual(self.value(controller, where), before)
-        self.value(controller, "$('newtab_menu').click(); true")  # A new change.
+        # A new change (to your CSS, the one part that waits for Save CSS).
+        self.value(
+            controller,
+            "$('css').value = '.x { color: red; }';"
+            " $('css').dispatchEvent(new Event('input')); true",
+        )
         self.wait_for(lambda: self.value(controller, "$('dirty').hidden") is False)
         shown = "getComputedStyle($(%r)).display"
         self.assertEqual(self.value(controller, shown % "notice"), "none")
@@ -348,16 +355,65 @@ class HtmlPageTests(unittest.TestCase):
                 "[...document.querySelectorAll('footer .actions button')]"
                 ".map(b => b.textContent)",
             ),
-            ["Steed's defaults", "Undo changes", "Save changes"],
+            ["Steed's defaults", "Undo CSS changes", "Save CSS"],
         )
         self.assertIn(
-            "Light or dark changes at once",
+            "saved as you make them",
             self.value(page, "$('apply-hint').textContent"),
         )
-        # An edit says it is unsaved until Save changes.
+        # Your CSS says it is unsaved until Save CSS; the rest saves at once.
         self.assertTrue(self.value(page, "$('dirty').hidden"))
         self.value(page, "$('show-home').click(); true")
+        self.assertTrue(self.value(page, "$('dirty').hidden"))
+        self.value(
+            page, "$('css').value = 'b{}'; $('css').dispatchEvent(new Event('input'))"
+        )
         self.assertFalse(self.value(page, "$('dirty').hidden"))
+
+    def test_style_saves_as_you_change_it_and_your_css_with_save_css(self):
+        # Power review, rounds 11 and 12: Style needed Save changes while
+        # the rest of Settings saves at once ("It's easy to leave Style
+        # thinking your changes stuck"). Colours, the accent, bars and the
+        # rest save as you change them; your own CSS waits for Save CSS and
+        # says so, a change elsewhere leaving it unsaved.
+        window, _, controller = self.loaded()
+        styles = controller.styles
+
+        def change(script):
+            self.value(controller, script + "; true")
+
+        change("$('menu_bar').click()")
+        self.wait_for(lambda: styles.get("global")["menu_bar"] is True)
+        self.wait_for(lambda: controller.notice == "Saved for this profile.")
+        self.assertTrue(self.value(controller, "$('dirty').hidden"))
+        # The accent swatch, as the colour picker leaves it.
+        change(
+            "$('advanced-colours').open = true; $('color-accent').value = '#aa3366';"
+            " $('color-accent').dispatchEvent(new Event('input'));"
+            " $('color-accent').dispatchEvent(new Event('change'))"
+        )
+        self.wait_for(lambda: styles.get("global")["colors"].get("accent") == "#aa3366")
+        # Your CSS waits, through other changes, and says so.
+        change(
+            "$('css').value = ':root { --muted: #777777; }';"
+            " $('css').dispatchEvent(new Event('input'))"
+        )
+        self.assertFalse(self.value(controller, "$('dirty').hidden"))
+        self.assertIn("CSS", self.value(controller, "$('dirty').textContent"))
+        change("$('status_bar').click()")
+        self.wait_for(lambda: styles.get("global")["status_bar"] is True)
+        self.assertEqual(styles.get("global")["css"], "")
+        self.assertFalse(self.value(controller, "$('dirty').hidden"))
+        self.click(controller, "save")
+        self.wait_for(
+            lambda: styles.get("global")["css"] == ":root { --muted: #777777; }"
+        )
+        self.wait_for(lambda: self.value(controller, "$('dirty').hidden"))
+        # Steed's defaults: at once, your CSS kept.
+        self.click(controller, "reset")
+        self.wait_for(lambda: styles.get("global")["menu_bar"] is False)
+        self.assertEqual(styles.get("global")["colors"], {})
+        self.assertEqual(styles.get("global")["css"], ":root { --muted: #777777; }")
 
     def test_style_says_which_profiles_it_styles(self):
         # "Whether my Style page accent CSS applies to every profile" (round

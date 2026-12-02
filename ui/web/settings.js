@@ -77,6 +77,8 @@ window.steedUI = {render(next) {
   if ($('tab_position') && document.activeElement !== $('tab_position')) $('tab_position').value = next.tab_position;
   if ($('browser_colours') && document.activeElement !== $('browser_colours')) $('browser_colours').value = next.browser_colours;
   if ($('browser_colours')) $('browser_colours').disabled = next.private;
+  accent(next.accent);
+  if ($('bookmarks_bar_mode') && document.activeElement !== $('bookmarks_bar_mode')) $('bookmarks_bar_mode').value = next.bookmarks_bar;
   text('default-status', next.default_browser ? 'Steed opens links from other apps.' : 'Open links from other apps in Steed.');
   $('make-default').hidden = !!next.default_browser;
   show('error', !!next.error); text('error', next.error);
@@ -144,6 +146,28 @@ for (const field of fields) {
 }
 $('tab_position').addEventListener('change', () => command('tab_position', {position: $('tab_position').value}));
 $('browser_colours').addEventListener('change', () => command('browser_colours', {value: $('browser_colours').value}));
+// View → Accent colour: Automatic, one of Steed's, or your own; at once.
+function accent(value) {
+  const list = $('accent_choice'), own = $('accent_own');
+  if (!list || !value) return;
+  const choices = value.choices.map(([hex, name]) => hex + name).join();
+  if (list.dataset.choices !== choices) {
+    list.dataset.choices = choices;
+    const automatic = list.options[0], yours = list.options[list.options.length - 1];
+    list.replaceChildren(automatic, ...value.choices.map(([hex, name]) => new Option(name, hex)), yours);
+  }
+  const known = value.choices.some(([hex]) => hex === value.chosen);
+  if (document.activeElement !== list) list.value = !value.chosen ? '' : known ? value.chosen : 'own';
+  if (document.activeElement !== own && value.shown) own.value = value.shown;
+  list.disabled = own.disabled = value.private;
+}
+$('accent_choice').addEventListener('change', () => {
+  const chosen = $('accent_choice').value;
+  if (chosen === 'own') $('accent_own').click();
+  else command('accent', {value: chosen});
+});
+$('accent_own').addEventListener('change', () => command('accent', {value: $('accent_own').value}));
+$('bookmarks_bar_mode').addEventListener('change', () => command('bookmarks_bar', {value: $('bookmarks_bar_mode').value}));
 document.addEventListener('click', event => {
   const nav = event.target.closest('button[data-section]');
   if (nav) { command('navigate', {section: nav.dataset.section}); return; }

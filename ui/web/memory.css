@@ -14,6 +14,9 @@
 .usage { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; align-items: start; }
 .stat { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
 .stat strong { display: block; font-size: 22px; } .stat span { color: var(--muted); font-size: 12px; }
+/* Two lines under every figure, so a label that wraps never moves what is
+   below (the list moved under the pointer: power, round 12). */
+.stat > span, .stat summary > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.35; min-height: calc(2em * 1.35); }
 /* A figure that says more on click: the card is its button. */
 details.stat summary { display: block; padding: 0 14px 0 0; font-size: inherit; font-weight: inherit; color: inherit; position: relative; }
 details.stat summary::-webkit-details-marker { display: none; }
@@ -41,6 +44,13 @@ details.stat > p { margin: 8px 0 0; font-size: 12px; }
 .heavy .profile { display: inline-block; padding: 1px 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); color: var(--muted); font-size: 11.5px; font-weight: 600; vertical-align: 1px; }
 .heavy strong { font-variant-numeric: tabular-nums; }
 .heavy button { padding: 4px 10px; font-size: 13px; }
+/* Each row keeps a button's height: unseen where it can't unload now. */
+.heavy button.placeholder { visibility: hidden; }
+.heavy button.inert { opacity: .55; cursor: default; }
 .option-intro { margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
 .option-intro:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+/* What a button did, at the foot of the window: said at the top, it moved
+   the page under the pointer (power, round 12). */
+.memory-shell #notice, .memory-shell #error { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 2; width: max-content; max-width: min(760px, calc(100% - 48px)); padding: 10px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); color: var(--ink); box-shadow: 0 6px 24px rgba(0, 0, 0, .25); }
+.memory-shell #error { border-color: var(--error, #d33); }
 .option-intro + .option { border-top: 0; padding-top: 4px; }

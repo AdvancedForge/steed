@@ -19,7 +19,7 @@ references, an epigraph); Defuddle found the article on all of them.
 from functools import lru_cache
 from pathlib import Path
 
-from ui.reader_view import EXTRACT, FOOTNOTES
+from ui.reader_view import EXTRACT, FOOTNOTES, PAGE_SPACING
 
 READER_ENGINES = ("defuddle", "readability", "steed")
 AGENT_PAGE_TEXT = ("article", "page")
@@ -28,6 +28,7 @@ MIN_ARTICLE = 400
 
 TO_BLOCKS = (
     FOOTNOTES
+    + PAGE_SPACING
     + r"""
 const toBlocks = html => {
   const doc = new DOMParser().parseFromString(html || '', 'text/html');
@@ -52,8 +53,10 @@ const toBlocks = html => {
       }
       continue;
     }
+    // Spaced as the page shows it (an extractor adds spaces between inline
+    // elements: PAGE_SPACING).
     const value = kind === 'pre' ? node.textContent.replace(/\s+$/, '')
-      : node.textContent.replace(/\s+/g, ' ').trim();
+      : respace(node.textContent.replace(/\s+/g, ' ').trim());
     if (!value) continue;
     blocks.push({type: kind, text: value.slice(0, 20000)});
     chars += value.length;

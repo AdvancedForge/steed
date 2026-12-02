@@ -257,7 +257,13 @@ loads, in front or not (`page_sleep.release_under`; `BrowserTab.page_released`
 keeps the engine from loading it again when its tab is shown, and the tab's
 state is its Steed page's, `BrowserTab.lifecycle`), and comes back when the
 tab leaves for a website. A web page under it (Settings opened in place of a
-page, which Back returns to) stays. Measured offscreen with software drawing
+page, which Back returns to) stays. That empty page keeps the Steed page's
+place in the tab's Back and Forward (`browser/steed_history.py`): leaving the
+Steed page for the tab's own page records which page it was (with its in-place
+Back and Forward, and Settings' section in `BrowserTab.steed_sections`) by
+history index in `BrowserTab.steed_places`, and Back or Forward to that index
+shows it again at once; an empty place with no Steed page to show is passed
+over, so about:blank never shows in Back or Forward. Measured offscreen with software drawing
 (round 11), every live view held about 12 MB in Steed's own process at
 1280 × 800 (about 4.5 MB at 640 × 400: the engine's software frames, freed only
 when the page is unloaded; freezing, Qt Quick's `releaseResources` and
@@ -305,7 +311,13 @@ the cookie list), with its inspectors working and resting; and how much of the c
 renderer process, read from `/proc`; tabs of one site that share a process are
 listed together, incognito tabs without their titles, each with its profile
 when windows of more than one profile are open), each with **Unload**,
-and **Free memory now**. That unloads every background tab except those that
+and **Free memory now**. The page never moves under the pointer as it
+refreshes: every figure's card is there every time (at 0 MB too) with room for
+two lines of label, every row of the list is a button's height, and while you
+point at the list (or use it from the keyboard) its rows keep their order, a
+tab being unloaded saying **Unloading…** and then **Unloaded** in its row, until
+you leave it; what a button did is said at the foot of the window, not above the
+page. That unloads every background tab except those that
 must keep running (above), including tabs that opened another or were opened by
 one, which the engine's advice (and so the timed unloading and low memory)
 keeps; it rests idle cookie helpers, frees a closed palette and returns freed
@@ -458,8 +470,9 @@ of its own), or use **View → Reset Layout** to return to today's defaults. The
   delete one. **Reset Layout** restores today's appearance and keeps the saved
   layouts available.
 
-Style's **Save changes** commits them to every window; **Undo changes** puts
-back the committed layout. Only what you changed is saved: unrelated edits from
+Style saves them as you change them (as Settings does) and every window
+follows; only your own CSS waits for **Save CSS**, and **Undo CSS changes**
+puts back what is saved. Only what you changed is saved: unrelated edits from
 another window are preserved, and competing changes to the same setting are
 refused with a message. Saved layouts act at once (save what is committed under
 a name, use one, delete one). Reset keeps committed named layouts. Sidebar
@@ -535,8 +548,9 @@ both disk and in-memory settings on failure.
 Open **Style → Layout → Quick-action panels** (Tools → Layout Settings… opens
 it there) and click **Add a panel**. Set a name, above or below the page and a
 plain or accent look; tick one to eight actions and use ↑ and ↓ to arrange
-them. Add up to two panels. **Save changes** commits to all windows, **Undo
-changes** discards the edit, and Reset removes panels while retaining named presets.
+them. Add up to two panels. Each change is saved for all windows as you make it
+(round 12: Style's Save, when the rest of Settings saves at once, read as
+saved when it wasn't), and Reset removes panels while retaining named presets.
 The Browser text selector provides normal or 15% larger menu, toolbar, tab,
 find/status and panel text. It does not change website font sizes or page zoom.
 

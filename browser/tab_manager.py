@@ -88,6 +88,10 @@ class ClosedTab:
     index: int
     # The page's Back and Forward (webengine history bytes), kept in memory.
     history: bytes = b""
+    # Its Steed pages as they were (BrowserWindow._steed_kept): where each was
+    # (Settings' section), the pages shown in place before and after the one
+    # it showed, and those left at places in its Back and Forward.
+    steed: dict = field(default_factory=dict)
 
 
 class ClosedTabHistory:
@@ -98,10 +102,15 @@ class ClosedTabHistory:
         self._profiles: dict[str, list[ClosedTab]] = {}
 
     def push(
-        self, profile: str, state: TabState, index: int, pages: bytes = b""
+        self,
+        profile: str,
+        state: TabState,
+        index: int,
+        pages: bytes = b"",
+        steed: dict | None = None,
     ) -> None:
         history = self._profiles.setdefault(profile, [])
-        history.append(ClosedTab(state, index, pages))
+        history.append(ClosedTab(state, index, pages, dict(steed or {})))
         del history[: -self.limit]
 
     def pop(self, profile: str) -> ClosedTab | None:

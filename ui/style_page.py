@@ -476,8 +476,8 @@ class StylePage(QWidget):
             self.manager.registry.commit_layout(edited, base=base)
         except LayoutConflict:
             self.error = (
-                "Another window changed the tabs or layout. Undo changes and "
-                "save again."
+                "Another window changed the tabs or layout at the same time. Undo "
+                "CSS changes shows what is saved now; then make your change again."
             )
             return
         self.layout_base = preferences_from_config(self.window.config)

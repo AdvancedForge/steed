@@ -918,6 +918,112 @@ class MemoryModeTests(unittest.TestCase):
         # Gone, it leaves the list within moments.
         self.wait(lambda: "Heavy" not in self.page_text(page, "heavy"), timeout=3)
 
+    def test_memory_page_rows_keep_their_place_under_the_pointer(self):
+        # Power review, round 12: the first Unload click missed, the page's
+        # layout having moved under the pointer as it refreshed (a card came
+        # and went, a label wrapped, a row lost its button, a note appeared
+        # at the top). While you point at the list its rows keep their place
+        # and height; when you leave it, the heaviest come first again.
+        def usage(heavy, background=0, programs=("Claude Code",)):
+            part = {"count": 1, "mb": 50}
+            return {
+                "available": True,
+                "total_mb": 2000,
+                "parts": {
+                    "steed": part,
+                    "pages": part,
+                    "background": {"count": background, "mb": 6 * background},
+                    "engine": part,
+                    "programs": part,
+                },
+                "programs": list(programs),
+                "processes": {},
+                "tabs": {"active": 3, "frozen": 0, "unloaded": 0},
+                "heavy": heavy,
+                "profiles": 1,
+                "inspectors": {"awake": 0, "total": 0},
+            }
+
+        def row(pid, name, mb, unload=True, unloading=False):
+            return {
+                "pid": pid,
+                "mb": mb,
+                "names": [name],
+                "profile": "Global",
+                "unload": unload,
+                "unloading": unloading,
+            }
+
+        now = {
+            "usage": usage(
+                [row(101, "Alpha", 500), row(102, "Beta", 300)]
+                + [row(103, "Gamma", 100, unload=False)],
+                background=1,
+            )
+        }
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        page = tab.workspace_controller
+        self.wait(lambda: page.surface.ready)
+        page.timer.stop()
+
+        def js(source):
+            out = []
+            page.surface.page.runJavaScript(source, out.append)
+            self.wait(lambda: out)
+            return out[0]
+
+        rows = (
+            "[...document.querySelectorAll('#heavy li')].map(li => [li.firstChild"
+            ".textContent, Math.round(li.getBoundingClientRect().top),"
+            " li.clientHeight, (li.querySelector('button') || {}).textContent || ''])"
+        )
+        with patch.object(memory_modes, "usage", lambda windows: now["usage"]):
+            page.publish()
+            self.wait(lambda: len(js(rows) or []) == 3)
+            # Settled: the page has finished laying itself out.
+            self.settle(1)
+            before = js(rows)
+            # Every row as tall as one with Unload, Gamma's too.
+            self.assertEqual(len({height for _, _, height, _ in before}), 1)
+            js(
+                "document.getElementById('heavy').dispatchEvent(new PointerEvent("
+                "'pointerenter')); document.querySelector('#heavy button').click(); 1"
+            )
+            self.wait(
+                lambda: "Unloading" in page.notice or "keep running" in (page.notice)
+            )
+            # Alpha unloading, Beta now heaviest, Delta new, a card gone, a
+            # longer label: nothing moves.
+            now["usage"] = usage(
+                [row(104, "Delta", 900), row(102, "Beta", 700)]
+                + [row(101, "Alpha", 500, unload=False, unloading=True)]
+                + [row(103, "Gamma", 100, unload=False)],
+                programs=("Claude Code ×2", "Codex", "notifyd.py", "Agent tools"),
+            )
+            page.publish()
+            self.wait(
+                lambda: (
+                    js("document.querySelector('#heavy strong').textContent")
+                    == "Unloading…"
+                )
+            )
+            shown = js(rows)
+            self.assertEqual(
+                [(name, top, height) for name, top, height, _ in shown],
+                [(name, top, height) for name, top, height, _ in before],
+            )
+            # Unloaded, it stays as a row saying so.
+            now["usage"] = usage([row(104, "Delta", 900), row(102, "Beta", 700)])
+            page.publish()
+            self.wait(lambda: js(rows)[0][3] == "Unloaded")
+            self.assertEqual([row[:3] for row in js(rows)], [row[:3] for row in before])
+            # Left, the list follows memory use again.
+            js(
+                "document.getElementById('heavy').dispatchEvent(new PointerEvent("
+                "'pointerleave')); 1"
+            )
+            self.wait(lambda: [r[0] for r in js(rows)] == ["Delta", "Beta"])
+
     def test_memory_figures_add_up_and_name_what_steed_started(self):
         # The page showed Steed's own process and the pages' processes only:
         # the engine's other helpers and the programs Steed started (an

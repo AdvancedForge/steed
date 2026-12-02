@@ -20,7 +20,7 @@ function withGlobal(text) {
 }
 function stat(key, value, label, details) {
   const strong = document.createElement('strong'), span = document.createElement('span');
-  strong.textContent = value; span.append(...[].concat(label));
+  strong.textContent = value; span.append(...[].concat(label)); span.title = span.textContent;
   if (!details) {
     const box = document.createElement('div'); box.className = 'stat'; box.append(strong, span); return box;
   }
@@ -47,9 +47,11 @@ function usage(data) {
   // Page processes with no page: a site's service worker keeps its process,
   // and what its tab used, for up to a minute after its last tab closed (an
   // unloaded last tab's ends at once: memory_modes.end_leftovers).
-  if (background.count) target.append(stat('background', background.mb + ' MB', 'Background work', 'Sites\' and extensions\' background work without a tab, in ' + count(background.count, 'process', 'processes') + '. Unloading a site\'s last tab ends its work at once; after closing it, it ends within a minute.'));
-  if (engine.count) target.append(stat('engine', engine.mb + ' MB', 'Browser helpers', 'The web engine\'s helpers, in ' + count(engine.count, 'process', 'processes') + '.'));
-  if (programs.count) target.append(stat('programs', programs.mb + ' MB', (data.programs || []).join(', '), count(programs.count, 'program', 'programs') + ' Steed started.'));
+  // Every card every time, at 0 MB too: a card coming and going moved the
+  // list below under the pointer (power, round 12).
+  target.append(stat('background', background.mb + ' MB', 'Background work', 'Sites\' and extensions\' background work without a tab, in ' + count(background.count, 'process', 'processes') + '. Unloading a site\'s last tab ends its work at once; after closing it, it ends within a minute.'),
+    stat('engine', engine.mb + ' MB', 'Browser helpers', 'The web engine\'s helpers, in ' + count(engine.count, 'process', 'processes') + '.'),
+    stat('programs', programs.mb + ' MB', (data.programs || []).join(', ') || 'Programs Steed started', count(programs.count, 'program', 'programs') + ' Steed started (agents, their tools).'));
   // Every tab once, then how many run, are frozen and are unloaded, so the
   // parts add up to it ("11 tabs running" over "10 frozen · 1 unloaded" read
   // as if frozen tabs ran too: power, round 11).
@@ -77,10 +79,28 @@ function sharingStat(sharing, helpers) {
   // What it shares, not only its name ("Sign-in sharing" read as jargon).
   return stat('sharing', sharing.on ? 'On' : 'Off', withGlobal('Global\'s sign-ins in your other profiles'), 'Sign-in sharing. ' + details + ' Settings → Privacy & security changes it.');
 }
-// The tabs using the most memory, heaviest first, each with Unload.
+// The tabs using the most memory, heaviest first, each with Unload. Rows keep
+// their place while you point at the list or use it from the keyboard (the
+// list moved under the first Unload click: power, round 12): their figures
+// change in place, a tab unloaded meanwhile stays as a row saying so and new
+// ones wait, until you leave the list, when the heaviest come first again.
+let lastUsage = null, shownRows = [], pointerInside = false;
+const asked = new Set();
+function held() {
+  const list = $('heavy');
+  return shownRows.length > 0 && (pointerInside || list.contains(document.activeElement));
+}
 function heavy(data) {
-  const target = $('heavy'); target.replaceChildren();
-  const groups = (data && data.available && data.heavy) || [];
+  lastUsage = data;
+  const target = $('heavy');
+  const focused = target.contains(document.activeElement) ? document.activeElement.dataset.pid : null;
+  target.replaceChildren();
+  let groups = (data && data.available && data.heavy) || [];
+  if (held()) {
+    const fresh = new Map(groups.map(group => [group.pid, group]));
+    groups = shownRows.map(row => fresh.get(row.pid) || {...row, gone: true, unload: false, unloading: false});
+  }
+  shownRows = groups;
   $('heavy-heading').hidden = !groups.length;
   for (const group of groups) {
     const item = document.createElement('li'), name = document.createElement('span'), size = document.createElement('strong');
@@ -93,17 +113,31 @@ function heavy(data) {
       name.title = group.profile + ': ' + name.title;
     }
     // Being unloaded (the site saves its state first): its figure is about to go.
-    size.textContent = group.unloading ? 'Unloading…' : group.mb + ' MB';
+    size.textContent = group.gone ? '—' : group.unloading ? 'Unloading…' : group.mb + ' MB';
     item.append(name, size);
-    if (group.unload) {
-      const button = document.createElement('button');
-      button.textContent = 'Unload'; button.setAttribute('aria-label', 'Unload ' + group.names.join(', '));
-      button.onclick = () => command('unload', {pid: group.pid});
-      item.append(button);
-    } else item.append(document.createElement('span'));
+    // Every row has its button, so each keeps its height: one that can't
+    // unload now holds the place of one, unseen; one unloading or unloaded
+    // says so and keeps the keyboard.
+    const button = document.createElement('button');
+    button.dataset.pid = String(group.pid);
+    button.textContent = 'Unload'; button.setAttribute('aria-label', 'Unload ' + group.names.join(', '));
+    const done = group.gone && asked.has(group.pid);
+    if (group.unload) button.onclick = () => { if (!busy) asked.add(group.pid); command('unload', {pid: group.pid}); };
+    else if (group.unloading || done) {
+      // Its figure says it is unloading; then the button says it is done.
+      button.textContent = group.unloading ? 'Unload' : 'Unloaded';
+      button.setAttribute('aria-disabled', 'true'); button.className = 'inert';
+    } else { button.className = 'placeholder'; button.tabIndex = -1; button.setAttribute('aria-hidden', 'true'); }
+    item.append(button);
     target.append(item);
+    if (focused === button.dataset.pid) button.focus();
   }
 }
+// Left: the list follows memory use again.
+function release() { if (!held() && lastUsage) heavy(lastUsage); }
+$('heavy').addEventListener('pointerenter', () => { pointerInside = true; });
+$('heavy').addEventListener('pointerleave', () => { pointerInside = false; release(); });
+$('heavy').addEventListener('focusout', () => setTimeout(release));
 function label(option, value) {
   const choice = option.choices.find(c => JSON.stringify(c.value) === JSON.stringify(value));
   return choice ? choice.label : String(value);

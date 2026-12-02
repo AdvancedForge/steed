@@ -104,6 +104,25 @@ QUOTED = (
 ).encode()
 
 
+# An encyclopedia's pronunciation, a span a letter, and a word half in bold:
+# Defuddle put a space between each ("/ v ɪ m /", "v i im proved").
+IPA = (
+    '<meta charset="utf-8"><title>Vim</title><main><h1>Vim (text editor)</h1>'
+    '<p><b>Vim</b> (<span class="IPA" lang="en-fonipa"><a href="/wiki/IPA">/'
+    '<span style="border-bottom:1px dotted"><span title="v">v</span>'
+    '<span title="i">ɪ</span><span title="m">m</span></span>/</a></span>;'
+    '<sup class="reference"><a href="#note-5">[5]</a></sup> short for <b>v</b>i'
+    " <b>im</b>proved) is a free and open-source text editor that runs in a"
+    " terminal and as a graphical program called gvim.</p>"
+    + "".join(
+        f"<p>Water is H<sub>2</sub>O, energy is mc<sup>2</sup>, and <i>Bram</i>"
+        f" <b>Moolenaar</b> wrote the editor in the early nineties ({n}).</p>"
+        for n in range(6)
+    )
+    + "</main>"
+).encode()
+
+
 def png_bytes():
     from PyQt6.QtCore import QBuffer, QIODevice
     from PyQt6.QtGui import QColor, QImage
@@ -135,6 +154,8 @@ class Pages(BaseHTTPRequestHandler):
             if self.path == "/footnotes"
             else QUOTED
             if self.path == "/quoted"
+            else IPA
+            if self.path == "/ipa"
             else GUIDE
             if self.path == "/guide"
             else IMAGES.get(self.path, ARTICLE)
@@ -623,6 +644,21 @@ class ReaderTests(unittest.TestCase):
                 self.assertIn('codename "Quantum" to promote parallelism', text)
                 self.assertIn('said "the team" (0)', text)
                 self.assertNotIn('" Quantum "', text)
+
+    def test_inline_text_reads_as_the_page_shows_it(self):
+        # Power review, round 12: Reader showed Wikipedia's /vɪm/ as
+        # "/ v ɪ m /". Spans and bold letters inside a word stay joined, and
+        # words the page spaces stay spaced.
+        for engine in ("defuddle", "readability", "steed"):
+            with self.subTest(engine=engine):
+                found = self.read_with(engine, "/ipa")
+                text = " ".join(b["text"] for b in found["blocks"])
+                if engine != "readability":  # Readability leaves it out.
+                    self.assertIn("Vim (/vɪm/; short for vi improved)", text)
+                self.assertIn("short for vi improved)", text)
+                self.assertIn("Water is H2O, energy is mc2, and Bram Moolenaar", text)
+                for stray in ("/ v ɪ m /", "v i im proved", "H 2 O", "mc 2"):
+                    self.assertNotIn(stray, text)
 
     def test_defuddle_and_readability_read_old_style_essays(self):
         steed = self.read_with("steed", "/essay")
