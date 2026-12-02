@@ -118,24 +118,29 @@ with its own CSS and JavaScript (up to 256 KB), kept per profile (up to 12).
 
 ### Agent permissions (`steed:access`)
 
-One place to choose how much agents and your own pages may do. Each area has
-presets — **Nothing**, **Ask** and **Everything** — over individual capabilities,
-each Never, Ask or Always (changing one shows the area as Custom).
+One place to choose how much agents and your own pages may do, from the top:
 
-- **Agents** (default Ask): read and browse pages; type, click and submit;
-  screenshots and mouse/keyboard; files and downloads; run generated code;
-  connected apps; your signed-in profiles. A request needing any Never
-  capability is refused with the reason, without a prompt; one needing only
-  Always capabilities is approved without a prompt; anything else asks as
-  before, except **Reading public websites in a private window**: opening
-  and reading public sites (scripts running, nothing typed or sent) in a
-  private window, without your sign-ins, doesn't ask by default (**Don't ask
-  for public sites**); **Ask every time** brings that popup back, and a site
-  you allow with **Allow every time** in a popup stays allowed. Your own tabs
-  and signed-in profiles, pressing buttons and sending forms, your network
-  and files still ask. Settings apply to new requests. **Approve every agent request
-  (unsafe)**, at the bottom of this page (this run only, after a warning),
-  still approves everything except capabilities set to Never.
+- **How much agents ask first** (also in Settings → Agents): **Always ask**,
+  **Read public sites** (the default: reading public websites in a private
+  window, without your sign-ins, doesn't ask; your own tabs, buttons, forms,
+  sign-ins and downloads ask), **Read everything** (reading doesn't ask, your
+  open tabs too) or **YOLO** (nothing asks; confirmed once in plain words).
+  See [agents](agents.md) for what each covers.
+- **Sites with their own rule**: Ask every time, Don't ask, Never or Follow
+  the mode, before the mode. Add a site, change or remove one; the starter
+  list (banking, payments, health, email and password sites, which ask every
+  time) is folded under one line, with **Remove the starter list**. The site
+  icon's **Agents on This Site** and a popup's **Always on this site** /
+  **Never on this site** change the same list.
+- **What each kind of thing may do** (Agents, default Ask): presets —
+  **Nothing**, **Ask** and **Everything** — over capabilities, each Never, Ask
+  or Always (changing one shows the area as Custom): read and browse pages;
+  type, click and submit; screenshots and mouse/keyboard; files and downloads;
+  run generated code; connected apps; your signed-in profiles. A request
+  needing any Never capability is refused with the reason, in every mode; Ask
+  follows the mode; one needing only Always capabilities is approved without a
+  prompt (public sites and Downloads only), except in Always ask. Settings apply
+  to new requests.
 - **Local pages** (default Nothing): web data, open tabs, history and bookmarks
   for your custom New Tab and Welcome pages and panel apps, as above.
 
