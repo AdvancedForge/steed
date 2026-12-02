@@ -2460,6 +2460,53 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertIn("[Attached tab: kettles at DuckDuckGo", sent["text"])
         self.wait_for(lambda: self.value(sidebar, "$('suggestions').hidden"))
 
+    def test_a_chat_started_from_welcome_opens_on_a_handshake_then_one_question(
+        self,
+    ):
+        # Design review: when an agent connects from Welcome, a short
+        # handshake card (the agent and Steed meeting), then the first
+        # suggested question, instead of the usual three.
+        window, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        self.assertTrue(self.value(sidebar, "$('handshake').hidden"))
+        with patch.object(sidebar, "chat_agent", return_value="codex"):
+            with patch.object(
+                sidebar, "_agent_choices", return_value=[("codex", "Codex")]
+            ):
+                sidebar.greet(task)
+                self.wait_for(lambda: not self.value(sidebar, "$('handshake').hidden"))
+                self.assertEqual(
+                    self.value(sidebar, "$('handshake-text').textContent"),
+                    "Codex is connected to Steed. Try this first:",
+                )
+                self.assertEqual(
+                    self.value(sidebar, "$('handshake-initial').textContent"), "C"
+                )
+                self.assertTrue(self.value(sidebar, "$('suggestions').hidden"))
+                self.assertFalse(self.value(sidebar, "$('handshake-ask').hidden"))
+                # While it connects: the line between them runs, no question yet.
+                self.value(
+                    sidebar,
+                    "(() => { window.connected = structuredClone(state);"
+                    " const next = structuredClone(state); next.active = false;"
+                    " window.steedUI.render(next); return true; })()",
+                )
+                self.assertEqual(
+                    self.value(sidebar, "$('handshake-text').textContent"),
+                    "Connecting Codex to Steed…",
+                )
+                self.assertTrue(self.value(sidebar, "$('handshake-ask').hidden"))
+                self.value(sidebar, "window.steedUI.render(window.connected); true")
+                self.wait_for(
+                    lambda: not self.value(sidebar, "$('handshake-ask').hidden")
+                )
+                self.value(sidebar, "$('handshake-ask').click(); true")
+                self.wait_for(lambda: self.service.messages.read(task)["messages"])
+        (sent,) = self.service.messages.read(task)["messages"]
+        self.assertEqual(sent["text"], "What can you do in Steed?")
+        self.wait_for(lambda: self.value(sidebar, "$('handshake').hidden"))
+
     def test_a_new_chats_question_has_room_above_the_ways_to_ask(self):
         # Round 9 (ai): with another chat going, the centred question took a
         # second line and ran into the left-aligned tips under it.

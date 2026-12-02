@@ -13445,6 +13445,26 @@ class BrowserWindow(QMainWindow):
         self._settings_applied()
         registry.start_pages.changed.emit(profile)  # The page shows the answer.
 
+    def _welcome_agent(self, tab, agent):
+        """Welcome's Connect: the agent for new chats, a chat with it in the
+        sidebar that opens on a handshake and a first question, and Welcome
+        done (New Tab in its place). Not set up after all: its setup."""
+        self._show_agent_panel()
+        sidebar = self.agent_sidebar
+        if sidebar is None:
+            return
+        if agent not in dict(sidebar._agent_choices()):
+            sidebar._assistant_chosen("coding", None)
+            return
+        sidebar.set_agent(agent)
+        task = sidebar.start_chat(agent)
+        if task is None:
+            return
+        sidebar.greet(task)
+        if not self.profile_manager.is_search_profile():
+            self.config.set("welcome_completed", True)
+        self._navigate_tab_to_url(tab, NEW_TAB)
+
     def _welcome_look(self, name):
         """Welcome's look: Steed's own or one of Style's four personalities,
         at once (the page, and Steed's other pages and bars, take it on)."""
@@ -13541,6 +13561,14 @@ class BrowserWindow(QMainWindow):
             and [key for key, _ in params] == ["q", "a"]
         ):
             self._welcome_answer(params[0][1], params[1][1])
+        elif (
+            action == "welcome-agent"
+            and action_page(tab.url()) == "welcome"
+            and len(params) == 1
+            and params[0][0] == "name"
+            and params[0][1] in ("codex", "claude")
+        ):
+            self._welcome_agent(tab, params[0][1])
         elif (
             action == "welcome-look"
             and action_page(tab.url()) == "welcome"

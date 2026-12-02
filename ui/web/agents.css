@@ -329,14 +329,40 @@
 .workspace .suggestions[hidden] { display: none; }
 .workspace .suggestions-about { margin: 0 0 6px; font-size: var(--text-xs); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .workspace .suggestion-list { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.workspace .suggestion { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 32px; padding: 6px 12px 6px 10px;
+.workspace :is(.suggestion, .handshake-ask) { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 32px; padding: 6px 12px 6px 10px;
   border: 1px solid color-mix(in srgb, var(--agent) 28%, var(--border)); border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--agent) 6%, var(--surface)); box-shadow: none; color: var(--ink);
   font-size: var(--text-sm); font-weight: 550; text-align: left; cursor: pointer;
   transition: background var(--motion-micro) var(--ease-enter), border-color var(--motion-micro) var(--ease-enter), transform var(--motion-micro) var(--ease-enter); }
-.workspace .suggestion::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--agent); opacity: .75; }
-.workspace .suggestion:hover:enabled { background: var(--agent-soft); border-color: var(--agent); transform: translateX(2px); }
-@media (prefers-reduced-motion: reduce) { .workspace .suggestion:hover:enabled { transform: none; } }
+.workspace :is(.suggestion, .handshake-ask)::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--agent); opacity: .75; }
+.workspace :is(.suggestion, .handshake-ask):hover:enabled { background: var(--agent-soft); border-color: var(--agent); transform: translateX(2px); }
+@media (prefers-reduced-motion: reduce) { .workspace :is(.suggestion, .handshake-ask):hover:enabled { transform: none; } }
+/* Started from Welcome: the agent and Steed meet (a line runs between
+   their marks while it connects), then one question to start with. */
+.workspace .handshake { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px 16px;
+  border-radius: var(--radius-card); background: var(--agent-soft); border: 1px solid color-mix(in srgb, var(--agent) 28%, transparent);
+  animation: handshake-in var(--motion-panel) var(--ease-enter) both; }
+.workspace .handshake[hidden] { display: none; }
+.workspace .handshake-marks { display: flex; align-items: center; gap: 8px; }
+.workspace .handshake .mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-control);
+  font-size: var(--text-md); font-weight: var(--weight-display); }
+.workspace .handshake .agent-mark { background: var(--agent); color: var(--surface); }
+.workspace .handshake .steed-mark { background: var(--ink); color: var(--surface); }
+.workspace .handshake .steed-mark svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round; }
+.workspace .handshake-line { position: relative; width: 56px; height: 2px; overflow: hidden; border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--agent) 30%, transparent); transition: background-color var(--motion-panel) var(--ease-enter); }
+.workspace .handshake-line i { position: absolute; top: 0; bottom: 0; left: 0; width: 16px; border-radius: inherit; background: var(--agent);
+  animation: handshake-travel 1.1s var(--ease-enter) infinite; }
+.workspace .handshake.connected .handshake-line { background: var(--agent); }
+.workspace .handshake.connected .handshake-line i { display: none; }
+.workspace .handshake.connected .mark { animation: handshake-meet var(--motion-panel) var(--ease-enter); }
+.workspace .handshake-text { margin: 0; font-size: var(--text-sm); font-weight: var(--weight-label); color: var(--ink); }
+@keyframes handshake-in { from { opacity: 0; transform: translateY(6px) scale(var(--popover-scale)); } }
+@keyframes handshake-travel { from { transform: translateX(-16px); } to { transform: translateX(56px); } }
+@keyframes handshake-meet { 50% { transform: scale(1.08); } }
+:root[data-effects=minimal] .workspace .handshake-line i { animation: none; left: 20px; }
+@media (prefers-reduced-motion: reduce) { .workspace .handshake, .workspace .handshake .mark, .workspace .handshake-line i { animation: none; } }
 .workspace .ways-line { margin: 2px 0 0; font-size: var(--text-xs); line-height: 1.45; color: var(--muted); }
 .workspace .ways-line kbd { font: inherit; font-weight: 600; color: var(--ink); }
 .workspace .ways-line em { font-style: normal; color: var(--ink); }

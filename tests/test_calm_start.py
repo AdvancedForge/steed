@@ -23,13 +23,12 @@ class PieceTests(unittest.TestCase):
         for step in ('id="look"', 'id="you"', 'id="bring"', 'id="agent"'):
             self.assertIn(step, page)
         self.assertIn("steed://action/import", page)
-        self.assertIn("steed://action/agents", page)
         # Every way to bring an assistant, and none needed.
         for kind in ("local", "key", "coding", "website", "cloud"):
             self.assertIn(f"steed://action/assistant?kind={kind}", page)
         self.assertIn("works fully without one", page)
         ready = welcome_steps("photo", glass=False, ready=["Codex"])
-        self.assertIn("Already on this computer: Codex", ready)
+        self.assertIn("Connect Codex", ready)
         # Done, skip, or Start browsing at the end of the tour.
         self.assertEqual(page.count("steed://action/start"), 4)
         self.assertNotIn("<script", page)
@@ -121,6 +120,20 @@ class PieceTests(unittest.TestCase):
         for screen in ("look", "look-new-tab"):
             body = chosen.split(f'<section id="{screen}"')[1].split("</section>")[0]
             self.assertIn('<div class="preview glass photo"', body)
+
+    def test_welcomes_agent_step_connects_one_or_is_set_up_later(self):
+        # Design reviews: a visible "set up later", and the agents already on
+        # this computer connect in place.
+        page = welcome_steps("photo", glass=False, ready=["Codex", "Claude Code"])
+        agent = page.split('<section id="agent"')[1].split("</section>")[0]
+        later = agent.split("Set up later")[0].rsplit("<a ", 1)[1]
+        self.assertIn('class="button later"', later)
+        self.assertIn('href="steed://action/start"', later)
+        self.assertLess(agent.index("Connect Codex"), agent.index("Or another way"))
+        self.assertIn('href="steed://action/welcome-agent?name=claude"', agent)
+        plain = welcome_steps("photo", glass=False)
+        self.assertNotIn("welcome-agent", plain)
+        self.assertIn("Set up later", plain)
 
     def test_welcome_shows_what_is_chosen(self):
         page = welcome_steps("color", glass=True)
@@ -421,6 +434,31 @@ class TipTests(unittest.TestCase):
             js("document.documentElement.scrollHeight"), js("innerHeight")
         )
 
+    def test_connecting_an_agent_from_welcome_greets_and_ends_welcome(self):
+        window = self.window
+        tab = window._new_tab(url="steed://welcome/#agent", return_tab=True)
+        self.wait(lambda: tab.url().host() == "welcome")
+        window._show_agent_panel()
+        sidebar = window.agent_sidebar
+        with (
+            patch.object(sidebar, "_agent_choices", return_value=[("codex", "Codex")]),
+            patch.object(sidebar, "start_chat", return_value="task-1") as start,
+            patch.object(sidebar, "chat_agent", return_value="codex"),
+        ):
+            window._start_page_action(
+                tab, QUrl("steed://action/welcome-agent?name=nonsense")
+            )
+            start.assert_not_called()
+            window._start_page_action(
+                tab, QUrl("steed://action/welcome-agent?name=codex")
+            )
+            start.assert_called_once_with("codex")
+            self.assertEqual(sidebar._greeted, {"task-1"})
+            sidebar._task_id = "task-1"
+            self.assertEqual(sidebar._handshake(), "Codex")
+        self.assertTrue(window.config.get("welcome_completed"))
+        self.wait(lambda: tab.url().host() == "newtab")
+
     def test_welcome_slides_between_screens_but_not_when_an_answer_shows(self):
         # Design reviews: a short horizontal slide between steps. Forward
         # comes in from the right, Back from the left; an answer (which
@@ -469,8 +507,11 @@ class TipTests(unittest.TestCase):
 
         self.assertEqual(display_url(QUrl("steed://welcome/#agent")), "steed:welcome")
         self.assertEqual(display_url(QUrl("steed://dashboard/#x")), "steed:dashboard#x")
-        self.assertIn("Choose one", assistant_cards(("Codex", "Claude Code")))
-        self.assertIn("Choose it", assistant_cards(("Codex",)))
+        both = assistant_cards(("Codex", "Claude Code"))
+        self.assertIn("welcome-agent?name=codex", both)
+        self.assertIn("welcome-agent?name=claude", both)
+        self.assertNotIn("Claude Code</span>", assistant_cards(("Codex",)))
+        self.assertNotIn("welcome-agent", assistant_cards(()))
         page = self.window.profile_manager.registry.start_pages.render(
             "global", "welcome"
         ).decode()

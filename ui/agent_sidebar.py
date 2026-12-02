@@ -348,6 +348,9 @@ class AgentSidebar(QDockWidget):
         # {task: (text, draft version)}: sent while the chat still connected
         # (_hold_send), to go once it is.
         self._held_sends = {}
+        # Chats started from Welcome's Connect: a handshake, then a first
+        # question, until something is said in them.
+        self._greeted = set()
         self._switches_cancelled = 0
         # The agent the open chat may switch to, while Steed asks.
         self._switching = None
@@ -1210,6 +1213,8 @@ class AgentSidebar(QDockWidget):
                 for key, name in choices
             ],
             send_result=dict(self._send_result),
+            # Started from Welcome: the agent meeting Steed, by name.
+            handshake=self._handshake(),
             # A message waiting for this chat to connect, shown as sending.
             held=(self._held_sends.get(self._task_id) or (None,))[0],
             cost_ask=chat_cost_ask(self._config()),
@@ -2564,6 +2569,18 @@ class AgentSidebar(QDockWidget):
         except _ERRORS as error:
             self._error = str(error)
         self.refresh()
+
+    def greet(self, task_id):
+        """A chat started from Welcome's Connect: it opens on a short
+        handshake (the agent and Steed meeting), then a first question."""
+        self._greeted.add(task_id)
+        self._publish()
+
+    def _handshake(self):
+        """The open chat's agent by name, while it greets you; else None."""
+        if self._task_id not in self._greeted:
+            return None
+        return dict(self._agent_choices()).get(self.chat_agent(self._task_id))
 
     def add_assistant(self):
         from ui.add_assistant import AddAssistantDialog

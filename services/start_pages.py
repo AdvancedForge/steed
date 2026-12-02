@@ -1580,21 +1580,33 @@ ASSISTANT_CARDS = (
 )
 
 
+# Coding agents Welcome can connect at once, by the names it finds them by.
+READY_AGENTS = {"Codex": "codex", "Claude Code": "claude"}
+
+
 def assistant_cards(ready=()):
-    """Links into each setup; ready names what is already on this computer."""
+    """Links into each setup; ready names what is already on this computer,
+    each first as a card that connects it at once (a chat in the sidebar,
+    and Welcome done)."""
+    connect = "".join(
+        f'<a class="answer connect" href="steed://action/welcome-agent?name={key}">'
+        + welcome_art("agent.connect")
+        + f'<span class="answer-label">Connect {escape(name)}</span>'
+        '<span class="answer-caption">On this computer, ready now</span></a>'
+        for name, key in READY_AGENTS.items()
+        if name in ready
+    )
     cards = "".join(
         f'<a class="assistant" href="steed://action/assistant?kind={kind}">'
         f"<strong>{escape(title)}</strong><span>{escape(text)}</span></a>"
         for kind, title, text in ASSISTANT_CARDS
     )
-    note = (
-        f'<p class="ready">Already on this computer: {escape(" and ".join(ready))}. '
-        + ("Choose one" if len(ready) > 1 else "Choose it")
-        + " in the agent panel.</p>"
-        if ready
-        else ""
+    if not connect:
+        return f'<div class="assistants">{cards}</div>'
+    return (
+        f'<div class="answers two ready">{connect}</div>'
+        f'<p class="also">Or another way:</p><div class="assistants">{cards}</div>'
     )
-    return f'<div class="assistants">{cards}</div>{note}'
 
 
 def installed_assistants():
@@ -1635,6 +1647,7 @@ WELCOME_ART = {
     "ads.off": "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM4 4l16 16",
     "bring.browser": "M3 5h18v14H3zM3 9h18M12 11.5v5M9.5 14l2.5 2.5 2.5-2.5",
     "bring.file": "M6 3h8l4 4v14H6zM14 3v4h4M10 11v6l2-1.5 2 1.5v-6z",
+    "agent.connect": "M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0zM12 16v5",
 }
 
 
@@ -1884,11 +1897,14 @@ AGENT_STEP = (
     "Agents. Codex and Claude Code can also search the web with their own "
     "tools, outside Steed (Agent permissions turns that off).</p></details>"
 )
+# Skipping it is a choice you can see (design review): Set up later starts
+# browsing; the Agents menu and the agent panel's Add an assistant wait.
 AGENT_ACTIONS = (
     '<div class="actions"><a class="back" href="#bring">Back</a>'
     '<a class="button secondary" href="#tour">What can it do?</a>'
-    '<a class="button secondary" href="steed://action/agents">Open the agent panel</a>'
-    '<a class="button" href="steed://action/start">Start browsing</a></div></section>'
+    '<a class="button later" href="steed://action/start"'
+    ' title="Start browsing; the Agents menu connects one whenever you like.">'
+    "Set up later</a></div></section>"
 )
 # Agent features off (Never, a plain browser): the way back, not assistants.
 PLAIN_STEP = (
@@ -2549,6 +2565,14 @@ html[data-slide=back] .step:target { animation: slide-back var(--motion-panel) v
 .step .assistant strong { font-size: var(--text-md); }
 .step .assistant span { font-size: var(--text-sm); color: var(--text-secondary); }
 .step .ready { font-size: var(--text-sm); color: var(--text-secondary); }
+.step .answers.ready { margin-top: 18px; }
+.step .answer.connect { min-height: 0; border-color: color-mix(in srgb, var(--agent) 40%, var(--line-strong));
+  background: color-mix(in srgb, var(--agent) 7%, var(--raised)); }
+.step .answer.connect .art { stroke: var(--agent); }
+.step .answer.connect:hover { border-color: var(--agent); }
+.step p.also { margin: 18px 0 0; font-size: var(--text-sm); font-weight: var(--weight-label); }
+.step .actions .button.later { background: var(--raised); color: var(--text-primary); border-color: var(--line-strong); }
+.step .actions .button.later:hover { border-color: var(--accent-fill); }
 .step details.more { margin: -4px 0 4px; }
 .step details.more summary { width: fit-content; cursor: pointer; color: var(--accent-text); font-size: var(--text-sm);
   font-weight: var(--weight-label); }

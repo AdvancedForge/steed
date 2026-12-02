@@ -23,9 +23,15 @@ switch, beside the same preview), four quick questions,
 one a screen, bringing
 your bookmarks, history and passwords from another browser (or from a
 bookmarks file you exported: **Import a bookmarks file…**), and bringing an
-assistant, or not: Steed works fully without one, and five cards (on this
-computer, with your API key, a coding agent, a chatbot website, a cloud agent)
-open each setup directly, noting any coding agent already installed. **A coding
+assistant, or not: Steed works fully without one (**What asks first?** opens
+what it asks before doing). A coding agent already on this computer is a
+card of its own, **Connect Codex** or **Connect Claude Code**: it starts a
+chat with it in the sidebar at once and ends Welcome (New Tab in its place);
+that chat opens on a short handshake, the agent's mark and Steed's joined by
+a line that runs while it connects, then one question to start with (**What
+can you do in Steed?**). Five more cards (on this computer, with your API
+key, a coding agent, a chatbot website, a cloud agent) open each setup
+directly, and **Set up later** starts browsing without one. **A coding
 agent** picks Codex or Claude Code for the sidebar's chats, whichever is
 installed (asking which when both are); **Use another agent…** there adds any
 other agent by its name and the command that starts it. Every

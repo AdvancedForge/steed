@@ -711,6 +711,21 @@ function renderSuggestions(next, shown) {
     return chip;
   }));
 }
+function renderHandshake(next, shown) {
+  visible("handshake", shown);
+  if (!shown) return;
+  const name = next.handshake, ready = !!next.active;
+  text("handshake-initial", name.trim().charAt(0).toUpperCase());
+  $("handshake").classList.toggle("connected", ready);
+  text("handshake-text", ready ? `${name} is connected to Steed. Try this first:` : `Connecting ${name} to Steed…`);
+  visible("handshake-ask", ready && !!next.can_draft);
+}
+$("handshake-ask").addEventListener("click", () => {
+  if (composer.disabled) return;
+  composer.value = $("handshake-ask").textContent;
+  command("draft", {value: composer.value, version: ++draftVersion});
+  send();
+});
 $("suggestion-list").addEventListener("click", event => {
   const chip = event.target.closest?.(".suggestion");
   if (!chip || composer.disabled) return;
@@ -1107,9 +1122,13 @@ window.steedUI = {focus() {
   // ask (and how a page goes along), one under the other.
   const fresh = next.messages.length === 0 && !(next.earlier || []).length;
   visible("intro", fresh);
-  visible("empty-chat", fresh);
-  visible("ways", fresh && !next.ended);
-  renderSuggestions(next, fresh && !next.ended && !!next.can_draft);
+  // Started from Welcome: the agent and Steed meet, then one question to
+  // start with (design review), instead of the usual three.
+  const greeting = fresh && !next.ended && !!next.handshake;
+  renderHandshake(next, greeting);
+  visible("empty-chat", fresh && !greeting);
+  visible("ways", fresh && !next.ended && !greeting);
+  renderSuggestions(next, fresh && !next.ended && !!next.can_draft && !greeting);
   // And what else agents do for you, and where, in a few words each (the
   // Agents menu's tooltips say the same).
   // Folded to one line, so a new chat isn't a wall of words; the empty
