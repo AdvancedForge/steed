@@ -37,6 +37,63 @@ EXCLUDED_TOOLS = (
 FILE_TOOLS = ("Write", "Edit", "MultiEdit", "NotebookEdit")
 # Its own web search and fetch, left out when you turn them off in Steed.
 OWN_WEB_TOOLS = ("WebSearch", "WebFetch")
+# What Claude Code brings to a Steed chat (Settings and tools → Claude Code's
+# tools; config claude_code_tools). Every one of its tools is described in
+# every request a turn makes, and a page question makes several: its tools
+# for files, commands and the web are what a browser chat uses, not its
+# skills, subagents, workflows and wake-ups (about 40% of what each request
+# carried before Steed asked a thing). "all" keeps everything; a list is
+# your own choice of its tool names.
+CLAUDE_TOOLS = "claude_code_tools"
+BROWSING_TOOLS = (
+    "Bash",
+    "Read",
+    "Edit",
+    "Write",
+    "Glob",
+    "Grep",
+    "NotebookEdit",
+    "WebSearch",
+    "WebFetch",
+    "AskUserQuestion",
+    "TodoWrite",
+)
+TOOL_SETS = (
+    ("browsing", "What a browser chat needs (costs less)"),
+    ("all", "All of Claude Code's (skills, subagents, workflows)"),
+)
+TOOL_NAME_RULE = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,63}")
+MOST_TOOLS = 60
+
+
+def chosen_tools(config):
+    """The tools Claude Code brings to new chats: "browsing" (the default),
+    "all", or your own list of its tool names."""
+    value = config.get(CLAUDE_TOOLS, "browsing") if config is not None else None
+    if isinstance(value, list):
+        names = [n for n in value if isinstance(n, str) and TOOL_NAME_RULE.fullmatch(n)]
+        return names[:MOST_TOOLS] or "browsing"
+    return value if value in dict(TOOL_SETS) else "browsing"
+
+
+def tool_arguments(tools="browsing", own_web_search=True):
+    """Claude Code's arguments for these tools: none for "all"; else
+    --tools with them (and its tool search, always: without it Claude Code
+    puts every Steed tool's description in each request) and, unless Skill
+    is one of them, --disable-slash-commands (its skills' list goes too)."""
+    if tools == "all":
+        return []
+    names = list(BROWSING_TOOLS if tools == "browsing" else tools)
+    if not own_web_search:
+        names = [n for n in names if n not in OWN_WEB_TOOLS]
+    if "ToolSearch" not in names:
+        names.append("ToolSearch")
+    arguments = ["--tools", ",".join(names)]
+    if "Skill" not in names:
+        arguments.append("--disable-slash-commands")
+    return arguments
+
+
 SESSION_ID = re.compile(r"[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}")
 # "Allow all commands for this chat": Claude Code's own session rule for Bash.
 ALL_COMMANDS = [
@@ -102,6 +159,8 @@ class ClaudeCodeProvider(AgentProvider):
         self.workdir = None
         # Claude Code's own web search (Access & Permissions; on by default).
         self.own_web_search = True
+        # The tools it brings to the chat (chosen_tools).
+        self.tool_set = "browsing"
         # Its reply was stopped on purpose (Pause All Agents).
         self.interrupting = False
         self.session_id = None
@@ -200,6 +259,7 @@ class ClaudeCodeProvider(AgentProvider):
             "--disallowedTools",
             *(f"{prefix}__{name}" for name in EXCLUDED_TOOLS),
             *(() if self.own_web_search else OWN_WEB_TOOLS),
+            *tool_arguments(self.tool_set, self.own_web_search),
             "--append-system-prompt",
             INSTRUCTIONS + ("" if self.own_web_search else NO_OWN_SEARCH),
         ]

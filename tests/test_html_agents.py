@@ -1237,6 +1237,60 @@ class HtmlAgentTests(unittest.TestCase):
         )
         self.assertEqual(self.service.messages.read(first)["messages"], [])
 
+    def test_settings_and_tools_chooses_claude_codes_tools(self):
+        window, sidebar = self.loaded()
+        agents = [("codex", "Codex"), ("claude", "Claude Code")]
+        with patch.object(sidebar, "_agent_choices", return_value=agents):
+            sidebar._publish()
+            self.wait_for(lambda: self.value(sidebar, "!$('claude-tools-row').hidden"))
+            self.assertEqual(
+                self.value(
+                    sidebar,
+                    "[$('claude-tools').value, [...$('claude-tools').options].map(o => o.text)]",
+                ),
+                [
+                    "browsing",
+                    [
+                        "What a browser chat needs (costs less)",
+                        "All of Claude Code's (skills, subagents, workflows)",
+                        "Your own list…",
+                    ],
+                ],
+            )
+            self.value(
+                sidebar,
+                "$('claude-tools').value = 'all';"
+                " $('claude-tools').dispatchEvent(new Event('change')); true",
+            )
+            self.wait_for(lambda: window.config.get("claude_code_tools") == "all")
+            # Your own list: its names, typed.
+            with patch(
+                "ui.prompts.InputDialog.getText",
+                return_value=("Bash, Read, Skill", True),
+            ):
+                sidebar._on_command(
+                    {
+                        "action": "claude_tools",
+                        "context": sidebar.state["context"],
+                        "value": "__own",
+                    }
+                )
+            self.assertEqual(
+                window.config.get("claude_code_tools"), ["Bash", "Read", "Skill"]
+            )
+            self.wait_for(
+                lambda: self.value(sidebar, "$('claude-tools').value") == "own"
+            )
+            self.assertEqual(
+                self.value(sidebar, "$('claude-tools').selectedOptions[0].text"),
+                "Yours: Bash, Read, Skill",
+            )
+        # Without Claude Code set up, there is nothing to choose.
+        with patch.object(sidebar, "_agent_choices", return_value=agents[:1]):
+            sidebar._publish()
+            self.wait_for(lambda: self.value(sidebar, "$('claude-tools-row').hidden"))
+        window.config.set("claude_code_tools", "browsing")
+
     def test_a_new_chat_says_the_three_ways_to_ask(self):
         _, sidebar = self.loaded()
         task = self.connect_task(sidebar)

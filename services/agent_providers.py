@@ -438,6 +438,10 @@ class AgentProviders(QObject):
                     access_levels.own_web_search(getattr(self.registry, "config", None))
                     == "on"
                 )
+            if hasattr(driver, "tool_set"):
+                from services.claude_code_provider import chosen_tools
+
+                driver.tool_set = chosen_tools(getattr(self.registry, "config", None))
             driver.expected_task_id = task.task_id
             if session is not None and agent == "codex":
                 driver.resume_thread = session["id"]

@@ -54,6 +54,8 @@ COST_ASKS = (0.0, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0)
 # ...or an amount of your own (Other amount…), up to this.
 OTHER_AMOUNT = "__other"
 COST_ASK_MOST = 1000.0
+# "Your own list…" of Claude Code's tools.
+OWN_TOOLS = "__own"
 
 
 def dollars(value):
@@ -704,6 +706,7 @@ class AgentSidebar(QDockWidget):
             "cost_ask": {"value"},
             "copy": {"value", "html"},
             "page_offer": {"value"},
+            "claude_tools": {"value"},
             "drop_attached": {"value"},
             "open_link": {"value"},
         }
@@ -797,6 +800,8 @@ class AgentSidebar(QDockWidget):
             self.set_cost_ask(command["value"])
         elif action == "page_offer" and isinstance(command["value"], str):
             self.set_page_offer(command["value"])
+        elif action == "claude_tools" and isinstance(command["value"], str):
+            self.set_claude_tools(command["value"])
         elif action == "drop_attached" and isinstance(command["value"], str):
             self.drop_attached(command["value"])
         elif action == "open_link" and isinstance(command["value"], str):
@@ -952,6 +957,7 @@ class AgentSidebar(QDockWidget):
             ],
             page_offer=self.page_offer(),
             page_offers=[list(choice) for choice in PAGE_OFFERS],
+            **self._claude_tools_state(choices),
             # Another agent's conversation this chat carries on: it goes with
             # your next message (its agent's name, or None).
             carried=(self._carried.get(self._task_id) or (None,))[0],
@@ -1981,6 +1987,74 @@ class AgentSidebar(QDockWidget):
         config = self._config()
         value = config.get(PAGE_OFFER, "offer") if config is not None else "offer"
         return value if value in dict(PAGE_OFFERS) else "offer"
+
+    def _claude_tools_state(self, choices):
+        """Claude Code's tools for new chats, to choose in Settings and tools
+        (only when Claude Code is one of your agents)."""
+        from services.claude_code_provider import TOOL_SETS, chosen_tools
+
+        if "claude" not in dict(choices):
+            return {"claude_tools": "", "claude_tools_choices": []}
+        chosen = chosen_tools(self._config())
+        offered = [list(choice) for choice in TOOL_SETS]
+        if isinstance(chosen, list):
+            shown = ", ".join(chosen[:4]) + ("…" if len(chosen) > 4 else "")
+            offered.append(["own", f"Yours: {shown}"])
+        offered.append([OWN_TOOLS, "Your own list…"])
+        return {
+            "claude_tools": "own" if isinstance(chosen, list) else chosen,
+            "claude_tools_choices": offered,
+        }
+
+    def set_claude_tools(self, value):
+        """What Claude Code brings to new chats: one of TOOL_SETS, or Your
+        own list… (OWN_TOOLS) asks for its tool names."""
+        from services.claude_code_provider import CLAUDE_TOOLS, TOOL_SETS
+
+        config = self._config()
+        if config is None:
+            return
+        if value in dict(TOOL_SETS):
+            config.set(CLAUDE_TOOLS, value)
+        elif value == OWN_TOOLS:
+            names = self._own_claude_tools()
+            if names is not None:
+                config.set(CLAUDE_TOOLS, names)
+        self._publish()
+
+    def _own_claude_tools(self):
+        """Claude Code tool names you type, or None."""
+        from services.claude_code_provider import (
+            BROWSING_TOOLS,
+            MOST_TOOLS,
+            TOOL_NAME_RULE,
+            chosen_tools,
+        )
+        from ui.prompts import InputDialog
+
+        now = chosen_tools(self._config())
+        typed, ok = InputDialog.getText(
+            self.browser_window,
+            "Claude Code's tools",
+            "The Claude Code tools new chats bring, by name, separated by commas "
+            "(add Skill for your skills, Agent for subagents):",
+            text=", ".join(now if isinstance(now, list) else BROWSING_TOOLS),
+        )
+        if not ok:
+            return None
+        names = [n.strip() for n in typed.replace("\n", ",").split(",") if n.strip()]
+        if (
+            not names
+            or len(names) > MOST_TOOLS
+            or not all(TOOL_NAME_RULE.fullmatch(n) for n in names)
+        ):
+            self._error = (
+                "Name Claude Code's tools as it does, such as Bash, Read, Edit, "
+                "separated by commas."
+            )
+            return None
+        self._error = ""
+        return list(dict.fromkeys(names))
 
     def set_page_offer(self, value):
         config = self._config()

@@ -724,6 +724,14 @@ window.steedUI = {focus() {
     $("page-offer-choice").dataset.known = offers;
   }
   $("page-offer-choice").value = next.page_offer || "offer";
+  // Claude Code's tools for new chats (shown when it is set up here).
+  const toolSets = JSON.stringify(next.claude_tools_choices || []);
+  if ($("claude-tools").dataset.known !== toolSets) {
+    $("claude-tools").replaceChildren(...(next.claude_tools_choices || []).map(([value, label]) => option(label, value)));
+    $("claude-tools").dataset.known = toolSets;
+  }
+  $("claude-tools").value = next.claude_tools || "browsing";
+  visible("claude-tools-row", !!(next.claude_tools_choices || []).length);
   const asks = JSON.stringify(next.cost_asks || []);
   if ($("cost-ask").dataset.known !== asks) {
     $("cost-ask").replaceChildren(...(next.cost_asks || []).map(([value, label]) => option(label, value)));
@@ -930,6 +938,12 @@ $("cost-ask").addEventListener("change", () => {
 // reach before Steed asks, and a day's alert).
 $("ask-cost").addEventListener("click", () => command("spending"));
 $("page-offer-choice").addEventListener("change", () => command("page_offer", {value: $("page-offer-choice").value}));
+$("claude-tools").addEventListener("change", () => {
+  const value = $("claude-tools").value;
+  // Your own list… asks for it; until then the list shows the one chosen.
+  if (value === "__own") $("claude-tools").value = state?.claude_tools || "browsing";
+  command("claude_tools", {value});
+});
 $("offer-page").addEventListener("click", () => {
   const page = state?.current_page;
   if (!page || attached.length >= 5) return;

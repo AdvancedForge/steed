@@ -803,8 +803,22 @@ Install [Claude Code](https://docs.claude.com/en/docs/claude-code) and sign in b
 running `claude` once. Choose **Claude Code** next to **Start** (or in **Settings
 and tools → Agent for new chats**), optionally with Fable, Opus, Sonnet, Haiku
 or a model name of your own, then start a chat. Steed runs `claude -p` with the stream-json protocol and adds only
-a bound Steed MCP server; your Claude Code settings, other MCP servers, tools and
-permission rules stay in effect. Steed's own tools are pre-allowed in Claude Code
+a bound Steed MCP server; your Claude Code settings, other MCP servers and
+permission rules stay in effect.
+
+**Claude Code's tools** (Settings and tools; `claude_code_tools` in
+`config.json`) chooses what Claude Code brings to new chats. Each of its tools
+is described in every request a turn makes, and one page question can make
+several. **What a browser chat needs (costs less)**, the default, keeps its
+tools for files, commands and the web (Bash, Read, Edit, Write, Glob, Grep,
+NotebookEdit, WebSearch, WebFetch, AskUserQuestion, TodoWrite) and its tool
+search, and leaves out its skills, subagents, workflows and wake-ups
+(`--tools …` and `--disable-slash-commands`): measured against a stand-in API,
+the first request of a chat went from about 61,000 characters to about 34,000.
+**All of Claude Code's (skills, subagents, workflows)** runs it as it is in a
+terminal. **Your own list…** takes its tool names, separated by commas (add
+`Skill` for your skills, `Agent` for subagents); its tool search is always
+kept, since without it every Steed tool's description would go in each request. Steed's own tools are pre-allowed in Claude Code
 because Steed authorizes each capability itself; starting another task and the
 conversation-reply tool are disabled. When Claude Code asks permission for one of
 its own tools (for example Bash or a file edit), Steed shows the request: **Allow
