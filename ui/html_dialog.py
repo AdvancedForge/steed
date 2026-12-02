@@ -577,6 +577,12 @@ class HtmlDialog(QDialog):
             detail = widget.property("detail")
             if isinstance(detail, str) and detail:
                 node["detail"] = detail
+            # How it reads, when its words would say otherwise: "neutral" for
+            # a button whose own step asks before anything goes (Clear
+            # history…), "danger" or "quiet".
+            tone = widget.property("tone")
+            if tone in ("neutral", "danger", "quiet"):
+                node["tone"] = tone
         elif isinstance(widget, QLabel):
             from ui.panel_image import PanelImage
 
@@ -802,6 +808,16 @@ class HtmlDialog(QDialog):
                 == QAbstractItemView.DragDropMode.InternalMove,
                 # What an empty list says (its "empty" property).
                 empty=str(widget.property("empty") or "")[:200],
+                # What each row offers as it is pointed at (History's Open,
+                # Copy address, Remove): the list's row_action(item, index).
+                row_actions=[
+                    str(label)[:30] for label in widget.property("row_actions") or ()
+                ][:4]
+                if callable(getattr(widget, "row_action", None))
+                else [],
+                # A list drawn its own way ("timeline": History's days, with
+                # a time spine and no column headings).
+                variant=str(widget.property("variant") or "")[:20],
                 # Rows that open somewhere (bookmarks): a middle-click or
                 # Ctrl+click opens one in a new tab ("open" with how).
                 opens=hasattr(widget, "open_as"),
@@ -1060,6 +1076,7 @@ class HtmlDialog(QDialog):
                 "menu",
                 "open",
                 "drop",
+                "row_action",
             ) and isinstance(obj, (QListWidget, QTableWidget, QTreeWidget)):
                 item = self.objects.get(command.get("item"))
                 if item is None or sip.isdeleted(item):
@@ -1100,6 +1117,15 @@ class HtmlDialog(QDialog):
                         obj.model().moveRow(
                             QModelIndex(), row, QModelIndex(), target + (value > 0)
                         )
+                elif action == "row_action":
+                    labels = obj.property("row_actions") or ()
+                    if (
+                        type(value) is not int
+                        or not 0 <= value < min(len(labels), 4)
+                        or not callable(getattr(obj, "row_action", None))
+                    ):
+                        raise ValueError("This action is unavailable.")
+                    obj.row_action(item, value)
                 elif action == "menu":
                     # The row right-clicked becomes the selection (unless it
                     # already is), then the list's own menu opens at the mouse.

@@ -806,6 +806,72 @@ class ManagementPageTests(unittest.TestCase):
         self.ready(page)
         self.wait_for(lambda: self.value(page, link))
 
+    def test_history_is_a_timeline_whose_rows_offer_their_actions_in_place(self):
+        # Design review: History was a dated table (Time / Page / Address);
+        # Open, Copy address and Remove appeared below it once a row was
+        # chosen, moving the page; and Clear history… was red at rest.
+        from PyQt6.QtWidgets import QApplication
+
+        window = self.window()
+        window.history.record("https://one.test/a", "One")
+        window.history.record("https://www.two.test/b", "Two")
+        tab = window._new_tab(url="steed:history", return_tab=True)
+        host = tab.workspace_controller
+        self.ready(host)
+        rows = "[...document.querySelectorAll('tbody tr[data-row]')]"
+        self.wait_for(lambda: self.value(host, rows + ".length") == 2)
+        self.assertEqual(
+            self.value(host, "document.querySelector('table').dataset.variant"),
+            "timeline",
+        )
+        self.assertTrue(self.value(host, "document.querySelector('thead').hidden"))
+        # Each page: its time, its title (with its site's icon) and its site.
+        self.assertEqual(
+            self.value(
+                host,
+                rows + ".map(r => [...r.cells].slice(1, 3).map(c => c.textContent))",
+            ),
+            [["Two", "two.test"], ["One", "one.test"]],
+        )
+        self.assertTrue(
+            self.value(host, rows + ".every(r => r.querySelector('.row-icon'))")
+        )
+        # What a row offers is in it, unseen until it is pointed at.
+        actions = rows + "[1].querySelectorAll('.row-actions button')"
+        self.assertEqual(
+            self.value(host, f"[...{actions}].map(b => b.textContent)"),
+            ["Open", "Copy address", "Remove"],
+        )
+        self.assertEqual(
+            self.value(host, f"getComputedStyle({actions}[0]).visibility"), "hidden"
+        )
+        buttons = (
+            "[...document.querySelectorAll('button.control')]"
+            ".filter(b => getComputedStyle(b).display !== 'none')"
+            ".map(b => [b.textContent, b.dataset.tone])"
+        )
+        before = self.value(host, buttons)
+        self.assertEqual(
+            before,
+            [["Clear history…", ""], ["Ask your agent to find a page…", ""]],
+        )
+        self.value(host, rows + "[1].click(); true")
+        self.wait_for(lambda: host.source.selected() == "https://one.test/a")
+        self.settle(0.3)
+        self.assertEqual(self.value(host, buttons), before)  # Nothing moved.
+        self.value(host, f"{actions}[1].click(); true")
+        self.wait_for(lambda: QApplication.clipboard().text() == "https://one.test/a")
+        with patch.object(host.source, "open_url") as opened:
+            self.value(host, f"{actions}[0].click(); true")
+            self.wait_for(lambda: opened.called)
+        self.assertEqual(opened.call_args.args[0], "https://one.test/a")
+        self.value(
+            host, rows + "[0].querySelectorAll('.row-actions button')[2].click(); true"
+        )
+        self.wait_for(
+            lambda: [e.url for e in window.history.entries()] == ["https://one.test/a"]
+        )
+
     def test_closing_a_page_in_the_settings_tab_goes_back_to_settings(self):
         window, tab, host = self.opened("settings")
         self.from_settings(host, "tab-groups")

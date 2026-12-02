@@ -78,7 +78,7 @@ function update(entry, node) {
     if (node.status) { element.setAttribute('role', 'status'); element.setAttribute('aria-live', 'polite'); }
     // A checkable button that opens something ("…") is a button, not a switch.
     if (node.checkable && !node.text.endsWith('…')) { element.setAttribute('aria-pressed', node.checked); element.classList.add('toggle'); }
-    if (node.kind === 'button') { element.dataset.tone = tone(node.text); element.dataset.primary = !!node.primary; element.dataset.default = !!node.default; element.dataset.keep = !!node.keep; }
+    if (node.kind === 'button') { element.dataset.tone = node.tone === 'neutral' ? '' : node.tone || tone(node.text); element.dataset.primary = !!node.primary; element.dataset.default = !!node.default; element.dataset.keep = !!node.keep; }
   } else if (['input','text','number'].includes(node.kind)) {
     if (document.activeElement !== element && element.value !== String(node.value)) element.value = node.value;
     element.readOnly = !!node.readonly; element.placeholder = node.secret && node.has_value ? 'Stored value unchanged; type to replace' : node.placeholder || '';
@@ -137,7 +137,12 @@ function update(entry, node) {
     entry.rows = key; element.replaceChildren();
     const table = document.createElement('table'), head = document.createElement('thead'), body = document.createElement('tbody'), header = document.createElement('tr');
     node.headers.forEach(text => { const th = document.createElement('th'); th.textContent = text; header.append(th); });
+    // What each row offers as it is pointed at: a column of its own, unnamed.
+    if (node.row_actions?.length) header.append(document.createElement('th'));
     head.append(header); table.append(head, body);
+    // A list drawn its own way (History's timeline: no column headings).
+    if (node.variant) table.dataset.variant = node.variant;
+    head.hidden = node.variant === 'timeline';
     // Rows that can be chosen (not the headings between them: History's days).
     const choosable = node.rows.filter(item => !item.heading);
     const rowOf = (tr, step) => { let next = step > 0 ? tr.nextElementSibling : tr.previousElementSibling; while (next && next.classList.contains('row-heading')) next = step > 0 ? next.nextElementSibling : next.previousElementSibling; return next; };
@@ -145,7 +150,7 @@ function update(entry, node) {
       if (row.heading) {
         // A heading over the rows under it (Today, Yesterday, a date).
         const tr = document.createElement('tr'); tr.className = 'row-heading';
-        const th = document.createElement('th'); th.scope = 'colgroup'; th.colSpan = Math.max(1, node.headers.length || row.cells.length);
+        const th = document.createElement('th'); th.scope = 'colgroup'; th.colSpan = Math.max(1, (node.headers.length || row.cells.length) + (node.row_actions?.length ? 1 : 0));
         th.textContent = row.cells[0] || ''; tr.append(th); body.append(tr); return;
       }
       const tr = document.createElement('tr'); tr.dataset.row = row.id; tr.tabIndex = row.selected || (!node.rows.some(item => item.selected) && row === choosable[0]) ? 0 : -1; tr.setAttribute('aria-selected', row.selected);
@@ -222,6 +227,19 @@ function update(entry, node) {
         if (/\S{28,}/.test(text)) td.classList.add('long');
         tr.append(td);
       });
+      if (node.row_actions?.length) {
+        // Shown as the row is pointed at or has the keyboard: nothing
+        // appears or moves when a row is chosen (design review: History).
+        const cell = document.createElement('td'); cell.className = 'row-actions';
+        node.row_actions.forEach((label, index) => {
+          const button = document.createElement('button'); button.type = 'button'; button.tabIndex = -1;
+          button.textContent = label; button.dataset.tone = tone(label);
+          button.onclick = event => { event.stopPropagation(); send('row_action', index); };
+          button.ondblclick = event => event.stopPropagation();
+          cell.append(button);
+        });
+        tr.append(cell);
+      }
       body.append(tr);
     });
     const paging = document.createElement('div'); paging.className = 'table-paging';

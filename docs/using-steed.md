@@ -849,9 +849,9 @@ nothing from incognito) to your assistant, which groups them into topics such
 as "Planning a trip to Lisbon". Reopen a topic's pages, or ask your agent to
 help you pick up where you left off. Nothing is kept; run it whenever you like.
 
-**Find a Page I Saw…** (in the Bookmarks and History menu, and **Describe it to your
-agent…** on the History page, or **Describe it to your search service…** when an
-embeddings service finds pages) finds a page from a description, such as "that heat pump
+**Find a Page I Saw…** (in the Bookmarks and History menu, and **Ask your agent
+to find a page…** on the History page, or **Ask your search service to find a
+page…** when an embeddings service finds pages) finds a page from a description, such as "that heat pump
 article last week". Your assistant gets the titles, sites and dates of the
 past month's pages under the same rules (no page text, no banking, health or
 sign-in sites, nothing from incognito) and picks up to five matches; open the
@@ -1924,10 +1924,13 @@ URLs per profile. Ordinary profile history survives restarts and is shared by
 windows using that profile. Incognito suggestions stay in memory and do not
 include ordinary profile history. Local files and URLs containing embedded
 usernames/passwords are excluded. **History** (Ctrl+H) lists them newest first
-under a heading for each day (Today, Yesterday, then the date), each page with
-its time and its site's icon (a plain globe when the site showed none);
-search and right-click (Open, Open in New Tab, Copy Address, Remove) work as
-before.
+under a heading for each day (Today, Yesterday, then the date), each page at
+its time on a line down the side, with its site's icon (a plain globe when
+the site showed none), its title and its site (the whole address on hover).
+Pointing at a page shows **Open**, **Copy address** and **Remove** in its
+row; nothing appears below the list or moves. Search and right-click (Open,
+Open in New Tab, Copy Address, Remove) work too. **Clear history…** opens its
+own step, which asks before anything goes.
 
 **Search engine** (Settings → General): DuckDuckGo (the default), Google,
 Bing, Ecosia, Brave Search or Startpage from the list, or **Other…** to type
