@@ -196,6 +196,12 @@ every Steed page, turn each one into:
   and Page Down move; letters jump (type-ahead); Enter or Space choose;
   Escape closes without choosing (and goes no further); Tab leaves.
 
+A page that runs no script (New Tab's customize panel) writes the same
+segmented control as links: `<div class="steed-segmented" role="radiogroup"
+aria-labelledby="…">` around `<a role="radio" aria-checked="…">` choices,
+each a `steed:` action; Steed's own script in the page moves along it with
+the arrows.
+
 Both are named by the select's `<label>` (`aria-labelledby`). The select
 stays in the page, hidden, as the source of truth: its id, value, options
 and events are what the page's code and tests use. Setting `select.value`

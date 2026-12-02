@@ -363,7 +363,8 @@ class TipTests(unittest.TestCase):
         window = self.window
         window._new_tab(url="about:blank")  # Not over the Welcome tour.
         bubble = tips.offer(window, "customize", text=tips.CUSTOMIZE_GEAR)
-        self.assertIn("gear", bubble.findChild(QLabel).text())
+        # Where: the pencil in the corner (the gear's place, design review).
+        self.assertIn("pencil in the corner", bubble.findChild(QLabel).text())
         # Words and bubble fade together (no words without their bubble).
         self.assertIsNotNone(bubble.graphicsEffect())
         self.assertLess(bubble.graphicsEffect().opacity(), 1.0)

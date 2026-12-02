@@ -431,7 +431,7 @@ class AgentTourTests(unittest.TestCase):
         errands = dict(TOUR)["Hand it errands"]
         # Welcome may have turned them off: it says where to turn them on.
         self.assertIn("if you don't see them, turn them on", errands)
-        self.assertIn("More options → Errands under the search box", errands)
+        self.assertIn("More options → Suggestions", errands)
         self.assertNotIn("the errands under New Tab's search box", errands)
 
     def test_welcome_has_the_agent_tour_and_steed_pages_keep_a_place(self):

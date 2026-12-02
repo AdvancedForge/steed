@@ -4,7 +4,6 @@ import json
 import re
 import unittest
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import patch
 
 import test_html_settings as fixtures
@@ -207,15 +206,6 @@ class HtmlMenuTests(unittest.TestCase):
             )
         )
         self.assertFalse(host.closed)
-
-    def newtab(self, window):
-        tab = window._new_tab(url="steed:newtab", return_tab=True)
-        proxy = SimpleNamespace(surface=SimpleNamespace(page=tab.page()))
-        self.wait_for(
-            lambda: self.value(proxy, "!!document.querySelector('.browser-menu')")
-        )
-        self.wait_for(lambda: not tab.is_loading)
-        return tab, proxy
 
     def test_a_dialog_is_as_tall_as_what_it_holds(self):
         # Summarise Tabs with Agent was fitted to its controls plus a guess:
@@ -1363,33 +1353,6 @@ class HtmlMenuTests(unittest.TestCase):
                 self.assertLess(menu.sizeHint().width(), 480)
             menus += [a.menu() for a in menu.actions() if a.menu()]
 
-    def test_newtab_category_click_anchors_html_and_footer_opens_matching_settings(
-        self,
-    ):
-        window = self.window()
-        tab, proxy = self.newtab(window)
-        self.value(proxy, "document.querySelector('.browser-menu').open=true; true")
-        rect = self.value(
-            proxy,
-            "(() => {const r=document.querySelector('.browser-menu a').getBoundingClientRect();return [r.right,r.top]})()",
-        )
-        self.value(proxy, "document.querySelector('.browser-menu a').click(); true")
-        self.wait_for(lambda: window._html_menu is not None)
-        menu = window._html_menu
-        self.ready(menu)
-        self.assertEqual(self.value(menu, "state.title"), "Tools")
-        point = tab.mapToGlobal(QPoint(int(rect[0]), int(rect[1])))
-        self.assertLess((menu.anchor - point).manhattanLength(), 8)
-        self.assertTrue(window.screen().availableGeometry().contains(menu.geometry()))
-        self.assertFalse(window._layout_menus["general"].isVisible())
-        self.value(menu, "document.getElementById('open-settings').click(); true")
-        self.wait_for(lambda: window.settings_dialog is not None)
-        self.assertTrue(menu.closed)
-        self.assertEqual(window.settings_dialog.state["section"], "general")
-        self.assertEqual(
-            window.tabs[window.current_tab_index].workspace_name, "settings"
-        )
-
     def test_the_extensions_button_opens_steeds_own_menu(self):
         # The puzzle button's menu was a plain system menu, unstyled next to
         # the rest (power, round 11): Steed's own menu, as ☰ and the site
@@ -1472,72 +1435,6 @@ class HtmlMenuTests(unittest.TestCase):
         self.wait_for(lambda: window._html_menu is None)
         self.assertEqual(len(CALLBACK_ERRORS), errors)
 
-    def test_new_tabs_menu_opens_steeds_pages_in_tabs_and_closes(self):
-        # From New Tab's ☰ (Tools → Downloads) Downloads was a popup placed
-        # over the dropdown it came from, left open; from the toolbar's ↓ a
-        # tab (everyday review, round 10). One way everywhere: a tab, as
-        # Ctrl+J; a dialog still opens beside the click, the dropdown closed.
-        window = self.window()
-        tab, proxy = self.newtab(window)
-        self.value(proxy, "document.querySelector('.browser-menu').open=true; true")
-        self.value(proxy, "document.querySelector('.browser-menu a').click(); true")
-        self.wait_for(lambda: window._html_menu is not None)
-        menu = window._html_menu
-        self.ready(menu)
-        self.click_row(menu, "Keyboard Shortcuts…")
-        self.wait_for(lambda: bool(window._html_dialogs))
-        self.wait_for(
-            lambda: (
-                self.value(proxy, "document.querySelector('.browser-menu').open")
-                is False
-            )
-        )
-        for dialog in list(window._html_dialogs):
-            dialog.reject()
-        self.wait_for(lambda: not window._html_dialogs)
-        self.value(proxy, "document.querySelector('.browser-menu').open=true; true")
-        self.value(proxy, "document.querySelector('.browser-menu a').click(); true")
-        self.wait_for(lambda: window._html_menu is not None)
-        menu = window._html_menu
-        self.ready(menu)
-        self.click_row(menu, "Downloads…")
-        self.wait_for(
-            lambda: window.tabs[window.current_tab_index].workspace_name == "downloads"
-        )
-        self.assertEqual(window._html_dialogs, [])
-
-    def test_newtab_long_hover_opens_summary_and_category(self):
-        window = self.window()
-        tab, proxy = self.newtab(window)
-        window.activateWindow()
-        tab.setFocus()
-
-        def move(selector):
-            point = self.value(
-                proxy,
-                "(() => { const r=document.querySelector("
-                + json.dumps(selector)
-                + ").getBoundingClientRect();return [r.x+12,r.y+r.height/2]})()",
-            )
-            QTest.mouseMove(tab.focusProxy(), QPoint(int(point[0]), int(point[1])))
-
-        move(".browser-menu summary")
-        self.wait_for(
-            lambda: self.value(proxy, "document.querySelector('.browser-menu').open")
-        )
-        move(".browser-menu a")
-        self.wait_for(lambda: window._html_menu is not None)
-        self.ready(window._html_menu)
-        self.assertEqual(self.value(window._html_menu, "state.title"), "Tools")
-        menu = window._html_menu
-        self.value(
-            menu,
-            "document.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape'})); true",
-        )
-        self.wait_for(lambda: window._html_menu is None)
-        QTest.qWait(1100)
-        self.assertIsNone(window._html_menu)
-
     def test_footer_maps_profile_category_to_settings_profile(self):
         window = self.window()
         menu = window._show_html_menu(
@@ -1547,24 +1444,6 @@ class HtmlMenuTests(unittest.TestCase):
         self.value(menu, "document.getElementById('open-settings').click(); true")
         self.wait_for(lambda: window.settings_dialog is not None)
         self.assertEqual(window.settings_dialog.state["section"], "profile")
-
-    def test_newtab_menu_anchor_accounts_for_page_zoom(self):
-        window = self.window()
-        tab, proxy = self.newtab(window)
-        tab.setZoomFactor(1.5)
-        self.wait_for(
-            lambda: abs(self.value(proxy, "innerWidth") * 1.5 - tab.width()) < 3
-        )
-        self.value(proxy, "document.querySelector('.browser-menu').open=true; true")
-        rect = self.value(
-            proxy,
-            "(() => {const r=document.querySelector('.browser-menu a').getBoundingClientRect();return [r.right,r.top]})()",
-        )
-        with patch.object(window, "_show_html_menu") as show:
-            window._newtab_menu_at(tab, "general")
-            self.wait_for(lambda: show.called)
-        expected = tab.mapToGlobal(QPoint(int(rect[0] * 1.5), int(rect[1] * 1.5)))
-        self.assertLess((show.call_args.args[1] - expected).manhattanLength(), 8)
 
     def test_hidden_parent_controls_cannot_mutate_and_table_activation_uses_native_signal(
         self,
@@ -1607,25 +1486,6 @@ class HtmlMenuTests(unittest.TestCase):
             }
         )
         self.assertEqual(selected, [item])
-
-    def test_custom_html_and_stale_geometry_cannot_open_native_menu(self):
-        window = self.window()
-        tab, _ = self.newtab(window)
-        callbacks = []
-        with patch.object(
-            tab.page(),
-            "runJavaScript",
-            side_effect=lambda script, *rest: callbacks.append(rest[-1]),
-        ):
-            window._newtab_menu_at(tab, "general")
-        pages = window.profile_manager.registry.start_pages
-        pages.configure(
-            "global", pages.state("global")["settings"], "<h1>Authored page</h1>"
-        )
-        with patch.object(window, "_show_html_menu") as show:
-            callbacks[0]([100, 100])
-            window._newtab_menu_at(tab, "general")
-            show.assert_not_called()
 
     def test_password_values_are_not_published_to_html(self):
         window = self.window()

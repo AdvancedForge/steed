@@ -200,10 +200,11 @@ class SimpleNewTabTests(unittest.TestCase):
         # rows of top sites lifted it. As in Chrome, the search box and the
         # errands under it stay put; the sites only add rows below.
         history = self.window.history
+        # Where they are laid out (offsetTop): not the focused box's lift or
+        # its arrival, which come and go.
         places = (
-            "[Math.round(document.querySelector('.search').getBoundingClientRect().top),"
-            " Math.round(document.querySelector('.errands')?.getBoundingClientRect()"
-            ".top ?? -1)]"
+            "[document.querySelector('.search').offsetTop,"
+            " document.querySelector('.errands')?.offsetTop ?? -1]"
         )
 
         def where():
@@ -344,6 +345,44 @@ class SimpleNewTabTests(unittest.TestCase):
         for other in ("Your space.", "<header>", "<footer>"):
             self.assertNotIn(other, classic)
 
+    def test_card_headers_have_icon_buttons(self):
+        # "Add · Manage all" were underlined 13 px links squeezed into the
+        # Bookmarks card's header (design review, 2026-12-02): icon buttons
+        # (+, ⋯), named on hover and to screen readers; News's ↻ too.
+        settings = self.pages.state("global")["settings"]
+        self.pages.configure(
+            "global",
+            {
+                **settings,
+                "layout": "classic",
+                "modules": ["search", "bookmarks", "recent", "news"],
+            },
+        )
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        buttons = self.js(
+            tab,
+            "[...document.querySelectorAll('.section-actions a')].map(a => {"
+            " const r = a.getBoundingClientRect(); return [a.getAttribute("
+            "'aria-label'), a.title, a.getAttribute('href'), a.textContent.trim(),"
+            " !!a.querySelector('svg[aria-hidden=true]'), Math.round(r.width),"
+            " Math.round(r.height)]; })",
+        )
+        self.assertEqual(
+            buttons,
+            [
+                [label, label, "steed://action/" + action, "", True, 28, 28]
+                for label, action in (
+                    ("Add a bookmark", "bookmark"),
+                    ("Manage all bookmarks", "bookmarks"),
+                    ("Refresh the news", "refresh-news"),
+                )
+            ],
+        )
+        with patch.object(self.window, "_edit_bookmark") as add:
+            self.window._start_page_action(tab, QUrl("steed://action/bookmark"))
+        add.assert_called_once()
+
     def test_new_tab_arrives_quickly_and_never_blurred(self):
         self.window.config.set("visual_effects", "full")
         tab = self.window._new_tab(url="steed:newtab", return_tab=True)
@@ -466,7 +505,7 @@ class SimpleNewTabTests(unittest.TestCase):
     def test_the_corner_panel_changes_the_page_and_stays_open(self):
         pages, window = self.pages, self.window
         html = pages.render("global", "newtab").decode()
-        self.assertIn('<details class="customize" name="newtab-menus">', html)
+        self.assertIn('<details class="customize">', html)
         self.assertIn("steed://action/newtab-set?background=color", html)
         self.assertIn("steed://action/newtab-photo", html)
         self.assertIn("steed://action/customize", html)
@@ -482,16 +521,15 @@ class SimpleNewTabTests(unittest.TestCase):
         # The page that comes back after a choice keeps the panel open, also
         # when it renders twice in quick succession; later, it starts closed.
         html = pages.render("global", "newtab").decode()
-        self.assertIn('<details class="customize" name="newtab-menus" open>', html)
+        self.assertIn('<details class="customize kept" open>', html)
         self.assertIn('class="swatch on" style="background:#1f3a5f"', html)
         self.assertIn(
-            '<details class="customize" name="newtab-menus" open>',
+            '<details class="customize kept" open>',
             pages.render("global", "newtab").decode(),
         )
         pages.keep_open.marked["global"] -= pages.keep_open.seconds
         self.assertIn(
-            '<details class="customize" name="newtab-menus">',
-            pages.render("global", "newtab").decode(),
+            '<details class="customize">', pages.render("global", "newtab").decode()
         )
         # Anything the panel does not offer is refused and changes nothing.
         for bad in (
@@ -682,6 +720,37 @@ class SimpleNewTabTests(unittest.TestCase):
             (saved["top_sites"], saved["errands"], saved["hidden_sites"]),
             (True, False, ["news.example"]),
         )
+
+    def test_until_you_visit_sites_six_ghost_tiles_wait_for_them(self):
+        # "The sites you visit most will appear here." was a lonely line of
+        # text (design review, 2026-12-02): six ghost tiles show what will
+        # fill in, a gentle shimmer passing over them (none with less motion).
+        said = "The sites you visit most will appear here."
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        ghosts = (
+            "(() => { const row = document.querySelector('.top-sites.ghosts');"
+            " if (!row) return null; const tiles = [...row.querySelectorAll("
+            "'.ghost-tile')]; return [row.getAttribute('role'),"
+            " row.getAttribute('aria-label'), row.innerText.trim(), tiles.length,"
+            " tiles.every(t => t.querySelector('.face').offsetWidth >= 48),"
+            " getComputedStyle(tiles[0].querySelector('.face'), '::after')"
+            ".animationName]; })()"
+        )
+        self.assertEqual(
+            self.js(tab, ghosts), ["img", said, "", 6, True, "ghost-shimmer"]
+        )
+        # With less motion they stay still.
+        self.window.config.set("visual_effects", "minimal")
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        self.assertEqual(self.js(tab, ghosts)[5], "none")
+        # Your sites take their place.
+        self.window.history.record("https://news.example/a", "News")
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        self.assertIsNone(self.js(tab, ghosts))
+        self.assertTrue(self.js(tab, "!!document.querySelector('.top-sites .site')"))
 
     def test_a_top_site_can_be_pinned_first_and_unpinned(self):
         # New Tab's tiles were only recent history, with no way to keep a
@@ -965,13 +1034,14 @@ class SimpleNewTabTests(unittest.TestCase):
                 """JSON.stringify((() => {
                   const panel = document.querySelector('.customize .panel');
                   const summary = document.querySelector('.more-options > summary');
-                  const pills = [...panel.querySelectorAll('a.pill[href*="newtab-set"]')];
-                  const tick = p => getComputedStyle(p, '::before').content;
+                  const choices = [...panel.querySelectorAll('.steed-segmented > a')];
+                  const look = p => getComputedStyle(p).backgroundColor;
+                  const on = p => p.getAttribute('aria-checked') === 'true';
                   return {
-                    roles: pills.every(p => p.getAttribute('role') === 'button'
-                      && p.hasAttribute('aria-pressed')),
-                    on: pills.filter(p => p.classList.contains('on')).map(tick),
-                    off: pills.filter(p => !p.classList.contains('on')).map(tick),
+                    roles: choices.every(p => p.getAttribute('role') === 'radio'
+                      && p.hasAttribute('aria-checked')),
+                    on: [...new Set(choices.filter(on).map(look))],
+                    off: [...new Set(choices.filter(p => !on(p)).map(look))],
                     ink: getComputedStyle(summary).color === getComputedStyle(panel).color,
                     backed: getComputedStyle(summary).backgroundColor,
                   };
@@ -979,11 +1049,92 @@ class SimpleNewTabTests(unittest.TestCase):
             )
         )
         self.assertTrue(found["roles"])
-        self.assertTrue(found["on"] and found["off"])
-        self.assertTrue(all("✓" in tick for tick in found["on"]), found["on"])
-        self.assertTrue(all("✓" not in tick for tick in found["off"]), found["off"])
+        # What is on stands out from what is off, the same way everywhere.
+        self.assertEqual(len(found["on"]), 1, found)
+        self.assertNotIn(found["on"][0], found["off"])
         self.assertTrue(found["ink"])  # The panel's own ink, not grey.
         self.assertNotEqual(found["backed"], "rgba(0, 0, 0, 0)")
+
+    def test_every_choice_in_the_panel_is_one_segmented_control(self):
+        # The panel mixed ✓ pills ("Liquid glass"), Shown/Hidden pairs and
+        # stacked radios that wrapped onto two lines (design review,
+        # 2026-12-02): every choice is one segmented control, on one line,
+        # the design system's own (controls.css).
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        found = self.js(
+            tab,
+            """(() => {
+              document.querySelector('.customize').open = true;
+              document.querySelector('.more-options').open = true;
+              const panel = document.querySelector('.customize .panel');
+              return {
+                pills: panel.querySelectorAll('a.pill[href*="newtab-set"]').length,
+                groups: [...panel.querySelectorAll('.steed-segmented')].map(g => [
+                  document.getElementById(g.getAttribute('aria-labelledby'))
+                    .textContent,
+                  g.getAttribute('role'),
+                  [...g.children].every(a => a.getAttribute('role') === 'radio'),
+                  [...g.children].filter(a =>
+                    a.getAttribute('aria-checked') === 'true').length,
+                  Math.round(g.getBoundingClientRect().height),
+                  getComputedStyle(g).borderTopLeftRadius,
+                ]),
+              };
+            })()""",
+        )
+        self.assertEqual(found["pills"], 0)
+        self.assertEqual(
+            [group[0] for group in found["groups"]],
+            [
+                "Liquid glass",
+                "Top sites",
+                "Above the search box",
+                "Photos from",
+                "Photo",
+                "New photo every",
+                "Browser colours",
+                "Suggestions",
+                "Hint in the search box",
+                "Layout",
+                "Show settings button",
+            ],
+        )
+        # Browser colours in the words Settings → View and Style use.
+        from services.page_style import BROWSER_COLOURS
+
+        self.assertEqual(
+            self.js(
+                tab,
+                "[...document.querySelectorAll('[aria-labelledby=nt-match_theme] > a')]"
+                ".map(a => a.textContent)",
+            ),
+            [label for _, label in BROWSER_COLOURS],
+        )
+        for label, role, radios, checked, height, radius in found["groups"]:
+            with self.subTest(label):
+                self.assertEqual((role, radios, checked), ("radiogroup", True, 1))
+                self.assertLessEqual(height, 36)  # One line.
+                self.assertEqual(radius, "10px")  # --radius-control.
+        # The arrows move along a control (Steed's script in the page).
+        layout = "document.querySelector('[aria-labelledby=nt-layout]')"
+        self.wait(
+            lambda: (
+                self.js(
+                    tab,
+                    "(() => { document.querySelector('.customize').open = true;"
+                    " document.querySelector('.more-options').open = true;"
+                    f" {layout}.querySelector('[aria-checked=true]').focus();"
+                    " document.activeElement.dispatchEvent(new KeyboardEvent('keydown',"
+                    " {key: 'ArrowRight', bubbles: true}));"
+                    " return document.activeElement.textContent; })()",
+                )
+                == "Classic"
+            )
+        )
+        address = self.js(tab, f"{layout}.querySelector('a:last-child').href")
+        self.window._start_page_action(tab, QUrl(address))
+        self.assertEqual(self.pages.state("global")["settings"]["layout"], "classic")
 
     def test_dark_mode_tint_reaches_the_page_and_is_visible(self):
         styles = self.window.profile_manager.registry.page_style
@@ -1064,14 +1215,13 @@ class SimpleNewTabTests(unittest.TestCase):
         tab = self.window._new_tab(url="steed:newtab", return_tab=True)
         self.loaded(tab)
         gear = "document.querySelector('.customize')"
-        menu = "document.querySelector('.browser-menu')"
         elsewhere = "document.querySelector('main').click();"
         escape = (
             "document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));"
         )
         # As a popup closes: a click elsewhere, or Escape (each tried until
         # Steed's own script is in the page, which may load again meanwhile).
-        for details, action in ((gear, elsewhere), (gear, escape), (menu, elsewhere)):
+        for details, action in ((gear, elsewhere), (gear, escape)):
             self.wait(
                 lambda details=details, action=action: self.js(
                     tab, f"{details}.open = true; {action} !{details}.open"
@@ -1081,41 +1231,374 @@ class SimpleNewTabTests(unittest.TestCase):
         inside = f"{gear}.querySelector('.panel').click(); {gear}.open"
         self.wait(lambda: self.js(tab, f"{gear}.open = true; {inside}"))
 
-    def test_opening_one_corner_menu_closes_the_other(self):
+    def contrast_over_pictures(self, script):
+        """The lowest contrast of the texts script finds ([[css colour,
+        opacity, x, y], …], x and y a point of the text's own background
+        where nothing is written), over a white and a black picture, in
+        light and dark, with glass or not: {(shade, theme, glass): ratio}."""
+        import base64
+        import re
+
+        from PyQt6.QtCore import QBuffer, QIODevice
+
+        from ui.contrast import contrast
+
+        styles = self.window.profile_manager.registry.page_style
+        found = {}
+        for shade in ("#ffffff", "#000000"):
+            picture = QImage(64, 64, QImage.Format.Format_RGB32)
+            picture.fill(QColor(shade))
+            buffer = QBuffer()
+            buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+            picture.save(buffer, "PNG")
+            data = "data:image/png;base64," + base64.b64encode(
+                bytes(buffer.data())
+            ).decode("ascii")
+            settings = self.pages.state("global")["settings"]
+            self.pages.configure(
+                "global", {**settings, "background": "image", "image": data}
+            )
+            for theme in ("light", "dark"):
+                for glass in (False, True):
+                    styles.save(
+                        "global",
+                        {**styles.get("global"), "theme": theme, "glass": glass},
+                    )
+                    tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+                    self.loaded(tab)
+                    self.wait(
+                        lambda tab=tab: (
+                            self.js(tab, "document.fonts.status") == "loaded"
+                        )
+                    )
+                    self.settle(1.0)  # Arrivals, and the glass.
+                    texts = self.js(tab, script)
+                    self.assertTrue(texts)
+                    shot = tab.grab().toImage()
+                    scale = shot.width() / self.js(tab, "innerWidth")
+                    ratios = []
+                    for color, opacity, x, y in texts:
+                        under = shot.pixelColor(int(x * scale), int(y * scale))
+                        red, green, blue, *alpha = (
+                            float(n) for n in re.findall(r"[\d.]+", color)
+                        )
+                        if color.startswith("color(srgb"):  # A mix: 0 to 1.
+                            red, green, blue = (255 * n for n in (red, green, blue))
+                        alpha = (alpha[0] if alpha else 1.0) * float(opacity)
+                        seen = QColor(
+                            *(
+                                round(alpha * part + (1 - alpha) * back)
+                                for part, back in (
+                                    (red, under.red()),
+                                    (green, under.green()),
+                                    (blue, under.blue()),
+                                )
+                            )
+                        )
+                        ratios.append(contrast(seen.name(), under.name()))
+                    found[(shade, theme, glass)] = round(min(ratios), 2)
+        return found
+
+    def test_the_search_hint_reads_over_any_picture(self):
+        # The hint was pale grey on a busy photo, barely readable (design
+        # review, 2026-12-02): over a white or a black picture, in light or
+        # dark, with glass or not, it reads at 4.5:1 or more on the pill.
+        found = self.contrast_over_pictures(
+            "(() => { const s = getComputedStyle(document.querySelector("
+            "'.search input'), '::placeholder'), r = document.querySelector("
+            "'.search').getBoundingClientRect(); return [[s.color, s.opacity,"
+            # The pill's own colour at its right end (nothing written).
+            " r.right - 40, r.top + r.height / 2]]; })()"
+        )
+        weak = {key: ratio for key, ratio in found.items() if ratio < 4.5}
+        self.assertEqual(weak, {}, found)
+
+    def test_suggestion_chips_are_glass_with_an_icon_and_read_on_any_photo(self):
+        # On a dark photo the errands were flat grey pills at about 3:1
+        # (design review, 2026-12-02): glass chips, an icon each, 13 px
+        # semibold and 32 px tall, that read on a light or a dark photo.
+        from services.start_pages import StartPages
+
+        ready = patch.object(StartPages, "assistant_ready", return_value=True)
+        ready.start()
+        self.addCleanup(ready.stop)
         tab = self.window._new_tab(url="steed:newtab", return_tab=True)
         self.loaded(tab)
-        state = (
-            "[document.querySelector('.customize').open,"
-            " document.querySelector('.browser-menu').open]"
+        chips = self.js(
+            tab,
+            "[...document.querySelectorAll('.errands a')].map(a => { const s ="
+            " getComputedStyle(a); return [a.textContent.trim(), s.fontSize,"
+            " s.fontWeight, Math.round(a.getBoundingClientRect().height),"
+            " !!a.querySelector('svg[aria-hidden=true]'), s.backdropFilter]; })",
         )
-        gear = "document.querySelector('.customize > summary').click();"
-        menu = "document.querySelector('.browser-menu > summary').click();"
-        self.assertEqual(self.js(tab, gear + state), [True, False])
-        self.assertEqual(self.js(tab, menu + state), [False, True])
-        self.assertEqual(self.js(tab, gear + state), [True, False])
+        self.assertEqual(
+            [chip[:5] for chip in chips],
+            [
+                [label, "13px", "600", 32, True]
+                for label in (
+                    "Watch a price",
+                    "Summarise my tabs",
+                    "Fill a form for me",
+                )
+            ],
+        )
+        self.assertTrue(all("blur" in chip[5] for chip in chips), chips)
+        found = self.contrast_over_pictures(
+            "[...document.querySelectorAll('.errands a')].map(a => { const s ="
+            " getComputedStyle(a), r = a.getBoundingClientRect(); return"
+            # The chip's own colour inside its right end (nothing written).
+            " [s.color, '1', r.right - 5, r.top + r.height / 2]; })"
+        )
+        weak = {key: ratio for key, ratio in found.items() if ratio < 4.5}
+        self.assertEqual(weak, {}, found)
 
-    def test_customize_can_live_inside_the_menu(self):
-        pages = self.pages
+    def test_classic_cards_fit_a_1280_by_800_window(self):
+        # At 1280×800 the Bookmarks and Recently closed cards were cut off
+        # by the bottom edge under a centred 112 px name (both design
+        # reviews, 2026-12-02): the name is smaller and higher, the sites one
+        # row, and each card shows the rows the window has room for.
+        from types import SimpleNamespace
+
+        window, pages = self.window, self.pages
+        for number in range(24):
+            pages.add_bookmark(
+                "global", f"https://example{number}.org/", f"Bookmark {number}"
+            )
+        for number in range(8):
+            for visit in range(3):
+                window.history.record(f"https://site{number}.example/{visit}", "Page")
+        closed = [
+            SimpleNamespace(
+                state=SimpleNamespace(
+                    title=f"Closed {number}",
+                    url=f"https://closed{number}.example/",
+                    tab_id=f"tab{number}",
+                )
+            )
+            for number in range(10)
+        ]
+        registry = window.profile_manager.registry
+        entries = patch.object(registry.closed_tabs, "entries", return_value=closed)
+        entries.start()
+        self.addCleanup(entries.stop)
+        settings = pages.state("global")["settings"]
+        pages.configure("global", {**settings, "layout": "classic"})
+        window.resize(1280, 800)
+        tab = window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        self.wait(lambda: self.js(tab, "document.fonts.status") == "loaded")
+        self.settle()
+        layout = self.js(
+            tab,
+            "(() => { const cards = [...document.querySelectorAll('.card')];"
+            " return [innerWidth, innerHeight, Math.max(...cards.map(c =>"
+            " c.getBoundingClientRect().bottom)), cards.map(c => [...c"
+            ".querySelectorAll('.links li')].filter(l => l.offsetHeight).length),"
+            " document.querySelector('.wordmark').getBoundingClientRect().height,"
+            " new Set([...document.querySelectorAll('.top-sites li')].map(l =>"
+            " Math.round(l.getBoundingClientRect().top))).size]; })()",
+        )
+        width, height, bottom, rows, name, lines = layout
+        self.assertGreater(width, 1200, layout)
+        self.assertLess(height, 700, layout)  # As 1280×800 leaves the page.
+        self.assertLessEqual(bottom, height, layout)
+        self.assertEqual(len(rows), 2, layout)
+        self.assertTrue(all(count >= 5 for count in rows), layout)
+        self.assertLessEqual(name, 72, layout)
+        self.assertEqual(lines, 1, layout)
+
+    def test_the_customize_panel_never_covers_the_search_box_or_chips(self):
+        # The gear's panel opened over the search box and the errands you
+        # were tuning (design review, 2026-12-02): it opens beside the page,
+        # which makes room for it (from below in a narrow window).
+        from services.start_pages import StartPages
+
+        ready = patch.object(StartPages, "assistant_ready", return_value=True)
+        ready.start()
+        self.addCleanup(ready.stop)
+        # (Opened again if the page was drawn again meanwhile.)
+        covered = (
+            "(() => { const d = document.querySelector('.customize'); d.open ="
+            " true; const p = d.querySelector('.panel')"
+            ".getBoundingClientRect(); return [...document.querySelectorAll("
+            "'.wordmark, .search, .errands a')].filter(e => { const r ="
+            " e.getBoundingClientRect(); return r.left < p.right && p.left <"
+            " r.right && r.top < p.bottom && p.top < r.bottom; })"
+            ".map(e => e.className || e.textContent); })()"
+        )
+        for width in (1100, 760, 600):
+            with self.subTest(width=width):
+                self.window.resize(width, 700)
+                tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+                self.loaded(tab)
+                self.assertTrue(self.js(tab, "!!document.querySelector('.errands a')"))
+                self.wait(lambda tab=tab: self.js(tab, covered) == [])
+                # Still on the page, whole.
+                self.assertEqual(
+                    self.js(
+                        tab,
+                        "(() => { const r = document.querySelector("
+                        "'.customize > .panel').getBoundingClientRect(); return"
+                        " r.left >= 0 && r.right <= innerWidth && r.height > 100; })()",
+                    ),
+                    True,
+                )
+
+    def test_a_clock_a_greeting_or_your_words_instead_of_the_name(self):
+        # The giant name was the hero of every New Tab (design review,
+        # 2026-12-02): Steed's name stays the default, and Customize offers
+        # the time, a greeting or your own words instead (none: nothing).
+        import re
+
+        from services.start_pages import hero_html
+
+        pages, window = self.pages, self.window
         html = pages.render("global", "newtab").decode()
-        self.assertIn('<summary class="icon" title="Customize New Tab"', html)
+        self.assertIn('<h1 class="wordmark">Steed</h1>', html)
+        self.assertIn('aria-labelledby="nt-hero"', html)
+        pages.set_from_page("global", [("hero", "clock")])
+        tab = window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        hero = "document.querySelector('h1.wordmark')"
+        self.assertEqual(self.js(tab, f"{hero}.className"), "wordmark clock")
+        # Steed keeps it on time (its script in the page).
+        self.js(tab, f"{hero}.textContent = 'stale'; true")
+        self.wait(
+            lambda: re.fullmatch(
+                r"\d{1,2}:\d{2}( [AP]M)?", self.js(tab, f"{hero}.textContent")
+            )
+        )
+        # As the desktop's clock shows it: 24 hours, or AM and PM.
+        for twelve, morning, afternoon in (
+            (False, "07:05", "15:30"),
+            (True, "7:05 AM", "3:30 PM"),
+        ):
+            with patch("services.start_pages.twelve_hour", return_value=twelve):
+                for hour, minute, said in ((7, 5, morning), (15, 30, afternoon)):
+                    at = time.struct_time((2026, 12, 2, hour, minute, 0, 2, 336, 0))
+                    self.assertIn(f">{said}<", hero_html({"hero": "clock"}, at))
+        for hour, said in (
+            (7, "Good morning"),
+            (14, "Good afternoon"),
+            (22, "Good evening"),
+        ):
+            at = time.struct_time((2026, 12, 2, hour, 0, 0, 2, 336, 0))
+            self.assertIn(f">{said}<", hero_html({"hero": "greeting"}, at))
+        # Your words, as plain text; none leaves the space above the box empty.
+        tab = window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        window._start_page_action(
+            tab,
+            QUrl("steed://action/newtab-set?hero=words&hero_text=Ride+on%2C+%3CAda%3E"),
+        )
+        settings = pages.state("global")["settings"]
+        self.assertEqual(
+            (settings["hero"], settings["hero_text"]), ("words", "Ride on, <Ada>")
+        )
+        html = pages.render("global", "newtab").decode()
+        self.assertIn('<h1 class="wordmark words">Ride on, &lt;Ada&gt;</h1>', html)
+        self.assertIn('name="hero_text" value="Ride on, &lt;Ada&gt;"', html)
+        for bad in ("x" * 41, "two\nlines"):
+            with self.assertRaises(ValueError):
+                pages.set_from_page("global", [("hero_text", bad)])
+        with self.assertRaises(ValueError):
+            pages.set_from_page("global", [("hero", "banner")])
+        pages.set_from_page("global", [("hero_text", "")])
+        self.assertNotIn('class="wordmark', pages.render("global", "newtab").decode())
+
+    def test_one_customize_button_names_itself_and_the_menu_is_the_toolbars(self):
+        # The gear and a ☰ of New Tab's own (Tools, Profile, Tabs… again)
+        # sat side by side (design review, 2026-12-02): one Customize button,
+        # a pencil that says its name as you point at it or open it; the ☰
+        # menu is the toolbar's, the same on every page.
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        corner = (
+            "(() => { const corner = document.querySelector('.corner'), b ="
+            " corner.querySelector('.customize-button'), l = b.querySelector("
+            "'.customize-label'); return [corner.children.length,"
+            " b.getAttribute('aria-label'), b.title, !!b.querySelector('svg'),"
+            " l.textContent, Math.round(l.getBoundingClientRect().width),"
+            " getComputedStyle(l).opacity,"
+            " !!document.querySelector('.browser-menu, [href^=\"steed://action/menu\"]')]; })()"
+        )
+        found = self.js(tab, corner)
+        self.assertEqual(
+            found[:5], [1, "Customize New Tab", "Customize New Tab", True, "Customize"]
+        )
+        self.assertEqual(found[5:], [0, "0", False])  # Only its pencil, at rest.
+        # Open, it says its name (opened again if the page was drawn again).
+        opened = "document.querySelector('.customize').open = true; " + corner
+        self.wait(
+            lambda: self.js(tab, opened)[5] > 40 and self.js(tab, opened)[6] == "1"
+        )
+        html = self.pages.render("global", "newtab").decode()
+        self.assertNotIn("browser-menu", html)
+        self.assertNotIn("newtab-menus", html)
+        # Style's "Show browser menu dropdown on New Tab" went with it; a
+        # style saved with it still loads.
+        styles = self.window.profile_manager.registry.page_style
+        self.assertNotIn("newtab_menu", styles.get("global"))
+        self.window.config.set(
+            "page_style",
+            {
+                "version": 1,
+                "default": {**styles.get("global"), "newtab_menu": False},
+                "profiles": {},
+            },
+        )
+        self.assertNotIn("newtab_menu", styles.get("global"))
+        self.assertTrue(styles.get("global")["status_bar"] is False)
+        # So does a theme made with it.
+        from browser.start_page_format import parse_page
+
+        theme = parse_page(
+            json.dumps(
+                {
+                    "version": 1,
+                    "name": "older",
+                    "page": "style",
+                    "mode": "theme",
+                    "style": {"newtab_menu": False, "glass": True},
+                }
+            )
+        )
+        self.assertTrue(theme.candidate(styles.get("global"))["glass"])
+
+    def test_customize_opens_in_place_from_the_menu_with_its_button_hidden(self):
+        # Show settings button: Hidden leaves the corner bare; ☰ → Tools →
+        # Customize New Tab… opens the same panel in place (the gear used to
+        # move into New Tab's own ☰ menu, now gone).
+        pages, window = self.pages, self.window
+        html = pages.render("global", "newtab").decode()
         self.assertIn("steed://action/newtab-set?gear_in_menu=1", html)
         pages.set_from_page("global", [("gear_in_menu", "1")])
         self.assertTrue(pages.state("global")["settings"]["gear_in_menu"])
         html = pages.render("global", "newtab").decode()  # Opened by the choice.
-        menu = html.split('<details class="browser-menu" name="newtab-menus" open>', 1)[
-            1
-        ]
-        self.assertTrue(menu.startswith("<summary>☰ Browser menu</summary><div>"))
-        self.assertIn('<details class="customize" open><summary class="row">', menu)
-        self.assertNotIn('class="icon" title="Customize New Tab"', html)
+        self.assertIn('<details class="customize kept hidden-button" open>', html)
         with self.assertRaises(ValueError):
             pages.set_from_page("global", [("gear_in_menu", "maybe")])
-        # Without the ☰ menu the gear stays its own button.
-        styles = self.window.profile_manager.registry.page_style
-        styles.save("global", {**styles.get("global"), "newtab_menu": False})
-        html = pages.render("global", "newtab").decode()
-        self.assertIn('<summary class="icon" title="Customize New Tab"', html)
-        self.assertNotIn("gear_in_menu=", html)
+        pages.keep_open.marked["global"] -= pages.keep_open.seconds
+        tab = window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        state = (
+            "[document.querySelector('.customize-button').offsetWidth,"
+            " document.querySelector('.customize').open]"
+        )
+        self.assertEqual(self.js(tab, state), [0, False])
+        count = len(window.tabs)
+        window._customize_new_tab()
+        self.wait(lambda: self.js(tab, state) == [0, True])
+        self.assertEqual(len(window.tabs), count)
+        # Anywhere else, it is All New Tab settings (and so is the panel's
+        # own link to them).
+        with patch.object(window, "_open_management") as opened:
+            window._start_page_action(tab, QUrl("steed://action/customize"))
+            window._new_tab(url="about:blank")
+            window._customize_new_tab()
+        self.assertEqual(
+            opened.call_args_list, [(("newtab-settings",),), (("newtab-settings",),)]
+        )
 
     def test_menus_are_compact_and_in_the_browser_colours(self):
         from ui.html_menu import WIDTH
@@ -1148,7 +1631,7 @@ class SimpleNewTabTests(unittest.TestCase):
         self.wait(lambda: self.js(tab, "!!document.querySelector('.credit')"))
         self.js(
             tab,
-            "window.steedMark = 1; document.querySelector('.browser-menu').open = true;"
+            "window.steedMark = 1; document.querySelector('.customize').open = true;"
             " document.getElementById('steed-live').textContent = 'stale'; true",
         )
         self.pages.photos.changed.emit(True)
@@ -1158,9 +1641,9 @@ class SimpleNewTabTests(unittest.TestCase):
                 != "stale"
             )
         )
-        # Not reloaded: the open menu and the page's state are as they were.
+        # Not reloaded: the open panel and the page's state are as they were.
         self.assertEqual(self.js(tab, "window.steedMark"), 1)
-        self.assertTrue(self.js(tab, "document.querySelector('.browser-menu').open"))
+        self.assertTrue(self.js(tab, "document.querySelector('.customize').open"))
 
     def test_your_own_css_colours_reach_the_tabs_toolbar_and_window(self):
         # :root { --bg; --surface; --accent } saved in Style recoloured

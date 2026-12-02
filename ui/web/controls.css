@@ -57,14 +57,17 @@ input[type="checkbox"][role="switch"]:disabled { opacity: .55; cursor: default; 
   border-radius: var(--radius-control); background: color-mix(in srgb, var(--ink) 7%, transparent);
   box-shadow: inset 0 0 0 1px var(--line-subtle); }
 .steed-segmented[hidden] { display: none; }
-.steed-segmented > button { min-height: calc(var(--row) - 6px); padding: 0 14px; border: 0; border-radius: calc(var(--radius-control) - 3px);
+/* Buttons, or links where a page runs no script (New Tab's customize panel:
+   each choice a steed: action, its state written by the page). */
+.steed-segmented > :is(button, a) { min-height: calc(var(--row) - 6px); padding: 0 14px; border: 0; border-radius: calc(var(--radius-control) - 3px);
   background: transparent; color: var(--text-secondary); font: inherit; font-size: var(--text-sm);
   font-weight: var(--weight-label); white-space: nowrap; box-shadow: none; cursor: pointer;
   transition: background-color var(--motion-micro) var(--ease-enter), color var(--motion-micro) var(--ease-enter); }
-.steed-segmented > button:hover:enabled { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--text-primary); border: 0; }
-.steed-segmented > button[aria-checked="true"] { background: var(--overlay); color: var(--text-primary);
+.steed-segmented > a { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.steed-segmented > :is(button, a):hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--text-primary); border: 0; }
+.steed-segmented > :is(button, a)[aria-checked="true"] { background: var(--overlay); color: var(--text-primary);
   box-shadow: var(--elevation-1), inset 0 0 0 1px var(--line-subtle); }
-.steed-segmented > button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.steed-segmented > :is(button, a):focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .steed-segmented[aria-disabled] { opacity: .55; }
 /* ---- List: the button ---- */
 .steed-select { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--row); padding: 0 10px 0 12px;

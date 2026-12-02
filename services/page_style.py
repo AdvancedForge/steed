@@ -14,7 +14,6 @@ DEFAULTS = {
     # toolbar's menu button and an overlay for messages stand in for them.
     "menu_bar": False,
     "status_bar": False,
-    "newtab_menu": True,
     # Liquid glass: translucent, glossy chrome and new tab controls.
     "glass": False,
     "loading": True,
@@ -46,8 +45,11 @@ LATER_SETTINGS = {
     "personality",
 }
 # Settings that were replaced: dropped from older saves, never an error.
-# (pages_follow_photo became pages_match_browser, on for everyone.)
-RETIRED_SETTINGS = {"pages_follow_photo"}
+# (pages_follow_photo became pages_match_browser, on for everyone;
+# newtab_menu, a second ☰ menu on New Tab, went when New Tab's corner became
+# one Customize button and the toolbar's ☰ the one menu: design review,
+# 2026-12-02.)
+RETIRED_SETTINGS = {"pages_follow_photo", "newtab_menu"}
 # The dark browser's own colours (browser_window.apply_dark_mode), for pages
 # that match it when there is no photo.
 DARK_TOOLBAR = "#1e1e1e"
@@ -250,7 +252,7 @@ def style_guide():
             ".style-shell": "Style editor",
             ".search": "New Tab search",
             ".card": "New Tab cards",
-            ".browser-menu": "New Tab menu",
+            ".customize": "New Tab's Customize button and panel",
             ".dialog-header": "Settings popover header",
             ".form-group": "Settings form groups",
             ".workspace-page": "Management pages",

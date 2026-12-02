@@ -23,8 +23,10 @@ from browser.config import agent_features
 from browser.utils import load_json, save_json
 from services.command_broker import require_owner_thread
 from services.page_api import PageApi, api_endpoint
-from services.page_style import ROOT_CSS
+from services.page_style import BROWSER_COLOURS, BROWSER_COLOURS_LABEL, ROOT_CSS
 
+# The choice controls every Steed page shares (docs/design-system.md#choices).
+CONTROLS_CSS = ROOT_CSS.with_name("controls.css")
 NEW_TAB = "steed:newtab"
 WELCOME = "steed:welcome"
 MODULES = ("search", "image", "bookmarks", "recent", "history", "news")
@@ -60,7 +62,13 @@ DEFAULT_SETTINGS = {
     "pinned_sites": [],
     # "Search or enter a web address" in the search box (More options hides it).
     "search_hint": True,
+    # What stands above the search box: "name" (Steed's, as always),
+    # "clock", "greeting" or "words" (hero_text, your own; none: nothing).
+    "hero": "name",
+    "hero_text": "",
 }
+HEROES = ("name", "clock", "greeting", "words")
+MAX_HERO_TEXT = 40
 MAX_HIDDEN_SITES = 200
 MAX_PINNED_SITES = 8  # As many as New Tab shows top sites.
 # Incognito's New Tab: its own dark purple, not a profile's photo.
@@ -474,6 +482,10 @@ def clean_settings(value):
     search_hint = value.get("search_hint", True)
     if type(search_hint) is not bool:
         raise ValueError("Choose whether New Tab's search box shows its hint")
+    hero = value.get("hero", "name")
+    if hero not in HEROES:
+        raise ValueError("Choose Steed's name, the time, a greeting or your words")
+    hero_text = clean_hero_text(value.get("hero_text", ""))
     hidden_sites = value.get("hidden_sites", [])
     if (
         not isinstance(hidden_sites, list)
@@ -519,10 +531,22 @@ def clean_settings(value):
         "hidden_sites": list(dict.fromkeys(site_host(site) for site in hidden_sites)),
         "pinned_sites": [[site, address] for site, address in pinned.items()],
         "search_hint": search_hint,
+        "hero": hero,
+        "hero_text": hero_text,
         "photo_source": source,
         "photo_folder": folder,
         "photo_style": style,
     }
+
+
+def clean_hero_text(value):
+    """Your words above New Tab's search box: one line of plain text."""
+    if not isinstance(value, str) or re.search(r"[\x00-\x1f\x7f]", value):
+        raise ValueError("Write your words as one line of plain text")
+    value = " ".join(value.split())
+    if len(value) > MAX_HERO_TEXT:
+        raise ValueError(f"Keep your words to {MAX_HERO_TEXT} characters")
+    return value
 
 
 def image_data(path):
@@ -1120,9 +1144,8 @@ class StartPages(QObject):
             title="Welcome to Steed",
             css=css,
             body=body,
-            menu=newtab_menu(agents=agent_features(self.registry.config))
-            if styles.get(profile)["newtab_menu"]
-            else "",
+            # The ☰ menu is the toolbar's, one for every page.
+            menu="",
             profile=escape(profile_label + private_note),
             profile_help=escape(profile_help),
             body_class="onboarding",
@@ -1138,7 +1161,8 @@ class StartPages(QObject):
                         "Bookmarks",
                         [(b["title"], b["url"]) for b in state["bookmarks"][:24]],
                         "Save a page with Ctrl+D.",
-                        ' <a href="steed://action/bookmark">Add</a> · <a href="steed://action/bookmarks">Manage all</a>',
+                        card_button("bookmark", "Add a bookmark", "add")
+                        + card_button("bookmarks", "Manage all bookmarks", "more"),
                     )
                 )
             elif module == "recent":
@@ -1178,7 +1202,6 @@ class StartPages(QObject):
         styles = self.registry.page_style
         dark = styles.dark(profile)
         agents = agent_features(self.registry.config)
-        menu = newtab_menu(agents=agents) if styles.get(profile)["newtab_menu"] else ""
         private = profile == "search"
         glass = styles.get(profile)["glass"]
         classic = sections is not None
@@ -1187,6 +1210,8 @@ class StartPages(QObject):
         css = (
             SIMPLE_CSS
             + root_css
+            # Steed's shared choice controls (the panel's segmented ones).
+            + CONTROLS_CSS.read_text(encoding="utf-8")
             + (GLASS_CSS if glass else "")
             + LUMEN_CSS
             + (SECTIONS_CSS if classic else "")
@@ -1198,29 +1223,20 @@ class StartPages(QObject):
             else ""
         )
         live, credit, scrim = self.live_parts(profile, settings)
-        has_menu = bool(menu)
-        in_menu = has_menu and settings["gear_in_menu"]
-        opened = profile in self.keep_open
         panel = customize_panel(
             settings,
-            open_=opened,
+            open_=profile in self.keep_open,
             glass=glass,
-            in_menu=in_menu,
-            menu_available=has_menu,
             photo=self.photos.current(),
             more_open=profile in self.keep_more,
         )
-        if in_menu:
-            menu, panel = newtab_menu(panel, open_=opened, agents=agents), ""
         return (
             Template(SIMPLE_PAGE)
             .substitute(
                 panel=panel,
                 note=note,
                 main="simple with-sections" if classic else "simple",
-                wordmark=""
-                if classic and settings["minimal"]
-                else '<h1 class="wordmark">Steed</h1>',
+                wordmark="" if classic and settings["minimal"] else hero_html(settings),
                 search=""
                 if classic and "search" not in settings["modules"]
                 # The box says what it is for (More options can hide that);
@@ -1239,7 +1255,6 @@ class StartPages(QObject):
                     name for name, on in (("scrim", scrim), ("glass", glass)) if on
                 ),
                 svg=REFRACT_SVG if glass else "",
-                menu=menu,
                 # Incognito says what it means under the search box (it has
                 # no errands: agents are not available there).
                 errands=INCOGNITO_NOTE
@@ -1372,6 +1387,7 @@ class StartPages(QObject):
             "errands": ("1", "0"),
             "top_sites": ("1", "0"),
             "search_hint": ("1", "0"),
+            "hero": HEROES,
             "photo_source": SOURCES,
             "photo_style": STYLES,
         }
@@ -1383,6 +1399,8 @@ class StartPages(QObject):
                 changes["color"] = value
             elif key in allowed and value in allowed[key]:
                 changes[key] = value == "1" if key in BOOLEAN_CHOICES else value
+            elif key == "hero_text":  # The panel's own words.
+                changes[key] = clean_hero_text(value)
             else:
                 raise ValueError("Not a choice the panel offers")
         if not changes:
@@ -1538,7 +1556,7 @@ class StartPages(QObject):
             "News",
             items,
             status,
-            ' <a href="steed://action/refresh-news">Refresh</a>',
+            card_button("refresh-news", "Refresh the news", "refresh"),
             identifier="news",
         )
 
@@ -1752,8 +1770,8 @@ TOUR = (
     (
         "Hand it errands",
         "Right-click → Ask Agent ▸ fills in forms and pulls out facts. New "
-        "Tab has errands too: if you don't see them, turn them on in its gear "
-        "→ More options → Errands under the search box.",
+        "Tab suggests a few too: if you don't see them, turn them on in its "
+        "Customize → More options → Suggestions.",
     ),
     (
         "It asks you first",
@@ -1787,9 +1805,6 @@ AGENT_TOUR = (
 )
 
 
-# The gear's panel and the ☰ menu are one group: opening one closes the
-# other (the page runs no script; <details name> does it).
-MENU_GROUP = ' name="newtab-menus"'
 # A click elsewhere or Escape closes them, as a popup closes. Steed runs this
 # in its own script world once New Tab has loaded (the page has no script).
 LIGHT_DISMISS = """(() => {
@@ -1797,42 +1812,88 @@ LIGHT_DISMISS = """(() => {
   window.steedLightDismiss = true;
   const close = inside => {
     for (const menu of document.querySelectorAll(
-        "details.customize[open], details.browser-menu[open]"))
+        "details.customize[open]"))
       if (!inside || !menu.contains(inside)) menu.open = false;
   };
   document.addEventListener("click", event => close(event.target), true);
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") close(null);
+    // A segmented control's arrows move along it, Space chooses (as Steed's
+    // pages' own controls do).
+    const radio = event.target.closest && event.target.closest(
+      ".steed-segmented > a[role=radio]");
+    if (!radio) return;
+    const all = [...radio.parentElement.children];
+    const step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[event.key];
+    if (step) {
+      event.preventDefault();
+      all[(all.indexOf(radio) + step + all.length) % all.length].focus();
+    } else if (event.key === " ") {
+      event.preventDefault();
+      radio.click();
+    }
   });
+  // The clock (or greeting) above the search box keeps up with the time,
+  // as hero_html writes it.
+  const hero = document.querySelector(".wordmark[data-hero]");
+  if (hero) {
+    const twelve = hero.dataset.hour12 === "1";
+    const say = () => {
+      const now = new Date(), hour = now.getHours();
+      if (hero.dataset.hero === "clock") {
+        const minutes = String(now.getMinutes()).padStart(2, "0");
+        hero.textContent = twelve
+          ? `${hour % 12 || 12}:${minutes} ${hour < 12 ? "AM" : "PM"}`
+          : `${String(hour).padStart(2, "0")}:${minutes}`;
+      } else {
+        hero.textContent = hour >= 5 && hour < 12 ? "Good morning"
+          : hour >= 12 && hour < 18 ? "Good afternoon" : "Good evening";
+      }
+    };
+    say();
+    setInterval(say, 10000);
+  }
   return true;
 })()"""
 
 
-def customize_panel(
-    settings,
-    open_=False,
-    glass=False,
-    in_menu=False,
-    menu_available=True,
-    photo=None,
-    more_open=False,
-):
-    """The gear's panel: links to Steed actions (the page runs no script).
-    Calm first: the background as three tiles, what goes with the one
-    chosen, and glass; everything else under More options.
-    in_menu: a row inside the ☰ menu rather than its own button."""
+def customize_panel(settings, open_=False, glass=False, photo=None, more_open=False):
+    """New Tab's one corner button, Customize, and its panel: links to Steed
+    actions (the page runs no script). Calm first: the background as three
+    tiles, what goes with the one chosen, and glass; everything else under
+    More options. With the button hidden (Show settings button), ☰ → Tools
+    → Customize New Tab… opens the same panel in place."""
+    hidden = settings.get("gear_in_menu", False)
     from urllib.parse import quote
 
-    # Buttons that stay pressed: "on" ones carry a tick (styled below), and
-    # screen readers hear pressed or not.
-    def choice(label, key, value, current):
-        on = " on" if current else ""
+    # Every choice is one segmented control (✓ pills, Shown/Hidden pairs and
+    # stacked radios that wrapped were three looks for one thing: design
+    # review, 2026-12-02): links, as the page runs no script; the chosen one
+    # is checked, and the keyboard reaches the group at it (arrows move in it).
+    def segmented(label, key, options, current):
+        ident = f"nt-{key}"
+        links = []
+        for value, text, *href in options:
+            on = value == current
+            reach = "" if on else ' tabindex="-1"'
+            address = (
+                href[0]
+                if href
+                else f"steed://action/newtab-set?{key}={quote(value, safe='')}"
+            )
+            links.append(
+                f'<a role="radio" aria-checked="{str(on).lower()}"{reach}'
+                f' href="{address}">{text}</a>'
+            )
         return (
-            f'<a class="pill{on}" role="button"'
-            f' aria-pressed="{str(bool(current)).lower()}"'
-            f' href="steed://action/newtab-set?{key}={quote(value, safe="")}">'
-            f"{label}</a>"
+            f'<div class="setting"><span class="setting-label" id="{ident}">'
+            f"{label}</span>"
+            f'<div class="steed-segmented" role="radiogroup" aria-labelledby="{ident}">'
+            + "".join(links)
+            + "</div></div>"
         )
+
+    shown = (("1", "Shown"), ("0", "Hidden"))
 
     def tile(label, href, kind, current):
         on = " on" if current else ""
@@ -1894,79 +1955,131 @@ def customize_panel(
                 f' href="steed://action/newtab-set?color={quote(color, safe="")}"></a>'
             )
         parts.append("</div>")
-    parts.append('<div class="choices look">')
-    parts.append(choice("Liquid glass", "glass", "0" if glass else "1", glass))
-    shown = settings.get("top_sites", True)
-    parts.append(choice("Top sites", "top_sites", "0" if shown else "1", shown))
+    parts.append('<div class="look">')
+    parts.append(
+        segmented(
+            "Liquid glass", "glass", (("1", "On"), ("0", "Off")), "1" if glass else "0"
+        )
+    )
+    top = settings.get("top_sites", True)
+    parts.append(segmented("Top sites", "top_sites", shown, "1" if top else "0"))
+    hero = settings.get("hero", "name")
+    parts.append(
+        segmented(
+            "Above the search box",
+            "hero",
+            (
+                ("name", "Steed"),
+                ("clock", "Clock"),
+                ("greeting", "Greeting"),
+                ("words", "Words"),
+            ),
+            hero,
+        )
+    )
+    if hero == "words":
+        # Your own (none: nothing above the box).
+        parts.append(
+            '<form class="hero-words" action="steed://action/newtab-set" method="get">'
+            '<input type="hidden" name="hero" value="words">'
+            f'<input name="hero_text" value="{escape(settings.get("hero_text", ""))}"'
+            f' maxlength="{MAX_HERO_TEXT}" placeholder="Your words, or none"'
+            ' aria-label="Your words above the search box" autocomplete="off">'
+            '<button class="pill primary" type="submit">Set</button></form>'
+        )
     parts.append("</div>")
 
     more = []
     if background == "photo":
         source = settings["photo_source"]
-        more.append('<h3>Photos from</h3><div class="choices">')
-        for value, label in (
-            ("online", "Online"),
-            ("mine", "Your photos"),
-            ("folder", "A folder"),
-            ("favourites", "Favourites"),
-        ):
-            if value == "folder" and not settings["photo_folder"]:
-                # No folder yet: choosing one comes first.
-                more.append(
-                    '<a class="pill" href="steed://action/newtab-folder">A folder…</a>'
-                )
-                continue
-            more.append(choice(label, "photo_source", value, source == value))
+        folder = settings["photo_folder"]
+        more.append(
+            segmented(
+                "Photos from",
+                "photo_source",
+                (
+                    ("online", "Online"),
+                    ("mine", "Yours"),
+                    # No folder yet: choosing one comes first.
+                    ("folder", "Folder")
+                    if folder
+                    else ("folder", "Folder…", "steed://action/newtab-folder"),
+                    ("favourites", "Saved"),
+                ),
+                source,
+            )
+        )
+        more.append('<div class="choices photo-tools">')
         more.append(
             '<a class="pill" href="steed://action/newtab-add-photos">Add photos…</a>'
         )
-        if settings["photo_folder"]:
+        if folder:
             more.append(
                 '<a class="pill" href="steed://action/newtab-folder">Change folder…</a>'
             )
         more.append("</div>")
-        if settings["photo_folder"] and source == "folder":
-            more.append(
-                f'<p class="folder">{escape(Path(settings["photo_folder"]).name)}</p>'
-            )
-        style = settings["photo_style"]
-        more.append('<h3>Photo</h3><div class="choices">')
-        more.append(choice("Colour", "photo_style", "color", style == "color"))
+        if folder and source == "folder":
+            more.append(f'<p class="folder">{escape(Path(folder).name)}</p>')
         more.append(
-            choice("Black & white", "photo_style", "grayscale", style == "grayscale")
-        )
-        more.append('</div><h3>A new one</h3><div class="choices">')
-        for value, label in (
-            ("new_tab", "Every tab"),
-            ("hourly", "Hourly"),
-            ("6h", "Every 6 hours"),
-            ("daily", "Daily"),
-        ):
-            more.append(
-                choice(label, "photo_every", value, settings["photo_every"] == value)
+            segmented(
+                "Photo",
+                "photo_style",
+                (("color", "Colour"), ("grayscale", "Black &amp; white")),
+                settings["photo_style"],
             )
-        more.append("</div>")
+        )
+        more.append(
+            segmented(
+                "New photo every",
+                "photo_every",
+                (
+                    ("new_tab", "Tab"),
+                    ("hourly", "Hour"),
+                    ("6h", "6 hours"),
+                    ("daily", "Day"),
+                ),
+                settings["photo_every"],
+            )
+        )
     match = settings["match_theme"]
-    more.append('<h3>Browser colours</h3><div class="choices">')
-    more.append(choice("From the background", "match_theme", "1", match))
-    more.append(choice("Steed's own", "match_theme", "0", not match))
+    # In the words Settings → View and Style use for the same setting.
+    colours = dict(BROWSER_COLOURS)
+    more.append(
+        segmented(
+            BROWSER_COLOURS_LABEL,
+            "match_theme",
+            (("1", colours["photo"]), ("0", colours["neutral"])),
+            "1" if match else "0",
+        )
+    )
     errands = settings.get("errands", True)
-    more.append('</div><h3>Errands under the search box</h3><div class="choices">')
-    more.append(choice("Shown", "errands", "1", errands))
-    more.append(choice("Hidden", "errands", "0", not errands))
+    more.append(
+        # "Errands under the search box" didn't say what they were (design
+        # review, 2026-12-02).
+        segmented("Suggestions", "errands", shown, "1" if errands else "0")
+    )
     hint = settings.get("search_hint", True)
-    more.append('</div><h3>Hint in the search box</h3><div class="choices">')
-    more.append(choice("Shown", "search_hint", "1", hint))
-    more.append(choice("Hidden", "search_hint", "0", not hint))
-    more.append('</div><h3>Layout</h3><div class="choices">')
-    more.append(choice("Simple", "layout", "simple", settings["layout"] == "simple"))
-    more.append(choice("Classic", "layout", "classic", settings["layout"] == "classic"))
-    more.append("</div>")
-    if menu_available:
-        more.append('<h3>This button</h3><div class="choices">')
-        more.append(choice("On its own", "gear_in_menu", "0", not in_menu))
-        more.append(choice("In the ☰ menu", "gear_in_menu", "1", in_menu))
-        more.append("</div>")
+    more.append(
+        segmented("Hint in the search box", "search_hint", shown, "1" if hint else "0")
+    )
+    more.append(
+        segmented(
+            "Layout",
+            "layout",
+            (("simple", "Simple"), ("classic", "Classic")),
+            settings["layout"],
+        )
+    )
+    more.append(
+        # Hidden, Customize is in the ☰ menu ("This button: On its own / In
+        # the ☰ menu" didn't say which button: design review, 2026-12-02).
+        segmented(
+            "Show settings button",
+            "gear_in_menu",
+            (("0", "Shown"), ("1", "Hidden")),
+            "1" if hidden else "0",
+        )
+    )
     more.append(
         '<a class="more" href="steed://action/customize">All New Tab settings…</a>'
     )
@@ -1974,15 +2087,20 @@ def customize_panel(
         f'<details class="more-options"{" open" if more_open else ""}>'
         "<summary>More options</summary>" + "".join(more) + "</details>"
     )
+    # One button (a pencil, named as you point at it): the gear and a second
+    # ☰ menu of New Tab's own sat side by side (design review, 2026-12-02).
     summary = (
-        '<summary class="row">' + GEAR + "Customize New Tab</summary>"
-        if in_menu
-        else '<summary class="icon" title="Customize New Tab"'
-        ' aria-label="Customize New Tab">' + GEAR + "</summary>"
+        '<summary class="customize-button" title="Customize New Tab"'
+        ' aria-label="Customize New Tab">' + PENCIL + '<span class="customize-label"'
+        ' aria-hidden="true">Customize</span></summary>'
+    )
+    classes = (
+        "customize" + (" kept" if open_ else "") + (" hidden-button" if hidden else "")
     )
     return (
-        f'<details class="customize"{"" if in_menu else MENU_GROUP}'
-        f"{' open' if open_ else ''}>"
+        # Kept open after a choice (the page is drawn again): it is already
+        # there, so it does not arrive again.
+        f'<details class="{classes}"{" open" if open_ else ""}>'
         + summary
         + '<div class="panel">'
         + "".join(parts)
@@ -2030,10 +2148,25 @@ body.scrim { color: #fff; }
   background: linear-gradient(#ffffffbf, #ffffff9e 40%, #ffffffc7); }
 :root:not([data-theme=dark]) body.scrim { color: var(--ink); }
 .corner { position: fixed; top: 14px; right: 18px; display: flex; gap: 8px; align-items: center; z-index: 5; }
-.corner .icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
-  color: inherit; background: color-mix(in srgb, var(--surface) 35%, transparent); backdrop-filter: blur(6px); }
-.corner .icon:hover { background: color-mix(in srgb, var(--surface) 70%, transparent); }
-.corner .icon svg { width: 20px; height: 20px; }
+/* One corner button, Customize: a pencil that says its name as you point
+   at it, focus it, or open it. */
+.customize-button { display: flex; align-items: center; height: 38px; padding: 0 9px; border-radius: var(--radius-full);
+  color: inherit; font-size: var(--text-sm); font-weight: var(--weight-label); white-space: nowrap;
+  background: color-mix(in srgb, var(--surface) 35%, transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur)); backdrop-filter: blur(var(--glass-blur));
+  transition: background-color var(--motion-micro) var(--ease-enter), padding var(--motion-popover) var(--ease-enter); }
+.customize-button svg { flex: none; width: 20px; height: 20px; }
+.customize-label { display: inline-block; max-width: 0; overflow: hidden; opacity: 0;
+  transition: max-width var(--motion-popover) var(--ease-enter), opacity var(--motion-popover) var(--ease-enter),
+    margin var(--motion-popover) var(--ease-enter); }
+.customize-button:hover, .customize-button:focus-visible, .customize[open] > .customize-button { padding-right: 14px; }
+.customize-button:hover .customize-label, .customize-button:focus-visible .customize-label,
+.customize[open] > .customize-button .customize-label { max-width: 120px; margin-left: 7px; opacity: 1; }
+.customize-button:hover { background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.customize-button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+/* Shown or not (Show settings button), the panel is there for ☰ → Tools →
+   Customize New Tab… to open. */
+.customize.hidden-button > .customize-button { display: none; }
 /* The name, search box and errands sit at the same height whatever comes
    below them, as in Chrome (centred, two rows of top sites lifted them, so
    a click by position missed in another window: power review, round 9). */
@@ -2048,41 +2181,30 @@ body.scrim .wordmark { text-shadow: 0 2px 24px #0006; }
 .search:focus-within { border-color: var(--accent); }
 .search input { flex: 1; min-width: 0; font: inherit; font-size: 17px; color: var(--ink); background: transparent; border: 0; outline: none; }
 .errands { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
-.errands a { padding: 6px 13px; border-radius: 999px; font-size: 13.5px; color: inherit; text-decoration: none;
-  background: color-mix(in srgb, var(--surface) 45%, transparent); backdrop-filter: blur(6px); opacity: .9; }
-.errands a:hover { background: color-mix(in srgb, var(--surface) 80%, transparent); opacity: 1; }
+/* Glass chips, an icon each, that read on a light or a dark photo (flat grey
+   pills were about 3:1 on a dark one: design review, 2026-12-02). */
+.errands a { display: inline-flex; align-items: center; gap: 7px; height: var(--row-menu); padding: 0 14px 0 11px;
+  border-radius: var(--radius-full); font-size: var(--text-sm); font-weight: var(--weight-label);
+  color: var(--text-primary); text-decoration: none; background: var(--glass-fill); border: 1px solid var(--glass-edge);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)); box-shadow: var(--elevation-1);
+  transition: background-color var(--motion-micro) var(--ease-enter), border-color var(--motion-micro) var(--ease-enter),
+    transform var(--motion-micro) var(--ease-enter); }
+.errands a:hover { background: color-mix(in srgb, var(--accent-fill) 10%, var(--overlay)); border-color: var(--line-strong);
+  transform: translateY(-1px); }
+.errands a:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.errands svg { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--accent-text); stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round; }
 .credit { position: fixed; left: 16px; bottom: 12px; font-size: 12px; color: inherit; opacity: .8; text-decoration: none; }
 .incognito-note { margin: 18px auto 0; max-width: 520px; font-size: 14px; line-height: 1.5; opacity: .85; }
 .incognito-note strong { display: block; font-size: 16px; }
 .credit:hover { opacity: 1; text-decoration: underline; }
-.browser-menu { position: relative; font-size: 14px; }
-.browser-menu > summary { list-style: none; cursor: pointer; font-size: 0; display: grid; place-items: center;
-  width: 38px; height: 38px; border-radius: 50%; background: color-mix(in srgb, var(--surface) 35%, transparent);
-  backdrop-filter: blur(6px); }
-.browser-menu > summary::-webkit-details-marker { display: none; }
-.browser-menu > summary::before { content: "☰"; font-size: 18px; }
-.browser-menu > div { position: absolute; right: 0; top: 100%; margin-top: 6px; min-width: 190px; padding: 7px;
-  border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: 0 8px 24px #0002; }
-.browser-menu a { display: block; padding: 8px 12px; text-decoration: none; color: var(--ink); border-radius: 6px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
 .customize { position: relative; }
-.browser-menu .customize summary.row { display: flex; align-items: center; gap: 9px; padding: 8px 12px; white-space: nowrap;
-  border-radius: 6px; color: var(--ink); font-size: 14px; }
-.browser-menu .customize summary.row svg { width: 16px; height: 16px; flex: none; }
-.browser-menu .customize summary.row:hover, .browser-menu .customize[open] summary.row { background: var(--soft); }
-.browser-menu .customize .panel { position: static; width: 290px; margin: 4px 0 0; padding: 8px 6px 4px;
-  border: 0; border-top: 1px solid var(--border); border-radius: 0; box-shadow: none; background: none; }
-.browser-menu .customize[open] ~ a, .browser-menu .customize[open] ~ hr { display: none; }
-.browser-menu .panel .pill { display: inline-block; padding: 5px 11px; border-radius: 999px; }
-.browser-menu .panel .swatch { display: block; padding: 0; border-radius: 50%; }
-.browser-menu .panel .more { padding: 0; }
-.browser-menu > div { max-height: calc(100vh - 80px); overflow-y: auto; }
-body.glass .browser-menu .customize .panel { background: none; backdrop-filter: none; box-shadow: none; border-top-color: var(--glass-edge); }
-body.glass .browser-menu .customize summary.row { color: inherit; }
 .customize summary { list-style: none; cursor: pointer; }
 .customize summary::-webkit-details-marker { display: none; }
-.customize[open] > summary.icon { background: var(--surface); color: var(--ink); }
-.panel { position: absolute; right: 0; top: calc(100% + 8px); width: 300px; padding: 14px 16px 16px;
+.customize[open] > .customize-button { background: var(--surface); color: var(--ink); }
+.panel { position: absolute; right: 0; top: calc(100% + 8px); width: var(--customize-width); padding: 14px 16px 16px;
   border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--ink);
   box-shadow: 0 12px 40px #0003; text-align: left; font-size: 14px; }
 .panel h2 { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
@@ -2098,7 +2220,25 @@ body.glass .browser-menu .customize summary.row { color: inherit; }
 .swatch.on { outline: 2px solid var(--accent); outline-offset: 2px; }
 .swatch.theme { background: linear-gradient(135deg, #dfe9ff, #f3e3f7); }
 .more { display: block; margin-top: 14px; font-size: 13px; color: var(--accent); }
-.photo-tools { margin-top: 8px; } .corner > .customize > .panel { max-height: calc(100vh - 120px); overflow-y: auto; } .panel .folder { width: 100%; margin: 2px 0 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.photo-tools { margin-top: 8px; } .corner > .customize > .panel { max-height: calc(100vh - 80px); overflow-y: auto; }
+/* The panel opens beside the page, never over the search box and the chips
+   you are tuning: while it is open the page makes room for it (it covered
+   them: design review, 2026-12-02). In a narrow window it rises from the
+   bottom instead, and the page moves up. */
+:root { --customize-width: 340px; }
+/* Under the corner's right edge, whatever buttons sit beside it. */
+.corner > .customize { position: static; }
+body { transition: padding-right var(--motion-panel) var(--ease-enter); }
+body:has(.corner > .customize[open]) { padding-right: calc(var(--customize-width) + 42px); }
+@keyframes customize-in { from { opacity: 0; transform: translateX(12px); } }
+html:not([data-effects=minimal]) .corner > .customize[open]:not(.kept) > .panel {
+  animation: customize-in var(--motion-panel) var(--ease-enter); }
+@media (max-width: 719px) {
+  body:has(.corner > .customize[open]) { padding-right: 0; }
+  body:has(.corner > .customize[open]) main.simple { padding-top: 24px; }
+  .corner > .customize > .panel { position: fixed; left: 12px; right: 12px; top: auto; bottom: 12px;
+    width: auto; max-height: 50vh; }
+} .panel .folder { width: 100%; margin: 2px 0 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 /* Which profile, once there are several (top left, opposite the corner). */
 .profile-note { position: fixed; top: 18px; left: 20px; margin: 0; padding: 5px 12px; border-radius: 999px; z-index: 5;
   font-size: 13px; font-weight: 550; background: color-mix(in srgb, var(--surface) 45%, transparent); backdrop-filter: blur(6px); }
@@ -2128,7 +2268,23 @@ body.scrim .top-sites .name { text-shadow: 0 1px 6px #0009; }
 .top-sites .pin svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 .top-sites li.pinned .pin svg { fill: currentColor; }
 .top-sites li:hover .pin, .top-sites li:focus-within .pin, .top-sites li.pinned .pin { opacity: 1; }
-.top-sites-empty { margin: 22px 0 0; font-size: 13.5px; opacity: .8; }
+/* No sites yet: six ghost tiles where they will appear, a gentle shimmer
+   passing over them (a lonely line of text said so: design review,
+   2026-12-02). Still with less motion. */
+.top-sites.ghosts { gap: 12px 8px; cursor: default; }
+.ghost-tile { display: flex; flex-direction: column; align-items: center; gap: 11px; width: 88px; }
+.ghost-tile > span { position: relative; display: block; overflow: hidden; border: 1px solid var(--glass-edge);
+  background: color-mix(in srgb, var(--glass-fill) 55%, transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)); }
+.ghost-tile .face { width: 52px; height: 52px; border-radius: var(--radius-card); }
+.ghost-tile .label { width: 46px; height: 8px; border-radius: var(--radius-full); }
+/* The shimmer moves (on the compositor), then rests a while. */
+.ghost-tile > span::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(105deg, transparent 20%, color-mix(in srgb, var(--sheen) 30%, transparent) 50%, transparent 80%); }
+@keyframes ghost-shimmer { from { transform: translateX(-100%); } 55%, to { transform: translateX(100%); } }
+html:not([data-effects=minimal]) .ghost-tile > span::after {
+  animation: ghost-shimmer 3.2s var(--ease-enter) calc(var(--i) * 140ms) infinite; }
 .top-sites .letter img { width: 28px; height: 28px; border-radius: 6px; }
 /* No icon known: its letter on a colour from its name. */
 .top-sites .letter.initial { color: hsl(var(--hue) 55% 30%);
@@ -2137,16 +2293,11 @@ body.scrim .top-sites .name { text-shadow: 0 1px 6px #0009; }
 :root[data-theme="dark"] .top-sites .letter.initial { color: hsl(var(--hue) 80% 84%);
   background: color-mix(in srgb, hsl(var(--hue) 60% 45%) 45%, var(--surface)); }
 """
-GEAR = (
+# Customize's pencil.
+PENCIL = (
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"'
     ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-    '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8'
-    " 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0"
-    " 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7"
-    " 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2"
-    " 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7"
-    " 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3"
-    ' 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
+    '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>'
 )
 GLASS_CSS = """
 /* ---- Liquid glass ---- */
@@ -2156,19 +2307,16 @@ body.glass:not(.scrim) { --glass: #ffffff8c; --glass-low: #ffffff40; --glass-edg
   --glass-panel: #ffffffa6; }
 :root[data-theme="dark"] body.glass:not(.scrim) { --glass: #ffffff1f; --glass-low: #ffffff0a;
   --glass-edge: #ffffff40; --glass-shine: #ffffff66; --glass-panel: #1e273599; }
-body.glass .search, body.glass .panel, body.glass .corner .icon, body.glass .browser-menu > summary,
-body.glass .browser-menu > div {
+body.glass .search, body.glass .panel, body.glass .customize-button {
   color: var(--glass-ink); border: 1px solid var(--glass-edge);
   background: linear-gradient(160deg, var(--glass), var(--glass-low));
   -webkit-backdrop-filter: blur(16px) saturate(190%); backdrop-filter: url(#steed-refract) blur(16px) saturate(190%);
   box-shadow: inset 0 1px 0 var(--glass-shine), inset 0 -1px 1px #ffffff26, inset 0 0 22px #ffffff14,
     0 12px 36px #00000033; }
-body.glass .panel, body.glass .browser-menu > div { background: var(--glass-panel); color: inherit;
+body.glass .panel { background: var(--glass-panel); color: inherit;
   backdrop-filter: blur(30px) saturate(200%); }
-body.glass.scrim .panel, body.glass.scrim .browser-menu > div { background: #14182466; }
+body.glass.scrim .panel { background: #14182466; }
 body.glass .panel h2, body.glass .panel h3 { color: inherit; opacity: .75; }
-body.glass .browser-menu a { color: inherit; }
-body.glass .browser-menu hr { border: 0; border-top: 1px solid var(--glass-edge); opacity: .45; }
 body.glass .search { position: relative; height: 58px; border-radius: 29px; overflow: hidden;
   transition: transform .45s cubic-bezier(.25, 1.6, .45, 1), box-shadow .3s; }
 body.glass .search:focus-within { transform: scale(1.015); border-color: var(--glass-shine);
@@ -2179,22 +2327,24 @@ body.glass .search::before { content: ""; position: absolute; inset: 0; pointer-
   background-size: 100% 100%, 260% 100%; animation: steed-sheen 9s ease-in-out infinite; }
 @keyframes steed-sheen { 0%, 100% { background-position: 0 0, 120% 0; } 50% { background-position: 0 0, -20% 0; } }
 body.glass .search input { color: inherit; position: relative; }
-body.glass .search input::placeholder { color: inherit; opacity: .72; }
+body.glass .search input::placeholder { color: inherit; opacity: .86; }
+/* Glass, but smoked in the page's own colour under the gloss, so the hint
+   still reads over a white or black photo. */
+body.glass .search { background: linear-gradient(160deg, var(--glass), var(--glass-low)),
+  color-mix(in srgb, var(--canvas) 78%, transparent); }
 body.glass .wordmark { text-shadow: 0 1px 0 #ffffff59, 0 8px 32px #00000040; }
-body.glass .corner .icon:hover, body.glass .browser-menu > summary:hover { transform: scale(1.06); }
-body.glass .corner .icon, body.glass .browser-menu > summary { transition: transform .35s cubic-bezier(.25, 1.6, .45, 1); }
 body.glass .pill { border-color: var(--glass-edge); color: inherit; background: var(--glass-low); }
 body.glass .pill:hover { background: var(--glass); }
 body.glass .pill.on { background: var(--glass-shine); border-color: var(--glass-shine); color: #141824;
   box-shadow: inset 0 1px 0 #fff, 0 2px 8px #0000002e; }
 body.glass .more { color: inherit; }
-body.glass .customize[open] > summary.icon { background: var(--glass-shine); color: #141824; }
+body.glass .customize[open] > .customize-button { background: var(--glass-shine); color: #141824; }
 body.glass .top-sites .letter { color: inherit; border-color: var(--glass-edge);
   background: linear-gradient(160deg, var(--glass), var(--glass-low)); box-shadow: inset 0 1px 0 var(--glass-shine), 0 10px 26px -16px #000a; }
 body.glass .top-sites .letter.initial { color: #fff; text-shadow: 0 1px 3px #0006;
   background: linear-gradient(160deg, hsl(var(--hue) 70% 58% / .78), hsl(var(--hue) 65% 38% / .62)); }
 @media (prefers-reduced-motion: reduce) { body.glass .search::before { animation: none; }
-  body.glass .search, body.glass .corner .icon { transition: none; } }
+  body.glass .search { transition: none; } }
 """
 # Bends what shows through the glass near its edges, like thick glass.
 REFRACT_SVG = (
@@ -2212,21 +2362,21 @@ REFRACT_SVG = (
 LUMEN_CSS = """
 body { font-family: var(--steed-font, "Mona Sans", system-ui, sans-serif); font-weight: 450; -webkit-font-smoothing: antialiased; }
 .wordmark { font-family: var(--steed-display-font, "Mona Sans Expanded", "Mona Sans", system-ui, sans-serif); font-weight: 800; letter-spacing: -.035em; font-size: clamp(64px, 10vw, 112px); }
+/* A field is solid: the pill is the page's raised colour, nearly opaque and
+   frosted, so its hint reads at 4.5:1 over any photo, white or black (it
+   was pale grey on a busy one: design review, 2026-12-02). */
 .search { height: 58px; border-radius: 29px; border: 1px solid color-mix(in srgb, #fff 16%, transparent);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 78%, transparent), color-mix(in srgb, var(--surface) 62%, transparent));
-  backdrop-filter: blur(22px) saturate(1.4);
+  background: color-mix(in srgb, var(--raised) 88%, transparent);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent), 0 18px 50px -18px #000a;
   transition: box-shadow .4s cubic-bezier(.22, 1, .36, 1), border-color .3s, transform .5s cubic-bezier(.22, 1, .36, 1); }
 .search:focus-within { border-color: color-mix(in srgb, var(--accent) 70%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 26%, transparent), 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent),
     0 0 32px -14px var(--accent), 0 18px 50px -18px #000a; transform: translateY(-1px) scale(1.01); }
 .search input { font-weight: 500; }
-.search input::placeholder { color: var(--muted); font-weight: 450; }
-.corner .icon, .browser-menu > summary { transition: background-color .2s, transform .35s cubic-bezier(.34, 1.45, .64, 1); }
-.corner .icon:hover, .browser-menu > summary:hover { transform: scale(1.08); }
+.search input::placeholder { color: var(--text-secondary); font-weight: 450; }
 html:not([data-effects=minimal]) body::before { transition: background-image .9s ease; }
 /* Customize: calm first, the rest under More options. */
-.panel { width: 320px; }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .panel a.tile { display: flex; flex-direction: column; gap: 6px; align-items: stretch; text-align: center;
   text-decoration: none; color: inherit; font-size: 13px; font-weight: 500; padding: 0; background: none; }
@@ -2241,7 +2391,32 @@ html:not([data-effects=minimal]) body::before { transition: background-image .9s
 .tile.colour .tile-art { background: conic-gradient(from 200deg, #1f3a5f, #2f5d50, #8a6d1f, #7a2e2e, #5b3a6b, #1f3a5f); }
 .tile.image .tile-art { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 10%, transparent) 0 6px, transparent 6px 12px); }
 .quick, .look, .swatches { margin-top: 12px; }
-.panel .pill.primary, .browser-menu .panel .pill.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600; }
+/* A choice: its name, then its segmented control (beside it when both fit). */
+.panel .setting { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px;
+  margin-top: 10px; }
+.panel .setting-label { font-size: var(--text-sm); font-weight: var(--weight-label); color: var(--text-secondary); }
+body.glass .panel .setting-label { color: inherit; opacity: .8; }
+.panel .steed-segmented > a { padding: 0 10px; }
+/* Under More options, each name over its control: one column to scan. */
+.more-options .setting { flex-direction: column; align-items: flex-start; }
+/* Over a bright photo the glass panel lets light through: the controls get
+   a backing of the page's own colour, and the panel's ink. */
+body.glass .panel .steed-segmented { background: color-mix(in srgb, var(--canvas) 45%, transparent); }
+body.glass .panel .steed-segmented > a { color: inherit; }
+.panel .photo-tools { margin-top: 8px; }
+/* Your words above the search box: a field and Set. */
+.hero-words { display: flex; gap: 8px; margin-top: 8px; }
+.hero-words input { flex: 1; min-width: 0; height: var(--row); padding: 0 10px; border-radius: var(--radius-control);
+  border: 1px solid var(--line-strong); background: var(--raised); color: var(--text-primary);
+  font: inherit; font-size: var(--text-sm); }
+.hero-words input:focus-visible { outline: none; border-color: var(--accent-fill); box-shadow: 0 0 0 3px var(--accent-glow); }
+.hero-words button { font: inherit; font-size: var(--text-sm); cursor: pointer; }
+/* The time (its digits don't jitter), a greeting or your words: lighter than
+   the name, and a greeting or words a size down. */
+.wordmark.clock { font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.wordmark.greeting, .wordmark.words { font-size: clamp(40px, 6vw, 72px); font-weight: var(--weight-display);
+  letter-spacing: -.02em; overflow-wrap: anywhere; }
+.panel .pill.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600; }
 .more-options { margin-top: 14px; border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); padding-top: 10px; }
 /* A button of its own, readable on any photo (grey text on the panel's glass
    all but vanished over a dark one). */
@@ -2249,8 +2424,6 @@ html:not([data-effects=minimal]) body::before { transition: background-image .9s
   padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
   color: var(--ink); font-size: 13px; font-weight: 600; }
 body.glass .more-options > summary { color: inherit; border-color: var(--glass-edge); background: var(--glass-low); }
-/* What is on has a tick, so on and off read apart in any colours. */
-a.pill.on:not(.primary)::before { content: "✓"; margin-right: 5px; font-weight: 700; }
 .more-options > summary::-webkit-details-marker { display: none; }
 .more-options > summary::after { content: "›"; margin-left: 6px; display: inline-block; transition: transform .2s; }
 .more-options[open] > summary::after { transform: rotate(90deg); }
@@ -2403,7 +2576,7 @@ SIMPLE_PAGE = (
     " object-src 'none'\">"
     '<title>New Tab</title><style>$css</style><style id="steed-live">$live</style>'
     '</head><body class="$scrim">$svg'
-    '<div class="corner">$panel$menu</div>$note'
+    '<div class="corner">$panel</div>$note'
     '<main class="$main">$wordmark$search$errands$sections</main>'
     '<span id="steed-credit">$credit</span></body></html>'
 )
@@ -2417,7 +2590,20 @@ SEARCH_FORM = (
 # Classic's sections: cards under the search box, in the same look.
 SECTIONS_CSS = """
 html:has(main.with-sections), body:has(main.with-sections) { height: auto; min-height: 100%; }
-main.simple.with-sections { margin: 12vh auto 64px; width: min(760px, 100% - 48px); padding-bottom: 0; }
+/* The name, the box and your cards fit a 1280×800 window: the name smaller
+   and higher than on the simple page (the cards were cut off at the bottom
+   edge under a centred 112 px name: both design reviews, 2026-12-02). */
+main.simple.with-sections { margin: 0 auto 64px; width: min(760px, 100% - 48px);
+  padding: max(24px, 5vh) 0 0; }
+main.with-sections .wordmark { font-size: clamp(48px, 6vw, 72px); margin-bottom: 18px; }
+/* One row of sites, as wide as the cards. */
+main.with-sections .top-sites { margin-top: 18px; max-width: none; flex-wrap: nowrap; }
+/* Each card shows the rows the window has room for (the rest are a click
+   away: Manage all, History). */
+.card .links li:nth-child(n+7) { display: none; }
+@media (min-height: 760px) { .card .links li:nth-child(n+7):nth-child(-n+9) { display: list-item; } }
+@media (min-height: 900px) { .card .links li:nth-child(n+7):nth-child(-n+13) { display: list-item; } }
+@media (min-height: 1100px) { .card .links li:nth-child(n+7) { display: list-item; } }
 /* Too narrow for the photo's credit beside the cards (a sidebar open): it
    goes under them instead of over them. */
 @media (max-width: 1240px) {
@@ -2425,13 +2611,23 @@ main.simple.with-sections { margin: 12vh auto 64px; width: min(760px, 100% - 48p
   body:has(main.with-sections) .credit { position: static; }
 }
 .sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px;
-  margin-top: 34px; text-align: left; }
+  margin-top: 24px; text-align: left; }
 .sections .card { padding: 18px 20px; border-radius: 20px; color: var(--ink);
   background: color-mix(in srgb, var(--surface) 86%, transparent); border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
   backdrop-filter: blur(22px) saturate(1.4); box-shadow: 0 18px 50px -24px #0008; }
-.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; }
 .section-head h2 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
-.section-actions { font-size: 13px; color: var(--muted); } .section-actions a { color: var(--accent); }
+/* A card's own actions: icon buttons, named on hover (underlined "Add ·
+   Manage all" links were squeezed into the header: design review,
+   2026-12-02). */
+.section-actions { display: flex; gap: 2px; margin-right: -6px; }
+.card-button { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-control);
+  color: var(--text-secondary);
+  transition: background-color var(--motion-micro) var(--ease-enter), color var(--motion-micro) var(--ease-enter); }
+.card-button:hover { background: var(--accent-soft); color: var(--text-primary); }
+.card-button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.card-button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round; }
 .card .links { list-style: none; margin: 10px -8px 0; padding: 0; }
 .card .links a { display: flex; justify-content: space-between; gap: 12px; padding: 7px 8px; border-radius: 10px;
   color: var(--ink); text-decoration: none; font-size: 14px; }
@@ -2442,8 +2638,8 @@ main.simple.with-sections { margin: 12vh auto 64px; width: min(760px, 100% - 48p
 body.glass .sections .card { color: inherit; background: var(--glass-panel); border-color: var(--glass-edge);
   backdrop-filter: blur(30px) saturate(200%); box-shadow: inset 0 1px 0 var(--glass-shine), 0 12px 36px #00000033; }
 body.glass.scrim .sections .card { background: #14182466; }
-body.glass .card .links a, body.glass .section-actions a { color: inherit; }
-body.glass .card p, body.glass .card .arrow, body.glass .section-actions { color: inherit; opacity: .8; }
+body.glass .card .links a, body.glass .card-button { color: inherit; }
+body.glass .card p, body.glass .card .arrow { color: inherit; opacity: .8; }
 """
 
 
@@ -2475,7 +2671,58 @@ INCOGNITO_NOTE = (
     + "</p>"
 )
 
-# One-click starts for your assistant (steed://action/errand?name=…).
+
+def twelve_hour():
+    """Whether the desktop's clock shows AM and PM (its short time format)."""
+    from PyQt6.QtCore import QLocale
+
+    return "a" in QLocale.system().timeFormat(QLocale.FormatType.ShortFormat).lower()
+
+
+def clock_text(now, twelve):
+    """The time as New Tab's clock shows it (Steed's script in the page keeps
+    it on time the same way)."""
+    hour, minutes = now.tm_hour, f"{now.tm_min:02d}"
+    if twelve:
+        return f"{hour % 12 or 12}:{minutes} {'AM' if hour < 12 else 'PM'}"
+    return f"{hour:02d}:{minutes}"
+
+
+def greeting(now):
+    """Good morning (5 to noon), afternoon (to 6) or evening."""
+    hour = now.tm_hour
+    if 5 <= hour < 12:
+        return "Good morning"
+    return "Good afternoon" if 12 <= hour < 18 else "Good evening"
+
+
+def hero_html(settings, now=None):
+    """What stands above the search box: Steed's name (as always), the time,
+    a greeting, or your own words (none: nothing). The giant name on every
+    New Tab was a choice nobody made (design review, 2026-12-02)."""
+    choice = settings.get("hero", "name")
+    if choice == "words":
+        text = settings.get("hero_text", "")
+        return f'<h1 class="wordmark words">{escape(text)}</h1>' if text else ""
+    if choice in ("clock", "greeting"):
+        now = time.localtime() if now is None else now
+        twelve = twelve_hour()
+        text = clock_text(now, twelve) if choice == "clock" else greeting(now)
+        return (
+            f'<h1 class="wordmark {choice}" data-hero="{choice}"'
+            f' data-hour12="{int(twelve)}">{text}</h1>'
+        )
+    return '<h1 class="wordmark">Steed</h1>'
+
+
+# One-click starts for your assistant (steed://action/errand?name=…), each
+# with its icon (a price tag, tabs, a form).
+ERRAND_ICONS = {
+    "price": '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/>'
+    '<circle cx="7.5" cy="7.5" r="1.5"/>',
+    "tabs": '<rect x="3" y="8" width="13" height="13" rx="2"/><path d="M8 4h11a2 2 0 0 1 2 2v11"/>',
+    "form": '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/>',
+}
 ERRANDS = (
     ("price", "Watch a price"),
     ("tabs", "Summarise my tabs"),
@@ -2629,8 +2876,16 @@ def top_sites_row(settings, entries, private, icons=None):
     hidden = set(settings.get("hidden_sites", ())) | {site for site, _ in pinned}
     found = top_sites(entries, hidden, TOP_SITES - len(pinned))
     if not found and not pinned:
+        # Six ghost tiles where they will appear (shimmering, by CSS).
+        said = "The sites you visit most will appear here."
+        ghosts = "".join(
+            f'<span class="ghost-tile" style="--i: {number}"><span class="face">'
+            '</span><span class="label"></span></span>'
+            for number in range(6)
+        )
         return (
-            '<p class="top-sites-empty">The sites you visit most will appear here.</p>'
+            f'<div class="top-sites ghosts" role="img" aria-label="{said}"'
+            f' title="{said}">{ghosts}</div>'
         )
     icons = icons or {}
 
@@ -2682,35 +2937,30 @@ def errand_links(settings, private, ready=True):
     return (
         '<nav class="errands" aria-label="Ask your assistant">'
         + "".join(
-            f'<a href="steed://action/errand?name={name}">{label}</a>'
+            f'<a href="steed://action/errand?name={name}">'
+            f'<svg viewBox="0 0 24 24" aria-hidden="true">{ERRAND_ICONS[name]}</svg>'
+            f"<span>{label}</span></a>"
             for name, label in ERRANDS
         )
         + "</nav>"
     )
 
 
-def newtab_menu(extra="", open_=False, agents=True):
-    """The ☰ menu; extra goes first in its dropdown (the Customize row).
-    agents: Settings → Agents → Agent features is on."""
-    links = "".join(
-        f'<a href="steed://action/menu?name={name}">{label}</a>'
-        for name, label in (
-            ("general", "Tools"),
-            ("profile", "Profile"),
-            ("tabs", "Tabs"),
-            ("view", "View"),
-            ("cookies", "History"),
-            ("agents", "Agents"),
-        )
-        if agents or name != "agents"
-    )
+# A card's icon buttons (+, ⋯, ↻).
+CARD_ICONS = {
+    "add": '<path d="M12 5v14M5 12h14"/>',
+    "more": '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/>'
+    '<circle cx="19" cy="12" r="1.2"/>',
+    "refresh": '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+}
+
+
+def card_button(action, label, icon):
+    """An icon button in a card's header: a Steed action, named on hover."""
     return (
-        f'<details class="browser-menu"{MENU_GROUP}{" open" if open_ else ""}>'
-        "<summary>☰ Browser menu</summary><div>"
-        + extra
-        + links
-        + '<a href="steed://style/">Style</a><hr>'
-        + '<a href="steed://settings/">Open in Settings</a></div></details>'
+        f'<a class="card-button" href="steed://action/{action}" title="{label}"'
+        f' aria-label="{label}"><svg viewBox="0 0 24 24" aria-hidden="true">'
+        f"{CARD_ICONS[icon]}</svg></a>"
     )
 
 
