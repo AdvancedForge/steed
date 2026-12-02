@@ -158,7 +158,11 @@ you at once: switch tabs, or follow a link, and it names the page you are on
 now. Click it
 and the page goes with your message like an `@` tab, shown as **Attached: …**
 with its × to take it off, so a question about "the site I have open" needs
-no address; × on the offer leaves it out of this chat. A chat that has had a page is not offered it again, until you are
+no address; × on the offer leaves it out of this chat. A message that asks
+about "this page" (or this tab, article, site, listing…) while the page is
+offered takes it along as that click would: your words say which page, so the
+agent gets it without asking to read your tab (round 11: "Summarise this
+page" went without it, then "Let Claude Code read this page?" asked). A chat that has had a page is not offered it again, until you are
 on another page. **Settings and tools → The page you're on** chooses: **Offer
 to add it** (the default), **Add it to my message** (a chip already there,
 which you can remove), or **Don't offer it** (`agent_page_offer` in

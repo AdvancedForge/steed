@@ -496,6 +496,48 @@ class HtmlAgentTests(unittest.TestCase):
         sidebar._publish()
         self.wait_for(lambda: self.value(sidebar, "state.current_page === null"))
 
+    def test_a_question_about_this_page_takes_the_offered_page_along(self):
+        # Round 11 (power): "Summarise this page in two sentences" with
+        # "+ Attach this page" showing went without it, and Steed then asked
+        # "Let Claude Code read this page?". Your words say which page.
+        window, sidebar = self.loaded()
+        tab = window.tabs[window.current_tab_index]
+        tab.setHtml(
+            "<title>uBlock</title><p>A content blocker for Chrome.</p>",
+            QUrl("https://store.example/ublock"),
+        )
+        self.wait_for(lambda: tab.title() == "uBlock")
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        offered = "!$('page-offer').hidden && $('offer-title').textContent"
+        self.wait_for(lambda: self.value(sidebar, offered) == "uBlock")
+        messages = lambda: self.service.messages.read(task)["messages"]  # noqa: E731
+        # A question about something else leaves it out.
+        self.input(sidebar, "What is a content blocker?")
+        self.click(sidebar, "send")
+        self.wait_for(lambda: len(messages()) == 1)
+        self.assertNotIn("[Attached tab:", messages()[0]["text"])
+        self.wait_for(lambda: self.value(sidebar, offered) == "uBlock")
+        # One about this page takes it, as a click on the offer would.
+        self.input(sidebar, "Summarise this page in two sentences.")
+        self.click(sidebar, "send")
+        self.wait_for(lambda: len(messages()) == 2)
+        sent = messages()[1]["text"]
+        self.assertTrue(sent.startswith("Summarise this page in two sentences."))
+        self.assertIn("[Attached tab: uBlock — https://store.example/ublock]", sent)
+        self.assertIn("A content blocker for Chrome.", sent)
+        # Left out with ×, it stays out.
+        tab.setHtml("<title>Radios</title><p>Old.</p>", QUrl("https://store.example/r"))
+        self.wait_for(lambda: tab.title() == "Radios")
+        sidebar._publish()
+        self.wait_for(lambda: self.value(sidebar, offered) == "Radios")
+        self.click(sidebar, "decline-page")
+        self.wait_for(lambda: self.value(sidebar, "$('page-offer').hidden"))
+        self.input(sidebar, "Is this page any good?")
+        self.click(sidebar, "send")
+        self.wait_for(lambda: len(messages()) == 3)
+        self.assertNotIn("[Attached tab:", messages()[2]["text"])
+
     def test_a_page_steed_attached_is_a_chip_you_can_take_off(self):
         window, sidebar = self.loaded()
         tab = window.tabs[window.current_tab_index]

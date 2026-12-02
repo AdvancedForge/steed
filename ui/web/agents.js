@@ -30,8 +30,20 @@ function command(action, values = {}) {
 // A chat still connecting takes a message too: it shows as sending, and
 // goes once the chat is connected (round 10: typed straight away, lost).
 const connecting = next => next?.connection?.state === "connecting" && !next.ended;
+// A message about "this page" while the page you are on is offered: it goes
+// along, as if you had clicked the offer (round 11: "Summarise this page"
+// with "Attach this page" showing, and Steed then asked whether the agent
+// may read it). Your words are your say, as the click is; × on the offer, or
+// "Don't offer it", leaves it out.
+const THIS_PAGE = /\b(?:this|the current|current) (?:page|tab|article|site|website|post|story|listing|product|recipe|video|thread|form|document|doc)\b/i;
+function takeOfferedPage() {
+  const page = state?.current_page;
+  if (!page || $("page-offer").hidden || attached.length >= 5 || !THIS_PAGE.test(composer.value)) return;
+  if (!attached.some(tab => tab.id === page.id)) attached.push({id: page.id, title: page.title, host: page.host});
+}
 function send() {
   if (!(state?.active || connecting(state)) || composer.disabled || pendingSend || !composer.value.trim()) return;
+  takeOfferedPage();
   pendingSend = {context, version: ++draftVersion, text: composer.value,
     pages: attached.map(tab => tab.title), users: userMessages(state)};
   toEnd();  // You see what you sent, and the reply to it.
