@@ -127,6 +127,9 @@ CHROME_NAMES = {
     "select all": "Select All",
 }
 
+# The floating find box's widest, about Chrome's.
+FIND_BOX_WIDTH = 400
+
 # Ask Agent ▸ in the page menu: ready-made requests, in the person's words.
 FILL_FORM = (
     "Fill in the form on this page for me from what you know about me. Ask me "
@@ -1854,6 +1857,9 @@ class BrowserWindow(QMainWindow):
         self.find_bar.apply_style(self.address_bar.colors)
         self.find_bar.closed.connect(self._focus_page)
         self.find_bar.shown.connect(self._place_find_box)
+        self.find_bar.matched.connect(self._keep_find_box_off_match)
+        # The floating box moved to the left, off the match it covered.
+        self._find_box_left = False
         layout.addWidget(self.find_bar)
         self.live_bar = QWidget()
         live_layout = QHBoxLayout(self.live_bar)
@@ -6150,13 +6156,78 @@ class BrowserWindow(QMainWindow):
         area = getattr(self, "tab_container", None)
         if bar is None or area is None or not bar.floating or bar.isHidden():
             return
-        width = max(240, min(460, area.width() - 24))
+        # About Chrome's size (it was 460 px and covered the top of the page).
+        width = max(240, min(FIND_BOX_WIDTH, area.width() - 24))
         bar.resize(width, bar.sizeHint().height())
-        bar.move(area.mapTo(self, QPoint(max(0, area.width() - width - 14), 10)))
+        x = 14 if self._find_box_left else max(0, area.width() - width - 14)
+        bar.move(area.mapTo(self, QPoint(x, 10)))
         bar.raise_()
+
+    def _keep_find_box_off_match(self, page, text, case, active, total):
+        """As Chrome's find box does, move out of the way of the match you
+        are on when it is under the box (to the left of the page), and back
+        to the top right once it is not. The engine does not say where its
+        match is: Steed finds the same words in the page's text, and moves
+        only when it counts as many matches as the engine."""
+        bar = self.find_bar
+        if not bar.floating or bar.isHidden() or sip.isdeleted(page):
+            return
+        view = webengine.view_for(page)
+        if view is None:
+            return
+        script = (
+            "((query, sensitive, which) => {"
+            " const fold = s => sensitive ? s : s.toLocaleLowerCase();"
+            " const needle = fold(query), rects = [];"
+            " const walker = document.createTreeWalker(document.body || document,"
+            "  NodeFilter.SHOW_TEXT, {acceptNode: n => n.parentElement"
+            "  && n.parentElement.closest('script, style, noscript, template')"
+            "  ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});"
+            " const range = document.createRange();"
+            " for (let node; (node = walker.nextNode());) {"
+            "  const text = fold(node.data);"
+            "  for (let at = text.indexOf(needle); at >= 0 && needle;"
+            "   at = text.indexOf(needle, at + needle.length)) {"
+            "   range.setStart(node, at); range.setEnd(node, at + query.length);"
+            "   const box = range.getBoundingClientRect();"
+            "   if (box.width || box.height)"
+            "    rects.push([box.left, box.top, box.right, box.bottom]); } }"
+            " return JSON.stringify({count: rects.length, rect: rects[which - 1]"
+            "  || null}); })"
+            f"({json.dumps(text)}, {json.dumps(bool(case))}, {int(active)})"
+        )
+
+        def placed(raw):
+            if self._closing or sip.isdeleted(view) or bar.isHidden():
+                return
+            try:
+                found = json.loads(raw) if isinstance(raw, str) else {}
+            except ValueError:
+                return
+            rect = found.get("rect")
+            if found.get("count") != total or not isinstance(rect, list):
+                return
+            zoom = view.zoomFactor()
+            left, top = (
+                view.mapTo(self, QPoint(0, 0)).x(),
+                view.mapTo(self, QPoint(0, 0)).y(),
+            )
+            match = QRect(
+                QPoint(int(left + rect[0] * zoom), int(top + rect[1] * zoom)),
+                QPoint(int(left + rect[2] * zoom), int(top + rect[3] * zoom)),
+            ).adjusted(-6, -6, 6, 6)
+            # Where the box would be at the top right.
+            self._find_box_left = False
+            self._place_find_box()
+            if bar.geometry().intersects(match):
+                self._find_box_left = True
+                self._place_find_box()
+
+        webengine.run_script(page, script, placed, world=webengine.STEED_WORLD)
 
     def _open_find(self):
         if not self._closing and self.tabs:
+            self._find_box_left = False
             self.find_bar.set_page(
                 self._visible_page(self.tabs[self.current_tab_index])
             )

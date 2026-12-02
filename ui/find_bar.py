@@ -31,6 +31,9 @@ class FindInput(QLineEdit):
 class FindBar(QWidget):
     closed = pyqtSignal()
     shown = pyqtSignal()  # Opened: a floating box is placed over the page.
+    # A match shown: (page, text, match case, which match, of how many), so
+    # the floating box can move out of its way.
+    matched = pyqtSignal(object, str, bool, int, int)
 
     def __init__(self, navigation, parent=None):
         super().__init__(parent)
@@ -248,7 +251,13 @@ class FindBar(QWidget):
             self.navigation.find(page, "")
             self.result_label.clear()
             return
-        flight = {"page": page, "generation": generation, "result": None}
+        flight = {
+            "page": page,
+            "generation": generation,
+            "result": None,
+            "text": text,
+            "case": case,
+        }
         self._flight = flight
         self.result_label.setText("Searching…")
 
@@ -284,6 +293,9 @@ class FindBar(QWidget):
                 self.result_label.setText("No matches")
             elif result and result[1] > 0:
                 self.result_label.setText(f"{result[0]} of {result[1]}")
+                self.matched.emit(
+                    flight["page"], flight["text"], flight["case"], *result
+                )
             else:
                 self.result_label.setText("Match found")
         self._dispatch()

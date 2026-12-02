@@ -1876,6 +1876,45 @@ class BrowserTests(unittest.TestCase):
         self.assertTrue(bar.floating)
         self.assertTrue(bar.isVisible())
 
+    def test_the_find_box_moves_off_the_match_it_would_cover(self):
+        # The find box covered the top of the page (power review, round 9):
+        # Chrome-sized, and, as Chrome's does, it moves out of the way when
+        # the match you are on is under it, and back once it is not.
+        from PyQt6.QtCore import QPoint, QRect
+
+        window = self.window
+        window.resize(1100, 700)
+        bar = self._find_fixture(
+            "<p style='margin:0;text-align:right;font-size:20px'>needle here</p>"
+            "<div style='height:1600px'></div><p>needle there</p>"
+        )
+        self.assertLessEqual(bar.width(), 400)
+        tab = window.tabs[window.current_tab_index]
+
+        def match_box():
+            found = []
+            tab.page().runJavaScript(
+                "(r => { const t = document.querySelector('p').firstChild;"
+                " r.setStart(t, 0); r.setEnd(t, 6); const b = r.getBoundingClientRect();"
+                " return [b.left, b.top, b.width, b.height]; })(document.createRange())",
+                found.append,
+            )
+            self.wait_for(lambda: found)
+            x, y, w, h = found[0]
+            corner = tab.mapTo(window, QPoint(int(x), int(y)))
+            return QRect(corner.x(), corner.y(), int(w) + 1, int(h) + 1)
+
+        right = bar.geometry()
+        bar.input.setText("needle")
+        self.wait_for(lambda: bar.result_label.text() == "1 of 2")
+        self.wait_for(lambda: not bar.geometry().intersects(match_box()))
+        self.assertLess(bar.geometry().left(), right.left())
+        # On to the match further down (scrolled into view, not under the
+        # box): the box goes back to the top right.
+        QTest.keyClick(bar.input, Qt.Key.Key_Return)
+        self.wait_for(lambda: bar.result_label.text() == "2 of 2")
+        self.wait_for(lambda: bar.geometry().left() == right.left())
+
     def test_find_in_page_hides_for_fullscreen_and_restores_search(self):
         bar = self._find_fixture()
         bar.input.setText("alpha")

@@ -1694,8 +1694,10 @@ are stored. Incognito keeps them in memory until its session ends. Internal
 ### Find in page and zoom
 
 Press **Ctrl+F**, type a query, and use Enter or the ↑/↓ buttons to move
-through matches. Find opens as a small box over the top right of the page, as
-in Chrome, so the page stays where it is; **View → Appearance → Find Bar Across
+through matches. Find opens as a small box (about Chrome's size) over the top
+right of the page, as in Chrome, so the page stays where it is; when the match
+you are on is under it, the box moves to the page's top left, out of its way,
+and back once it is not (as Chrome's does). **View → Appearance → Find Bar Across
 the Page** makes it a bar across the window above the page instead, as in
 Firefox (with worded Previous/Next buttons), for every window. It shows the
 current match and total count, or **No matches**. **Aa** (Match case) searches
