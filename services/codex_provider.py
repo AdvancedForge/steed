@@ -65,13 +65,16 @@ def calling_steed(server):
     """How Codex calls Steed's tools in this chat, said once in its
     instructions. Without it Codex spent a whole model call on every page
     question that read on, listing its tools to find read_tab (round 9:
-    18,079 of a turn's 59,358 input tokens, and 20,702 of 68,391)."""
+    18,079 of a turn's 59,358 input tokens, and 20,702 of 68,391). And it
+    printed a tool's whole answer (text(r)), which escapes Steed's answer a
+    second time: a page's rest read 13,220 characters for 6,576 of answer."""
     name = f"tools.mcp__{server}__steed_"
     return (
         f" Steed's tools are {name}<name, dots as underscores>: call them"
         " directly, without looking them up. To read on in a page:"
         f" {name}browser_read_tab({{request_id: <a new id>, url: <its address>,"
-        " offset: <the offset you were given>})."
+        " offset: <the offset you were given>}). Print an answer as"
+        " text(r.content[0].text): the whole result is twice the size."
     )
 
 

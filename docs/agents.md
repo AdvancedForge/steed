@@ -908,7 +908,10 @@ Codex is also told how its own code calls Steed's tools in that chat
 (`tools.mcp__steed_…__steed_browser_read_tab({request_id, url, offset})`):
 round 9's Codex spent a whole model call on each page question that read on
 just listing its tools to find that name (18,079 of a turn's 59,358 input
-tokens; 20,702 of 68,391).
+tokens; 20,702 of 68,391). It is told to print a tool's answer as
+`text(r.content[0].text)`: printing the whole result escaped Steed's answer a
+second time (the rest of a PCMag page was 13,220 characters for 6,576 of
+answer, carried in every later call of the chat).
 `tests/test_agent_prompt_size.py` keeps them within those sizes.
 
 **A page sent again.** Asking about the same page again in a chat (an `@`

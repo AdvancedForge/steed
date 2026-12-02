@@ -74,6 +74,9 @@ class AgentPromptSizeTests(unittest.TestCase):
         for argument in read_tab.input_schema["properties"]:
             self.assertIn(f"{argument}:", said)
         self.assertIn("without looking them up", said)
+        # Printed whole, an answer is escaped twice: the rest of everyday's
+        # PCMag page was 13,220 characters for 6,576 of Steed's answer.
+        self.assertIn("text(r.content[0].text)", said)
         self.assertLess(len(said), 400)
         # And it goes with each chat Codex starts.
         sent = []
