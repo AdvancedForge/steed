@@ -3,6 +3,7 @@ the shortcut runs, as in Chrome (with the profile menu open, Ctrl+Shift+1 did
 nothing until Escape: power review, round 13). Steed's own HTML menus do the
 same (ui/html_menu.py)."""
 
+from PyQt6 import sip
 from PyQt6.QtCore import QEvent, QKeyCombination, QObject, Qt, QTimer
 from PyQt6.QtGui import QAction, QKeySequence, QShortcut
 from PyQt6.QtWidgets import QApplication, QMenu
@@ -59,12 +60,19 @@ def window_shortcut(owner, event):
     combos = pressed(event)
     exact = QKeySequence.SequenceMatch.ExactMatch
     for action in owner.findChildren(QAction):
-        if action.isEnabled() and any(
-            keys.matches(combo) == exact
-            for keys in action.shortcuts()
-            for combo in combos
+        # Only actions the window still has, as Qt's own shortcuts: one taken
+        # off it (a profile's Quick Switch item, replaced as profiles change)
+        # waits a moment to be deleted and keeps its old keys.
+        if (
+            action.isEnabled()
+            and action.associatedObjects()
+            and any(
+                keys.matches(combo) == exact
+                for keys in action.shortcuts()
+                for combo in combos
+            )
         ):
-            return action.trigger
+            return lambda action=action: sip.isdeleted(action) or action.trigger()
     for shortcut in owner.findChildren(QShortcut):
         if shortcut.isEnabled() and any(
             shortcut.key().matches(combo) == exact for combo in combos
