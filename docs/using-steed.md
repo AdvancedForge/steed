@@ -1378,7 +1378,10 @@ them. Cancel (or a failed download) leaves the bar offering the extension
 again. Once it is added, pages you opened before don't have it until they load
 again (as in Chrome): the bar says so and offers **Reload N Tabs**, the open
 tabs of this profile it runs on (its content scripts' sites, or with none the
-sites it may use; not the store's own pages). One added from a file says the
+sites it may use; not the store's own pages). The offer stays on the tab it
+was added in until you reload them, close the bar, or that tab closes or
+leaves the extension's page; it never comes back (on the store page reopened
+with Ctrl+Shift+T, say). One added from a file says the
 same in the status bar. You can also paste a store address, or add an
 unpacked folder, a `.zip` or a `.crx` file in Manage Extensions. Manifest V2
 extensions are refused (current Chrome no longer runs them either). The store's
