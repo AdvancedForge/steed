@@ -156,6 +156,15 @@ FILL_FORM = (
     "I'll check it first."
 )
 EXTRACT_SELECTION = "Pull the key facts out of this into a short table I can copy."
+# For a selection: what people ask about a word or a passage (Fill a Form
+# there was beside the point: design review). Each waits in the message box
+# with the words quoted, as Extract This does.
+EXPLAIN_SELECTION = "Explain this in plain words."
+DEFINE_SELECTION = "What does this mean? A short definition, and how it's used here."
+TRANSLATE_SELECTION = "Translate this into {language}."
+MORE_LIKE_SELECTION = "Find a few more pages about this on the web, with their links."
+# A selection this short (words) is a term to define.
+DEFINE_WORDS = 4
 # New Tab's errands (each asks its questions in a dialog of its own).
 ERRANDS = ("price", "tabs", "form")
 EXTRACT_PAGE = (
@@ -3563,12 +3572,38 @@ class BrowserWindow(QMainWindow):
         )
         menu.insertMenu(first, agent)
         web = tab.url().scheme() in ("http", "https")
-        if web:
-            in_field = editable is not None and editable()
-            agent.addAction(
-                "Fill This Form" if in_field else "Fill a Form on This Page",
-                lambda: self.ask_agent(tab, question=FILL_FORM),
+        in_field = editable is not None and editable()
+        if selection and not in_field:
+            # About a word or a passage: explain it, define a term, translate
+            # it, find more like it.
+            def ask(question):
+                return lambda: self.ask_agent(
+                    tab, selection=selected(), question=question
+                )
+
+            agent.addAction("Explain", ask(EXPLAIN_SELECTION))
+            if len(selection.split()) <= DEFINE_WORDS:
+                agent.addAction("Define", ask(DEFINE_SELECTION))
+            from PyQt6.QtCore import QLocale
+
+            from browser.page_translation import target_language
+
+            code = target_language(self.config)
+            language = QLocale.languageToString(
+                QLocale(code.replace("-", "_")).language()
             )
+            agent.addAction(
+                f"Translate into {language}",
+                ask(TRANSLATE_SELECTION.format(language=language)),
+            )
+            if web:
+                agent.addAction("Find More Like This", ask(MORE_LIKE_SELECTION))
+        if web:
+            if not selection or in_field:
+                agent.addAction(
+                    "Fill This Form" if in_field else "Fill a Form on This Page",
+                    lambda: self.ask_agent(tab, question=FILL_FORM),
+                )
             # Like About This Page, its ask waits in the message box: you
             # may say what to pull out before it goes.
             agent.addAction(
@@ -3584,7 +3619,7 @@ class BrowserWindow(QMainWindow):
                 for t in self.tabs
                 if t is not tab and t.url().scheme() in ("http", "https")
             ]
-            if others:
+            if others and not selection:
                 agent.addAction("Compare with Other Tabs…", self.compare_tabs)
         on_page = self.profile_manager.registry.automations.for_trigger(
             "page", self.profile_manager.current_profile_name
