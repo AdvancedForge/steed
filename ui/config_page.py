@@ -103,6 +103,13 @@ class ConfigPage(QWidget):
                 self.errors[key] = str(error)
             else:
                 self.notice = str(error)
+        except (OSError, RuntimeError):
+            # As Settings says it: config.json couldn't be written, or the
+            # engine refused part of the change.
+            self.notice = (
+                "The change could not be completed. Saved settings are kept; "
+                "if it was saved, restart Steed to apply the rest."
+            )
         self.publish()
 
     def change(self, key, value, *, reset=False):

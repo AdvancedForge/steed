@@ -7,6 +7,7 @@ import ast
 import json
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import test_html_menus as fixtures
 
@@ -590,6 +591,17 @@ class ConfigPageTests(unittest.TestCase):
         layout = self.row(page, "layout")
         self.assertFalse(layout["editable"])
         self.assertEqual(layout["link"]["target"], "layout")
+
+    def test_a_change_that_cant_be_saved_says_so(self):
+        # config.json on a full disk, or an engine that refuses a setting:
+        # the page says so and carries on (it raised out of the page).
+        window, tab, page = self.opened()
+        with patch.object(window.config, "save_config", side_effect=OSError):
+            self.send(page, "set", key="tab_freeze_minutes", value=2)
+        self.assertIn("could not be completed", page.notice)
+        self.assertNotEqual(window.config.get("tab_freeze_minutes"), 2)
+        self.send(page, "set", key="tab_freeze_minutes", value=2)
+        self.assertEqual(window.config.get("tab_freeze_minutes"), 2)
 
     def test_open_in_settings_leads_to_its_switch(self):
         window, tab, page = self.opened()
