@@ -2385,6 +2385,12 @@ Extension pages (popups, options and background pages) don't get this yet.
    instead.
 3. Use **Switch** or **New window** beside a profile, or the existing quick-switch
    shortcuts. Reopening a profile menu action reuses this window's workspace.
+   Switching this window keeps the tabs it leaves: they stay in that
+   profile's session for this window, and switching back brings them back,
+   even while another window shows that profile (a status line says how
+   many were kept and the keys that switch back). Until then they are never
+   dropped: Steed quitting keeps them, and they come back as a window of
+   their own the next time that profile opens its session.
 
 With more than one profile, the toolbar shows the window's profile (its letter
 and name) at the right; clicking it opens the Profile menu, and hovering it says

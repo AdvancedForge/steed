@@ -4943,10 +4943,13 @@ class BrowserWindow(QMainWindow):
             return
         self.find_bar.close_find(clear_query=True)
         self.find_bar.set_page(None)
-        # Save current tabs, then leave that profile's session.
+        # Save current tabs, then leave that profile's session: they stay in
+        # it, kept for when this window switches back.
+        leaving = self.profile_manager.current_profile_name
+        kept = 0
         if self.tab_manager:
             self._save_current_tabs()
-            self.tab_manager.release()
+            kept = self.tab_manager.park()
         # Switch profile
         self.profile_manager.switch_to_profile(profile_name)
         # Reinitialize managers for new profile
@@ -4959,6 +4962,25 @@ class BrowserWindow(QMainWindow):
         # Restore tabs for new profile
         self._restore_tabs()
         self.restore_tab_action.setEnabled(self.closed_tabs.available(profile_name))
+        if kept:
+            keys = self._quick_switch_keys(leaving)
+            self.status_bar.showMessage(
+                f"{profile_title(leaving)}'s {kept} tab{'s' * (kept != 1)} are kept "
+                "for this window: switch back"
+                + (f" ({keys})" if keys else "")
+                + " to see them again.",
+                8000,
+            )
+
+    def _quick_switch_keys(self, profile):
+        """The keys that switch this window to profile ("Ctrl+Shift+1"), or ""."""
+        title = profile_title(profile)
+        for action in self.profile_shortcuts_menu.actions():
+            if action.text() == title and not action.shortcut().isEmpty():
+                return action.shortcut().toString(
+                    QKeySequence.SequenceFormat.NativeText
+                )
+        return ""
 
     def _create_profile(self):
         self._open_settings("profile", intent="create")
@@ -9434,6 +9456,11 @@ class BrowserWindow(QMainWindow):
     def _restore_tabs(self, reopen_windows=False):
         if self.profile_manager.is_search_profile():
             self._new_tab()
+            return
+        parked = self.tab_manager.take_parked()
+        if parked:
+            # This window's own tabs, kept when it switched away.
+            self._restore_states(parked)
             return
         if self.tab_manager.others_open():
             # Another window already shows this profile's session; a second
