@@ -1664,40 +1664,72 @@ class AgentSidebar(QDockWidget):
         events = self.service.store.recent_events(
             task_id, limit=400, kinds=(*SITE_KINDS, "page.inspected")
         )
-        groups = []  # [first sequence, last sequence, [hosts], {windows}]
+        # [first sequence, last sequence, [hosts], {windows}, {hosts read}]
+        groups = []
         for event, site, window in with_sites(events):
-            if event.kind != "page.inspected" or window not in ("private", "own"):
+            if window not in ("private", "own") or event.kind not in (
+                "page.inspected",
+                "session.opened",
+                "session.navigation_requested",
+            ):
                 continue
             host = (urlsplit(site).hostname or "").removeprefix("www.")
-            if not host:
+            if not host and event.kind != "session.opened":
                 continue
             last = groups[-1] if groups else None
-            if last is not None and not any(last[1] < s < event.sequence for s in said):
-                last[1] = event.sequence
-                if host not in last[2]:
-                    last[2].append(host)
-                last[3].add(window)
-                continue
-            groups.append([event.sequence, event.sequence, [host], {window}])
+            if last is None or any(last[1] < s < event.sequence for s in said):
+                last = [event.sequence, event.sequence, [], set(), set()]
+                groups.append(last)
+            last[1] = event.sequence
+            last[3].add(window)
+            if host and host not in last[2]:
+                last[2].append(host)
+            if host and event.kind == "page.inspected":
+                last[4].add(host)
+        # The line comes as the agent starts, not only once it has read
+        # (round 13, ai: Codex opened a search result in a private window and
+        # said so only afterwards): "is reading … in a private window…"
+        # while its reply is under way, "read …" once it has.
+        working = self._reply_under_way(task_id)
         notes = []
-        for first, _, hosts, windows in groups:
+        for index, (first, _, hosts, windows, read) in enumerate(groups):
+            under_way = working and index == len(groups) - 1
+            unread = [host for host in hosts if host not in read]
+            if under_way and unread:
+                shown = unread[-1:]
+            elif read:
+                shown = [host for host in hosts if host in read]
+            else:
+                shown = hosts
             sites = (
-                hosts[0]
-                if len(hosts) == 1
-                else ", ".join(hosts[:-1]) + " and " + hosts[-1]
+                shown[0]
+                if len(shown) == 1
+                else ", ".join(shown[:-1]) + " and " + shown[-1]
+                if shown
+                else ""
             )
             where = (
-                ("a private window" if len(hosts) == 1 else "private windows")
+                ("a private window" if len(shown) < 2 else "private windows")
                 if windows == {"private"}
                 else "a window of its own"
-                if len(hosts) == 1
+                if len(shown) < 2
                 else "windows of its own"
             )
+            if under_way and not shown:
+                text = f"{name} is opening {where}…"
+            elif under_way and unread:
+                text = f"{name} is reading {sites} in {where}…"
+            elif read:
+                text = f"{name} read {sites} in {where}."
+            elif shown:
+                text = f"{name} opened {sites} in {where}."
+            else:
+                continue  # A window it opened and left blank: nothing to say.
             notes.append(
                 {
                     "id": f"unseen-{first}",
                     "role": "note",
-                    "text": f"{name} read {sites} in {where}.",
+                    "text": text,
                     "state": "complete",
                     "delivery": "",
                     "sequence": first,
@@ -2450,6 +2482,11 @@ class AgentSidebar(QDockWidget):
             words = {}
         self._spent_cache = (now + SPENT_SECONDS, turns, words)
         return words
+
+    def _reply_under_way(self, task_id):
+        """Whether this chat's agent is replying now."""
+        chat = (getattr(self.providers, "chats", None) or {}).get(task_id) or {}
+        return chat.get("current") is not None
 
     def _replying(self):
         """Which open chats are replying now: when one finishes (its usage

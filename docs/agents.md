@@ -137,7 +137,10 @@ has got: **Codex read the start of “Horse – Wikipedia” (a small part)**,
 another share a line: **Codex read “Horse gait” (the whole page)**). The task's records keep only how
 much was read, never the words or the address. Pages an agent reads where you
 don't see them, in a private window of its own (Read public sites lets it
-without asking), get a line too: **Codex read rei.com and gearjunkie.com in
+without asking), get a line too, from the moment it starts while its reply is
+under way (**Codex is opening a private window…**, then **Codex is reading
+hikeseeker.com in a private window…**; round 13 found the line came only
+afterwards), and once read: **Codex read rei.com and gearjunkie.com in
 private windows** (reads with nothing said between them share it), with
 **See which pages**, which opens Approvals on the chat's **Steps**: each page
 it opened, in order. Agents are
