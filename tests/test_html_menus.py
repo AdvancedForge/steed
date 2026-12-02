@@ -1105,6 +1105,88 @@ class HtmlMenuTests(unittest.TestCase):
             window.tabs[window.current_tab_index].workspace_name, "settings"
         )
 
+    def test_the_extensions_button_opens_steeds_own_menu(self):
+        # The puzzle button's menu was a plain system menu, unstyled next to
+        # the rest (power, round 11): Steed's own menu, as ☰ and the site
+        # menu are, with each extension's icon beside its name.
+        from PyQt6 import sip
+        from PyQt6.QtCore import QCoreApplication, QEvent
+        from PyQt6.QtGui import QAction, QColor, QIcon, QPixmap
+
+        from ui.html_menu import WIDTH
+
+        window = self.window()
+        # On the screen (the offscreen one is small), the button at its right.
+        screen = window.screen().availableGeometry()
+        window.setGeometry(screen.adjusted(0, 0, -20, -20))
+        button = window.address_bar.extensions_btn
+
+        def placed():
+            corner = button.mapToGlobal(button.rect().bottomRight())
+            return window.width() == screen.width() - 20 and (
+                screen.center().x() < corner.x() < screen.right()
+            )
+
+        self.wait_for(placed)
+        window._show_extensions_menu()
+        self.wait_for(lambda: window._html_menu is not None)
+        menu = window._html_menu
+        self.ready(menu)
+        self.assertIs(menu.trigger, button)
+        self.assertEqual(self.value(menu, "state.title"), "Extensions")
+        labels = self.value(
+            menu, "[...document.querySelectorAll('nav .label')].map(l => l.textContent)"
+        )
+        self.assertIn("Manage Extensions…", labels)
+        self.assertIn("Browse Chrome Web Store", labels)
+        # A menu of its own: no "Open in Settings" under it.
+        self.assertTrue(self.value(menu, "document.querySelector('footer').hidden"))
+        # Under the button, its right edge on the button's (it is at the
+        # toolbar's right end), also once it has widened for its labels.
+        right = button.mapToGlobal(button.rect().bottomRight()).x()
+        self.wait_for(lambda: menu.width() > WIDTH)
+        self.assertEqual(menu.geometry().right(), right)
+        self.assertGreaterEqual(
+            menu.y(), button.mapToGlobal(button.rect().bottomLeft()).y()
+        )
+        # An extension's own icon beside its name.
+        source = menu.stack[0]
+        pixmap = QPixmap(32, 32)
+        pixmap.fill(QColor("#800000"))
+        source.insertAction(
+            source.actions()[0], QAction(QIcon(pixmap), "Blocker", source)
+        )
+        menu.publish()
+        image = "document.querySelector('nav img.icon')"
+        self.wait_for(lambda: self.value(menu, "!!" + image))
+        self.assertTrue(
+            self.value(menu, image + ".src").startswith("data:image/png;base64,")
+        )
+        self.assertEqual(
+            self.value(
+                menu, image + ".closest('button').querySelector('.label').textContent"
+            ),
+            "Blocker",
+        )
+        # Closed, the menu it showed goes too.
+        menu.close()
+        self.wait_for(lambda: window._html_menu is None)
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self.assertTrue(sip.isdeleted(source))
+        # Its list gone first (closed, as the window's own close does), the
+        # menu still goes without an error.
+        from qt_test_support import CALLBACK_ERRORS
+
+        errors = len(CALLBACK_ERRORS)
+        window._show_extensions_menu()
+        self.wait_for(lambda: window._html_menu is not None)
+        menu = window._html_menu
+        window.extensions_popup_menu.close()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        menu.close()
+        self.wait_for(lambda: window._html_menu is None)
+        self.assertEqual(len(CALLBACK_ERRORS), errors)
+
     def test_new_tabs_menu_opens_steeds_pages_in_tabs_and_closes(self):
         # From New Tab's ☰ (Tools → Downloads) Downloads was a popup placed
         # over the dropdown it came from, left open; from the toolbar's ↓ a

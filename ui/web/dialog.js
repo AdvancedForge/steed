@@ -62,6 +62,9 @@ function update(entry, node) {
   if (node.kind === 'image') {
     if (element.src !== node.value) element.src = node.value;
     element.alt = node.text;
+    // An icon at its own size (drawn larger, so it stays crisp).
+    element.classList.toggle('icon', !!node.size);
+    element.style.width = element.style.height = node.size ? node.size + 'px' : '';
   } else if (node.kind === 'label' || node.kind === 'button') {
     // Checkable buttons are drawn as switches (dialog.css), not "✓ text".
     element.textContent = node.text;

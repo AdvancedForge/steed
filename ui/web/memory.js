@@ -8,9 +8,19 @@ function command(action, extra = {}) {
 // One short line per figure; what it counts opens on click (and stays open
 // through the page's refreshes).
 const opened = new Set();
+// "Global" says which profile it is when you point at it (it puzzled people:
+// round 11); the rest stays text.
+function withGlobal(text) {
+  return String(text).split(/(Global)/).filter(Boolean).map(part => {
+    if (part !== 'Global') return part;
+    const term = document.createElement('span');
+    term.className = 'term'; term.textContent = part; term.title = 'The profile Steed starts with';
+    return term;
+  });
+}
 function stat(key, value, label, details) {
   const strong = document.createElement('strong'), span = document.createElement('span');
-  strong.textContent = value; span.textContent = label;
+  strong.textContent = value; span.append(...[].concat(label));
   if (!details) {
     const box = document.createElement('div'); box.className = 'stat'; box.append(strong, span); return box;
   }
@@ -40,9 +50,15 @@ function usage(data) {
   if (background.count) target.append(stat('background', background.mb + ' MB', 'Background work', 'Sites\' and extensions\' background work without a tab, in ' + count(background.count, 'process', 'processes') + '. Unloading a site\'s last tab ends its work at once; after closing it, it ends within a minute.'));
   if (engine.count) target.append(stat('engine', engine.mb + ' MB', 'Browser helpers', 'The web engine\'s helpers, in ' + count(engine.count, 'process', 'processes') + '.'));
   if (programs.count) target.append(stat('programs', programs.mb + ' MB', (data.programs || []).join(', '), count(programs.count, 'program', 'programs') + ' Steed started.'));
+  // Every tab once, then how many run, are frozen and are unloaded, so the
+  // parts add up to it ("11 tabs running" over "10 frozen · 1 unloaded" read
+  // as if frozen tabs ran too: power, round 11).
+  const all = tabs.active + tabs.frozen + tabs.unloaded;
+  const states = [[tabs.active, 'running'], [tabs.frozen, 'frozen'], [tabs.unloaded, 'unloaded']].filter(([n]) => n);
+  const split = states.length === 1 && tabs.active ? (all === 1 ? 'running' : 'all running') : states.map(([n, word]) => n + ' ' + word).join(' · ');
   target.append(
-    stat('tabs', count(tabs.active, 'tab', 'tabs') + ' running', tabs.frozen + ' frozen · ' + tabs.unloaded + ' unloaded',
-      'Frozen: paused in the background but still in memory; it comes back at once when you select it. Unloaded: closed to free its memory; the page loads again when you select it.'),
+    stat('tabs', count(all, 'tab', 'tabs'), split,
+      'Running: loaded and working. Frozen: paused in the background but still in memory; it comes back at once when you select it. Unloaded: closed to free its memory; the page loads again when you select it.'),
     // Sign-in sharing, and what its hidden helpers (cookie_snapshot) do now:
     // with sharing off they only read cookies for the cookie list.
     sharingStat(state.sharing || {}, helpers),
@@ -58,7 +74,8 @@ function sharingStat(sharing, helpers) {
   if (sharing.on) details = 'Copying Global\'s sign-ins (cookies, not passwords) to your other profiles' + (work ? ': ' + work.replace(/,$/, '') + '.' : '.');
   else if (!sharing.mode_off && !sharing.profiles) details = 'On, but there is no other profile to copy Global\'s sign-ins to.';
   else details = 'Each profile keeps its own sign-ins: nothing is copied.' + (work ? ' ' + work + (helpers.total === 1 ? ' reads' : ' read') + ' stored cookies for the cookie list.' : '');
-  return stat('sharing', sharing.on ? 'On' : 'Off', 'Sign-in sharing', details + ' Settings → Privacy & security changes it.');
+  // What it shares, not only its name ("Sign-in sharing" read as jargon).
+  return stat('sharing', sharing.on ? 'On' : 'Off', withGlobal('Global\'s sign-ins in your other profiles'), 'Sign-in sharing. ' + details + ' Settings → Privacy & security changes it.');
 }
 // The tabs using the most memory, heaviest first, each with Unload.
 function heavy(data) {
@@ -71,6 +88,7 @@ function heavy(data) {
     // With windows of more than one profile open, which one the tab is in.
     if (data.profiles > 1 && group.profile) {
       const profile = document.createElement('small'); profile.className = 'profile'; profile.textContent = group.profile;
+      if (group.profile === 'Global') profile.title = 'The profile Steed starts with';
       name.prepend(profile, ' ');
       name.title = group.profile + ': ' + name.title;
     }
@@ -115,7 +133,13 @@ function options() {
     select.addEventListener('focus', () => { editing = true; });
     select.addEventListener('blur', () => { editing = false; });
     select.addEventListener('change', () => { editing = false; command('set', {key: option.key, value: option.choices[Number(select.value)].value}); });
-    text.append(heading, help, presets); row.append(text, select); target.append(row);
+    text.append(heading, help, presets); row.append(text, select);
+    // A group's one plain line, above its first setting.
+    if (option.intro) {
+      const intro = document.createElement('p'); intro.className = 'option-intro'; intro.append(...withGlobal(option.intro));
+      target.append(intro);
+    }
+    target.append(row);
   }
 }
 function modes() {

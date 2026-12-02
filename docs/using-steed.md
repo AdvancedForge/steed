@@ -311,7 +311,10 @@ command with its shortcut; **Change…** (press the new keys), **No shortcut**,
 matches". The key box is in Steed's colours, and keys another command already
 has are named under it as you press them ("Ctrl+T is already the shortcut for
 “New Tab”. Saving moves it here…"): **Move It Here** takes them, Cancel keeps
-both as they were, all in the one dialog. Changes apply to every
+both as they were, all in the one dialog. A shortcut holds Ctrl, Alt or Meta
+(an F-key works alone): a letter alone is not recorded and the box says so;
+Enter saves the keys pressed and Escape cancels, neither becoming the
+shortcut. Changes apply to every
 window and are kept in `config.json` (`shortcuts`). Tooltips that name a
 shortcut, and Reader View's Exit button, show the one the command has now.
 - `Ctrl+W`: Close current tab; closing a window's last tab closes the window (and
@@ -1353,22 +1356,26 @@ can start with the extensions of the window it is made from (Settings →
 Profile → New profile, **Add this window's extensions too**). The puzzle
 button in the toolbar
 (also **Tools → Extensions**) lists the switched-on extensions with their
-icons; choosing one opens its popup under the button, at the size its page
+icons, in Steed's own menu like ☰ (under the button, its right edge on the
+button's); choosing one opens its popup under the button, at the size its page
 asks for (up to 800 × 600, as in Chrome; Escape or clicking elsewhere closes
 it). It also offers **Manage Extensions…**, **Browse Chrome
 Web Store** and **Add from Chrome Web Store Link…**.
 
 **Finding and adding.** Browse the Chrome Web Store in a tab: on an
 extension's page a bar offers **Add to Steed** (the store's own "Add to
-Chrome" button needs Chrome). Steed downloads the extension from the address
+Chrome" button needs Chrome, and the bar says Add to Steed works even when the
+store shows "Item currently unavailable" or "Switch to Chrome?", which are
+about Chrome; Steed leaves Google's page as it is). Steed downloads the extension from the address
 Chrome itself uses, then shows what it is and asks, in one of Steed's own
-dialogs: its name, version and icon,
+dialogs: its icon (small and crisp), "Add uBlock Origin Lite?", then first
 what it can do in plain words ("Read and change everything on all websites",
 "See the addresses and titles of your tabs"…) and, plainly, what Steed
 doesn't give extensions that it asks for ("Vimium will install and run. Steed
 doesn't give extensions your bookmarks, your history, recently closed tabs or
 your search engine yet, so only the parts of it that need them won't work"),
-with **Add Anyway** and Cancel. uBlock Origin Lite, for one, asks for user
+then what it is, which profile it goes in and its version, with **Add
+Extension** and Cancel. uBlock Origin Lite, for one, asks for user
 scripts: its built-in lists still block, and only its custom filters need
 them. Cancel (or a failed download) leaves the bar offering the extension
 again. Once it is added, pages you opened before don't have it until they load
@@ -2416,8 +2423,9 @@ Incognito windows do not save groups.
   and the item is checked while it is on. Other sites stay blocked. Qt
   WebEngine's cookie filter can't tell partitioned (CHIPS) cookies apart, so
   the block refuses those too, which Chrome's own setting lets through
-- **Share your Global profile's sign-ins** copies the Global profile's cookies
-  into your other profiles when you switch to one (or all the time), and **Also
+- **Use your Global profile's sign-ins in your other profiles** copies the
+  Global profile's cookies (Global is the profile Steed starts with, as its
+  tooltip says) into your other profiles when you switch to one (or all the time), and **Also
   when Steed starts** does it as Steed opens a profile too. A new install starts
   with **Never: each profile keeps its own sign-ins**; Steed from before keeps
   the choice it had (sharing when you switch, and when Steed starts). With

@@ -45,6 +45,7 @@ class HtmlMenu(QDialog):
         )
         self.context = token_hex(16)
         self.actions = {}
+        self.images = {}  # Actions' own icons as PNGs, by the icon's cache key.
         self.sequence = 0
         self.stack = [menu]
         self.closed = False
@@ -266,20 +267,38 @@ class HtmlMenu(QDialog):
         width = min(max(width, WIDTH), MAX_WIDTH)
         if width <= self.width():
             return
-        area = QRect(self.geometry())
+        geometry = self.geometry()
+        area = QRect(geometry)
         area.setWidth(width)
         screen = self.screen().availableGeometry() if self.screen() else None
         beside = self.beside
-        if beside is not None and self.geometry().right() < beside.left():
-            # Opened on the left of its menu: it grows leftward.
-            area.moveRight(beside.left() - 4)
+        trigger = self.trigger
+        on_left = beside is not None and geometry.right() < beside.left()
+        if on_left or (
+            self.parent_menu is None
+            and trigger is not None
+            and not sip.isdeleted(trigger)
+            and abs(
+                geometry.right() - trigger.mapToGlobal(trigger.rect().bottomRight()).x()
+            )
+            <= 1
+        ):
+            # Opened on the left of its menu, or its right edge on its
+            # button's (the puzzle button, a ☰ at the toolbar's right end):
+            # it grows leftward, staying where it is.
+            area.moveRight(geometry.right())
         elif screen is not None and area.right() > screen.right():
             if beside is not None and beside.left() - width - 4 >= screen.left():
                 area.moveRight(beside.left() - 4)
-            else:
+            elif beside is None:
                 area.moveRight(screen.right())
+            # Else no room for all of it on either side (a narrow screen):
+            # beside its menu, never over it, as before.
         if screen is not None and area.left() < screen.left():
-            area.moveLeft(screen.left())
+            if on_left:
+                area.setLeft(screen.left())  # Never over the menu on its right.
+            else:
+                area.moveLeft(screen.left())
         self.setGeometry(area)
 
     def _colors(self):
@@ -311,6 +330,8 @@ class HtmlMenu(QDialog):
             if not sip.isdeleted(action)
         }
         actions, rows = {}, []
+        # A menu of things with their own icons (extensions) shows them.
+        images = bool(menu.property("steed_images"))
         for action in self._shown(menu):
             token = old.get(id(action), token_hex(12))
             actions[token] = action
@@ -330,6 +351,7 @@ class HtmlMenu(QDialog):
                     "editor": bool(action.property("steed_editor")),
                     "shortcut": action.shortcut().toString(),
                     "tip": action.statusTip()[:200],
+                    "image": self._image(action) if images else "",
                 }
             )
         self.actions = actions
@@ -355,6 +377,26 @@ class HtmlMenu(QDialog):
                 "focus_first": self.focus_first,
             }
         )
+
+    def _image(self, action):
+        """An action's own icon as a small PNG (data: address), or ""."""
+        icon = action.icon()
+        if icon.isNull():
+            return ""
+        key = icon.cacheKey()
+        if key not in self.images:
+            import base64
+
+            from PyQt6.QtCore import QBuffer, QIODevice
+
+            data = QBuffer()
+            data.open(QIODevice.OpenModeFlag.WriteOnly)
+            # Drawn at twice the row's 16 pixels: crisp on any screen.
+            icon.pixmap(32, 32).save(data, "PNG")
+            self.images[key] = "data:image/png;base64," + base64.b64encode(
+                bytes(data.data())
+            ).decode("ascii")
+        return self.images[key]
 
     def command(self, command):
         if self.closed or command.get("context") != self.context:

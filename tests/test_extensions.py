@@ -190,7 +190,8 @@ class InspectTests(unittest.TestCase):
             "such as an ad blocker's own custom filters.",
             shown[2][0],
         )
-        self.assertIn("Add Anyway", buttons)
+        # One plain button even then: the note says what won't work.
+        self.assertIn("Add Extension", buttons)
         self.assertNotIn("doesn't give", shown[1][0])
         self.assertIn("Add Extension", shown[1][1])
 
@@ -701,6 +702,19 @@ class WindowTests(WindowBase):
         self.wait(lambda: not self.window.isVisible())
         self.assertTrue(self.window._closing)
 
+    def test_the_store_bar_says_add_to_steed_works_whatever_the_store_says(self):
+        # The store's page said "Switch to Chrome?" and "Item currently
+        # unavailable", yet adding uBlock Origin Lite worked (power, round
+        # 11): the bar says Add to Steed works all the same.
+        page = QUrl(f"https://chromewebstore.google.com/detail/test/{STORE_ID}")
+        bar = self.window.store_bar
+        bar.update_for(page)
+        text = bar.label.text()
+        self.assertIn("Add to Steed works here", text)
+        self.assertIn("“Item currently unavailable”", text)
+        self.assertIn("“Switch to Chrome?”", text)
+        self.assertTrue(bar.add.isVisibleTo(bar))
+
     def test_the_store_bar_offers_it_again_after_cancel_or_a_failed_download(self):
         Pages.store = {STORE_ID: crx(write_extension(self.root / "store"))}
         page = QUrl(f"https://chromewebstore.google.com/detail/test/{STORE_ID}")
@@ -959,10 +973,73 @@ class PromptTests(WindowBase):
         dialog, options = shown[0]
         self.assertIsInstance(dialog, HtmlPresentation)
         self.assertTrue(options["force_html"])
-        self.assertEqual(dialog.text(), "Add Dark Reader 4.9?")
+        self.assertEqual(dialog.text(), "Add Dark Reader?")
+        self.assertIn("Version 4.9.", dialog.informativeText())
         self.assertIn("Read and change everything", dialog.informativeText())
         add = next(b for b in dialog.buttons() if b.text() == "Add Extension")
         self.assertTrue(add.property("primary"))
+
+    def test_the_add_dialog_shows_a_crisp_icon_and_permissions_first(self):
+        # uBlock Origin Lite's dialog showed its icon blown up across the
+        # dialog, blurry, with what it can do below the fold and a vague
+        # "Add Anyway" (power, round 11): a small crisp icon, what it can do
+        # first, and one plain button.
+        from PyQt6.QtCore import QBuffer, QIODevice
+        from PyQt6.QtGui import QColor, QImage
+
+        from ui.html_dialog import HtmlDialog
+
+        confirm = self.confirm.temp_original
+        image = QImage(128, 128, QImage.Format.Format_ARGB32)
+        image.fill(QColor("#800000"))
+        data = QBuffer()
+        data.open(QIODevice.OpenModeFlag.WriteOnly)
+        image.save(data, "PNG")
+        details = {
+            "name": "uBlock Origin Lite",
+            "version": "2026.1127.1828",
+            "description": "An efficient content blocker.",
+            "permissions": ["Read and change everything on all websites"],
+            "unsupported": ["userScripts"],
+            "icon": bytes(data.data()),
+        }
+        shown = []
+        from PyQt6.QtWidgets import QMessageBox
+
+        with (
+            patch.object(
+                self.window, "_present_dialog", lambda d, **_: shown.append(d) or 0
+            ),
+            patch.object(QMessageBox, "exec", lambda box: 0),
+        ):
+            confirm(self.window, details)
+        box = shown[0]
+        self.addCleanup(box.deleteLater)
+        self.assertEqual(box.text(), "Add uBlock Origin Lite?")
+        text = box.informativeText()
+        self.assertTrue(text.startswith("It can:\n• Read and change everything"), text)
+        self.assertLess(text.index("It can:"), text.index("An efficient"))
+        self.assertIn("Version 2026.1127.1828", text)
+        names = [b.text() for b in box.buttons()]
+        self.assertIn("Add Extension", names)
+        self.assertNotIn("Add Anyway", names)
+        # Steed's dialog shows the icon at 48 pixels, drawn at twice that.
+        host = HtmlDialog(box, self.window)
+        self.addCleanup(host.dispose)
+
+        def images(nodes):
+            for node in nodes:
+                if node.get("kind") == "image":
+                    yield node
+                yield from images(node.get("children", []))
+
+        icon = next(images(host.children(box.layout())))
+        self.assertEqual(icon["size"], 48)
+        drawn = QImage()
+        import base64
+
+        drawn.loadFromData(base64.b64decode(icon["value"].split(",", 1)[1]))
+        self.assertGreaterEqual(drawn.width(), 96)
 
 
 class ProfileHintTests(WindowBase):
@@ -1010,6 +1087,11 @@ class ProfileHintTests(WindowBase):
             f"No extensions in {title}: each profile has its own",
             [action.text() for action in menu.actions()],
         )
+        # Which profile Global is, when you point at it ("Global" puzzled
+        # people: everyday, round 11).
+        self.assertEqual(self.name, "global")
+        empty = next(a for a in menu.actions() if a.text().startswith("No extensions"))
+        self.assertIn("the profile Steed starts with", empty.statusTip())
 
 
 class StandInTests(WindowBase):

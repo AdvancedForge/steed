@@ -320,10 +320,13 @@ class MemoryModeTests(unittest.TestCase):
 
         self.wait(figures)
         text = shown[-1]
-        for plain in ("running", "frozen", "unloaded"):
-            self.assertIn(plain, text)
-        # A new install shares no sign-ins, and the card says so.
-        self.assertIn("Sign-in sharing", text)
+        # Every tab, and how many are running (frozen and unloaded ones are
+        # named when there are some: test_the_tab_counts_add_up_and_read_plainly).
+        self.assertRegex(text, r"\d+ tabs?\n")
+        self.assertIn("running", text)
+        # A new install shares no sign-ins, and the card says so (what it
+        # shares, in words: test_sign_in_sharing_is_said_in_plain_words).
+        self.assertIn("sign-ins in your other profiles", text)
         self.assertNotIn("Copying Global's sign-ins", text)
         # The sign-in sharing settings say what they are for in plain words,
         # not how the web engine works inside ("Why cookie helpers: the web
@@ -359,6 +362,86 @@ class MemoryModeTests(unittest.TestCase):
         )
         self.assertEqual(memory_modes.values(self.config), before)
 
+    def test_the_tab_counts_add_up_and_read_plainly(self):
+        # "11 tabs running" above "10 frozen · 1 unloaded" read as if frozen
+        # tabs were running too (power, round 11): every tab once, the parts
+        # side by side, and they add up to the figure.
+        real = memory_modes.usage
+
+        def counted(windows):
+            found = real(windows)
+            found["tabs"] = {"active": 11, "frozen": 10, "unloaded": 1}
+            return found
+
+        with patch.object(memory_modes, "usage", counted):
+            tab = self.window._new_tab(url="steed:memory", return_tab=True)
+            page = tab.workspace_controller
+            self.wait(lambda: page.surface.ready)
+
+            def figure():
+                page.publish()
+                out = []
+                page.surface.page.runJavaScript(
+                    "(document.querySelector('[data-key=tabs] summary') || {})"
+                    ".innerText || ''",
+                    out.append,
+                )
+                self.wait(lambda: out)
+                return " ".join(out[0].split())
+
+            self.wait(lambda: "tabs" in figure())
+            self.assertEqual(figure(), "22 tabs 11 running · 10 frozen · 1 unloaded")
+            # All of them running: said so, with no "0 frozen · 0 unloaded".
+            found = {"active": 3, "frozen": 0, "unloaded": 0}
+
+            def running(windows):
+                result = real(windows)
+                result["tabs"] = found
+                return result
+
+            with patch.object(memory_modes, "usage", running):
+                self.wait(lambda: figure() == "3 tabs all running")
+            found.update(active=1, frozen=0, unloaded=1)
+            with patch.object(memory_modes, "usage", running):
+                self.wait(lambda: figure() == "2 tabs 1 running · 1 unloaded")
+
+    def test_sign_in_sharing_is_said_in_plain_words(self):
+        # "Sign-in sharing" read as jargon, and "Global" puzzled people
+        # (power and everyday, round 11): one plain line says what it is, and
+        # Global says which profile it is when you point at it.
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        page = tab.workspace_controller
+        self.wait(lambda: page.surface.ready)
+
+        def js(script):
+            out = []
+            page.surface.page.runJavaScript(script, out.append)
+            self.wait(lambda: out)
+            return out[0]
+
+        tip = "The profile Steed starts with"
+        self.wait(lambda: "sign-ins" in (js("document.body.innerText") or ""))
+        options = js("document.getElementById('options').innerText")
+        self.assertIn(
+            "Sign-in sharing uses your Global profile's sign-ins in your other "
+            "profiles.",
+            options,
+        )
+        # Said once, above its three settings.
+        self.assertLess(
+            options.index("profile's sign-ins in your other profiles."),
+            options.index("Sign-in sharing rests after"),
+        )
+        self.assertEqual(js("document.querySelector('#options .term').title"), tip)
+        # The figure says what it shares, not only its name.
+        card = js("document.querySelector('[data-key=sharing] summary').innerText")
+        self.assertIn(
+            "Global's sign-ins in your other profiles", " ".join(card.split())
+        )
+        self.assertEqual(
+            js("document.querySelector('[data-key=sharing] summary .term').title"), tip
+        )
+
     def test_memory_page_says_when_sign_in_sharing_is_off(self):
         # Sharing off and only the Global profile: its helper reads cookies
         # for the cookie list, and the card said "Copying Global's sign-ins
@@ -378,7 +461,7 @@ class MemoryModeTests(unittest.TestCase):
             self.wait(lambda: out)
             return out[0] or ""
 
-        self.wait(lambda: "Sign-in sharing" in card())
+        self.wait(lambda: "sign-ins in your other profiles" in card())
         text = card()
         self.assertIn("Off", text)
         self.assertIn("Each profile keeps its own sign-ins: nothing is copied", text)
@@ -1011,6 +1094,78 @@ class MemoryModeTests(unittest.TestCase):
         self.settle(1.5)
         self.assertFalse(surface.asleep)
         self.assertGreater(webengine.renderer_pid(surface.page), 0)
+
+    def test_in_memory_saver_steed_pages_sleep_when_web_tabs_freeze(self):
+        # Memory saver froze background web tabs after 2 minutes, but Steed's
+        # own pages, which don't freeze, kept their page, process and drawing
+        # until 15 minutes: Settings, Style and Memory held about 80 MB each
+        # in a two-profile session (power, round 11). They sleep when a web
+        # tab would freeze, and come back where they were.
+        from time import monotonic
+
+        from browser import webengine
+
+        memory_modes.apply_mode(self.config, "balanced")
+        self.changed()
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        surface = tab.workspace_controller.surface
+        self.wait(lambda: surface.ready)
+        self.window._new_tab(url="about:blank#front", return_tab=True)
+        tab.last_active = monotonic() - 3 * 60
+        # Balanced freezes nothing: it stays as it is.
+        self.window._apply_tab_lifecycle()
+        self.settle(1)
+        self.assertFalse(surface.asleep)
+        tab.last_active = monotonic() - 60
+        memory_modes.apply_mode(self.config, "saver")
+        self.changed()
+        self.window._apply_tab_lifecycle()
+        self.settle(1)
+        self.assertFalse(surface.asleep)  # Not before its time.
+        tab.last_active = monotonic() - 3 * 60
+        self.window._apply_tab_lifecycle()
+        self.wait(lambda: surface.asleep)
+        self.assertEqual(tab.lifecycle(), webengine.UNLOADED)
+        # Shown again, it is back.
+        self.window._switch_tab(self.window.tabs.index(tab))
+        self.wait(lambda: surface.ready and not surface.asleep)
+
+    def test_memory_saver_freezes_and_unloads_in_every_profiles_window(self):
+        # Two profiles' windows: each one's background tabs freeze after 2
+        # minutes and unload after 15, as Memory saver says (checked after
+        # the power review of round 11 found 4 GB with tabs frozen).
+        from time import monotonic
+
+        from browser import webengine
+
+        memory_modes.apply_mode(self.config, "saver")
+        self.changed()
+        manager = self.window.profile_manager
+        manager.create_profile("Work")
+        work = self.window._open_window("Work", states=[])
+        self.addCleanup(lambda: work._closing or work.close())
+        windows = (self.window, work)
+        background = {}
+        for window in windows:
+            tabs = [
+                window._new_tab(url=f"about:blank#{n}", return_tab=True)
+                for n in range(2)
+            ]
+            window._new_tab(url="about:blank#front", return_tab=True)
+            background[window] = tabs
+        self.settle(1)
+        for minutes, state in ((3, webengine.FROZEN), (16, webengine.UNLOADED)):
+            for window in windows:
+                for tab in background[window]:
+                    tab.last_active = monotonic() - minutes * 60
+                window._apply_tab_lifecycle()
+            self.wait(
+                lambda state=state: all(
+                    tab.lifecycle() == state
+                    for window in windows
+                    for tab in background[window]
+                )
+            )
 
     def test_the_empty_page_under_a_steed_page_goes_at_once(self):
         # Each of Steed's pages in a tab is drawn over an empty page that kept

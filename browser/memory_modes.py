@@ -21,6 +21,10 @@ MODE_LABELS = {
 # key -> label, help, choices [(value, text)], preset per mode.
 OPTIMIZATIONS = {
     "cookie_idle_seconds": {
+        # Said once above the sign-in sharing settings: what it is, in words
+        # ("Sign-in sharing" read as jargon: power, round 11).
+        "intro": "Sign-in sharing uses your Global profile's sign-ins in your "
+        "other profiles.",
         "label": "Sign-in sharing rests after",
         "help": "Sharing your Global profile's sign-ins with your other profiles "
         "(and the cookie list) uses about 60 MB in each profile while it works; "

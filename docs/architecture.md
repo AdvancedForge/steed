@@ -203,8 +203,11 @@ does, opens on click:
 Cookie helpers exist because Qt WebEngine can't list the cookies a profile
 has stored (see `browser/cookie_snapshot.py`): a hidden page in each profile
 reads them, for sharing the Global profile's sign-ins and for the cookie list.
-The Memory page calls them sign-in sharing and says what they cost (about
-60 MB each while working), not why they exist. With sharing off (a new
+The Memory page calls them sign-in sharing, says in one line what that is
+("Sign-in sharing uses your Global profile's sign-ins in your other
+profiles", its figure "Global's sign-ins in your other profiles", Global
+explained when you point at it) and what they cost (about 60 MB each while
+working), not why they exist. With sharing off (a new
 install's choice), **Only when needed** starts none until a site is chosen from
 the cookie list (**Use Global Cookies for This Site…**) or sharing is turned
 on; the cookie list then shows cookies as sites set them, as it does for
@@ -239,6 +242,10 @@ same way, as Chrome unloads its `chrome://` tabs (`ui/page_sleep.py`,
 `HtmlSurface.sleep` and `wake`): the page and its process go, with the
 empty page under it, but the page's controller stays, so shown again it comes
 back at its section, with a draft and Back to Settings, scrolled where it was.
+They can't freeze, so where a mode freezes background tabs (Memory saver, after
+2 minutes) they sleep then instead of at the unload time: frozen, a web tab
+saves CPU but keeps its memory, and a sleeping Steed page frees about 80 MB
+(its page, its process and its drawing) and comes back at once.
 A Steed page you typed into stays loaded until it is reloaded or closed. The
 empty page under a Steed page doesn't wait for that: it goes a second after it
 loads, in front or not (`page_sleep.release_under`; `BrowserTab.page_released`
@@ -255,7 +262,15 @@ and Memory about 35 MB more; with Settings and Memory open, letting their empty
 pages go took Steed itself from 237 to 217 MB and Steed's total from 381 to
 about 320 MB (two page processes fewer). With a GPU those frames live in
 graphics memory instead. Capping glibc's arenas (`MALLOC_ARENA_MAX=2`) and
-`malloc_trim` after loading saved under 10 MB. Background tabs
+`malloc_trim` after loading saved under 10 MB. Measured again in round 12 with
+two profiles and the power reviewer's sites (ten in Global, six in Work, with
+Memory and Style): Steed's total was 4,383 MB, 3,911 of it the sites' own
+processes and 451 MB Steed itself (about 120 MB with one window and no sites;
+a second profile's window adds about 20 MB, each loaded tab about 12 MB of
+drawing, each Steed page about 17 MB). Memory saver kept its timings in both
+windows: after 2.5 minutes in the background 17 tabs were frozen (frozen tabs
+keep their memory: 4,218 MB), after 16 minutes all 19 were unloaded (408 MB,
+Steed itself 240 MB). Background tabs
 are checked every 30 seconds. With delayed cookie wake-ups, cookies shared from
 the global profile reach other profiles up to that much later; opening or
 refreshing the cookie viewer always inspects immediately. The page also shows
@@ -277,8 +292,9 @@ helper processes; programs Steed started (an
 assistant's runtime such as Claude Code or Codex, its Agent tools, and what an
 assistant runs itself), each named by what runs — the program, or the script an
 interpreter runs, never a word elsewhere in its command line — with "×2" for two
-of one, so the names add up to the count; tabs running,
-frozen and unloaded; sign-in sharing, on or off (with sharing off, or no
+of one, so the names add up to the count; every tab, then how many are
+running, frozen and unloaded ("22 tabs · 11 running · 10 frozen · 1
+unloaded", or "all running"), so the parts add up; sign-in sharing, on or off (with sharing off, or no
 profile but Global, it says so: the cookie inspectors then only read cookies for
 the cookie list), with its inspectors working and resting; and how much of the computer's memory is free — then the tabs using the most (each page's
 renderer process, read from `/proc`; tabs of one site that share a process are

@@ -41,3 +41,6 @@ details.stat > p { margin: 8px 0 0; font-size: 12px; }
 .heavy .profile { display: inline-block; padding: 1px 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); color: var(--muted); font-size: 11.5px; font-weight: 600; vertical-align: 1px; }
 .heavy strong { font-variant-numeric: tabular-nums; }
 .heavy button { padding: 4px 10px; font-size: 13px; }
+.option-intro { margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+.option-intro:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.option-intro + .option { border-top: 0; padding-top: 4px; }

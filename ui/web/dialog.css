@@ -32,6 +32,7 @@ main { padding: 16px 22px 28px; }
 .form-label { white-space: pre-wrap; overflow-wrap: break-word; width: 100%; max-width: 82ch; color: var(--muted); font-size: 13px; line-height: 1.55; }
 .form-label:empty { display: none; }
 .control.image { display: block; max-height: 420px; object-fit: contain; margin: 12px auto; border-radius: 10px; }
+.control.image.icon { margin: 4px 0 0; border-radius: 0; }
 
 /* ---- Fields ---- */
 input, textarea, select { color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; font: inherit; }
