@@ -1148,7 +1148,10 @@ Window; History, Downloads, Bookmarks; a **Zoom − 100% +** row with full
 screen (the menu stays open while you zoom; a plain menu shows the three as
 a sub-menu); Print…, Find in Page…, Save Page As…; Command Palette…,
 Settings…; then its sections, and **Quit Steed** last. It has no title or
-footer, so it shows whole without scrolling on a laptop screen.
+footer, so it shows whole without scrolling on a laptop screen; on a shorter
+one it stays below the button and its rows scroll. A second click on ☰ closes
+it. With *Simpler tabs and menus* (Settings → View) it is a Qt menu, as tall
+as the screen allows, scrolling past it.
 A section opened from the New Tab ☰ menu appears beside the menu (on its
 left when there is no room on the right), never over it, and a sub-menu
 (such as Extensions ›) opens as its own panel beside the section. Hovering
@@ -1195,8 +1198,8 @@ Tabs & toolbar, become a frosted sidebar the same way); its outline runs straigh
 down its sides into a fine line along the bottom of the tab strip. A toolbar or
 tab strip colour fixed in Browser colours turns this off. Glass menu panels
 paint the browser behind them (frosted inside their smooth rounded shape),
-so they need no see-through windows from the desktop; the toolbar's native
-menus are glossy, square panels. The new tab's search box, buttons and panel are
+so they need no see-through windows from the desktop; the top menu bar's
+native menus are glossy, square panels. The new tab's search box, buttons and panel are
 blurred glass that bends the photo
 behind it slightly, with a slow sheen. With *Match the background* on, the
 glass takes the photo's colour too. Motion is reduced when the system asks

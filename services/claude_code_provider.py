@@ -41,13 +41,14 @@ OWN_WEB_TOOLS = ("WebSearch", "WebFetch")
 # What Claude Code brings to a Steed chat (Settings and tools → Claude Code's
 # tools; config claude_code_tools). Every one of its tools is described in
 # every request a turn makes, and a page question makes several: its tools
-# for files, commands and the web are what a browser chat uses, not its
-# skills, subagents, workflows and wake-ups (about 40% of what each request
-# carried before Steed asked a thing). "all" keeps everything; a list is
-# your own choice of its tool names.
+# for files and the web are what a browser chat uses, not its skills,
+# subagents, workflows and wake-ups (about 40% of what each request carried
+# before Steed asked a thing), nor its shell: in a browser chat Bash only
+# ever asked the person to allow a raw command line (round 9: jq and python
+# over a page read Steed had sent whole). "all" keeps everything; a list is
+# your own choice of its tool names (Bash among them if you like).
 CLAUDE_TOOLS = "claude_code_tools"
 BROWSING_TOOLS = (
-    "Bash",
     "Read",
     "Edit",
     "Write",
@@ -172,6 +173,8 @@ class ClaudeCodeProvider(AgentProvider):
         self.streamed = set()
         self.steed_calls = set()  # This turn's calls to Steed's tools.
         self.turn_calls = {}  # This turn's model calls: id -> (input, output, cached).
+        # This turn's text items since its last tool call (see _working_notes).
+        self.turn_texts = []
         self.ready_sent = False
         self.turn_active = False
         self.signin_error = False
@@ -406,6 +409,7 @@ class ClaudeCodeProvider(AgentProvider):
         self.streamed.clear()
         self.steed_calls.clear()
         self.turn_calls.clear()
+        self.turn_texts.clear()
         # Claude Code queues stdin turns in order; a written turn is accepted.
         QTimer.singleShot(0, lambda: self.stopped or self.accepted.emit(message_id))
 
@@ -454,12 +458,19 @@ class ClaudeCodeProvider(AgentProvider):
             for block in message.get("content", []):
                 self._tool_call(block)
             self._progress(message)
-            if message["id"] in self.streamed:
-                return
+            streamed = message["id"] in self.streamed
             # Without partial events, the complete message still becomes text.
             for index, block in enumerate(message.get("content", [])):
-                if block.get("type") == "text" and isinstance(block.get("text"), str):
-                    self.message.emit(f"{message['id']}:{index}", block["text"], True)
+                if block.get("type") in ("tool_use", "server_tool_use"):
+                    self._working_notes()
+                elif (
+                    not streamed
+                    and block.get("type") == "text"
+                    and isinstance(block.get("text"), str)
+                ):
+                    item = f"{message['id']}:{index}"
+                    self.message.emit(item, block["text"], True)
+                    self._note_text(item)
         elif kind == "user" and self.turn_active:
             content = (value.get("message") or {}).get("content")
             for block in content if isinstance(content, list) else []:
@@ -520,6 +531,18 @@ class ClaudeCodeProvider(AgentProvider):
         if so_far is not None:
             self.usage_progress.emit(so_far)
 
+    def _note_text(self, item):
+        if item not in self.turn_texts and len(self.turn_texts) < 256:
+            self.turn_texts.append(item)
+
+    def _working_notes(self):
+        """A tool call follows text the agent wrote in this turn: that text
+        was a note on its way ("Let me open the page…"), not the answer,
+        which comes after its last tool call."""
+        if self.turn_texts:
+            self.interim.emit(list(self.turn_texts))
+            self.turn_texts.clear()
+
     def _tool_call(self, block):
         """Remember a call to Steed's own tools, to notice if it fails."""
         if (
@@ -564,12 +587,14 @@ class ClaudeCodeProvider(AgentProvider):
                 self.activity.emit("thinking")
             elif block in ("tool_use", "server_tool_use"):
                 self._tool_call(event["content_block"])
+                self._working_notes()
                 self.activity.emit("working")
             elif block == "text":
                 if len(self.blocks) >= 256:
                     raise ValueError("Reply item limit")
                 self.blocks[key] = ""
                 self.streamed.add(message_id)
+                self._note_text(f"{message_id}:{key[1]}")
         elif kind == "content_block_delta" and key in self.blocks:
             delta = event["delta"]
             if delta.get("type") == "text_delta":

@@ -2518,13 +2518,15 @@ class TaskService(QObject):
         grant.check("inspect", url=snapshot.url or "about:blank")
         return snapshot
 
-    def _inspect_page(self, task_id, session_id):
+    def _inspect_page(self, task_id, session_id, wide=False):
+        """wide: read further down a long page (more text and controls), for
+        an agent looking for something on it or reading on."""
         self._owned(task_id, session_id)
         grant = self._authorize(task_id, "read")
         self.store.record_event(
             task_id, "page.inspect_requested", {"session_id": session_id}
         )
-        source = self.backend.inspect_page(session_id)
+        source = self.backend.inspect_page(session_id, wide=wide is True)
 
         def evidence(snapshot):
             return {

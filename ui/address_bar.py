@@ -1,6 +1,16 @@
 """Address bar widget."""
 
-from PyQt6.QtCore import QModelIndex, QRect, QSize, Qt, QUrl, pyqtSignal
+from PyQt6 import sip
+from PyQt6.QtCore import (
+    QEvent,
+    QModelIndex,
+    QRect,
+    QSize,
+    Qt,
+    QTimer,
+    QUrl,
+    pyqtSignal,
+)
 from PyQt6.QtGui import QColor, QIcon, QStandardItem, QStandardItemModel
 from PyQt6.QtWidgets import (
     QCompleter,
@@ -389,6 +399,8 @@ class AddressBar(QWidget):
         self.address_input = AddressInput()
         self.address_input.setPlaceholderText("Enter URL or search...")
         self.address_input.returnPressed.connect(self._on_return_pressed)
+        # Enter pressed on a row of the list (see _on_return_pressed).
+        self._list_takes_enter = False
         self.history_model = QStandardItemModel(self)
         self.completer = HistoryCompleter(self.history_model, self)
         # Suggestions are ranked here, so the completer shows them unfiltered.
@@ -398,6 +410,7 @@ class AddressBar(QWidget):
         self.completer.setMaxVisibleItems(MAX_SUGGESTIONS)
         self.address_input.setCompleter(self.completer)
         self.completer.activated[QModelIndex].connect(self._on_suggestion)
+        self.completer.popup().installEventFilter(self)
         self.address_input.textEdited.connect(self._suggest)
         self.history_entries = []
         self.history_hosts = []
@@ -717,6 +730,11 @@ class AddressBar(QWidget):
 
     def _on_return_pressed(self) -> None:
         """Handle return key press."""
+        if self._list_takes_enter:
+            # Enter on a row of the list: the list takes that row next (the
+            # box sent its text too, so an "@" question went twice).
+            self._list_takes_enter = False
+            return
         text = self.address_input.text().strip()
         self.close_suggestions()
         if self.address_input.search_only:
@@ -727,6 +745,28 @@ class AddressBar(QWidget):
             self.address_input.committed = True
             self.address_input.touched = False
             self.url_changed.emit(text)
+
+    def eventFilter(self, watched, event):
+        """Enter on the suggestions: the list hands it to the box first (its
+        returnPressed), then takes the highlighted row itself."""
+        if (
+            watched is self.completer.popup()
+            and event.type() == QEvent.Type.KeyPress
+            and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
+        ):
+            self._list_takes_enter = (
+                watched.isVisible() and watched.currentIndex().isValid()
+            )
+        return super().eventFilter(watched, event)
+
+    def _suggestion_done(self, kind) -> None:
+        """After the list has put the row's text in the box: an "@" question
+        loads nothing, so the box shows the page's address again."""
+        field = self.address_input
+        if kind == "ask" and field.committed:
+            field.setText(field.page_url)
+            if not field.hasFocus():
+                field.show_start()
 
     def close_suggestions(self) -> None:
         """Gone once you go (or switch tabs): and search suggestions still on
@@ -740,6 +780,9 @@ class AddressBar(QWidget):
         self.address_input.committed = True
         self.address_input.touched = False
         kind = index.data(KIND_ROLE)
+        QTimer.singleShot(
+            0, lambda: None if sip.isdeleted(self) else self._suggestion_done(kind)
+        )
         if kind == "tab":
             self.address_input.setText(self.address_input.page_url)
             self.tab_switch_requested.emit(index.data(KEY_ROLE))

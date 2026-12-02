@@ -134,6 +134,67 @@ def reply(text):
                     },
                 }
             )
+    if mode in ("notes", "notes-plain"):
+        # A note on its way to the answer, then a tool call: its working
+        # notes, not the reply (round 9: "Need a snapshot with the link
+        # target. Load page.inspect / page.target." showed as a reply).
+        note_id, note = f"msg_note_{turns}", "Need a snapshot. Load page.inspect."
+        call = {
+            "type": "tool_use",
+            "id": f"toolu_note_{turns}",
+            "name": f"mcp__{server_name}__steed_browser_tabs",
+            "input": {},
+        }
+        if mode == "notes":
+            stream(note_id, {"type": "message_start", "message": {"id": note_id}})
+            stream(
+                note_id,
+                {
+                    "type": "content_block_start",
+                    "index": 0,
+                    "content_block": {"type": "text", "text": ""},
+                },
+            )
+            stream(
+                note_id,
+                {
+                    "type": "content_block_delta",
+                    "index": 0,
+                    "delta": {"type": "text_delta", "text": note},
+                },
+            )
+            stream(note_id, {"type": "content_block_stop", "index": 0})
+            stream(
+                note_id,
+                {"type": "content_block_start", "index": 1, "content_block": call},
+            )
+            stream(note_id, {"type": "content_block_stop", "index": 1})
+        emit(
+            {
+                "type": "assistant",
+                "parent_tool_use_id": None,
+                "message": {
+                    "id": note_id,
+                    "content": [{"type": "text", "text": note}, call],
+                },
+            }
+        )
+        emit(
+            {
+                "type": "user",
+                "parent_tool_use_id": None,
+                "message": {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "tool_result",
+                            "tool_use_id": call["id"],
+                            "content": [{"type": "text", "text": "{}"}],
+                        }
+                    ],
+                },
+            }
+        )
     if mode == "subagent":
         stream(
             "msg_child",
@@ -153,7 +214,7 @@ def reply(text):
             },
             "toolu_1",
         )
-    if mode == "no-partial":
+    if mode in ("no-partial", "notes-plain"):
         emit(
             {
                 "type": "assistant",

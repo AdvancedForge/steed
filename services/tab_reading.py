@@ -180,6 +180,17 @@ class TabReading:
             "That page isn't open in a tab any more; ask the person to open it.",
         )
 
+    def _held_at(self, task_id, address):
+        """A tab the person handed to this chat that shows this page now."""
+        for view in self.service.live_tabs.controlled(task_id):
+            if (
+                view.url().scheme() in ("http", "https")
+                and page_address(view.url().toString()) == address
+                and self.service.live_tabs.handed(task_id, view)
+            ):
+                return view
+        return None
+
     def _read_before(self, task_id, address):
         return any(
             entry["state"] == "answered" and page_address(entry["url"]) == address
@@ -234,15 +245,20 @@ class TabReading:
             raise TaskPermissionError("browse_not_allowed")
         if url is not None:
             address = page_address(url)
-            if not (
-                self.shared(task_id, address) or self._read_before(task_id, address)
-            ):
-                raise AgentRequestError(
-                    "page_not_shared",
-                    "Only a page sent in this chat (or read before) can be read "
-                    "by its address; for another, read the tab in front.",
-                )
-            view = self._tab_at(address, task_id)
+            # A tab handed to this chat showing it (the agent may have just
+            # opened the page there itself) is the chat's too.
+            view = self._held_at(task_id, address)
+            if view is None:
+                if not (
+                    self.shared(task_id, address) or self._read_before(task_id, address)
+                ):
+                    raise AgentRequestError(
+                        "page_not_shared",
+                        "Only a page sent in this chat, one in a tab handed to "
+                        "you, or one read before can be read by its address; "
+                        "for another, read the tab in front.",
+                    )
+                view = self._tab_at(address, task_id)
         else:
             view = self._front_tab(task_id)
         address = page_address(view.url().toString())

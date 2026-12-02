@@ -520,6 +520,7 @@ class AgentSidebar(QDockWidget):
             return {
                 "chat_model": "",
                 "chat_models": [],
+                "chat_model_names": {},
                 "chat_model_hints": {},
                 "chat_model_ready": False,
             }
@@ -534,6 +535,14 @@ class AgentSidebar(QDockWidget):
         return {
             "chat_model": model,
             "chat_models": found if len(found) > 1 else [],
+            # Beside the agent's own name, its default reads "Default" (it
+            # was "Claude Code's default", cut to "Claude Code'…"); one that
+            # names its model ("GPT-6.1 Terra (default)") keeps it.
+            "chat_model_names": {
+                key: "Default"
+                for key, label in found
+                if not key and not label.endswith("(default)")
+            },
             "chat_model_hints": self._model_hints(agent),
             "chat_model_ready": bool(active),
         }
@@ -1224,6 +1233,9 @@ class AgentSidebar(QDockWidget):
                 ),
                 None,
             )
+        # The agent's notes on its way to an answer (written between its tool
+        # calls) are a quiet line each, not replies.
+        progress = self.service.messages.progress(task_id)
         state.update(
             usable=True,
             active=active,
@@ -1244,7 +1256,9 @@ class AgentSidebar(QDockWidget):
                 [
                     {
                         "id": m["message_id"],
-                        "role": m["role"],
+                        "role": "progress"
+                        if m["message_id"] in progress
+                        else m["role"],
                         # Steed's tool names in an agent's words: plain words.
                         "text": plain_tool_names(m["text"])
                         if m["role"] == "agent"

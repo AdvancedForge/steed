@@ -1,5 +1,6 @@
 """Bounded task conversations; message bodies stay out of the activity journal."""
 
+import json
 import re
 from uuid import uuid4
 
@@ -183,6 +184,35 @@ class TaskMessages:
         ):
             first[task_id] = text
         return first
+
+    def mark_progress(self, task_id, message_ids):
+        """The agent's messages written on its way to an answer (between its
+        tool calls): shown as progress, not as replies."""
+        self.store.get(task_id)
+        db = self.store._db
+        with db:
+            for message_id in message_ids:
+                row = db.execute(
+                    "SELECT role FROM task_messages WHERE task_id=? AND message_id=?",
+                    (task_id, message_id),
+                ).fetchone()
+                if row is None or row["role"] != "agent":
+                    raise ValueError("Only the agent's own messages are progress")
+                self.store._append(
+                    task_id, "conversation.progress", {"message_id": message_id}
+                )
+
+    def progress(self, task_id):
+        """The IDs of the agent's messages that were progress (mark_progress)."""
+        self.store.get(task_id)
+        return {
+            json.loads(payload).get("message_id")
+            for (payload,) in self.store._db.execute(
+                "SELECT payload FROM events WHERE task_id=? "
+                "AND kind='conversation.progress'",
+                (task_id,),
+            )
+        }
 
     def sent_pages(self, task_id):
         """The addresses (without a #part) of the pages you sent in this chat."""

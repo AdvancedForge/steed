@@ -71,11 +71,79 @@ class CompactSnapshotTests(unittest.TestCase):
             len(json.dumps(json_value(compact))), len(json.dumps(json_value(full)))
         )
 
+    def test_a_long_page_comes_in_parts_and_find_gives_what_matches(self):
+        # Round 9: Wikipedia's Horse came to 59,370 characters; Claude Code
+        # saved it to a file and asked the person to let it run jq and python
+        # to find one link (which lay past the 200 controls read).
+        task, _, session, page = self.session(
+            actions=["navigate", "inspect", "read", "attach"]
+        )
+        long_page = (
+            "<html><title>Horses</title><body><h1>Horses</h1>"
+            + "".join(
+                f"<h2>Part {n}</h2><p>{'Horses graze on open grassland. ' * 12}"
+                f'<a href="/breed/{n}">Breed number {n}</a></p>'
+                for n in range(300)
+            )
+            + '<p>Main article: <a href="/wiki/Horse_gait">Horse gait</a></p>'
+            + "<button>Subscribe</button></body></html>"
+        )
+        self.load(session, page, long_page)
+
+        def size(value):
+            return len(json.dumps({"result": json_value(value)}))
+
+        first = self.client(task, session_id=session)
+        self.assertLess(size(first), 20_000)
+        more = first["more"]
+        self.assertEqual(more["text_next_offset"], 6_000)
+        self.assertIn("characters 0–6,000 of", more["text"])
+        self.assertGreater(more["target_next_offset"], 50)
+        # Reading on: the next part of the text, then of the controls.
+        text = first["frames"][0]["text"]
+        second = self.client(task, session_id=session, text_offset=6_000)
+        self.assertLess(size(second), 20_000)
+        self.assertTrue(second["frames"][0]["text"])
+        self.assertNotEqual(second["frames"][0]["text"][:200], text[:200])
+        lines = first["frames"][0]["targets"].splitlines()
+        on = self.client(
+            task, session_id=session, target_offset=more["target_next_offset"]
+        )
+        self.assertNotEqual(on["frames"][0]["targets"].splitlines()[0], lines[0])
+        # Looking for a link: just it (and links like it), with the text
+        # around it, from the whole page.
+        found = self.client(task, session_id=session, find="Horse gait")
+        self.assertLess(size(found), 4_000)
+        (line,) = found["frames"][0]["targets"].splitlines()
+        self.assertIn('link "Horse gait" -> /wiki/Horse_gait', line)
+        self.assertIn("Main article: Horse gait", found["frames"][0]["text"])
+        # Its target works like any other.
+        future = self.service.client(task).submit(
+            "page.navigate",
+            session_id=session,
+            snapshot_id=found["snapshot_id"],
+            target_id=line.split("]")[0][1:],
+        )
+        self.wait_for(future.done)
+        self.assertIsNone(future.exception())
+        # One kind of control.
+        self.load(session, page, long_page)
+        buttons = self.client(task, session_id=session, role="button")
+        self.assertEqual(
+            [
+                line.split('"')[1]
+                for line in buttons["frames"][0]["targets"].splitlines()
+            ],
+            ["Subscribe"],
+        )
+
     def test_the_schema_offers_both(self):
         from services.agent_tools import TOOLS_BY_NAME
 
         schema = TOOLS_BY_NAME["steed_page_inspect"].input_schema
         self.assertEqual(schema["properties"]["detail"]["enum"], ["compact", "full"])
+        for name in ("find", "role", "text_offset", "target_offset"):
+            self.assertIn(name, schema["properties"])
 
 
 if __name__ == "__main__":

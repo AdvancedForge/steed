@@ -418,9 +418,10 @@ function messageNode(log, previous, message, agentName) {
   }
   previous.delete(message.id);
   const user = message.role === "user";
-  if (message.role === "note") {
-    // Steed's own note (the agent read a page): a line, not a message.
-    node.className = "message note";
+  if (message.role === "note" || message.role === "progress") {
+    // Steed's own note (the agent read a page), or the agent's words on its
+    // way to an answer (between its tool calls): a line, not a message.
+    node.className = "message note" + (message.role === "progress" ? " step" : "");
     node.querySelector(".message-tools")?.remove();
     node.firstChild.hidden = true;
     node.querySelector(".message-body").textContent = message.text;
@@ -558,9 +559,9 @@ function option(label, value) {
 }
 // A model, with a few words on what it is for where Steed knows them
 // ("Haiku · fastest, uses the least").
-function modelOption(label, value, hint) {
+function modelOption(label, value, hint, name) {
   const item = option(hint ? `${label} · ${hint}` : label, value);
-  item.dataset.name = label;
+  item.dataset.name = name || label;
   return item;
 }
 // By the message box there is room for the model's name only: the hints
@@ -620,16 +621,20 @@ function renderAgents(next) {
   }
   // Beside it, the chat's model: another one serves its next replies.
   const models = next.chat_models || [], hints = next.chat_model_hints || {};
+  const names = next.chat_model_names || {};
   visible("chat-model", models.length > 1);
   if (models.length > 1) {
-    const key = JSON.stringify([models, hints]);
+    const key = JSON.stringify([models, hints, names]);
     if ($("chat-model").dataset.key !== key) {
-      $("chat-model").replaceChildren(...models.map(([value, label]) => modelOption(label, value, hints[value])));
+      $("chat-model").replaceChildren(...models.map(([value, label]) => modelOption(label, value, hints[value], names[value])));
       namesOnly($("chat-model"), false);
       $("chat-model").dataset.key = key;
     }
     $("chat-model").value = next.chat_model || "";
     showChosen("chat-model", "This chat's model: ");
+    // Its whole name when pointed at ("Claude Code's default"), not "Default".
+    const whole = models.find(([value]) => value === (next.chat_model || ""));
+    if (whole) $("chat-model").title = "This chat's model: " + whole[1];
     $("chat-model").title += ". Choose another for its next replies.";
     // Shown while the chat starts (the box keeps its shape), chosen once ready.
     $("chat-model").disabled = !next.chat_model_ready;
@@ -714,12 +719,14 @@ window.steedUI = {focus() {
   // asking before an amount) a click away.
   const used = next.usage_parts || {};
   const tokens = used.tokens || next.usage;
-  text("usage", next.usage ? `This chat: ${used.cost ? `about ${used.cost}${used.partial ? " (where reported)" : ""} · ` : ""}${tokens}` : "");
+  // A reply under way adds its cost when it ends: "+ …" until then.
+  const more = used.pending ? " + …" : "";
+  text("usage", next.usage ? `This chat: ${used.cost ? `about ${used.cost}${used.partial ? " (where reported)" : ""}${more} · ` : ""}${tokens}` : "");
   visible("usage", !!next.usage);
   // "In this chat": a new chat starts from nothing, so its line can be lower
   // than the last one's; cache reads say why many tokens can cost little.
   const cached = used.cached ? `${tokens} (${used.cached}). ` : "";
-  const priced = used.cost ? `About ${used.cost} at API prices${used.partial ? " (where reported)" : ""}, on ${next.billed}` : `${tokens} so far, on ${next.billed}`;
+  const priced = used.cost ? `About ${used.cost} at API prices${used.partial ? " (where reported)" : ""}${used.pending ? " before the reply under way (its cost comes when it ends)" : ""}, on ${next.billed}` : `${tokens} so far, on ${next.billed}`;
   text("usage-detail", next.usage ? `${cached}${priced}: your plan's limits, or your bill if you pay as you go. Steed charges nothing.` : "");
   if (!next.usage) usageOpen = false;
   $("usage").setAttribute("aria-expanded", String(usageOpen));

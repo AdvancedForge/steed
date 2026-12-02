@@ -110,6 +110,36 @@ class AddressBarEditingTests(unittest.TestCase):
         self.assertTrue(self.field.hasSelectedText())
         self.assertNotEqual(self.field.selectedText(), "https://example.org/start")
 
+    def test_an_at_question_picked_from_the_list_is_asked_once_and_leaves(self):
+        # Round 9 walk: after "@claude in one line, what is this page about?"
+        # the bar kept the question instead of the page's address; Enter on
+        # the row also sent it twice (the list took it, then the box did).
+        self.bar.agent_source = lambda: [("claude", "Claude Code")]
+        asked = []
+        self.bar.url_changed.connect(asked.append)
+        for pick in ("keys", "click"):
+            with self.subTest(pick=pick):
+                asked.clear()
+                self.type("@claude in one line, what is this page about?")
+                popup = self.bar.completer.popup()
+                deadline = time.monotonic() + WAIT_SECONDS
+                while not popup.isVisible() and time.monotonic() < deadline:
+                    self.app.processEvents()
+                if pick == "keys":
+                    QTest.keyClick(popup, Qt.Key.Key_Down)
+                    QTest.keyClick(popup, Qt.Key.Key_Return)
+                else:
+                    row = popup.visualRect(self.bar.history_model.index(0, 0))
+                    QTest.mouseClick(
+                        popup.viewport(), Qt.MouseButton.LeftButton, pos=row.center()
+                    )
+                QTest.qWait(50)
+                self.assertEqual(
+                    asked, ["@claude in one line, what is this page about?"]
+                )
+                self.assertEqual(self.field.text(), "https://example.org/start")
+                self.field.setFocus()
+
 
 class ToolbarStyleTests(unittest.TestCase):
     @classmethod

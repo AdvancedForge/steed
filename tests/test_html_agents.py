@@ -792,6 +792,31 @@ class HtmlAgentTests(unittest.TestCase):
             "About $0.16 at API prices, on your own account with its maker: your "
             "plan's limits, or your bill if you pay as you go. Steed charges nothing.",
         )
+        # A reply under way: its tokens count in as they come, and the cost
+        # says more is coming (round 9: "$0.08" stood still from 17k to 219k
+        # tokens, then jumped to $0.39).
+        under_way = {"input_tokens": 200000, "output_tokens": 1000, "cached_tokens": 0}
+        with patch.object(
+            sidebar.providers, "so_far", lambda _task: under_way, create=True
+        ):
+            sidebar.refresh()
+            self.wait_for(
+                lambda: (
+                    self.value(sidebar, "$('usage').textContent")
+                    == "This chat: about $0.16 + … · 259k tokens"
+                )
+            )
+            self.assertIn(
+                "before the reply under way (its cost comes when it ends)",
+                self.value(sidebar, "$('usage-detail').textContent"),
+            )
+        sidebar.refresh()
+        self.wait_for(
+            lambda: (
+                self.value(sidebar, "$('usage').textContent")
+                == "This chat: about $0.16 · 58k tokens"
+            )
+        )
         # Mostly read again from the agent's cache: many tokens, little cost,
         # and the line says why.
         self.service.store.record_event(
@@ -1000,6 +1025,32 @@ class HtmlAgentTests(unittest.TestCase):
             row = """['chat-agent', 'chat-model', 'send'].map(id =>
               Math.round(document.getElementById(id).getBoundingClientRect().top
                 + document.getElementById(id).getBoundingClientRect().height / 2))"""
+            middles = self.value(sidebar, row)
+            self.assertLessEqual(max(middles) - min(middles), 2, middles)
+        # Claude Code's default beside "Claude Code" read "Claude Code'…"
+        # (round 9 walk): it says Default, whole, and its full name when
+        # pointed at.
+        with (
+            patch.object(sidebar, "chat_agent", return_value="claude"),
+            patch.object(providers, "chat_model", return_value="", create=True),
+            patch.object(
+                sidebar,
+                "_model_options",
+                return_value=[
+                    ("", "Claude Code's default"),
+                    ("opus", "Opus"),
+                    ("sonnet", "Sonnet"),
+                ],
+            ),
+        ):
+            sidebar.refresh()
+            self.wait_for(
+                lambda: (
+                    self.value(sidebar, f"{pick}.selectedOptions[0]?.text") == "Default"
+                )
+            )
+            self.wait_for(lambda: self.value(sidebar, f"{fits}('chat-model')"))
+            self.assertIn("Claude Code's default", self.value(sidebar, f"{pick}.title"))
             middles = self.value(sidebar, row)
             self.assertLessEqual(max(middles) - min(middles), 2, middles)
         # A model name longer than the row has room for is shortened on it

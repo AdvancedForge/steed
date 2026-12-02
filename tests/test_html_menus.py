@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import test_html_settings as fixtures
-from PyQt6.QtCore import QPoint
+from PyQt6.QtCore import QPoint, Qt
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import (
     QDialog,
@@ -598,7 +598,93 @@ class HtmlMenuTests(unittest.TestCase):
     def test_desktop_menus_remain_native(self):
         window = self.window()
         self.assertIs(type(window.menuBar()), QMenuBar)
-        self.assertIs(window.address_bar.menu_btn.menu(), window.browser_menu)
+
+    def test_the_toolbar_menu_button_opens_steeds_menu_below_it(self):
+        # The ☰ button opened the Qt menu (Zoom as a sub-menu), capped at
+        # 460 px without scrolling: everything after Tabs was out of reach.
+        window = self.window()
+        window._new_tab(url="about:blank", return_tab=True)
+        button = window.address_bar.menu_btn
+        self.assertIsNone(button.menu())
+        QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+        self.wait_for(lambda: window._html_menu is not None)
+        popup = window._html_menu
+        self.assertIs(popup.stack[0], window.browser_menu)
+        self.ready(popup)
+        self.wait_for(
+            lambda: self.value(popup, "!!document.querySelector('.zoom-row')")
+        )
+        # Below the button, within the screen, every row reachable: all
+        # shown, or the rows scroll to Quit.
+        below = button.mapToGlobal(button.rect().bottomLeft())
+        self.assertGreaterEqual(popup.y(), below.y())
+        screen = popup.screen().availableGeometry()
+        self.assertLessEqual(popup.geometry().bottom(), screen.bottom())
+        last = (
+            "(n => { n.scrollTop = n.scrollHeight;"
+            " const b = [...n.querySelectorAll('button')].pop().getBoundingClientRect();"
+            " return [b.bottom <= n.getBoundingClientRect().bottom + 1,"
+            " [...n.querySelectorAll('button')].pop().textContent]; })"
+            "(document.getElementById('items'))"
+        )
+        shown, text = self.value(popup, last)
+        self.assertTrue(shown)
+        self.assertIn("Quit Steed", text)
+        # Another click on ☰ closes it, and does not open it again.
+        self.assertIsNotNone(window._html_menu)
+        point = popup.mapFromGlobal(button.mapToGlobal(button.rect().center()))
+        QTest.mousePress(
+            popup, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point
+        )
+        self.wait_for(lambda: popup.closed)
+        self.assertFalse(button.isDown())
+        QTest.mouseRelease(button, Qt.MouseButton.LeftButton)
+        QTest.qWait(200)
+        self.assertIsNone(window._html_menu)
+
+    def test_the_toolbar_menu_opens_steeds_pages_in_their_own_tabs(self):
+        # As the Qt menu did (and Chrome and Firefox do): ☰ → Settings… is a
+        # tab, not a dialog over the page beside the menu.
+        window = self.window()
+        QTest.mouseClick(window.address_bar.menu_btn, Qt.MouseButton.LeftButton)
+        self.wait_for(lambda: window._html_menu is not None)
+        popup = window._html_menu
+        self.ready(popup)
+        self.value(
+            popup,
+            "[...document.querySelectorAll('nav button')].find(b =>"
+            " b.querySelector('.label')?.textContent === 'Settings…').click(); true",
+        )
+        self.wait_for(
+            lambda: window.tabs[window.current_tab_index].workspace_name == "settings"
+        )
+        self.assertEqual(window._html_dialogs, [])
+
+    def test_a_plain_browser_menu_is_as_tall_as_the_screen_allows(self):
+        # In the plain interface the ☰ is Qt's menu. A 460 px cap cut it off
+        # below Tabs (a Qt menu scrolls only past the screen's height); one
+        # as tall as the screen allows scrolls to its last item.
+        from PyQt6.QtWidgets import QApplication
+
+        from ui.interface_mode import set_native
+
+        window = self.window()
+        window.apply_dark_mode()  # The menus' own style sheet.
+        for number in range(40):
+            window.browser_menu.addAction(f"Extra {number}")
+        set_native(True)
+        try:
+            window._show_browser_menu()
+            self.wait_for(lambda: QApplication.activePopupWidget() is not None)
+            menu = QApplication.activePopupWidget()
+            self.assertIs(menu, window.browser_menu)
+            screen = menu.screen().geometry().height()
+            self.assertGreaterEqual(
+                menu.height(), min(menu.sizeHint().height(), screen) - 4
+            )
+            menu.close()
+        finally:
+            set_native(False)
 
     def test_profile_menu_says_which_window_item_does_what(self):
         window = self.window()
@@ -752,16 +838,16 @@ class HtmlMenuTests(unittest.TestCase):
                 self.assertGreaterEqual(min(map(float, alphas), default=1), 0.9, fill)
         popup.close()
 
-    def test_top_menus_stay_small_and_scroll(self):
-        from ui.chrome_style import MENU_MAX_HEIGHT
-
+    def test_top_menus_stay_one_column_and_are_never_cut_short(self):
         window = self.window()
         window.apply_dark_mode()
         menus = [a.menu() for a in window.menuBar().actions() if a.menu()]
         while menus:
             menu = menus.pop()
             with self.subTest(menu=menu.title()):
-                self.assertLessEqual(menu.maximumHeight(), MENU_MAX_HEIGHT)
+                # No height cap: Qt's menus do not scroll below the screen's
+                # height, so a cap hid the rows past it.
+                self.assertGreater(menu.maximumHeight(), 10000)
                 # One column: no menu grows wider than its longest row.
                 self.assertLess(menu.sizeHint().width(), 480)
             menus += [a.menu() for a in menu.actions() if a.menu()]

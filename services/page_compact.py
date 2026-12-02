@@ -6,17 +6,39 @@ everything an agent acts on (each target's id, role, label, link, value,
 operations, states, constraints, form, help and error text), leaves out empty
 fields and writes each target as one line; on real pages its target list was
 3-9 times smaller. Agents ask for detail="full" to get every field as JSON.
+
+A long page comes in parts: the start of its text and its first controls,
+with where to read on (round 9: Wikipedia's Horse came to 59,370 characters,
+which Claude Code saved to a file and then asked the person to let it search
+with shell commands). find gives only the controls matching some words and
+the text around them; role, one kind of control.
 """
 
-from urllib.parse import urlsplit
+import re
+from urllib.parse import unquote, urlsplit
 
 HOW_TO_READ = (
     'targets: one line each: [target_id] role "label" then, when present: '
     "-> link address, = current value, {operations}, (states and flags), "
     "!constraints, form: method action, -- description, error: message. "
     "Use target_id with page.act, page.navigate, page.submit and the rest; "
-    "to fill a form, give every field to page.fill in one call."
+    "to fill a form, give every field to page.fill in one call. A long page "
+    "comes in parts (more says where to read on); find='words' gives only "
+    "the controls matching them and the text around them."
 )
+# A first look at a page: the start of its text and its first controls, about
+# 20,000 characters at most (Claude Code saves anything near 25,000 tokens to
+# a file instead of reading it).
+TEXT_PART = 6_000
+TARGETS_PART = 9_000
+OUTLINE_LINES = 60
+# Looking for something: the controls that match, and the text around it.
+FOUND_TARGETS = 30
+EXCERPTS, EXCERPT_REACH = 6, 180
+# Kinds of control role= accepts besides an exact role ("field": anything you
+# fill in or tick).
+FIELD_KINDS = frozenset({"input", "textarea", "select", "checkbox", "radio"})
+WORD = re.compile(r"[^\W_]+", re.UNICODE)
 
 
 def _short(url, origin):
@@ -76,23 +98,128 @@ def outline_line(item):
     return " ".join(parts)
 
 
-def compact_snapshot(snapshot):
-    """A PageSnapshot as a plain record with text target lines."""
-    frames = []
+def _words(text):
+    return [w.lower() for w in WORD.findall(text or "")]
+
+
+def _matches(target, words):
+    """How many of the words this target's name, link or help has."""
+    href = unquote(target.href or "")
+    found = set(_words(" ".join((target.label, target.description, href))))
+    return sum(1 for word in set(words) if word in found)
+
+
+def _of_role(target, role):
+    if role == "field":
+        return target.kind in FIELD_KINDS or bool(
+            {"enter", "select"} & set(target.operations)
+        )
+    return role in (target.role, target.kind)
+
+
+def _excerpts(text, find, words):
+    """Up to EXCERPTS pieces of text around the words looked for (the whole
+    phrase first), each EXCERPT_REACH characters either side."""
+    lowered = text.lower()
+    spots = [m.start() for m in re.finditer(re.escape(find.lower()), lowered)]
+    if not spots:
+        for word in sorted(set(words), key=len, reverse=True):
+            spots = [m.start() for m in re.finditer(re.escape(word), lowered)]
+            if spots:
+                break
+    pieces, end = [], -1
+    for spot in spots:
+        start = max(0, spot - EXCERPT_REACH)
+        if start <= end:
+            continue  # Inside the piece before.
+        end = min(len(text), spot + len(find) + EXCERPT_REACH)
+        pieces.append(
+            ("…" if start else "") + text[start:end] + ("…" if end < len(text) else "")
+        )
+        if len(pieces) >= EXCERPTS:
+            break
+    return pieces, len(spots)
+
+
+def compact_snapshot(snapshot, *, find="", role="", text_offset=0, target_offset=0):
+    """A PageSnapshot as a plain record with text target lines: the start of
+    a long page (from text_offset and target_offset), or with find, the
+    controls matching those words and the text around them; with role, only
+    that kind of control."""
+    words = _words(find)
+    role = (role or "").strip().lower()
+    chosen = []
     for frame in snapshot.frames:
+        for target in frame.targets:
+            if role and not _of_role(target, role):
+                continue
+            score = _matches(target, words) if words else 1
+            if score:
+                chosen.append((frame.frame_id, target, score))
+    if words and chosen:
+        best = max(score for _, _, score in chosen)
+        chosen = [entry for entry in chosen if entry[2] == best]
+    total = len(chosen)
+    lines, room, shown = {}, TARGETS_PART, 0
+    for frame_id, target, _ in chosen[0 if words else target_offset :]:
+        frame = next(f for f in snapshot.frames if f.frame_id == frame_id)
         origin = frame.origin or "{0.scheme}://{0.netloc}".format(urlsplit(frame.url))
+        line = target_line(target, origin)
+        if shown >= (FOUND_TARGETS if words else len(chosen)) or (
+            shown and len(line) + 1 > room
+        ):
+            break
+        lines.setdefault(frame_id, []).append(line)
+        room -= len(line) + 1
+        shown += 1
+    more = {}
+    first = 0 if words else min(target_offset, total)
+    if first + shown < total and not words:
+        more["target_next_offset"] = first + shown
+    # A first look stops at 200 controls and 32,000 characters of a long
+    # page: there are more than it counted.
+    cut = set(snapshot.limitations)
+    more["targets"] = (
+        f"{shown} of {total}"
+        + ("+" if "targets_truncated" in cut else "")
+        + (" matching" if words else "")
+    )
+    # The frames' text as one: this look shows [text_offset, end).
+    frames, position, matches = [], 0, 0
+    end = text_offset + TEXT_PART
+    for frame in snapshot.frames:
+        text = frame.text
+        if words:
+            pieces, count = _excerpts(text, find.strip(), words)
+            matches += count
+            shown_text = "\n".join(pieces)
+        else:
+            start = max(text_offset - position, 0)
+            shown_text = text[start : max(min(end - position, len(text)), start)]
+        position += len(text)
         frames.append(
             {
                 "frame_id": frame.frame_id,
                 "parent_frame_id": frame.parent_frame_id,
                 "url": frame.url,
-                "text": frame.text,
-                "outline": [outline_line(item) for item in frame.outline],
-                "targets": "\n".join(target_line(t, origin) for t in frame.targets),
+                "text": shown_text,
+                "outline": []
+                if words or role or text_offset or target_offset
+                else [outline_line(item) for item in frame.outline[:OUTLINE_LINES]],
+                "targets": "\n".join(lines.get(frame.frame_id, [])),
                 "limitations": list(frame.limitations),
                 **({"scroll": frame.scroll} if frame.scroll else {}),
             }
         )
+    if words:
+        more["text"] = f"{matches} places mention it" if matches else "not in the text"
+    elif end < position or text_offset:
+        more["text"] = (
+            f"characters {min(text_offset, position):,}–{min(end, position):,} "
+            f"of {position:,}" + ("+" if "text_truncated" in cut else "")
+        )
+        if end < position:
+            more["text_next_offset"] = end
     return {
         "snapshot_id": snapshot.snapshot_id,
         "session_id": snapshot.session_id,
@@ -101,6 +228,9 @@ def compact_snapshot(snapshot):
         "revision": snapshot.revision,
         "detail": "compact",
         "how_to_read": HOW_TO_READ,
+        **({"find": find.strip()} if words else {}),
+        **({"role": role} if role else {}),
+        "more": more,
         "frames": frames,
         "limitations": list(snapshot.limitations),
         "guidance": list(snapshot.guidance),

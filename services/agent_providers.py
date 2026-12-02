@@ -502,6 +502,7 @@ class AgentProviders(QObject):
             driver.message.connect(
                 lambda item, text, final: self._message(task.task_id, item, text, final)
             )
+            driver.interim.connect(lambda items: self._interim(task.task_id, items))
             driver.activity.connect(lambda state: self._activity(task.task_id, state))
             driver.model_reported.connect(
                 lambda report: self._model_reported(task.task_id, report)
@@ -1218,6 +1219,27 @@ class AgentProviders(QObject):
                 task_id,
                 "The reply exceeded chat limits or changed unexpectedly; no work will be retried.",
             )
+
+    def _interim(self, task_id, items):
+        """Text the agent wrote before a tool call in the same turn: its
+        working notes, which the chat shows as a quiet line, not a reply."""
+        chat = self.chats.get(task_id)
+        if chat is None or not chat["current"] or chat["discard_reply"]:
+            return
+        try:
+            self._flush_task(task_id)
+            ids = [
+                chunk["id"]
+                for item in (items if isinstance(items, list) else [])
+                for chunk in (
+                    chat["items"].get((chat["current"]["message_id"], item)) or {}
+                ).get("chunks", [])
+            ]
+            if ids:
+                self.service.messages.mark_progress(task_id, ids)
+                self.service.changed.emit()
+        except (ValueError, RuntimeError, sqlite3.Error):
+            pass  # Shown as a reply, as before.
 
     def _flush(self):
         for task_id in tuple(self.chats):

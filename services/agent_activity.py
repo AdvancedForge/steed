@@ -45,6 +45,9 @@ class TaskDay:
     cost_usd: float = 0.0
     turns: int = 0
     turns_with_cost: int = 0
+    # A reply is under way: its tokens count in as they come, its cost only
+    # when it ends (the runtime says it then; Steed doesn't estimate it).
+    pending: bool = False
 
     @property
     def tokens(self):
@@ -262,6 +265,10 @@ def usage_parts(total: TaskDay):
         "tokens": tokens_text(total.tokens),
         "cost": f"${total.cost_usd:.2f}" if total.turns_with_cost else "",
         "partial": 0 < total.turns_with_cost < total.turns,
+        # The reply under way adds its cost when it ends: "about $0.08 + …"
+        # (round 9: "$0.08" stood still while its tokens went from 17k to
+        # 219k, then jumped to $0.39).
+        "pending": total.pending and bool(total.turns_with_cost),
         # Most of a long chat's tokens are its earlier messages read again
         # from the agent's prompt cache, priced at about a tenth: why many
         # tokens can cost little, and a chat that reads big pages much.
@@ -291,6 +298,7 @@ def chat_total(store, task_ids, so_far=None):
         add_usage(total, so_far)
         # Its cost comes when it ends: not a turn without one.
         total.turns, total.turns_with_cost = turns or 1, priced
+        total.pending = True
     return total
 
 

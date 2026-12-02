@@ -119,8 +119,9 @@ words are never cut. Only what you attach is shared.
 chip reads **part sent: 7,012 of 214,503 characters**, and the agent is told
 to read on before answering when the question needs more of the page (a
 comparison, something further down) and how (`browser.read_tab` with an
-offset and the page's address; a page you sent in the chat is read without
-asking again). Every agent Steed runs, and outside ones through Steed's MCP
+offset and the page's address; a page you sent in the chat, or one showing
+in a tab you handed to it, such as a page it opened there itself, is read by
+its address without asking again). Every agent Steed runs, and outside ones through Steed's MCP
 server, is told the same: answer about a page from the text it read, and
 what the page doesn't cover (what a word means, how two things differ) from
 general knowledge, saying plainly that part isn't from the page.
@@ -134,6 +135,13 @@ Wikipedia”: characters 1–40,000 of 214,503; the page goes on** (parts of one
 page read one after another share a line: **Codex read “Horse gait” (the whole
 page, in 2 parts)**). The task's records keep only how
 much was read, never the words or the address.
+
+What an agent writes on its way to an answer, before another of its tool
+calls ("I've opened the article and I'm reading it now"), shows as a quiet
+line in italics, not as a reply; its answer, after its last tool call, is the
+reply. Steed's guide asks agents to write only for you (no tool names, plans
+or notes to themselves). Claude Code's notes are told apart this way; other
+agents' text all shows as replies.
 
 **The page you are on.** Above the message box, a dashed chip offers the web
 page you are on in this window (the one you came from, with the chats in a
@@ -579,7 +587,9 @@ question says it closes to make room). The message box keeps its
 shape while the new chat starts (its model shows, to change once it is
 ready), and a click anywhere in the box types in it. Beside it is the chat's model (for Codex, Claude Code and ACP
 agents that list theirs; the agent's own default reads as what it runs, such
-as **GPT-6.1 Terra (default)**, and the agent, the model and Send keep to one
+as **GPT-6.1 Terra (default)**, or **Default** beside the agent's name when it
+doesn't say (Claude Code's default, which read "Claude Code'…"; its whole name
+shows when pointed at), and the agent, the model and Send keep to one
 row, a model name too long for it shortened, whole when pointed at): choose another and the chat's next replies use it,
 in the same conversation, and once the agent has taken it the chat carries on
 with it after Steed closes (one it refuses is never kept: the last one it
@@ -863,11 +873,16 @@ permission rules stay in effect.
 `config.json`) chooses what Claude Code brings to new chats. Each of its tools
 is described in every request a turn makes, and one page question can make
 several. **What a browser chat needs (costs less)**, the default, keeps its
-tools for files, commands and the web (Bash, Read, Edit, Write, Glob, Grep,
-NotebookEdit, WebSearch, WebFetch, AskUserQuestion, TodoWrite) and its tool
-search, and leaves out its skills, subagents, workflows and wake-ups
+tools for files and the web (Read, Edit, Write, Glob, Grep, NotebookEdit,
+WebSearch, WebFetch, AskUserQuestion, TodoWrite) and its tool search, and
+leaves out its skills, subagents, workflows and wake-ups
 (`--tools …` and `--disable-slash-commands`): measured against a stand-in API,
 the first request of a chat went from about 61,000 characters to about 34,000.
+It leaves out Bash too, so a browser chat never asks you to allow a command
+line (round 9: Claude Code asked to run jq and python to search a page Steed
+had sent it whole); its Read and Grep still read what it saved. Choose **All**
+or **Your own list…** with Bash in it to let a chat run commands (each asks,
+or **Allow all commands for this chat**).
 **All of Claude Code's (skills, subagents, workflows)** runs it as it is in a
 terminal. **Your own list…** takes its tool names, separated by commas (add
 `Skill` for your skills, `Agent` for subagents); its tool search is always
@@ -974,7 +989,9 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   instead of a web search, and nothing you type after `@` is sent to the
   search engine for suggestions. Name one to ask it (`@claude summarize this`,
   `@codex …`: the first word of its name): its chat is used, or a new one
-  starts with it. `@codex` alone opens a draft about the page. In an
+  starts with it. `@codex` alone opens a draft about the page. Once asked
+  (typed and entered, or picked from the list), the question goes once and
+  the address bar shows the page's address again. In an
   incognito window, where agents are off, what you typed after `@` is
   searched like anything else (the suggestion and a note say agents are off
   there), so your words are never lost.
@@ -1227,6 +1244,19 @@ the chosen option, checked or unchecked) with the constraint
 changed them, so an agent can check its own work without seeing yours.
 These flags describe coverage gaps, not a guarantee of completeness.
 
+Agents get it compactly (one line per control) and, for a long page, in parts
+of about 20,000 characters at most: the first 6,000 characters of its text
+and its first controls, with `more` saying where to read on (`text_offset`,
+`target_offset`). `find` with a few words (`find="Horse gait"`) gives only
+the controls whose name, link or help has them, searched down the whole page
+(past the 200 controls and 32,000 characters a first look reads), and the
+text around each place the words appear; `role` keeps one kind of control
+(`link`, `button`, `textbox`, or `field` for anything filled in or
+ticked). Measured on Wikipedia's Horse article: 59,370 characters in one
+answer before (Claude Code saved it to a file and asked to run commands to
+search it), about 18,900 now, and 2,800 for `find="Horse gait"`.
+`detail=full` still gives every field as JSON, unpaged.
+
 `page.fill` fills a form in one call: every field from one `page.inspect`
 (text boxes and dates with `enter`, a native list with `select` and an option
 index, checkboxes and radio buttons with `activate`; up to 20). Steed sets
@@ -1397,7 +1427,9 @@ selected task's details; a refusal with nothing to check (an agent trying to
 read one of Steed's own pages, asking for tabs with only Steed's pages open, a
 tab that isn't a website, an incognito tab, or anything while agents are
 paused) says so and offers only Dismiss, which hides that event locally until
-another failure. A refusal Steed has no words for says what was refused, by the
+another failure. The agent's own slips that it fixes by itself (a page that
+changed under it, or asking to read a page by an address the chat never had)
+show no card. A refusal Steed has no words for says what was refused, by the
 tool the agent used ("Steed didn't let the agent use your tabs", "…read your
 tab", "…use one of your apps"), that the agent was told why and can try another
 way; only for an app, where something may have gone through, does it offer
@@ -1677,7 +1709,9 @@ bill if you pay as you go. Steed charges nothing."), and **Ask me before it
 passes an amount…** while none is chosen. The cost is the agent's price-list
 figure, which is your bill if you pay as you go, and counts toward your plan's
 limits if you use a subscription. It counts the chat it carries on, and only
-grows within a chat; a new chat starts from nothing. When most of the tokens
+grows within a chat; a new chat starts from nothing. While a reply is under
+way its tokens count in as they come, and the cost reads "about $0.08 + …":
+the agent reports a reply's cost when it ends (Steed doesn't estimate it). When most of the tokens
 were earlier messages and pages read again from the agent's prompt cache, which
 costs about a tenth, the details say so ("279k tokens (252k of them read again
 from its cache, which costs less)"), which is why a long chat can cost less

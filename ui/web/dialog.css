@@ -104,6 +104,10 @@ tbody tr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px;
   margin: 14px calc(-1 * var(--bleed)) 0; padding: 12px var(--bleed) 14px; }
 .compact-page .form-group[data-footer=true] { --bleed: 14px; padding-top: 10px; padding-bottom: 12px; }
 .workspace-page .form-group[data-footer=true] { --bleed: 36px; }
+/* A dialog's page rises into place as it opens (lumen.css page-in): that
+   12px drop made the page taller than the dialog for half a second, so a
+   scroll bar flashed (and a dialog measured then scrolled a few pixels). */
+body:not(.workspace-page) .dialog-main { overflow-y: clip; }
 
 /* ---- Full pages (with the sidebar) ---- */
 .dialog-main { min-width: 0; }
