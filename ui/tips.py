@@ -35,12 +35,15 @@ TIPS = {
     "agent": "Select text on any page, right-click, and choose Ask Agent.",
     # Tabs so many along the top that their titles are cut to a word or so
     # (everyday review, r11: nothing offered groups or tabs on the side).
-    "side_tabs": "Lots of tabs? Down the side their titles fit. Or right-click "
-    "a tab to put it in a group.",
+    "side_tabs": "Lots of tabs? Their titles fit down the side, or right-click "
+    "one to group it.",
 }
 # The New Tab tip when its gear is showing (not tucked into the ☰ menu).
 CUSTOMIZE_GEAR = "Make this page yours: the gear in the corner customizes it."
 SHOW_MS = 14000  # A tip left alone goes away (and counts as seen).
+# Its buttons' padding and corners: in the window's bars (chrome) lower.
+PADDING = {False: "4px 12px", True: "3px 11px"}
+RADIUS = {False: 13, True: 11}
 
 
 def wanted(config, key):
@@ -58,20 +61,31 @@ def seen(config, key):
 
 
 class TipBubble(QWidget):
-    """The bubble, over the window near what it is about."""
+    """The bubble, over the window near what it is about. chrome: it is about
+    a control of the window's own (the tab strip, the address bar) and sits
+    in the window's bars beside it, in one row, never over the page; where
+    it can't fit there, it waits (fits is False and it doesn't show)."""
 
-    def __init__(self, window, key, anchor, text=None, action=None):
+    def __init__(self, window, key, anchor, text=None, action=None, chrome=False):
         super().__init__(window)
         self.window_, self.key = window, key
+        self.chrome = chrome
+        self.fits = True
         colors = getattr(getattr(window, "address_bar", None), "colors", {}) or {}
         self.fill = QColor(colors.get("field") or colors.get("toolbar") or "#2b2f3a")
         self.fill.setAlpha(250)
         self.edge = QColor(colors.get("accent") or "#8caaff")
         ink = colors.get("ink") or "#e8edf6"
         text = QLabel(text or TIPS[key])
-        text.setWordWrap(True)
+        text.setWordWrap(not chrome)
         text.setStyleSheet(f"color: {ink}; background: transparent; font-size: 13px;")
-        if action is None:
+        if chrome:
+            # One row: its words, then its buttons, as low as a toolbar.
+            layout = QHBoxLayout(self)
+            layout.setContentsMargins(16, 4, 5, 4)
+            layout.setSpacing(8)
+            layout.addWidget(text, 1)
+        elif action is None:
             layout = QHBoxLayout(self)
             layout.setContentsMargins(16, 12, 10, 12)
             layout.setSpacing(12)
@@ -96,7 +110,8 @@ class TipBubble(QWidget):
             do.setStyleSheet(
                 f"QPushButton {{ color: {self.fill.name()}; background:"
                 f" {self.edge.name()}; border: 1px solid {self.edge.name()};"
-                " border-radius: 13px; padding: 4px 12px; font-weight: 600; }"
+                f" border-radius: {RADIUS[chrome]}px; padding: {PADDING[chrome]};"
+                " font-weight: 600; }"
             )
             do.clicked.connect(lambda: (self.dismiss(), run()))
             layout.addWidget(do)
@@ -105,15 +120,22 @@ class TipBubble(QWidget):
         ok.setCursor(Qt.CursorShape.PointingHandCursor)
         ok.setStyleSheet(
             f"QPushButton {{ color: {ink}; background: transparent; border: 1px solid"
-            f" {self.edge.name()}; border-radius: 13px; padding: 4px 12px; }}"
+            f" {self.edge.name()}; border-radius: {RADIUS[chrome]}px;"
+            f" padding: {PADDING[chrome]}; }}"
             f" QPushButton:hover {{ background: {self.edge.name()}33; }}"
         )
         ok.clicked.connect(self.dismiss)
         layout.addWidget(ok)
         self.ok_button = ok
-        self.setFixedWidth(360 if action is None else 400)
-        self.adjustSize()
-        self._place(anchor)
+        if chrome:
+            self.adjustSize()
+            self.fits = self._place_in_chrome(anchor)
+            if not self.fits:
+                return  # Not shown, nor seen: offered again later.
+        else:
+            self.setFixedWidth(360 if action is None else 400)
+            self.adjustSize()
+            self._place(anchor)
         # The bubble, its words and its button fade in together.
         self.opacity = 1.0
         self.effect = QGraphicsOpacityEffect(self)
@@ -130,6 +152,47 @@ class TipBubble(QWidget):
         fade.start()
         self._fade_in = fade
         QTimer.singleShot(SHOW_MS, self.dismiss)
+
+    def _place_in_chrome(self, anchor):
+        """Beside its control in the window's bars, from the top of the
+        window to the top of the page: under the control when there is room
+        (under the tab strip, over the toolbar), else over the control
+        itself; along the strip under the tab in front. Never over the page:
+        a tip covered a weather site's header and the Downloads heading
+        (everyday and ai reviews, round 13). False when it can't fit."""
+        window = self.window_
+        page = getattr(window, "tab_container", None)
+        if (
+            anchor is None
+            or sip.isdeleted(anchor)
+            or not anchor.isVisible()
+            or page is None
+            or not page.isVisible()
+        ):
+            return False
+        bottom = page.mapTo(window, QPoint(0, 0)).y() - 3  # The page starts below.
+        if self.width() > window.width() - 24 or self.height() > bottom - 3:
+            return False
+        box = QRect(anchor.mapTo(window, QPoint(0, 0)), anchor.size())
+        y = min(box.bottom() + 2, bottom - self.height())
+        # Under the tab in front (about where it is along a crowded strip,
+        # whose tabs share its width), when the control is the tab strip.
+        middle = box.center().x()
+        tabs = getattr(window, "tabs", None) or []
+        index = getattr(window, "current_tab_index", -1)
+        if anchor is getattr(window, "tab_bar", None) and 0 <= index < len(tabs):
+            middle = box.left() + round(box.width() * (index + 0.5) / len(tabs))
+        # Over the address field's own span when it fits there, so the
+        # toolbar's buttons (☰ among them) stay in reach.
+        left, right = 12, window.width() - 12
+        field = getattr(getattr(window, "address_bar", None), "address_input", None)
+        if field is not None and field.isVisible():
+            span = QRect(field.mapTo(window, QPoint(0, 0)), field.size())
+            if span.width() >= self.width() and span.top() < y + self.height():
+                left, right = span.left(), span.right()
+        x = max(left, min(middle - self.width() // 2, right - self.width()))
+        self.move(x, max(3, y))
+        return True
 
     def _place(self, anchor):
         window = self.window_
@@ -178,7 +241,8 @@ class TipBubble(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setOpacity(self.opacity)
         shape = QPainterPath()
-        shape.addRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 16, 16)
+        radius = min(16, self.height() / 2) if self.chrome else 16
+        shape.addRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), radius, radius)
         painter.fillPath(shape, self.fill)
         painter.setPen(self.edge)
         painter.drawPath(shape)
@@ -193,10 +257,12 @@ class TipBubble(QWidget):
         self.deleteLater()
 
 
-def offer(window, key, anchor=None, when=None, text=None, action=None):
+def offer(window, key, anchor=None, when=None, text=None, action=None, chrome=False):
     """Show this tip if it has not been shown yet and none is showing (and,
     for a tip about a page, ``when()`` says that page is still in front);
-    action: (label, callable) for a button that does what it suggests."""
+    action: (label, callable) for a button that does what it suggests;
+    chrome: about a control of the window's (anchor), in its bars beside it,
+    never over the page (none now if it can't fit there)."""
     if getattr(window, "_closing", False) or not window.isVisible():
         return None
     if when is not None and not when():
@@ -209,5 +275,9 @@ def offer(window, key, anchor=None, when=None, text=None, action=None):
     tab = window._current_browser_tab()
     if tab is not None and tab.url().host() == "welcome":
         return None  # The tour is talking.
-    window._tip = TipBubble(window, key, anchor, text, action)
-    return window._tip
+    bubble = TipBubble(window, key, anchor, text, action, chrome=chrome)
+    if not bubble.fits:
+        bubble.deleteLater()
+        return None
+    window._tip = bubble
+    return bubble

@@ -2130,6 +2130,12 @@ body.scrim .top-sites .name { text-shadow: 0 1px 6px #0009; }
 .top-sites li:hover .pin, .top-sites li:focus-within .pin, .top-sites li.pinned .pin { opacity: 1; }
 .top-sites-empty { margin: 22px 0 0; font-size: 13.5px; opacity: .8; }
 .top-sites .letter img { width: 28px; height: 28px; border-radius: 6px; }
+/* No icon known: its letter on a colour from its name. */
+.top-sites .letter.initial { color: hsl(var(--hue) 55% 30%);
+  background: color-mix(in srgb, hsl(var(--hue) 70% 62%) 34%, var(--surface));
+  border-color: color-mix(in srgb, hsl(var(--hue) 60% 50%) 40%, transparent); }
+:root[data-theme="dark"] .top-sites .letter.initial { color: hsl(var(--hue) 80% 84%);
+  background: color-mix(in srgb, hsl(var(--hue) 60% 45%) 45%, var(--surface)); }
 """
 GEAR = (
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"'
@@ -2185,6 +2191,8 @@ body.glass .more { color: inherit; }
 body.glass .customize[open] > summary.icon { background: var(--glass-shine); color: #141824; }
 body.glass .top-sites .letter { color: inherit; border-color: var(--glass-edge);
   background: linear-gradient(160deg, var(--glass), var(--glass-low)); box-shadow: inset 0 1px 0 var(--glass-shine), 0 10px 26px -16px #000a; }
+body.glass .top-sites .letter.initial { color: #fff; text-shadow: 0 1px 3px #0006;
+  background: linear-gradient(160deg, hsl(var(--hue) 70% 58% / .78), hsl(var(--hue) 65% 38% / .62)); }
 @media (prefers-reduced-motion: reduce) { body.glass .search::before { animation: none; }
   body.glass .search, body.glass .corner .icon { transition: none; } }
 """
@@ -2599,6 +2607,13 @@ PIN_ICON = (
 )
 
 
+def site_hue(site):
+    """A hue for a site's letter tile, from its name: the same every time."""
+    from zlib import crc32
+
+    return crc32(site.encode()) % 360
+
+
 def top_sites_row(settings, entries, private, icons=None):
     """New Tab's row of your sites: those you pinned first, then your most
     visited, each with a Pin (or Unpin) and a × to remove it on hover, and
@@ -2620,11 +2635,16 @@ def top_sites_row(settings, entries, private, icons=None):
     icons = icons or {}
 
     def face(site, address):
-        # Its icon, as the site or the edition it opens showed it.
+        # Its icon, as the site or the edition it opens showed it; else its
+        # first letter on a colour of its own, the same each time (a grey
+        # "W" for Wikipedia read as unfinished: design review, 2026-12-02).
         data = icons.get(site) or icons.get(site_host(address), "")
         if isinstance(data, str) and data.startswith("data:image/png;base64,"):
-            return f'<img src="{escape(data, quote=True)}" alt="">'
-        return escape(site_name(site)[0].upper())
+            return f'<span class="letter" aria-hidden="true"><img src="{escape(data, quote=True)}" alt=""></span>'
+        return (
+            f'<span class="letter initial" style="--hue: {site_hue(site)}"'
+            f' aria-hidden="true">{escape(site_name(site)[0].upper())}</span>'
+        )
 
     def tile(site, address, on):
         if on:
@@ -2638,7 +2658,7 @@ def top_sites_row(settings, entries, private, icons=None):
             f"<li{marked}>"
             f'<a class="site" href="{escape(address, quote=True)}"'
             f' title="{escape(site)}" data-site="{escape(site, quote=True)}">'
-            f'<span class="letter" aria-hidden="true">{face(site, address)}</span>'
+            f"{face(site, address)}"
             f'<span class="name">{escape(site_title(site, entries))}</span></a>'
             f'<a class="pin" href="steed://action/{escape(pin, quote=True)}"'
             f' title="{escape(said)}" aria-label="{escape(said)}"'

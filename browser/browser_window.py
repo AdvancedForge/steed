@@ -478,8 +478,10 @@ class BrowserTab(webengine.View):
             profile, self, config=window.config if window is not None else None
         )
         self.setPage(page)
-        # The site icon last shown, for when the page is unloaded (see icon()).
+        # The site icon last shown, for when the page is unloaded (see icon()),
+        # and the site it is of.
         self._known_icon = QIcon()
+        self._known_icon_host = ""
         self._engine_icon = True  # False once the page has been unloaded.
         self._icon_url = ""  # Where the page's icon comes from.
         self.iconUrlChanged.connect(self._icon_url_changed)
@@ -592,6 +594,7 @@ class BrowserTab(webengine.View):
     def _remember_icon(self, icon):
         if not icon.isNull():
             self._known_icon = QIcon(icon)
+            self._known_icon_host = self.url().host()
             if self._icon_url:
                 seen = _seen_icons(self.profile)
                 seen.pop(self._icon_url, None)
@@ -810,6 +813,9 @@ DOWNLOAD_DONE_MS = 5000
 # Media paused this long (seconds) shows its play icon alone in the toolbar.
 MEDIA_PAUSED_QUIET = 120
 DOWNLOADS_ICON_MS = 60 * 60 * 1000
+# How long after a tab the engine gives no icons moves to another site Steed
+# looks for that site's icon, whether or not its load said it finished.
+ICON_AGAIN_MS = 1500
 
 
 class BrowserWindow(QMainWindow):
@@ -2083,6 +2089,10 @@ class BrowserWindow(QMainWindow):
 
         self.page_access_bar = PageAccessBar(self)
         layout.addWidget(self.page_access_bar)
+        from ui.keyword_bar import KeywordSearchBar
+
+        self.keyword_bar = KeywordSearchBar(self)
+        layout.addWidget(self.keyword_bar)
         from ui.passkey_prompt import PasskeyBar
 
         self.passkey_bar = PasskeyBar(self)
@@ -2636,6 +2646,7 @@ class BrowserWindow(QMainWindow):
             getattr(self, "passkey_bar", None),
             getattr(self, "store_bar", None),
             getattr(self, "page_access_bar", None),
+            getattr(self, "keyword_bar", None),
         ):
             if bar is not None:
                 bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
@@ -6026,7 +6037,7 @@ class BrowserWindow(QMainWindow):
         held = self.focusWidget()
         had_keyboard = held is not None and tab.isAncestorOf(held)
         profile_name = self.profile_manager.current_profile_name
-        if remember:
+        if remember and not self._blank_new_tab(tab, typing=tab is active):
             # Its Back and Forward come back with it (Ctrl+Shift+T).
             pages = (
                 b""
@@ -6052,6 +6063,23 @@ class BrowserWindow(QMainWindow):
         self._save_current_tabs()
         self._sync_tab_group_labels()
         self._closed_tabs_changed()
+
+    def _blank_new_tab(self, tab, *, typing=False):
+        """A New Tab closed as it opened: it went nowhere, and nothing was
+        typed for it (typing: its address bar is the one shown). As in Chrome
+        and Firefox it is not kept in Recently closed, which listed a blank
+        "New Tab" (design review, 2026-12-02)."""
+        if (
+            tab.workspace_name
+            or getattr(tab, "agent_panel", False)
+            or getattr(tab, "workspace_back", None)
+            or getattr(tab, "workspace_forward", None)
+            or page_name(QUrl(self._tab_url(tab))) != "newtab"
+            or tab.history().count() > 1
+        ):
+            return False
+        field = self.address_bar.address_input
+        return not (typing and field.editing() and field.text().strip())
 
     def _closed_tabs_changed(self):
         """Reopen Closed Tab (Ctrl+Shift+T) follows the profile's closed tabs
@@ -6240,6 +6268,7 @@ class BrowserWindow(QMainWindow):
         self.handoff_bar.tab_changed()
         self.store_bar.update_for(self.tabs[index].url())
         self.page_access_bar.update_for(self.tabs[index].url())
+        self.keyword_bar.update_for(self.tabs[index])
         self._fit_bookmarks_bar()
         self.passkey_bar.tab_changed(self.tabs[index])
         if (
@@ -6314,6 +6343,7 @@ class BrowserWindow(QMainWindow):
             self.address_bar.set_url(
                 display_url(cur.url()), self._asked_address(cur, cur.url())
             )
+            self.address_bar.set_failed(getattr(cur, "load_error", False))
         self._update_history_buttons()
         self._update_window_title(cur.url())
         if follow:
@@ -6793,9 +6823,29 @@ class BrowserWindow(QMainWindow):
         self._settings_maybe_unused()
         if getattr(tab, "agent_panel", False):
             self._return_agent_sidebar(tab)
-        self.navigation.navigate(tab, self._text_to_qurl(url_text))
+        target = self._text_to_qurl(url_text)
+        # A keyword search ("w steed"): its page is looked at once it loads,
+        # and a bar offers the web if it found nothing (ui/keyword_bar.py).
+        tab.keyword_search = self._keyword_search(url_text, target)
+        self.navigation.navigate(tab, target)
         self._update_page_actions()
         self._update_zoom()
+
+    def _keyword_search(self, url_text, target):
+        """(the keyword's site name, the words searched) when url_text is a
+        keyword search of a site, not of the web itself ("g", "ddg")."""
+        from browser import search_keywords
+
+        matched = search_keywords.match(url_text, self.config)
+        if matched is None:
+            return None
+        host = target.host().lower().removeprefix("www.")
+        engine = QUrl(self.config.get("search_engine", DEFAULT_SEARCH_ENGINE)).host()
+        if host == engine.lower().removeprefix("www.") or any(
+            host.startswith(key + ".") for key in SEARCH_NAMES
+        ):
+            return None
+        return matched[1], matched[2]
 
     def _text_to_qurl(self, url_text: str) -> QUrl:
         from browser import search_keywords
@@ -7625,10 +7675,13 @@ class BrowserWindow(QMainWindow):
             timer = getattr(self, "_media_quiet_timer", None)
             if not quiet and timer is not None:
                 timer.start(max(1, round((MEDIA_PAUSED_QUIET - paused) * 1000)))
+        # Where it plays too: "Paused: Lofi hip hop radio · youtube.com".
+        site = media.tab.url().host().removeprefix("www.")
         self.address_bar.show_media(
             name,
-            f"{'Playing' if media.playing else 'Paused'}: {name} · click for media "
-            "controls (play, mute, mini player)",
+            f"{'Playing' if media.playing else 'Paused'}: {name}"
+            + (f" · {site}" if site else "")
+            + "\nClick for media controls (play, mute, mini player)",
             media.playing,
             quiet=quiet,
         )
@@ -8712,6 +8765,58 @@ class BrowserWindow(QMainWindow):
             if tab is self._current_browser_tab():
                 self._refresh_light()
 
+    def _fetch_tab_icon(self, tab, url=None):
+        """The engine reports no icon for a page that was ever unloaded (Qt
+        6.11): the empty page under one of Steed's pages is let go, and
+        Memory saver unloads tabs. YouTube typed into the Settings tab showed
+        a globe in its tab, in History and on New Tab (everyday and ai
+        reviews, round 13). Such a tab shows the icon Steed knows for the
+        site, or the one the page names, fetched (browser/site_icons.py)."""
+        from browser import site_icons
+        from services.start_pages import site_host
+        from ui.management_pages import png_icon
+
+        if (
+            self._closing
+            or sip.isdeleted(tab)
+            or tab not in self.tabs
+            or (url is not None and tab.url().host() != url.host())
+            or (tab._known_icon_host == tab.url().host() and not tab.icon().isNull())
+        ):
+            return  # Closed, gone elsewhere, or its icon shows already.
+        url, profile = tab.url(), self.profile_manager.current_profile_name
+        known = self.profile_manager.registry.start_pages.icons(profile).get(
+            site_host(url.toString()), ""
+        )
+        icon = png_icon(known) if known else QIcon()
+
+        def show(icon):
+            if (
+                icon.isNull()
+                or self._closing
+                or sip.isdeleted(tab)
+                or tab not in self.tabs
+                or tab.url().host() != url.host()
+            ):
+                return
+            tab._known_icon, tab._known_icon_host = QIcon(icon), url.host()
+            self._on_tab_icon(tab, icon)
+
+        if not icon.isNull():
+            show(icon)
+            return
+        agent = tab.page().profile().httpUserAgent()
+
+        def named(candidates):
+            if self._closing or sip.isdeleted(tab) or tab not in self.tabs:
+                return
+            addresses = site_icons.choose(candidates, url.toString())
+            site_icons.fetcher().fetch(addresses, agent, show)
+
+        webengine.run_script(
+            tab.page(), site_icons.ICON_LINKS, named, world=webengine.STEED_WORLD
+        )
+
     def _on_tab_audio(self, tab):
         if not self._closing and tab in self.tabs:
             page = tab.page()
@@ -8855,6 +8960,18 @@ class BrowserWindow(QMainWindow):
             left, tab.site_host = getattr(tab, "site_host", ""), url.host()
             if left and left != url.host():
                 QTimer.singleShot(0, lambda: self._site_left(left))
+            if not tab._engine_icon and tab._known_icon_host != url.host():
+                # Another site in a tab the engine gives no icons (see
+                # _fetch_tab_icon): not the last site's icon meanwhile, and
+                # its own once it has had a moment to load, should its load
+                # not say it finished (woken to load it, the page's own
+                # about:blank can take that).
+                tab._known_icon, tab._known_icon_host = QIcon(), url.host()
+                self.tab_bar.set_tab_icon(self.tabs.index(tab), QIcon())
+                if url.scheme() in ("http", "https"):
+                    QTimer.singleShot(
+                        ICON_AGAIN_MS, lambda: self._fetch_tab_icon(tab, url)
+                    )
             # A Steed page (Settings, History…) shows its own name, not the
             # blank page it is drawn over.
             self.tab_bar.set_tab_state(self.tabs.index(tab), url=self._tab_url(tab))
@@ -8894,6 +9011,7 @@ class BrowserWindow(QMainWindow):
             self._agents_follow_page()
             self.store_bar.update_for(url)
             self.page_access_bar.update_for(url)
+            self.keyword_bar.update_for(tab)
             self._fit_bookmarks_bar()
             self._update_history_buttons()
             # History can commit just after the address changes.
@@ -8966,6 +9084,8 @@ class BrowserWindow(QMainWindow):
             tab.load_started_at = monotonic()
         tab.load_progress = 0
         tab.site_answered = False  # Until a load fails with the site's own page.
+        tab.load_error = False  # Until it fails (_load_failed).
+        self.keyword_bar.loading(tab)
         tab.cosmetic_early = False  # Ads hidden once the page shows, not at its end.
         self._clear_crash_panel(tab)
         self._navigation_event(tab, "onBeforeNavigate")
@@ -9297,6 +9417,11 @@ class BrowserWindow(QMainWindow):
         browser, rather than leave a bare error."""
         if self._closing or sip.isdeleted(tab) or tab not in self.tabs:
             return
+        if code < 0 and code != webengine.ABORTED:
+            # The engine's error page shows: the address bar says so.
+            tab.load_error = True
+            if tab is self._current_browser_tab() and not tab.workspace_name:
+                self.address_bar.set_failed(True)
         if code > 0:
             # The site answered with a page of its own (a 403 or 503 with its
             # check, as Cloudflare's "Just a moment…"): that page shows, as in
@@ -9377,6 +9502,7 @@ class BrowserWindow(QMainWindow):
         ):
             # Committed by now: the star counts what it was asked for.
             self.address_bar.set_requested(self._asked_address(tab, tab.url()))
+            self.address_bar.set_failed(not ok and getattr(tab, "load_error", False))
         if ok:
             self._focus_committed(tab)  # No title came: it committed by now.
         else:
@@ -9396,6 +9522,8 @@ class BrowserWindow(QMainWindow):
         self.password_assistant.page_loaded(tab, ok)
         if ok:
             self._auto_zoom_small_text(tab)
+            if not tab._engine_icon and tab.url().scheme() in ("http", "https"):
+                self._fetch_tab_icon(tab)
             # Which document this is, as extensions' content scripts see it
             # (extension_bridge matches tabs by it).
             webengine.run_script(
@@ -9406,6 +9534,10 @@ class BrowserWindow(QMainWindow):
                 ),
                 world=webengine.STEED_WORLD,
             )
+        # A keyword search's page: a bar offers the web if it found nothing.
+        searched, tab.keyword_search = getattr(tab, "keyword_search", None), None
+        if ok and searched:
+            self.keyword_bar.check(tab, *searched)
         if ok and getattr(self, "_lumen", False):
             self._read_theme_color(tab)
         if ok and tab is self._current_browser_tab():
@@ -9435,7 +9567,9 @@ class BrowserWindow(QMainWindow):
                 if self._web_loads >= DICTATION_TIP_AFTER:
                     QTimer.singleShot(
                         1500,
-                        lambda: tips.offer(self, "dictation", self.address_bar),
+                        lambda: tips.offer(
+                            self, "dictation", self.address_bar, chrome=True
+                        ),
                     )
         if tab == self.tabs[self.current_tab_index]:
             self._update_history_buttons()
@@ -10304,6 +10438,7 @@ class BrowserWindow(QMainWindow):
             "side_tabs",
             bar,
             action=("Put tabs on the side", lambda: self.set_side_tabs(True)),
+            chrome=True,
         )
 
     def set_side_tabs(self, side):
@@ -12965,7 +13100,8 @@ class BrowserWindow(QMainWindow):
             " + '\"] .letter');"
             " for (const face of tiles) { const image = document.createElement('img');"
             f" image.src = {json.dumps(data)}; image.alt = '';"
-            " face.replaceChildren(image); } return tiles.length; })()"
+            " face.classList.remove('initial'); face.replaceChildren(image); }"
+            " return tiles.length; })()"
         )
         for tab in self.tabs:
             if page_name(tab.url()) == "newtab":

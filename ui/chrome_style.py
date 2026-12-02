@@ -21,6 +21,8 @@ ICONS = {
     "unlocked": '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/><path d="M12 14.5v2"/>',
     "internal": '<circle cx="12" cy="12" r="8"/><path d="M12 8v5M12 16v.5"/>',
     "search": '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+    # A page that couldn't load (in place of the lock).
+    "warning": '<path d="M12 4.5L21 19.5H3z"/><path d="M12 10v4.5M12 17.2v.3"/>',
     "history": '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
     "star": '<path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/>',
     "book": '<path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2zM4 19a2 2 0 0 0 2 2h13"/>',

@@ -244,6 +244,124 @@ class ExtensionInstaller(QObject):
             self.not_added.emit("", message)
 
 
+def tab_name(tab) -> str:
+    """A tab as the bar names it: its title, cut short, else its site."""
+    title = " ".join((tab.title() or "").split()) or tab.url().host() or "a tab"
+    return title if len(title) <= 32 else title[:31] + "…"
+
+
+def named(tabs) -> str:
+    """Tabs by name, the first two and how many more: “Hacker News”,
+    “YouTube” and 4 more."""
+    names = [f"“{tab_name(t)}”" for t in tabs if not sip.isdeleted(t)]
+    if len(names) > 3:
+        names = [*names[:2], f"{len(names) - 2} more"]
+    if len(names) < 2:
+        return "".join(names)
+    return ", ".join(names[:-1]) + " and " + names[-1]
+
+
+# Whether a page holds text you typed (a field changed from what the page
+# gave it, or the edited box you are in) and plays media, as one answer.
+BUSY_CHECK = r"""(() => {
+  const text = /^(text|search|email|url|tel|number|password|)$/i;
+  const typed = [...document.querySelectorAll('input, textarea')].some(field =>
+      (field.tagName === 'TEXTAREA' || text.test(field.type))
+      && field.value.trim() && field.value !== field.defaultValue)
+    || !!(document.activeElement && document.activeElement.isContentEditable
+          && document.activeElement.innerText.trim());
+  const playing = [...document.querySelectorAll('video, audio')]
+    .some(media => !media.paused && !media.ended);
+  return {typed, playing};
+})()"""
+# How long the pages have to answer (a frozen one doesn't).
+BUSY_WAIT_MS = 1500
+
+
+def check_busy(tabs, done) -> None:
+    """done({tab: "playing" or "typed"}) for the tabs a reload would cost
+    something: media playing, or text typed into the page."""
+    from PyQt6.QtCore import QTimer
+
+    from browser import webengine
+
+    busy, waiting = {}, set(tabs)
+    for tab in tabs:
+        if tab.page().recentlyAudible():
+            busy[tab] = "playing"
+    finished = []
+
+    def finish():
+        # Never inside a page script's answer, where a dialog can't open.
+        if not finished:
+            finished.append(True)
+            QTimer.singleShot(0, lambda: done(busy))
+
+    def answered(tab, value):
+        waiting.discard(tab)
+        if isinstance(value, dict) and tab not in busy:
+            if value.get("playing"):
+                busy[tab] = "playing"
+            elif value.get("typed"):
+                busy[tab] = "typed"
+        if not waiting:
+            finish()
+
+    if not tabs:
+        finish()
+        return
+    QTimer.singleShot(BUSY_WAIT_MS, finish)
+    for tab in tabs:
+        webengine.run_script(
+            tab.page(),
+            BUSY_CHECK,
+            lambda value, tab=tab: sip.isdeleted(tab) or answered(tab, value),
+            world=webengine.STEED_WORLD,
+        )
+
+
+def ask_busy(window, busy, others) -> str | None:
+    """Ask before reloading tabs playing media or holding typed text: "all",
+    "others" (the rest only), or None (not now)."""
+    box = MessageBox(window)
+    box.setWindowTitle("Reload Tabs")
+    playing = [t for t, why in busy.items() if why == "playing"]
+    typed = [t for t, why in busy.items() if why == "typed"]
+    lines = []
+    if playing:
+        lines.append(
+            f"{named(playing)} {'is' if len(playing) == 1 else 'are'} playing."
+        )
+    if typed:
+        lines.append(
+            f"{named(typed)} {'has' if len(typed) == 1 else 'have'} text you typed."
+        )
+    box.setText("Reload these too?" if others else "Reload them?")
+    box.setInformativeText(
+        " ".join(lines) + " A reload stops what plays and loses what you typed."
+    )
+    everything = box.addButton(
+        f"Reload All {others + len(busy)}" if others else "Reload",
+        QMessageBox.ButtonRole.AcceptRole,
+    )
+    rest = None
+    if others:
+        # The one that costs nothing leads.
+        rest = box.addButton(
+            f"Reload the Other {others}" if others > 1 else "Reload the Other One",
+            QMessageBox.ButtonRole.ActionRole,
+        )
+        rest.setProperty("primary", True)
+    box.addButton(QMessageBox.StandardButton.Cancel)
+    box.exec()
+    clicked = box.clickedButton()
+    if clicked is everything:
+        return "all"
+    if rest is not None and clicked is rest:
+        return "others"
+    return None
+
+
 class StoreBar(QFrame):
     """On a Chrome Web Store extension page: "Add to Steed"."""
 
@@ -331,10 +449,11 @@ class StoreBar(QFrame):
         self.stale = [t for t in self.stale if not sip.isdeleted(t)] if added else []
         count = len(self.stale) if current is self.offer_tab else 0
         self.reload.setText(f"Reload {count} Tab{'s' if count != 1 else ''}")
+        self.reload.setToolTip("\n".join(tab_name(t) for t in self.stale))
         self.reload.setVisible(bool(count))
         self.label.setText(
             "This extension is added to Steed. Tabs you opened before need a "
-            f"reload to use it ({count} open where it runs)."
+            f"reload to use it: {named(self.stale)}."
             if count
             else "This extension is added to Steed. Its button is on the toolbar."
             if pinned
@@ -389,12 +508,36 @@ class StoreBar(QFrame):
         self.update_for(self.url)
 
     def _reload(self):
-        for tab in self.stale:
-            if not sip.isdeleted(tab):
-                tab.reload()
+        """Reload the tabs it runs on; first ask about any that plays media
+        or holds text you typed, which a reload would stop or lose ("Reload
+        6 Tabs" reloaded YouTube mid-video: power review, round 13)."""
+        tabs = [t for t in self.stale if not sip.isdeleted(t)]
+        self.reload.setEnabled(False)
+        check_busy(tabs, lambda busy: self._reload_checked(tabs, busy))
+
+    def _reload_checked(self, tabs, busy):
+        if sip.isdeleted(self):
+            return
+        self.reload.setEnabled(True)
+        tabs = [t for t in tabs if not sip.isdeleted(t)]
+        chosen = [t for t in tabs if t not in busy]
+        if busy:
+            answer = ask_busy(self.window, busy, len(chosen))
+            if answer is None:
+                return  # The offer stays.
+            if answer == "all":
+                chosen = tabs
+        for tab in chosen:
+            tab.reload()
+        left = [t for t in tabs if t not in chosen]
         self.window.status_bar.showMessage(
-            f"Reloaded {len(self.stale)} tab{'s' if len(self.stale) != 1 else ''}.",
-            4000,
+            f"Reloaded {len(chosen)} tab{'s' if len(chosen) != 1 else ''}."
+            + (
+                f" {named(left)} left as {'it was' if len(left) == 1 else 'they were'}: reload when ready."
+                if left
+                else ""
+            ),
+            6000,
         )
         self._forget_offer()
         self.extension_id = None

@@ -273,6 +273,14 @@ class BrowserTests(unittest.TestCase):
                         b' href="/icon.png"></head><body>Icon</body></html>'
                     )
                     content_type = "text/html"
+                elif self.path.startswith("/wiki-search"):
+                    # A site's search that found nothing (MediaWiki's mark).
+                    payload = (
+                        b"<html><head><title>Search results</title></head><body>"
+                        b'<main><p class="mw-search-nonefound">There were no results'
+                        b" matching the query.</p></main></body></html>"
+                    )
+                    content_type = "text/html"
                 elif self.path == "/file":
                     payload = b"verified-download\n" * 4096
                     content_type = "application/octet-stream"
@@ -417,6 +425,114 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(window.tabs[1].group, "Work")
         self.assertEqual(window.current_tab_index, 1)
         self.assertFalse(window.restore_tab_action.isEnabled())
+
+    def test_a_new_tab_closed_as_it_opened_is_not_kept_in_recently_closed(self):
+        # Design review, 2026-12-02: Recently closed listed a blank "New Tab".
+        window = self.window
+        profile = window.profile_manager.current_profile_name
+        tab = window._new_tab("steed:newtab", return_tab=True)
+        self.wait_for(lambda: not tab.is_loading)
+        window._close_tab(window.tabs.index(tab))
+        self.assertFalse(window.closed_tabs.available(profile))
+        self.assertFalse(window.restore_tab_action.isEnabled())
+        # Something typed for it and it is kept, as a page it went to is.
+        tab = window._new_tab("steed:newtab", return_tab=True)
+        self.wait_for(lambda: not tab.is_loading)
+        self.assertIs(window.tabs[window.current_tab_index], tab)
+        window.address_bar.address_input.insert("half a thought")
+        window._close_tab(window.tabs.index(tab))
+        self.assertTrue(window.closed_tabs.available(profile))
+        self.assertTrue(window.restore_tab_action.isEnabled())
+
+    def test_an_unreachable_site_shows_a_warning_and_a_quiet_scheme(self):
+        # Design review, 2026-12-02: on an unreachable domain the address bar
+        # still showed https:// and a lock. A warning sign takes the lock's
+        # place and the scheme is drawn quieter while the page is an error.
+        window = self.window
+        bar, field = window.address_bar, window.address_bar.address_input
+        tab = window._new_tab(self.origin + "/with-icon", return_tab=True)
+        self.wait_for(lambda: tab.title() == "With icon" and not tab.is_loading)
+        self.assertEqual(bar.site_kind, "unlocked")
+        gone = "http://127.0.0.1:1/nothing-here"
+        tab.setUrl(QUrl(gone))
+        self.wait_for(lambda: tab.url().toString() == gone and not tab.is_loading)
+        self.wait_for(lambda: bar.site_kind == "warning")
+        self.assertEqual(field.quiet_prefix, len("http://"))
+        self.assertIn("couldn't load", bar.site_action.toolTip())
+        # Drawn: the scheme in the quiet colour, the site in ink.
+        field.clearFocus()
+        field.show_start()
+        image = field.grab().toImage()
+        start = field.cursorRect().center().x()
+        scheme = field.fontMetrics().horizontalAdvance("http://")
+
+        def darkest(left, right):
+            return min(
+                image.pixelColor(x, y).lightness()
+                for x in range(left, right)
+                for y in range(image.height())
+            )
+
+        self.assertGreater(
+            darkest(start + 1, start + scheme - 1),
+            darkest(start + scheme + 2, start + scheme + 60) + 40,
+        )
+        # Another tab and back: still said; a page that loads puts it right.
+        window._switch_tab(0)
+        self.assertNotEqual(bar.site_kind, "warning")
+        window._switch_tab(window.tabs.index(tab))
+        self.assertEqual(bar.site_kind, "warning")
+        tab.setUrl(QUrl(self.origin + "/with-icon"))
+        self.wait_for(lambda: tab.title() == "With icon" and not tab.is_loading)
+        self.assertEqual(bar.site_kind, "unlocked")
+        self.assertEqual(field.quiet_prefix, 0)
+
+    def test_a_keyword_search_that_finds_nothing_offers_the_web(self):
+        # Everyday review, round 13: "w Sony WH-1000XM6" went to Wikipedia's
+        # search, which found nothing and "corrected" it to car articles,
+        # with no way on. A quiet bar offers the web search instead.
+        window, bar = self.window, self.window.keyword_bar
+        window.config.set(
+            "search_keywords",
+            {
+                "wk": ["Local wiki", self.origin + "/wiki-search?search={q}"],
+                "wf": ["Found wiki", self.origin + "/with-icon?search={q}"],
+            },
+        )
+        # The web's search engine elsewhere than the site searched.
+        engine = self.origin.replace("127.0.0.1", "localhost") + "/web?q="
+        window.config.set("search_engine", engine)
+        tab = window.tabs[window.current_tab_index]
+        window._navigate_tab_to_url(tab, "wk Sony WH-1000XM6")
+        self.wait_for(lambda: tab.url().path() == "/wiki-search" and not tab.is_loading)
+        self.wait_for(lambda: not bar.isHidden())
+        self.assertEqual(
+            bar.label.text(), "Local wiki found no match for “Sony WH-1000XM6”."
+        )
+        # The page changing its own address in place (Wikipedia adds "&ns0=1"
+        # once loaded) keeps it.
+        self.javascript("history.replaceState(null, '', location.href + '&ns0=1'); 1")
+        self.wait_for(lambda: tab.url().query().endswith("ns0=1"))
+        self.assertFalse(bar.isHidden())
+        # Another tab and back: it belongs to that page.
+        window._new_tab(self.local_page)
+        self.assertTrue(bar.isHidden())
+        window._switch_tab(window.tabs.index(tab))
+        self.assertFalse(bar.isHidden())
+        bar.web.click()  # The web search, for the same words, in this tab.
+        self.wait_for(lambda: tab.url().path() == "/web" and not tab.is_loading)
+        self.assertEqual(tab.url().query(), "q=Sony WH-1000XM6")
+        self.assertTrue(bar.isHidden())
+        # A search that found something, or an address typed: no bar.
+        window._navigate_tab_to_url(tab, "wf horse")
+        self.wait_for(lambda: tab.url().path() == "/with-icon" and not tab.is_loading)
+        window._navigate_tab_to_url(tab, self.origin + "/wiki-search?search=x")
+        self.wait_for(lambda: tab.url().path() == "/wiki-search" and not tab.is_loading)
+        self.wait_for(lambda: tab.title() == "Search results")
+        deadline = time.monotonic() + 1
+        while time.monotonic() < deadline:
+            self.app.processEvents()
+        self.assertTrue(bar.isHidden())
 
     def test_closed_tab_profile_isolation(self):
         self.window._new_tab(self.local_page)

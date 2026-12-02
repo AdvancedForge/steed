@@ -760,6 +760,65 @@ class WindowTests(WindowBase):
         self.assertNotIn("need a reload", bar.label.text())
         self.assertIn(other, self.window.tabs)
 
+    def test_the_reload_offer_names_its_tabs_and_asks_about_busy_ones(self):
+        # Power review, round 13: "Reload 6 Tabs" reloaded every tab at once,
+        # YouTube mid-video included. The bar names the tabs it runs on, and
+        # one playing media or holding text you typed is asked about first.
+        Pages.store = {STORE_ID: crx(write_extension(self.root / "store"))}
+        tabs = {}
+        for name in ("Quiet page", "Video page", "Reply page"):
+            tab = self.window._new_tab(url=self.url + "?" + name[0], return_tab=True)
+            self.wait(
+                lambda tab=tab: tab.title() == "Plain" and not tab.page().isLoading()
+            )
+            self.evaluate(tab.page(), f"document.title = {name!r}; 1")
+            self.wait(lambda tab=tab, name=name: tab.title() == name)
+            tabs[name] = tab
+        quiet, video, reply = tabs.values()
+        self.evaluate(
+            reply.page(),
+            "const f = document.createElement('textarea'); document.body.append(f);"
+            " f.value = 'half a reply'; 1",
+        )
+        page = QUrl(f"https://chromewebstore.google.com/detail/test/{STORE_ID}")
+        bar = self.window.store_bar
+        bar.update_for(page)
+        bar.add.click()
+        self.wait(lambda: "is added" in bar.label.text())
+        self.assertEqual(bar.reload.text(), "Reload 3 Tabs")
+        self.assertIn("“Quiet page”, “Video page” and “Reply page”", bar.label.text())
+        self.assertEqual(
+            bar.reload.toolTip().splitlines(),
+            ["Quiet page", "Video page", "Reply page"],
+        )
+        with (
+            patch("ui.extension_install.ask_busy", return_value="others") as asked,
+            patch.object(video.page(), "recentlyAudible", return_value=True),
+        ):
+            bar.reload.click()
+            self.wait(lambda: asked.called)
+            self.wait(lambda: self.marker(quiet) == "ran yes")
+        self.assertEqual(asked.call_args[0][1], {video: "playing", reply: "typed"})
+        self.assertEqual(asked.call_args[0][2], 1)  # The other one, the quiet one.
+        # Those two left as they were: what plays plays on, the draft stays.
+        self.assertNotEqual(self.marker(video), "ran yes")
+        self.assertEqual(
+            self.evaluate(reply.page(), "document.querySelector('textarea').value"),
+            "half a reply",
+        )
+        self.assertIn(
+            "“Video page” and “Reply page” left",
+            self.window.status_bar.currentMessage(),
+        )
+        self.assertFalse(bar.reload.isVisibleTo(bar))
+        # Without a busy tab, nothing is asked.
+        from ui.extension_install import check_busy
+
+        found = []
+        check_busy([quiet], found.append)
+        self.wait(lambda: found)
+        self.assertEqual(found, [{}])
+
     def test_the_reload_offer_does_not_come_back_once_closed_or_its_tab_is(self):
         # "Reload 1 Tab" came back on the store page reopened with
         # Ctrl+Shift+T (power review, r11): the offer belongs to the tab the

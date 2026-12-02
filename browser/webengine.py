@@ -503,6 +503,8 @@ def crash_reason(status) -> str:
 # The network error a site's edge (Akamai's) answers a browser it turns away
 # with: it resets the page's HTTP/2 stream (ERR_HTTP2_PROTOCOL_ERROR).
 HTTP2_RESET = -337
+# A load given up for another (a new address, Stop): nothing went wrong.
+ABORTED = -3
 # Akamai's other answer: a 403 page titled Access Denied, with its reference.
 # A 403 page that turns the browser away: Akamai's "Access Denied" (with its
 # reference), or Reddit's "You've been blocked by network security".

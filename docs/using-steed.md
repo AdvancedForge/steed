@@ -340,7 +340,8 @@ shortcut, and Reader View's Exit button, show the one the command has now.
   its Back and Forward pages; one of Steed's pages comes back where it was
   (Settings at its section, Style at Layout if it was there, a page shown in
   the Settings tab with Back to Settings); or, as in Chrome, the window that
-  closed (or switched to another profile) after it
+  closed (or switched to another profile) after it. A New Tab closed as it
+  opened (nothing typed, nowhere gone) isn't kept, as in Chrome and Firefox
 - `Ctrl+Shift+N`: Open search profile in a separate window (incognito)
 - `Ctrl+Alt+N`: Make a new profile and open it in a separate window
 - `Ctrl+Shift+0`: Switch the current window to search profile
@@ -524,8 +525,10 @@ The menu bar has six categories, in this order:
 - **Command palette and tab keys:** Ctrl+Shift+P (or ☰ → Command Palette…) opens a palette that runs any
   menu command or jumps to any open tab of this profile, in any window, by
   typing part of its name (`>` shows only commands, `%` only tabs, as
-  Firefox's address bar does). `>config` or `about:config` finds Every
-  Setting by Name (`steed:config`), which is in no menu. `@` asks your agent, as in the address bar:
+  Firefox's address bar does). A prefix is one piece: Backspace right after it
+  removes all of it, and another prefix typed there replaces it ("% " then
+  ">theme" searches commands for "theme", not tabs for ">theme").
+  `>config` or `about:config` finds Every Setting by Name (`steed:config`), which is in no menu. `@` asks your agent, as in the address bar:
   "@question" offers one row per assistant, "@codex question" asks Codex, and
   Enter sends it with the current page when that is a web page (the rows say
   "with this page" only then: on New Tab or Steed's own pages the question goes
@@ -739,7 +742,8 @@ closes either, as a popup closes. In the panel you can choose:
   site goes by the name its titles end with, "Chrome Web Store", not "Google");
   a tile shows the site's icon once a tab of the site has shown it (kept in
   the profile's `site_icons.json`, forgotten with the site's history; not in
-  incognito), its first letter until then;
+  incognito), its first letter until then, on a colour of its own taken from
+  the site's name (the same each time);
   the × on a tile leaves that site out (its history stays), and its pin
   (beside it on hover) keeps the site there: pinned sites come first, in the
   order you pinned them, whatever your history says, show their pin all the
@@ -1384,6 +1388,15 @@ goes; up to 50), changes one (select it, edit it below, **Save Keyword**; a
 built-in one you change becomes yours) and removes one, built-in ones too
 (**Bring Back Steed's Keywords** restores those).
 
+A site's search that finds nothing ("No results", "Did you mean", or
+Wikipedia's "Showing results for" another search: `w Sony WH-1000XM6` found
+no article and listed cars) gets a quiet bar above the page: "Wikipedia found
+no match for “…”" with **Search DuckDuckGo** (your search engine), which
+searches the web for the same words in that tab. Nothing changes by itself:
+`w` still goes straight to an article whose title matches, and the bar goes
+with its page (`ui/keyword_bar.py`). Keywords that search the web themselves
+(`g`, `ddg`) never show it.
+
 Typing the start of a site you visit or bookmarked fills in the rest of its
 name, selected, so Enter goes there; keep typing to override it or press
 Backspace or Delete to drop it. Sites you visit come first, ranked by how many
@@ -1446,7 +1459,10 @@ again. While it installs the status bar says "Adding Vimium…", and "Vimium is
 added." once it is in. Once it is added, pages you opened before don't have it
 until they load again (as in Chrome): the bar says so and offers **Reload N Tabs**, the open
 tabs of this profile it runs on (its content scripts' sites, or with none the
-sites it may use; not the store's own pages). The offer stays on the tab it
+sites it may use; not the store's own pages), named in the bar and listed in
+the button's tooltip. A tab playing media or holding text you typed is asked
+about first (**Reload the Other N** leaves those as they are, **Reload All**
+reloads them too), as a reload would stop the video or lose the draft. The offer stays on the tab it
 was added in until you reload them, close the bar, or that tab closes or
 leaves the extension's page; it never comes back (on the store page reopened
 with Ctrl+Shift+T, say). One added from a file says the
@@ -1733,7 +1749,8 @@ While a tab plays sound, a media button appears in the address bar (a
 both sides so it reads as a control; once paused, a play icon and
 **Paused**, and after two minutes paused (or at once when another tab is in
 front) the play icon alone, as Chrome's media button, still there to resume
-it. Its menu offers **Pause/Play**,
+it. Paused, pointing at it brings its title back, and its tooltip names the
+title and the site ("Paused: Lofi hip hop radio · youtube.com"). Its menu offers **Pause/Play**,
 **Mute Tab**, **Go to Tab** and **Open Mini Player**; **View → Media → Play or Pause
 Media** and **View → Media → Mini Player** do the same. The title comes from the site's
 Media Session information when the page's own title agrees (a video's title
@@ -1820,7 +1837,9 @@ toolbar turns them off and on; the choice is remembered. Pages with less than ab
 ### Site settings
 
 Click the lock (or open-lock) icon at the start of the address bar for the
-current site's menu:
+current site's menu. On a page that couldn't load (an unreachable site, a
+refused connection) a warning sign takes the lock's place and the address's
+`https://` is drawn faintly, so an error page never looks like a secure site:
 
 - **Allow JavaScript**, **Allow autoplay with sound**, **Allow pop-ups and new
   windows** — on by default. Turning one off reloads the page so it applies.
@@ -2467,6 +2486,9 @@ keeps its own.
 **Tabs on the side.** View → Appearance → **Tabs on the Side** puts tabs in a
 list on the left (Style → Tabs also offers the right, and the width can be
 dragged); a one-time tip offers it once the tabs along the top get narrow.
+Tips about the window's own controls (this one, and dictation's) sit in one
+row in the toolbar beside their control, never over the page; in a window too
+narrow for that they wait for another time.
 The chevron at the end of the tab strip (**List and search all tabs**,
 Ctrl+Shift+E) lists every tab, with a search. Groups show as a heading over their tabs; click it to collapse the
 group to its first tab with a count, and again to open it. A group stays one

@@ -569,6 +569,51 @@ class CommandPaletteTests(unittest.TestCase):
         self.wait(lambda: palette.isVisible())
         self.assertEqual(self.js(palette, "document.getElementById('query').value"), "")
 
+    def test_backspace_takes_a_whole_scope_prefix_and_a_new_one_replaces_it(self):
+        # Opened with "% " from the tab strip's arrow, Backspace took only the
+        # space, and ">theme" then searched "%>theme" and found nothing (design
+        # review, 2026-12-02, shots 157-159).
+        palette = self.opened("%")
+        keys = palette.surface.view.focusProxy() or palette.surface.view
+        query = (
+            "(() => { const q = document.getElementById('query');"
+            " return [q.value, q.selectionStart]; })()"
+        )
+        QTest.keyClick(keys, Qt.Key.Key_Backspace)
+        self.wait(lambda: self.js(palette, query) == ["", 0])
+        QTest.keyClicks(keys, ">theme")
+        self.wait(lambda: self.js(palette, query) == [">theme", 6])
+        first = "document.querySelector('#results li .title').textContent"
+        self.wait(lambda: self.js(palette, first) == "Page Style…")
+        # Another prefix typed at the start of the query replaces the one there.
+        palette.hide()
+        self.window._open_palette("%")
+        self.wait(lambda: palette.isVisible() and self.js(palette, query) == ["% ", 2])
+        QTest.keyClicks(keys, ">theme")
+        self.wait(lambda: self.js(palette, query) == [">theme", 6])
+        # Typed further along, the same characters are only text.
+        QTest.keyClicks(keys, "%")
+        self.wait(lambda: self.js(palette, query) == [">theme%", 7])
+        # The plain palette does the same.
+        from ui.command_palette import NativeCommandPalette
+
+        native = NativeCommandPalette(self.window)
+        try:
+            native.present("% ")
+            native.query.setCursorPosition(2)
+            QTest.keyClick(native.query, Qt.Key.Key_Backspace)
+            self.assertEqual(
+                (native.query.text(), native.query.cursorPosition()), ("", 0)
+            )
+            native.query.setText("% ")
+            native.query.setCursorPosition(2)
+            QTest.keyClicks(native.query, ">theme")
+            self.assertEqual(native.query.text(), ">theme")
+            self.assertEqual(native.results.item(0).text(), "Page Style…")
+        finally:
+            native.hide()
+            native.deleteLater()
+
     def test_tab_search_switches_to_tabs_in_other_windows(self):
         profile = self.window.profile_manager.current_profile_name
         self.window._pop_out_profile_named(profile)
