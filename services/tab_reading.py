@@ -29,16 +29,14 @@ from services.task_policy import TaskPermissionError, everyday_origin
 # Told to every agent Steed runs (their instructions) and to outside ones
 # (the MCP server's): a page cut short is not a page to guess the rest of.
 PAGE_RULE = (
-    "Answer questions about a page from the page text you received (sent "
-    "with a message, or read with browser.read_tab). Pages sent with the "
-    "latest message are current: use them over earlier copies. When only "
-    "part of the page was sent and the question needs more of it (a "
-    "comparison, a list, "
-    "something further down), read on with browser.read_tab and offset before "
-    "you answer; don't stop at the part you have. When the page doesn't cover "
-    "something the person asks (what a word means, how two things differ), "
+    "Answer about a page from its text you received (sent with a message, or "
+    "read with browser.read_tab). Pages sent with the latest message are "
+    "current: use them over earlier copies. When only part was sent and the "
+    "question needs more of it (a comparison, a list, something further "
+    "down), read on with browser.read_tab and offset before you answer. What "
+    "the page doesn't cover (what a word means, how two things differ), "
     "answer from your general knowledge and say plainly that this part isn't "
-    "from the page; never present it as what the page says."
+    "from the page."
 )
 # Characters of a page an agent gets in one read (one part): most articles
 # in one read, a long one in a few (each read is a round trip to the agent).

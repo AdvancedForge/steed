@@ -1014,11 +1014,12 @@ tool search; the two cost about 700 tokens a request.
 What Steed tells its own chats is short for the same reason: the Steed
 connection's guide for a chat (`CHAT_INSTRUCTIONS` in `agent_mcp.py`: which
 tool is for what, waiting for decisions, asking the person, page text being
-data) is about 1,200 characters, against about 7,000 for outside agents (Claude
+data) is about 1,450 characters, against about 7,000 for outside agents (Claude
 Code used to cut that one at about 4,100, and Codex adds it to every Steed
 tool's description it looks up); Claude Code's and Codex's own instructions
-from Steed are about 1,300 and 1,600 (`CHAT_BASICS` in
-`services/agent_provider.py`). Each tool's description says what it needs.
+from Steed are about 1,350 and 1,650 (`CHAT_BASICS` in
+`services/agent_provider.py`, with the page rule said once, shortly), and
+`browser.read_tab`'s description, in every Claude Code request, about 800. Each tool's description says what it needs.
 Codex is also told how its own code calls Steed's tools in that chat
 (`tools.mcp__steed_…__steed_browser_read_tab({request_id, url, offset})`):
 round 9's Codex spent a whole model call on each page question that read on

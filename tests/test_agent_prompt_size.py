@@ -14,9 +14,13 @@ from services.agent_tools import TOOLS
 # Characters, before and after round 9: the connection's guide for Steed's
 # own chats 7,092 (Claude Code cut it at about 4,100) -> about 1,200; Claude
 # Code's instructions from Steed 1,891 -> about 1,350; Codex's 1,881 -> 1,600.
-CHAT_GUIDE_MOST = 1_500
-CLAUDE_MOST = 1_500
-CODEX_MOST = 1_800
+# Round 13: 1,459, 1,474 -> 1,348 and 1,796 -> 1,670 (the page rule said once,
+# shorter), and read_tab's description, now in every Claude Code request,
+# 1,097 -> 786.
+CHAT_GUIDE_MOST = 1_470
+CLAUDE_MOST = 1_400
+CODEX_MOST = 1_700
+READ_TAB_MOST = 800
 # The tools a chat is offered (names, descriptions and argument rules),
 # which Claude Code lists by name and loads on use: kept from growing.
 TOOL_LIST_MOST = 75_000
@@ -111,7 +115,9 @@ class AgentPromptSizeTests(unittest.TestCase):
             for t in TOOLS
             if t.command in agent_mcp.ALWAYS_LOADED
         )
-        self.assertLess(size, 2_500)
+        self.assertLess(size, 1_400)
+        read_tab = next(t for t in TOOLS if t.command == "browser.read_tab")
+        self.assertLessEqual(len(read_tab.description), READ_TAB_MOST)
 
     def test_the_tools_a_chat_is_offered_stay_within_their_size(self):
         excluded = set(claude_code_provider.EXCLUDED_TOOLS)
