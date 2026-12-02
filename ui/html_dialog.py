@@ -73,7 +73,10 @@ class HtmlPresentation:
 
     def exec(self):
         owner = self.presentation_owner()
-        if owner is not None and not native():
+        # Asked while a page script's answer is being given, it is shown
+        # natively: the engine runs nothing else until that answer returns,
+        # so the dialog's own page would never load (webengine.answering).
+        if owner is not None and not native() and not webengine.answering():
             return owner._present_dialog(self, force_html=True)
         return super().exec()
 

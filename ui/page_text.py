@@ -317,7 +317,7 @@ def attached_pages(request, pages, limit=MESSAGE_BYTES, label="Attached tab"):
 
 def read_tab_text(tab, config, callback, wait_ms=None):
     """Call callback once with a tab's text, or None when it could not be read
-    within wait_ms. A sleeping tab is woken first, as switching to it would:
+    within wait_ms (always later, never before this returns). A sleeping tab is woken first, as switching to it would:
     a frozen page resumes, and an unloaded or not yet loaded one loads again
     and is read once it has. One still loading when wait_ms is up (a big
     page whose last pictures and ads are slow) is read as it stands: its
@@ -332,7 +332,11 @@ def read_tab_text(tab, config, callback, wait_ms=None):
         for loaded in waiting:
             if not sip.isdeleted(tab):
                 tab.loadFinished.disconnect(loaded)
-        callback(text if isinstance(text, str) else None)
+        value = text if isinstance(text, str) else None
+        # Given once the engine's task that brought the text has ended: what
+        # it leads to may wait for you (a new chat asking "Close a chat?"),
+        # and the engine runs nothing else until that task returns.
+        QTimer.singleShot(0, lambda: callback(value))
 
     def time_up():
         if done:

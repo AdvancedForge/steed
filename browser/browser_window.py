@@ -11394,8 +11394,15 @@ class BrowserWindow(QMainWindow):
         return popup
 
     def _present_dialog(self, dialog, *, modal=True, force_html=False):
-        from ui.html_dialog import HtmlDialog
+        from ui.html_dialog import HtmlDialog, HtmlPresentation
 
+        if modal and webengine.answering():
+            # Inside a page script's answer the engine runs nothing else, so
+            # a modal dialog's own page would never load: it shows natively
+            # (webengine.answering), and can always be answered.
+            if isinstance(dialog, HtmlPresentation):
+                return super(HtmlPresentation, dialog).exec()
+            return dialog.exec()
         host = getattr(dialog, "_html_host", None)
         if host is None or sip.isdeleted(host) or host.closed:
             host = HtmlDialog(dialog, self, anchor=self._menu_anchor)
