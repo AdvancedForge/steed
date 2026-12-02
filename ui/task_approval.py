@@ -168,7 +168,8 @@ class TaskApprovalDialog(HtmlSettingsDialog):
         handed = given_back(service, task.task_id, scope)
         if handed:
             # It holds tabs you handed it, and has one access at a time.
-            why += f" {requester(task.objective)} stops using {handed}."
+            who = requester(task.objective)
+            why += f" {who[:1].upper()}{who[1:]} stops using {handed}."
         self.setWindowTitle(asked)
         question = WrappedLabel(why)
         question.setTextFormat(Qt.TextFormat.PlainText)

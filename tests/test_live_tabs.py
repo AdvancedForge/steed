@@ -970,8 +970,8 @@ class LiveTabsTests(unittest.TestCase):
         try:
             said = " ".join(label.text() for label in dialog.findChildren(QLabel))
             self.assertIn(
-                "stops using your tab “" + view.title()[:60] + "”: it comes back "
-                "to you.",
+                ". The agent stops using your tab “" + view.title()[:60] + "”: it "
+                "comes back to you.",
                 said,
             )
         finally:
