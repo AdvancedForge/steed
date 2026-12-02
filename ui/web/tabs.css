@@ -131,18 +131,44 @@ button:hover:enabled { background: none; border-color: transparent; }
 .tab.split { outline: 1.5px solid color-mix(in srgb, var(--tab-accent) 70%, transparent); outline-offset: -3px; }
 .pos-bottom .tab.grouped { --group-line: inset 0 2px 0 var(--group); }
 .vertical .tab.grouped { --group-line: inset 3px 0 0 var(--group); margin-left: 8px; width: calc(100% - 8px); }
+/* In the dark the current tab also has a line in the accent colour on its
+   outer edge (the selected tab barely stood out in dark mode: everyday
+   review, round 8). It rides on --group-line, which every look's current
+   tab draws first, after the group's own colour. */
+.tab { --current-line: 0 0 transparent; }
+:root.native-dark .tab.active { --current-line: inset 0 2px 0 var(--tab-accent); }
+:root.native-dark .pos-bottom .tab.active { --current-line: inset 0 -2px 0 var(--tab-accent); }
+:root.native-dark .vertical .tab.active { --current-line: inset 3px 0 0 var(--tab-accent); }
+.tab.active { --group-line: 0 0 transparent, var(--current-line); }
+.tab.active.grouped { --group-line: inset 0 -2px 0 var(--group), var(--current-line); }
+.pos-bottom .tab.active.grouped { --group-line: inset 0 2px 0 var(--group), var(--current-line); }
+.vertical .tab.active.grouped { --group-line: inset 3px 0 0 var(--group), var(--current-line); }
 .tab[style*="--site"] { box-shadow: inset 0 -2px 0 var(--site); }
 .vertical .tab[style*="--site"] { box-shadow: inset 3px 0 0 var(--site); }
-.group-chip { flex: none; display: inline-flex; align-items: center; gap: 5px; height: calc(var(--row) - 10px); margin: 0 3px 5px; padding: 0 9px;
-  border-radius: 7px; background: var(--group); color: #fff; font-size: 11.5px; font-weight: 650; white-space: nowrap; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+/* A group's chip wears the strip's own colours with the group's as a tint,
+   an edge and a dot: a flat block of blue looked off-theme (everyday
+   review, round 8). */
+.group-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: calc(var(--row) - 10px); margin: 0 3px 5px; padding: 0 10px 0 8px;
+  border-radius: 999px; background: color-mix(in srgb, var(--group) 20%, transparent); color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--group) 60%, transparent);
+  font-size: 11.5px; font-weight: 650; white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+.group-chip::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--group); }
+/* Folded away: its tabs shown as a stack behind it, how many, and an arrow
+   that says it opens (it was only a count). */
+.horizontal .group-chip[aria-expanded="false"] { margin-right: 9px; background: color-mix(in srgb, var(--group) 32%, transparent);
+  box-shadow: 3px 0 0 -1px color-mix(in srgb, var(--group) 55%, transparent), 6px 0 0 -2px color-mix(in srgb, var(--group) 35%, transparent); }
+.group-chip .group-count { padding: 0 6px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+  background: color-mix(in srgb, var(--group) 45%, transparent); }
+.group-chip[aria-expanded="false"]::after { content: "▸"; font-size: 10px; opacity: .8; }
 .pos-bottom .group-chip { margin: 5px 3px 0; }
 .style-pill.horizontal .group-chip { margin-bottom: 0; }
-.vertical .group-chip { margin: 6px 0 2px; height: 24px; justify-content: flex-start; max-width: none; background: none; color: var(--group); padding: 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
-.vertical .group-chip::before { content: "▾"; font-size: 10px; }
+.vertical .group-chip { margin: 6px 0 2px; height: 24px; justify-content: flex-start; max-width: none; background: none; border: 0; color: var(--group); padding: 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+.vertical .group-chip::before { content: "▾"; font-size: 10px; width: auto; height: auto; border-radius: 0; background: none; }
+.vertical .group-chip::after { content: none; }
 .vertical .group-chip[aria-expanded="false"]::before { content: "▸"; }
 .group-count { background: #fff3; border-radius: 6px; padding: 0 5px; font-size: 10.5px; }
 .vertical .group-count { background: var(--soft); color: var(--muted); }
-.group-chip:hover:enabled { background: var(--group); filter: brightness(1.08); }
+.group-chip:hover:enabled { background: color-mix(in srgb, var(--group) 34%, transparent); border-color: var(--group); filter: none; }
 .vertical .group-chip:hover:enabled { background: var(--soft); filter: none; }
 
 /* ---- New tab, drag feedback ---- */
@@ -257,7 +283,7 @@ html.lumen body {
     var(--light-base);
 }
 html.lumen.motion body { transition: --light-base .42s var(--stride), --light-1 .42s var(--stride), --light-2 .42s var(--stride), --light-3 .42s var(--stride); }
-html.lumen { --lit: rgb(255 255 255 / .15); --lit-low: rgb(255 255 255 / .055); --lit-edge: rgb(255 255 255 / .2); --lit-shade: rgb(0 0 0 / .3); }
+html.lumen { --lit: rgb(255 255 255 / .22); --lit-low: rgb(255 255 255 / .09); --lit-edge: rgb(255 255 255 / .28); --lit-shade: rgb(0 0 0 / .3); }
 html.lumen:not(.native-dark) { --lit: rgb(255 255 255 / .82); --lit-low: rgb(255 255 255 / .45); --lit-edge: #fff; --lit-shade: rgb(30 40 60 / .16); }
 /* Every horizontal style becomes a capsule; the light behind the current
    one (#lit) glides from tab to tab. */

@@ -1,6 +1,7 @@
 """Customizable HTML tab strip with the same index-based API the window uses."""
 
 import base64
+import re
 from urllib.parse import urlsplit
 from uuid import uuid4
 
@@ -26,19 +27,25 @@ ROW_HEIGHTS = {"compact": 30, "standard": 36, "wide": 42}
 MAX_TITLE = 300
 
 
-def ordered_colors(names):
+def ordered_colors(names, palette=GROUP_COLORS):
     """Distinct colours in order of first appearance, cycling only when needed."""
     colors = {}
     for name in names:
         if name and name not in colors:
-            colors[name] = GROUP_COLORS[len(colors) % len(GROUP_COLORS)]
+            colors[name] = palette[len(colors) % len(palette)]
     return colors
 
 
-def group_palette(records, chosen):
-    """Each group's colour: its own choice, or the next automatic colour."""
+def group_palette(records, chosen, accent=None):
+    """Each group's colour: its own choice, or the next automatic colour; the
+    first automatic one is the browser's accent (accent, #rrggbb) when known,
+    so a first group matches the theme rather than a flat blue."""
+    palette = GROUP_COLORS
+    if isinstance(accent, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", accent):
+        palette = (accent, *GROUP_COLORS[1:])
     automatic = ordered_colors(
-        r["group"] for r in records if r["group"] and r["group"] not in chosen
+        (r["group"] for r in records if r["group"] and r["group"] not in chosen),
+        palette,
     )
     return {**automatic, **chosen}
 
@@ -534,7 +541,11 @@ class TabStrip(QWidget):
         if getattr(self.surface, "disposed", False):
             return
         self.stand_in.update()
-        groups = group_palette(self.records, self.group_colors)
+        groups = group_palette(
+            self.records,
+            self.group_colors,
+            self.chrome.get("palette", {}).get("accent"),
+        )
         sites = ordered_colors(r["site"] for r in self.records)
         tabs = []
         for index, record in enumerate(self.records):

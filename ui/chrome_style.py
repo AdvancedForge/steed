@@ -232,6 +232,13 @@ def toolbar_stylesheet(colors, density="comfortable"):
 #SteedToolbar QPushButton#TextButton {{
   max-width: 200px; padding: 0 10px; font-weight: 600; font-size: 12px;
 }}
+#SteedToolbar QPushButton#MediaButton {{
+  max-width: 200px; padding: 0 12px 0 10px; margin: 0 6px; font-weight: 600; font-size: 12px;
+  background: {colors["hover"]}; border: 1px solid {colors["border"]};
+}}
+#SteedToolbar QPushButton#MediaButton:hover:enabled {{
+  background: {colors["pressed"]}; border: 1px solid {colors["accent"]};
+}}
 #SteedToolbar QPushButton#WarningBadge {{
   max-width: 120px; padding: 0 11px 0 8px; font-weight: 700; font-size: 11px; letter-spacing: 1px;
   color: {"#ffb27d" if colors["dark"] else "#a8380a"};

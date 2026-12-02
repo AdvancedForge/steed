@@ -34,6 +34,14 @@ REDDIT_BLOCKED = (
 ).encode()
 
 
+# Cloudflare's "Just a moment…" page, as a site behind it first answers.
+CHALLENGE = (
+    b"<html><head><title>Just a moment...</title></head><body>"
+    b"<noscript>Enable JavaScript and cookies to continue</noscript>"
+    b"<div id='challenge'>Checking your browser</div></body></html>"
+)
+
+
 class Page(BaseHTTPRequestHandler):
     def do_GET(self):
         body = b"<title>Fine</title><p>fine"
@@ -44,6 +52,10 @@ class Page(BaseHTTPRequestHandler):
             body, status = REDDIT_BLOCKED, 403
         elif self.path == "/private":
             body, status = b"<title>Forbidden</title><p>Members only.", 403
+        elif self.path == "/challenge":
+            # Cloudflare's check: a 403 whose page runs the check and then
+            # reloads the site (Stack Overflow, power review round 8).
+            body, status = CHALLENGE, 403
         self.send_response(status)
         self.send_header("Content-Type", "text/html")
         self.send_header("Content-Length", str(len(body)))
@@ -170,6 +182,26 @@ class CrashedTabTests(unittest.TestCase):
         # Reddit's network security says so in its own words.
         tab.setUrl(QUrl(self.url + "blocked"))
         self.wait(lambda: tab.crash_panel is not None)
+
+    def test_a_site_check_page_is_the_site_not_a_load_error(self):
+        """A 403 or 503 with a page of its own (Cloudflare's check) shows that
+        page: no "Error loading page", no panel over it."""
+        tab = self.window._new_tab(url=self.url + "challenge", return_tab=True)
+        self.wait(lambda: tab.title() == "Just a moment..." and not tab.is_loading)
+        time.sleep(0.3)
+        self.app.processEvents()
+        self.assertNotEqual(
+            self.window.status_bar.currentMessage(), "Error loading page"
+        )
+        self.assertIsNone(tab.crash_panel)
+        # A load that really failed (nothing came back) still says so.
+        self.server_down = HTTPServer(("127.0.0.1", 0), Page)
+        port = self.server_down.server_port
+        self.server_down.server_close()
+        tab.setUrl(QUrl(f"http://127.0.0.1:{port}/"))
+        self.wait(
+            lambda: self.window.status_bar.currentMessage() == "Error loading page"
+        )
 
     def test_other_browsers_start_with_the_address_in_their_place(self):
         from browser import default_browser

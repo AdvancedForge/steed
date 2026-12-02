@@ -324,6 +324,34 @@ class SimpleNewTabTests(unittest.TestCase):
         )
         self.assertEqual(self.js(tab, overlaps), [])
 
+    def test_a_status_note_stands_out_in_light_and_dark(self):
+        # Everyday review, round 8: "Hid the cookie banner" was a small dark
+        # box in the bottom-left corner of a dark window. The note wears the
+        # toolbar's colours the other way round, at the bottom middle.
+        import re
+
+        from ui.contrast import contrast
+
+        window = self.window
+        label = window.status_overlay.label
+        for dark in (False, True):
+            with self.subTest(dark=dark):
+                window.config.set("dark_mode", dark)
+                window.apply_dark_mode()
+                colors = window.address_bar.colors
+                window.status_bar.showMessage("Hid the cookie banner")
+                self.assertTrue(label.isVisible())
+                background = re.search(
+                    r"background: (#[0-9a-fA-F]{6})", label.styleSheet()
+                )
+                self.assertIsNotNone(background)
+                for around in (colors["toolbar"], colors["field"]):
+                    self.assertGreaterEqual(contrast(background[1], around), 4.5)
+                middle = label.geometry().center().x()
+                self.assertLessEqual(abs(middle - window.width() // 2), 2)
+                self.assertGreater(label.height(), 28)  # Not a small box.
+                window.status_bar.clearMessage()
+
     def test_bars_hidden_by_default_and_the_tab_card(self):
         window = self.window
         self.assertTrue(window.menuBar().isHidden())
@@ -547,7 +575,7 @@ class SimpleNewTabTests(unittest.TestCase):
         self.assertIn('href="https://news.example/"', html)
         self.assertLess(html.index("news.example"), html.index("docs.example"))
         self.assertIn('aria-label="Remove news.example from top sites"', html)
-        self.assertIn('<span class="name">news</span>', html)  # Its short name.
+        self.assertIn('<span class="name">News</span>', html)  # Its short name.
         # Removing one leaves it out (its history stays); none in incognito.
         tab = self.window._new_tab(url="steed:newtab", return_tab=True)
         self.loaded(tab)
@@ -578,6 +606,46 @@ class SimpleNewTabTests(unittest.TestCase):
             (saved["top_sites"], saved["errands"], saved["hidden_sites"]),
             (True, False, ["news.example"]),
         )
+
+    def test_top_sites_are_one_tile_per_site_with_a_name_people_know(self):
+        # Everyday review: wikipedia.org and en.wikipedia.org were two tiles,
+        # and tiles read as cut-off bare domains ("duckduck…").
+        from browser.browsing_history import HistoryEntry
+        from services.start_pages import site_group, top_sites, top_sites_row
+
+        entries = [
+            HistoryEntry(
+                "https://en.wikipedia.org/wiki/Horse", "Horse - Wikipedia", 9.0, 3
+            ),
+            HistoryEntry("https://www.wikipedia.org/", "Wikipedia", 8.0, 1),
+            HistoryEntry(
+                "https://duckduckgo.com/?q=bbc+news", "bbc news at DuckDuckGo", 7.0, 2
+            ),
+            HistoryEntry("https://news.ycombinator.com/", "Hacker News", 6.0, 2),
+            HistoryEntry("https://m.youtube.com/watch?v=1", "Video - YouTube", 5.0, 1),
+            HistoryEntry("https://www.bbc.co.uk/news", "Home - BBC News", 4.0, 1),
+            HistoryEntry("https://archlinux.org/", "Arch Linux", 3.0, 1),
+        ]
+        self.assertEqual(
+            [site_group(s) for s in ("en.wikipedia.org", "bbc.co.uk", "m.youtube.com")],
+            ["wikipedia.org", "bbc.co.uk", "youtube.com"],
+        )
+        found = top_sites(entries)
+        # One Wikipedia, opening the edition you read most.
+        self.assertEqual(found[0], ("wikipedia.org", "https://en.wikipedia.org/"))
+        self.assertEqual([site for site, _ in found].count("wikipedia.org"), 1)
+        self.assertIn(("youtube.com", "https://m.youtube.com/"), found)
+        row = top_sites_row({"top_sites": True}, entries, False)
+        names = [
+            part.split("</span>")[0] for part in row.split('<span class="name">')[1:]
+        ]
+        self.assertEqual(
+            names,
+            ["Wikipedia", "DuckDuckGo", "Hacker News", "YouTube", "BBC", "Arch Linux"],
+        )
+        # Hiding the site hides every edition of it.
+        hidden = top_sites(entries, {"wikipedia.org"})
+        self.assertNotIn("wikipedia.org", [site for site, _ in hidden])
 
     def test_top_sites_show_the_sites_icons_when_known(self):
         from unittest.mock import patch

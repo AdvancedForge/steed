@@ -72,7 +72,9 @@ window.steedUI = {render(next) {
   }
   document.getElementById('title').textContent = next.title;
   // Right-click menus show only their items: no title bar or settings footer.
-  document.body.classList.toggle('context-menu', !!next.context_menu && !next.back);
+  document.body.classList.toggle('context-menu', !!next.context_menu && !next.back && !next.titled);
+  // The ☰ menu itself: all rows, no title (Settings is one of them).
+  document.body.classList.toggle('bare', !!next.bare);
   document.querySelector('footer').hidden = !!next.context_menu || !!next.plain;
   document.getElementById('back').hidden = !next.back;
   const signature = JSON.stringify(next.rows); if (key === signature) return true; key = signature;
@@ -81,6 +83,22 @@ window.steedUI = {render(next) {
   items.classList.toggle('icons', next.rows.some(row => row.icon));
   for (const row of next.rows) {
     if (row.separator) { items.append(document.createElement('hr')); continue; }
+    if (row.zoom) {
+      // Zoom − 100% + and full screen on one row, as in Chrome: the menu
+      // stays open while you zoom.
+      const group = document.createElement('div'); group.className = 'zoom-row';
+      group.setAttribute('role', 'group'); group.setAttribute('aria-label', row.text);
+      const name = document.createElement('span'); name.className = 'label'; name.textContent = row.text;
+      group.append(icon(row.icon), name);
+      for (const [action, text, tip] of [['zoom-out', '−', 'Zoom out'], ['zoom-reset', row.zoom + '%', 'Reset zoom'], ['zoom-in', '+', 'Zoom in'], ['full-screen', '', 'Full screen']]) {
+        const button = document.createElement('button'); button.className = action; button.title = tip;
+        button.setAttribute('aria-label', action === 'zoom-reset' ? `${tip} (now ${text})` : tip);
+        if (text) button.textContent = text; else button.append(icon('expand'));
+        button.onclick = () => command(action, row.id, button);
+        group.append(button);
+      }
+      items.append(group); continue;
+    }
     const button = document.createElement('button'); button.disabled = !row.enabled; button.dataset.action = row.id; button.setAttribute('role', 'menuitem');
     // What the item does, when you point at it.
     if (row.tip) button.title = row.tip;

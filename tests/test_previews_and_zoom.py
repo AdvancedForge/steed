@@ -152,15 +152,17 @@ class Tests(unittest.TestCase):
         small = self.open("/small")
         # Offered, not done: the page stays as it is until you take it.
         self.wait(lambda: button.isVisible())
-        self.assertEqual(button.text(), "Zoom to 150%")
-        self.assertIn("text is small", button.toolTip())
+        # It says why it is there, not only what it does (power review).
+        self.assertEqual(button.text(), "Small text: zoom to 150%?")
+        self.assertIn("text on this page is small", button.toolTip())
+        self.assertIn("Click to zoom", button.toolTip())
         self.settle()
         self.assertAlmostEqual(small.zoomFactor(), 1.0)
         # Another tab has no offer; back on this one it is still there.
         self.window._switch_tab(self.window.tabs.index(normal))
         self.assertFalse(button.isVisible())
         self.window._switch_tab(self.window.tabs.index(small))
-        self.assertEqual(button.text(), "Zoom to 150%")
+        self.assertEqual(button.text(), "Small text: zoom to 150%?")
         button.click()
         self.assertAlmostEqual(small.zoomFactor(), 1.5)
         self.assertEqual(button.text(), "150%")

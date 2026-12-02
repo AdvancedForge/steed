@@ -560,6 +560,89 @@ class TabStripTests(unittest.TestCase):
                     with self.subTest(position=position, style=style, looks=looks):
                         self.assertTrue(self.js(marked % json.dumps(looks)))
 
+    def test_a_group_chip_wears_the_themes_colours_and_shows_when_folded(self):
+        # Everyday review, round 8: the chip was a flat block of blue, and a
+        # folded group showed only a count.
+        window = self.window
+        window._new_tab(url="about:blank")
+        window._new_tab(url="about:blank")
+        window._set_tab_group_existing(1, "Headphones")
+        window._set_tab_group_existing(2, "Headphones")
+        chip = "document.querySelector('.group-chip')"
+        self.wait(lambda: self.js(f"!!{chip}"))
+        look = (
+            "(c => { const s = getComputedStyle(c); return [s.color,"
+            " s.backgroundColor, getComputedStyle(document.body).color,"
+            " c.querySelector('.group-count')?.textContent ?? '',"
+            " getComputedStyle(c, '::after').content, s.boxShadow]; })"
+            f"({chip})"
+        )
+        text, fill, ink, count, arrow, _ = self.js(look)
+        self.assertEqual(text, ink)  # The strip's own text colour, not white.
+        # A tint, not a block (color-mix gives "color(srgb … / 0.2)").
+        self.assertRegex(fill, r"/ 0\.\d+\)$|, 0\.\d+\)$")
+        self.assertEqual((count, arrow), ("", "none"))
+        group = window.tab_manager.ensure_group("Headphones")
+        window.toggle_group(group.group_id)
+        self.wait(lambda: self.js(f"{chip}.getAttribute('aria-expanded')") == "false")
+        _, _, _, count, arrow, shadow = self.js(look)
+        self.assertEqual(count, "2 tabs")
+        self.assertEqual(arrow, '"▸"')
+        self.assertNotEqual(shadow, "none")  # Its tabs, stacked behind it.
+        self.assertIn("click to show them", self.js(f"{chip}.title"))
+
+    def test_the_current_tab_stands_out_in_the_dark(self):
+        # Everyday review, round 8: in dark mode the selected tab barely
+        # stood out. In the dark it has a line in the accent colour, in every
+        # look; a grouped one keeps its group's colour first.
+        window = self.window
+        window._new_tab(url="about:blank")
+        window._new_tab(url="about:blank")
+        window._switch_tab(1)
+        self.wait(lambda: self.js("!!document.querySelector('.tab.active')"))
+        lined = """((looks, grouped) => {
+          if (!document.getElementById('still')) {
+            const s = document.createElement('style'); s.id = 'still';
+            s.nonce = document.querySelector('style[nonce]').nonce;
+            s.textContent = '* { transition: none !important; }';
+            document.head.append(s);
+          }
+          for (const look of ['glass', 'frost', 'lumen', 'native-dark'])
+            document.documentElement.classList.toggle(look, looks.includes(look));
+          const colour = value => {
+            const probe = document.createElement('i'); probe.style.color = value;
+            document.body.append(probe);
+            const found = getComputedStyle(probe).color; probe.remove(); return found;
+          };
+          const tab = document.querySelector('.tab.active');
+          const accent = colour(getComputedStyle(tab).getPropertyValue('--tab-accent'));
+          const other = document.querySelector('.tab:not(.active)');
+          const shadow = getComputedStyle(tab).boxShadow;
+          return [shadow.includes(accent), getComputedStyle(other).boxShadow.includes(accent),
+                  !grouped || shadow.startsWith(colour(tab.style.getPropertyValue('--group')))];
+        })(%s, %s)"""
+        for grouped in (False, True):
+            if grouped:
+                window._set_tab_group_existing(1, "News")
+                window._set_tab_group_existing(2, "News")
+                # A colour of its own (an automatic first one is the accent).
+                news = window.tab_manager.ensure_group("News")
+                window.set_group_color(news.group_id, "green")
+                window._switch_tab(1)
+                self.wait(
+                    lambda: self.js("!!document.querySelector('.tab.active.grouped')")
+                )
+            for looks in ([], ["lumen"], ["glass", "lumen"], ["glass", "frost"]):
+                with self.subTest(looks=looks, grouped=grouped):
+                    dark = json.dumps([*looks, "native-dark"])
+                    self.assertEqual(
+                        self.js(lined % (dark, json.dumps(grouped))),
+                        [True, False, True],
+                    )
+                    # In the light the looks are as they were.
+                    light = self.js(lined % (json.dumps(looks), json.dumps(grouped)))
+                    self.assertFalse(light[0])
+
     def test_pinned_tabs_stay_first_render_compact_and_persist(self):
         window = self.window
         window._new_tab(url="about:blank", title="Second")

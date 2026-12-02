@@ -530,6 +530,93 @@ class HtmlSettingsTests(unittest.TestCase):
         )
         self.assertNotEqual(self.value(dialog, display), "none")
 
+    def test_pointing_at_a_setting_never_moves_the_page(self):
+        # Power review, round 8: pointing at Resist fingerprinting showed its
+        # details (they opened on hover), the Ad blocking card moved down
+        # under the pointer and the click missed. The details open with More,
+        # a click, and pointing changes nothing.
+        from PyQt6.QtTest import QTest
+
+        window, dialog = self.loaded(section="privacy")
+        row = "document.querySelector('label[for=resist_fingerprinting]')"
+        card = "document.querySelector('button[data-page=adblock]')"
+        top = f"{card}.getBoundingClientRect().top"
+        middle = self.value(
+            dialog,
+            f"(() => {{ {row}.scrollIntoView({{block: 'center'}});"
+            f" const r = {row}.getBoundingClientRect();"
+            " return [r.left + r.width / 3, r.top + r.height / 2]; })()",
+        )
+        # Settled where it scrolled to (scrolling may glide).
+        before, last = None, self.value(dialog, top)
+        while before != last:
+            time.sleep(0.15)
+            before, last = last, self.value(dialog, top)
+        view = dialog.surface.view
+        QTest.mouseMove(view.focusProxy() or view, QPoint(*map(int, middle)))
+        self.wait_for(lambda: self.value(dialog, f"{row}.matches(':hover')"))
+        more = f"{row}.querySelector('.more')"
+        display = f"getComputedStyle({more}).display"
+        self.assertEqual(self.value(dialog, display), "none")
+        self.assertEqual(self.value(dialog, top), before)
+        # More shows the rest, and leaves the switch as it was.
+        toggle = f"{row}.querySelector('.more-toggle')"
+        self.assertEqual(self.value(dialog, f"{toggle}.textContent"), "")
+        self.assertEqual(
+            self.value(dialog, f"getComputedStyle({toggle}, '::after').content"),
+            '"More"',
+        )
+        self.value(dialog, f"{toggle}.click(); true")
+        self.assertNotEqual(self.value(dialog, display), "none")
+        self.assertEqual(self.value(dialog, f"{toggle}.ariaExpanded"), "true")
+        self.assertFalse(self.value(dialog, "$('resist_fingerprinting').checked"))
+        self.assertFalse(dialog.state["preferences"]["resist_fingerprinting"])
+        self.value(dialog, f"{toggle}.click(); true")
+        self.assertEqual(self.value(dialog, display), "none")
+
+    def test_rarely_used_fields_wait_behind_more_options(self):
+        # Too much text (all three reviewers, round 8): the cookie banner card
+        # showed four fields and a home-folder path, the tracking card three.
+        # Their rarely used fields wait behind More options; searching finds
+        # them and opens it.
+        window, dialog = self.loaded(section="privacy")
+        hidden = "(id => !document.getElementById(id).checkVisibility())"
+        for field in (
+            "cookie_banners_agents",
+            "cookie_banner_skip",
+            "cookie_banner_rules_file",
+            "link_rules_extra",
+        ):
+            with self.subTest(field=field):
+                self.assertTrue(self.value(dialog, f"{hidden}('{field}')"))
+        for field in ("cookie_banners", "link_rules"):  # The choice itself shows.
+            self.assertFalse(self.value(dialog, f"{hidden}('{field}')"))
+        self.assertNotIn(
+            "/home/you",
+            self.value(
+                dialog,
+                "document.getElementById('cookie_banner_rules_file').placeholder",
+            ),
+        )
+        box = "document.getElementById('settings-search')"
+        self.value(
+            dialog,
+            f"{box}.value = 'leave these sites'; {box}.dispatchEvent(new Event('input'));"
+            " true",
+        )
+        self.assertFalse(self.value(dialog, f"{hidden}('cookie_banner_skip')"))
+        self.value(
+            dialog, f"{box}.value = ''; {box}.dispatchEvent(new Event('input')); true"
+        )
+        self.assertTrue(self.value(dialog, f"{hidden}('cookie_banner_skip')"))
+        # A click on More options shows them.
+        self.value(
+            dialog,
+            "document.getElementById('cookie_banner_skip').closest('details')"
+            ".querySelector('summary').click(); true",
+        )
+        self.assertFalse(self.value(dialog, f"{hidden}('cookie_banner_skip')"))
+
     def test_saving_keeps_the_settings_tab_open(self):
         window, dialog = self.loaded(section="view")
         tab = window.tabs[window.current_tab_index]
@@ -903,7 +990,10 @@ class HtmlSettingsTests(unittest.TestCase):
         )
         self.assertIn("command palette", self.value(dialog, card + ".textContent"))
         with patch.object(window, "edit_shortcuts") as opened:
-            self.value(dialog, card + ".querySelector('button').click(); true")
+            # Its own button (its line's More is a button too).
+            self.value(
+                dialog, card + ".querySelector('button[data-action]').click(); true"
+            )
             self.wait_for(lambda: opened.called)
         search("")
         with patch.object(window, "edit_shortcuts") as opened:
@@ -1052,7 +1142,8 @@ class HtmlSettingsTests(unittest.TestCase):
         with patch.object(window, "_open_import") as opened:
             self.value(
                 dialog,
-                "document.querySelector('#import-card button').click(); true",
+                "document.querySelector('#import-card button[data-action]').click();"
+                " true",
             )
             self.wait_for(lambda: opened.called)
 

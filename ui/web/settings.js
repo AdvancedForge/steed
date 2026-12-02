@@ -161,6 +161,25 @@ document.addEventListener('keydown', event => {
 });
 new QWebChannel(qt.webChannelTransport, channel => { bridge = channel.objects.interface; bridge.ready(STEED_GENERATION); });
 
+// A setting's details: behind a small More after its line, opened with a
+// click (never by pointing at it). Its label is drawn by CSS, so searching
+// and the line's text never count it.
+for (const more of document.querySelectorAll('.more')) {
+  const toggle = document.createElement('button');
+  toggle.type = 'button'; toggle.className = 'more-toggle';
+  toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-label', 'More about this');
+  more.after(toggle);
+}
+document.addEventListener('click', event => {
+  const toggle = event.target.closest('.more-toggle');
+  if (!toggle) return;
+  // Inside a switch's label: it opens the details, never flips the switch.
+  event.preventDefault(); event.stopPropagation();
+  const open = toggle.getAttribute('aria-expanded') !== 'true';
+  toggle.setAttribute('aria-expanded', String(open));
+  toggle.previousElementSibling.classList.toggle('open', open);
+}, true);
+
 // The search engine: a choice from the list, or Other… for any address.
 function syncSearchChoice() {
   const field = $('search_engine'), choice = $('search_choice');
@@ -335,6 +354,9 @@ function applySearch() {
         const shown = hits.length > 0 || says(child, terms);
         miss(child, !shown);
         if (shown && child.tagName === 'DETAILS' && !child.open) { child.open = true; opened.add(child); }
+        // A card's More options open when the words found are in them.
+        for (const more of shown ? child.querySelectorAll('details.card-more:not([open])') : [])
+          if (says(more, terms)) { more.open = true; opened.add(more); }
         if (shown) { any = true; first = first || child; }
       } else if (child.classList.contains('directory')) {
         let some = false;

@@ -20,8 +20,10 @@ open each setup directly, noting any coding agent already installed. **A coding
 agent** picks Codex or Claude Code for the sidebar's chats, whichever is
 installed (asking which when both are); **Use another agent…** there adds any
 other agent by its name and the command that starts it. Every
-step can be skipped; **Start browsing** (or *Skip the tour*)
-completes it, and Settings → Everything → Welcome takes it again.
+step can be skipped: **I'll explore myself**, beside the step names on every
+step, starts browsing with Steed's defaults; *Your things* ends with **Start
+browsing**, so the agent step is a choice after it (**Next: an assistant
+(optional)**); and Settings → Everything → Welcome takes it again.
 
 The questions are optional, and each answer sets a few defaults at once and
 says which under it (all can be changed later):
@@ -56,9 +58,10 @@ Tabs…) opens its panel, while pages (Settings, Style, Customize) wait for a
 click; Customize New Tab shows the background as three pictures (photo, colour,
 your image) and what goes with the one chosen, with the rest under *More
 options*; the agent sidebar shows one way to start (others under *Other ways
-to start*); Settings and Steed's full pages show each explanation as one
-quiet line that opens when you point at the setting, and Settings shows its
-Save bar only when something changed. **Settings → Everything** lists every
+to start*); Settings shows each explanation as one quiet line, the rest
+behind its **More** (a click: pointing at a setting never changes the page,
+so nothing moves under the pointer), and shows its Save bar only when
+something changed. **Settings → Everything** lists every
 Steed page, grouped (browsing, privacy and security, look, agents, more),
 each a click away.
 `steed:newtab` is both the initial Home and New Tab address. Change them separately
@@ -359,7 +362,12 @@ The menu bar has six categories, in this order:
   Chrome's settings links do. Opened on its own (a menu, a shortcut such as
   Ctrl+H, the command palette, New Tab or Welcome), a page gets a tab of its
   own, even with Settings open; typed into the address bar, it shows in the
-  tab you typed in. Settings itself always goes back to its one tab. Agents
+  tab you typed in. Such a page has **‹ Settings** above its title, its way
+  back in: Settings opens at the section with the page's card (Privacy &
+  security for Ad blocking, View for Style…, Everything for the rest), in the
+  Settings tab if there is one, or else in the page's own tab (Back returns
+  to the page). Settings says it holds all of Steed ("every Steed page is
+  under Everything"). Settings itself always goes back to its one tab. Agents
   keeps a tab of its own either way.
 - **Bookmarks and History:** Bookmark This Page, Manage Bookmarks, Browsing
   History (with when you visited each page and its address, a long one
@@ -370,8 +378,15 @@ The menu bar has six categories, in this order:
   agent to read (Summarise Tabs, Compare Tabs, a tab attached to a chat) leaves
   History as it was, and an agent's own private browsing never enters it.
   **Tabs → Tab Groups** assigns/removes the current tab's group, collapses/expands
-  that group, and opens Manage Tab Groups. Right-click a tab for New Tab to the
-  Right, Reload, Duplicate, Pin/Unpin, Mute, Copy Link Address, Add to Group / Remove from
+  that group, and opens Manage Tab Groups. **Add Tab to New Group…** (a tab's
+  right-click) makes a group in one small box at the tab: its name (left
+  empty, "Group") and its colour (**Automatic**, which matches Steed's
+  colours, the first group taking the accent, or one of nine). A group's chip
+  wears the strip's colours with the group's as a tint, an edge and a dot;
+  folded away, it shows how many tabs it holds, an arrow, and its tabs as a
+  stack behind it. Right-click a tab for New Tab to the
+  Right, Reload, Duplicate, Pin/Unpin, Mute, Copy Link Address, Add to New
+  Group / Add to Group (once there are groups) / Remove from
   Group, Move Tab to Window, Close, Close Other Tabs, Close Tabs to the Right and
   Reopen Closed Tab; **More** holds the rest (Keep This Tab Loaded, which sits
   beside Mute instead while background tabs freeze or unload within the hour,
@@ -620,7 +635,11 @@ closes either, as a popup closes. In the panel you can choose:
   answer): your most visited sites under the search box, from your history,
   up to eight; until you have visited some, a line says they will appear
   there. A site
-  counts every visit to any of its pages, and its tile opens its front page;
+  counts every visit to any of its pages, and its editions are one site
+  (en.wikipedia.org and m.wikipedia.org count for wikipedia.org); its tile
+  opens the front page of the edition you visit most and is named as people
+  know it (the site's own spelling in its titles, "DuckDuckGo", or its front
+  page's short title, "Hacker News", on up to two lines);
   a tile shows the site's icon once a tab of the site has shown it (kept in
   the profile's `site_icons.json`, forgotten with the site's history; not in
   incognito), its first letter until then;
@@ -813,7 +832,8 @@ browsing data):
   **Leave them for me to answer** does nothing. **On your agents' own pages**
   can differ (the same as yours by default), so an agent's pages can clear
   banners while you answer your own; agents working in your tabs follow your
-  choice. **Leave these sites alone** takes site names (and their
+  choice. Under the card's **More options** (with **On your agents' own
+  pages**), **Leave these sites alone** takes site names (and their
   subdomains), and **Your own rules file** adds rules in autoconsent's JSON
   format (a list, or `{"autoconsent": [...]}`) to the built-in ones. It uses
   DuckDuckGo's [autoconsent](https://github.com/duckduckgo/autoconsent)
@@ -1030,7 +1050,8 @@ and a capsule address field rest on the light.
   Settings, History, Downloads, Passwords…); sites without an icon show a
   quiet globe.
 - **Motion that answers you.** The current tab sits in a lit capsule that
-  glides to the tab you pick; new tabs grow into place; switching tabs
+  glides to the tab you pick (in dark mode, in every look, it also has a line
+  in the accent colour on its outer edge, so it stands out); new tabs grow into place; switching tabs
   cross-fades the pages; toolbar buttons fade a capsule in under the
   pointer; the address field glows in the accent colour while you type;
   menus are frosted, rounded panels that rise into place.
@@ -1116,6 +1137,13 @@ custom CSS still win.
 The ☰ menus (toolbar and New Tab) and their sections use the toolbar's
 colours, including colours taken from the new tab photo, and are compact:
 about Chrome's menu width, as tall as their items (long sections scroll).
+The toolbar's ☰ menu itself starts with what people open it for, as in
+Chrome and Firefox, each with its key: New Tab, New Window, New Incognito
+Window; History, Downloads, Bookmarks; a **Zoom − 100% +** row with full
+screen (the menu stays open while you zoom; a plain menu shows the three as
+a sub-menu); Print…, Find in Page…, Save Page As…; Command Palette…,
+Settings…; then its sections, and **Quit Steed** last. It has no title or
+footer, so it shows whole without scrolling on a laptop screen.
 A section opened from the New Tab ☰ menu appears beside the menu (on its
 left when there is no room on the right), never over it, and a sub-menu
 (such as Extensions ›) opens as its own panel beside the section. Hovering
@@ -1174,10 +1202,13 @@ for it. Off by default; existing style settings are kept when it is added.
 The top menu bar and the bottom status bar are hidden by default; the
 toolbar's ☰ button and the new tab's ☰ open the same menus (the toolbar's ☰
 starts with New Tab, New Window, New Incognito Window, History, Downloads,
-Bookmarks, Command Palette and Settings, above the menus), and View → Show
+Bookmarks, a Zoom row, Print, Find, Save Page As, Command Palette and
+Settings, above the menus, and ends with Quit), and View → Show
 Top Menu Bar (Ctrl+Shift+M) or Show Bottom Status Bar brings them back. With
 the status bar hidden, its messages (not loading progress, nor which tab of how
-many is selected) show for a few seconds at the bottom left of the window.
+many is selected; "Declined the cookie banner", "Saved…") show for a few
+seconds as a note at the bottom middle of the window, in the toolbar's
+colours the other way round, so they stand out in light and dark.
 
 Hovering a tab shows one card: its title and site, its state (frozen,
 unloaded, kept loaded, pinned) and, with previews on, a snapshot: live for
@@ -1524,7 +1555,8 @@ scanner.
 ### Media controls and Mini Player
 
 While a tab plays sound, a **⏸ title** button appears in the address bar (a
-`media` toolbar component; **▶** once paused). Its menu offers **Pause/Play**,
+`media` toolbar component; **▶** once paused), a filled chip with room on
+both sides so it reads as a button. Its menu offers **Pause/Play**,
 **Mute Tab**, **Go to Tab** and **Open Mini Player**; **View → Media → Play or Pause
 Media** and **View → Media → Mini Player** do the same. The title comes from the site's
 Media Session information when it gives one, otherwise the tab title.
@@ -1615,8 +1647,8 @@ current site's menu:
   and applies to every tab on it.
 - **Allow offers to enlarge small text** — when a page's typical text (the
   median size of its paragraphs, list items and table cells) is under 13 px
-  and the site has no zoom of its own, the toolbar offers **Zoom to 150%** (up
-  to 150%, so text is about 15 px). Nothing moves until you click it; then the
+  and the site has no zoom of its own, the toolbar offers **Small text: zoom
+  to 150%?** (up to 150%, so text is about 15 px; its tooltip says why). Nothing moves until you click it; then the
   site keeps that zoom. Ctrl+0 afterwards stops the offers for the site, as
   does this switch; **Offer to enlarge small text** in Settings turns them off
   everywhere.
@@ -1705,7 +1737,9 @@ memory. Incognito never saves or fills passwords.
   ask — `Ctrl+Shift+L`, or the key button beside the address bar — so a page
   that embeds another site cannot get it filled silently; frames always get
   their own site's logins. Forms that would send to another site are never
-  filled. The key button lists the site's logins (and embedded frames') to fill
+  filled. The key button (its tooltip says *Passwords: fill, copy or save a
+  login for this site*, and its menu is titled *Passwords for* the site) lists
+  the site's logins (and embedded frames') to fill
   or copy, copies a current one-time code, and **Generate strong password**
   fills a sign-up or change-password form and copies the password. Copied
   passwords and codes are marked as secret for clipboard managers and cleared
@@ -2303,4 +2337,4 @@ chooses the first download still shown. Select a row and use **Copy path** to co
 its full destination path,
 including when the file is still downloading or is no longer available.
 
-Open **Tools → Ad Blocking** to download/update EasyList and EasyPrivacy, toggle filtering, add host-name exceptions, turn on the **annoyances list** (off by default: Fanboy's Annoyance List from easylist.to, `https://easylist.to/easylist/fanboy-annoyance.txt`, which hides what EasyList leaves alone: a site's own pop-ups and promotions, newsletter boxes, cookie notices, which it includes from the EasyList Cookie List, and social buttons), give the https addresses of **other lists** to download with them (up to five, in `adblock_lists`), or write **your own rules**, one per line in the same syntax as the lists: `||ads.example.com^` blocks a site's requests, `example.com##.cookie-banner` hides an element there, and `@@||example.com^` lets a site through (up to 1,000 rules, kept in `adblock_rules` in `config.json`). Your rules are compiled with the lists and survive list updates. Blocking is on from the start, with a short starter list of ad and tracker networks that ships with the browser; download the full lists for broader coverage. The page says whether blocking is on and what it uses, and shows how many requests were blocked since Steed started and the sites most of them came from; pages without ads or trackers on the lists have nothing to block, and new lists apply to pages you open or reload after the download. Turning the annoyances list or a list of your own on downloads it with EasyList and EasyPrivacy at once; turning one off removes its rules at once, downloading nothing. Rule compilation runs off the GUI thread, and a failed update keeps the last working rules: when EasyList or EasyPrivacy can't be downloaded nothing changes, and when an optional list can't be, the others update and it keeps its last copy (the page says which). Network blocking applies immediately, while cosmetic (CSS) hiding is applied once most of a page is there (before its last images and ad scripts finish), again when it has loaded, and once more a few seconds later for ads and pop-ups the page adds afterwards — reload pages after changing exceptions. Same-origin frames, including nested frames and `srcdoc`, receive their own CSS rules; each pass covers up to 32 documents and eight frame levels. Cross-origin frames cannot be inspected. Scriptlets and resource redirects are not enabled, and unsupported filters are not presented as full uBlock compatibility: the page says plainly that ads a site plays from its own servers, such as YouTube's video ads, still show, and so can a site's own pop-ups and offers and the space it keeps empty for an ad (the annoyances list hides many such pop-ups; a rule of your own hides one).
+Open **Tools → Ad Blocking** to download/update EasyList and EasyPrivacy, toggle filtering, add host-name exceptions, turn on the **annoyances list** (off by default: Fanboy's Annoyance List from easylist.to, `https://easylist.to/easylist/fanboy-annoyance.txt`, which hides what EasyList leaves alone: a site's own pop-ups and promotions, newsletter boxes, cookie notices, which it includes from the EasyList Cookie List, and social buttons), and, under **Your own lists and rules** (open from the start once you have some), give the https addresses of **other lists** to download with them (up to five, in `adblock_lists`), or write **your own rules**, one per line in the same syntax as the lists: `||ads.example.com^` blocks a site's requests, `example.com##.cookie-banner` hides an element there, and `@@||example.com^` lets a site through (up to 1,000 rules, kept in `adblock_rules` in `config.json`). Your rules are compiled with the lists and survive list updates. Blocking is on from the start, with a short starter list of ad and tracker networks that ships with the browser; download the full lists for broader coverage. The page says whether blocking is on and what it uses, and shows how many requests were blocked since Steed started and the sites most of them came from; pages without ads or trackers on the lists have nothing to block, and new lists apply to pages you open or reload after the download. Turning the annoyances list or a list of your own on downloads it with EasyList and EasyPrivacy at once; turning one off removes its rules at once, downloading nothing. Rule compilation runs off the GUI thread, and a failed update keeps the last working rules: when EasyList or EasyPrivacy can't be downloaded nothing changes, and when an optional list can't be, the others update and it keeps its last copy (the page says which). Network blocking applies immediately, while cosmetic (CSS) hiding is applied once most of a page is there (before its last images and ad scripts finish), again when it has loaded, and once more a few seconds later for ads and pop-ups the page adds afterwards — reload pages after changing exceptions. Same-origin frames, including nested frames and `srcdoc`, receive their own CSS rules; each pass covers up to 32 documents and eight frame levels. Cross-origin frames cannot be inspected. Scriptlets and resource redirects are not enabled, and unsupported filters are not presented as full uBlock compatibility: the page says plainly, in one line, that ads a site plays from its own servers, such as YouTube's video ads, still show, and **More about what it blocks** adds that so can a site's own pop-ups and offers and the space it keeps empty for an ad (the annoyances list hides many such pop-ups; a rule of your own hides one). Each of the page's notes is one line.

@@ -107,6 +107,8 @@ BUTTON_ICONS = {
 
 # The media button's text at most (pixels): "⏸ " and the start of the title.
 MEDIA_TEXT_WIDTH = 120
+# The key button says what it is: it was taken for agent permissions.
+PASSWORDS_TIP = "Passwords: fill, copy or save a login for this site"
 
 # Spacing per density; the address input always keeps its width.
 DENSITY_METRICS = {
@@ -432,7 +434,7 @@ class AddressBar(QWidget):
         self.site_kind = "search"
         self.passwords_btn = QPushButton()
         self.passwords_btn.setAccessibleName("Passwords")
-        self.passwords_btn.setToolTip("Passwords for this site")
+        self.passwords_btn.setToolTip(PASSWORDS_TIP)
         self.passwords_btn.clicked.connect(self.passwords_requested.emit)
         self.zoom_btn = QPushButton("100%")
         self.zoom_btn.setObjectName("TextButton")
@@ -447,9 +449,11 @@ class AddressBar(QWidget):
         self.downloads_btn.setAccessibleName("Downloads")
         self.downloads_btn.clicked.connect(self.downloads_requested.emit)
         self.downloads_shown = False
-        # Appears while a tab plays media.
+        # Appears while a tab plays media: a chip with room around it, so it
+        # reads as a button (the everyday review found "▶ Sony WH-1000X…"
+        # squeezed between two icons).
         self.media_btn = QPushButton()
-        self.media_btn.setObjectName("TextButton")
+        self.media_btn.setObjectName("MediaButton")
         self.media_btn.setAccessibleName("Media controls")
         self.media_btn.clicked.connect(self.media_requested.emit)
         self.media_shown = False
@@ -563,9 +567,13 @@ class AddressBar(QWidget):
         self.zoom_offer = offer if percent == 100 else 0
         self.zoom_shown = percent != 100 or bool(self.zoom_offer)
         if self.zoom_offer:
-            self.zoom_btn.setText(f"Zoom to {offer}%")
+            # Why it is there, then what it does (an offer: nothing changes
+            # until you click it).
+            self.zoom_btn.setText(f"Small text: zoom to {offer}%?")
+            reset = self.keys.get("zoom_reset", "")
             self.zoom_btn.setToolTip(
-                f"This page's text is small: zoom to {offer}% to read it more easily"
+                f"The text on this page is small. Click to zoom this site to "
+                f"{offer}%" + (f"; {reset} goes back." if reset else ".")
             )
         else:
             self.zoom_btn.setText(f"{percent}%")
@@ -800,7 +808,7 @@ class AddressBar(QWidget):
         self.reload_btn.setToolTip(with_keys("Reload", keys.get("reload", "")))
         fill = keys.get("fill_login", "")
         self.passwords_btn.setToolTip(
-            "Passwords for this site" + (f" ({fill} to fill)" if fill else "")
+            PASSWORDS_TIP + (f" ({fill} fills one)" if fill else "")
         )
         if not self.zoom_offer:
             self.zoom_btn.setToolTip(

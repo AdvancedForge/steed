@@ -24,6 +24,13 @@ class PaletteTests(unittest.TestCase):
         self.assertEqual(colors["Work"], AUTOMATIC[0])
         self.assertEqual(colors["News"], AUTOMATIC[1])
 
+    def test_the_first_automatic_colour_is_the_browsers_accent(self):
+        # A first group was a flat blue whatever the theme (everyday review).
+        records = [{"group": name} for name in ("Work", "News")]
+        colors = group_palette(records, {}, accent="#b5651d")
+        self.assertEqual(colors, {"Work": "#b5651d", "News": AUTOMATIC[1]})
+        self.assertEqual(group_palette(records, {}, accent="red")["Work"], AUTOMATIC[0])
+
 
 class GroupTests(unittest.TestCase):
     @classmethod
@@ -78,6 +85,59 @@ class GroupTests(unittest.TestCase):
         members = [i for i, t in enumerate(window.tabs) if t.group_id == group.group_id]
         self.assertEqual(members, list(range(members[0], members[-1] + 1)))
         self.assertEqual(len(members), 3)
+
+    def test_a_new_group_is_named_and_coloured_from_the_tab_in_one_box(self):
+        # Everyday review, round 8: the first group took right-click → Add Tab
+        # to Group → New Group… → a name box with no colour.
+        from PyQt6.QtWidgets import QDialog
+
+        from ui.html_dialog import HtmlDialog
+
+        window = self.window
+        tab = window._new_tab(url="about:blank", return_tab=True)
+        index = window.tabs.index(tab)
+
+        def menu_of(i):
+            with patch.object(window, "_show_html_menu") as shown:
+                window._show_tab_menu(i, QPoint(10, 10))
+            return shown.call_args.args[0]
+
+        def visible(menu):
+            return [a.text() for a in menu.actions() if a.isVisible() and a.text()]
+
+        shown = visible(menu_of(index))
+        self.assertIn("Add Tab to New Group…", shown)
+        self.assertNotIn("Add Tab to Group", shown)  # No groups to add it to yet.
+        answers = []
+
+        def answer(host):
+            box = host.source
+            # One box: a name and a colour, Automatic to begin with.
+            answers.append((box.name.text(), box.color.currentData()))
+            box.name.setText(answers[0][0] and "Ignored" or "Headphones")
+            box.color.setCurrentIndex(box.color.findData("green"))
+            return QDialog.DialogCode.Accepted
+
+        with patch.object(HtmlDialog, "exec", answer):
+            next(
+                a
+                for a in menu_of(index).actions()
+                if a.text() == "Add Tab to New Group…"
+            ).trigger()
+        self.assertEqual(answers, [("", "")])
+        self.assertEqual(tab.group, "Headphones")
+        group = window.tab_manager.ensure_group("Headphones")
+        self.assertEqual(group.color, "green")
+        self.assertEqual(
+            window.tab_bar.group_colors, {"Headphones": GROUP_COLORS["green"]}
+        )
+        # With a group, the tab menu offers it too.
+        other = window._new_tab(url="about:blank", return_tab=True)
+        self.assertIn("Add Tab to Group", visible(menu_of(window.tabs.index(other))))
+        # Left unnamed, a new group is a group all the same.
+        with patch.object(HtmlDialog, "exec", lambda host: QDialog.DialogCode.Accepted):
+            window._handle_group_rename_request(window.tabs.index(other), new=True)
+        self.assertEqual(other.group, "Group")
 
     def test_the_group_name_box_opens_at_its_tab(self):
         # It opened where the menu was clicked, sized for a settings page:

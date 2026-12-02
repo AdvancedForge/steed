@@ -1781,15 +1781,28 @@ class BrowserWindow(QMainWindow):
         self.download_manager.changed.connect(self._downloads_changed)
         self.download_manager.finished.connect(self._download_finished)
         self.browser_menu = QMenu(self)
-        from ui.menu_layout import everyday
+        from ui.menu_layout import EVERYDAY_LAST, everyday
 
+        # Zoom − 100% + as one row of the ☰ menu (its buttons in Steed's
+        # menu; a sub-menu of the three in a plain one).
+        self.zoom_row = QMenu("Zoom", self)
+        self.zoom_row.addActions(
+            [self.zoom_out_action, self.zoom_reset_action, self.zoom_in_action]
+        )
+        self.zoom_row.menuAction().setProperty("steed_zoom", True)
         # Settings, History, Downloads and the like at the top; the rest in
-        # the menus below them.
-        for group in everyday(self._layout_menus):
+        # the menus below them, and Quit last.
+        for group in everyday(self._layout_menus, {"Zoom": self.zoom_row.menuAction()}):
             self.browser_menu.addActions(group)
             self.browser_menu.addSeparator()
         for menu in self._layout_menus.values():
             self.browser_menu.addMenu(menu)
+        self._browser_menu_last = [
+            action
+            for group in everyday(self._layout_menus, groups=(EVERYDAY_LAST,))
+            for action in group
+        ]
+        self._browser_menu_tail()
         self.address_bar.menu_btn.setMenu(self.browser_menu)
         self.address_bar.workspace_btn.setMenu(self.workspaces_menu)
         self.address_bar.profile_btn.setMenu(self._layout_menus["profile"])
@@ -2570,6 +2583,20 @@ class BrowserWindow(QMainWindow):
         browser_menu = getattr(self, "browser_menu", None)
         if browser_menu is not None:
             reorder_menus(browser_menu, menus, order)
+            self._browser_menu_tail()
+
+    def _browser_menu_tail(self) -> None:
+        """Quit at the very end of the ☰ menu, after its sub-menus (moved
+        menus are added after it), with a line above it."""
+        menu, last = self.browser_menu, getattr(self, "_browser_menu_last", [])
+        if not last:
+            return
+        if getattr(self, "_browser_menu_line", None) is None:
+            self._browser_menu_line = QAction(self)
+            self._browser_menu_line.setSeparator(True)
+        for action in (self._browser_menu_line, *last):
+            menu.removeAction(action)
+            menu.addAction(action)
 
     def _apply_sidebar_layout(self) -> None:
         """Move and resize the docked agent sidebar to match the layout.
@@ -7640,6 +7667,7 @@ class BrowserWindow(QMainWindow):
             # shown is still the one from before, and may need refreshing.
             tab.load_started_at = monotonic()
         tab.load_progress = 0
+        tab.site_answered = False  # Until a load fails with the site's own page.
         tab.cosmetic_early = False  # Ads hidden once the page shows, not at its end.
         self._clear_crash_panel(tab)
         self._navigation_event(tab, "onBeforeNavigate")
@@ -7971,6 +7999,16 @@ class BrowserWindow(QMainWindow):
         browser, rather than leave a bare error."""
         if self._closing or sip.isdeleted(tab) or tab not in self.tabs:
             return
+        if code > 0:
+            # The site answered with a page of its own (a 403 or 503 with its
+            # check, as Cloudflare's "Just a moment…"): that page shows, as in
+            # Chrome, and loading it is not an error to report.
+            tab.site_answered = True
+            if (
+                tab is self._current_browser_tab()
+                and self.status_bar.currentMessage() == "Error loading page"
+            ):
+                self.status_bar.showMessage("Ready")
         if code == webengine.HTTP2_RESET:
             self._site_refused(tab, url)
         elif code == 403:
@@ -8103,7 +8141,10 @@ class BrowserWindow(QMainWindow):
         if tab == self.tabs[self.current_tab_index]:
             self._update_history_buttons()
             if ok or not getattr(tab, "quiet_stop", False):
-                self.status_bar.showMessage("Ready" if ok else "Error loading page")
+                answered = ok or getattr(tab, "site_answered", False)
+                self.status_bar.showMessage(
+                    "Ready" if answered else "Error loading page"
+                )
             self.find_bar.page_loaded()
             self._update_loading_indicator()
         tab.quiet_stop = False
@@ -8779,12 +8820,17 @@ class BrowserWindow(QMainWindow):
         )
         copy.setEnabled(not tab.url().isEmpty())
         menu.addSeparator()
+        # As in Chrome: a new group straight from the tab, named and coloured
+        # in one box; the groups there are, in a sub-menu once there are any.
+        fresh = menu.addAction(
+            "Add Tab to New Group…",
+            lambda: self._handle_group_rename_request(index, new=True),
+        )
+        fresh.setEnabled(not tab.pinned)
+        names = sorted(group.name for group in self.tab_manager.groups.values())
         groups = menu.addMenu("Add Tab to Group")
         groups.setEnabled(not tab.pinned)
-        groups.addAction("New Group…", lambda: self._handle_group_rename_request(index))
-        names = sorted(group.name for group in self.tab_manager.groups.values())
-        if names:
-            groups.addSeparator()
+        groups.menuAction().setVisible(bool(names))
         for name in names:
             action = groups.addAction(
                 name, lambda n=name: self._set_tab_group_existing(index, n)
@@ -9488,22 +9534,55 @@ class BrowserWindow(QMainWindow):
             corner.y() + strip.height() + 4,
         )
 
-    def _handle_group_rename_request(self, tab_index: int):
+    def _handle_group_rename_request(self, tab_index: int, new: bool = False):
+        """A tab's group, named and coloured in one small box at the tab: a
+        new name makes a group, another group's name joins it. new (Add Tab
+        to New Group…): a group of its own even if left unnamed."""
         if not 0 <= tab_index < len(self.tabs):
             return
-        name, ok = QInputDialog.getText(
+        tab = self.tabs[tab_index]
+        current = None if new else self.tab_manager.groups.get(tab.group_id)
+        answer = self._ask_group(tab, current)
+        if answer is None or tab not in self.tabs:
+            return
+        name, color = answer
+        tab_index = self.tabs.index(tab)
+        if not name and not new:
+            self._clear_tab_group(tab_index)
+            return
+        taken = {group.name for group in self.tab_manager.groups.values()}
+        if not name:
+            name = next(
+                f"Group {n}" if n > 1 else "Group"
+                for n in range(1, len(taken) + 2)
+                if (f"Group {n}" if n > 1 else "Group") not in taken
+            )
+        joining = name in taken and (current is None or current.name != name)
+        self._set_tab_group_existing(tab_index, name)
+        group = self.tab_manager.ensure_group(name)
+        if not joining and group.color != color:
+            # A group of its own (or this one) takes the colour chosen;
+            # joining another keeps that group's.
+            self.set_group_color(group.group_id, color)
+
+    def _ask_group(self, tab, current):
+        """The group box at tab, filled in from current (a group, or None):
+        (name, colour key) as answered, or None when cancelled."""
+        from ui.group_dialog import GroupNameDialog
+
+        box = GroupNameDialog(
             self,
-            "Tab Group",
-            "Group name:",
-            anchor=self._beside_tab(self.tabs[tab_index]),
-            size=(420, 240),
+            GROUP_COLORS,
+            current.name if current else "",
+            current.color if current else "",
         )
-        if ok:
-            group = name.strip() or None
-            if group:
-                self._set_tab_group_existing(tab_index, group)
-            else:
-                self._clear_tab_group(tab_index)
+        box.popup_anchor, box.popup_size = self._beside_tab(tab), (420, 300)
+        try:
+            if box.exec() != QDialog.DialogCode.Accepted:
+                return None
+            return box.name.text().strip(), box.color.currentData() or ""
+        finally:
+            box.deleteLater()
 
     def _set_tab_group_existing(self, tab_index: int, group_name: str):
         if 0 <= tab_index < len(self.tabs) and self.tabs[tab_index].pinned:
@@ -10782,6 +10861,15 @@ class BrowserWindow(QMainWindow):
         tab.workspace_name = name
         tab.workspace_controller = controller
         tab.native_panel = panel
+        from ui.html_surface import HtmlSurface
+
+        surface = getattr(controller, "surface", None)
+        if name != "settings" and isinstance(surface, HtmlSurface):
+            # Every Steed page is in Settings: a plain way back into it.
+            surface.settings_requested.connect(
+                lambda tab=tab: self._settings_from_page(tab)
+            )
+            surface.show_settings_link()
         panel.setParent(tab)
         panel.setGeometry(tab.rect())
         panel.show()
@@ -10796,6 +10884,23 @@ class BrowserWindow(QMainWindow):
         self._update_zoom()
         self._update_loading_indicator()
         self._update_history_buttons()
+
+    def _settings_from_page(self, tab):
+        """A Steed page's Settings link: Settings at the section that lists
+        the page, in the Settings tab if there is one, else here in place of
+        the page (Back returns to it)."""
+        from ui.management_pages import SETTINGS_SECTIONS
+
+        if self._closing or tab not in self.tabs or not tab.workspace_name:
+            return
+        section = SETTINGS_SECTIONS.get(tab.workspace_name, "everything")
+        home = self._settings_tab() or tab
+        if home is not tab:
+            self._switch_tab(self.tabs.index(home))
+        self._show_workspace_in(home, "settings")
+        if self.settings_dialog is not None:
+            self.settings_dialog.open_section(section)
+        self._focus_tab_content(home, field=True)
 
     def _detach_workspace(self, tab):
         controller = tab.workspace_controller

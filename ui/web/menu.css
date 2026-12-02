@@ -37,6 +37,16 @@ footer button:hover:enabled { color: var(--ink); background: var(--row-hover); b
 #back { width: auto; height: 24px; min-height: 24px; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); }
 #back:hover { background: var(--row-hover); color: var(--ink); }
 body.context-menu header { display: none; } body.context-menu { padding: 5px; }
+body.bare header { display: none; }
+/* The ☰ menu's zoom row: − 100% + and full screen, as in Chrome. */
+.zoom-row { box-sizing: border-box; display: flex; align-items: center; gap: 6px; height: 31px; min-height: 31px;
+  padding: 0 3px 0 10px; color: var(--ink); }
+.zoom-row .label { margin-left: 2px; }
+nav .zoom-row button { flex: none; width: auto; height: 25px; min-height: 25px; padding: 0 9px; justify-content: center;
+  border-radius: 7px; font-size: 15px; font-weight: 600; color: var(--ink); }
+nav .zoom-row button.zoom-reset { min-width: 50px; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+nav .zoom-row button.full-screen { margin-left: 4px; }
+nav .zoom-row button .icon { opacity: .78; }
 
 /* Liquid glass: a rounded panel lit from above, solid enough that the page
    behind never shows through the words (see-through, menus over pages were

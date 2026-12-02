@@ -331,7 +331,12 @@ class HtmlPageTests(unittest.TestCase):
             "rgb(11, 22, 33)",
         )
         self.assertEqual(
-            [a.text() for a in window.browser_menu.actions() if a.menu()],
+            [
+                a.text()
+                for a in window.browser_menu.actions()
+                # The zoom row is a sub-menu only in a plain menu.
+                if a.menu() and not a.property("steed_zoom")
+            ],
             ["Tools", "Profile", "Tabs", "View", "Bookmarks and History", "Agents"],
         )
 

@@ -88,6 +88,35 @@ class HtmlMenuTests(unittest.TestCase):
             )
             host.reject()
 
+    def test_the_ad_blocking_page_says_one_line_each_with_the_rest_a_click_away(self):
+        # Too much text (all three reviewers, round 8): the page showed four
+        # paragraphs and every field. What it can't block stays in one line;
+        # the rest, and your own lists and rules, are a click away (open when
+        # you have some).
+        from browser.ad_blocker import LIMITS
+        from ui.adblock_dialog import SHORT_LIMITS
+
+        window = self.window()
+        service = window.adblock
+        page = AdBlockDialog(service, window)  # Goes with its window.
+        self.assertIn("YouTube's video ads", SHORT_LIMITS)
+        self.assertLess(len(SHORT_LIMITS), len(LIMITS) // 3)
+        self.assertTrue(page.limits.isHidden())
+        self.assertTrue(page.own.isHidden())
+        self.assertFalse(page.exceptions.isHidden())
+        if not service.count:
+            self.assertEqual(
+                service.summary(), "Nothing blocked yet since Steed started."
+            )
+        page.limits_button.click()
+        self.assertFalse(page.limits.isHidden())
+        self.assertEqual(page.limits.text(), LIMITS)
+        page.own_button.click()
+        self.assertFalse(page.own.isHidden())
+        # With rules of your own, they show from the start.
+        service.config.set("adblock_rules", ["||ads.example^"])
+        self.assertFalse(AdBlockDialog(service, window).own.isHidden())
+
     def test_adblock_editor_roundtrip_keeps_controller_validation_and_save(self):
         window = self.window()
         source = AdBlockDialog(window.adblock, window)
@@ -608,23 +637,94 @@ class HtmlMenuTests(unittest.TestCase):
                 "Manage Bookmarks…",
                 # Where Chrome and Firefox have it, not only under Tools.
                 "Print…",
+                # The everyday review missed them here (and a zoom row).
+                "Find in Page…",
+                "Save Page As…",
                 "Command Palette…",
                 "Settings…",
+                "Quit Steed",
             ],
         )
+        # With their keys, and Quit last of all, after the menus.
+        keys = {a.text(): a.shortcut().toString() for a in actions}
+        self.assertEqual(
+            [keys["Find in Page…"], keys["Save Page As…"], keys["Quit Steed"]],
+            ["Ctrl+F", "Ctrl+S", "Ctrl+Q"],
+        )
+        self.assertEqual(actions[-1].text(), "Quit Steed")
+        self.assertTrue(actions[-2].isSeparator())
+        # A zoom row between Bookmarks and Print: Zoom Out, Reset, Zoom In
+        # (a plain menu shows them as a sub-menu).
+        zoom = next(a for a in actions if a.property("steed_zoom"))
+        self.assertEqual(zoom.text(), "Zoom")
+        self.assertEqual(
+            [a.text() for a in zoom.menu().actions()],
+            ["Zoom Out", window.zoom_reset_action.text(), "Zoom In"],
+        )
+        # A layout that reorders the menus keeps Quit last.
+        window._apply_menu_order(["agents", "general"])
+        self.assertEqual(window.browser_menu.actions()[-1].text(), "Quit Steed")
+        actions = window.browser_menu.actions()
         # The palette finds any command by name; in View alone it went
         # unnoticed, so it sits by Settings, with its key.
         palette = next(a for a in actions if a.text() == "Command Palette…")
         self.assertEqual(palette.shortcut().toString(), "Ctrl+Shift+P")
         self.assertIn(palette, window._layout_menus["view"].actions())
         self.assertEqual(
-            [a.text() for a in actions if a.menu()],
-            ["Tools", "Profile", "Tabs", "View", "Bookmarks and History", "Agents"],
+            [a.text() for a in actions if a.menu() and not a.property("steed_zoom")],
+            ["Agents", "Tools", "Profile", "Tabs", "View", "Bookmarks and History"],
         )
         settings = next(a for a in actions if a.text() == "Settings…")
         self.assertEqual(settings.shortcut().toString(), "Ctrl+,")
         # The same item as in Tools, so it opens Settings the same way.
         self.assertIn(settings, window._layout_menus["general"].actions())
+
+    def test_the_browser_menu_zooms_in_place_and_fits_its_rows(self):
+        # A zoom row with − 100% + like Chrome's: the menu stays open while
+        # you zoom, and the ☰ menu has no title or footer, all rows.
+        window = self.window()
+        tab = window._new_tab(url="about:blank", return_tab=True)
+        popup = window._show_html_menu(
+            window.browser_menu, window.mapToGlobal(QPoint(300, 60))
+        )
+        self.ready(popup)
+        row = "document.querySelector('.zoom-row')"
+        self.wait_for(lambda: self.value(popup, f"!!{row}"))
+        self.assertEqual(
+            self.value(popup, f"{row}.querySelector('.zoom-reset').textContent"), "100%"
+        )
+        self.value(popup, f"{row}.querySelector('.zoom-in').click(); true")
+        self.wait_for(lambda: round(tab.zoomFactor() * 100) == 110)
+        self.assertFalse(popup.closed)
+        self.wait_for(
+            lambda: (
+                self.value(popup, f"{row}.querySelector('.zoom-reset').textContent")
+                == "110%"
+            )
+        )
+        self.value(popup, f"{row}.querySelector('.zoom-reset').click(); true")
+        self.wait_for(lambda: round(tab.zoomFactor() * 100) == 100)
+        # No submenu panel for it, and its keys show on the rows beside.
+        self.assertIsNone(popup.child)
+        shortcut = (
+            "[...document.querySelectorAll('nav button')].find(b =>"
+            " b.querySelector('.label')?.textContent === 'Find in Page…')"
+            ".querySelector('.shortcut').textContent"
+        )
+        self.assertEqual(self.value(popup, shortcut), "Ctrl+F")
+        hidden = "getComputedStyle(document.querySelector('{}')).display"
+        self.assertEqual(self.value(popup, hidden.format("header")), "none")
+        self.assertTrue(self.value(popup, "document.querySelector('footer').hidden"))
+        # Every row shows without scrolling, Quit at the bottom included.
+        self.assertEqual(
+            self.value(
+                popup,
+                "(n => n.scrollHeight <= n.clientHeight + 1)"
+                "(document.getElementById('items'))",
+            ),
+            True,
+        )
+        popup.close()
 
     def test_menus_over_pages_are_solid_enough_to_read(self):
         # The tab menu's see-through glass let the page behind show through
