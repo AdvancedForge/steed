@@ -2442,14 +2442,46 @@ def top_sites(entries, hidden=(), count=TOP_SITES):
     return [(site, max(hosts[site], key=hosts[site].get)) for site, _ in ranked[:count]]
 
 
+def part_of_a_site(site):
+    """Whether a host names one part of a larger site (chromewebstore.google.com,
+    docs.google.com, news.bbc.co.uk) rather than the site itself."""
+    if re.fullmatch(r"[0-9.]+", site):
+        return False
+    labels = site.split(".")
+    if len(labels) > 2 and len(labels[-1]) == 2 and len(labels[-2]) <= 3:
+        labels = labels[:-1]  # co.uk, com.au…
+    return len(labels) > 2
+
+
+# What sites put between a page's own title and their name.
+TITLE_SEPARATOR = re.compile(r" [-|—–·:] ")
+
+
+def title_name(pages):
+    """The name a site ends its pages' titles with ("… - Chrome Web Store"):
+    the commonest short last part after a separator, or ""."""
+    counts = {}
+    for entry in pages:
+        parts = TITLE_SEPARATOR.split((entry.title or "").strip())
+        last = parts[-1].strip() if len(parts) > 1 else ""
+        if 0 < len(last) <= 24:
+            counts[last] = counts.get(last, 0) + max(1, entry.visits)
+    return max(counts, key=counts.get) if counts else ""
+
+
 def site_title(site, entries):
     """A site's name for its tile, as people know it: the site's own way of
     writing it in its pages' titles ("DuckDuckGo", "Wikipedia"), or its front
-    page's short title ("Hacker News"), else its short name capitalised."""
+    page's short title ("Hacker News"), else its short name capitalised. A
+    part of a larger site goes by the name its titles give it ("Chrome Web
+    Store", not "Google": power review, r11)."""
     short = site_name(site)
     pages = [
         e for e in entries if site_host(e.url) and site_group(site_host(e.url)) == site
     ]
+    named = title_name(pages) if part_of_a_site(site) else ""
+    if named:
+        return named
     wanted = re.compile(rf"(?<![\w]){re.escape(short)}(?![\w])", re.IGNORECASE)
     for entry in sorted(pages, key=lambda e: -e.visits):
         found = wanted.search(entry.title or "")

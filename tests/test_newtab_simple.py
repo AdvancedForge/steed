@@ -1416,5 +1416,36 @@ class SimpleNewTabTests(unittest.TestCase):
         self.assertTrue(window.tab_bar.chrome["frost"].startswith("data:image/jpeg"))
 
 
+class TileNameTests(unittest.TestCase):
+    def test_a_part_of_a_larger_site_goes_by_its_own_name(self):
+        # The Chrome Web Store showed as a "Google" tile (power review, r11).
+        from browser.browsing_history import HistoryEntry
+        from services.start_pages import top_sites_row
+
+        entries = [
+            HistoryEntry(
+                "https://chromewebstore.google.com/detail/ublock-origin-lite/x",
+                "uBlock Origin Lite - Chrome Web Store",
+                9.0,
+                3,
+            ),
+            HistoryEntry(
+                "https://docs.google.com/document/d/1", "Budget - Google Docs", 8.0, 2
+            ),
+            HistoryEntry("https://news.ycombinator.com/", "Hacker News", 7.0, 2),
+            HistoryEntry(
+                "https://www.google.com/search?q=steed", "steed - Google Search", 6.0, 1
+            ),
+            HistoryEntry("https://www.bbc.co.uk/news", "Home - BBC News", 5.0, 1),
+        ]
+        row = top_sites_row({"top_sites": True}, entries, False)
+        names = [
+            part.split("</span>")[0] for part in row.split('<span class="name">')[1:]
+        ]
+        self.assertEqual(
+            names, ["Chrome Web Store", "Google Docs", "Hacker News", "Google", "BBC"]
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

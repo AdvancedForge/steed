@@ -687,7 +687,8 @@ closes either, as a popup closes. In the panel you can choose:
   (en.wikipedia.org and m.wikipedia.org count for wikipedia.org); its tile
   opens the front page of the edition you visit most and is named as people
   know it (the site's own spelling in its titles, "DuckDuckGo", or its front
-  page's short title, "Hacker News", on up to two lines);
+  page's short title, "Hacker News", on up to two lines; a part of a larger
+  site goes by the name its titles end with, "Chrome Web Store", not "Google");
   a tile shows the site's icon once a tab of the site has shown it (kept in
   the profile's `site_icons.json`, forgotten with the site's history; not in
   incognito), its first letter until then;
