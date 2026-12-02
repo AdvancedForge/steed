@@ -311,7 +311,13 @@ the cookie list), with its inspectors working and resting; and how much of the c
 renderer process, read from `/proc`; tabs of one site that share a process are
 listed together, incognito tabs without their titles, each with its profile
 when windows of more than one profile are open), each with **Unload**,
-and **Free memory now**. That unloads every background tab except those that
+and **Free memory now**. The page never moves under the pointer as it
+refreshes: every figure's card is there every time (at 0 MB too) with room for
+two lines of label, every row of the list is a button's height, and while you
+point at the list (or use it from the keyboard) its rows keep their order, a
+tab being unloaded saying **Unloading…** and then **Unloaded** in its row, until
+you leave it; what a button did is said at the foot of the window, not above the
+page. That unloads every background tab except those that
 must keep running (above), including tabs that opened another or were opened by
 one, which the engine's advice (and so the timed unloading and low memory)
 keeps; it rests idle cookie helpers, frees a closed palette and returns freed
