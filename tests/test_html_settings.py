@@ -1108,6 +1108,115 @@ class HtmlSettingsTests(unittest.TestCase):
                 self.value(dialog, "$('chat_replies').textContent"),
             )
 
+    def test_new_chats_are_chosen_in_settings_not_the_sidebar(self):
+        # Round 14 (both design reviews): the agent sidebar's "Settings and
+        # tools" read like a debug console. What a new chat starts with has
+        # its one home here: Agents → New chats.
+        from services import agent_models
+
+        window, dialog = self.loaded(section="agents")
+        providers = window.profile_manager.registry.agent_providers
+        both = [("codex", "Codex"), ("claude", "Claude Code")]
+        options = "id => [...$(id).options].map(o => o.value + '=' + o.text).join('|')"
+        with patch.object(providers, "agent_choices", return_value=both, create=True):
+            dialog.refresh()
+            self.wait_for(
+                lambda: (
+                    self.value(dialog, f"({options})('new_chat_agent')")
+                    == "codex=Codex|claude=Claude Code"
+                )
+            )
+            self.choose(dialog, "new_chat_agent", "claude")
+            self.wait_for(lambda: window.config.get("new_chat_agent") == "claude")
+            self.wait_for(
+                lambda: (
+                    "haiku=Haiku"
+                    in self.value(dialog, f"({options})('new_chat_model')")
+                )
+            )
+            self.choose(dialog, "new_chat_model", "haiku")
+            self.wait_for(
+                lambda: agent_models.chosen(window.config, "claude") == "haiku"
+            )
+            self.wait_for(
+                lambda: (
+                    self.value(dialog, "$('new_chat_model_hint').textContent")
+                    == "Fast and light, uses the least."
+                )
+            )
+            # What Claude Code and Codex bring: fewer tools cost less.
+            self.assertFalse(self.value(dialog, "$('new_chat_claude_row').hidden"))
+            self.choose(dialog, "new_chat_claude_tools", "all")
+            self.wait_for(lambda: window.config.get("claude_code_tools") == "all")
+            with patch(
+                "ui.prompts.InputDialog.getText",
+                return_value=("Bash, Read, Skill", True),
+            ):
+                self.choose(dialog, "new_chat_claude_tools", "__own")
+                self.wait_for(
+                    lambda: (
+                        window.config.get("claude_code_tools")
+                        == ["Bash", "Read", "Skill"]
+                    )
+                )
+            self.wait_for(
+                lambda: (
+                    self.value(
+                        dialog, "$('new_chat_claude_tools').selectedOptions[0].text"
+                    )
+                    == "Yours: Bash, Read, Skill"
+                )
+            )
+            self.choose(dialog, "new_chat_codex_extras", "all")
+            self.wait_for(lambda: window.config.get("codex_extras") == "all")
+            # The page you're on, and when an unused agent stops.
+            self.choose(dialog, "new_chat_page", "attach")
+            self.wait_for(lambda: window.config.get("agent_page_offer") == "attach")
+            self.assertEqual(
+                self.value(dialog, "[...$('new_chat_rest').options].map(o => o.text)"),
+                [
+                    "After 5 minutes",
+                    "After 10 minutes (default)",
+                    "After 30 minutes",
+                    "After an hour",
+                    "Never",
+                ],
+            )
+            self.choose(dialog, "new_chat_rest", "0")
+            self.wait_for(lambda: window.config.get("agent_rest_minutes") == 0)
+            window.config.set("agent_rest_minutes", 45)  # Yours, in config.json.
+            dialog.refresh()
+            self.wait_for(
+                lambda: (
+                    self.value(dialog, "$('new_chat_rest').selectedOptions[0].text")
+                    == "After 45 minutes (yours)"
+                )
+            )
+            # The agent sidebar starts new chats with them.
+            window.agent_sidebar_action.trigger()
+            self.wait_for(lambda: window.agent_sidebar is not None)
+            sidebar = window.agent_sidebar
+            sidebar._publish()
+            self.assertEqual(
+                (sidebar.state["new_agent"], sidebar.state["new_model"]),
+                ("claude", "haiku"),
+            )
+            self.choose(dialog, "new_chat_model", "sonnet")
+            self.wait_for(lambda: sidebar.state["new_model"] == "sonnet")
+        # Without Claude Code set up, nothing of it to choose.
+        with patch.object(
+            providers, "agent_choices", return_value=both[:1], create=True
+        ):
+            dialog.refresh()
+            self.wait_for(lambda: self.value(dialog, "$('new_chat_claude_row').hidden"))
+        for key, value in (
+            ("claude_code_tools", "browsing"),
+            ("codex_extras", "browsing"),
+            ("agent_page_offer", "offer"),
+            ("agent_rest_minutes", 10),
+        ):
+            window.config.set(key, value)
+
     def test_spending_has_one_place_for_both_amounts(self):
         # The amount a chat may reach before Steed asks was a small link
         # under each chat; the day's alert was on Agent activity. Settings →

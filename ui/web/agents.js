@@ -161,7 +161,7 @@ function pickMention(tab) {
   command("draft", {value: composer.value, version: ++draftVersion});
 }
 // The page you are on: offered by the message box (+ adds it, like an @),
-// or added for you to remove (Settings and tools), once per page a chat has
+// or added for you to remove (Settings → Agents → New chats), once per page a chat has
 // not had. × leaves it out of this chat.
 const declined = new Set(), added = new Set();
 function renderOffer() {
@@ -647,14 +647,14 @@ function showChosen(id, prefix = "") {
 function renderAgents(next) {
   const agents = next.agents || [];
   const known = JSON.stringify(agents.map(a => [a.id, a.name, a.where]));
-  for (const id of ["agent", "welcome-agent", "chat-agent"]) {
+  for (const id of ["welcome-agent", "chat-agent"]) {
     if ($(id).dataset.known !== known) {
       $(id).replaceChildren(...agentOptions(agents));
       $(id).dataset.known = known;
     }
   }
   const current = agents.find(a => a.id === next.new_agent) || agents[0];
-  $("agent").dataset.current = $("welcome-agent").dataset.current = current ? current.id : "";
+  $("welcome-agent").dataset.current = current ? current.id : "";
   // + is a new chat, with the agent new chats use; the others keep going.
   $("new-chat").title = current ? `Start a new chat with ${current.name}. Your other chats keep going.` : "Add an assistant";
   $("new-chat").setAttribute("aria-label", current ? `New chat with ${current.name}` : "Add an assistant");
@@ -696,13 +696,13 @@ function renderAgents(next) {
   // Chats are off (private browsing, or unavailable): nothing offers to
   // start one, so no agent, model or other way in shows either.
   visible("more-ways", next.available);
-  if (!current) { for (const id of ["welcome-model-row", "welcome-model-hint", "model-hint"]) visible(id, false); return; }
-  $("agent").value = current.id;
+  if (!current) { for (const id of ["welcome-model-row", "welcome-model-hint"]) visible(id, false); return; }
   $("welcome-agent").value = current.id;
-  showChosen("agent"); showChosen("welcome-agent", "Agent: ");
+  showChosen("welcome-agent", "Agent: ");
   const modelsKey = current.id + JSON.stringify([current.models, current.hints || {}]);
-  // The same choice under Start and in Settings and tools.
-  for (const id of ["model", "welcome-model"]) {
+  // The model a new chat starts with, under Start (Settings → Agents has
+  // the same choice).
+  for (const id of ["welcome-model"]) {
     if ($(id).dataset.key !== modelsKey) {
       $(id).replaceChildren(...current.models.map(([value, label]) => modelOption(label, value, (current.hints || {})[value])));
       // The name in the closed box, what each is for in the open list
@@ -711,17 +711,14 @@ function renderAgents(next) {
       $(id).dataset.key = modelsKey;
     }
     $(id).value = next.new_model || "";
-    // In Settings and tools it is the one new chats start with (the open
-    // chat's is the one by the message box); under Start, the new chat's.
-    showChosen(id, id === "model" ? "Model for new chats: " : "Model: ");
+    showChosen(id, "Model: ");
     // What the chosen model is for, in plain words, under it: seen without
     // opening the list (round 12, ai: "GPT-6.1 Terra (default)", Astra and
     // Fable said nothing of which is fast, cheap or careful).
     const said = (current.hints || {})[next.new_model || ""] || "";
     text(`${id}-hint`, said ? said[0].toUpperCase() + said.slice(1) + "." : "");
-    visible(`${id}-hint`, !!said && current.models.length > 1 && (id === "model" || next.available));
+    visible(`${id}-hint`, !!said && current.models.length > 1 && next.available);
   }
-  visible("model-row", current.models.length > 1);
   visible("welcome-model-row", next.available && current.models.length > 1);
 }
 
@@ -756,7 +753,6 @@ window.steedUI = {focus() {
   visible("bridge-on", next.bridge);
   visible("hide-sidebar", !!next.docked);
   $("hide-sidebar").title = next.close_key ? `Close (${next.close_key})` : "Close";
-  visible("pause-agents", next.available && !next.paused);
   visible("welcome", !next.usable);
   visible("welcome-start-row", next.available && next.has_provider);
   text("welcome-copy", next.private ? "Agent chats are off in private browsing. Switch to a regular profile to chat." : next.available ? "Ask for anything. It keeps working while you browse." : "Agent chats are unavailable. Open Connection setup from the Agents menu to check your connection.");
@@ -832,37 +828,12 @@ window.steedUI = {focus() {
   visible("cost-held", !!next.cost_held);
   text("cost-held-title", next.cost_held ? `This chat has used ${next.cost_held.spent}` : "");
   text("cost-held-text", next.cost_held ? `That's past the ${next.cost_held.limit} you chose to be asked at. Your next message waits until you say.` : "");
-  const offers = JSON.stringify(next.page_offers || []);
-  if ($("page-offer-choice").dataset.known !== offers) {
-    $("page-offer-choice").replaceChildren(...(next.page_offers || []).map(([value, label]) => option(label, value)));
-    $("page-offer-choice").dataset.known = offers;
-  }
-  $("page-offer-choice").value = next.page_offer || "offer";
-  // How long an unused agent keeps running before it stops to free memory.
-  const rests = JSON.stringify(next.rest_choices || []);
-  if ($("rest-choice").dataset.known !== rests) {
-    $("rest-choice").replaceChildren(...(next.rest_choices || []).map(([value, label]) => option(label, value)));
-    $("rest-choice").dataset.known = rests;
-  }
-  $("rest-choice").value = String(next.rest_minutes ?? "");
-  // Claude Code's tools for new chats (shown when it is set up here).
-  const toolSets = JSON.stringify(next.claude_tools_choices || []);
-  if ($("claude-tools").dataset.known !== toolSets) {
-    $("claude-tools").replaceChildren(...(next.claude_tools_choices || []).map(([value, label]) => option(label, value)));
-    $("claude-tools").dataset.known = toolSets;
-  }
-  $("claude-tools").value = next.claude_tools || "browsing";
-  visible("claude-tools-row", !!(next.claude_tools_choices || []).length);
-  // Codex's extras for new chats (shown when it is set up here).
-  const extras = JSON.stringify(next.codex_extras_choices || []);
-  if ($("codex-extras").dataset.known !== extras) {
-    $("codex-extras").replaceChildren(...(next.codex_extras_choices || []).map(([value, label]) => option(label, value)));
-    $("codex-extras").dataset.known = extras;
-  }
-  $("codex-extras").value = next.codex_extras || "browsing";
-  visible("codex-extras-row", !!(next.codex_extras_choices || []).length);
+  // What a new chat starts with (its agent, model, tools, the page you're on,
+  // when an unused agent stops) is chosen in Settings → Agents → New chats:
+  // the sidebar is for the conversation (round 14, design: its "Settings and
+  // tools" read like a debug console).
   const asks = JSON.stringify(next.cost_asks || []);
-  for (const id of ["cost-ask", "usage-cost-ask"]) {
+  for (const id of ["usage-cost-ask"]) {
     if ($(id).dataset.known !== asks) {
       $(id).replaceChildren(...(next.cost_asks || []).map(([value, label]) => option(label, value)));
       $(id).dataset.known = asks;
@@ -986,25 +957,22 @@ window.steedUI = {focus() {
   renderAttached();
   // Give tab control… and Stop chat in the ⋯ by the message box, not a row
   // of their own under it (round 12, ai: the sidebar was busy).
+  // The chat's ⋯: tab control, what it did, where it shows, Clear and Stop,
+  // and Settings… (Settings → Agents); the one place for these, beside the
+  // chat they are about.
   visible("cancel", next.can_cancel); visible("delegate", next.can_delegate);
-  visible("chat-more", next.can_cancel || next.can_delegate);
+  visible("chat-more", next.usable);
   if ($("chat-more").hidden) $("chat-more").open = false;
-  visible("options", next.available);
-  if (!next.available) $("options").open = false;
-  visible("model-control", next.has_provider);
-  $("library").disabled = !next.can_library;
+  visible("open-tab", !!next.docked); visible("show-sidebar", !next.docked);
   for (const id of ["permissions", "files", "receipts", "clear"]) $(id).disabled = !next.usable;
-  text("status", next.status); text("summary", next.summary);
-  // What agents have used so far: under the chat list, and per assistant
-  // in Settings and tools.
+  // What agents have used so far: under the chat list (per assistant when
+  // pointed at; Agent Activity has the rest).
   const spent = next.spent || {};
   // Per assistant, each in what it reported (dollars, or tokens on a plan):
   // "Today: Claude Code $0.34 · Codex 117k tokens on your ChatGPT plan".
   text("spent", spent.line || "");
   $("spent").title = spent.detail || "";
   visible("spent", !!spent.line);
-  text("spent-detail", spent.detail || "");
-  visible("spent-detail", !!spent.detail);
   renderSending(next);
   // Whatever above changed size, the end of the chat stays in view.
   if (followEnd && next.usable) toEnd();
@@ -1158,13 +1126,12 @@ document.addEventListener("keydown", event => {
   $("chat-more").open = false;
   $("chat-more").querySelector("summary").focus();
 });
-$("model").addEventListener("change", () => { namesOnly($("model"), false); command("model", {value: $("model").value}); });
 // A model chosen, typing goes on in the message box, not in the list.
 $("chat-model").addEventListener("change", () => { namesOnly($("chat-model"), false); command("chat_model", {value: $("chat-model").value}); if (!composer.disabled) composer.focus(); });
 // Models' lists: what each is for while the list is open, the name again
 // once it closes: a model chosen, the list left, or (Escape, a click outside
 // the list, which tell the list nothing) the pointer or a key back on the page.
-for (const id of ["chat-model", "model", "welcome-model"]) {
+for (const id of ["chat-model", "welcome-model"]) {
   const pick = $(id);
   let armed = false;
   const shut = () => {
@@ -1193,7 +1160,7 @@ for (const id of ["chat-model", "model", "welcome-model"]) {
   });
   for (const kind of ["change", "blur"]) pick.addEventListener(kind, shut);
 }
-for (const id of ["cost-ask", "usage-cost-ask"]) $(id).addEventListener("change", () => {
+for (const id of ["usage-cost-ask"]) $(id).addEventListener("change", () => {
   const value = $(id).value;
   // Other amount… asks for yours; until then the list shows the one chosen.
   if (value === "__other") $(id).value = String(state?.cost_ask || 0);
@@ -1214,15 +1181,6 @@ document.addEventListener("keydown", event => {
   setUsageOpen(false);
   $("usage").focus();
 });
-$("page-offer-choice").addEventListener("change", () => command("page_offer", {value: $("page-offer-choice").value}));
-$("rest-choice").addEventListener("change", () => command("rest_minutes", {value: $("rest-choice").value}));
-$("claude-tools").addEventListener("change", () => {
-  const value = $("claude-tools").value;
-  // Your own list… asks for it; until then the list shows the one chosen.
-  if (value === "__own") $("claude-tools").value = state?.claude_tools || "browsing";
-  command("claude_tools", {value});
-});
-$("codex-extras").addEventListener("change", () => command("codex_extras", {value: $("codex-extras").value}));
 $("offer-page").addEventListener("click", () => {
   const page = state?.current_page;
   if (!page || attached.length >= 5) return;
@@ -1240,7 +1198,7 @@ $("decline-page").addEventListener("click", () => {
 document.documentElement.addEventListener("pointerenter", () => command("page_check"));
 composer.addEventListener("focus", () => command("page_check"));
 $("welcome-model").addEventListener("change", () => { namesOnly($("welcome-model"), false); command("model", {value: $("welcome-model").value}); });
-for (const id of ["agent", "welcome-agent", "chat-agent"]) $(id).addEventListener("change", () => {
+for (const id of ["welcome-agent", "chat-agent"]) $(id).addEventListener("change", () => {
   if ($(id).value === "__add") {
     $(id).value = $(id).dataset.current || "";
     command("add_assistant");

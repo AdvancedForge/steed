@@ -84,7 +84,7 @@ def calling_steed(server):
 
 
 # What Codex brings to a Steed chat besides its tools for files, commands,
-# the web and your apps (Settings and tools → Codex's extras; config
+# the web and your apps (Settings → Agents → New chats → Codex's extras; config
 # codex_extras). Each is described in every request a chat makes, and a
 # browser chat uses none of them (round 13, measured in round 12's sessions):
 # its skills' list (5,865 characters), plugins to install (1,773), goals that

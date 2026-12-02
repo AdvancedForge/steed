@@ -113,7 +113,7 @@ def chat_cost_ask(config):
 
 
 # The amounts offered, in Settings → Agents → Spending, on Agent activity
-# and in the chat sidebar's Settings and tools; or one of your own.
+# and where a chat's use is shown (its usage ring); or one of your own.
 CHAT_COST_ASKS = (0.0, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0)
 DAY_COST_ALERTS = (0.0, 1.0, 2.0, 5.0, 10.0, 20.0)
 OTHER_AMOUNT = "__other"

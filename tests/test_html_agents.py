@@ -281,35 +281,8 @@ class HtmlAgentTests(unittest.TestCase):
             ).startswith("YouSending…Where were we?")
         )
         sidebar._held_sends.clear()
-        # Stop unused agents: a choice in Settings and tools, ten minutes
-        # until you choose.
-        self.assertEqual(self.value(sidebar, "$('rest-choice').value"), "10")
-        self.assertEqual(
-            self.value(
-                sidebar, "[...$('rest-choice').options].map(o => o.textContent)"
-            ),
-            [
-                "After 5 minutes",
-                "After 10 minutes (default)",
-                "After 30 minutes",
-                "After an hour",
-                "Never",
-            ],
-        )
-        self.value(
-            sidebar,
-            "$('rest-choice').value = '0';"
-            " $('rest-choice').dispatchEvent(new Event('change')); true",
-        )
-        self.wait_for(lambda: window.config.get("agent_rest_minutes") == 0)
-        # One of your own in config.json shows as yours.
-        window.config.set("agent_rest_minutes", 45)
-        sidebar._publish()
-        self.wait_for(lambda: self.value(sidebar, "$('rest-choice').value") == "45")
-        self.assertEqual(
-            self.value(sidebar, "$('rest-choice').selectedOptions[0].textContent"),
-            "After 45 minutes (yours)",
-        )
+        # Stop unused agents is chosen in Settings → Agents → New chats
+        # (test_html_settings), not in the sidebar (round 14).
 
     def test_a_quiet_reply_says_so_with_retry_and_stop(self):
         # Round 11 (power): "Codex is thinking…" for 40+ seconds and nothing
@@ -624,7 +597,8 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(lambda: self.value(sidebar, offered) == "Earbuds")
         self.click(sidebar, "decline-page")
         self.wait_for(lambda: self.value(sidebar, "$('page-offer').hidden"))
-        # Settings and tools: add it for you (a chip you can remove), or not.
+        # Settings → Agents → New chats: add it for you (a chip you can
+        # remove), or not.
         sidebar.set_page_offer("attach")
         tab.setHtml(
             "<title>Speakers</title><p>Loud.</p>", QUrl("https://reviews.example/loud")
@@ -1212,10 +1186,9 @@ class HtmlAgentTests(unittest.TestCase):
             self.value(sidebar, "$('usage').title"),
         )
         # Ask me before a chat passes $N: off until you choose an amount, and
-        # offered in the cost line's menu (round 11: a link tucked inside the
-        # details), as well as in Settings and tools.
-        self.assertEqual(self.value(sidebar, "$('cost-ask').value"), "0")
-        self.assertIn("$1", self.value(sidebar, "$('cost-ask').textContent"))
+        # offered where the use is (round 11: a link tucked inside the
+        # details), as well as in Settings → Agents → Spending.
+        self.assertIn("$1", self.value(sidebar, "$('usage-cost-ask').textContent"))
         self.assertFalse(self.value(sidebar, "$('usage-ask').hidden"))
         self.assertEqual(self.value(sidebar, "$('usage-cost-ask').value"), "0")
         self.assertEqual(
@@ -1230,7 +1203,7 @@ class HtmlAgentTests(unittest.TestCase):
             " $('usage-cost-ask').dispatchEvent(new Event('change')); true",
         )
         self.wait_for(lambda: window.config.get("agent_chat_cost_ask") == 2.0)
-        self.wait_for(lambda: self.value(sidebar, "$('cost-ask').value") == "2")
+        self.wait_for(lambda: self.value(sidebar, "$('usage-cost-ask').value") == "2")
         sidebar.set_cost_ask("0")
         # The link opens the one place for both amounts: Settings → Agents
         # → Spending.
@@ -1245,21 +1218,21 @@ class HtmlAgentTests(unittest.TestCase):
         ) as asked:
             self.value(
                 sidebar,
-                "$('cost-ask').value = '__other';"
-                " $('cost-ask').dispatchEvent(new Event('change')); true",
+                "$('usage-cost-ask').value = '__other';"
+                " $('usage-cost-ask').dispatchEvent(new Event('change')); true",
             )
             self.wait_for(lambda: window.config.get("agent_chat_cost_ask") == 3.5)
         asked.assert_called_once()
-        self.wait_for(lambda: self.value(sidebar, "$('cost-ask').value") == "3.5")
-        self.assertIn("$3.50", self.value(sidebar, "$('cost-ask').textContent"))
-        self.assertEqual(self.value(sidebar, "$('usage-cost-ask').value"), "3.5")
+        self.wait_for(lambda: self.value(sidebar, "$('usage-cost-ask').value") == "3.5")
+        self.assertIn("$3.50", self.value(sidebar, "$('usage-cost-ask').textContent"))
         with patch("ui.prompts.InputDialog.getText", return_value=("lots", True)):
             sidebar.set_cost_ask("__other")
         self.assertEqual(window.config.get("agent_chat_cost_ask"), 3.5)
         self.assertIn("above $0", sidebar.state["error"])
         self.value(
             sidebar,
-            "$('cost-ask').value = '1'; $('cost-ask').dispatchEvent(new Event('change')); true",
+            "$('usage-cost-ask').value = '1';"
+            " $('usage-cost-ask').dispatchEvent(new Event('change')); true",
         )
         self.wait_for(lambda: window.config.get("agent_chat_cost_ask") == 1.0)
         # Past it, the chat says so, with a way on.
@@ -1737,17 +1710,13 @@ class HtmlAgentTests(unittest.TestCase):
                 self.value(
                     sidebar,
                     "[document.getElementById('welcome-agent').title,"
-                    " document.getElementById('model').title,"
-                    " document.getElementById('agent').options[1].title,"
-                    " document.querySelector('label[for=model]').textContent]",
+                    " document.getElementById('welcome-model').title,"
+                    " document.getElementById('welcome-agent').options[1].title]",
                 ),
                 [
                     "Agent: Gemini CLI on this computer",
-                    # Settings and tools: the model new chats start with, not
-                    # the open chat's (that one is by the message box).
-                    "Model for new chats: Gemini CLI's default (gemini-3.5)",
+                    "Model: Gemini CLI's default (gemini-3.5)",
                     "Gemini CLI on this computer",
-                    "Model for new chats",
                 ],
             )
         self.assertLessEqual(sidebar.width(), 400)
@@ -1760,15 +1729,53 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertTrue(
             self.value(sidebar, "document.getElementById('conversation').hidden")
         )
-        self.assertFalse(self.value(sidebar, "document.getElementById('options').open"))
+        # Round 14 (design): no "Settings and tools" in the sidebar; they
+        # are in Settings → Agents, a click away in the chat's ⋯.
+        self.assertIsNone(self.value(sidebar, "document.getElementById('options')"))
         with patch.object(sidebar, "start_chat") as start:
             self.click(sidebar, "welcome-start")
             self.wait_for(lambda: start.called)
             self.assertEqual(start.call_count, 1)
-        with patch.object(sidebar.browser_window, "_open_file_library") as library:
-            self.value(sidebar, "document.getElementById('options').open = true")
-            self.click(sidebar, "library")
-            self.wait_for(lambda: library.called)
+
+    def test_the_chats_menu_has_its_tools_and_settings(self):
+        # Round 14 (both design reviews): "Settings and tools" in the sidebar
+        # read like a debug console (status lines, a dense admin list). The
+        # sidebar is for the conversation: the chat's tools are in its ⋯ and
+        # Settings… opens Settings → Agents at New chats.
+        window, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        self.assertIsNone(self.value(sidebar, "document.getElementById('options')"))
+        self.assertFalse(self.value(sidebar, "$('chat-more').hidden"))
+        self.assertEqual(
+            self.value(
+                sidebar,
+                "[...document.querySelectorAll('.chat-more-menu button')]"
+                ".filter(b => !b.hidden).map(b => b.textContent)",
+            ),
+            [
+                "Give tab control…",
+                "Approvals and steps",
+                "Task files",
+                "Receipts",
+                "Open chats in a tab",
+                "Clear chat",
+                "Stop chat",
+                "Settings…",
+            ],
+        )
+        with patch.object(window, "_open_settings") as opened:
+            self.value(sidebar, "$('chat-more').open = true; true")
+            self.click(sidebar, "chat-settings")
+            self.wait_for(lambda: opened.called)
+        self.assertEqual(opened.call_args.args, ("agents",))
+        self.assertEqual(opened.call_args.kwargs, {"intent": "find:new_chat_agent"})
+        self.assertFalse(self.value(sidebar, "$('chat-more').open"))
+        with patch.object(sidebar, "open_details") as details:
+            self.click(sidebar, "permissions")
+            self.wait_for(lambda: details.called)
+        details.assert_called_once_with("Permissions")
+        self.assertEqual(sidebar.state["task_id"], task)
 
     def test_chat_tools_say_what_they_do_when_pointed_at(self):
         _, sidebar = self.loaded()
@@ -1829,9 +1836,21 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertTrue(found["more"], found)
         self.assertEqual(found["closed"], 0, found)  # Folded until opened.
         self.assertTrue(found["open"], found)
-        self.assertEqual(found["words"], ["Give tab control…", "Stop chat"])
+        self.assertEqual(
+            found["words"],
+            [
+                "Give tab control…",
+                "Approvals and steps",
+                "Task files",
+                "Receipts",
+                "Open chats in a tab",
+                "Clear chat",
+                "Stop chat",
+                "Settings…",
+            ],
+        )
         self.assertTrue(all(size >= 12 for size in found["sizes"]), found)
-        self.assertEqual(found["lines"], [1, 1], found)
+        self.assertEqual(found["lines"], [1] * 8, found)
         self.assertTrue(found["inside"], found)
         self.assertTrue(found["onTop"], found)
         # Choosing one does it and folds the menu; Escape folds it too.
@@ -2021,91 +2040,6 @@ class HtmlAgentTests(unittest.TestCase):
         )
         self.assertEqual(self.service.messages.read(first)["messages"], [])
 
-    def test_settings_and_tools_chooses_claude_codes_tools(self):
-        window, sidebar = self.loaded()
-        agents = [("codex", "Codex"), ("claude", "Claude Code")]
-        with patch.object(sidebar, "_agent_choices", return_value=agents):
-            sidebar._publish()
-            self.wait_for(lambda: self.value(sidebar, "!$('claude-tools-row').hidden"))
-            self.assertEqual(
-                self.value(
-                    sidebar,
-                    "[$('claude-tools').value, [...$('claude-tools').options].map(o => o.text)]",
-                ),
-                [
-                    "browsing",
-                    [
-                        "What a browser chat needs (costs less)",
-                        "All of Claude Code's (skills, subagents, your MCP servers)",
-                        "Your own list…",
-                    ],
-                ],
-            )
-            self.value(
-                sidebar,
-                "$('claude-tools').value = 'all';"
-                " $('claude-tools').dispatchEvent(new Event('change')); true",
-            )
-            self.wait_for(lambda: window.config.get("claude_code_tools") == "all")
-            # Your own list: its names, typed.
-            with patch(
-                "ui.prompts.InputDialog.getText",
-                return_value=("Bash, Read, Skill", True),
-            ):
-                sidebar._on_command(
-                    {
-                        "action": "claude_tools",
-                        "context": sidebar.state["context"],
-                        "value": "__own",
-                    }
-                )
-            self.assertEqual(
-                window.config.get("claude_code_tools"), ["Bash", "Read", "Skill"]
-            )
-            self.wait_for(
-                lambda: self.value(sidebar, "$('claude-tools').value") == "own"
-            )
-            self.assertEqual(
-                self.value(sidebar, "$('claude-tools').selectedOptions[0].text"),
-                "Yours: Bash, Read, Skill",
-            )
-        # Without Claude Code set up, there is nothing to choose.
-        with patch.object(sidebar, "_agent_choices", return_value=agents[:1]):
-            sidebar._publish()
-            self.wait_for(lambda: self.value(sidebar, "$('claude-tools-row').hidden"))
-        window.config.set("claude_code_tools", "browsing")
-
-    def test_settings_and_tools_chooses_codexs_extras(self):
-        window, sidebar = self.loaded()
-        agents = [("codex", "Codex"), ("claude", "Claude Code")]
-        with patch.object(sidebar, "_agent_choices", return_value=agents):
-            sidebar._publish()
-            self.wait_for(lambda: self.value(sidebar, "!$('codex-extras-row').hidden"))
-            self.assertEqual(
-                self.value(
-                    sidebar,
-                    "[$('codex-extras').value, [...$('codex-extras').options].map(o => o.text)]",
-                ),
-                [
-                    "browsing",
-                    [
-                        "What a browser chat needs (costs less)",
-                        "All of Codex's (skills, goals, image making, plugin tips)",
-                    ],
-                ],
-            )
-            self.value(
-                sidebar,
-                "$('codex-extras').value = 'all';"
-                " $('codex-extras').dispatchEvent(new Event('change')); true",
-            )
-            self.wait_for(lambda: window.config.get("codex_extras") == "all")
-        # Without Codex set up, there is nothing to choose.
-        with patch.object(sidebar, "_agent_choices", return_value=agents[1:]):
-            sidebar._publish()
-            self.wait_for(lambda: self.value(sidebar, "$('codex-extras-row').hidden"))
-        window.config.set("codex_extras", "browsing")
-
     def test_the_chat_list_says_what_agents_used_so_far(self):
         _, sidebar = self.loaded()
         self.connect_task(sidebar)
@@ -2123,9 +2057,9 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertEqual(
             self.value(
                 sidebar,
-                "[$('spent').textContent, $('spent').title, $('spent-detail').textContent]",
+                "[$('spent').textContent, $('spent').title]",
             ),
-            [words["line"], words["detail"], words["detail"]],
+            [words["line"], words["detail"]],
         )
         # A line each: today, then this month.
         self.assertEqual(
@@ -2353,7 +2287,7 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(
             lambda: self.value(
                 sidebar,
-                "!document.getElementById('pending').hidden && !document.getElementById('options').open",
+                "!document.getElementById('pending').hidden",
             )
         )
         self.service.set_auto_approval(True)
@@ -2627,11 +2561,13 @@ class HtmlAgentTests(unittest.TestCase):
         task = self.connect_task(sidebar)
         self.wait_for(lambda: self.value(sidebar, "state.active"))
         self.input(sidebar, "Keep this draft")
-        self.value(sidebar, "document.getElementById('options').open = true")
+        # In the chat's ⋯ (round 14: out of the sidebar's Settings and tools).
+        self.assertFalse(self.value(sidebar, "$('open-tab').hidden"))
         self.click(sidebar, "open-tab")
         self.wait_for(lambda: window.agent_tab is not None)
         self.assertIs(sidebar.surface.page, page)
-        self.assertTrue(self.value(sidebar, "document.getElementById('options').open"))
+        self.wait_for(lambda: not self.value(sidebar, "$('show-sidebar').hidden"))
+        self.assertTrue(self.value(sidebar, "$('open-tab').hidden"))
         # Asking the agent from elsewhere keeps the chats in their tab and
         # goes there; the tab is not closed for the sidebar.
         tab = window.agent_tab
@@ -3010,12 +2946,6 @@ class HtmlAgentTests(unittest.TestCase):
                 )
             )
             self.assertFalse(self.value(sidebar, hint + ".hidden"))
-            self.assertEqual(
-                self.value(
-                    sidebar, "document.getElementById('model-hint').textContent"
-                ),
-                "Fast and light, uses the least.",
-            )
             # Codex's: what Codex says of each.
             agent_models.remember_list(
                 window.config,
@@ -3040,13 +2970,13 @@ class HtmlAgentTests(unittest.TestCase):
             self.wait_for(
                 lambda: (
                     "GPT-6 Astra · the largest: careful and slower, uses the most"
-                    in self.value(sidebar, f"({texts})('model')")
+                    in self.value(sidebar, f"({texts})('welcome-model')")
                 )
             )
             # The default once, with what it is for.
             self.assertIn(
                 "GPT-6 Luna (default) · fast and light, uses the least",
-                self.value(sidebar, f"({texts})('model')"),
+                self.value(sidebar, f"({texts})('welcome-model')"),
             )
             self.assertEqual(
                 self.value(sidebar, hint + ".textContent"),

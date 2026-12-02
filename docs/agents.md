@@ -167,7 +167,7 @@ about "this page" (or this tab, article, site, listing…) while the page is
 offered takes it along as that click would: your words say which page, so the
 agent gets it without asking to read your tab (round 11: "Summarise this
 page" went without it, then "Let Claude Code read this page?" asked). A chat that has had a page is not offered it again, until you are
-on another page. **Settings and tools → The page you're on** chooses: **Offer
+on another page. **Settings → Agents → New chats → The page you're on** chooses: **Offer
 to add it** (the default), **Add it to my message** (a chip already there,
 which you can remove), or **Don't offer it** (`agent_page_offer` in
 `~/.custom_browser/config.json`: `offer`, `attach` or `off`). Steed's own
@@ -234,8 +234,8 @@ open the sidebar says so.
 
 ## Any model, nothing else to install
 
-Open the agent sidebar, then **Settings and tools → Use any model…** (or **Use
-any model** under Start a chat). Pick a service, then a model, and add it:
+Open the agent sidebar, then **Add an assistant** under Start a chat (or
+**Add an assistant…** in the agent list by the message box). Pick a service, then a model, and add it:
 
 - **On this computer**: Ollama (`http://localhost:11434/v1`), LM Studio or a
   llama.cpp server. No key needed. **Find models** lists what you have pulled.
@@ -561,8 +561,8 @@ process. Local access is off when the browser starts.
 ### External-agent conversation sidebar
 
 **Agents → Agent Connection Setup…**, also available from the sidebar's
-**Connect another agent** button (or **Settings and tools → Connection setup**
-during a conversation), opens a nonmodal setup screen. It enables local
+**Connect another agent** button (or **Settings → Agents → Connection
+setup**), opens a nonmodal setup screen. It enables local
 access only when you click **Enable Local Agent Access**, then offers **Copy
 Connection Settings** and **Copy Starter Prompt**. The settings use the running
 Python interpreter, repository and browser data directory, including paths with
@@ -666,8 +666,14 @@ Claude Code or an ACP agent you added), **Continue a Claude Code session** and
 chats in every window, and stays chosen when Steed starts again (config
 `new_chat_agent`); each agent keeps the model you chose for it. A question
 that names another agent ("@codex …") starts a chat with that one and leaves
-your choice as it was. **Settings and tools** (collapsed, under the list)
-holds the agent and model for new chats, connection setup, the file library,
+your choice as it was. The sidebar is for the conversation (round 14's design
+reviews found its "Settings and tools" read like a debug console): the open
+chat's ⋯ holds Give tab control…, **Approvals and steps**, **Task files**,
+**Receipts**, **Open chats in a tab** (or **Show in the sidebar**), **Clear
+chat**, **Stop chat** and **Settings…**, which opens **Settings → Agents →
+New chats**: the agent and model new chats start with, Claude Code's tools,
+Codex's extras, the page you're on and when unused agents stop. Formerly the
+sidebar also held connection setup, the file library,
 sidebar/tab presentation, the open chat's permissions, files and receipts,
 detailed counts and **Clear chat**. Opening it creates no task or permission.
 Pending approvals and unanswered agent questions stay visible above the chat.
@@ -686,7 +692,7 @@ carrying on its saved conversation (as **Continue this chat** does: the new
 chat shows the earlier messages above), and goes once it is connected, shown
 as sending meanwhile; a chat nothing was said in starts afresh with the same
 agent. A chat whose conversation isn't saved (Settings → Agents turned that
-off) keeps its agent. **Settings and tools → Stop unused agents** chooses
+off) keeps its agent. **Settings → Agents → New chats → Stop unused agents** chooses
 after 5, 10 (the default), 30 or 60 minutes, or **Never**
 (`agent_rest_minutes` in config.json takes any number of minutes, shown as
 "(yours)"). Approvals says **Stopped while unused, to free memory**.
@@ -843,7 +849,7 @@ grants.
 The card also shows **Model: …**, using the resolved model and
 provider returned by the running App Server thread. A reported model reroute
 updates the name and shows the previous model for that turn. **Model for new
-chats** in Settings and tools selects it for future chats; changing it does not
+chats** (Settings → Agents → New chats → Model) selects it for future chats; changing it does not
 change the selected conversation (the model chip by the message box is the open
 chat's own). When the runtime reports no valid model (and for other MCP clients), no model is
 shown, rather than a guess from the selector.
@@ -881,7 +887,7 @@ checks use temporary profiles and synthetic messages in
    (or the **+**).
    This explicitly enables local agent access for this browser run and starts a
    new task. No MCP client configuration or starter prompt is required.
-   Before starting a chat, **Settings and tools** contains the model selector:
+   Before starting a chat, **Start a chat** (and Settings → Agents → New chats) has the model selector:
    your Codex default or any model Codex lists (Steed asks Codex for its models
    about once a day), or **Other model…** to type one. The choice is remembered
    for Codex's next chats and quick helpers, without changing Codex's saved
@@ -915,7 +921,7 @@ few sentences, costs less)** (a line in their instructions, and Codex's
 `model_verbosity="low"`). Thinking is billed as output, so less effort and
 shorter replies use fewer tokens, and may answer less well: never the default.
 
-**Codex's extras** (Settings and tools; `codex_extras` in `config.json`) chooses
+**Codex's extras** (Settings → Agents → New chats; `codex_extras` in `config.json`) chooses
 what else Codex brings to new chats. Each is described in every request a chat
 makes, and a browser chat uses none of them, so **What a browser chat needs
 (costs less)**, the default, starts Codex with launch overrides that leave them
@@ -957,7 +963,7 @@ Codex's active thread, local files or external effects.
 
 Messages still grant no Steed page, profile, connector or worker access. Codex
 requests the same Steed permissions and payload reviews as any other MCP agent;
-expand **Settings and tools** for **Permissions**, **Task files**, and **Receipts**. Replies
+the chat's **⋯** has **Approvals and steps**, **Task files**, and **Receipts**. Replies
 are streamed as plain text, coalesced and split at UTF-8 boundaries within existing
 chat limits. No message bodies, account details or runtime stderr enter activity
 events. **Clear Chat** removes queued prompts and suppresses the rest of an erased
@@ -993,7 +999,8 @@ permissions; historical conversation is not automatically sent to it.
 
 #### Choosing each agent's model
 
-**Settings and tools → Model for new chats** chooses the model for each
+**Settings → Agents → New chats → Model** (and the model under **Start a
+chat**) chooses the model for each
 connected agent's new chats (the chip by the message box changes the open
 chat's), and Steed remembers it per agent (`agent_models` in
 `config.json`):
@@ -1023,7 +1030,7 @@ chat's), and Steed remembers it per agent (`agent_models` in
   model list (by the message box, under **Start a chat**, and in Settings and
   tools) shows them while it is open, and the chosen model's name once
   closed, so it reads whole at the sidebar's width ("GPT-6.1 Terra
-  (default)"); under **Start a chat** and in Settings and tools the chosen
+  (default)"); under **Start a chat** and in Settings → Agents → New chats the chosen
   one's words show under it ("Quick and light."), without opening the list
   (round 12, ai: the names alone said nothing of which is fast, cheap or
   careful); pointing at the one by the message box shows what it is for.
@@ -1047,7 +1054,7 @@ connected) and Claude Code's auto memory (`CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`:
 it never recalled a note in another chat). **All** and **Your own list…** keep
 both. Your own CLAUDE.md instructions and hooks still load.
 
-**Claude Code's tools** (Settings and tools; `claude_code_tools` in
+**Claude Code's tools** (Settings → Agents → New chats; `claude_code_tools` in
 `config.json`) chooses what Claude Code brings to new chats. Each of its tools
 is described in every request a turn makes, and one page question can make
 several. **What a browser chat needs (costs less)**, the default, keeps its
@@ -1246,7 +1253,7 @@ access still needs Steed's approval.
 #### ACP agents
 
 Agents that speak the [Agent Client Protocol](https://agentclientprotocol.com)
-can chat in the sidebar too. **Settings and tools → Add an ACP agent…** (or
+can chat in the sidebar too. **Add an assistant…** in the agent list (or
 **Use another agent…** after choosing **A coding agent** in Welcome or Add an
 Assistant, which otherwise just picks Codex or Claude Code) keeps a
 list of them: a name and the command that starts the agent in ACP mode (for
@@ -1526,7 +1533,7 @@ lifetime and each frame's authority must be checked before exposing its content.
    or waiting for your input. The sidebar shows pending messages and when the
    agent's read tool has fetched them; this does not prove the agent understood
    or acted on the text.
-6. Expand **Settings and tools** for **Permissions**, **Task files**, and **Receipts**,
+6. Open the chat's **⋯** for **Approvals and steps**, **Task files**, and **Receipts**,
    which open the selected task's controls in a nonmodal window. The sidebar shows counts for pending
    grant, package, recipe and app reviews, files, drafts and app receipts.
    Website, task, package, recipe and payload approvals retain their existing
@@ -1995,8 +2002,7 @@ ChatGPT Plus plan"; on a plan, tokens as the chat's line says them: "Claude Code
 688k tokens on your Claude Max plan"),
 and a second line the month's when it differs ("This month: …"). Dollars and tokens are
 never added together, and an assistant that doesn't say what its use comes
-out of reads "(plan not reported)". Pointing at it, and
-Settings and tools under the list, add each one's tokens and what the numbers
+out of reads "(plan not reported)". Pointing at it adds each one's tokens and what the numbers
 are ("Today: Claude Code $0.74 (688k tokens), Codex 276k tokens on your
 ChatGPT plan. This month: …"). It is worked
 out from the agents' own reports in the task journal, again when a reply ends
@@ -2019,8 +2025,8 @@ shows and sets the same two under **Spending**, and **Spending settings…** in
 a chat's cost line menu opens Settings there.
 
 **Ask me before a chat passes** (Settings → Agents → Spending, Agent
-activity, the chat's cost line menu (**Ask me before this chat passes**), or
-Settings and tools in the agent panel: Don't ask, the default,
+activity, or what the chat's usage ring opens (**Ask me before this chat
+passes**): Don't ask, the default,
 $0.25 to $10, or **Other amount…** of your own up to $1,000; config
 `agent_chat_cost_ask`) holds a chat
 once its reported cost passes that amount: the chat says so, with **Keep

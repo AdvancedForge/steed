@@ -1,0 +1,223 @@
+"""Settings → Agents → New chats: what a new chat starts with.
+
+Round 14 (both design reviews): these were in the agent sidebar's "Settings
+and tools", which read like a debug console. The sidebar is for the
+conversation (its ⋯ menu has Settings…); here is their one home: the agent
+and model new chats start with, what Claude Code and Codex bring to them, the
+page you're on, and when an unused agent stops.
+"""
+
+from services import agent_models
+
+# The agent new chats start with, as you last chose it (here, in the sidebar
+# or another window).
+NEW_CHAT_AGENT = "new_chat_agent"
+# Other model…: any model name the agent knows.
+OTHER_MODEL = "__other__"
+# Your own list… of Claude Code's tools.
+OWN_TOOLS = "__own"
+# The page you are on, in the message box: offered (a chip to add it to your
+# message), added (a chip you can remove), or neither.
+PAGE_OFFER = "agent_page_offer"
+PAGE_OFFERS = (
+    ("offer", "Offer to add it"),
+    ("attach", "Add it to my message"),
+    ("off", "Don't offer it"),
+)
+
+
+def agent_choices(providers):
+    """[(key, name)] of the agents a chat can start with."""
+    choices = getattr(providers, "agent_choices", None)
+    if choices is None:
+        return [("codex", "Codex"), ("claude", "Claude Code")]
+    return list(choices())
+
+
+def new_agent(config, providers):
+    """The agent new chats start with: yours, else the first set up."""
+    choices = dict(agent_choices(providers))
+    saved = config.get(NEW_CHAT_AGENT) if config is not None else None
+    if saved in choices:
+        return saved
+    return next(iter(choices), None)
+
+
+def page_offer(config):
+    """How the page you are on comes to the message box (PAGE_OFFERS)."""
+    value = config.get(PAGE_OFFER, "offer") if config is not None else "offer"
+    return value if value in dict(PAGE_OFFERS) else "offer"
+
+
+def rest_state(config):
+    """Stop unused agents: the minutes chosen, and the choices (with one set
+    in config.json, "(yours)")."""
+    from services.agent_providers import REST_CHOICES, REST_DEFAULT, rest_minutes
+
+    minutes = rest_minutes(config)
+    shown = sorted({*REST_CHOICES, minutes} - {0}) + [0]
+
+    def label(value):
+        if not value:
+            return "Never"
+        words = "After an hour" if value == 60 else f"After {value:g} minutes"
+        if value == REST_DEFAULT:
+            words += " (default)"
+        return words + ("" if value in REST_CHOICES else " (yours)")
+
+    return {
+        "value": f"{minutes:g}",
+        "choices": [[f"{value:g}", label(value)] for value in shown],
+    }
+
+
+def claude_tools_state(config):
+    """What Claude Code brings to new chats: TOOL_SETS, or your own list."""
+    from services.claude_code_provider import TOOL_SETS, chosen_tools
+
+    chosen = chosen_tools(config)
+    offered = [list(choice) for choice in TOOL_SETS]
+    if isinstance(chosen, list):
+        shown = ", ".join(chosen[:4]) + ("…" if len(chosen) > 4 else "")
+        offered.append(["own", f"Yours: {shown}"])
+    offered.append([OWN_TOOLS, "Your own list…"])
+    return {"value": "own" if isinstance(chosen, list) else chosen, "choices": offered}
+
+
+def codex_extras_state(config):
+    """What Codex brings to new chats besides its tools (EXTRAS)."""
+    from services.codex_provider import EXTRAS, chosen_extras
+
+    return {
+        "value": chosen_extras(config),
+        "choices": [list(choice) for choice in EXTRAS],
+    }
+
+
+def state(config, providers):
+    """Everything Settings → Agents → New chats shows."""
+    choices = agent_choices(providers)
+    agent = new_agent(config, providers)
+    name = dict(choices).get(agent, "the agent")
+    models = agent_models.options(config, agent, name) if agent else []
+    return {
+        "agent": {"value": agent or "", "choices": [list(c) for c in choices]},
+        "model": {
+            "value": agent_models.chosen(config, agent) or "" if agent else "",
+            "choices": [[model or "", label] for model, label in models]
+            + ([[OTHER_MODEL, "Other model…"]] if models else []),
+            # What each is for, where Steed knows ("fastest, uses the least").
+            "hints": agent_models.hints(config, agent) if agent else {},
+        },
+        "claude_tools": claude_tools_state(config)
+        if "claude" in dict(choices)
+        else None,
+        "codex_extras": codex_extras_state(config)
+        if "codex" in dict(choices)
+        else None,
+        "page_offer": {
+            "value": page_offer(config),
+            "choices": [list(choice) for choice in PAGE_OFFERS],
+        },
+        "rest": rest_state(config),
+    }
+
+
+def own_claude_tools(config, parent):
+    """Claude Code tool names you type (None when cancelled); ValueError for
+    names it doesn't use."""
+    from services.claude_code_provider import (
+        BROWSING_TOOLS,
+        MOST_TOOLS,
+        TOOL_NAME_RULE,
+        chosen_tools,
+    )
+    from ui.prompts import InputDialog
+
+    now = chosen_tools(config)
+    typed, ok = InputDialog.getText(
+        parent,
+        "Claude Code's tools",
+        "The Claude Code tools new chats bring, by name, separated by commas "
+        "(add Skill for your skills, Agent for subagents):",
+        text=", ".join(now if isinstance(now, list) else BROWSING_TOOLS),
+    )
+    if not ok:
+        return None
+    names = [n.strip() for n in typed.replace("\n", ",").split(",") if n.strip()]
+    if (
+        not names
+        or len(names) > MOST_TOOLS
+        or not all(TOOL_NAME_RULE.fullmatch(n) for n in names)
+    ):
+        raise ValueError(
+            "Name Claude Code's tools as it does, such as Bash, Read, Edit, "
+            "separated by commas."
+        )
+    return list(dict.fromkeys(names))
+
+
+def choose(config, providers, key, value, parent=None):
+    """Set one of them (key: agent, model, claude_tools, codex_extras,
+    page_offer or rest_minutes); Other model… and Your own list… ask, over
+    parent. ValueError for anything not offered."""
+    if not isinstance(value, str):
+        raise ValueError("Choose one of the offered answers.")
+    if key == "agent":
+        if value not in dict(agent_choices(providers)):
+            raise ValueError("Choose one of your assistants.")
+        config.set(NEW_CHAT_AGENT, value)
+    elif key == "model":
+        agent = new_agent(config, providers)
+        if agent is None:
+            raise ValueError("Add an assistant first.")
+        if value == OTHER_MODEL:
+            from ui.prompts import InputDialog
+
+            name = dict(agent_choices(providers)).get(agent, "the agent")
+            typed, ok = InputDialog.getText(
+                parent,
+                "Other model",
+                f"The model {name} should use (its exact name, as {name} knows it):",
+            )
+            typed = typed.strip()
+            if ok and typed:
+                agent_models.add_own(config, agent, typed)
+                agent_models.choose(config, agent, typed)
+        elif value in {m or "" for m, _ in agent_models.options(config, agent)}:
+            agent_models.choose(config, agent, value)
+        else:
+            raise ValueError("Choose one of the offered models.")
+    elif key == "claude_tools":
+        from services.claude_code_provider import CLAUDE_TOOLS, TOOL_SETS
+
+        if value in dict(TOOL_SETS):
+            config.set(CLAUDE_TOOLS, value)
+        elif value == OWN_TOOLS:
+            names = own_claude_tools(config, parent)
+            if names is not None:
+                config.set(CLAUDE_TOOLS, names)
+        elif value != "own":
+            raise ValueError("Choose what Claude Code brings.")
+    elif key == "codex_extras":
+        from services.codex_provider import CODEX_EXTRAS, EXTRAS
+
+        if value not in dict(EXTRAS):
+            raise ValueError("Choose what Codex brings.")
+        config.set(CODEX_EXTRAS, value)
+    elif key == "page_offer":
+        if value not in dict(PAGE_OFFERS):
+            raise ValueError("Choose how the page you're on is offered.")
+        config.set(PAGE_OFFER, value)
+    elif key == "rest_minutes":
+        from services.agent_providers import REST_CHOICES, REST_MINUTES
+
+        try:
+            minutes = int(value)
+        except ValueError:
+            raise ValueError("Choose when an unused agent stops.") from None
+        if minutes not in REST_CHOICES:
+            raise ValueError("Choose when an unused agent stops.")
+        config.set(REST_MINUTES, minutes)
+    else:
+        raise ValueError("Choose a setting for new chats.")

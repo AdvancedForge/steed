@@ -30,13 +30,19 @@ from services.task_store import ACTIVE_STATUSES
 from ui.agent_request import AgentRequestDialog
 from ui.html_surface import HtmlSurface
 from ui.menu_layout import AGENT_PLACES
+
+# Settings → Agents → New chats chooses what new chats start with: the agent
+# (NEW_CHAT_AGENT), its model (OTHER_MODEL asks for any), the page you're on
+# (PAGE_OFFERS), and more.
+from ui.new_chat_settings import (
+    NEW_CHAT_AGENT,
+    OTHER_MODEL,
+    PAGE_OFFER,
+    PAGE_OFFERS,
+)
 from ui.task_dialog import TaskDialog
 
 _ERRORS = (sqlite3.Error, OSError, RuntimeError, ValueError)
-# Model choices per native agent; None keeps the agent's own default.
-OTHER_MODEL = "__other__"
-# The agent new chats start with, as you last chose it (kept across restarts).
-NEW_CHAT_AGENT = "new_chat_agent"
 # Waiting chats offered to end for a new one (Steed runs two).
 CHATS_OFFERED = 2
 # The most of a conversation carried over to another agent (of a message's
@@ -45,22 +51,11 @@ EARLIER_BYTES = 4000
 # A reply copied as shown (its HTML) up to this size (a command from the page
 # stays under HtmlSurface's limit); longer, as text only.
 COPY_HTML_LIMIT = 40000
-# The page you are on, in the message box: offered (a chip to add it to your
-# message), added (a chip you can remove), or neither. Once per page a chat
-# has not been sent yet.
-PAGE_OFFER = "agent_page_offer"
-PAGE_OFFERS = (
-    ("offer", "Offer to add it"),
-    ("attach", "Add it to my message"),
-    ("off", "Don't offer it"),
-)
 # "Ask me before a chat passes": the amounts offered (0: don't ask).
 COST_ASKS = (0.0, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0)
 # ...or an amount of your own (Other amount…), up to this.
 OTHER_AMOUNT = "__other"
 COST_ASK_MOST = 1000.0
-# "Your own list…" of Claude Code's tools.
-OWN_TOOLS = "__own"
 # New Tab's errands, said beside the Agents menu's places in a new chat.
 ERRANDS = (
     "Errands",
@@ -877,9 +872,6 @@ class AgentSidebar(QDockWidget):
             "cost_ask": {"value"},
             "copy": {"value", "html"},
             "page_offer": {"value"},
-            "rest_minutes": {"value"},
-            "claude_tools": {"value"},
-            "codex_extras": {"value"},
             "drop_attached": {"value"},
             "open_link": {"value"},
         }
@@ -914,6 +906,11 @@ class AgentSidebar(QDockWidget):
             # spending amounts, Settings → Agents → Spending.
             "spending": lambda: self.browser_window._open_settings(
                 "agents", intent="spending"
+            ),
+            # The ⋯'s Settings…: Settings → Agents, at New chats (round 14:
+            # "Settings and tools" moved there out of the sidebar).
+            "settings": lambda: self.browser_window._open_settings(
+                "agents", intent="find:new_chat_agent"
             ),
             "recover": self.recover_conversation,
             "library": self.open_library,
@@ -978,12 +975,6 @@ class AgentSidebar(QDockWidget):
             self.set_cost_ask(command["value"])
         elif action == "page_offer" and isinstance(command["value"], str):
             self.set_page_offer(command["value"])
-        elif action == "rest_minutes" and isinstance(command["value"], str):
-            self.set_rest_minutes(command["value"])
-        elif action == "claude_tools" and isinstance(command["value"], str):
-            self.set_claude_tools(command["value"])
-        elif action == "codex_extras" and isinstance(command["value"], str):
-            self.set_codex_extras(command["value"])
         elif action == "drop_attached" and isinstance(command["value"], str):
             self.drop_attached(command["value"])
         elif action == "open_link" and isinstance(command["value"], str):
@@ -1102,8 +1093,9 @@ class AgentSidebar(QDockWidget):
                     if config is not None
                     else None
                 )
-        if not getattr(self, "_model_loaded", False) and choices:
-            # Your remembered model for the agent new chats start with.
+        if choices:
+            # Your remembered model for the agent new chats start with (chosen
+            # here, under Start, or in Settings → Agents → New chats).
             from services import agent_models
 
             config = self._config()
@@ -1153,15 +1145,11 @@ class AgentSidebar(QDockWidget):
                 if tab in self._attached.get(self._task_id, ())
             ],
             page_offer=self.page_offer(),
-            page_offers=[list(choice) for choice in PAGE_OFFERS],
-            **self._rest_state(),
-            **self._claude_tools_state(choices),
-            **self._codex_extras_state(choices),
             # Another agent's conversation this chat carries on: it goes with
             # your next message (its agent's name, or None).
             carried=(self._carried.get(self._task_id) or (None,))[0],
-            # What agents have used so far, today and this month (the chat
-            # list, and per assistant in Settings and tools).
+            # What agents have used so far, today and this month (under the
+            # chat list; per assistant when pointed at).
             spent=self._spent(),
             # Words you selected (Ask Agent About Selection), shown as a chip
             # above the empty message box; they go with your question.
@@ -2508,133 +2496,14 @@ class AgentSidebar(QDockWidget):
             )
         )
 
-    def _claude_tools_state(self, choices):
-        """Claude Code's tools for new chats, to choose in Settings and tools
-        (only when Claude Code is one of your agents)."""
-        from services.claude_code_provider import TOOL_SETS, chosen_tools
-
-        if "claude" not in dict(choices):
-            return {"claude_tools": "", "claude_tools_choices": []}
-        chosen = chosen_tools(self._config())
-        offered = [list(choice) for choice in TOOL_SETS]
-        if isinstance(chosen, list):
-            shown = ", ".join(chosen[:4]) + ("…" if len(chosen) > 4 else "")
-            offered.append(["own", f"Yours: {shown}"])
-        offered.append([OWN_TOOLS, "Your own list…"])
-        return {
-            "claude_tools": "own" if isinstance(chosen, list) else chosen,
-            "claude_tools_choices": offered,
-        }
-
-    def _codex_extras_state(self, choices):
-        """Codex's extras for new chats, to choose in Settings and tools
-        (only when Codex is one of your agents)."""
-        from services.codex_provider import EXTRAS, chosen_extras
-
-        if "codex" not in dict(choices):
-            return {"codex_extras": "", "codex_extras_choices": []}
-        return {
-            "codex_extras": chosen_extras(self._config()),
-            "codex_extras_choices": [list(choice) for choice in EXTRAS],
-        }
-
-    def set_codex_extras(self, value):
-        """What Codex brings to new chats besides its tools (EXTRAS)."""
-        from services.codex_provider import CODEX_EXTRAS, EXTRAS
-
-        config = self._config()
-        if config is not None and value in dict(EXTRAS):
-            config.set(CODEX_EXTRAS, value)
-        self._publish()
-
-    def set_claude_tools(self, value):
-        """What Claude Code brings to new chats: one of TOOL_SETS, or Your
-        own list… (OWN_TOOLS) asks for its tool names."""
-        from services.claude_code_provider import CLAUDE_TOOLS, TOOL_SETS
-
-        config = self._config()
-        if config is None:
-            return
-        if value in dict(TOOL_SETS):
-            config.set(CLAUDE_TOOLS, value)
-        elif value == OWN_TOOLS:
-            names = self._own_claude_tools()
-            if names is not None:
-                config.set(CLAUDE_TOOLS, names)
-        self._publish()
-
-    def _own_claude_tools(self):
-        """Claude Code tool names you type, or None."""
-        from services.claude_code_provider import (
-            BROWSING_TOOLS,
-            MOST_TOOLS,
-            TOOL_NAME_RULE,
-            chosen_tools,
-        )
-        from ui.prompts import InputDialog
-
-        now = chosen_tools(self._config())
-        typed, ok = InputDialog.getText(
-            self.browser_window,
-            "Claude Code's tools",
-            "The Claude Code tools new chats bring, by name, separated by commas "
-            "(add Skill for your skills, Agent for subagents):",
-            text=", ".join(now if isinstance(now, list) else BROWSING_TOOLS),
-        )
-        if not ok:
-            return None
-        names = [n.strip() for n in typed.replace("\n", ",").split(",") if n.strip()]
-        if (
-            not names
-            or len(names) > MOST_TOOLS
-            or not all(TOOL_NAME_RULE.fullmatch(n) for n in names)
-        ):
-            self._error = (
-                "Name Claude Code's tools as it does, such as Bash, Read, Edit, "
-                "separated by commas."
-            )
-            return None
-        self._error = ""
-        return list(dict.fromkeys(names))
-
-    def _rest_state(self):
-        """Stop unused agents: the minutes chosen, and the choices (with
-        one set in config.json, "(yours)")."""
-        from services.agent_providers import REST_CHOICES, REST_DEFAULT, rest_minutes
-
-        minutes = rest_minutes(self._config())
-        shown = sorted({*REST_CHOICES, minutes} - {0}) + [0]
-
-        def label(value):
-            if not value:
-                return "Never"
-            words = "After an hour" if value == 60 else f"After {value:g} minutes"
-            if value == REST_DEFAULT:
-                words += " (default)"
-            return words + ("" if value in REST_CHOICES else " (yours)")
-
-        return {
-            "rest_minutes": f"{minutes:g}",
-            "rest_choices": [[f"{value:g}", label(value)] for value in shown],
-        }
-
-    def set_rest_minutes(self, value):
-        """Stop unused agents after one of REST_CHOICES (0: never)."""
-        from services.agent_providers import REST_CHOICES, REST_MINUTES
-
-        config = self._config()
-        try:
-            minutes = int(value)
-        except ValueError:
-            return
-        if config is not None and minutes in REST_CHOICES:
-            config.set(REST_MINUTES, minutes)
-        self._publish()
-
     def set_page_offer(self, value):
+        """How the page you are on comes to the message box (Settings →
+        Agents → New chats chooses it; PAGE_OFFERS)."""
+        from ui import new_chat_settings
+
         config = self._config()
         if config is not None and value in dict(PAGE_OFFERS):
-            config.set(PAGE_OFFER, value)
+            new_chat_settings.choose(config, self.providers, "page_offer", value)
         self._publish()
 
     @staticmethod

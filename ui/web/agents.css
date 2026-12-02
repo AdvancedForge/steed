@@ -54,15 +54,9 @@
 .workspace .chat-row.live .chat-title::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px;
   border-radius: 50%; background: var(--green); vertical-align: 1px; }
 .workspace .more-chats { align-self: flex-start; margin: 4px 10px 0; font-size: 12px; }
-.workspace .options { margin-top: 10px; border-top: 1px solid var(--border); background: transparent; }
-.workspace .options summary { padding: 12px 10px 8px; font-size: 12px; }
-.workspace .options-content { padding: 0 10px 10px; max-height: none; min-height: 0; }
-.workspace #model-control select { margin-bottom: 8px; }
 /* What the chosen model is for ("Fast, for everyday questions."), under it. */
 .workspace .model-hint { margin: -4px 0 8px; font-size: 12px; line-height: 1.4; color: var(--muted); }
 .workspace .welcome .model-hint { margin: 0; max-width: 380px; }
-.workspace #model-control .link-button { margin-bottom: 4px; }
-.workspace .cost-ask select { margin-bottom: 8px; }
 /* A chat's use: a small ring on the message box's row, filling toward the
    size where Steed suggests a new chat. Pointed at (or clicked, to keep it
    open), it says the tokens, whose plan, and what makes them grow. */
@@ -222,6 +216,9 @@
 .workspace .chat-more-menu .text-button:hover:enabled { background: var(--soft); }
 .workspace .chat-more-menu .text-button[hidden] { display: none; }
 .workspace .chat-more-menu .hint { margin: 4px 8px 2px; color: var(--muted); font-size: 11.5px; line-height: 1.4; white-space: normal; }
+.workspace .chat-more-menu hr { margin: 4px 6px; border: 0; border-top: 1px solid var(--border); }
+.workspace .chat-more-menu .text-button.danger { color: var(--danger, #d92d20); }
+.workspace .chat-more-menu .text-button:disabled { opacity: .45; }
 
 /* A closed chat: what can happen next. */
 .workspace .ended { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px 14px;
@@ -254,7 +251,6 @@
   .workspace .rail { border-bottom: 0; border-right: 1px solid var(--border); }
   .workspace .chats-toggle { display: none; }
   .workspace .rail-body, .workspace.chats-open .rail-body { display: flex; position: static; flex: 1; max-height: none; box-shadow: none; border: 0; }
-  .workspace .options { margin-top: auto; }
   /* A readable column, centred, however wide the tab. */
   .workspace .chat > :not(.conversation, .welcome), .workspace .messages { width: 100%; max-width: 820px; margin-left: auto; margin-right: auto; }
   .workspace .chat > .notice, .workspace .chat > .attention, .workspace .chat > .activity { width: calc(100% - 32px); }
@@ -291,7 +287,6 @@
 .page-offer #decline-page { min-height: 0; padding: 3px 8px; border: 1px dashed var(--border); border-left: 0;
   border-radius: 0 999px 999px 0; background: none; box-shadow: none; color: var(--muted); font-size: 13px; cursor: pointer; }
 .page-offer #decline-page:hover { color: var(--ink); }
-.workspace .page-offer-choice select, .workspace .claude-tools select { margin-bottom: 8px; }
 .attached-tabs[hidden] { display: none; }
 .tab-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 3px 4px 3px 10px; border-radius: 999px;
   background: var(--soft); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
