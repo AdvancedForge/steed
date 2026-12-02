@@ -11,7 +11,7 @@ select.steed-enhanced { position: absolute !important; width: 1px !important; he
 input[type="checkbox"][role="switch"] { appearance: none; flex-shrink: 0; width: 36px; height: 21px; margin: 0; padding: 0;
   background: var(--border); border-radius: var(--radius-full); position: relative; cursor: pointer; border: 1px solid var(--border); }
 input[type="checkbox"][role="switch"]::after { content: ""; position: absolute; width: 15px; height: 15px; left: 2px; top: 2px;
-  background: var(--surface); border-radius: 50%; box-shadow: 0 1px 3px #0002; }
+  background: var(--surface); border-radius: var(--radius-full); box-shadow: var(--elevation-1); }
 input[type="checkbox"][role="switch"]:checked { background: var(--accent); border-color: var(--accent); }
 input[type="checkbox"][role="switch"]:checked::after { left: 17px; background: var(--knob); }
 input[type="checkbox"][role="switch"]:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
