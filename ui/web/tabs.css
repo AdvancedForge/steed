@@ -131,6 +131,18 @@ button:hover:enabled { background: none; border-color: transparent; }
 .tab.split { outline: 1.5px solid color-mix(in srgb, var(--tab-accent) 70%, transparent); outline-offset: -3px; }
 .pos-bottom .tab.grouped { --group-line: inset 0 2px 0 var(--group); }
 .vertical .tab.grouped { --group-line: inset 3px 0 0 var(--group); margin-left: 8px; width: calc(100% - 8px); }
+/* In the dark the current tab also has a line in the accent colour on its
+   outer edge (the selected tab barely stood out in dark mode: everyday
+   review, round 8). It rides on --group-line, which every look's current
+   tab draws first, after the group's own colour. */
+.tab { --current-line: 0 0 transparent; }
+:root.native-dark .tab.active { --current-line: inset 0 2px 0 var(--tab-accent); }
+:root.native-dark .pos-bottom .tab.active { --current-line: inset 0 -2px 0 var(--tab-accent); }
+:root.native-dark .vertical .tab.active { --current-line: inset 3px 0 0 var(--tab-accent); }
+.tab.active { --group-line: 0 0 transparent, var(--current-line); }
+.tab.active.grouped { --group-line: inset 0 -2px 0 var(--group), var(--current-line); }
+.pos-bottom .tab.active.grouped { --group-line: inset 0 2px 0 var(--group), var(--current-line); }
+.vertical .tab.active.grouped { --group-line: inset 3px 0 0 var(--group), var(--current-line); }
 .tab[style*="--site"] { box-shadow: inset 0 -2px 0 var(--site); }
 .vertical .tab[style*="--site"] { box-shadow: inset 3px 0 0 var(--site); }
 .group-chip { flex: none; display: inline-flex; align-items: center; gap: 5px; height: calc(var(--row) - 10px); margin: 0 3px 5px; padding: 0 9px;
@@ -257,7 +269,7 @@ html.lumen body {
     var(--light-base);
 }
 html.lumen.motion body { transition: --light-base .42s var(--stride), --light-1 .42s var(--stride), --light-2 .42s var(--stride), --light-3 .42s var(--stride); }
-html.lumen { --lit: rgb(255 255 255 / .15); --lit-low: rgb(255 255 255 / .055); --lit-edge: rgb(255 255 255 / .2); --lit-shade: rgb(0 0 0 / .3); }
+html.lumen { --lit: rgb(255 255 255 / .22); --lit-low: rgb(255 255 255 / .09); --lit-edge: rgb(255 255 255 / .28); --lit-shade: rgb(0 0 0 / .3); }
 html.lumen:not(.native-dark) { --lit: rgb(255 255 255 / .82); --lit-low: rgb(255 255 255 / .45); --lit-edge: #fff; --lit-shade: rgb(30 40 60 / .16); }
 /* Every horizontal style becomes a capsule; the light behind the current
    one (#lit) glides from tab to tab. */

@@ -560,6 +560,55 @@ class TabStripTests(unittest.TestCase):
                     with self.subTest(position=position, style=style, looks=looks):
                         self.assertTrue(self.js(marked % json.dumps(looks)))
 
+    def test_the_current_tab_stands_out_in_the_dark(self):
+        # Everyday review, round 8: in dark mode the selected tab barely
+        # stood out. In the dark it has a line in the accent colour, in every
+        # look; a grouped one keeps its group's colour first.
+        window = self.window
+        window._new_tab(url="about:blank")
+        window._new_tab(url="about:blank")
+        window._switch_tab(1)
+        self.wait(lambda: self.js("!!document.querySelector('.tab.active')"))
+        lined = """((looks, grouped) => {
+          if (!document.getElementById('still')) {
+            const s = document.createElement('style'); s.id = 'still';
+            s.nonce = document.querySelector('style[nonce]').nonce;
+            s.textContent = '* { transition: none !important; }';
+            document.head.append(s);
+          }
+          for (const look of ['glass', 'frost', 'lumen', 'native-dark'])
+            document.documentElement.classList.toggle(look, looks.includes(look));
+          const colour = value => {
+            const probe = document.createElement('i'); probe.style.color = value;
+            document.body.append(probe);
+            const found = getComputedStyle(probe).color; probe.remove(); return found;
+          };
+          const tab = document.querySelector('.tab.active');
+          const accent = colour(getComputedStyle(tab).getPropertyValue('--tab-accent'));
+          const other = document.querySelector('.tab:not(.active)');
+          const shadow = getComputedStyle(tab).boxShadow;
+          return [shadow.includes(accent), getComputedStyle(other).boxShadow.includes(accent),
+                  !grouped || shadow.startsWith(colour(tab.style.getPropertyValue('--group')))];
+        })(%s, %s)"""
+        for grouped in (False, True):
+            if grouped:
+                window._set_tab_group_existing(1, "News")
+                window._set_tab_group_existing(2, "News")
+                window._switch_tab(1)
+                self.wait(
+                    lambda: self.js("!!document.querySelector('.tab.active.grouped')")
+                )
+            for looks in ([], ["lumen"], ["glass", "lumen"], ["glass", "frost"]):
+                with self.subTest(looks=looks, grouped=grouped):
+                    dark = json.dumps([*looks, "native-dark"])
+                    self.assertEqual(
+                        self.js(lined % (dark, json.dumps(grouped))),
+                        [True, False, True],
+                    )
+                    # In the light the looks are as they were.
+                    light = self.js(lined % (json.dumps(looks), json.dumps(grouped)))
+                    self.assertFalse(light[0])
+
     def test_pinned_tabs_stay_first_render_compact_and_persist(self):
         window = self.window
         window._new_tab(url="about:blank", title="Second")

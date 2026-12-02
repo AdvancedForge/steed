@@ -1036,7 +1036,8 @@ and a capsule address field rest on the light.
   Settings, History, Downloads, Passwords…); sites without an icon show a
   quiet globe.
 - **Motion that answers you.** The current tab sits in a lit capsule that
-  glides to the tab you pick; new tabs grow into place; switching tabs
+  glides to the tab you pick (in dark mode, in every look, it also has a line
+  in the accent colour on its outer edge, so it stands out); new tabs grow into place; switching tabs
   cross-fades the pages; toolbar buttons fade a capsule in under the
   pointer; the address field glows in the accent colour while you type;
   menus are frosted, rounded panels that rise into place.
