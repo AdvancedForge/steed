@@ -451,6 +451,53 @@ class HtmlSettingsTests(unittest.TestCase):
         self.native_command(dialog, "browser_colours", value="sepia")
         self.assertTrue(dialog.state["error"])
 
+    def test_view_shows_the_accent_and_leads_plainly_to_style(self):
+        # Power review, round 12: View offered two colours, while the accent,
+        # your own CSS and the toolbar's layout were under Everything → Style.
+        # View shows the accent (Steed's choices, automatic, your own; saved
+        # at once) and starts with a plain "More in Style…".
+        window, dialog = self.loaded(section="view")
+        styles = window.profile_manager.registry.page_style
+        profile = window.profile_manager.current_profile_name
+        first = (
+            "document.querySelector('[data-panel=view] .section-heading')"
+            ".nextElementSibling"
+        )
+        self.assertEqual(
+            self.value(dialog, first + ".querySelector('button').textContent"),
+            "More in Style…",
+        )
+        choice = "document.getElementById('accent_choice').value"
+        self.wait_for(lambda: self.value(dialog, choice) == "")
+        names = self.value(
+            dialog,
+            "[...document.getElementById('accent_choice').options]"
+            ".map(o => o.textContent)",
+        )
+        self.assertEqual(names[0], "Automatic: from the colours above")
+        self.assertIn("Purple", names)
+        self.assertEqual(names[-1], "Your own…")
+        self.choose(dialog, "accent_choice", "#7c3aed")
+        self.wait_for(lambda: styles.get(profile)["chrome"].get("accent") == "#7c3aed")
+        self.wait_for(lambda: dialog.state["notice"] == "Saved.")
+        self.wait_for(lambda: window._shown_colors["accent"] == "#7c3aed")
+        # Your own, from the colour picker beside it.
+        self.leave(dialog, "accent_own", "#123456")
+        self.wait_for(lambda: styles.get(profile)["chrome"].get("accent") == "#123456")
+        self.wait_for(lambda: self.value(dialog, choice) == "own")
+        # Automatic again.
+        self.choose(dialog, "accent_choice", "")
+        self.wait_for(lambda: "accent" not in styles.get(profile)["chrome"])
+        # Changed elsewhere (Style), it shows here.
+        style = styles.get(profile)
+        styles.save(profile, {**style, "chrome": {"accent": "#dc2626"}})
+        self.wait_for(lambda: self.value(dialog, choice) == "#dc2626")
+        self.native_command(dialog, "accent", value="red")
+        self.assertTrue(dialog.state["error"])
+        # More in Style… opens Style.
+        self.value(dialog, first + ".querySelector('button').click(); true")
+        self.wait_for(lambda: any(t.workspace_name == "style" for t in window.tabs))
+
     def test_one_switch_hides_every_agent_feature(self):
         # A power user found agents everywhere (New Tab errands, the Tabs
         # menu) and no single switch to hide them.

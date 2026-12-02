@@ -1,5 +1,6 @@
 """Maintained HTML preferences and profile workspace; Python owns all writes."""
 
+import re
 import sqlite3
 from secrets import token_hex
 
@@ -66,6 +67,19 @@ DEFAULTS = {
     "translate_language": "",
 }
 SECTIONS = ("general", "profile", "tabs", "view", "privacy", "agents", "everything")
+# View → Accent colour: a few of Steed's, beside Automatic (the photo's or the
+# theme's) and your own. It is the browser colour Style lists as "Accent:
+# focus, selection, badges", which Steed's pages take too (power, round 12:
+# the accent was only under Everything → Style).
+ACCENTS = (
+    ("#355ed6", "Blue"),
+    ("#7c3aed", "Purple"),
+    ("#0d9488", "Teal"),
+    ("#16a34a", "Green"),
+    ("#ea580c", "Orange"),
+    ("#db2777", "Pink"),
+    ("#dc2626", "Red"),
+)
 # Sections by their earlier names: Cookies is now part of Privacy & security.
 RENAMED = {"cookies": "privacy"}
 # Settings → Everything: the pages it opens (each in a new tab), and
@@ -149,6 +163,8 @@ class SettingsDialog(QDialog):
             self.manager.registry.layout_changed.connect(self._layout_changed)
             # View → Colours changed elsewhere (Style, the New Tab's panel).
             self.manager.registry.start_pages.changed.connect(self._pages_changed)
+            # View → Accent colour changed elsewhere (Style).
+            self.manager.registry.page_style.changed.connect(self._pages_changed)
             # New profile's "Add this window's extensions too" lists them.
             self.manager.registry.extensions.changed.connect(self._pages_changed)
         self.refresh()
@@ -199,6 +215,7 @@ class SettingsDialog(QDialog):
             "keys": self._keys(),
             "tab_position": self._tab_position(),
             "browser_colours": self._browser_colours(),
+            "accent": self._accent(),
             "profiles": list(self._profiles),
             "profiles_available": self.manager is not None,
             "current_profile": self.manager.current_profile_name
@@ -303,6 +320,42 @@ class SettingsDialog(QDialog):
         except (KeyError, ValueError, OSError):
             return "photo"
         return "photo" if settings["match_theme"] else "neutral"
+
+    def _accent(self):
+        """View → Accent colour: the one you chose for this profile ("" for
+        automatic), the one in use, and Steed's choices."""
+        chosen, private = "", True
+        if self.manager is not None:
+            private = self.manager.is_search_profile()
+            profile = self.manager.current_profile_name
+            chosen = self.manager.registry.page_style.get(profile)["chrome"].get(
+                "accent", ""
+            )
+        shown = (getattr(self.window, "_shown_colors", None) or {}).get("accent", "")
+        return {
+            "chosen": chosen,
+            "shown": chosen or shown,
+            "private": private,
+            "choices": [list(choice) for choice in ACCENTS],
+        }
+
+    def _set_accent(self, value):
+        """This profile's accent, at once ("" goes back to automatic)."""
+        if not isinstance(value, str) or (
+            value and not re.fullmatch(r"#[0-9a-fA-F]{6}", value)
+        ):
+            raise ValueError("Choose an accent colour.")
+        if self.manager is None:
+            raise ValueError("Choose an accent colour.")
+        if self.manager.is_search_profile():
+            raise ValueError("Incognito windows keep their own colours.")
+        styles = self.manager.registry.page_style
+        profile = self.manager.current_profile_name
+        style = styles.get(profile)
+        chrome = {k: v for k, v in style["chrome"].items() if k != "accent"}
+        if value:
+            chrome["accent"] = value.lower()
+        styles.save(profile, {**style, "chrome": chrome})
 
     def _set_browser_colours(self, value):
         if value not in ("photo", "neutral") or self.manager is None:
@@ -646,6 +699,7 @@ class SettingsDialog(QDialog):
             "set": {"key", "value", "version"},
             "tab_position": {"position"},
             "browser_colours": {"value"},
+            "accent": {"value"},
             "save": {"values", "version"},
             "cancel": set(),
             "reset": set(),
@@ -705,6 +759,9 @@ class SettingsDialog(QDialog):
                 self._notice = "Saved."
             elif action == "browser_colours":
                 self._set_browser_colours(command["value"])
+                self._notice = "Saved."
+            elif action == "accent":
+                self._set_accent(command["value"])
                 self._notice = "Saved."
             elif action == "save":
                 self._validate_values(command["values"])
@@ -911,6 +968,7 @@ class SettingsDialog(QDialog):
             self.manager.registry.profile_usage_changed.disconnect(self.refresh)
             self.manager.registry.layout_changed.disconnect(self._layout_changed)
             self.manager.registry.start_pages.changed.disconnect(self._pages_changed)
+            self.manager.registry.page_style.changed.disconnect(self._pages_changed)
         self.surface.dispose()
         super().done(result)
 
