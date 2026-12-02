@@ -1196,6 +1196,60 @@ class BrowserTests(unittest.TestCase):
             again.save()
         changed.assert_not_called()
 
+    def test_ad_blocking_saves_as_you_change_it(self):
+        # Design reviews (2026-12-02): Ad blocking had a sticky Save while
+        # the rest of Settings saves at once. Its switches and choices save
+        # as you change them, and say so in their section; sites to leave
+        # alone when typing rests; lists and rules of your own wait for their
+        # own button (a half-typed address would be downloaded).
+        from PyQt6.QtWidgets import QDialogButtonBox, QPushButton
+
+        from ui.adblock_dialog import AdBlockDialog
+
+        service = self.window.adblock
+        config = self.window.config
+        dialog = AdBlockDialog(service, self.window)
+        self.addCleanup(dialog.deleteLater)
+        self.assertEqual(dialog.findChildren(QDialogButtonBox), [])
+        self.assertNotIn(
+            "Save",
+            [
+                b.text()
+                for b in dialog.findChildren(QPushButton)
+                if b.isVisibleTo(dialog)
+            ],
+        )
+        dialog.annoyances.setChecked(True)
+        self.assertTrue(config.get("adblock_annoyances"))
+        saved = [n for _, n in dialog._notes if n.isVisibleTo(dialog)]
+        self.assertEqual([n.text() for n in saved], ["✓ Saved"])
+        dialog.enabled.setChecked(False)
+        self.assertFalse(config.get("adblock_enabled"))
+        dialog.update_days.setCurrentIndex(dialog.update_days.count() - 1)
+        self.assertEqual(
+            config.get("adblock_update_days"), dialog.update_days.currentData()
+        )
+        dialog.exceptions.setText("Example.com, news.example")
+        dialog.exceptions.textEdited.emit(dialog.exceptions.text())
+        self.assertFalse(config.get("adblock_exceptions"))  # While you type.
+        deadline = time.monotonic() + 3
+        while not config.get("adblock_exceptions") and time.monotonic() < deadline:
+            self.app.processEvents()
+            time.sleep(0.02)
+        self.assertEqual(
+            config.get("adblock_exceptions"), ["example.com", "news.example"]
+        )
+        # Your own lists wait for their button.
+        dialog.lists.setText("https://lists.example/mine.txt")
+        dialog.annoyances.setChecked(False)
+        self.assertFalse(config.get("adblock_lists"))
+        with patch.object(service, "lists_changed") as changed:
+            dialog.own_save.click()
+        changed.assert_called_once_with()
+        self.assertEqual(
+            config.get("adblock_lists"), ["https://lists.example/mine.txt"]
+        )
+
     def test_quick_switch_available_before_first_profile_switch(self):
         manager = self.window.profile_manager
         self.assertEqual(manager.current_profile_name, "default")

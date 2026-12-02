@@ -1,9 +1,9 @@
 """Explicit filtering settings and update diagnostics."""
 
+from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
-    QDialogButtonBox,
     QGroupBox,
     QLabel,
     QLineEdit,
@@ -29,6 +29,10 @@ from ui.html_dialog import HtmlSettingsDialog
 SHORT_LIMITS = (
     "It can't block ads a site plays from its own servers, such as YouTube's video ads."
 )
+# How long "Saved" shows in a section after a change (as Settings' check),
+# and how long typing rests before sites to leave alone are saved.
+SAVED_MS = 1500
+TYPING_MS = 700
 
 
 class AdBlockDialog(HtmlSettingsDialog):
@@ -38,9 +42,14 @@ class AdBlockDialog(HtmlSettingsDialog):
         self.setWindowTitle("Ad blocking")
         self.resize(620, 460)
         layout = QVBoxLayout(self)
-        # Sections as cards, as Steed's other pages have, and Save in the
-        # footer: one run of switches, fields and buttons looked unfinished
-        # (everyday, round 9).
+        # Sections as cards, as Steed's other pages have: one run of switches,
+        # fields and buttons looked unfinished (everyday, round 9). Each
+        # change saves as you make it, as in Settings, and says "Saved" in
+        # its section for a moment: a sticky Save at the foot was the one
+        # left (design reviews, 2026-12-02). Lists and rules of your own wait
+        # for their own button, as your CSS does in Style: a half-typed
+        # address would be downloaded.
+        self._notes = []
         blocking = self.section(layout, "Blocking")
         self.enabled = QCheckBox("Block ads and trackers")
         self.enabled.setChecked(service.config.get("adblock_enabled", True))
@@ -145,29 +154,58 @@ class AdBlockDialog(HtmlSettingsDialog):
             "! a line starting with ! is a note"
         )
         own.addWidget(self.rules, 1)
+        self.own_save = QPushButton("Save lists and rules")
+        self.own_save.clicked.connect(lambda: self.save(own=True))
+        own.addWidget(self.own_save)
         yours.addWidget(self.own, 1)
         self.own_button.toggled.connect(self.own.setVisible)
         mine = bool(own_lists(service.config) or own_rules(service.config))
         self.own_button.setChecked(mine)
         self.own.setVisible(mine)
         layout.addStretch(1)
-        footer = QDialogButtonBox()
-        save = QPushButton("Save")
-        save.setProperty("primary", True)
-        save.clicked.connect(self.save)
-        footer.addButton(save, QDialogButtonBox.ButtonRole.AcceptRole)
-        layout.addWidget(footer)
+        # Saved as you change them: switches and choices at once, sites to
+        # leave alone when typing rests (or on Enter).
+        self.typing = QTimer(self)
+        self.typing.setSingleShot(True)
+        self.typing.setInterval(TYPING_MS)
+        self.typing.timeout.connect(lambda: self.save(own=False, note=self.exceptions))
+        for box in (self.enabled, self.annoyances):
+            box.toggled.connect(lambda _on, box=box: self.save(own=False, note=box))
+        self.update_days.currentIndexChanged.connect(
+            lambda _index: self.save(own=False, note=self.update_days)
+        )
+        self.exceptions.textEdited.connect(lambda _text: self.typing.start())
+        self.exceptions.returnPressed.connect(
+            lambda: self.save(own=False, note=self.exceptions)
+        )
+        self.lists.returnPressed.connect(lambda: self.save(own=True))
         service.changed.connect(self.refresh)
         self.finished.connect(lambda: service.changed.disconnect(self.refresh))
         self.refresh()
 
-    @staticmethod
-    def section(layout, title):
-        """A card with a heading on the page; its layout."""
+    def section(self, layout, title):
+        """A card with a heading on the page; its layout. Its last line says
+        "Saved" for a moment after a change in it."""
         box = QGroupBox(title)
         inner = QVBoxLayout(box)
         layout.addWidget(box)
+        note = QLabel()
+        note.setProperty("role", "saved")
+        note.hide()
+        inner.addWidget(note)
+        self._notes.append((box, note))
         return inner
+
+    def _saved(self, widget):
+        """Say "Saved" in the section of widget, for a moment."""
+        for box, note in self._notes:
+            if widget is not None and box.isAncestorOf(widget):
+                # Last in its section, under what changed.
+                box.layout().removeWidget(note)
+                box.layout().addWidget(note)
+                note.setText("✓ Saved")
+                note.show()
+                QTimer.singleShot(SAVED_MS, note.hide)
 
     def refresh(self):
         state = "on" if self.service.applies_now() else "off"
@@ -185,24 +223,36 @@ class AdBlockDialog(HtmlSettingsDialog):
             not self.service.updating and not self.service.compiling
         )
 
-    def save(self):
-        entered = [text.strip() for text in self.lists.text().split(",")]
-        entered = [text for text in entered if text]
-        wrong = [text for text in entered if not list_address(text)]
-        if wrong:
-            self.list_error.setText(
-                f"{wrong[0]} isn't a list Steed can download: give its https address."
-            )
-            self.list_error.show()
-            self.own_button.setChecked(True)  # Where the mistake is.
-            return
-        lists = list(dict.fromkeys(list_address(text) for text in entered))
-        if len(lists) > MAX_OWN_LISTS:
-            self.list_error.setText(f"Add at most {MAX_OWN_LISTS} lists of your own.")
-            self.list_error.show()
-            self.own_button.setChecked(True)
-            return
-        self.list_error.hide()
+    def save(self, *, own=True, note=None):
+        """Save the page as it shows; own: your lists and rules too (they
+        wait for their button). note: the control that changed, for its
+        section's "Saved"."""
+        self.typing.stop()
+        lists = own_lists(self.service.config)
+        rules = own_rules(self.service.config)
+        if own:
+            entered = [text.strip() for text in self.lists.text().split(",")]
+            entered = [text for text in entered if text]
+            wrong = [text for text in entered if not list_address(text)]
+            if wrong:
+                self.list_error.setText(
+                    f"{wrong[0]} isn't a list Steed can download: give its https"
+                    " address."
+                )
+                self.list_error.show()
+                self.own_button.setChecked(True)  # Where the mistake is.
+                return
+            lists = list(dict.fromkeys(list_address(text) for text in entered))
+            if len(lists) > MAX_OWN_LISTS:
+                self.list_error.setText(
+                    f"Add at most {MAX_OWN_LISTS} lists of your own."
+                )
+                self.list_error.show()
+                self.own_button.setChecked(True)
+                return
+            self.list_error.hide()
+            rules = [line.strip() for line in self.rules.toPlainText().splitlines()]
+            note = note or self.own_save
         before = extra_sources(self.service.config)
         hosts = sorted(
             {
@@ -211,7 +261,6 @@ class AdBlockDialog(HtmlSettingsDialog):
                 if host.strip()
             }
         )
-        rules = [line.strip() for line in self.rules.toPlainText().splitlines()]
         changed = own_rules({"adblock_rules": rules}) != own_rules(self.service.config)
         self.service.config.update(
             {
@@ -230,4 +279,4 @@ class AdBlockDialog(HtmlSettingsDialog):
             self.service.lists_changed()
         elif changed:
             self.service.refresh_rules()
-        self.accept()
+        self._saved(note)
