@@ -262,6 +262,35 @@ class WatchTests(unittest.TestCase):
         self.assertEqual(page.items.item(0, 1).text(), "when it's back in stock")
         page.deleteLater()
 
+    def test_the_example_price_is_in_the_pages_currency(self):
+        # Round 9 (ai): the Watch form said "e.g. when it's under $50" on a
+        # page priced in pounds (£51.77).
+        from ui.watch_dialog import WatchDialog
+
+        with patch.object(agent_once, "agent_commands", return_value={}):
+            dialog = WatchDialog(
+                self.service,
+                self.url,
+                "global",
+                "A Light in the Attic",
+                None,
+                "A Light in the Attic\n£51.77\nIn stock (22 available)",
+            )
+        self.assertEqual(
+            dialog.instruction.placeholderText(),
+            "e.g. when it's under £51 (empty: any change)",
+        )
+        dialog.deleteLater()
+        from ui.watch_dialog import price_example
+
+        for text, example in (
+            ("Now €1,299.99", "€1,200"),
+            ("¥ 100", "¥90"),
+            ("Only $8.99", "$8"),
+            ("£0.99 a month", "£0.99"),
+        ):
+            self.assertIn(f"under {example} ", price_example(text), text)
+
     def test_making_a_watch_says_where_and_when_steed_looks(self):
         from PyQt6.QtWidgets import QLabel
 

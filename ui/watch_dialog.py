@@ -14,7 +14,23 @@ from PyQt6.QtWidgets import (
 )
 
 from services.agent_once import agent_name
-from services.watches import HOW_IT_LOOKS, INTERVAL_LABELS, at_word
+from services.watches import AMOUNT, HOW_IT_LOOKS, INTERVAL_LABELS, at_word
+
+
+def price_example(text):
+    """The example of what to tell you about, in the page's own currency: an
+    amount just under the first price it shows (round 9: "$50" on a page
+    priced in pounds), or $50 on a page without one."""
+    found = AMOUNT.search((text or "")[:3000])
+    if found is None:
+        return "e.g. when it's under $50 (empty: any change)"
+    price = float(found["number"].replace(",", ""))
+    unit = 10 ** max(0, len(str(int(price))) - 2)
+    under = int(price // unit * unit)
+    if under >= price:
+        under -= unit
+    amount = f"{under:,}" if under > 0 else found["number"]
+    return f"e.g. when it's under {found['currency']}{amount} (empty: any change)"
 
 
 class WatchDialog(QDialog):
@@ -51,9 +67,7 @@ class WatchDialog(QDialog):
         layout.addWidget(watched)
         layout.addWidget(QLabel("What should Steed tell you about?"))
         self.instruction = QLineEdit()
-        self.instruction.setPlaceholderText(
-            "e.g. when it's under $50 (empty: any change)"
-        )
+        self.instruction.setPlaceholderText(price_example(text))
         self.instruction.setMaxLength(400)
         layout.addWidget(self.instruction)
         layout.addWidget(QLabel("How often to look"))
