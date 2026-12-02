@@ -1684,8 +1684,8 @@ article as plain, calm text over the tab: site name, title, author, an estimated
 then headings, paragraphs, lists, quotes, code and captions. Footnote markers
 (a raised link to a note, "[2]", "[citation needed]") are left out so their
 numbers never run into the words; the notes themselves stay. **A− / A+** change
-the text size (14–30 px) and **Colours: Photo / Light / Sepia / Dark** the colours;
-both are remembered. **Photo** (the default) takes its colours from the New
+the text size (14–30 px) and **Colours: Match theme / Light / Sepia / Dark** the colours;
+both are remembered. **Match theme** (the default) takes its colours from the New
 Tab photo and sets the text on a frosted card over a soft blur of it, with a
 glass toolbar (light or dark with the theme; plain colours without a photo). **F9**, **Esc** or **Exit reader** returns to the page, as does
 following a link in the tab. A link left focused on the page (Find's Escape
