@@ -863,6 +863,30 @@ class BrowserTests(unittest.TestCase):
         self.wait_for(lambda: bool(loaded))
         self.assertTrue(self.javascript("window.adLoaded === true"))
 
+    def test_new_lists_hide_what_they_cover_on_pages_already_open(self):
+        # BBC's "Subscribe now" bar, which the annoyances list hides, went
+        # only after a reload once the list was turned on (everyday review,
+        # round 10): pages already open hide what the new rules cover.
+        from browser.ad_blocker import FilterEngine as Engine
+
+        service = self.window.adblock
+        service.engine = Engine(["/nothing-here.js$script"])
+        tab = self.window.tabs[0]
+        loaded = []
+        tab.loadFinished.connect(loaded.append)
+        tab.setUrl(QUrl(self.origin + "/index"))
+        self.wait_for(lambda: any(loaded))
+        shown = "getComputedStyle(document.querySelector('.advert')).display"
+        # Past the second look a page gets once it has loaded.
+        from browser.browser_window import COSMETIC_AGAIN_MS
+
+        QTest.qWait(COSMETIC_AGAIN_MS + 800)
+        self.assertNotEqual(self.javascript(shown), "none")
+        rules = ["127.0.0.1##.advert"]
+        service.install(Engine(rules), rules, {})
+        self.wait_for(lambda: self.javascript(shown) == "none")
+        self.assertEqual(len(loaded), 1)  # Without a reload.
+
     def test_cosmetic_hiding_comes_before_the_load_ends_and_after_it(self):
         self.window.adblock.engine = FilterEngine(["##.early-ad", "##.late-ad"])
         tab = self.window.tabs[0]

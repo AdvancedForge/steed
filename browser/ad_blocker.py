@@ -200,6 +200,8 @@ class FilterInterceptor(webengine.RequestFilter):
 
 class AdBlocker(QObject):
     changed = pyqtSignal()
+    # New rules are in use: pages already open hide what they now cover.
+    installed = pyqtSignal()
     compiled = pyqtSignal(object, object, object)
     compilation_failed = pyqtSignal(str)
 
@@ -537,9 +539,11 @@ class AdBlocker(QObject):
                 f"{len(rules) + len(self._extra_now()):,} rules loaded"
                 + mine
                 + "."
-                # Pages already open were checked against the old rules.
+                # Pages already open were checked against the old rules; what
+                # the new ones hide goes from them at once (installed).
                 + (
-                    " Pages you open or reload from now on use them."
+                    " Pages already open hide what they cover now; pages you"
+                    " open or reload from now on are blocked with them too."
                     if downloaded
                     else ""
                 )
@@ -549,6 +553,7 @@ class AdBlocker(QObject):
                 "its last copy stays in use." if kept else "it isn't used yet."
             )
         self.changed.emit()
+        self.installed.emit()
         self._next()
 
     def _next(self):

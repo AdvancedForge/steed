@@ -772,6 +772,10 @@ class BrowserWindow(QMainWindow):
         self.download_manager.blocked.connect(self._download_blocked)
         self.profile_manager.registry.updates.changed.connect(self._updates_known)
         self.adblock = self.profile_manager.registry.adblock
+        # New lists (the annoyances list turned on): open pages hide at once
+        # what they now cover. BBC's "Subscribe now" bar went only on reload
+        # (everyday review, round 10).
+        self.adblock.installed.connect(self._restyle_open_pages)
         self.navigation = self.profile_manager.registry.navigation
         self.tab_manager = None
         self.cookie_manager = None
@@ -8201,6 +8205,20 @@ class BrowserWindow(QMainWindow):
             if idx == self.current_tab_index:
                 self._update_history_buttons()
                 self._agents_follow_page()
+
+    def _restyle_open_pages(self):
+        """The filter lists' hiding rules again on every open web page."""
+        if self._closing:
+            return
+        for tab in list(self.tabs):
+            if (
+                not sip.isdeleted(tab)
+                and not tab.workspace_name
+                and tab.url().scheme() in ("http", "https")
+                # Frozen or unloaded pages (memory saver) stay asleep.
+                and webengine.tab_state(tab.page()) == webengine.ACTIVE
+            ):
+                self.adblock.apply_cosmetic(tab)
 
     def _on_load_progress(self, tab: BrowserTab, progress: int):
         tab.load_progress = max(0, min(100, progress))
