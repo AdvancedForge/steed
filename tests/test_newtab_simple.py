@@ -482,10 +482,10 @@ class SimpleNewTabTests(unittest.TestCase):
         # The page that comes back after a choice keeps the panel open, also
         # when it renders twice in quick succession; later, it starts closed.
         html = pages.render("global", "newtab").decode()
-        self.assertIn('<details class="customize" name="newtab-menus" open>', html)
+        self.assertIn('<details class="customize kept" name="newtab-menus" open>', html)
         self.assertIn('class="swatch on" style="background:#1f3a5f"', html)
         self.assertIn(
-            '<details class="customize" name="newtab-menus" open>',
+            '<details class="customize kept" name="newtab-menus" open>',
             pages.render("global", "newtab").decode(),
         )
         pages.keep_open.marked["global"] -= pages.keep_open.seconds
@@ -1081,6 +1081,43 @@ class SimpleNewTabTests(unittest.TestCase):
         inside = f"{gear}.querySelector('.panel').click(); {gear}.open"
         self.wait(lambda: self.js(tab, f"{gear}.open = true; {inside}"))
 
+    def test_the_customize_panel_never_covers_the_search_box_or_chips(self):
+        # The gear's panel opened over the search box and the errands you
+        # were tuning (design review, 2026-12-02): it opens beside the page,
+        # which makes room for it (from below in a narrow window).
+        from services.start_pages import StartPages
+
+        ready = patch.object(StartPages, "assistant_ready", return_value=True)
+        ready.start()
+        self.addCleanup(ready.stop)
+        # (Opened again if the page was drawn again meanwhile.)
+        covered = (
+            "(() => { const d = document.querySelector('.customize'); d.open ="
+            " true; const p = d.querySelector('.panel')"
+            ".getBoundingClientRect(); return [...document.querySelectorAll("
+            "'.wordmark, .search, .errands a')].filter(e => { const r ="
+            " e.getBoundingClientRect(); return r.left < p.right && p.left <"
+            " r.right && r.top < p.bottom && p.top < r.bottom; })"
+            ".map(e => e.className || e.textContent); })()"
+        )
+        for width in (1100, 760, 600):
+            with self.subTest(width=width):
+                self.window.resize(width, 700)
+                tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+                self.loaded(tab)
+                self.assertTrue(self.js(tab, "!!document.querySelector('.errands a')"))
+                self.wait(lambda tab=tab: self.js(tab, covered) == [])
+                # Still on the page, whole.
+                self.assertEqual(
+                    self.js(
+                        tab,
+                        "(() => { const r = document.querySelector("
+                        "'.customize > .panel').getBoundingClientRect(); return"
+                        " r.left >= 0 && r.right <= innerWidth && r.height > 100; })()",
+                    ),
+                    True,
+                )
+
     def test_opening_one_corner_menu_closes_the_other(self):
         tab = self.window._new_tab(url="steed:newtab", return_tab=True)
         self.loaded(tab)
@@ -1106,7 +1143,9 @@ class SimpleNewTabTests(unittest.TestCase):
             1
         ]
         self.assertTrue(menu.startswith("<summary>☰ Browser menu</summary><div>"))
-        self.assertIn('<details class="customize" open><summary class="row">', menu)
+        self.assertIn(
+            '<details class="customize kept" open><summary class="row">', menu
+        )
         self.assertNotIn('class="icon" title="Customize New Tab"', html)
         with self.assertRaises(ValueError):
             pages.set_from_page("global", [("gear_in_menu", "maybe")])

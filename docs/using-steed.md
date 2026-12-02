@@ -681,7 +681,10 @@ picture's own colour, not a grey page.
 Picsum is only contacted while a profile uses the photo background. The gear
 at the top right opens a panel on the page itself, and ☰ opens Steed's menus;
 opening one closes the other, and a click elsewhere on the page or Escape
-closes either, as a popup closes. In the panel you can choose:
+closes either, as a popup closes. The panel opens beside the page and the
+page makes room for it, so it never covers the search box or the chips you
+are tuning (in a narrow window it rises from the bottom and the page moves
+up). In the panel you can choose:
 
 - **Background**: a photo, a plain colour (swatches, or the theme's gradient),
   or your own image.

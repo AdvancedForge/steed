@@ -1981,8 +1981,10 @@ def customize_panel(
         ' aria-label="Customize New Tab">' + GEAR + "</summary>"
     )
     return (
-        f'<details class="customize"{"" if in_menu else MENU_GROUP}'
-        f"{' open' if open_ else ''}>"
+        # Kept open after a choice (the page is drawn again): it is already
+        # there, so it does not arrive again.
+        f'<details class="customize{" kept" if open_ else ""}"'
+        f"{'' if in_menu else MENU_GROUP}{' open' if open_ else ''}>"
         + summary
         + '<div class="panel">'
         + "".join(parts)
@@ -2082,7 +2084,7 @@ body.glass .browser-menu .customize summary.row { color: inherit; }
 .customize summary { list-style: none; cursor: pointer; }
 .customize summary::-webkit-details-marker { display: none; }
 .customize[open] > summary.icon { background: var(--surface); color: var(--ink); }
-.panel { position: absolute; right: 0; top: calc(100% + 8px); width: 300px; padding: 14px 16px 16px;
+.panel { position: absolute; right: 0; top: calc(100% + 8px); width: var(--customize-width); padding: 14px 16px 16px;
   border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--ink);
   box-shadow: 0 12px 40px #0003; text-align: left; font-size: 14px; }
 .panel h2 { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
@@ -2098,7 +2100,25 @@ body.glass .browser-menu .customize summary.row { color: inherit; }
 .swatch.on { outline: 2px solid var(--accent); outline-offset: 2px; }
 .swatch.theme { background: linear-gradient(135deg, #dfe9ff, #f3e3f7); }
 .more { display: block; margin-top: 14px; font-size: 13px; color: var(--accent); }
-.photo-tools { margin-top: 8px; } .corner > .customize > .panel { max-height: calc(100vh - 120px); overflow-y: auto; } .panel .folder { width: 100%; margin: 2px 0 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.photo-tools { margin-top: 8px; } .corner > .customize > .panel { max-height: calc(100vh - 80px); overflow-y: auto; }
+/* The panel opens beside the page, never over the search box and the chips
+   you are tuning: while it is open the page makes room for it (it covered
+   them: design review, 2026-12-02). In a narrow window it rises from the
+   bottom instead, and the page moves up. */
+:root { --customize-width: 320px; }
+/* Under the corner's right edge, whatever buttons sit beside it. */
+.corner > .customize { position: static; }
+body { transition: padding-right var(--motion-panel) var(--ease-enter); }
+body:has(.corner > .customize[open]) { padding-right: calc(var(--customize-width) + 42px); }
+@keyframes customize-in { from { opacity: 0; transform: translateX(12px); } }
+html:not([data-effects=minimal]) .corner > .customize[open]:not(.kept) > .panel {
+  animation: customize-in var(--motion-panel) var(--ease-enter); }
+@media (max-width: 719px) {
+  body:has(.corner > .customize[open]) { padding-right: 0; }
+  body:has(.corner > .customize[open]) main.simple { padding-top: 24px; }
+  .corner > .customize > .panel { position: fixed; left: 12px; right: 12px; top: auto; bottom: 12px;
+    width: auto; max-height: 50vh; }
+} .panel .folder { width: 100%; margin: 2px 0 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 /* Which profile, once there are several (top left, opposite the corner). */
 .profile-note { position: fixed; top: 18px; left: 20px; margin: 0; padding: 5px 12px; border-radius: 999px; z-index: 5;
   font-size: 13px; font-weight: 550; background: color-mix(in srgb, var(--surface) 45%, transparent); backdrop-filter: blur(6px); }
@@ -2226,7 +2246,6 @@ body { font-family: var(--steed-font, "Mona Sans", system-ui, sans-serif); font-
 .corner .icon:hover, .browser-menu > summary:hover { transform: scale(1.08); }
 html:not([data-effects=minimal]) body::before { transition: background-image .9s ease; }
 /* Customize: calm first, the rest under More options. */
-.panel { width: 320px; }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .panel a.tile { display: flex; flex-direction: column; gap: 6px; align-items: stretch; text-align: center;
   text-decoration: none; color: inherit; font-size: 13px; font-weight: 500; padding: 0; background: none; }
