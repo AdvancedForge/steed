@@ -576,6 +576,26 @@ class LiveTabsTests(unittest.TestCase):
         self.wait_for(asked.isVisible)
         self.assertIs(queue.dialog, asked)
 
+    def test_always_ask_keeps_every_button_and_form_yours(self):
+        from browser import access_levels
+        from ui.tab_control import TabControlDialog
+
+        window, view = self.window()
+        window.config.set("agent_tab_buttons", "send")
+        access_levels.set_agent_mode(window.config, "ask")
+        dialog = TabControlDialog(window, self.task(), "Codex")
+        self.assertEqual(
+            [dialog.sending.itemData(i) for i in range(dialog.sending.count())],
+            ["ask"],
+        )
+        self.assertIn("Always ask", dialog.sending_label.text())
+        self.assertIn(
+            "You press buttons and send forms yourself", dialog.summary.text()
+        )
+        access_levels.set_agent_mode(window.config, "public")
+        dialog = TabControlDialog(window, self.task(), "Codex")
+        self.assertEqual(dialog.sending.currentData(), "send")
+
     def test_you_can_keep_pressing_buttons_and_sending_forms_for_yourself(self):
         from ui.tab_control import TabControlDialog
 

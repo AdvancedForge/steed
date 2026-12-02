@@ -180,8 +180,16 @@ class TabControl(HtmlSettingsDialog):
         self.sending_label = QLabel("Buttons and forms")
         layout.addWidget(self.sending_label)
         self.sending = QComboBox()
+        from browser import access_levels
+
+        # Always ask: every button and form is yours to press, so pressing
+        # them isn't offered (the mode follows the popup and the banner).
+        asks = config is not None and access_levels.agent_mode(config) == "ask"
         for key, text in SEND_CHOICES:
-            self.sending.addItem(text, key)
+            if not (asks and key == "send"):
+                self.sending.addItem(text, key)
+        if asks:
+            self.sending_label.setText("Buttons and forms (you chose Always ask)")
         last = config.get(SEND_KEY, "ask") if config is not None else "ask"
         self.sending.setCurrentIndex(max(0, self.sending.findData(last)))
         layout.addWidget(self.sending)

@@ -1076,7 +1076,8 @@ preserves that task page.
    tabs can be handed over too: they wake when the agent takes them over. Then,
    under **Buttons and forms** either **You press buttons and send forms
    yourself** (chosen until you choose otherwise) or **It may press buttons
-   and send forms**; your last choice is chosen next time, here
+   and send forms** (not offered in Always ask, where every button and form
+   is yours); your last choice is chosen next time, here
    and when an agent asks for your tabs. The dialog says in one plain sentence what the
    agent may do; **Show details** lists the profile, sites and exact actions.
    Steed's own pages (New Tab, Settings) have no web address to hand over: with
