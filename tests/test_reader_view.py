@@ -488,6 +488,47 @@ class ReaderTests(unittest.TestCase):
             self.js(page, "document.getElementById('hint').textContent"),
         )
 
+    def test_a_caption_shows_only_with_its_picture(self):
+        # Design reviews: the article opened on an orphan caption ("External
+        # anatomy of a horse") whose picture had not come, or was hidden.
+        tab = self.open()
+        panel = self.reader(tab)
+        page = panel.surface.page
+        blocks = [
+            {"type": "caption", "text": "An orphan caption"},
+            {"type": "p", "text": PARAGRAPH},
+            {"type": "img", "text": "Horse", "src": "https://example.com/h.png"},
+            {"type": "caption", "text": "Anatomy of a horse"},
+            {"type": "caption", "text": "Before its picture"},
+            {"type": "img", "text": "Foal", "src": "https://example.com/f.png"},
+        ]
+        dot = (
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAA"
+            "DUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+        )
+        show = (
+            "(images => { const next = structuredClone(state); next.context = 'c';"
+            f" next.article = {{...next.article, blocks: {json.dumps(blocks)}}};"
+            " next.images = images; next.show_images = true;"
+            " window.steedUI.render(next); return true; })"
+        )
+        self.js(page, f"{show}({{}})")
+        body = "document.getElementById('body')"
+        self.assertNotIn("orphan", self.js(page, f"{body}.textContent"))
+        self.assertEqual(
+            self.js(
+                page,
+                "[...document.querySelectorAll('#body figure')].map(f =>"
+                " [f.hidden, f.querySelector('figcaption')?.textContent || ''])",
+            ),
+            [[True, "Anatomy of a horse"], [True, "Before its picture"]],
+        )
+        self.assertNotIn("Anatomy", self.js(page, f"{body}.innerText"))
+        # Its picture comes: the caption with it, under it.
+        self.js(page, f"{show}({{2: {json.dumps(dot)}}})")
+        self.wait(lambda: "Anatomy of a horse" in self.js(page, f"{body}.innerText"))
+        self.assertNotIn("Before its picture", self.js(page, f"{body}.innerText"))
+
     def test_a_link_preview_does_not_come_back_after_reader_view(self):
         # Find's Escape left a link focused; leaving reader view (F9) gave
         # the page its keyboard back, and Wikipedia's link preview, which

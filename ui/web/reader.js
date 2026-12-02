@@ -17,6 +17,16 @@ function render(article) {
   const body = $('body'); body.replaceChildren();
   let list = null, titled = false;
   const plain = text => String(text || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  // A caption belongs to the picture beside it (after it, or before it): it
+  // goes in that picture's figure, shown and hidden with it. One with no
+  // picture beside it is not shown (design reviews: an orphan caption
+  // opened an article whose picture had not come).
+  const blocks = article.blocks, captionOf = new Map();
+  blocks.forEach((block, i) => {
+    if (block.type !== 'caption') return;
+    const picture = blocks[i - 1]?.type === 'img' && !captionOf.has(i - 1) ? i - 1 : blocks[i + 1]?.type === 'img' ? i + 1 : -1;
+    if (picture >= 0 && !captionOf.has(picture)) captionOf.set(picture, i);
+  });
   for (const [index, block] of article.blocks.entries()) {
     // The article's own first heading repeats the title shown above it.
     if (!titled && /^h[1-3]$/.test(block.type) && plain(block.text) === plain(article.title)) {
@@ -30,14 +40,19 @@ function render(article) {
       figure.className = 'image'; figure.hidden = true;
       image.alt = block.text.trim(); image.dataset.index = String(index);
       figure.append(image); body.append(figure);
+      if (captionOf.has(index)) {
+        const caption = document.createElement('figcaption'), at = captionOf.get(index);
+        caption.dataset.block = String(at); caption.textContent = blocks[at].text;
+        figure.append(caption);
+      }
       continue;
     }
+    if (block.type === 'caption') continue;  // In its picture's figure, or not shown.
     if (block.type === 'li') {
       if (!list) { list = document.createElement('ul'); body.append(list); }
       node = document.createElement('li'); list.append(node);
     } else {
-      node = document.createElement({quote: 'blockquote', caption: 'p'}[block.type] || block.type);
-      if (block.type === 'caption') node.className = 'caption';
+      node = document.createElement({quote: 'blockquote'}[block.type] || block.type);
       body.append(node);
     }
     node.dataset.block = String(index);
