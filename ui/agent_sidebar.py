@@ -266,6 +266,9 @@ class AgentSidebar(QDockWidget):
         # task -> (agent, conversation) carried over from another agent's
         # chat, sent with your first message there.
         self._carried = {}
+        # {task: (text, draft version)}: sent while the chat still connected
+        # (_hold_send), to go once it is.
+        self._held_sends = {}
         self._switches_cancelled = 0
         # The agent the open chat may switch to, while Steed asks.
         self._switching = None
@@ -1163,6 +1166,8 @@ class AgentSidebar(QDockWidget):
             self._error = (
                 "Conversation could not be loaded. Your browsing is still available."
             )
+        if self._held_sends:
+            self._send_held()
         full = getattr(self.providers, "full", None)
         if (
             self._error in (LIMIT_MESSAGE, BUSY_MESSAGE)
@@ -2364,6 +2369,8 @@ class AgentSidebar(QDockWidget):
         if self._private or self._detached:
             return False
         current = self._draft_versions.get(self._task_id, 0)
+        if not self.state.get("active") and self._hold_send(text, version):
+            return True
         if not self.state.get("active"):
             # The page puts it back in the box.
             self._send_result = {
@@ -2406,6 +2413,56 @@ class AgentSidebar(QDockWidget):
         }
         self._publish()
         return sent
+
+    def _hold_send(self, text, version):
+        """A message sent while its chat still connects (a new chat, another
+        agent just chosen) waits, shown as sending, and goes once the chat is
+        connected (round 10: typed straight away, it was lost). True when
+        held."""
+        task_id = self._task_id
+        if (self.state.get("connection") or {}).get("state") != "connecting":
+            return False
+        text = self._with_quote(task_id, self.draft) if text is None else text
+        if not text.strip():
+            return False
+        current = self._draft_versions.get(task_id, 0)
+        self._held_sends[task_id] = (text, current if version is None else version)
+        if version is None or version == current:
+            self._drafts.pop(task_id, None)
+        # The words you selected went with it.
+        getattr(self, "_quotes", {}).pop(task_id, None)
+        self._error = ""
+        self._publish()
+        return True
+
+    def _send_held(self):
+        """Send what waited for its chat to connect, once it has; a chat that
+        ended instead drops it (the page puts it back in the box)."""
+        live = getattr(self.providers, "chats", None)
+        for task_id, (text, version) in list(self._held_sends.items()):
+            connected = task_id in self.service.external_tasks and (
+                self.providers is None or self.providers.can_send(task_id)
+            )
+            if task_id == self._task_id:
+                link = (self.state.get("connection") or {}).get("state")
+                if self.state.get("active"):
+                    del self._held_sends[task_id]
+                    # A draft typed since stays yours (version).
+                    self._send_now(text, version=version)
+                elif link != "connecting":
+                    del self._held_sends[task_id]
+            elif connected:
+                del self._held_sends[task_id]
+                try:
+                    self.service.send_message(
+                        task_id, self._with_earlier(task_id, text)
+                    )
+                    self._carried.pop(task_id, None)
+                except _ERRORS:
+                    self.set_draft_for(task_id, text)  # Yours to send again.
+            elif live is not None and task_id not in live:
+                del self._held_sends[task_id]
+                self.set_draft_for(task_id, text)
 
     def copy_message(self, message_id, html=""):
         """A message of the open chat on the clipboard: its words as the agent

@@ -27,8 +27,11 @@ function command(action, values = {}) {
   bridge.dispatch(JSON.stringify({generation: STEED_GENERATION, context, action, ...values}));
 }
 
+// A chat still connecting takes a message too: it shows as sending, and
+// goes once the chat is connected (round 10: typed straight away, lost).
+const connecting = next => next?.connection?.state === "connecting" && !next.ended;
 function send() {
-  if (!state?.active || composer.disabled || pendingSend || !composer.value.trim()) return;
+  if (!(state?.active || connecting(state)) || composer.disabled || pendingSend || !composer.value.trim()) return;
   pendingSend = {context, version: ++draftVersion, text: composer.value,
     pages: attached.map(tab => tab.title), users: userMessages(state)};
   toEnd();  // You see what you sent, and the reply to it.
@@ -696,14 +699,14 @@ window.steedUI = {focus() {
   if (switched) setChatsOpen(false);
   const answered = !switched && pendingSend && next.send_result.context === context && next.send_result.version >= pendingSend.version;
   // The chat went away before it was sent: it can't go now either.
-  const dropped = !switched && pendingSend && !answered && !next.active;
+  const dropped = !switched && pendingSend && !answered && !next.active && !connecting(next);
   if ((answered && !next.send_result.sent) || dropped) {
     // Not sent: your message goes back in the box, before anything typed since.
     const typed = composer.value.trim();
     composer.value = pendingSend.text + (typed ? "\n\n" + typed : "");
     command("draft", {value: composer.value, version: ++draftVersion});
   }
-  if (switched || !next.active || answered) pendingSend = null;
+  if (switched || (!next.active && !connecting(next)) || answered) pendingSend = null;
   document.documentElement.dataset.theme = next.dark ? "dark" : "light";
   visible("unsafe", next.yolo);
   visible("paused", next.paused);
@@ -901,7 +904,7 @@ window.steedUI = {focus() {
 }};
 
 function renderSend() {
-  $("send").disabled = !state?.active || !!pendingSend;
+  $("send").disabled = !(state?.active || connecting(state)) || !!pendingSend;
   $("send").classList.toggle("ready", !!composer.value.trim() && !$("send").disabled);
 }
 

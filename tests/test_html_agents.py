@@ -1856,6 +1856,58 @@ class HtmlAgentTests(unittest.TestCase):
             lambda: self.value(sidebar, "document.getElementById('unsafe').hidden")
         )
 
+    def test_enter_while_the_chat_connects_sends_once_it_is(self):
+        # Round 10 (ai): typed straight after switching to Codex, while it
+        # connected: nothing went, and the words were lost.
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        self.service.external_connection(task, False)
+
+        def starting(*args, **kwargs):
+            return {"state": "connecting", "label": "Connecting", "tone": "neutral"}
+
+        with patch("ui.agent_sidebar.connection_state", side_effect=starting):
+            sidebar.refresh()
+            self.wait_for(
+                lambda: self.value(
+                    sidebar, "!state.active && state.connection.state === 'connecting'"
+                )
+            )
+            self.assertFalse(self.value(sidebar, "$('send').disabled"))
+            self.input(sidebar, "Plan my trip")
+            self.value(
+                sidebar,
+                "composer.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter'}));"
+                " true",
+            )
+            self.wait_for(lambda: sidebar._held_sends.get(task))
+            # It shows as sending, out of the box, and stays so.
+            self.wait_for(
+                lambda: self.value(
+                    sidebar,
+                    "composer.value === '' && !!document.querySelector('.message.sending')",
+                )
+            )
+            sidebar.refresh()
+            self.assertEqual(self.value(sidebar, "composer.value"), "")
+            self.assertEqual(self.service.messages.read(task)["messages"], [])
+        self.service.external_connection(task, True)
+        sidebar.refresh()
+        self.wait_for(
+            lambda: (
+                [m["text"] for m in self.service.messages.read(task)["messages"]]
+                == ["Plan my trip"]
+            )
+        )
+        self.wait_for(
+            lambda: self.value(
+                sidebar,
+                "!document.querySelector('.message.sending') && composer.value === ''",
+            )
+        )
+        self.assertEqual(sidebar._held_sends, {})
+
     def test_send_is_once_until_acknowledged_and_failure_keeps_text(self):
         _, sidebar = self.loaded()
         task = self.connect_task(sidebar)
