@@ -36,6 +36,20 @@ class HtmlPageTests(unittest.TestCase):
         self.wait_for(lambda: self.value(controller, "!!state"))
         return window, tab, controller
 
+    def test_save_changes_stays_put_when_unsaved_changes_appears(self):
+        # "Unsaved changes" grew the bar at the foot, so Save changes moved
+        # up under the pointer and the first click missed (power, round 9).
+        window, _, controller = self.loaded()
+        where = "(r => [r.x, r.y, r.width])($('save').getBoundingClientRect())"
+        self.wait_for(lambda: self.value(controller, "$('dirty').hidden") is True)
+        before = self.value(controller, where)
+        self.value(controller, "$('menu_bar').click(); true")
+        self.wait_for(lambda: self.value(controller, "$('dirty').hidden") is False)
+        self.assertEqual(self.value(controller, where), before)
+        self.value(controller, "$('menu_bar').click(); true")
+        self.wait_for(lambda: self.value(controller, "$('dirty').hidden") is True)
+        self.assertEqual(self.value(controller, where), before)
+
     def test_the_colour_swatches_show_the_colours_in_use(self):
         # Navy and blue defaults showed over the brown theme the New Tab
         # photo gave the pages (power, round 9): each swatch shows what the

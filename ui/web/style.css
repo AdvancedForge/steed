@@ -33,8 +33,9 @@ body { display: flex; flex-direction: column; overflow: hidden; }
 .related button.link:hover, #css-scope button.link:hover { text-decoration: underline; }
 /* What Apply style did, in the bar you pressed it in (as Settings says
    "Saved." in its bottom bar), never at the top of a page scrolled away. */
-.apply-bar .apply-status { grid-column: 1 / -1; margin: 4px 0 0; font-size: 12px; }
-.apply-bar .apply-status:not(:has(:not([hidden]))) { display: none; }
+/* Its line is always there, empty or not: "Unsaved changes" appearing
+   grew the bar and moved Save changes under the pointer (power, round 9). */
+.apply-bar .apply-status { grid-column: 1 / -1; margin: 4px 0 0; font-size: 12px; line-height: 18px; min-height: 18px; }
 .apply-bar #notice, .apply-bar #error { display: block; margin: 0; padding: 0; background: none; font-weight: 600; }
 .apply-bar #notice { color: var(--green); } .apply-bar #error { color: var(--error); }
 .apply-bar #notice[hidden], .apply-bar #error[hidden] { display: none; }
