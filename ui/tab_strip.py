@@ -433,8 +433,11 @@ class TabStrip(QWidget):
         self.refresh()
 
     def show_keys(self, keys: dict) -> None:
-        """The + and list-all buttons name the shortcuts they have now."""
-        self.keys = {name: keys.get(name, "") for name in ("new_tab", "search_tabs")}
+        """The + and Search tabs buttons name the shortcuts they have now
+        (Search tabs also the whole palette's)."""
+        self.keys = {
+            name: keys.get(name, "") for name in ("new_tab", "search_tabs", "palette")
+        }
         self.refresh()
 
     def apply_appearance(self, appearance: dict) -> None:

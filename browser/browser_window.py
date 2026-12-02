@@ -1615,6 +1615,8 @@ class BrowserWindow(QMainWindow):
             view_menu.addAction(action)
             if mode == "%":
                 search_tabs_action = action
+            elif not mode:
+                palette_action = action
         for label, keys, step in (
             ("Next Tab", ("Ctrl+Tab", "Ctrl+PgDown"), 1),
             ("Previous Tab", ("Ctrl+Shift+Tab", "Ctrl+PgUp"), -1),
@@ -1794,6 +1796,7 @@ class BrowserWindow(QMainWindow):
             "workspace": switch_space,
             "downloads": downloads_action,
             "search_tabs": search_tabs_action,
+            "palette": palette_action,
             "reader": self.reader_action,
             "agents": self.agent_sidebar_action,
             "bookmarks_bar": self.bookmarks_bar_action,

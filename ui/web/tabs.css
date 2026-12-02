@@ -26,7 +26,16 @@ button:hover:enabled { background: none; border-color: transparent; }
 .scroll, .all-tabs { flex: none; width: 24px; height: 28px; margin-bottom: 4px; display: grid; place-items: center; color: var(--muted); border-radius: 8px; }
 .pos-bottom .scroll { margin: 4px 0 0; }
 .all-tabs { margin: 0; }
-.scroll svg, .all-tabs svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.scroll svg, .all-tabs svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Search tabs: a magnifier along the top; in side tabs, where there is
+   room, a search pill with its words and its key. */
+.all-tabs .label, .all-tabs .key { display: none; }
+.vertical .all-tabs { flex: 1; width: auto; height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 10px;
+  border-radius: var(--radius-control, 10px); background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.vertical .all-tabs .label { display: block; flex: 1; text-align: left; font-size: 12px; }
+.vertical .all-tabs .key { display: block; padding: 1px 5px; border-radius: var(--radius-chip, 6px); border: 1px solid var(--border);
+  font-family: inherit; font-size: 11px; line-height: 1.3; color: var(--muted); white-space: nowrap; }
+.vertical .all-tabs .key:empty { display: none; }
 .scroll:hover:enabled, .all-tabs:hover:enabled { background: var(--soft); color: var(--ink); }
 .scroll:disabled { opacity: .35; }
 .overflowing #new-inline { visibility: hidden; }
@@ -349,4 +358,6 @@ html.lumen.motion .tab.entering { animation: tab-in .34s var(--stride); }
   .vertical .new-tab::after { content: none; }
   .vertical .tail { flex-direction: column; gap: 4px; }
   .vertical .count { display: none; }
+  .vertical .all-tabs { flex: none; width: 32px; padding: 0; justify-content: center; }
+  .vertical .all-tabs .label, .vertical .all-tabs .key { display: none; }
 }

@@ -2508,8 +2508,10 @@ tabs with titles (160 px).
 Tips about the window's own controls (this one, and dictation's) sit in one
 row in the toolbar beside their control, never over the page; in a window too
 narrow for that they wait for another time.
-The chevron at the end of the tab strip (**List and search all tabs**,
-Ctrl+Shift+E) lists every tab, with a search. Groups show as a heading over their tabs; click it to collapse the
+The magnifier at the end of the tab strip (**Search tabs**, Ctrl+Shift+E;
+in side tabs a search pill with its words and key at the foot) lists every
+tab, with a search; its tooltip also names the whole command palette's key
+(tabs and commands, Ctrl+Shift+P). Groups show as a heading over their tabs; click it to collapse the
 group to its first tab with a count, and again to open it. A group stays one
 run of tabs: a web page opened beside a grouped tab joins its group (as in
 Chrome), while Steed's own pages (History, Bookmarks, Settings…) and tabs

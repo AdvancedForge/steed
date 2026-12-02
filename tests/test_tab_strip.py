@@ -438,13 +438,12 @@ class TabStripTests(unittest.TestCase):
         # only once tabs overflow.
         self.assertFalse(shown("all-tabs"))
         # It says what it does: a bare chevron went unexplained (everyday
-        # review, r11).
+        # review, r11); a magnifier named Search tabs (design review).
         self.assertEqual(
-            shown("all-tabs", "title"), "List and search all tabs (Ctrl+Shift+E)"
+            shown("all-tabs", "title"),
+            "Search tabs (Ctrl+Shift+E) · tabs and commands: Ctrl+Shift+P",
         )
-        self.assertEqual(
-            shown("all-tabs", "getAttribute('aria-label')"), "List and search all tabs"
-        )
+        self.assertEqual(shown("all-tabs", "getAttribute('aria-label')"), "Search tabs")
         # A dozen tabs: they shrink, keeping part of their titles.
         for number in range(11):
             self.strip.insert_tab(self.strip.count(), f"Hacker News {number}")
@@ -1001,6 +1000,36 @@ class TabStripTests(unittest.TestCase):
         drag(200)
         self.assertGreaterEqual(self.strip.width(), TAB_WIDTH_RANGE[0])
         self.wait(lambda: json.loads(self.js(look))[0][0] != "none")
+
+    def test_the_tab_search_button_is_a_magnifier_that_names_the_palette(self):
+        # The strip's ⌄ said "collapse" and opened tab search unexplained,
+        # and the palette was found only by accident (design reviews): a
+        # magnifier named "Search tabs", its tip naming the palette's key;
+        # side tabs show the words and the key.
+        from browser.layout_preferences import LayoutPreferences
+
+        button = "document.getElementById('all-tabs')"
+        self.wait(lambda: "Ctrl+Shift+P" in self.js(f"{button}.title"))
+        self.assertEqual(self.js(f"{button}.getAttribute('aria-label')"), "Search tabs")
+        self.assertEqual(
+            self.js(f"{button}.title"),
+            "Search tabs (Ctrl+Shift+E) · tabs and commands: Ctrl+Shift+P",
+        )
+        self.assertTrue(self.js(f"!!{button}.querySelector('svg circle')"))
+        shown = f"getComputedStyle({button}.querySelector('.label')).display"
+        self.assertEqual(self.js(shown), "none")  # Along the top: the icon.
+        preferences = LayoutPreferences()
+        preferences.set_tabs({"position": "left"})
+        self.window.profile_manager.registry.commit_layout(preferences)
+        self.wait(lambda: self.js(shown) != "none")
+        self.assertEqual(
+            self.js(f"{button}.innerText.replace(/\\s+/g, ' ').trim()"),
+            "Search tabs Ctrl+Shift+E",
+        )
+        with patch.object(self.window, "_open_palette") as opened:
+            self.js(f"{button}.click(); true")
+            self.wait(lambda: opened.called)
+        self.assertEqual(opened.call_args.args, ("%",))
 
     def test_tab_right_click_menu_is_an_html_popup(self):
         from PyQt6.QtCore import QPoint
