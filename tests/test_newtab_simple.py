@@ -1081,10 +1081,11 @@ class SimpleNewTabTests(unittest.TestCase):
         inside = f"{gear}.querySelector('.panel').click(); {gear}.open"
         self.wait(lambda: self.js(tab, f"{gear}.open = true; {inside}"))
 
-    def test_the_search_hint_reads_over_any_picture(self):
-        # The hint was pale grey on a busy photo, barely readable (design
-        # review, 2026-12-02): over a white or a black picture, in light or
-        # dark, with glass or not, it reads at 4.5:1 or more on the pill.
+    def contrast_over_pictures(self, script):
+        """The lowest contrast of the texts script finds ([[css colour,
+        opacity, x, y], …], x and y a point of the text's own background
+        where nothing is written), over a white and a black picture, in
+        light and dark, with glass or not: {(shade, theme, glass): ratio}."""
         import base64
         import re
 
@@ -1093,13 +1094,6 @@ class SimpleNewTabTests(unittest.TestCase):
         from ui.contrast import contrast
 
         styles = self.window.profile_manager.registry.page_style
-        hint = (
-            "(() => { const i = document.querySelector('.search input'),"
-            " s = getComputedStyle(i, '::placeholder'), r = document"
-            ".querySelector('.search').getBoundingClientRect(); return [s.color,"
-            " s.opacity, r.right, r.top + r.height / 2, innerWidth,"
-            " document.fonts.status]; })()"
-        )
         found = {}
         for shade in ("#ffffff", "#000000"):
             picture = QImage(64, 64, QImage.Format.Format_RGB32)
@@ -1122,34 +1116,89 @@ class SimpleNewTabTests(unittest.TestCase):
                     )
                     tab = self.window._new_tab(url="steed:newtab", return_tab=True)
                     self.loaded(tab)
-                    self.wait(lambda tab=tab: self.js(tab, hint)[5] == "loaded")
-                    self.settle(1.0)  # The pill's arrival, and its glass.
-                    color, opacity, right, middle, width, _ = self.js(tab, hint)
-                    shot = tab.grab().toImage()
-                    scale = shot.width() / width
-                    # The pill's own colour, at its right end (nothing written).
-                    under = shot.pixelColor(
-                        int((right - 40) * scale), int(middle * scale)
-                    )
-                    red, green, blue, *alpha = (
-                        float(n) for n in re.findall(r"[\d.]+", color)
-                    )
-                    if color.startswith("color(srgb"):  # A mix: 0 to 1.
-                        red, green, blue = (255 * n for n in (red, green, blue))
-                    alpha = (alpha[0] if alpha else 1.0) * float(opacity)
-                    seen = QColor(
-                        *(
-                            round(alpha * part + (1 - alpha) * back)
-                            for part, back in (
-                                (red, under.red()),
-                                (green, under.green()),
-                                (blue, under.blue()),
-                            )
+                    self.wait(
+                        lambda tab=tab: (
+                            self.js(tab, "document.fonts.status") == "loaded"
                         )
                     )
-                    found[(shade, theme, glass)] = round(
-                        contrast(seen.name(), under.name()), 2
-                    )
+                    self.settle(1.0)  # Arrivals, and the glass.
+                    texts = self.js(tab, script)
+                    self.assertTrue(texts)
+                    shot = tab.grab().toImage()
+                    scale = shot.width() / self.js(tab, "innerWidth")
+                    ratios = []
+                    for color, opacity, x, y in texts:
+                        under = shot.pixelColor(int(x * scale), int(y * scale))
+                        red, green, blue, *alpha = (
+                            float(n) for n in re.findall(r"[\d.]+", color)
+                        )
+                        if color.startswith("color(srgb"):  # A mix: 0 to 1.
+                            red, green, blue = (255 * n for n in (red, green, blue))
+                        alpha = (alpha[0] if alpha else 1.0) * float(opacity)
+                        seen = QColor(
+                            *(
+                                round(alpha * part + (1 - alpha) * back)
+                                for part, back in (
+                                    (red, under.red()),
+                                    (green, under.green()),
+                                    (blue, under.blue()),
+                                )
+                            )
+                        )
+                        ratios.append(contrast(seen.name(), under.name()))
+                    found[(shade, theme, glass)] = round(min(ratios), 2)
+        return found
+
+    def test_the_search_hint_reads_over_any_picture(self):
+        # The hint was pale grey on a busy photo, barely readable (design
+        # review, 2026-12-02): over a white or a black picture, in light or
+        # dark, with glass or not, it reads at 4.5:1 or more on the pill.
+        found = self.contrast_over_pictures(
+            "(() => { const s = getComputedStyle(document.querySelector("
+            "'.search input'), '::placeholder'), r = document.querySelector("
+            "'.search').getBoundingClientRect(); return [[s.color, s.opacity,"
+            # The pill's own colour at its right end (nothing written).
+            " r.right - 40, r.top + r.height / 2]]; })()"
+        )
+        weak = {key: ratio for key, ratio in found.items() if ratio < 4.5}
+        self.assertEqual(weak, {}, found)
+
+    def test_suggestion_chips_are_glass_with_an_icon_and_read_on_any_photo(self):
+        # On a dark photo the errands were flat grey pills at about 3:1
+        # (design review, 2026-12-02): glass chips, an icon each, 13 px
+        # semibold and 32 px tall, that read on a light or a dark photo.
+        from services.start_pages import StartPages
+
+        ready = patch.object(StartPages, "assistant_ready", return_value=True)
+        ready.start()
+        self.addCleanup(ready.stop)
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        chips = self.js(
+            tab,
+            "[...document.querySelectorAll('.errands a')].map(a => { const s ="
+            " getComputedStyle(a); return [a.textContent.trim(), s.fontSize,"
+            " s.fontWeight, Math.round(a.getBoundingClientRect().height),"
+            " !!a.querySelector('svg[aria-hidden=true]'), s.backdropFilter]; })",
+        )
+        self.assertEqual(
+            [chip[:5] for chip in chips],
+            [
+                [label, "13px", "600", 32, True]
+                for label in (
+                    "Watch a price",
+                    "Summarise my tabs",
+                    "Fill a form for me",
+                )
+            ],
+        )
+        self.assertTrue(all("blur" in chip[5] for chip in chips), chips)
+        found = self.contrast_over_pictures(
+            "[...document.querySelectorAll('.errands a')].map(a => { const s ="
+            " getComputedStyle(a), r = a.getBoundingClientRect(); return"
+            # The chip's own colour inside its right end (nothing written).
+            " [s.color, '1', r.right - 5, r.top + r.height / 2]; })"
+        )
         weak = {key: ratio for key, ratio in found.items() if ratio < 4.5}
         self.assertEqual(weak, {}, found)
 

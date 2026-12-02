@@ -2050,9 +2050,20 @@ body.scrim .wordmark { text-shadow: 0 2px 24px #0006; }
 .search:focus-within { border-color: var(--accent); }
 .search input { flex: 1; min-width: 0; font: inherit; font-size: 17px; color: var(--ink); background: transparent; border: 0; outline: none; }
 .errands { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
-.errands a { padding: 6px 13px; border-radius: 999px; font-size: 13.5px; color: inherit; text-decoration: none;
-  background: color-mix(in srgb, var(--surface) 45%, transparent); backdrop-filter: blur(6px); opacity: .9; }
-.errands a:hover { background: color-mix(in srgb, var(--surface) 80%, transparent); opacity: 1; }
+/* Glass chips, an icon each, that read on a light or a dark photo (flat grey
+   pills were about 3:1 on a dark one: design review, 2026-12-02). */
+.errands a { display: inline-flex; align-items: center; gap: 7px; height: var(--row-menu); padding: 0 14px 0 11px;
+  border-radius: var(--radius-full); font-size: var(--text-sm); font-weight: var(--weight-label);
+  color: var(--text-primary); text-decoration: none; background: var(--glass-fill); border: 1px solid var(--glass-edge);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)); box-shadow: var(--elevation-1);
+  transition: background-color var(--motion-micro) var(--ease-enter), border-color var(--motion-micro) var(--ease-enter),
+    transform var(--motion-micro) var(--ease-enter); }
+.errands a:hover { background: color-mix(in srgb, var(--accent-fill) 10%, var(--overlay)); border-color: var(--line-strong);
+  transform: translateY(-1px); }
+.errands a:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.errands svg { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--accent-text); stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round; }
 .credit { position: fixed; left: 16px; bottom: 12px; font-size: 12px; color: inherit; opacity: .8; text-decoration: none; }
 .incognito-note { margin: 18px auto 0; max-width: 520px; font-size: 14px; line-height: 1.5; opacity: .85; }
 .incognito-note strong { display: block; font-size: 16px; }
@@ -2514,7 +2525,14 @@ INCOGNITO_NOTE = (
     + "</p>"
 )
 
-# One-click starts for your assistant (steed://action/errand?name=…).
+# One-click starts for your assistant (steed://action/errand?name=…), each
+# with its icon (a price tag, tabs, a form).
+ERRAND_ICONS = {
+    "price": '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/>'
+    '<circle cx="7.5" cy="7.5" r="1.5"/>',
+    "tabs": '<rect x="3" y="8" width="13" height="13" rx="2"/><path d="M8 4h11a2 2 0 0 1 2 2v11"/>',
+    "form": '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/>',
+}
 ERRANDS = (
     ("price", "Watch a price"),
     ("tabs", "Summarise my tabs"),
@@ -2721,7 +2739,9 @@ def errand_links(settings, private, ready=True):
     return (
         '<nav class="errands" aria-label="Ask your assistant">'
         + "".join(
-            f'<a href="steed://action/errand?name={name}">{label}</a>'
+            f'<a href="steed://action/errand?name={name}">'
+            f'<svg viewBox="0 0 24 24" aria-hidden="true">{ERRAND_ICONS[name]}</svg>'
+            f"<span>{label}</span></a>"
             for name, label in ERRANDS
         )
         + "</nav>"
