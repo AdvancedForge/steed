@@ -677,6 +677,37 @@ class HtmlPageTests(unittest.TestCase):
             self.value(controller, "$('lumen-card_radius-value').textContent"), "20 px"
         )
 
+    def test_a_live_preview_shows_the_page_look_as_you_set_it(self):
+        # Design reviews (2026-12-02): the sliders were "not visibly
+        # previewed beside the control". A mini window, pinned as the page
+        # scrolls, shows the page card's corners, space, shadow and light.
+        window, _, controller = self.loaded("style")
+        card = "getComputedStyle(document.querySelector('.mini-card'))"
+        stage = "getComputedStyle(document.querySelector('.mini-stage'))"
+        self.wait_for(lambda: self.value(controller, "!!state"))
+        self.value(
+            controller,
+            "for (const [key, value] of [['card_radius', 20], ['card_margin', 10],"
+            " ['card_shadow', 0], ['light', 0]]) { const n = $('lumen-' + key);"
+            " n.value = value; n.dispatchEvent(new Event('input', {bubbles: true})); }"
+            " true",
+        )
+        self.wait_for(lambda: self.value(controller, f"{card}.borderRadius") == "12px")
+        self.wait_for(lambda: self.value(controller, f"{stage}.paddingTop") == "6px")
+        # No shadow and no light: nothing around the card.
+        self.wait_for(
+            lambda: "rgba(0, 0, 0, 0)" in self.value(controller, f"{card}.boxShadow")
+        )
+        # Pinned: still in view at the foot of the page.
+        self.value(controller, "$('reset').scrollIntoView({block: 'end'}); true")
+        self.assertTrue(
+            self.value(
+                controller,
+                "(r => r.top >= 0 && r.bottom <= innerHeight)"
+                "(document.querySelector('.style-preview').getBoundingClientRect())",
+            )
+        )
+
     def test_style_names_the_shortcuts_commands_have_now(self):
         from browser import shortcuts
 

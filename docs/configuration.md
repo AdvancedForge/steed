@@ -197,6 +197,9 @@ rest follows Apply to.
    Qt WebEngine's loading estimate. The percentage option uses an 18 px row for
    legibility. Progress follows the selected website tab and clears on completion,
    stop or failure; it is hidden for maintained workspaces and fullscreen video.
+   Beside the page (at its top in a narrow window), a **mini window** stays in
+   view as you scroll and shows the page card as you set it: its corners, the
+   space around it, its shadow and its light, and the glass bars.
 4. Everything on the page saves as you change it, for the profiles Apply to
    says: **Tabs & toolbar** (tab position, style and size, density and
    browser text) and **Layout** (below) always apply to every window and

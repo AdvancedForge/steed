@@ -83,6 +83,22 @@ function sliderShown(input) {
 }
 function slidersShown() { for (const input of document.querySelectorAll('.slider input[type=range]')) sliderShown(input); }
 document.addEventListener('input', event => { if (event.target.matches?.('.slider input[type=range]')) sliderShown(event.target); }, true);
+// A mini window pinned beside the page (at its top when narrow) shows the
+// page card's corners, the space around it, its shadow and light as you move
+// them (design reviews, 2026-12-02: nothing previewed the sliders).
+const PREVIEW_SCALE = 0.6;  // The mini window is about this size of a real one.
+function preview() {
+  const box = $('style-preview');
+  if (!box) return;
+  const value = key => Number($('lumen-' + key).value);
+  box.style.setProperty('--mini-radius', value('card_radius') * PREVIEW_SCALE + 'px');
+  box.style.setProperty('--mini-margin', value('card_margin') * PREVIEW_SCALE + 'px');
+  box.style.setProperty('--mini-shadow', value('card_shadow') / 100);
+  box.style.setProperty('--mini-light', value('light') / 100);
+  box.classList.toggle('glass', $('glass').checked);
+}
+document.addEventListener('input', event => { if (event.target.closest?.('.style-shell')) preview(); }, true);
+document.addEventListener('change', event => { if (event.target.closest?.('.style-shell')) preview(); }, true);
 function slider(input, unit) {
   const wrap = document.createElement('div'), out = document.createElement('output');
   input.type = 'range'; input.dataset.unit = unit; wrap.className = 'slider';
@@ -355,6 +371,7 @@ window.steedUI = {render(next) {
   updateDirty();
   accentShown();
   slidersShown();
+  preview();
   badges();
   return true;
 }};
