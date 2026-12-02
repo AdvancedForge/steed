@@ -137,14 +137,14 @@ class SummariseTabsTests(unittest.TestCase):
             )
             if question is None or question.closed:
                 return
-            # Never a dialog over a dialog (round 12, ai): Summarise closed
-            # before the chat started, so the question is alone.
+            # Never a dialog over a dialog (round 12, ai): Summarise is out
+            # of sight while the chat starts, so the question is alone.
             seen.setdefault(
                 "under",
                 [
                     h.source.windowTitle()
                     for h in window._html_dialogs
-                    if h is not question and not h.closed
+                    if h is not question and not h.closed and h.isVisible()
                 ],
             )
             since = seen.setdefault("asked", time.monotonic())

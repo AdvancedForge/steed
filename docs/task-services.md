@@ -168,12 +168,14 @@ that a site is read-only. POST is allowed only through a bound, one-use form tic
 Scopes match exact HTTP/HTTPS origins, including scheme and port; subdomains and
 redirect destinations need their own entries. Credentials, wildcards, and origin
 paths are rejected. `about:blank` is allowed without adding an origin. A request
-for browsing (`navigate`, `read`, `scroll`, `edit`, `submit`, `download`,
-`upload`, `live`, `visual` or `computer`) with no origin at all is refused
-before anyone is asked (`invalid_scope`, field `origins`, telling the agent to
-name the site, such as `https://en.wikipedia.org`): a popup for "no websites"
-gives nothing to open. Access that isn't browsing (artifacts, files, apps)
-needs no site; its popup reads "No websites". A call refused because the grant
+for browsing websites (`navigate`, `inspect`, `attach`, `live`, `scroll`,
+`edit`, `submit`, `visual` or `computer`, or `read` in a grant without
+`app`, `connector`, `artifact`, `workspace`, `worker` or `download`) with no
+origin at all is refused before anyone is asked (`invalid_scope`, field
+`origins`, telling the agent to name the site, such as
+`https://en.wikipedia.org`): a popup for "no websites" gives nothing to open.
+Access that isn't browsing (an app's results, the task's files and drafts, a
+file it saves) needs no site; its popup reads "No websites". A call refused because the grant
 lacks its action (`action_out_of_scope`) names the action and what the grant has
 ("page.inspect needs the read action, which the active grant doesn't include
 (it has inspect, navigate)") and tells the agent to ask again with it added.

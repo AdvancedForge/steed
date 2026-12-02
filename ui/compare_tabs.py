@@ -115,16 +115,13 @@ class CompareDialog(QDialog):
         def finish():
             # None for a tab that did not answer in time: the message says so.
             filled = [(*about[i], texts[i]) for i in range(len(tabs))]
-            window = self.window_
-            # Closed first: whatever starting the chat says or asks (no room
-            # for another chat) comes in the sidebar or alone, never over this
-            # dialog (round 12, ai: "Close a chat?" over it, with its Cancel
-            # under the question's own).
-            self.accept()
             # A summary is a request of its own: a new chat, your words, and
             # the pages as attachments (shown as chips), sent at once.
-            window.agent_message(
-                attached_pages(SUMMARISE, filled), send=True, new_chat=True
+            self._start_chat(
+                lambda window: window.agent_message(
+                    attached_pages(SUMMARISE, filled), send=True, new_chat=True
+                ),
+                "A new chat could not start.",
             )
 
         def got(index, text):
@@ -157,10 +154,42 @@ class CompareDialog(QDialog):
             if current in tabs
             else None
         )
-        # Closed first, as for Summarise: nothing starting a chat asks comes
-        # over it; why a chat couldn't start is said in the sidebar.
-        self.accept()
-        task = window.agent_message(COMPARE, about=about)
+        task = self._start_chat(
+            lambda window: window.agent_message(COMPARE, about=about),
+            "A chat could not start.",
+        )
         sidebar = getattr(window, "agent_sidebar", None)
         if task is not None and sidebar is not None:
             sidebar.attach_tabs(task, tabs)
+
+    def _start_chat(self, start, failed):
+        """start(window): the chat for these tabs, or None. Meanwhile this
+        dialog is out of sight, so a question starting it asks (no room for
+        another chat: "Close a chat?") comes alone, never over it (round 12,
+        ai: a dialog over a dialog, its Cancel under the question's own). It
+        closes once the chat is there, or comes back saying why there is
+        none, to try again. The chat's task, or None."""
+        window = self.window_
+        host = getattr(self, "_html_host", None)
+        shown = (
+            host
+            if host is not None
+            and not sip.isdeleted(host)
+            and not host.closed
+            and host.isVisible()
+            else None
+        )
+        if shown is not None:
+            shown.hide()
+        task = start(window)
+        if sip.isdeleted(self):
+            return task
+        if task is not None:
+            self.accept()
+            return task
+        if shown is not None and not sip.isdeleted(shown) and not shown.closed:
+            shown.show()
+        sidebar = getattr(window, "agent_sidebar", None)
+        self.status.setText(getattr(sidebar, "_error", "") or failed)
+        self.go.setEnabled(True)
+        return None
