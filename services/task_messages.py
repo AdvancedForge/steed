@@ -43,6 +43,67 @@ PAGE_LINE = re.compile(
 )
 
 
+# A page's line and the text sent with it, up to the next thing attached (or
+# the message's end).
+PAGE_BLOCK = re.compile(
+    r"^(\[(?:Attached tab|This page|Read by the skill's steps): [^\n]* — (\S*)\]\n)"
+    r"(.*?)"
+    r"(?=\n\n\[(?:Attached tab|This page|Read by the skill's steps|From the "
+    r"automation|Earlier conversation)[:\]]|\Z)",
+    re.MULTILINE | re.DOTALL,
+)
+# How ui/page_text.trimmed says a page was cut short.
+PART_SENT = re.compile(
+    r"\(Only part of this page was sent: its first ([\d,]+) of ([\d,]+)"
+)
+# Shorter than this, a page's text goes again rather than a note about it.
+REPEAT_WORTH = 400
+
+
+def without_repeated_pages(text, sent):
+    """A message as its agent gets it: a page whose words this chat's agent
+    already had goes as its line and a note saying so, not the same text
+    again (a follow-up "@" question on the page you asked about sent all of
+    it a second time); a page that goes on from what it had sends the rest.
+    sent: {address: text} of the pages this chat sent so far, updated with
+    this message's. What you see in the chat is your message as you sent it."""
+
+    def shortened(match):
+        line, address, body = match.group(1), match.group(2), match.group(3)
+        words, cut, note = body.partition(" … (Only part of this page was sent")
+        words = words.rstrip()
+        before = sent.get(address, "")
+        if len(words) < REPEAT_WORTH or body.startswith("(Steed couldn't read"):
+            return match.group(0)
+        if before.startswith(words):
+            # Every word of it went before.
+            said = "(The same text as sent earlier in this chat"
+            part = PART_SENT.search(body)
+            if part:
+                first = part.group(1)
+                said += (
+                    f": its first {first} of {part.group(2)} characters. To read "
+                    f"on, call browser.read_tab with offset {first.replace(',', '')}"
+                    " and this page's address as url"
+                )
+            return (
+                line + said + ". If you no longer have it, read it again with "
+                "browser.read_tab and this page's address as url.)"
+            )
+        sent[address] = words
+        if len(before) >= REPEAT_WORTH and words.startswith(before):
+            # It goes on from what went before: only the rest.
+            return (
+                line + f"(Its first {len(before):,} characters as sent earlier in this "
+                "chat, then:)\n"
+                + words[len(before) :].lstrip()
+                + (cut + note if cut else "")
+            )
+        return match.group(0)
+
+    return PAGE_BLOCK.sub(shortened, text) if isinstance(text, str) else text
+
+
 def attached_pages(text):
     """How many pages a message carries."""
     return len(PAGE_MARK.findall(text)) if isinstance(text, str) else 0

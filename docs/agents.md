@@ -828,7 +828,14 @@ Code used to cut that one at about 4,100, and Codex adds it to every Steed
 tool's description it looks up); Claude Code's and Codex's own instructions
 from Steed are about 1,300 and 1,600 (`CHAT_BASICS` in
 `services/agent_provider.py`). Each tool's description says what it needs.
-`tests/test_agent_prompt_size.py` keeps them within those sizes. Steed's own tools are pre-allowed in Claude Code
+`tests/test_agent_prompt_size.py` keeps them within those sizes.
+
+**A page sent again.** Asking about the same page again in a chat (an `@`
+question after Ask Agent About This Page, or the page attached a second time)
+doesn't send its words twice: the agent gets the page's line and a note that it
+already has that text (with where to read on, for a page cut short, and how to
+read it again if it no longer has it); a page that goes on from what was sent
+gets only the rest. The chat shows your message as you sent it. Steed's own tools are pre-allowed in Claude Code
 because Steed authorizes each capability itself; starting another task and the
 conversation-reply tool are disabled. When Claude Code asks permission for one of
 its own tools (for example Bash or a file edit), Steed shows the request: **Allow

@@ -19,7 +19,11 @@ from browser.utils import save_json
 from services.claude_code_provider import ClaudeCodeProvider
 from services.codex_provider import CodexProvider
 from services.command_broker import require_owner_thread
-from services.task_messages import MESSAGE_BYTES, TASK_BYTES
+from services.task_messages import (
+    MESSAGE_BYTES,
+    TASK_BYTES,
+    without_repeated_pages,
+)
 from services.task_store import ACTIVE_STATUSES
 
 # Retained per conversation so the UI can say when the agent last reported.
@@ -1096,7 +1100,12 @@ class AgentProviders(QObject):
         self.states[task_id] = f"{chat['agent']} replying… (follow-up messages queue)"
         self.changed.emit()
         try:
-            chat["driver"].send(message["message_id"], message["text"])
+            # A page this chat already had, word for word, goes as a note
+            # rather than its text again.
+            text = without_repeated_pages(
+                message["text"], chat.setdefault("page_texts", {})
+            )
+            chat["driver"].send(message["message_id"], text)
         except (RuntimeError, ValueError, OSError):
             self._failed(
                 task_id,
