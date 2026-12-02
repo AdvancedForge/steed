@@ -339,6 +339,8 @@ class ActivityTests(unittest.TestCase):
                 "pending": False,
                 "cached": "",
                 "plan": False,
+                # The agent didn't say whose account: the line names none.
+                "billed": False,
             },
         )
         # A reply under way: its tokens count in, its cost is still to come.
@@ -462,6 +464,30 @@ class ActivityTests(unittest.TestCase):
         self.assertEqual(
             activity.spent_words(self.store, today)["line"],
             "Used today: Codex 55k tokens (no price reported) · Claude Code $0.04",
+        )
+        # Claude Code on a Claude plan: its tokens on the plan, as the chat's
+        # line says it; the price at API rates only in the details (round 10:
+        # dollars read as money each question cost).
+        events[:] = []
+        used(
+            chat,
+            today,
+            input_tokens=600000,
+            output_tokens=88000,
+            cost_usd=0.74,
+            agent="Claude Code",
+            billing="claude_plan",
+        )
+        words = activity.spent_words(self.store, today)
+        self.assertEqual(
+            words["line"], "Used today: Claude Code 688k tokens on your Claude plan"
+        )
+        self.assertTrue(
+            words["detail"].startswith(
+                "Today: Claude Code 688k tokens on your Claude plan ($0.74 at API "
+                "prices)."
+            ),
+            words["detail"],
         )
 
     def test_bounds_cover_the_local_day_in_utc(self):

@@ -595,7 +595,10 @@ chat, shown by the message box as **Earlier conversation with Claude Code**
 new chat with nothing carried; **Cancel** (Escape) keeps the chat as it was.
 While Steed asks, the box shows the agent you picked and the model its new
 chat would start with (not yet to change), never the old agent's model.
-Your unsent draft comes along, even what you type while it starts, and the
+Your unsent draft comes along, even what you type while it starts (the
+keyboard goes to the new chat's message box, and choosing a model there hands
+it back too, so typing straight away isn't lost in the list; a message sent
+while the chat still connects shows as sending and goes once it is), and the
 chat you leave keeps going, or closes if nothing was sent in it (or if Steed
 already runs as many chats as it can and that one is waiting for you: the
 question says it closes to make room). The message box keeps its
@@ -871,8 +874,11 @@ chat's), and Steed remembers it per agent (`agent_models` in
 - Each model says in a few words what it is for, where Steed knows it: Claude
   Code's (**Fable · most capable, slowest, uses the most**, **Haiku · fastest,
   uses the least**…) and what Codex says of each of its own ("Fast and
-  affordable model for easier tasks"). By the message box the list shows
-  them while it is open, and the chosen model's name once closed.
+  affordable model for easier tasks"). Each model list (by the message box,
+  under **Start a chat**, and in Settings and tools) shows them while it is
+  open, and the chosen model's name once closed, so it reads whole at the
+  sidebar's width ("GPT-6.1 Terra (default)"); pointing at it shows what the
+  chosen one is for.
 
 Models you added yourself (On this computer, With your API key) are one model
 each, chosen in Agents → Models. The quick helpers (Help me write, Find a Page
@@ -1216,9 +1222,12 @@ over never moves the page under the pointer.
    done the bar says so ("Codex is done · Take Back, or ask it something
    else"), and goes back to "using this tab" when you ask it something else.
    Whenever a tab you handed over becomes yours again, the chat's panel says
-   why in a short card with Dismiss: you took it back, the agent gave it back,
+   why in one quiet line with × ("Your tab is yours again · You took it
+   back…", the whole of it on hover): you took it back, the agent gave it back,
    the tab was closed or went to a site it wasn't given, its time or actions
-   ran out, it was given other access, or agents were paused.
+   ran out, it was given other access, or agents were paused. Having nothing
+   for you to do, it goes by itself once it has been in view 20 seconds (a
+   refusal you may act on stays a card until you dismiss it).
    **Take Back** removes
    that tab's authority immediately, including during pending input or loading.
    The agent cannot re-adopt it without a new explicit handoff. Address-bar
@@ -1739,11 +1748,19 @@ the assistants report count, so Codex and models Steed runs itself never
 trigger it.
 
 In the chat itself, the status card at the top says in one short line what
-its agent reported using so far in this chat ("This chat: about $0.16 · 58k
-tokens"); a click on it says the rest: whose account it comes out of ("About
+its agent reported using so far in this chat, and whose account it comes out
+of when the agent says. Claude Code says whether it is signed in with
+claude.ai or uses an API key (its `apiKeySource`; Steed keeps only which):
+on a Claude plan the line reads "This chat: 77k tokens on your Claude plan",
+as Codex's does on a ChatGPT plan, since a question there has no price of its
+own (the price at API rates is in the details); with an API key, "This chat:
+about $0.35 · 77k tokens on your Anthropic API key". An agent that doesn't say
+reads "This chat: about $0.16 · 58k tokens". A click on it says the rest: whose account it comes out of ("About
 $0.16 at API prices, on your own Claude account: your plan's limits, or your
 bill if you pay as you go. Steed charges nothing."), and **Ask me before it
-passes an amount…** while none is chosen. The cost is the agent's price-list
+passes an amount…** while none is chosen; a click anywhere else, Escape,
+sending a message or another chat folds that away again, so it never stays
+open over the chat. The cost is the agent's price-list
 figure, which is your bill if you pay as you go, and counts toward your plan's
 limits if you use a subscription. It counts the chat it carries on, and only
 grows within a chat; a new chat starts from nothing. While a reply is under
@@ -1766,8 +1783,9 @@ question. Steed keeps only that kind of sign-in (from Codex's
 
 **Used so far.** Under the chat list, a line says what your agents have used
 today, all chats together, per assistant in what each reported ("Used today:
-Claude Code $0.74 · Codex 276k tokens on your ChatGPT plan"), and a second
-line the month's when it differs ("This month: …"). Dollars and tokens are
+Claude Code $0.74 · Codex 276k tokens on your ChatGPT plan"; on a plan, tokens
+as the chat's line says them: "Claude Code 688k tokens on your Claude plan"),
+and a second line the month's when it differs ("This month: …"). Dollars and tokens are
 never added together, and an assistant that reports tokens without saying
 what they come out of reads "(no price reported)". Pointing at it, and
 Settings and tools under the list, add each one's tokens and what the numbers

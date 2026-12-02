@@ -372,6 +372,35 @@ class AgentProviderTests(unittest.TestCase):
             ["Early instruction", "Synthetic reply: Early instruction"],
         )
 
+    def test_a_message_sent_while_its_chat_connects_goes_once_it_is(self):
+        # Round 10 (ai): switched to Codex and typed straight away while it
+        # connected; Enter did nothing and the words were lost. Sent while
+        # the chat connects, a message waits and goes once it is connected.
+        ready = []
+        with patch.object(self.manager, "_ready", ready.append):
+            task = self.manager.new_chat()
+            self.sidebar.select_task(task)
+            self.wait_for(lambda: ready and task in self.service.external_tasks)
+            self.sidebar.refresh()
+            self.assertEqual(self.sidebar.state["connection"]["state"], "connecting")
+            self.assertFalse(self.sidebar.state["active"])
+            self.sidebar.set_draft("Plan my trip")
+            self.sidebar.send_message()
+            self.assertEqual(self.messages(task), [])  # It waits.
+            self.assertEqual(self.sidebar.draft, "")
+            # No answer to the page yet: it shows the message as sending.
+            self.assertEqual(self.sidebar.state["send_result"]["context"], -1)
+            # What you type meanwhile is your next message, not this one.
+            self.sidebar.set_draft("And a hotel")
+        self.manager._ready(task)
+        self.complete(task)
+        self.assertEqual(
+            [m["text"] for m in self.messages(task)],
+            ["Plan my trip", "Synthetic reply: Plan my trip"],
+        )
+        self.assertEqual(self.sidebar.draft, "And a hotel")
+        self.assertTrue(self.sidebar.state["send_result"]["sent"])
+
     def test_events_before_turn_response_are_retained(self):
         task = self.chat("early-events")
         self.send("Early")
@@ -1178,6 +1207,29 @@ class AgentProviderTests(unittest.TestCase):
         # The same agent, or a chat Steed does not run, changes nothing.
         self.sidebar.switch_agent("codex")
         self.assertEqual(self.sidebar.state["task_id"], third)
+
+    def test_after_switching_agent_typing_goes_to_its_message_box(self):
+        # Round 10 (ai): switched to Codex and typed straight away while it
+        # connected; the words went to the agent list by the message box,
+        # which still had the keyboard, and were lost.
+        self.manager.factories["claude"] = self.manager.factories["codex"]
+        self.chat()
+        with patch.object(self.sidebar, "focus_composer") as focused:
+            self.sidebar.switch_agent("claude")  # Nothing said yet: no question.
+            focused.assert_called_once_with()
+            second = self.sidebar.state["task_id"]
+            self.wait_for(lambda: self.manager.status(second) == "Claude Code ready")
+            self.send("Hello")
+            self.complete(second)
+            # Cancelled: nothing new to type in; the list keeps the keyboard.
+            with patch.object(self.sidebar, "_ask_switch", return_value=None):
+                self.sidebar.switch_agent("codex")
+            self.assertEqual(focused.call_count, 1)
+            # Past the question Steed asks, in the new chat.
+            with patch.object(self.sidebar, "_ask_switch", return_value="carry"):
+                self.sidebar.switch_agent("codex")
+            self.assertEqual(focused.call_count, 2)
+            self.assertNotEqual(self.sidebar.state["task_id"], second)
 
     def test_switching_agent_asks_first_and_can_carry_the_conversation(self):
         self.manager.factories["claude"] = self.manager.factories["codex"]

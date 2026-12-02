@@ -157,6 +157,109 @@ def sendable(text):
     return "\n".join(lines)
 
 
+# Words a site's name can't be told apart from in a question: a tab named
+# only by one of these isn't the one meant ("the news", "the best one").
+COMMON_WORDS = frozenset(
+    "all app apps best blog both com current docs drive first forum guide "
+    "home last mail maps music net new news next old open org other page "
+    "post previous review reviews search second shop site star store sun "
+    "tab tabs that the these third this those times top video videos web "
+    "wiki www".split()
+)
+# "my headphones tab", "the Sony review page": words naming a tab.
+TAB_PHRASE = re.compile(r" (?:my|the|that|your) ((?:\S+ ){1,4}?)(?:tabs?|page) ")
+# The page in front meant as well ("compare this page with my RTINGS tab",
+# "is this cheaper than on Amazon?", "what does the BBC say here?").
+THIS_PAGE = re.compile(r" (?:this|here) ")
+
+
+def plain_words(text):
+    """Text as its words, in lower case, one space apart and padded with a
+    space at each end: " using my rtings tab " (a site's dots stay:
+    " rtings.com ")."""
+    text = re.sub(r"[^\w.]|_", " ", str(text or "").lower())
+    text = re.sub(r"\.+(?=\s|$)|(?:^|(?<=\s))\.+", " ", text)
+    return " " + " ".join(text.split()) + " "
+
+
+def site_names(title, url):
+    """What a person calls a tab by its site, in plain_words: its address's
+    name ("rtings" for www.rtings.com, "bbc" for bbc.co.uk, "guardian" for
+    theguardian.com) and the site name its title ends with ("RTINGS.com",
+    "The Guardian"), leaving out names a question uses anyway."""
+    from urllib.parse import urlsplit
+
+    try:
+        host = (urlsplit(str(url or "")).hostname or "").lower()
+    except ValueError:
+        host = ""
+    labels = [part for part in host.split(".") if part]
+    found = set()
+    if len(labels) >= 2 and not host.replace(".", "").isdigit():
+        found.add(".".join(labels).removeprefix("www."))
+        body = labels[:-1]
+        if len(body) >= 2 and len(labels[-1]) == 2 and len(body[-1]) <= 3:
+            body = body[:-1]  # bbc.co.uk, abc.net.au
+        if body:
+            found.add(body[-1])
+    parts = re.split(r"\s+[-|–—·•:]\s+", str(title or "").strip())
+    if len(parts) >= 2 and 0 < len(parts[-1]) <= 30 and len(parts[-1].split()) <= 3:
+        last = parts[-1].lower()
+        found.update((last, re.sub(r"\.(?:com|org|net|io|co\.uk)$", "", last)))
+    names = set()
+    for name in found:
+        name = plain_words(name).strip()
+        names.add(name)
+        if name.startswith("the ") or (
+            name.startswith("the") and "." not in name and len(name) >= 7
+        ):
+            names.add(name.removeprefix("the").strip())
+    return sorted(
+        name
+        for name in names
+        if len(name) >= 3 and name not in COMMON_WORDS and not name.isdigit()
+    )
+
+
+def named_tabs(question, tabs, current=None):
+    """The tabs a question names, of tabs [(key, title, url)]: by their
+    site ("Using my RTINGS tab…", "what does the Guardian say"), or as "my
+    headphones tab" by words of their title. current (a key): the page in
+    front, which goes too, first, when it is named as well or the question
+    says "this" or "here". [] when the question names no tab but the one in
+    front (that one goes, as always). At most three."""
+    words = plain_words(question)
+    named = [
+        key
+        for key, title, url in tabs
+        if any(f" {name} " in words for name in site_names(title, url))
+    ]
+    if not named:
+        phrase = TAB_PHRASE.search(words)
+        wanted = [
+            word
+            for word in (phrase.group(1).split() if phrase else ())
+            if len(word) >= 3 and word not in COMMON_WORDS
+        ]
+        if wanted:
+            named = [
+                key
+                for key, title, url in tabs
+                if all(
+                    word in plain_words(f"{title} {' '.join(site_names(title, url))}")
+                    for word in wanted
+                )
+            ]
+    if not named or named == [current]:
+        return []
+    if current is not None and current not in named and THIS_PAGE.search(words):
+        named.insert(0, current)
+    if current in named:
+        named.remove(current)
+        named.insert(0, current)
+    return named[:3]
+
+
 def _cut(text, size):
     """At most size bytes of text's UTF-8, ending on a whole character."""
     return text.encode()[: max(0, size)].decode("utf-8", "ignore")
@@ -172,14 +275,15 @@ def attached_pages(request, pages, limit=MESSAGE_BYTES, label="Attached tab"):
     text goes as its line alone. When even the
     lines do not fit, the last pages stay behind; the request is never cut.
     pages: [(title, address, text)], text None for a page that could not be
-    read (read_tab_text) or gave no text, which says so instead."""
+    read (read_tab_text) or gave no text, which says so instead; a fourth
+    item is that page's own label (the page in front, among tabs)."""
     head = request.strip()
     marks, bodies = [], []
-    for title, address, text in pages:
+    for title, address, text, *own in pages:
         title = " ".join(str(title or address or "A page").split())
         title = title.replace("]", ")")[:120]
         address = str(address or "").replace("]", "%5D").replace(" ", "%20")[:300]
-        marks.append(f"\n\n[{label}: {title} — {address}]\n")
+        marks.append(f"\n\n[{own[0] if own else label}: {title} — {address}]\n")
         body = UNREAD if text is None else sendable(text)
         bodies.append(body or NO_TEXT)
     room = limit - len(head.encode()) - sum(len(m.encode()) for m in marks)

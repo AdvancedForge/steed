@@ -943,6 +943,114 @@ class HtmlAgentTests(unittest.TestCase):
             ["Keep going", "Stop chat"],
         )
 
+    def test_token_details_fold_away_again(self):
+        # Round 10 (ai): opened once, the token details stayed open, and with
+        # a notice took about half the chat until collapsed by hand.
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        self.service.store.record_event(
+            task,
+            "agent.usage",
+            {"input_tokens": 50000, "cost_usd": 0.12, "agent": "Claude Code"},
+        )
+        self.service.changed.emit()
+        self.wait_for(lambda: self.value(sidebar, "!$('usage').hidden"))
+        shown = "!$('usage-more').hidden"
+        self.assertFalse(self.value(sidebar, shown))  # Folded to begin with.
+        # A click anywhere else folds them, as the chat list closes.
+        self.click(sidebar, "usage")
+        self.wait_for(lambda: self.value(sidebar, shown))
+        self.value(
+            sidebar,
+            "$('usage-more').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true}));"
+            " true",
+        )
+        self.assertTrue(self.value(sidebar, shown))  # Inside them: they stay.
+        self.value(
+            sidebar,
+            "composer.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true}));"
+            " true",
+        )
+        self.assertFalse(self.value(sidebar, shown))
+        self.assertEqual(
+            self.value(sidebar, "$('usage').getAttribute('aria-expanded')"), "false"
+        )
+        # So does Escape, and sending a message.
+        self.click(sidebar, "usage")
+        self.wait_for(lambda: self.value(sidebar, shown))
+        self.value(
+            sidebar,
+            "document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); true",
+        )
+        self.assertFalse(self.value(sidebar, shown))
+        self.click(sidebar, "usage")
+        self.wait_for(lambda: self.value(sidebar, shown))
+        self.input(sidebar, "And the cheaper one?")
+        self.click(sidebar, "send")
+        self.wait_for(lambda: not self.value(sidebar, shown))
+
+    def test_the_cost_line_says_who_pays(self):
+        # Round 10 (everyday): "This chat: about $0.35 · 77k tokens" made
+        # every question feel like it cost money, and nothing said who pays.
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+
+        def used(billing, cost):
+            for tokens in (50000, 8000):
+                self.service.store.record_event(
+                    task,
+                    "agent.usage",
+                    {
+                        "input_tokens": tokens,
+                        "agent": "Claude Code",
+                        **({"cost_usd": cost / 2} if cost else {}),
+                        **({"billing": billing} if billing else {}),
+                    },
+                )
+            self.service.changed.emit()
+
+        def line():
+            return self.value(sidebar, "$('usage').textContent")
+
+        def detail():
+            return self.value(sidebar, "$('usage-detail').textContent")
+
+        # On a Claude plan a question has no price of its own: the tokens
+        # count toward the plan, as Codex's line says it; what they would
+        # cost at API prices is in the details.
+        used("claude_plan", 0.16)
+        self.wait_for(lambda: line() == "This chat: 58k tokens on your Claude plan")
+        self.assertEqual(
+            detail(),
+            "About $0.16 at API prices, on your Claude plan: it counts toward its "
+            "usage limits, with no price per question. Steed charges nothing.",
+        )
+        self.assertIn("its usage limits", self.value(sidebar, "$('usage').title"))
+        # With an API key: the price, and whose key it is billed to.
+        used("anthropic_api", 0.16)
+        self.wait_for(
+            lambda: (
+                line()
+                == "This chat: about $0.32 · 116k tokens on your Anthropic API key"
+            )
+        )
+        self.assertEqual(
+            detail(),
+            "About $0.32 at API prices, on your Anthropic API key: billed to it as "
+            "you go. Steed charges nothing.",
+        )
+        # Codex with an API key reports tokens only: whose account, still.
+        used("openai_api", 0)
+        self.wait_for(
+            lambda: (
+                line()
+                == "This chat: about $0.32 (where reported) · 174k tokens on your "
+                "OpenAI API account"
+            )
+        )
+
     def test_codex_on_a_chatgpt_plan_says_so_beside_its_tokens(self):
         # Round 9 (ai): one question took Codex from 55k to 124k tokens, with
         # no dollar figure and no word on what that means. Codex reports no
@@ -1023,6 +1131,37 @@ class HtmlAgentTests(unittest.TestCase):
             )
             self.wait_for(lambda: change.called)
         change.assert_called_once_with(sidebar.state["task_id"], "haiku")
+
+    def test_choosing_the_chats_agent_or_model_hands_typing_to_the_message_box(
+        self,
+    ):
+        # Round 10 (ai): typed straight after switching to Codex, the words
+        # went to the list by the message box, which kept the keyboard.
+        window, sidebar = self.loaded()
+        providers = window.profile_manager.registry.agent_providers
+        self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        with (
+            patch.object(sidebar, "chat_agent", return_value="claude"),
+            patch.object(providers, "chat_model", return_value="sonnet", create=True),
+            patch.object(sidebar, "set_chat_model") as chosen,
+        ):
+            sidebar.refresh()
+            self.wait_for(lambda: self.value(sidebar, "!$('chat-model').disabled"))
+            self.value(
+                sidebar,
+                "$('chat-model').focus(); $('chat-model').value = 'haiku';"
+                " $('chat-model').dispatchEvent(new Event('change')); true",
+            )
+            self.wait_for(lambda: chosen.called)
+            self.assertTrue(self.value(sidebar, "document.activeElement === composer"))
+            # The agent list: Steed hands the keyboard over once the new chat
+            # is there (AgentSidebar.switch_agent), past the question it asks.
+            self.value(sidebar, "$('chat-agent').focus(); true")
+            sidebar.focus_composer()
+            self.wait_for(
+                lambda: self.value(sidebar, "document.activeElement === composer")
+            )
 
     def test_the_message_box_stays_put_and_keeps_your_text_as_a_chat_starts(self):
         window, sidebar = self.loaded()
@@ -1717,6 +1856,58 @@ class HtmlAgentTests(unittest.TestCase):
             lambda: self.value(sidebar, "document.getElementById('unsafe').hidden")
         )
 
+    def test_enter_while_the_chat_connects_sends_once_it_is(self):
+        # Round 10 (ai): typed straight after switching to Codex, while it
+        # connected: nothing went, and the words were lost.
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        self.service.external_connection(task, False)
+
+        def starting(*args, **kwargs):
+            return {"state": "connecting", "label": "Connecting", "tone": "neutral"}
+
+        with patch("ui.agent_sidebar.connection_state", side_effect=starting):
+            sidebar.refresh()
+            self.wait_for(
+                lambda: self.value(
+                    sidebar, "!state.active && state.connection.state === 'connecting'"
+                )
+            )
+            self.assertFalse(self.value(sidebar, "$('send').disabled"))
+            self.input(sidebar, "Plan my trip")
+            self.value(
+                sidebar,
+                "composer.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter'}));"
+                " true",
+            )
+            self.wait_for(lambda: sidebar._held_sends.get(task))
+            # It shows as sending, out of the box, and stays so.
+            self.wait_for(
+                lambda: self.value(
+                    sidebar,
+                    "composer.value === '' && !!document.querySelector('.message.sending')",
+                )
+            )
+            sidebar.refresh()
+            self.assertEqual(self.value(sidebar, "composer.value"), "")
+            self.assertEqual(self.service.messages.read(task)["messages"], [])
+        self.service.external_connection(task, True)
+        sidebar.refresh()
+        self.wait_for(
+            lambda: (
+                [m["text"] for m in self.service.messages.read(task)["messages"]]
+                == ["Plan my trip"]
+            )
+        )
+        self.wait_for(
+            lambda: self.value(
+                sidebar,
+                "!document.querySelector('.message.sending') && composer.value === ''",
+            )
+        )
+        self.assertEqual(sidebar._held_sends, {})
+
     def test_send_is_once_until_acknowledged_and_failure_keeps_text(self):
         _, sidebar = self.loaded()
         task = self.connect_task(sidebar)
@@ -2160,7 +2351,7 @@ class HtmlAgentTests(unittest.TestCase):
                 lambda: self.value(
                     sidebar,
                     "!$('welcome').hidden && [...$('welcome-model').options]"
-                    ".some(o => o.textContent.startsWith('Fable · '))",
+                    ".some(o => o.title.startsWith('Fable · '))",
                 )
             )
             fits = self.value(
@@ -2172,14 +2363,109 @@ class HtmlAgentTests(unittest.TestCase):
                   return [box.right <= inside + 0.5, box.right <= document.documentElement.clientWidth,
                     getComputedStyle(pick).textOverflow]; })()""",
             )
-        # Cut short in the closed box; the whole hint shows in the open list.
+        # Cut short in the closed box if ever too long for it.
         self.assertEqual(fits, [True, True, "ellipsis"])
+
+    def test_the_start_panels_model_reads_whole_at_the_sidebars_width(self):
+        # Walk r10a: the start-a-chat model menu read "GPT-6.1 Terra
+        # (default) · Efficient mod…". The closed box has the model's name;
+        # what each is for shows in the open list, and on hover.
+        from services import agent_models
+
+        window, sidebar = self.loaded()
+        agent_models.remember_list(
+            window.config,
+            "codex",
+            [
+                (
+                    "gpt-6.1-terra",
+                    "GPT-6.1 Terra",
+                    "Efficient model for everyday tasks and quick questions.",
+                ),
+                ("gpt-6.2-sol", "GPT-6.2-Sol", "Frontier model for complex work."),
+            ],
+            "gpt-6.1-terra",
+        )
+        with patch.object(
+            sidebar,
+            "_agent_choices",
+            return_value=[("codex", "Codex"), ("claude", "Claude Code")],
+        ):
+            sidebar.set_agent("codex")
+            sidebar._publish()
+            self.wait_for(
+                lambda: self.value(
+                    sidebar,
+                    "!$('welcome').hidden && !$('welcome-model-row').hidden"
+                    " && $('welcome-model').options.length > 2",
+                )
+            )
+            seen = self.value(
+                sidebar,
+                """(() => { const pick = $('welcome-model'), style = getComputedStyle(pick);
+                  const pen = document.createElement('canvas').getContext('2d');
+                  pen.font = style.font;
+                  const room = pick.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+                  const shown = pick.selectedOptions[0].textContent;
+                  const fits = pen.measureText(shown).width <= room;
+                  pick.dispatchEvent(new MouseEvent('mousedown'));
+                  const open = [...pick.options].map(o => o.textContent);
+                  pick.dispatchEvent(new Event('blur'));
+                  return [shown, fits, open, pick.selectedOptions[0].textContent, pick.title]; })()""",
+            )
+        self.assertEqual(
+            seen,
+            [
+                "GPT-6.1 Terra (default)",
+                True,
+                [
+                    "GPT-6.1 Terra (default) · Efficient model for everyday tasks and"
+                    " quick questions",
+                    "GPT-6.2 Sol · Frontier model for complex work",
+                    "Other model…",
+                ],
+                "GPT-6.1 Terra (default)",
+                "Model: GPT-6.1 Terra (default) · Efficient model for everyday tasks"
+                " and quick questions",
+            ],
+        )
+        # Opened, the box keeps its place (the long words don't push Model
+        # onto a line of its own) and, closed without a choice (Escape, a
+        # click outside the list: the list hears nothing), reads whole again
+        # once the pointer is back on the page.
+        line = (
+            "Math.abs($('welcome-model').getBoundingClientRect().top"
+            " - $('welcome-model-row').querySelector('label')"
+            ".getBoundingClientRect().top) < 20"
+        )
+        self.assertTrue(self.value(sidebar, line))
+        self.value(
+            sidebar,
+            "$('welcome-model').dispatchEvent(new MouseEvent('mousedown')); true",
+        )
+        self.assertTrue(self.value(sidebar, line))
+        self.assertIn(
+            "·", self.value(sidebar, "$('welcome-model').selectedOptions[0].text")
+        )
+        until = time.monotonic() + 0.5
+        self.wait_for(lambda: time.monotonic() > until)
+        self.value(
+            sidebar,
+            "document.body.dispatchEvent(new PointerEvent('pointermove', {bubbles: true}));"
+            " true",
+        )
+        self.assertEqual(
+            self.value(sidebar, "$('welcome-model').selectedOptions[0].text"),
+            "GPT-6.1 Terra (default)",
+        )
 
     def test_models_say_what_they_are_for(self):
         from services import agent_models
 
         window, sidebar = self.loaded()
-        texts = "id => [...$(id).options].map(o => o.textContent)"
+        # Each choice with what it is for (shown in the open list, and on
+        # hover; the closed box has the name).
+        texts = "id => [...$(id).options].map(o => o.title)"
         with patch.object(
             sidebar,
             "_agent_choices",

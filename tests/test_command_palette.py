@@ -259,6 +259,68 @@ class CommandPaletteTests(unittest.TestCase):
                 ),
             )
 
+    def test_at_says_which_tab_goes_when_the_question_names_one(self):
+        # Round 10 (everyday): "@ Using my RTINGS tab, list…" read "Your
+        # assistant answers, with this page" and sent the Guardian in front.
+        from PyQt6.QtCore import QUrl
+
+        detail = (
+            "[...document.querySelectorAll('#results li .detail')]"
+            ".map(node => node.textContent)"
+        )
+
+        def opened_with(text):
+            palette = self.opened()
+            self.js(
+                palette,
+                "(() => { const q = document.getElementById('query'); q.value = "
+                + repr(text)
+                + "; q.dispatchEvent(new Event('input')); return true; })()",
+            )
+            shown = self.js(palette, detail)
+            palette.hide()
+            return shown
+
+        front = self.window.tabs[self.window.current_tab_index]
+        rtings = self.window._new_tab(url="about:blank", return_tab=True)
+        for tab, title, address in (
+            (front, "Latest news from the Guardian", "https://www.theguardian.com/"),
+            (
+                rtings,
+                "Best Headphones - RTINGS.com",
+                "https://www.rtings.com/headphones",
+            ),
+        ):
+            tab.setHtml(f"<title>{title}</title><p>Words.</p>", QUrl(address))
+        self.wait(
+            lambda: rtings.title() and front.url().host() == "www.theguardian.com"
+        )
+        self.window._switch_tab(self.window.tabs.index(front))
+        self.wait(lambda: self.window.tabs[self.window.current_tab_index] is front)
+        with patch.object(
+            self.window, "_suggestion_agents", return_value=[("claude", "Claude Code")]
+        ):
+            for question, words in (
+                ("Using my RTINGS tab, list the top 3", "your rtings.com tab"),
+                ("in my headphones tab, which lasts longest?", "your rtings.com tab"),
+                (
+                    "compare this page with my rtings.com tab",
+                    "this page and your rtings.com tab",
+                ),
+                (
+                    "is this cheaper than on rtings?",
+                    "this page and your rtings.com tab",
+                ),
+                ("summarize this", ""),
+            ):
+                with self.subTest(question=question):
+                    # As Steed sends it (BrowserWindow.named_tabs).
+                    self.assertEqual(self.window.named_pages_words(question), words)
+                    self.assertEqual(
+                        opened_with("@" + question),
+                        ["Your assistant answers, with " + (words or "this page")],
+                    )
+
     def test_at_asks_the_agent_and_percent_searches_tabs(self):
         # "@" asked the agent in the address bar but searched tabs in the
         # palette. It asks the agent in both now; tabs have "%" (Firefox's

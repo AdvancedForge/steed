@@ -30,8 +30,10 @@ from services.task_policy import TaskPermissionError, everyday_origin
 # (the MCP server's): a page cut short is not a page to guess the rest of.
 PAGE_RULE = (
     "Answer questions about a page from the page text you received (sent "
-    "with a message, or read with browser.read_tab). When only part of the "
-    "page was sent and the question needs more of it (a comparison, a list, "
+    "with a message, or read with browser.read_tab). Pages sent with the "
+    "latest message are current: use them over earlier copies. When only "
+    "part of the page was sent and the question needs more of it (a "
+    "comparison, a list, "
     "something further down), read on with browser.read_tab and offset before "
     "you answer; don't stop at the part you have. When the page doesn't cover "
     "something the person asks (what a word means, how two things differ), "

@@ -325,6 +325,14 @@ class TabReadingTests(unittest.TestCase):
         self.assertIn(
             "read on with browser.read_tab and offset before you answer", PAGE_RULE
         )
+        # Round 10 (everyday): asked about a tab sent earlier, Claude Code
+        # answered from that copy ("I didn't re-read the RTINGS tab"); a page
+        # sent with the latest message is the one to answer from.
+        self.assertIn(
+            "Pages sent with the latest message are current: use them over "
+            "earlier copies.",
+            PAGE_RULE,
+        )
         self.assertIn(
             "answer from your general knowledge and say plainly that this part "
             "isn't from the page",

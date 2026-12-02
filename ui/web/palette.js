@@ -44,6 +44,33 @@ function score(query, row) {
   return best > 0 ? best : null;
 }
 
+// The tabs a question names instead of the page in front ("Using my RTINGS
+// tab…"), as Steed sends them (ui/page_text.py named_tabs): by a site's name,
+// or as "my headphones tab" by words of the title; the page in front first
+// when it is named too, or the question says "this" or "here". In words for the row: "your
+// rtings.com tab", or "" for the page in front, as always.
+const plainWords = text => ' ' + String(text || '').toLowerCase().replace(/[^\p{L}\p{N}.]/gu, ' ')
+  .replace(/\.+(?=\s|$)|(?:^|(?<=\s))\.+/g, ' ').split(/\s+/).filter(Boolean).join(' ') + ' ';
+function namedPages(question) {
+  const tabs = state.ask.tabs || [], current = state.ask.current ?? null;
+  const common = new Set(state.ask.common || []), words = plainWords(question);
+  const indexes = tabs.map((tab, index) => index);
+  let named = indexes.filter(i => tabs[i].names.some(name => words.includes(' ' + name + ' ')));
+  if (!named.length) {
+    const phrase = words.match(/ (?:my|the|that|your) ((?:\S+ ){1,4}?)(?:tabs?|page) /);
+    const wanted = phrase ? phrase[1].split(' ').filter(word => word.length >= 3 && !common.has(word)) : [];
+    if (wanted.length) named = indexes.filter(i => wanted.every(word => tabs[i].words.includes(word)));
+  }
+  if (!named.length || (named.length === 1 && named[0] === current)) return '';
+  if (current !== null && !named.includes(current) && / (?:this|here) /.test(words)) named.unshift(current);
+  if (named.includes(current)) named = [current, ...named.filter(i => i !== current)];
+  named = named.slice(0, 3);
+  const others = [...new Set(named.filter(i => i !== current).map(i => tabs[i].site || 'another'))];
+  const count = named.filter(i => i !== current).length;
+  const tabsWords = count < 3 ? `your ${others.join(' and ')} tab${count > 1 ? 's' : ''}` : `${count} of your tabs`;
+  return (named.includes(current) ? 'this page and ' : '') + tabsWords;
+}
+
 // "@question" asks your agent, as in the address bar: "@codex question" asks
 // Codex, else one row for each assistant (or yours, with none set up).
 function askRows(body) {
@@ -54,12 +81,15 @@ function askRows(body) {
     : [['', 'your assistant', body.trim()]];
   // "With this page" only where a web page goes with it (not on New Tab).
   const page = state.ask.page;
-  return asks.map(([token, name, question], index) => ({
+  return asks.map(([token, name, question], index) => {
+    const pages = question ? namedPages(question) : '';
+    return {
     id: 'ask-' + index, kind: 'ask',
     title: question ? 'Ask ' + name + ': “' + question + '”' : 'Ask ' + name + (page ? ' about this page' : ''),
-    detail: page ? 'Your assistant answers, with this page' : 'Your assistant answers',
+    detail: pages ? 'Your assistant answers, with ' + pages : page ? 'Your assistant answers, with this page' : 'Your assistant answers',
     text: token ? ('@' + token + ' ' + question).trimEnd() : '@' + body.trim(),
-  }));
+  };
+  });
 }
 function filter() {
   const typed = $('query').value.trim();

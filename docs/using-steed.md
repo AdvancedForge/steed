@@ -469,7 +469,13 @@ The menu bar has six categories, in this order:
   Enter sends it with the current page when that is a web page (the rows say
   "with this page" only then: on New Tab or Steed's own pages the question goes
   as typed, and "@" alone opens the chat to type in; with agent features off,
-  or in incognito, it says so). A name
+  or in incognito, it says so). A question that names another open tab, by
+  its site ("Using my RTINGS tab…", "what does the BBC say") or as "my
+  headphones tab" by words of its title, sends that tab instead (up to three),
+  and the row says so before you send ("with your rtings.com tab"); the page
+  in front goes too when the question names it as well or says "this" or
+  "here" ("is this cheaper than on Amazon?").
+  The address bar's "@" does the same (`named_tabs` in `ui/page_text.py`). A name
   that is or starts with what you typed comes first, then names with a word
   starting with it, then names containing it; initials work too ("nt" finds
   New Tab), but letters scattered through a word don't (">pin" doesn't list
