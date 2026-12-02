@@ -1153,6 +1153,14 @@ class HtmlMenuTests(unittest.TestCase):
                     " ? document.activeElement.textContent"
                     " : document.activeElement.tagName",
                 )
+                # Filled as the main button is, its words readable.
+                seen["filled"] = self.value(
+                    host,
+                    "(() => { const s = getComputedStyle("
+                    "document.querySelector('button.control.primary'));"
+                    " return s.backgroundColor !== 'rgba(0, 0, 0, 0)'"
+                    " && s.color !== s.backgroundColor; })()",
+                )
                 QTest.keyClick(host.surface.view.focusProxy(), Qt.Key.Key_Return)
                 self.wait_for(lambda: host.closed)
             except Exception as error:  # Never left open: exec returns.
@@ -1165,6 +1173,7 @@ class HtmlMenuTests(unittest.TestCase):
         self.assertIsNone(window._confirm_yolo())
         self.assertEqual(seen.get("highlighted"), ["Cancel"])
         self.assertEqual(seen.get("keyboard"), "Cancel")
+        self.assertTrue(seen.get("filled"))
         self.assertNotIn("error", seen)
 
     def test_a_cell_cut_short_shows_its_whole_text_on_hover(self):
