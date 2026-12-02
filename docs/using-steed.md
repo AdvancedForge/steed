@@ -1192,7 +1192,9 @@ Bookmarks, a Zoom row, Print, Find, Save Page As, Command Palette and
 Settings, above the menus, and ends with Quit), and View → Show
 Top Menu Bar (Ctrl+Shift+M) or Show Bottom Status Bar brings them back. With
 the status bar hidden, its messages (not loading progress, nor which tab of how
-many is selected) show for a few seconds at the bottom left of the window.
+many is selected; "Declined the cookie banner", "Saved…") show for a few
+seconds as a note at the bottom middle of the window, in the toolbar's
+colours the other way round, so they stand out in light and dark.
 
 Hovering a tab shows one card: its title and site, its state (frozen,
 unloaded, kept loaded, pinned) and, with previews on, a snapshot: live for

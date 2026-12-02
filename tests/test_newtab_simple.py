@@ -324,6 +324,34 @@ class SimpleNewTabTests(unittest.TestCase):
         )
         self.assertEqual(self.js(tab, overlaps), [])
 
+    def test_a_status_note_stands_out_in_light_and_dark(self):
+        # Everyday review, round 8: "Hid the cookie banner" was a small dark
+        # box in the bottom-left corner of a dark window. The note wears the
+        # toolbar's colours the other way round, at the bottom middle.
+        import re
+
+        from ui.contrast import contrast
+
+        window = self.window
+        label = window.status_overlay.label
+        for dark in (False, True):
+            with self.subTest(dark=dark):
+                window.config.set("dark_mode", dark)
+                window.apply_dark_mode()
+                colors = window.address_bar.colors
+                window.status_bar.showMessage("Hid the cookie banner")
+                self.assertTrue(label.isVisible())
+                background = re.search(
+                    r"background: (#[0-9a-fA-F]{6})", label.styleSheet()
+                )
+                self.assertIsNotNone(background)
+                for around in (colors["toolbar"], colors["field"]):
+                    self.assertGreaterEqual(contrast(background[1], around), 4.5)
+                middle = label.geometry().center().x()
+                self.assertLessEqual(abs(middle - window.width() // 2), 2)
+                self.assertGreater(label.height(), 28)  # Not a small box.
+                window.status_bar.clearMessage()
+
     def test_bars_hidden_by_default_and_the_tab_card(self):
         window = self.window
         self.assertTrue(window.menuBar().isHidden())
