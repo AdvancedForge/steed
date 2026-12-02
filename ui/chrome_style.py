@@ -103,6 +103,42 @@ def icon(name, color, size=20, disabled=None):
     return result
 
 
+def star_frame(accent, outline, progress, size=16):
+    """The bookmark star partway through filling (progress 0-1): its
+    outline fading into the accent fill as it swells to 1.15 and settles
+    back (the star's 200 ms pop when a page is bookmarked)."""
+    from math import pi, sin
+
+    scale = 1 + 0.15 * sin(pi * min(1.0, max(0.0, progress)))
+    result = QIcon()
+    layers = (
+        ("star", mix(outline, accent, progress), 1.0),
+        ("starred", accent, progress),
+    )
+    for ratio in (1, 2):
+        pixmap = QPixmap(QSize(size * ratio, size * ratio))
+        pixmap.setDevicePixelRatio(ratio)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.translate(size / 2, size / 2)
+        painter.scale(scale, scale)
+        painter.translate(-size / 2, -size / 2)
+        for name, shade, opacity in layers:
+            svg = (
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" '
+                f'color="{shade}" stroke="{shade}" stroke-width="2" stroke-linecap="round" '
+                f'stroke-linejoin="round">{ICONS[name]}</svg>'
+            )
+            painter.setOpacity(opacity)
+            QSvgRenderer(QByteArray(svg.encode())).render(
+                painter, QRectF(0, 0, size, size)
+            )
+        painter.end()
+        result.addPixmap(pixmap)
+    return result
+
+
 def mix(first, second, amount):
     """Blend two colours; amount is the share of the second colour."""
     a, b = QColor(first), QColor(second)

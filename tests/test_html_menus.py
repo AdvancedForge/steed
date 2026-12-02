@@ -557,10 +557,8 @@ class HtmlMenuTests(unittest.TestCase):
         self.wait_for(lambda: self.value(host, f"!!{field}"))
         self.assertEqual(self.value(host, field + ".type"), "text")
         # Says what an empty field means and what you can do with it.
-        self.assertEqual(
-            self.value(host, field + ".placeholder"),
-            "No folder: choose one, or type a name for a new one",
-        )
+        # (Short: "Folder (optional)"; the tooltip says how to add one.)
+        self.assertEqual(self.value(host, field + ".placeholder"), "Folder (optional)")
         # Across the bubble (the field's own width is no wider than its text).
         self.wait_for(
             lambda: self.value(
@@ -1937,6 +1935,86 @@ class HtmlMenuTests(unittest.TestCase):
         self.wait_for(
             lambda: window.tabs[window.current_tab_index].workspace_name == "downloads"
         )
+
+    def test_the_star_saves_at_once_and_opens_a_small_glass_popover(self):
+        # The star opened a 420 px "Save Bookmark" dialog with a heavy header,
+        # an Address field and Save / Cancel, then a "Saved to your
+        # bookmarks." note (design review). As in Chrome and Firefox, the
+        # star saves at once (it fills), and a 280 px glass popover under it,
+        # dimming nothing, names it and files it, with Done or Remove.
+        from PyQt6.QtCore import QTimer, QUrl
+
+        from ui.html_dialog import Scrim
+
+        window = self.window()
+        tab = window._new_tab(url="about:blank", return_tab=True)
+        tab.setHtml("<title>Tide pools</title>", QUrl("https://example.org/tides"))
+        self.wait_for(
+            lambda: tab.title() == "Tide pools" and not tab.page().isLoading()
+        )
+        pages = window.profile_manager.registry.start_pages
+        profile = window.profile_manager.current_profile_name
+        seen = {}
+
+        def look():
+            host = next((h for h in window._html_dialogs if not h.closed), None)
+            if host is None:
+                QTimer.singleShot(50, look)
+                return
+            try:
+                self.ready(host)
+                seen["saved"] = [b["url"] for b in pages.state(profile)["bookmarks"]]
+                seen["starred"] = window.address_bar.bookmarked
+                seen["popover"] = self.value(
+                    host, "document.body.classList.contains('popover-page')"
+                )
+                seen["width"] = host.width()
+                seen["title"] = self.value(
+                    host, "document.getElementById('title').textContent"
+                )
+                seen["scrim"] = bool(window.findChildren(Scrim))
+                seen["fields"] = self.value(
+                    host,
+                    "[...document.querySelectorAll('#controls input')].map(i =>"
+                    " i.placeholder || i.value)",
+                )
+                seen["buttons"] = self.value(
+                    host,
+                    "[...document.querySelectorAll('button.control')].map(b =>"
+                    " [b.textContent, b.classList.contains('primary')])",
+                )
+                removed = self.value(
+                    host,
+                    "(b => b ? (b.click(), true) : false)([...document"
+                    ".querySelectorAll('button.control')].find(b =>"
+                    " b.textContent === 'Remove'))",
+                )
+                if not removed:
+                    host.reject()
+            except Exception as error:  # Seen below; the popover must close.
+                seen["error"] = error
+                host.reject()
+
+        QTimer.singleShot(0, look)
+        with patch.object(window.status_bar, "showMessage") as said:
+            window._bookmark_current()
+        self.assertNotIn("error", seen)
+        self.assertEqual(seen["saved"], ["https://example.org/tides"])
+        self.assertTrue(seen["starred"])
+        self.assertTrue(seen["popover"])
+        self.assertEqual(seen["width"], 280)
+        self.assertEqual(seen["title"], "Bookmark Added")
+        self.assertFalse(seen["scrim"])
+        # The name and a folder; the address is the page's.
+        self.assertEqual(seen["fields"], ["Tide pools", "Folder (optional)"])
+        self.assertEqual(sorted(seen["buttons"]), [["Done", True], ["Remove", False]])
+        # No note: the star says it.
+        self.assertFalse(
+            [c for c in said.call_args_list if "Saved to" in str(c.args[:1])]
+        )
+        # Remove took it away, and the star empties.
+        self.assertEqual(pages.state(profile)["bookmarks"], [])
+        self.wait_for(lambda: not window.address_bar.bookmarked)
 
     def test_yolos_confirmation_highlights_cancel_and_enter_presses_it(self):
         # Its highlighted button was "Turn on YOLO" (ai, round 9): the risky

@@ -153,6 +153,27 @@ body.workspace-page { display: block; }
 .workspace-page main { margin: 0 auto; padding: 18px 36px 40px; }
 .workspace-page .table-wrap { max-height: 62vh; }
 
+/* ---- Popovers under a toolbar control (the bookmark star): 280 px of
+   rounded glass (--glass-fill, --radius-card, a hairline), a small title
+   with no rule under it, the fields, then Done and Remove. The window draws
+   what is behind its corners (html_dialog: popover), so the page leaves them
+   clear. ---- */
+html.popover { background: linear-gradient(transparent, transparent); }
+body.popover-page { box-sizing: border-box; height: 100vh; overflow: hidden; background: var(--glass-fill);
+  border: 1px solid var(--line-strong); border-radius: var(--radius-card); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--sheen) 14%, transparent); }
+body.popover-page .dialog-header { padding: 12px 14px 2px; border-bottom: 0; background: transparent; }
+body.popover-page .dialog-header h1 { font-size: var(--text-sm); font-weight: var(--weight-label); letter-spacing: 0; }
+body.popover-page #close { width: 24px; height: 24px; font-size: var(--text-md); }
+body.popover-page main { padding: 2px 14px 12px; }
+body.popover-page .form-group { margin: 4px 0; gap: 6px; }
+body.popover-page .form-label { font-size: var(--text-xs); }
+/* Done (the main action) at the right edge, Remove beside it. */
+body.popover-page .form-group[data-footer=true] { position: static; width: auto; margin: 10px 0 0; padding: 0;
+  border-top: 0; background: transparent; }
+body.popover-page .form-group[data-footer=true] > div { display: flex; flex-direction: row-reverse; gap: 8px; }
+/* The folder: a chip, not a second full field. */
+.popover-page input[list] { border-radius: var(--radius-full); padding-left: 12px; padding-right: 12px; }
+
 /* ---- Small popups (compact) ---- */
 .compact-page .dialog-header { padding: 12px 14px 10px; gap: 8px; }
 .compact-page .dialog-header h1 { font-size: var(--text-lg); }

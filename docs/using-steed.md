@@ -158,12 +158,16 @@ One place to choose how much agents and your own pages may do, from the top:
 - **Local pages** (default Nothing): web data, open tabs, history and bookmarks
   for your custom New Tab and Welcome pages and panel apps, as above.
 
-Ctrl+D, or the star at the end of the address bar, saves an HTTP(S) page with
-an editable name and folder (Enter in either field saves, as in Firefox); the
-star is filled on pages you have bookmarked
-(click it to edit), also when the site sent you on from the bookmarked address
-(a bookmark of theguardian.com that lands on /international), and Steed says
-when one is saved. **Bookmarks and History →
+Ctrl+D, or the star at the end of the address bar, saves an HTTP(S) page at
+once, as Chrome's and Firefox's star does: the star fills, swelling a little
+and settling back (200 ms; it just fills with Motion: Minimal), and a small
+glass popover under it (**Bookmark Added**, 280 px) has its name and
+**Folder (optional)** to change (Enter in either saves, as in Firefox),
+**Done**, and **Remove** to take it away again; Escape keeps it. The star is
+filled on pages you have bookmarked
+(click it for the same popover, **Edit Bookmark**), also when the site sent you on from the bookmarked address
+(a bookmark of theguardian.com that lands on /international). A page Steed
+can't keep as it is opens the full editor, with its address. **Bookmarks and History →
 Manage Bookmarks** shows your folders on the left, as in Chrome (All
 bookmarks, each folder with a folder inside another under it, then Unfiled,
 each with how many bookmarks it holds) and the chosen folder's bookmarks

@@ -255,6 +255,9 @@ window.steedUI = {render(next) {
   state = next; document.documentElement.dataset.theme = next.dark ? 'dark' : 'light';
   document.body.classList.toggle('workspace-page', !!next.workspace);
   document.body.classList.toggle('compact-page', !!next.compact);
+  // A popover under a toolbar control (the bookmark star): rounded glass.
+  document.body.classList.toggle('popover-page', !!next.popover);
+  document.documentElement.classList.toggle('popover', !!next.popover);
   document.querySelector('.dialog-header').hidden = next.header === false;
   document.body.dataset.page = next.workspace || 'dialog';
   // One page design: Steed's pages are a centred column, without a sidebar;

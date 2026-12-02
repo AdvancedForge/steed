@@ -13521,32 +13521,57 @@ class BrowserWindow(QMainWindow):
             return
         tab = self.tabs[self.current_tab_index]
         saved = self._saved_bookmark(tab)
-        if saved is not None:
-            # Already bookmarked (the star is filled): edit that bookmark, its
-            # name and folder as they are, rather than save it again as new.
-            self._edit_bookmark(
-                saved["url"],
-                saved["title"],
-                identity=saved["id"],
-                folder=saved.get("folder", ""),
-                anchor=self._star_anchor(),
-            )
-            return
+        added = False
+        if saved is None:
+            # Saved at once, as Chrome's and Firefox's star does: the star
+            # fills (and pops), and its popover names it, files it or
+            # removes it. Escape keeps it.
+            profile = self._bookmarks_profile()
+            if profile is None:
+                return
+            try:
+                self.profile_manager.registry.start_pages.add_bookmark(
+                    profile, tab.url().toString(), tab.title()
+                )
+                saved = self._saved_bookmark(tab)
+            except (OSError, ValueError):
+                saved = None
+            if saved is None:
+                # An address that can't be kept as it is (a page of Steed's
+                # own): the full editor, where it can be changed first.
+                self._edit_bookmark(
+                    tab.url().toString(), tab.title(), anchor=self._star_anchor()
+                )
+                return
+            added = True
+            if self.profile_manager.is_search_profile():
+                # Incognito keeps none: where it went is worth a word.
+                self.status_bar.showMessage(
+                    f"Saved to {profile_title(profile)}'s bookmarks.", 3000
+                )
+        # Already bookmarked (the star is filled): that bookmark, its name and
+        # folder as they are, rather than saved again as new.
         self._edit_bookmark(
-            tab.url().toString(), tab.title(), anchor=self._star_anchor()
+            saved["url"],
+            saved["title"],
+            identity=saved["id"],
+            folder=saved.get("folder", ""),
+            anchor=self._star_anchor(),
+            bubble=True,
+            added=added,
         )
 
     def _star_anchor(self):
         """Where the bookmark bubble opens: under the address bar's star, its
         right edge with the star's, as Chrome's does; None with the address
         bar hidden (full screen, compact mode), so it opens over the page."""
-        from ui.bookmarks_dialog import BookmarkDialog
+        from ui.bookmarks_dialog import BUBBLE_SIZE
 
         field = getattr(self.address_bar, "address_input", None)
         if field is None or not field.isVisible():
             return None
         corner = field.mapToGlobal(QPoint(field.width(), field.height()))
-        return QPoint(corner.x() - BookmarkDialog.popup_size[0], corner.y() + 6)
+        return QPoint(corner.x() - BUBBLE_SIZE[0], corner.y() + 6)
 
     def _saved_bookmark(self, tab):
         """The bookmark the star shows for a tab (its address, or the one it
@@ -13570,7 +13595,15 @@ class BrowserWindow(QMainWindow):
         return next((b for b in bookmarks if address and b["url"] == address), None)
 
     def _edit_bookmark(
-        self, url="", title="", *, identity=None, folder="", anchor=None
+        self,
+        url="",
+        title="",
+        *,
+        identity=None,
+        folder="",
+        anchor=None,
+        bubble=False,
+        added=False,
     ):
         from ui.bookmarks_dialog import BookmarkDialog
 
@@ -13588,9 +13621,14 @@ class BrowserWindow(QMainWindow):
             title,
             identity=identity,
             folder=folder,
+            bubble=bubble,
+            added=added,
         )
         dialog.popup_anchor = anchor
-        if dialog.exec() == QDialog.DialogCode.Accepted and not self._closing:
+        accepted = dialog.exec() == QDialog.DialogCode.Accepted
+        if dialog.bubble:
+            return  # The star says it (it fills, or empties on Remove).
+        if accepted and not self._closing:
             # Saved: the star fills (bookmarks changed) and this says so.
             where = (
                 f"{profile_title(profile)}'s bookmarks"

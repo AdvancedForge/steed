@@ -299,8 +299,18 @@ class HtmlDialog(QDialog):
         # Close beside "Loading…" when the page is slow, and beside what
         # failed when it fails (Escape closes it too).
         self.surface.closable = not (workspace or embedded)
+        # A popover anchored to a toolbar control (the bookmark star): 280 px
+        # of rounded glass, drawn as the menus are (what is behind, frosted
+        # inside its corners: no see-through window needed).
+        self.popover = bool(getattr(source, "popup_popover", False)) and not (
+            workspace or embedded
+        )
+        self.backdrop = self.frosted = None
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(1, 1, 1, 1)
+        layout.setContentsMargins(*((0,) * 4 if self.popover else (1, 1, 1, 1)))
+        if self.popover:
+            self.setStyleSheet("QDialog QWidget { background: transparent; }")
+            self.surface.transparent = True
         layout.addWidget(self.surface)
         if self.existing_surface:
             self.surface.setFixedHeight(68)
@@ -341,7 +351,27 @@ class HtmlDialog(QDialog):
         if self.isVisible():
             self.publish()
 
+    def paintEvent(self, event):
+        if not self.popover or self.backdrop is None:
+            return super().paintEvent(event)
+        from ui.html_menu import paint_rounded
+
+        paint_rounded(self, self.backdrop, self.frosted)
+
+    def _snapshot(self):
+        """What the window shows behind the popover, and a frosted copy."""
+        from ui.html_menu import behind
+
+        colors = getattr(getattr(self.owner, "address_bar", None), "colors", {})
+        owner = self.owner.window() if isinstance(self.owner, QWidget) else None
+        if owner is not None and not sip.isdeleted(owner):
+            self.backdrop, self.frosted = behind(
+                self, owner, colors.get("menu", "#202020")
+            )
+
     def showEvent(self, event):
+        if self.popover and self.isWindow():
+            self._snapshot()
         self._dim(True)
         super().showEvent(event)
         if hasattr(self, "surface") and not self.closed:
@@ -366,7 +396,13 @@ class HtmlDialog(QDialog):
             from ui.lumen import open_window
 
             self._arrived = True
-            open_window(self)
+            if self.popover:
+                from ui.lumen import POPOVER_MS
+
+                # It grows from the star, as menus do from their button.
+                open_window(self, rise=0, duration=POPOVER_MS)
+            else:
+                open_window(self)
 
     def hideEvent(self, event):
         self._dim(False)
@@ -383,6 +419,9 @@ class HtmlDialog(QDialog):
             on
             and self.isWindow()
             and self.isModal()
+            # A popover under its control (the bookmark star) dims nothing:
+            # it is part of the toolbar, as a menu is.
+            and not self.popover
             and window is not None
             and not sip.isdeleted(window)
             and window is not self
@@ -403,6 +442,9 @@ class HtmlDialog(QDialog):
     def resizeEvent(self, event):
         super().resizeEvent(event)
         self._shade()
+        if self.popover and self.isVisible():
+            self._snapshot()
+            self.update()
 
     def _take_keyboard(self):
         """A dialog of its own takes the keyboard once it has drawn, as a
@@ -888,6 +930,7 @@ class HtmlDialog(QDialog):
                 "error": self.error,
                 "workspace": self.workspace,
                 "compact": self.compact,
+                "popover": self.popover,
                 "header": self.header,
                 "profile": self.owner.profile_manager.current_profile_name,
                 "shared": self.workspace in SHARED_PAGES,
@@ -929,7 +972,7 @@ class HtmlDialog(QDialog):
             return
         tallest = getattr(self, "_opened_height", None) or self.height()
         self._opened_height = tallest
-        target = max(220, min(height, tallest))
+        target = max(120 if self.popover else 220, min(height, tallest))
         # Exactly: a few pixels short and the page scrolls inside the dialog.
         if target != self.height():
             self.resize(self.width(), target)

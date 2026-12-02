@@ -128,6 +128,8 @@ MEDIA_TEXT_WIDTH = 100
 # and the toolbar never moves under the pointer ("↓ 40%", "↓ Done" and then
 # an icon alone did: everyday review, round 12).
 DOWNLOAD_ICON = 22
+# The bookmark star's pop when a page is bookmarked (milliseconds).
+STAR_POP_MS = 200
 
 
 def download_icon(ink, accent, progress=None, done=False, size=DOWNLOAD_ICON):
@@ -986,10 +988,47 @@ class AddressBar(QWidget):
         self.url_changed.emit(index.data(Qt.ItemDataRole.UserRole) or "")
 
     def set_bookmarks(self, entries) -> None:
-        """(title, url) pairs from the current profile's bookmarks."""
+        """(title, url) pairs from the current profile's bookmarks. The page
+        shown just bookmarked: its star pops (fills as it swells, 200 ms), as
+        the "Saved to your bookmarks" note did less well (design review)."""
+        url = getattr(self.address_input, "page_url", "") or ""
+        before = self.bookmarked
         self.bookmark_entries = list(entries)
         self._update_hosts()
         self._update_star()
+        if (
+            self.bookmarked
+            and not before
+            and url == (getattr(self.address_input, "page_url", "") or "")
+        ):
+            self._pop_star()
+
+    def _pop_star(self) -> None:
+        """The star fills and swells to 1.15 and back (STAR_POP_MS); with
+        less motion (Minimal effects, or liquid glass's still chrome) it
+        simply fills."""
+        from PyQt6.QtCore import QAbstractAnimation, QEasingCurve, QVariantAnimation
+
+        if not self.colors.get("glide"):
+            return
+        self._star_colors = (self.colors["accent"], self.colors["muted"])
+        animation = QVariantAnimation(self)
+        animation.setStartValue(0.0)
+        animation.setEndValue(1.0)
+        animation.setDuration(STAR_POP_MS)
+        animation.setEasingCurve(QEasingCurve.Type.OutCubic)
+        # Bound methods, not closures: they go with the bar (a closure over
+        # it outlived a bar torn down mid-pop and crashed).
+        animation.valueChanged.connect(self._star_frame)
+        animation.finished.connect(self._update_star)
+        self.star_animation = animation
+        animation.start(QAbstractAnimation.DeletionPolicy.DeleteWhenStopped)
+
+    def _star_frame(self, value) -> None:
+        from ui.chrome_style import star_frame
+
+        accent, muted = self._star_colors
+        self.star_action.setIcon(star_frame(accent, muted, float(value)))
 
     def _update_star(self) -> None:
         url = getattr(self.address_input, "page_url", "") or ""

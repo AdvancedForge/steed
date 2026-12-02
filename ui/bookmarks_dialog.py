@@ -41,6 +41,10 @@ def check_profile(pages, profile, identity):
         )
 
 
+# The star's popover (design review): this wide, glass, under the star.
+BUBBLE_SIZE = (280, 260)
+
+
 class BookmarkDialog(HtmlSettingsDialog):
     # A small bubble (under the star for Ctrl+D), as in Chrome, not a big
     # dialog over the page and the agent sidebar.
@@ -48,12 +52,32 @@ class BookmarkDialog(HtmlSettingsDialog):
     popup_compact = True
 
     def __init__(
-        self, pages, profile, parent=None, url="", title="", *, identity=None, folder=""
+        self,
+        pages,
+        profile,
+        parent=None,
+        url="",
+        title="",
+        *,
+        identity=None,
+        folder="",
+        bubble=False,
+        added=False,
     ):
         super().__init__(parent)
         self.pages, self.profile, self.identity = pages, profile, identity
         self.profile_identity = profile_identity(pages, profile)
-        self.setWindowTitle("Edit Bookmark" if identity else "Save Bookmark")
+        # The star's popover: the page is already saved (added: just now, as
+        # the star's click does in Chrome and Firefox); its name and folder,
+        # then Done or Remove. The address is the page's.
+        self.bubble = bubble and bool(identity)
+        self.removed = False
+        if self.bubble:
+            self.popup_size = BUBBLE_SIZE
+            self.popup_popover = True
+            self.setWindowTitle("Bookmark Added" if added else "Edit Bookmark")
+        else:
+            self.setWindowTitle("Edit Bookmark" if identity else "Save Bookmark")
         self.resize(540, 220)
         layout = QVBoxLayout(self)
         form = QFormLayout()
@@ -70,20 +94,41 @@ class BookmarkDialog(HtmlSettingsDialog):
         )
         self.folder.setCurrentText(folder)
         self.folder.lineEdit().setMaxLength(200)
-        self.folder.lineEdit().setPlaceholderText(
-            "No folder: choose one, or type a name for a new one"
-        )
+        self.folder.lineEdit().setPlaceholderText("Folder (optional)")
+        self.folder.setToolTip("Choose a folder, or type a name for a new one")
         form.addRow("Name", self.title)
-        form.addRow("Address", self.url)
+        if not self.bubble:
+            form.addRow("Address", self.url)
         form.addRow("Folder", self.folder)
         layout.addLayout(form)
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Save
-            | QDialogButtonBox.StandardButton.Cancel
-        )
+        if self.bubble:
+            buttons = QDialogButtonBox()
+            remove = buttons.addButton(
+                "Remove", QDialogButtonBox.ButtonRole.DestructiveRole
+            )
+            remove.clicked.connect(self.remove)
+            done = buttons.addButton("Done", QDialogButtonBox.ButtonRole.AcceptRole)
+            done.setDefault(True)
+            done.setProperty("primary", True)
+        else:
+            buttons = QDialogButtonBox(
+                QDialogButtonBox.StandardButton.Save
+                | QDialogButtonBox.StandardButton.Cancel
+            )
         buttons.accepted.connect(self.save)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
+
+    def remove(self):
+        """The popover's Remove: the bookmark goes (the star empties)."""
+        try:
+            check_profile(self.pages, self.profile, self.profile_identity)
+            self.pages.remove_bookmark(self.profile, self.identity)
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(self, "Could not remove bookmark", str(error))
+            return
+        self.removed = True
+        self.accept()
 
     def save(self):
         try:
