@@ -533,9 +533,8 @@ class HtmlPageTests(unittest.TestCase):
             ".map(b => b.dataset.words) : null)(%s)"
         )
         label = "document.querySelector('label[for=%s]')"
-        self.wait_for(
-            lambda: self.value(controller, badge % (label % "theme")) == [SCOPE_EVERY]
-        )
+        dark = "$('dark_mode').closest('.toggle-row').querySelector('strong')"
+        self.wait_for(lambda: self.value(controller, badge % dark) == [SCOPE_EVERY])
         for node, words in (
             (label % "colours", SCOPE_THIS),
             ("$('glass').labels[0]", SCOPE_THIS),
@@ -560,6 +559,67 @@ class HtmlPageTests(unittest.TestCase):
         # The colours' source stays this profile's own.
         self.assertEqual(
             self.value(controller, badge % (label % "colours")), [SCOPE_THIS]
+        )
+
+    def test_each_shared_setting_has_one_name_everywhere(self):
+        # Design reviews (2026-12-02): theme and tab position lived in
+        # Settings → View, Style, New Tab's panel and Welcome with different
+        # labels ("Top" vs "Along the top"). Each has one home; the other
+        # place is an exact mirror, in the same words.
+        window, tab, style = self.loaded()
+        dialog = window._open_settings("view")
+        self.wait_for(lambda: dialog.surface.ready)
+        self.wait_for(lambda: self.value(dialog, "!!state"))
+
+        def said(host, field):
+            return self.value(
+                host,
+                f"(f => [(f.closest('.toggle-row')?.querySelector('strong')"
+                f" || f.labels[0]).textContent.trim(),"
+                f" f.tagName === 'SELECT' ? [...f.options].map(o => o.textContent) : []])"
+                f"(document.getElementById({json.dumps(field)}))",
+            )
+
+        for here, there in (
+            ("dark_mode", "dark_mode"),
+            ("tab_position", "tab-position"),
+            ("density", "layout-density"),
+            ("browser_colours", "colours"),
+            ("accent_choice", "accent_choice"),
+        ):
+            with self.subTest(setting=here):
+                self.wait_for(lambda h=here, t=there: said(dialog, h) == said(style, t))
+        self.assertEqual(said(dialog, "tab_position")[0], "Tab position")
+        self.assertEqual(
+            said(dialog, "tab_position")[1],
+            ["Top", "Bottom", "Left side", "Right side"],
+        )
+        self.assertEqual(
+            said(dialog, "browser_colours"),
+            ["Browser colours", ["From the background", "Neutral greys"]],
+        )
+        # The mirror works both ways: Style's accent is Settings'.
+        styles = style.styles
+        self.value(
+            style,
+            "$('accent_choice').value = '#7c3aed';"
+            " $('accent_choice').dispatchEvent(new Event('change')); true",
+        )
+        self.wait_for(lambda: styles.get("global")["chrome"].get("accent") == "#7c3aed")
+        self.wait_for(
+            lambda: self.value(dialog, "$('accent_choice').value") == "#7c3aed"
+        )
+        # Liquid glass: the same name, and Welcome's words for it.
+        glass = self.value(style, "$('glass').labels[0].textContent")
+        self.assertEqual(
+            glass, "Liquid glass: see-through bars and panels over the page"
+        )
+        pages = window.profile_manager.registry.start_pages
+        for page in ("newtab", "welcome"):
+            self.assertIn("Liquid glass", pages.render("global", page).decode())
+        self.assertIn(
+            "See-through bars and panels over the page",
+            pages.render("global", "welcome").decode(),
         )
 
     def test_style_names_the_shortcuts_commands_have_now(self):
@@ -872,39 +932,40 @@ class HtmlPageTests(unittest.TestCase):
         self.wait_for(lambda: "another window" in controller.error)
         self.click(controller, "reload")
         self.wait_for(lambda: controller.base["theme"] == "dark")
-        self.wait_for(lambda: self.value(controller, "$('theme').value") == "dark")
+        self.wait_for(lambda: self.value(controller, "$('dark_mode').checked") is True)
 
     def test_light_or_dark_is_one_setting_on_style_and_in_settings(self):
         window, tab, controller = self.loaded()
         styles = controller.styles
+        # Settings → View's own switch, mirrored here with the same words.
         self.assertEqual(
-            self.value(controller, "[...$('theme').options].map(o => o.value)"),
-            ["light", "dark"],
+            self.value(
+                controller,
+                "$('dark_mode').closest('.toggle-row').querySelector"
+                "('strong').textContent",
+            ),
+            "Dark appearance",
         )
         # A light of the profile's own, from before, shows as what you see.
         window.config.set("dark_mode", True)
         styles.save("global", {**DEFAULTS, "theme": "light"})
-        self.wait_for(lambda: self.value(controller, "$('theme').value") == "light")
+        self.wait_for(lambda: self.value(controller, "$('dark_mode').checked") is False)
         # Settings opened on its own: a tab of its own, beside Style's.
         dialog = window._open_settings("view")
         self.wait_for(lambda: dialog.surface.ready)
         window._switch_tab(window.tabs.index(tab))
         # Dark on the Style page is Dark appearance in Settings, for every
         # profile, and Settings shows it.
-        self.value(
-            controller,
-            "$('theme').value = 'dark'; $('theme').dispatchEvent(new Event('change'));"
-            " true",
-        )
+        self.value(controller, "$('dark_mode').click(); true")
         self.wait_for(lambda: styles.get("global")["theme"] == "system")
         self.assertTrue(window.config.dark_mode)
         self.wait_for(lambda: dialog.state["preferences"]["dark_mode"] is True)
         self.assertFalse(dialog.state["external_changes"])
-        # And the other way: Settings' switch, saved, is the Style page's Theme.
+        # And the other way: Settings' switch, saved, is the Style page's.
         dialog.set_preference("dark_mode", False)
         dialog.apply()
         self.assertFalse(window.config.dark_mode)
-        self.wait_for(lambda: self.value(controller, "$('theme').value") == "light")
+        self.wait_for(lambda: self.value(controller, "$('dark_mode').checked") is False)
         # Style links to Settings → View, where the everyday switches are.
         self.value(
             controller,

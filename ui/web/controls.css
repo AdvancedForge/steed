@@ -7,6 +7,15 @@
 select.steed-enhanced { position: absolute !important; width: 1px !important; height: 1px !important;
   min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important;
   opacity: 0 !important; overflow: hidden; clip-path: inset(50%); pointer-events: none; }
+/* ---- Switch: one look on every Steed page (a checkbox with role=switch) ---- */
+input[type="checkbox"][role="switch"] { appearance: none; flex-shrink: 0; width: 36px; height: 21px; margin: 0; padding: 0;
+  background: var(--border); border-radius: var(--radius-full); position: relative; cursor: pointer; border: 1px solid var(--border); }
+input[type="checkbox"][role="switch"]::after { content: ""; position: absolute; width: 15px; height: 15px; left: 2px; top: 2px;
+  background: var(--surface); border-radius: 50%; box-shadow: 0 1px 3px #0002; }
+input[type="checkbox"][role="switch"]:checked { background: var(--accent); border-color: var(--accent); }
+input[type="checkbox"][role="switch"]:checked::after { left: 17px; background: var(--knob); }
+input[type="checkbox"][role="switch"]:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+input[type="checkbox"][role="switch"]:disabled { opacity: .55; cursor: default; }
 /* ---- Scope: which profiles a setting applies to ----
    A small, quiet pill after a setting's name: "Every profile", or "This
    profile only" (in the accent's soft tint). Its words are drawn from

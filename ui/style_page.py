@@ -38,7 +38,13 @@ from browser.tab_appearance import (
     VALUE_LABELS,
     default_tabs,
 )
-from services.page_style import CHROME_FIELDS, DEFAULTS, style_guide
+from services.page_style import (
+    ACCENTS,
+    BROWSER_COLOURS,
+    CHROME_FIELDS,
+    DEFAULTS,
+    style_guide,
+)
 from services.start_pages import SCOPE_EVERY, SCOPE_THIS, profile_named, profile_title
 from ui.html_surface import HtmlSurface
 
@@ -204,6 +210,10 @@ class StylePage(QWidget):
                 "personality": self._personality_state(),
                 # Each setting's badge: which profiles it applies to.
                 "scopes": {"this": SCOPE_THIS, "every": SCOPE_EVERY},
+                # Browser colours' and Accent colour's choices, in Settings →
+                # View's words (one home per setting, the other a mirror).
+                "browser_colours": [list(choice) for choice in BROWSER_COLOURS],
+                "accents": [list(choice) for choice in ACCENTS],
             }
         )
 
@@ -314,8 +324,8 @@ class StylePage(QWidget):
             profile, [("match_theme", "1" if value == "photo" else "0")]
         )
         self.notice = {
-            "photo": "Colours from the New Tab photo.",
-            "neutral": "Neutral greys, whatever the photo.",
+            "photo": "Browser colours from the background.",
+            "neutral": "Neutral greys, whatever the background.",
         }[value]
 
     def _scope(self, profile):

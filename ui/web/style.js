@@ -33,7 +33,7 @@ let paletteCss = null, paletteShown = null;
 // page doesn't wear.
 function paletteFields() {
   paletteShown = JSON.stringify(state.palettes);
-  const base = {...state.palettes[$('theme').value]};
+  const base = {...state.palettes[$('dark_mode').checked ? 'dark' : 'light']};
   if ($('accent').value !== state.defaults.accent) { base.accent = $('accent').value; base['accent-hover'] = $('accent').value; }
   const grid = $('palette-fields'); grid.replaceChildren();
   paletteCss = state.values.css || '';
@@ -94,6 +94,7 @@ function fill(values) {
     const node = $(key); if (typeof value === 'boolean') node.checked = value; else node.value = value;
   }
   if (state) { paletteFields(); chromeFields(); }
+  accentShown();
 }
 function command(action, extra = {}) {
   if (!bridge || !state || busy) return;
@@ -292,12 +293,14 @@ function showKeys(keys) {
 window.steedUI = {render(next) {
   showKeys(next.keys);
   state = next;
-  $('theme').value = next.dark ? 'dark' : 'light';
+  // Dark appearance: Settings → View's own switch, mirrored here.
+  $('dark_mode').checked = next.dark;
   // Incognito windows are always dark, in their own purple.
-  $('theme').disabled = next.private;
+  $('dark_mode').disabled = next.private;
+  choicesOf($('colours'), next.browser_colours);
   if (document.activeElement !== $('colours')) $('colours').value = next.colours;
   $('colours').disabled = next.private;
-  $('theme-hint').textContent = next.private ? 'Incognito windows are always dark.' : "Applies at once, to every window and Steed's pages. It is the same setting as Dark appearance in Settings → View.";
+  $('theme-hint').textContent = next.private ? 'Incognito windows are always dark.' : "Every window and Steed's pages, at once.";
   if (context !== next.context) { context = next.context; sequence = 0; fill(next.values); $('style_scope').value = 'this'; restSaved = null; }
   // A personality changed the look: its fields below show what it set.
   personality = {...(next.values.personality || {})};
@@ -338,6 +341,7 @@ window.steedUI = {render(next) {
   if (!busy && autoPending) { autoPending = false; autosave(); }
   if (!busy) flushPersonality();
   updateDirty();
+  accentShown();
   badges();
   return true;
 }};
@@ -351,6 +355,13 @@ window.steedUI = {render(next) {
 // page opens), or every profile and new ones (what you change is saved as
 // the style they all share).
 const everyProfile = () => $('style_scope').value === 'every';
+function choicesOf(select, choices) {
+  const key = JSON.stringify(choices || []);
+  if (!select || !choices || select.dataset.choices === key) return;
+  const value = select.value;
+  select.replaceChildren(...choices.map(([v, label]) => new Option(label, v)));
+  select.dataset.choices = key; select.value = value;
+}
 function badges() {
   if (!state?.scopes || !window.steedControls?.scope) return;
   const words = kind => kind === 'profile' ? state.scopes[everyProfile() ? 'every' : 'this'] : state.scopes[kind];
@@ -358,7 +369,8 @@ function badges() {
   for (const name of document.querySelectorAll('.style-shell [data-badge]')) window.steedControls.scope(name, kindOf(name), words(kindOf(name)));
   for (const field of document.querySelectorAll('.style-shell :is(select, input, textarea)')) {
     if (field.type === 'hidden' || field.closest('[data-badge-group]') || !field.labels?.length) continue;
-    window.steedControls.scope(field.labels[0], kindOf(field), words(kindOf(field)));
+    const name = field.closest('.toggle-row')?.querySelector('strong') || field.labels[0];
+    window.steedControls.scope(name, kindOf(field), words(kindOf(field)));
   }
 }
 $('style_scope').addEventListener('change', badges);
@@ -374,7 +386,7 @@ function restState() { const values = formValues(); delete values.css; return JS
 function cssDirty() { return !!state && $('css').value !== (state.values.css || ''); }
 // Not saved as you change them: your CSS, the light-or-dark and colours
 // choices (saved by their own commands) and a saved layout's name.
-const OWN_SAVE = new Set(['css', 'theme', 'colours', 'style_scope', 'named-name', 'named-list', 'personality-boldness', 'personality-airiness']);
+const OWN_SAVE = new Set(['css', 'dark_mode', 'colours', 'accent_choice', 'accent_own', 'style_scope', 'named-name', 'named-list', 'personality-boldness', 'personality-airiness']);
 function autosave() {
   clearTimeout(autoTimer);
   autoTimer = setTimeout(() => {
@@ -478,7 +490,29 @@ $('reset').onclick = () => {
   window.steedControls?.toast("Steed's defaults are back.", {action: 'Undo', onAction: () => restore(...before)});
 };
 // Light or dark applies at once (saved by its own command).
-$('theme').onchange = () => { paletteFields(); command('theme', {value: $('theme').value}); };
+$('dark_mode').onchange = () => { paletteFields(); command('theme', {value: $('dark_mode').checked ? 'dark' : 'light'}); };
+// Accent colour, the same list as Settings → View's: Automatic, one of
+// Steed's, or your own; it is the browser's accent (Each browser colour).
+function accentShown() {
+  const list = $('accent_choice'), own = $('accent_own');
+  if (!state?.accents) return;
+  const key = JSON.stringify(state.accents);
+  if (list.dataset.choices !== key) {
+    list.dataset.choices = key;
+    const automatic = list.options[0], yours = list.options[list.options.length - 1];
+    list.replaceChildren(automatic, ...state.accents.map(([hex, name]) => new Option(name, hex)), yours);
+  }
+  const chosen = chrome.accent || '', known = state.accents.some(([hex]) => hex === chosen);
+  if (document.activeElement !== list) list.value = !chosen ? '' : known ? chosen : 'own';
+  if (document.activeElement !== own) own.value = chosen || state.chrome_auto?.accent || '#355ed6';
+  list.disabled = own.disabled = !!state.private;
+}
+function chooseAccent(value) {
+  if (value) chrome.accent = value.toLowerCase(); else delete chrome.accent;
+  chromeFields(); accentShown(); autosave();
+}
+$('accent_choice').onchange = () => { const value = $('accent_choice').value; if (value === 'own') $('accent_own').click(); else chooseAccent(value); };
+$('accent_own').onchange = () => chooseAccent($('accent_own').value);
 // So do the browser's colours: the photo's, or neutral greys.
 $('colours').onchange = () => command('colours', {value: $('colours').value});
 // Settings → View, User Scripts, a layout to or from a file.

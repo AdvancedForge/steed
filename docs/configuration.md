@@ -44,6 +44,30 @@ default browser) shows in a quiet toast at the foot of the page, and an error
 stays at the top of the section until the next change. Each setting also
 says which profiles it applies to, in a small badge after its name: **Every
 profile**, or **This profile only** (View's Colours and Accent colour).
+### Where each setting lives
+
+Each setting has one home: Settings for the everyday switches, Style for
+looks, New Tab's panel for New Tab's own background. Where a setting also
+shows somewhere else, that place is an exact mirror (the same name, choices
+and words, changing the same saved value) or a link to its home:
+
+| Setting | Home | Also shown (mirror or link) |
+|---|---|---|
+| Dark appearance | Settings → View | Style → Colours (the same switch, "Also in Settings → View"); the command palette |
+| Tab position (Top, Bottom, Left side, Right side) | Settings → View | Style → Tabs & toolbar; View → Tabs on the Side |
+| Density (Compact, Comfortable, Airy) | Settings → View | Style → Tabs & toolbar; Style → Personality sets it |
+| Bookmarks bar | Settings → View | View → Bookmarks Bar |
+| Animations and effects | Settings → View | Style → Light and page links to it |
+| Browser colours (From the background, Neutral greys) | Style → Colours | Settings → View; New Tab's panel |
+| Accent colour | Style → Colours | Settings → View; Style → Each browser colour (advanced) |
+| Liquid glass | Style → Browser bars | New Tab's panel; Welcome |
+| New Tab's background (photo, colour, your image) | New Tab's panel | Welcome; Settings → All pages → Start pages |
+
+Settings → View and Style take their words for these from one place
+(`services/page_style.py`: `BROWSER_COLOURS`, `ACCENTS`;
+`browser/tab_appearance.py`: `VALUE_LABELS`), and a test checks that both
+show the same names and choices.
+
 Closing Settings while typing keeps what was saved before. Dark appearance
 changes every window and Steed's pages at once.
 **Dark websites** (Settings → View) shows websites dark even when they have no

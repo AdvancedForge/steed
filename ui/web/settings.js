@@ -77,6 +77,9 @@ window.steedUI = {render(next) {
     }
     version = next.draft_version;
   }
+  // The same words as Style's (one home per setting, the other a mirror).
+  choicesOf($('tab_position'), next.tab_positions);
+  choicesOf($('browser_colours'), next.browser_colours_choices);
   if ($('tab_position') && document.activeElement !== $('tab_position')) $('tab_position').value = next.tab_position;
   if ($('density') && next.density) $('density').value = next.density;
   if ($('browser_colours') && document.activeElement !== $('browser_colours')) $('browser_colours').value = next.browser_colours;
@@ -170,6 +173,13 @@ $('browser_colours').addEventListener('change', () => command('browser_colours',
 // Which profiles each setting applies to, as a quiet badge after its name
 // (design reviews, 2026-12-02): every profile, or this profile only (marked
 // data-scope="profile": its colours and accent).
+function choicesOf(select, choices) {
+  const key = JSON.stringify(choices || []);
+  if (!select || !choices || select.dataset.choices === key) return;
+  const value = select.value;
+  select.replaceChildren(...choices.map(([v, label]) => new Option(label, v)));
+  select.dataset.choices = key; select.value = value;
+}
 function scopeBadges(next) {
   if (!next.scopes || !window.steedControls?.scope) return;
   for (const field of document.querySelectorAll('[data-panel] :is(select, input[data-pref], input[role=switch])')) {

@@ -9,6 +9,7 @@ from PyQt6.QtWidgets import QDialog, QVBoxLayout
 
 from browser import search_keywords
 from browser.config import DEFAULT_SEARCH_ENGINE, Config
+from browser.tab_appearance import TAB_POSITIONS, VALUE_LABELS
 from browser.utils import sanitize_profile_name
 from browser.webengine import user_agent_mismatch
 from services.agent_activity import (
@@ -19,6 +20,7 @@ from services.agent_activity import (
     set_spending,
     spending,
 )
+from services.page_style import ACCENTS, BROWSER_COLOURS
 from services.start_pages import SCOPE_EVERY, SCOPE_THIS
 from services.website_chats import WEB_CHATS
 from ui.html_surface import HtmlSurface
@@ -93,19 +95,6 @@ WEB_CHAT_TOOLS = {
     "share": "_choose_web_chat",
     "relay": "_open_chatbot_relay",
 }
-# View → Accent colour: a few of Steed's, beside Automatic (the photo's or the
-# theme's) and your own. It is the browser colour Style lists as "Accent:
-# focus, selection, badges", which Steed's pages take too (power, round 12:
-# the accent was only under Everything → Style).
-ACCENTS = (
-    ("#355ed6", "Blue"),
-    ("#7c3aed", "Purple"),
-    ("#0d9488", "Teal"),
-    ("#16a34a", "Green"),
-    ("#ea580c", "Orange"),
-    ("#db2777", "Pink"),
-    ("#dc2626", "Red"),
-)
 # Sections by their earlier names: Cookies is now part of Privacy & security.
 RENAMED = {"cookies": "privacy"}
 # Settings → Everything: the pages it opens (each in a new tab), and
@@ -247,6 +236,9 @@ class SettingsDialog(QDialog):
             # Each setting's badge: which profiles it applies to.
             "scopes": {"this": SCOPE_THIS, "every": SCOPE_EVERY},
             "tab_position": self._tab_position(),
+            # Its choices and Browser colours', in Style's words too.
+            "tab_positions": [[value, VALUE_LABELS[value]] for value in TAB_POSITIONS],
+            "browser_colours_choices": [list(choice) for choice in BROWSER_COLOURS],
             "density": self._density(),
             "browser_colours": self._browser_colours(),
             "accent": self._accent(),
@@ -471,7 +463,6 @@ class SettingsDialog(QDialog):
 
     def _set_tab_position(self, position):
         from browser.layout_preferences import LayoutConflict, preferences_from_config
-        from browser.tab_appearance import TAB_POSITIONS
 
         if position not in TAB_POSITIONS or self.manager is None:
             raise ValueError("Choose where the tabs go.")

@@ -45,10 +45,11 @@ LABELS = {
 }
 
 VALUE_LABELS = {
+    # The same words in Settings → View and Style (one home per setting).
     "top": "Top",
     "bottom": "Bottom",
-    "left": "Left side (vertical)",
-    "right": "Right side (vertical)",
+    "left": "Left side",
+    "right": "Right side",
     "rounded": "Rounded (Chrome-like)",
     "pill": "Pills",
     "underline": "Underline",
