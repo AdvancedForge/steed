@@ -410,6 +410,19 @@ class AgentTourTests(unittest.TestCase):
         self.assertIn("search the web with their own tools, outside Steed", AGENT_STEP)
         self.assertNotIn("before it does anything", AGENT_STEP)
 
+    def test_what_your_assistant_can_do_is_said_in_short_sentences(self):
+        # Round 9 (ai): "What your assistant can do" was long, packed
+        # paragraphs (the one on asking first ran to 85 words).
+        import re
+
+        from services.start_pages import TOUR
+
+        self.assertLess(sum(len(text.split()) for _, text in TOUR), 170)
+        for title, text in TOUR:
+            self.assertLessEqual(len(text.split()), 60, title)
+            for sentence in re.split(r"(?<=\.) ", text):
+                self.assertLessEqual(len(sentence.split()), 25, sentence)
+
     def test_the_tour_says_where_errands_are_whether_or_not_they_show(self):
         from services.start_pages import TOUR
 

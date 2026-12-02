@@ -1627,41 +1627,38 @@ PLAIN_STEP = (
 )
 
 # Welcome → What can it do? (also Agents → What Can My Assistant Do?): the
-# few things worth knowing, each where you find it.
+# few things worth knowing, each where you find it, in short sentences
+# (round 9, ai: "long, packed paragraphs"); the rest is in the Agents menu
+# and Settings → Agents.
 TOUR = (
     (
         "Ask about any page",
-        "Right-click a page → Ask Agent About This Page, or type @ and your "
-        "question in the address bar: the page in front of you goes with your "
-        "question (no popup, as you sent it), other tabs only if you add them.",
+        "Right-click → Ask Agent About This Page, or type @ in the address bar: "
+        "the page in front of you goes with your question.",
     ),
     (
         "Hand it errands",
-        "Right-click → Ask Agent To ▸ fills a form or pulls out the facts. New "
-        "Tab can show errands under its search box (watch a price, sum up your "
-        "tabs): if you don't see them, turn them on with its gear → More "
-        "options → Errands under the search box.",
+        "Right-click → Ask Agent To ▸ fills in forms and pulls out facts. New "
+        "Tab has errands too: if you don't see them, turn them on in its gear "
+        "→ More options → Errands under the search box.",
     ),
     (
         "It asks you first",
-        "Before it uses your own tabs or sign-ins, presses a button, sends a "
-        "form or uses a file, a popup asks. Reading public websites in a "
-        "private window, without your sign-ins, doesn't ask. Settings → Agents "
-        "→ How much agents ask first changes that: Always ask, Read public "
-        "sites (this), Read everything or YOLO; Agent permissions gives a site "
-        "its own rule. Codex and Claude Code also search the web with their "
-        "own tools, outside Steed, unless you turn that off there. When a page "
-        "needs you (a captcha, a code), it hands the page over and waits.",
+        "A popup asks before it uses your own tabs or sign-ins, presses a "
+        "button or sends a form. Reading public websites in a private window "
+        "doesn't ask. How much agents ask first (Settings → Agents) changes "
+        "that, from Always ask to YOLO (nothing asks). Codex and Claude Code "
+        "also search the web with their own tools, outside Steed.",
     ),
     (
         "Keep an eye on things",
-        "Right-click → Watch This Page with Agent tells you when a page "
+        "Right-click → Watch This Page with Agent: it tells you when the page "
         "changes the way you care about.",
     ),
     (
         "See what it did",
-        "Agents → Agent Activity lists each day's sites, steps and permissions, "
-        "with the tokens and cost its app reported.",
+        "Agents → Agent Activity: each day's sites, steps and permissions, and "
+        "the cost its app reported.",
     ),
 )
 AGENT_TOUR = (
