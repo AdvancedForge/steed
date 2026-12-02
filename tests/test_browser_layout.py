@@ -256,7 +256,13 @@ class BrowserLayoutTests(unittest.TestCase):
 
         general = window._layout_menus["general"]
         view = window._layout_menus["view"]
-        general_titles = [action.text() for action in general.actions()]
+        # Tools and its sub-menus (Layout Settings is under Tools → Customize).
+        general_titles = [action.text() for action in general.actions()] + [
+            inner.text()
+            for action in general.actions()
+            if action.menu() is not None
+            for inner in action.menu().actions()
+        ]
         view_titles = [action.text() for action in view.actions()]
         self.assertIn("Settings…", general_titles)
         self.assertIn("Layout Settings…", general_titles)
