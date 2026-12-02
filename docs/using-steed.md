@@ -1616,7 +1616,9 @@ the text size (14–30 px) and **Colours: Photo / Light / Sepia / Dark** the col
 both are remembered. **Photo** (the default) takes its colours from the New
 Tab photo and sets the text on a frosted card over a soft blur of it, with a
 glass toolbar (light or dark with the theme; plain colours without a photo). **F9**, **Esc** or **Exit reader** returns to the page, as does
-following a link in the tab.
+following a link in the tab. A link left focused on the page (Find's Escape
+focuses the match) loses its focus when reader view opens, so a site's
+preview of a focused link (Wikipedia's) doesn't open on the way back.
 
 **Finding a page's article** (Settings → General) picks the extractor:
 **Defuddle** (the default; the extractor of Obsidian's web clipper),

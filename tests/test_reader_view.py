@@ -464,6 +464,33 @@ class ReaderTests(unittest.TestCase):
             self.js(page, "document.getElementById('hint').textContent"),
         )
 
+    def test_a_link_preview_does_not_come_back_after_reader_view(self):
+        # Find's Escape left a link focused; leaving reader view (F9) gave
+        # the page its keyboard back, and Wikipedia's link preview, which
+        # opens on a focused link, stayed on screen (power review, round 9).
+        tab = self.open()
+        preview = (
+            "(() => { const a = document.createElement('a'); a.id = 'l';"
+            " a.href = '/next'; a.textContent = 'Firefox';"
+            " const card = document.createElement('div'); card.id = 'card';"
+            " card.hidden = true; card.textContent = 'Preview';"
+            " a.addEventListener('focus', () => { card.hidden = false; });"
+            " a.addEventListener('blur', () => { card.hidden = true; });"
+            " document.body.prepend(a, card); a.focus(); return !card.hidden; })()"
+        )
+        self.window.activateWindow()
+        tab.setFocus()
+        self.wait(lambda: self.js(tab.page(), "document.hasFocus()"))
+        self.assertTrue(self.js(tab.page(), preview))
+        self.reader(tab)
+        self.window._toggle_reader()
+        self.wait(lambda: tab.reader_panel is None)
+        self.assertTrue(self.js(tab.page(), "document.getElementById('card').hidden"))
+        self.assertNotEqual(
+            self.js(tab.page(), "document.activeElement && document.activeElement.id"),
+            "l",
+        )
+
     def test_the_exit_button_names_reader_views_shortcut_now(self):
         from browser import shortcuts
 

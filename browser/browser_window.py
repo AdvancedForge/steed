@@ -6357,6 +6357,16 @@ class BrowserWindow(QMainWindow):
             panel = ReaderPanel(self, tab, content, url)
             tab.reader_panel = panel
             self._update_reader_button()
+            # A link left focused (Find's Escape does that) loses its focus:
+            # the page gets the keyboard back when reader view closes, and a
+            # site's preview of a focused link (Wikipedia's) opened then and
+            # stayed (power review, round 9).
+            webengine.run_script(
+                tab.page(),
+                "(a => a && a.matches && a.matches('a, area, [role=link]')"
+                " && a.blur())(document.activeElement)",
+                world=webengine.STEED_WORLD,
+            )
 
             def closed():
                 if not sip.isdeleted(tab):
