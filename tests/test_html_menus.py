@@ -152,7 +152,7 @@ class HtmlMenuTests(unittest.TestCase):
         service.config.set("adblock_rules", ["||ads.example^"])
         self.assertFalse(AdBlockDialog(service, window).own.isHidden())
 
-    def test_the_ad_blocking_page_is_in_sections_with_save_at_the_foot(self):
+    def test_the_ad_blocking_page_is_in_sections_and_saves_as_you_change_it(self):
         # One run of switches, fields and buttons, Save beside Download,
         # looked unfinished next to Steed's other pages (everyday, round 9).
         from PyQt6.QtWidgets import QDialogButtonBox, QGroupBox
@@ -169,9 +169,9 @@ class HtmlMenuTests(unittest.TestCase):
                 "Your own lists and rules",
             ],
         )
-        footer = page.findChild(QDialogButtonBox)
-        self.assertEqual([b.text() for b in footer.buttons()], ["Save"])
-        self.assertTrue(footer.buttons()[0].property("primary"))
+        # No Save at the foot: its changes save as you make them, as the rest
+        # of Settings does (design reviews, 2026-12-02).
+        self.assertIsNone(page.findChild(QDialogButtonBox))
         host = self.present(page, window)
         cards = self.value(
             host,
@@ -179,7 +179,7 @@ class HtmlMenuTests(unittest.TestCase):
             ".map(h => h.textContent).filter(Boolean)",
         )
         self.assertEqual(cards[:2], ["Blocking", "Sites to leave alone"])
-        self.assertTrue(
+        self.assertFalse(
             self.value(host, "!!document.querySelector('[data-footer=true] button')")
         )
 
@@ -199,16 +199,14 @@ class HtmlMenuTests(unittest.TestCase):
             f'const input = document.querySelector({selector("data-control", key)}); input.value="Example.test, other.test"; input.dispatchEvent(new Event("input")); true',
         )
         self.wait_for(lambda: source.exceptions.text() == "Example.test, other.test")
-        save = next(
-            button
-            for button in source.findChildren(QPushButton)
-            if button.text() == "Save"
+        # Saved once typing rests, with no Save to press; the page stays.
+        self.wait_for(
+            lambda: (
+                window.config.get("adblock_exceptions")
+                == ["example.test", "other.test"]
+            )
         )
-        self.click(host, save)
-        self.wait_for(lambda: host.closed)
-        self.assertEqual(
-            window.config.get("adblock_exceptions"), ["example.test", "other.test"]
-        )
+        self.assertFalse(host.closed)
 
     def newtab(self, window):
         tab = window._new_tab(url="steed:newtab", return_tab=True)
