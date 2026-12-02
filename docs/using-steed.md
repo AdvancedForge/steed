@@ -947,7 +947,10 @@ browsing data):
   (canvas, WebGL pixels, rendered audio and its analysis) get tiny changes, so
   sites cannot recognize this computer by them as easily. The changes are the
   same for a site however often it reads (a page that reads twice can't
-  compare), differ from site to site, and change each time Steed starts, so a
+  compare), in the page and in the frames and popups it makes (an empty,
+  sandboxed frame's drawing functions, which browserleaks.com uses, give the
+  same changed picture), differ from site to site, and change each time Steed
+  starts, so a
   fingerprint site still calls the picture unique but sees a new one after a
   restart. Settings says so under the switch: a test site calling the canvas
   unique is the protection working, since each site sees a different one.
