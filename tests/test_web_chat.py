@@ -145,6 +145,19 @@ class WebChatTests(unittest.TestCase):
         self.assertIs(window.web_chat_dock.view, view)
         self.assertIs(window.tabs[window.current_tab_index], here)
 
+    def test_a_website_chat_sits_beside_the_page_not_over_it(self):
+        # With the agent sidebar closed, ChatGPT in the sidebar took the
+        # window's whole width: the page you were on was gone.
+        window = self.window()
+        window.resize(1280, 800)
+        window._open_website_assistant("about:blank")
+        dock = window.web_chat_dock
+        self.wait_for(lambda: dock.isVisible())
+        self.app.processEvents()
+        self.assertLess(dock.width(), window.width() // 2)
+        self.assertGreater(window.tab_container.width(), window.width() // 2)
+        self.assertTrue(window.tabs[window.current_tab_index].isVisible())
+
     def test_the_chat_sidebar_says_what_it_is_in_plain_words(self):
         # Round 9 (ai): its header said "Website sign-in · MCP access is
         # separate. Preview instructions here; send in the website."

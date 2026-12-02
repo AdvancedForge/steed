@@ -4404,6 +4404,15 @@ class BrowserWindow(QMainWindow):
         if not others:
             others = [self._new_tab(url="about:blank", return_tab=True)]
         self.web_chat_dock.adopt(view)
+        # Beside the pages at the sidebar's width, not across them: with the
+        # agent sidebar closed it took the whole width and hid the page.
+        preferences = getattr(self, "layout_preferences", None)
+        if preferences is not None:
+            self.resizeDocks(
+                [self.web_chat_dock],
+                [preferences.sidebar_width],
+                Qt.Orientation.Horizontal,
+            )
         if keep not in others:
             keep = (
                 current
