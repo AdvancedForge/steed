@@ -7,7 +7,7 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
-**A walk through before the ninth reviews — December 2, 2026.** On the
+**A walk through before the ninth reviews — December 1, 2026.** On the
 merged build in the reviewers' sandbox: Welcome's "I'll explore myself"
 went straight to New Tab; a one-line question about Wikipedia's Horse page
 cost about $0.08 and 17k tokens (177k in the eighth reviews); Claude Code
