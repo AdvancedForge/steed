@@ -123,14 +123,16 @@ def keep_under(tab) -> None:
     offscreen, round 14)."""
     released, tab.page_released = tab.page_released, False
     page = tab.page()
-    if released:
-        page.setVisible(tab.isVisible())
-    if (
+    # Asked before it is shown: shown, an unloaded page loads again at once.
+    empty = (
         webengine.tab_state(page) == webengine.UNLOADED
         and page.url().scheme() in EMPTY_SCHEMES
-    ):
+    )
+    if empty:
         _wake_first(tab)
-    elif released:
+    if released:
+        page.setVisible(tab.isVisible())
+    if released or empty:
         webengine.wake(page)
 
 
@@ -151,7 +153,6 @@ def _wake_first(tab) -> None:
 
     page.loadFinished.connect(loaded, Qt.ConnectionType.SingleShotConnection)
     QTimer.singleShot(WAKE_LIMIT_MS, lambda: _woken(tab))
-    webengine.wake(page)
 
 
 def _woken(tab) -> None:
@@ -161,6 +162,13 @@ def _woken(tab) -> None:
     step, tab.after_waking = tab.after_waking, None
     if step is not None:
         step()
+
+
+def not_waiting(tab) -> None:
+    """The tab goes on at once after all (Back or Forward): nothing waits
+    for its empty page."""
+    tab.waking = False
+    tab.after_waking = None
 
 
 def when_awake(tab, step) -> None:

@@ -268,8 +268,11 @@ about:blank's, never the new page's (Qt 6.11), so nothing that runs on a
 loaded page ran for the first website typed into a former Steed page's tab
 (extensions' onCompleted, the password assistant, Reader View's check,
 focus): leaving a Steed page, the empty page that went loads again first
-(about 20 ms) and the address the tab was sent to, or its Back and Forward,
-waits for it (`page_sleep.keep_under`, `when_awake`, `BrowserTab.setUrl`).
+(about 20 ms) and the address the tab was sent to waits for it
+(`page_sleep.keep_under`, `when_awake`, `BrowserTab.setUrl`; asked before
+the page is shown again, which reloads it at once). Back and Forward go at
+once (`not_waiting`): waiting, Back and then Forward at once ended at the
+empty page, as the engine finished the Back last.
 Kept loaded instead, each such tab held about 19 MB more (measured
 offscreen, round 14). A web page under it (Settings opened in place of a
 page, which Back returns to) stays. That empty page keeps the Steed page's

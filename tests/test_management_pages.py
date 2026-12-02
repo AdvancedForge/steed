@@ -432,6 +432,8 @@ class ManagementPageTests(unittest.TestCase):
             patch.object(window.password_assistant, "page_loaded", page_loaded),
         ):
             window._navigate_tab_to_url(tab, address)
+            # Its empty page loads again first; the site waits for it.
+            self.assertTrue(tab.waking)
             self.wait_for(lambda: tab.title() == "Loaded")
             self.wait_for(lambda: (True, address) in finished, timeout=8)
             self.assertIn(("onCompleted", address), events)

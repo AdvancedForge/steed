@@ -6931,8 +6931,11 @@ class BrowserWindow(QMainWindow):
         history = tab.history()
         from ui import page_sleep
 
-        # Once an empty page that went has loaded again (page_sleep).
-        page_sleep.when_awake(tab, lambda: history.goToItem(history.itemAt(target)))
+        # Back and Forward go at once, through an empty page coming back
+        # too: waiting for it, Back and then Forward at once ended at the
+        # empty page (the engine finished the Back last).
+        page_sleep.not_waiting(tab)
+        history.goToItem(history.itemAt(target))
         shown = steed_history.at(tab, target)
         if shown is not None:
             # The Steed page kept there, at once: never the empty page.
