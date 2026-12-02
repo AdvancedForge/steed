@@ -684,22 +684,22 @@ opening one closes the other, and a click elsewhere on the page or Escape
 closes either, as a popup closes. The panel opens beside the page and the
 page makes room for it, so it never covers the search box or the chips you
 are tuning (in a narrow window it rises from the bottom and the page moves
-up). In the panel you can choose:
+up). Each choice in it is one segmented control (the arrows move along it).
+In the panel you can choose:
 
 - **Background**: a photo, a plain colour (swatches, or the theme's gradient),
   or your own image.
-- **Photos from**: *Online* (Unsplash photos via Lorem Picsum), *Your photos*
+- **Photos from**: *Online* (Unsplash photos via Lorem Picsum), *Yours*
   (**Add photos…** copies them, resized, into `~/.custom_browser/newtab/mine/`),
-  *A folder* (**Choose folder…**; read in place, so new photos in it join in)
-  or *Favourites* (**♡ Save this photo** keeps the one shown). Your own photos
+  *Folder…* (choose one; read in place, so new photos in it join in)
+  or *Saved* (**♡ Save** keeps the one shown). Your own photos
   are shown in a shuffled round, each once before any repeat. **Not this one**
   skips an online photo for good.
-- **Style**: in colour or black & white.
-- **New photo**: for every new tab, every hour, every 6 hours or every day,
-  or **New photo now**.
-- **Browser colours**: *Match the background* (the default) tints the tab
+- **Photo**: in colour or black & white.
+- **New photo every**: tab, hour, 6 hours or day, or **New photo** now.
+- **Browser colours**: *From the background* (the default) tints the tab
   strip, toolbar and highlights with the photo's (or your image's) main
-  colour, in light and dark mode; *Theme colours* keeps Steed's usual ones.
+  colour, in light and dark mode; *Steed's own* keeps Steed's usual ones.
   Custom colours set in Style always win.
 - **Layout**: Simple (above) or Classic: the same page (the name, the
   search box, the background and its colours, the corner buttons) with your

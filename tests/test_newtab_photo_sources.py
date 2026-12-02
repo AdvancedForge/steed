@@ -155,7 +155,7 @@ class PhotoSourceTests(unittest.TestCase):
         html = self.pages.render("global", "newtab").decode()
         for link in ("newtab-add-photos", "newtab-folder", "photo_source=online"):
             self.assertIn(link, html)
-        self.assertIn("A folder…", html)  # No folder yet: choose one first.
+        self.assertIn("Folder…", html)  # No folder yet: choose one first.
         tab = self.window._new_tab(url="steed:newtab", return_tab=True)
         end = time.monotonic() + WAIT_SECONDS
         while tab.title() != "New Tab" and time.monotonic() < end:

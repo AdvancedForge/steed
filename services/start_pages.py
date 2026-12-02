@@ -25,6 +25,8 @@ from services.command_broker import require_owner_thread
 from services.page_api import PageApi, api_endpoint
 from services.page_style import ROOT_CSS
 
+# The choice controls every Steed page shares (docs/design-system.md#choices).
+CONTROLS_CSS = ROOT_CSS.with_name("controls.css")
 NEW_TAB = "steed:newtab"
 WELCOME = "steed:welcome"
 MODULES = ("search", "image", "bookmarks", "recent", "history", "news")
@@ -1188,6 +1190,8 @@ class StartPages(QObject):
         css = (
             SIMPLE_CSS
             + root_css
+            # Steed's shared choice controls (the panel's segmented ones).
+            + CONTROLS_CSS.read_text(encoding="utf-8")
             + (GLASS_CSS if glass else "")
             + LUMEN_CSS
             + (SECTIONS_CSS if classic else "")
@@ -1804,6 +1808,20 @@ LIGHT_DISMISS = """(() => {
   document.addEventListener("click", event => close(event.target), true);
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") close(null);
+    // A segmented control's arrows move along it, Space chooses (as Steed's
+    // pages' own controls do).
+    const radio = event.target.closest && event.target.closest(
+      ".steed-segmented > a[role=radio]");
+    if (!radio) return;
+    const all = [...radio.parentElement.children];
+    const step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[event.key];
+    if (step) {
+      event.preventDefault();
+      all[(all.indexOf(radio) + step + all.length) % all.length].focus();
+    } else if (event.key === " ") {
+      event.preventDefault();
+      radio.click();
+    }
   });
   return true;
 })()"""
@@ -1824,16 +1842,34 @@ def customize_panel(
     in_menu: a row inside the ☰ menu rather than its own button."""
     from urllib.parse import quote
 
-    # Buttons that stay pressed: "on" ones carry a tick (styled below), and
-    # screen readers hear pressed or not.
-    def choice(label, key, value, current):
-        on = " on" if current else ""
+    # Every choice is one segmented control (✓ pills, Shown/Hidden pairs and
+    # stacked radios that wrapped were three looks for one thing: design
+    # review, 2026-12-02): links, as the page runs no script; the chosen one
+    # is checked, and the keyboard reaches the group at it (arrows move in it).
+    def segmented(label, key, options, current):
+        ident = f"nt-{key}"
+        links = []
+        for value, text, *href in options:
+            on = value == current
+            reach = "" if on else ' tabindex="-1"'
+            address = (
+                href[0]
+                if href
+                else f"steed://action/newtab-set?{key}={quote(value, safe='')}"
+            )
+            links.append(
+                f'<a role="radio" aria-checked="{str(on).lower()}"{reach}'
+                f' href="{address}">{text}</a>'
+            )
         return (
-            f'<a class="pill{on}" role="button"'
-            f' aria-pressed="{str(bool(current)).lower()}"'
-            f' href="steed://action/newtab-set?{key}={quote(value, safe="")}">'
-            f"{label}</a>"
+            f'<div class="setting"><span class="setting-label" id="{ident}">'
+            f"{label}</span>"
+            f'<div class="steed-segmented" role="radiogroup" aria-labelledby="{ident}">'
+            + "".join(links)
+            + "</div></div>"
         )
+
+    shown = (("1", "Shown"), ("0", "Hidden"))
 
     def tile(label, href, kind, current):
         on = " on" if current else ""
@@ -1895,79 +1931,104 @@ def customize_panel(
                 f' href="steed://action/newtab-set?color={quote(color, safe="")}"></a>'
             )
         parts.append("</div>")
-    parts.append('<div class="choices look">')
-    parts.append(choice("Liquid glass", "glass", "0" if glass else "1", glass))
-    shown = settings.get("top_sites", True)
-    parts.append(choice("Top sites", "top_sites", "0" if shown else "1", shown))
+    parts.append('<div class="look">')
+    parts.append(
+        segmented(
+            "Liquid glass", "glass", (("1", "On"), ("0", "Off")), "1" if glass else "0"
+        )
+    )
+    top = settings.get("top_sites", True)
+    parts.append(segmented("Top sites", "top_sites", shown, "1" if top else "0"))
     parts.append("</div>")
 
     more = []
     if background == "photo":
         source = settings["photo_source"]
-        more.append('<h3>Photos from</h3><div class="choices">')
-        for value, label in (
-            ("online", "Online"),
-            ("mine", "Your photos"),
-            ("folder", "A folder"),
-            ("favourites", "Favourites"),
-        ):
-            if value == "folder" and not settings["photo_folder"]:
-                # No folder yet: choosing one comes first.
-                more.append(
-                    '<a class="pill" href="steed://action/newtab-folder">A folder…</a>'
-                )
-                continue
-            more.append(choice(label, "photo_source", value, source == value))
+        folder = settings["photo_folder"]
+        more.append(
+            segmented(
+                "Photos from",
+                "photo_source",
+                (
+                    ("online", "Online"),
+                    ("mine", "Yours"),
+                    # No folder yet: choosing one comes first.
+                    ("folder", "Folder")
+                    if folder
+                    else ("folder", "Folder…", "steed://action/newtab-folder"),
+                    ("favourites", "Saved"),
+                ),
+                source,
+            )
+        )
+        more.append('<div class="choices photo-tools">')
         more.append(
             '<a class="pill" href="steed://action/newtab-add-photos">Add photos…</a>'
         )
-        if settings["photo_folder"]:
+        if folder:
             more.append(
                 '<a class="pill" href="steed://action/newtab-folder">Change folder…</a>'
             )
         more.append("</div>")
-        if settings["photo_folder"] and source == "folder":
-            more.append(
-                f'<p class="folder">{escape(Path(settings["photo_folder"]).name)}</p>'
-            )
-        style = settings["photo_style"]
-        more.append('<h3>Photo</h3><div class="choices">')
-        more.append(choice("Colour", "photo_style", "color", style == "color"))
+        if folder and source == "folder":
+            more.append(f'<p class="folder">{escape(Path(folder).name)}</p>')
         more.append(
-            choice("Black & white", "photo_style", "grayscale", style == "grayscale")
-        )
-        more.append('</div><h3>A new one</h3><div class="choices">')
-        for value, label in (
-            ("new_tab", "Every tab"),
-            ("hourly", "Hourly"),
-            ("6h", "Every 6 hours"),
-            ("daily", "Daily"),
-        ):
-            more.append(
-                choice(label, "photo_every", value, settings["photo_every"] == value)
+            segmented(
+                "Photo",
+                "photo_style",
+                (("color", "Colour"), ("grayscale", "Black &amp; white")),
+                settings["photo_style"],
             )
-        more.append("</div>")
+        )
+        more.append(
+            segmented(
+                "New photo every",
+                "photo_every",
+                (
+                    ("new_tab", "Tab"),
+                    ("hourly", "Hour"),
+                    ("6h", "6 hours"),
+                    ("daily", "Day"),
+                ),
+                settings["photo_every"],
+            )
+        )
     match = settings["match_theme"]
-    more.append('<h3>Browser colours</h3><div class="choices">')
-    more.append(choice("From the background", "match_theme", "1", match))
-    more.append(choice("Steed's own", "match_theme", "0", not match))
+    more.append(
+        segmented(
+            "Browser colours",
+            "match_theme",
+            (("1", "From the background"), ("0", "Steed's own")),
+            "1" if match else "0",
+        )
+    )
     errands = settings.get("errands", True)
-    more.append('</div><h3>Errands under the search box</h3><div class="choices">')
-    more.append(choice("Shown", "errands", "1", errands))
-    more.append(choice("Hidden", "errands", "0", not errands))
+    more.append(
+        segmented(
+            "Errands under the search box", "errands", shown, "1" if errands else "0"
+        )
+    )
     hint = settings.get("search_hint", True)
-    more.append('</div><h3>Hint in the search box</h3><div class="choices">')
-    more.append(choice("Shown", "search_hint", "1", hint))
-    more.append(choice("Hidden", "search_hint", "0", not hint))
-    more.append('</div><h3>Layout</h3><div class="choices">')
-    more.append(choice("Simple", "layout", "simple", settings["layout"] == "simple"))
-    more.append(choice("Classic", "layout", "classic", settings["layout"] == "classic"))
-    more.append("</div>")
+    more.append(
+        segmented("Hint in the search box", "search_hint", shown, "1" if hint else "0")
+    )
+    more.append(
+        segmented(
+            "Layout",
+            "layout",
+            (("simple", "Simple"), ("classic", "Classic")),
+            settings["layout"],
+        )
+    )
     if menu_available:
-        more.append('<h3>This button</h3><div class="choices">')
-        more.append(choice("On its own", "gear_in_menu", "0", not in_menu))
-        more.append(choice("In the ☰ menu", "gear_in_menu", "1", in_menu))
-        more.append("</div>")
+        more.append(
+            segmented(
+                "This button",
+                "gear_in_menu",
+                (("0", "On its own"), ("1", "In the ☰ menu")),
+                "1" if in_menu else "0",
+            )
+        )
     more.append(
         '<a class="more" href="steed://action/customize">All New Tab settings…</a>'
     )
@@ -2117,7 +2178,7 @@ body.glass .browser-menu .customize summary.row { color: inherit; }
    you are tuning: while it is open the page makes room for it (it covered
    them: design review, 2026-12-02). In a narrow window it rises from the
    bottom instead, and the page moves up. */
-:root { --customize-width: 320px; }
+:root { --customize-width: 340px; }
 /* Under the corner's right edge, whatever buttons sit beside it. */
 .corner > .customize { position: static; }
 body { transition: padding-right var(--motion-panel) var(--ease-enter); }
@@ -2295,6 +2356,19 @@ html:not([data-effects=minimal]) body::before { transition: background-image .9s
 .tile.colour .tile-art { background: conic-gradient(from 200deg, #1f3a5f, #2f5d50, #8a6d1f, #7a2e2e, #5b3a6b, #1f3a5f); }
 .tile.image .tile-art { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 10%, transparent) 0 6px, transparent 6px 12px); }
 .quick, .look, .swatches { margin-top: 12px; }
+/* A choice: its name, then its segmented control (beside it when both fit). */
+.panel .setting { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px;
+  margin-top: 10px; }
+.panel .setting-label { font-size: var(--text-sm); font-weight: var(--weight-label); color: var(--text-secondary); }
+body.glass .panel .setting-label { color: inherit; opacity: .8; }
+.panel .steed-segmented > a { padding: 0 10px; }
+/* Under More options, each name over its control: one column to scan. */
+.more-options .setting { flex-direction: column; align-items: flex-start; }
+/* Over a bright photo the glass panel lets light through: the controls get
+   a backing of the page's own colour, and the panel's ink. */
+body.glass .panel .steed-segmented { background: color-mix(in srgb, var(--canvas) 45%, transparent); }
+body.glass .panel .steed-segmented > a { color: inherit; }
+.panel .photo-tools { margin-top: 8px; }
 .panel .pill.primary, .browser-menu .panel .pill.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600; }
 .more-options { margin-top: 14px; border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); padding-top: 10px; }
 /* A button of its own, readable on any photo (grey text on the panel's glass
@@ -2303,8 +2377,6 @@ html:not([data-effects=minimal]) body::before { transition: background-image .9s
   padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
   color: var(--ink); font-size: 13px; font-weight: 600; }
 body.glass .more-options > summary { color: inherit; border-color: var(--glass-edge); background: var(--glass-low); }
-/* What is on has a tick, so on and off read apart in any colours. */
-a.pill.on:not(.primary)::before { content: "✓"; margin-right: 5px; font-weight: 700; }
 .more-options > summary::-webkit-details-marker { display: none; }
 .more-options > summary::after { content: "›"; margin-left: 6px; display: inline-block; transition: transform .2s; }
 .more-options[open] > summary::after { transform: rotate(90deg); }

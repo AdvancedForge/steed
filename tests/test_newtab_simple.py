@@ -1035,13 +1035,14 @@ class SimpleNewTabTests(unittest.TestCase):
                 """JSON.stringify((() => {
                   const panel = document.querySelector('.customize .panel');
                   const summary = document.querySelector('.more-options > summary');
-                  const pills = [...panel.querySelectorAll('a.pill[href*="newtab-set"]')];
-                  const tick = p => getComputedStyle(p, '::before').content;
+                  const choices = [...panel.querySelectorAll('.steed-segmented > a')];
+                  const look = p => getComputedStyle(p).backgroundColor;
+                  const on = p => p.getAttribute('aria-checked') === 'true';
                   return {
-                    roles: pills.every(p => p.getAttribute('role') === 'button'
-                      && p.hasAttribute('aria-pressed')),
-                    on: pills.filter(p => p.classList.contains('on')).map(tick),
-                    off: pills.filter(p => !p.classList.contains('on')).map(tick),
+                    roles: choices.every(p => p.getAttribute('role') === 'radio'
+                      && p.hasAttribute('aria-checked')),
+                    on: [...new Set(choices.filter(on).map(look))],
+                    off: [...new Set(choices.filter(p => !on(p)).map(look))],
                     ink: getComputedStyle(summary).color === getComputedStyle(panel).color,
                     backed: getComputedStyle(summary).backgroundColor,
                   };
@@ -1049,11 +1050,80 @@ class SimpleNewTabTests(unittest.TestCase):
             )
         )
         self.assertTrue(found["roles"])
-        self.assertTrue(found["on"] and found["off"])
-        self.assertTrue(all("✓" in tick for tick in found["on"]), found["on"])
-        self.assertTrue(all("✓" not in tick for tick in found["off"]), found["off"])
+        # What is on stands out from what is off, the same way everywhere.
+        self.assertEqual(len(found["on"]), 1, found)
+        self.assertNotIn(found["on"][0], found["off"])
         self.assertTrue(found["ink"])  # The panel's own ink, not grey.
         self.assertNotEqual(found["backed"], "rgba(0, 0, 0, 0)")
+
+    def test_every_choice_in_the_panel_is_one_segmented_control(self):
+        # The panel mixed ✓ pills ("Liquid glass"), Shown/Hidden pairs and
+        # stacked radios that wrapped onto two lines (design review,
+        # 2026-12-02): every choice is one segmented control, on one line,
+        # the design system's own (controls.css).
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        found = self.js(
+            tab,
+            """(() => {
+              document.querySelector('.customize').open = true;
+              document.querySelector('.more-options').open = true;
+              const panel = document.querySelector('.customize .panel');
+              return {
+                pills: panel.querySelectorAll('a.pill[href*="newtab-set"]').length,
+                groups: [...panel.querySelectorAll('.steed-segmented')].map(g => [
+                  document.getElementById(g.getAttribute('aria-labelledby'))
+                    .textContent,
+                  g.getAttribute('role'),
+                  [...g.children].every(a => a.getAttribute('role') === 'radio'),
+                  [...g.children].filter(a =>
+                    a.getAttribute('aria-checked') === 'true').length,
+                  Math.round(g.getBoundingClientRect().height),
+                  getComputedStyle(g).borderTopLeftRadius,
+                ]),
+              };
+            })()""",
+        )
+        self.assertEqual(found["pills"], 0)
+        self.assertEqual(
+            [group[0] for group in found["groups"]],
+            [
+                "Liquid glass",
+                "Top sites",
+                "Photos from",
+                "Photo",
+                "New photo every",
+                "Browser colours",
+                "Errands under the search box",
+                "Hint in the search box",
+                "Layout",
+                "This button",
+            ],
+        )
+        for label, role, radios, checked, height, radius in found["groups"]:
+            with self.subTest(label):
+                self.assertEqual((role, radios, checked), ("radiogroup", True, 1))
+                self.assertLessEqual(height, 36)  # One line.
+                self.assertEqual(radius, "10px")  # --radius-control.
+        # The arrows move along a control (Steed's script in the page).
+        layout = "document.querySelector('[aria-labelledby=nt-layout]')"
+        self.wait(
+            lambda: (
+                self.js(
+                    tab,
+                    "(() => { document.querySelector('.customize').open = true;"
+                    " document.querySelector('.more-options').open = true;"
+                    f" {layout}.querySelector('[aria-checked=true]').focus();"
+                    " document.activeElement.dispatchEvent(new KeyboardEvent('keydown',"
+                    " {key: 'ArrowRight', bubbles: true}));"
+                    " return document.activeElement.textContent; })()",
+                )
+                == "Classic"
+            )
+        )
+        address = self.js(tab, f"{layout}.querySelector('a:last-child').href")
+        self.window._start_page_action(tab, QUrl(address))
+        self.assertEqual(self.pages.state("global")["settings"]["layout"], "classic")
 
     def test_dark_mode_tint_reaches_the_page_and_is_visible(self):
         styles = self.window.profile_manager.registry.page_style
