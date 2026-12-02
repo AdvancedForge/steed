@@ -963,8 +963,14 @@ Install [Claude Code](https://docs.claude.com/en/docs/claude-code) and sign in b
 running `claude` once. Choose **Claude Code** next to **Start** (or in **Settings
 and tools → Agent for new chats**), optionally with Fable, Opus, Sonnet, Haiku
 or a model name of your own, then start a chat. Steed runs `claude -p` with the stream-json protocol and adds only
-a bound Steed MCP server; your Claude Code settings, other MCP servers and
-permission rules stay in effect.
+a bound Steed MCP server; your Claude Code settings and permission rules stay
+in effect. With the default tools (below) a chat also leaves out your other MCP
+servers (`--strict-mcp-config`: their instructions and tools went in every
+request, 4,786 tokens on a computer with Claude's apps and a few plugins
+connected) and Claude Code's auto memory (`CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`:
+864 tokens of instructions a request, and each chat has a folder of its own, so
+it never recalled a note in another chat). **All** and **Your own list…** keep
+both. Your own CLAUDE.md instructions and hooks still load.
 
 **Claude Code's tools** (Settings and tools; `claude_code_tools` in
 `config.json`) chooses what Claude Code brings to new chats. Each of its tools
@@ -980,8 +986,8 @@ line (round 9: Claude Code asked to run jq and python to search a page Steed
 had sent it whole); its Read and Grep still read what it saved. Choose **All**
 or **Your own list…** with Bash in it to let a chat run commands (each asks,
 or **Allow all commands for this chat**).
-**All of Claude Code's (skills, subagents, workflows)** runs it as it is in a
-terminal. **Your own list…** takes its tool names, separated by commas (add
+**All of Claude Code's (skills, subagents, your MCP servers)** runs it as it
+is in a terminal. **Your own list…** takes its tool names, separated by commas (add
 `Skill` for your skills, `Agent` for subagents); its tool search is always
 kept, since without it every Steed tool's description would go in each request.
 Steed's page tools (`browser.read_tab` and its status) are marked always

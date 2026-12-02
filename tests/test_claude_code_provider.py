@@ -119,6 +119,8 @@ class ClaudeCodeProviderTests(unittest.TestCase):
 
         from services.claude_code_provider import chosen_tools, tool_arguments
 
+        environments = []
+
         def launched(tool_set, own_web_search=True):
             driver = ClaudeCodeProvider(command=["claude"])
             driver.tool_set, driver.own_web_search = tool_set, own_web_search
@@ -127,6 +129,7 @@ class ClaudeCodeProviderTests(unittest.TestCase):
                 driver.start(folder / "discovery.json", folder / "binding.json")
             driver.deadline.stop()
             arguments = driver.process.arguments()
+            environments.append(driver.process.processEnvironment())
             driver.stopped = True
             driver.deleteLater()
             return arguments
@@ -151,6 +154,13 @@ class ClaudeCodeProviderTests(unittest.TestCase):
         ):
             self.assertNotIn(name, tools)
         self.assertIn("--disable-slash-commands", lean)
+        # Nor your other MCP servers (4,786 tokens a request, measured on a
+        # computer with Claude's apps connected) or its auto memory, which a
+        # chat in a folder of its own never recalls.
+        self.assertIn("--strict-mcp-config", lean)
+        self.assertEqual(
+            environments[-1].value("CLAUDE_CODE_DISABLE_AUTO_MEMORY"), "1"
+        )
         # Its own web search turned off: not brought either.
         off = launched("browsing", own_web_search=False)
         self.assertNotIn("WebSearch", off[off.index("--tools") + 1].split(","))
@@ -158,6 +168,13 @@ class ClaudeCodeProviderTests(unittest.TestCase):
         everything = launched("all")
         self.assertNotIn("--tools", everything)
         self.assertNotIn("--disable-slash-commands", everything)
+        # With your MCP servers and its memory.
+        self.assertNotIn("--strict-mcp-config", everything)
+        self.assertFalse(
+            environments[-1].contains("CLAUDE_CODE_DISABLE_AUTO_MEMORY")
+            and environments[-1].value("CLAUDE_CODE_DISABLE_AUTO_MEMORY") == "1"
+        )
+        self.assertNotIn("--strict-mcp-config", launched(["Read", "Bash"]))
         # Your own list: tool search added, skills kept when Skill is in it.
         self.assertEqual(
             tool_arguments(["Bash", "Skill"]), ["--tools", "Bash,Skill,ToolSearch"]

@@ -1818,7 +1818,7 @@ class HtmlAgentTests(unittest.TestCase):
                     "browsing",
                     [
                         "What a browser chat needs (costs less)",
-                        "All of Claude Code's (skills, subagents, workflows)",
+                        "All of Claude Code's (skills, subagents, your MCP servers)",
                         "Your own list…",
                     ],
                 ],

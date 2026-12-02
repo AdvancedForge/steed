@@ -63,8 +63,17 @@ BROWSING_TOOLS = (
 )
 TOOL_SETS = (
     ("browsing", "What a browser chat needs (costs less)"),
-    ("all", "All of Claude Code's (skills, subagents, workflows)"),
+    ("all", "All of Claude Code's (skills, subagents, your MCP servers)"),
 )
+# What else a browser chat leaves out of Claude Code's own setup with the
+# default tools (round 13, measured with its /context): your other MCP
+# servers, whose instructions and tools went in every request (4,786 tokens
+# on a computer with Claude's apps and a few plugins connected), and its
+# auto memory (864 tokens of instructions a request, and memory notes it
+# might write; each Steed chat has a folder of its own, so it never recalls
+# them in another chat anyway). "all" and your own list keep both.
+LEAN_ARGUMENTS = ("--strict-mcp-config",)
+LEAN_ENVIRONMENT = {"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
 TOOL_NAME_RULE = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,63}")
 MOST_TOOLS = 60
 
@@ -283,6 +292,7 @@ class ClaudeCodeProvider(AgentProvider):
             *(f"{prefix}__{name}" for name in EXCLUDED_TOOLS),
             *(() if self.own_web_search else OWN_WEB_TOOLS),
             *tool_arguments(self.tool_set, self.own_web_search),
+            *(LEAN_ARGUMENTS if self.tool_set == "browsing" else ()),
             "--append-system-prompt",
             INSTRUCTIONS + ("" if self.own_web_search else NO_OWN_SEARCH),
         ]
@@ -296,6 +306,9 @@ class ClaudeCodeProvider(AgentProvider):
         # Cover bounded queue admission (35s) plus a dispatched reply (35s).
         environment.insert("MCP_TOOL_TIMEOUT", "75000")
         environment.insert("MCP_TIMEOUT", "30000")
+        if self.tool_set == "browsing":
+            for name, value in LEAN_ENVIRONMENT.items():
+                environment.insert(name, value)
         self.process.setProcessEnvironment(environment)
         self.process.setWorkingDirectory(self.cwd)
         self.process.setProgram(executable)
