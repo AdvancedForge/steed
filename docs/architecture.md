@@ -231,7 +231,23 @@ same way, as Chrome unloads its `chrome://` tabs (`ui/page_sleep.py`,
 `HtmlSurface.sleep` and `wake`): the page and its process go, with the
 empty page under it, but the page's controller stays, so shown again it comes
 back at its section, with a draft and Back to Settings, scrolled where it was.
-A Steed page you typed into stays loaded until it is reloaded or closed. Background tabs
+A Steed page you typed into stays loaded until it is reloaded or closed. The
+empty page under a Steed page doesn't wait for that: it goes a second after it
+loads, in front or not (`page_sleep.release_under`; `BrowserTab.page_released`
+keeps the engine from loading it again when its tab is shown, and the tab's
+state is its Steed page's, `BrowserTab.lifecycle`), and comes back when the
+tab leaves for a website. A web page under it (Settings opened in place of a
+page, which Back returns to) stays. Measured offscreen with software drawing
+(round 11), every live view held about 12 MB in Steed's own process at
+1280 × 800 (about 4.5 MB at 640 × 400: the engine's software frames, freed only
+when the page is unloaded; freezing, Qt Quick's `releaseResources` and
+non-persistent scene graphs freed nothing). Eight simple local tabs added about
+110 MB to Steed itself (eight real sites about 170 MB), the sidebar, Settings
+and Memory about 35 MB more; with Settings and Memory open, letting their empty
+pages go took Steed itself from 237 to 217 MB and Steed's total from 381 to
+about 320 MB (two page processes fewer). With a GPU those frames live in
+graphics memory instead. Capping glibc's arenas (`MALLOC_ARENA_MAX=2`) and
+`malloc_trim` after loading saved under 10 MB. Background tabs
 are checked every 30 seconds. With delayed cookie wake-ups, cookies shared from
 the global profile reach other profiles up to that much later; opening or
 refreshing the cookie viewer always inspects immediately. The page also shows

@@ -1012,6 +1012,37 @@ class MemoryModeTests(unittest.TestCase):
         self.assertFalse(surface.asleep)
         self.assertGreater(webengine.renderer_pid(surface.page), 0)
 
+    def test_the_empty_page_under_a_steed_page_goes_at_once(self):
+        # Each of Steed's pages in a tab is drawn over an empty page that kept
+        # a view's drawing in Steed's own process (about 12 MB with software
+        # drawing) and a page process: Settings, Memory and Style were three
+        # of "Steed itself" (power, round 10). It goes as soon as the page is
+        # shown, stays gone in front and back, and returns when the tab
+        # leaves for a website.
+        from browser import webengine
+
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        surface = tab.workspace_controller.surface
+        self.wait(lambda: surface.ready)
+        self.wait(lambda: webengine.tab_state(tab.page()) == webengine.UNLOADED)
+        self.assertTrue(tab.page_released)
+        self.assertEqual(webengine.renderer_pid(tab.page()), 0)
+        self.assertEqual(tab.url().toString(), "steed:memory")
+        self.assertTrue(surface.isVisible())  # Steed's page itself is shown.
+        other = self.window._new_tab(url="about:blank#other", return_tab=True)
+        self.window._switch_tab(self.window.tabs.index(tab))
+        self.settle(1)
+        self.assertEqual(webengine.tab_state(tab.page()), webengine.UNLOADED)
+        self.assertEqual(webengine.renderer_pid(tab.page()), 0)
+        # Left for a website, the tab's own page is back and loads it.
+        self.window._navigate_tab_to_url(tab, "about:blank#web")
+        self.wait(lambda: tab.page().url().toString() == "about:blank#web")
+        self.assertFalse(tab.page_released)
+        self.assertIsNone(tab.workspace_name)
+        self.assertEqual(webengine.tab_state(tab.page()), webengine.ACTIVE)
+        self.assertTrue(tab.page().isVisible())
+        self.assertIn(other, self.window.tabs)
+
     def test_a_sleeping_steed_page_closes_cleanly(self):
         # Closed while asleep (its tab, or the window with it), a Steed page
         # goes before its private profile, as an awake one does.

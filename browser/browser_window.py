@@ -380,6 +380,18 @@ def _seen_icons(profile) -> dict:
 class BrowserTab(webengine.View):
     """Represents a single browser tab."""
 
+    # The empty page under one of Steed's own pages, let go while that page is
+    # shown (ui/page_sleep.release_under): never seen, it kept a view's drawing
+    # and a page process of its own.
+    page_released = False
+
+    def showEvent(self, event):
+        if self.page_released:
+            # Shown, the engine would load the empty page again: it stays gone.
+            QWidget.showEvent(self, event)
+            return
+        super().showEvent(event)
+
     def __init__(
         self, profile, parent=None, window=None, initial_qurl: QUrl | None = None
     ):
@@ -548,6 +560,18 @@ class BrowserTab(webengine.View):
     def _tab_state_changed(self, state):
         if state == webengine.UNLOADED:
             self._engine_icon = False
+
+    def lifecycle(self):
+        """The tab's state as you see it (ACTIVE, FROZEN or UNLOADED): with the
+        empty page under one of Steed's pages let go, that page's own."""
+        if self.page_released:
+            surface = getattr(self.workspace_controller, "surface", None)
+            return (
+                webengine.UNLOADED
+                if getattr(surface, "asleep", False)
+                else (webengine.ACTIVE)
+            )
+        return webengine.tab_state(self.page())
 
     def cover_while_waking(self):
         """An unloaded tab coming back: the page as you last saw it, with a
@@ -5623,7 +5647,8 @@ class BrowserWindow(QMainWindow):
                 touched.last_active = monotonic()
         # A frozen tab resumes; an unloaded one reloads its page (showing it
         # as you last saw it meanwhile); a restored one loads for the first time.
-        if not self.tabs[index].load_pending():
+        # The empty page under one of Steed's pages stays let go.
+        if not self.tabs[index].page_released and not self.tabs[index].load_pending():
             if webengine.tab_state(self.tabs[index].page()) == webengine.UNLOADED:
                 self.tabs[index].cover_while_waking()
             webengine.wake(self.tabs[index].page())
@@ -5686,6 +5711,9 @@ class BrowserWindow(QMainWindow):
                 or t is beside
                 or bool(self.web_chat_dock and self.web_chat_dock.view is t)
             )
+        if self.tabs[index].page_released:
+            # Its Steed page woke as it was shown: no longer marked unloaded.
+            self._on_tab_lifecycle(self.tabs[index])
         # Update address bar and navigation buttons
         cur = self.tabs[index]
         self._update_page_actions()
@@ -6611,7 +6639,7 @@ class BrowserWindow(QMainWindow):
 
         tab = self.tabs[index]
         notes = []
-        state = webengine.tab_state(tab.page()) if tab.page() is not None else None
+        state = tab.lifecycle() if tab.page() is not None else None
         # Which setting did it, and how to keep a tab running.
         if state == webengine.FROZEN:
             notes.append(
@@ -8024,9 +8052,7 @@ class BrowserWindow(QMainWindow):
 
     def _on_tab_lifecycle(self, tab):
         if not self._closing and tab in self.tabs:
-            self.tab_bar.set_tab_state(
-                self.tabs.index(tab), lifecycle=webengine.tab_state(tab.page())
-            )
+            self.tab_bar.set_tab_state(self.tabs.index(tab), lifecycle=tab.lifecycle())
 
     def _set_keep_loaded(self, tab, keep):
         """Exempt one tab from freezing and unloading, and wake it if needed."""
@@ -9145,10 +9171,10 @@ class BrowserWindow(QMainWindow):
             lightest = webengine.lightest_state(page)
             if webengine.deeper(wanted, lightest):
                 wanted = lightest
-            if webengine.deeper(wanted, webengine.tab_state(page)):
+            if webengine.deeper(wanted, tab.lifecycle()):
                 if wanted == webengine.UNLOADED:
                     self._discard_tab(tab)
-                else:
+                elif not tab.page_released:  # Steed's pages unload, not freeze.
                     webengine.set_tab_state(page, wanted)
 
     def _discard_tab(self, tab):
@@ -11413,6 +11439,11 @@ class BrowserWindow(QMainWindow):
         self._update_zoom()
         self._update_loading_indicator()
         self._update_history_buttons()
+        from ui import page_sleep
+
+        # The empty page under it goes once it has loaded (a web page that
+        # Back returns to stays).
+        page_sleep.release_under(self, tab)
 
     def _settings_from_page(self, tab):
         """A Steed page's Settings link: Settings at the section that lists
@@ -11436,6 +11467,9 @@ class BrowserWindow(QMainWindow):
         name = tab.workspace_name
         if name is None:
             return
+        from ui import page_sleep
+
+        page_sleep.keep_under(tab)  # The tab's own page is needed again.
         if self.find_bar._page is controller.surface.page:
             self.find_bar.set_page(None)
         tab.workspace_name = tab.workspace_controller = tab.native_panel = None
