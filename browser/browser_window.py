@@ -7338,8 +7338,9 @@ class BrowserWindow(QMainWindow):
             corner = button.rect().bottomRight() - QPoint(WIDTH - 1, 0)
         popup = self._show_html_menu(menu, button.mapToGlobal(corner), trigger=button)
         if popup is not None and popup is not menu:
-            # Made for this showing: it goes when the menu closes.
-            popup.finished.connect(lambda _: menu.deleteLater())
+            # Made for this showing: it goes when the menu closes (unless it
+            # went first: closed, it deletes itself).
+            popup.finished.connect(lambda _: sip.isdeleted(menu) or menu.deleteLater())
 
     def _add_extension_link(self):
         from ui.prompts import InputDialog

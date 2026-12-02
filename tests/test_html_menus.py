@@ -1173,6 +1173,19 @@ class HtmlMenuTests(unittest.TestCase):
         self.wait_for(lambda: window._html_menu is None)
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
         self.assertTrue(sip.isdeleted(source))
+        # Its list gone first (closed, as the window's own close does), the
+        # menu still goes without an error.
+        from qt_test_support import CALLBACK_ERRORS
+
+        errors = len(CALLBACK_ERRORS)
+        window._show_extensions_menu()
+        self.wait_for(lambda: window._html_menu is not None)
+        menu = window._html_menu
+        window.extensions_popup_menu.close()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        menu.close()
+        self.wait_for(lambda: window._html_menu is None)
+        self.assertEqual(len(CALLBACK_ERRORS), errors)
 
     def test_new_tabs_menu_opens_steeds_pages_in_tabs_and_closes(self):
         # From New Tab's ☰ (Tools → Downloads) Downloads was a popup placed
