@@ -88,6 +88,8 @@ function fill(values) {
   for (const [key, value] of Object.entries(values)) {
     // Light or dark is Steed's one setting (state.dark), not part of the form.
     if (key === 'colors' || key === 'chrome' || key === 'theme') continue;
+    // The personality has its own sliders (showPersonality).
+    if (key === 'personality') { personality = {...value}; continue; }
     if (key === 'lumen') { fillLumen(value); continue; }
     const node = $(key); if (typeof value === 'boolean') node.checked = value; else node.value = value;
   }
@@ -297,6 +299,13 @@ window.steedUI = {render(next) {
   $('colours').disabled = next.private;
   $('theme-hint').textContent = next.private ? 'Incognito windows are always dark.' : "Applies at once, to every window and Steed's pages. It is the same setting as Dark appearance in Settings → View.";
   if (context !== next.context) { context = next.context; sequence = 0; fill(next.values); $('all_profiles').checked = false; restSaved = null; }
+  // A personality changed the look: its fields below show what it set.
+  personality = {...(next.values.personality || {})};
+  if (next.personality && next.personality.revision !== personalityShown) {
+    if (personalityShown !== null) { fillLumen(next.values.lumen); restSaved = null; }
+    personalityShown = next.personality.revision;
+  }
+  showPersonality(next.personality);
   guide(); chromeFields(); document.documentElement.dataset.theme = next.dark ? 'dark' : 'light';
   // Your CSS changed (applied here or elsewhere): the colours it sets follow.
   // So do the page's own colours (a new photo).
@@ -324,6 +333,7 @@ window.steedUI = {render(next) {
   else if (relaid && !busy && !saving && autoTimer === null && !autoPending) restSaved = restState();
   if (!busy) saving = false;
   if (!busy && autoPending) { autoPending = false; autosave(); }
+  if (!busy) flushPersonality();
   updateDirty();
   return true;
 }};
@@ -339,7 +349,7 @@ function restState() { const values = formValues(); delete values.css; return JS
 function cssDirty() { return !!state && $('css').value !== (state.values.css || ''); }
 // Not saved as you change them: your CSS, the light-or-dark and colours
 // choices (saved by their own commands) and a saved layout's name.
-const OWN_SAVE = new Set(['css', 'theme', 'colours', 'named-name', 'named-list']);
+const OWN_SAVE = new Set(['css', 'theme', 'colours', 'named-name', 'named-list', 'personality-boldness', 'personality-airiness']);
 function autosave() {
   clearTimeout(autoTimer);
   autoTimer = setTimeout(() => {
@@ -367,9 +377,43 @@ document.addEventListener('change', event => {
 }, true);
 function formValues() {
   const values = {};
-  for (const [key, value] of Object.entries(state.defaults)) values[key] = key === 'colors' ? {...colors} : key === 'chrome' ? {...chrome} : key === 'lumen' ? collectLumen() : key === 'theme' ? state.values.theme : typeof value === 'boolean' ? $(key).checked : typeof value === 'number' ? Number($(key).value) : $(key).value;
+  for (const [key, value] of Object.entries(state.defaults)) values[key] = key === 'colors' ? {...colors} : key === 'chrome' ? {...chrome} : key === 'lumen' ? collectLumen() : key === 'theme' ? state.values.theme : key === 'personality' ? {...personality} : typeof value === 'boolean' ? $(key).checked : typeof value === 'number' ? Number($(key).value) : $(key).value;
   return values;
 }
+// Personality: calm to bold, dense to airy; presets put both sliders
+// somewhere. It applies as you move (saved by its own command, with one
+// Undo), and the fields it sets below show their new values.
+let personality = {}, personalityShown = null, personalityWanted = null, personalityTimer = null;
+function showPersonality(next) {
+  if (!next) return;
+  for (const [id, key] of [['personality-boldness', 'boldness'], ['personality-airiness', 'airiness']])
+    if (document.activeElement !== $(id) && personalityWanted === null) $(id).value = next[key];
+  for (const button of document.querySelectorAll('[data-preset]')) {
+    const [boldness, airiness] = next.presets[button.dataset.preset] || [];
+    button.setAttribute('aria-pressed', boldness === next.boldness && airiness === next.airiness);
+  }
+  $('personality-undo').hidden = !next.undo;
+}
+function flushPersonality() {
+  if (personalityWanted === null || busy) return;
+  const [boldness, airiness] = personalityWanted; personalityWanted = null;
+  command('personality', {boldness, airiness, all_profiles: $('all_profiles').checked});
+}
+function wantPersonality(boldness, airiness) {
+  personalityWanted = [boldness, airiness];
+  clearTimeout(personalityTimer); personalityTimer = setTimeout(flushPersonality, 120);
+}
+for (const id of ['personality-boldness', 'personality-airiness'])
+  $(id).addEventListener('input', () => wantPersonality(Number($('personality-boldness').value), Number($('personality-airiness').value)));
+for (const button of document.querySelectorAll('[data-preset]')) button.onclick = () => {
+  const [boldness, airiness] = state.personality.presets[button.dataset.preset];
+  $('personality-boldness').value = boldness; $('personality-airiness').value = airiness;
+  wantPersonality(boldness, airiness);
+};
+$('personality-middle').onclick = () => {
+  $('personality-boldness').value = 50; $('personality-airiness').value = 50; wantPersonality(50, 50);
+};
+$('personality-undo').onclick = () => { personalityWanted = null; command('personality_undo'); };
 // Only your CSS can be unsaved: it says so beside Save CSS until saved.
 function updateDirty() { if (state) $('dirty').hidden = !cssDirty(); }
 for (const event of ['input', 'change']) document.addEventListener(event, () => { if (state) updateDirty(); }, true);
@@ -377,7 +421,7 @@ for (const event of ['input', 'change']) document.addEventListener(event, () => 
 $('save').onclick = () => { clearTimeout(autoTimer); $('dirty').hidden = true; send(true); };
 // Steed's own choices for everything here but your CSS, saved at once.
 $('reset').onclick = () => {
-  fill({...state.defaults, css: $('css').value});
+  fill({...state.defaults, css: $('css').value}); personality = {};
   layoutFields(state.layout, state.layout.defaults);
   layoutDirty = true; updateDirty(); autosave();
 };

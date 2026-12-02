@@ -26,7 +26,7 @@ Settings, `config.json` keys and where Steed keeps its data.
 
 Steed's design tokens (type, colour roles, shapes, depth, motion, density) and the shared components every Steed surface is built from.
 
-[Type](design-system.md#type), [Colour roles](design-system.md#colour-roles), [Shapes](design-system.md#shapes), [Depth and materials](design-system.md#depth-and-materials), [Motion](design-system.md#motion), [Density](design-system.md#density).
+[Type](design-system.md#type), [Colour roles](design-system.md#colour-roles), [Shapes](design-system.md#shapes), [Depth and materials](design-system.md#depth-and-materials), [Motion](design-system.md#motion), [Density](design-system.md#density), [Components](design-system.md#components), [Personality](design-system.md#personality).
 
 ## [Agents in Steed](agents.md)
 

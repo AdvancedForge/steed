@@ -74,8 +74,8 @@ Light and dark reach every surface: Steed's pages, menus, dialogs, the
 command palette (the menus' glass panel) and New Tab, whose photo (or a dark
 colour) sits under a pale scrim with dark text in light mode and a dark
 scrim with white text in dark mode (62% white at its thinnest keeps text
-4.5:1 even over black). Steed's error page (round 15) gets the same tokens
-from `root.css`.
+4.5:1 even over black). Steed's own error page, when it replaces Chromium's,
+gets the same tokens from `root.css`.
 
 ## Shapes
 
@@ -222,3 +222,26 @@ Every focusable thing shows one ring when the keyboard reaches it:
 `--accent-fill` with an `--accent-glow` halo instead. A setting the command
 palette jumps to wears the ring on its card (or on its own row, rounded, in
 a card of several) with a 1.2 s glow as it arrives.
+
+## Personality
+
+Style → Personality sets the whole look with one move: two sliders, Calm ↔
+Bold and Dense ↔ Airy, and four presets that place both (Calm, Bold,
+Minimal, Rich). It applies as you move, and one **Undo** puts back
+everything as it was before you began. `ui/personality.py` holds the
+mapping; the middle of both (50, 50, **Steed's own**) changes nothing.
+
+| Axis | What it sets | Where it is saved (and changeable on its own) |
+|---|---|---|
+| Calm ↔ Bold | the accent's saturation (kept 4.5:1 as text), line strength (`--line-strong`), glass (`--glass-fill`, `--glass-blur`), motion (`--motion-popover`, `--motion-panel`, `--popover-scale`) | the style's `personality` (tokens written by `PageStyle.css`; your CSS comes after and wins) |
+| Calm ↔ Bold | the light around the page and its shadow | Style → Page look (`lumen.light`, `lumen.card_shadow`) |
+| Dense ↔ Airy | the corners (`--radius-control`, `--radius-card`, `--radius-sheet`) | the style's `personality` |
+| Dense ↔ Airy | the page card's corners and the space around it | Style → Page look (`lumen.card_radius`, `lumen.card_margin`) |
+| Dense ↔ Airy | Compact, Comfortable or Airy | Settings → View → Density (the layout) |
+
+It follows the page's scope (this profile, or every profile with the box at
+the bottom), like the rest of Style. Agents can propose one too:
+`{"personality": {"boldness": 80, "airiness": 30}}` in a style patch
+(`style_guide()`). Not yet: the browser's own toolbar accent keeps its colour
+(only Steed's pages take the personality's accent), and Welcome doesn't offer
+it yet.

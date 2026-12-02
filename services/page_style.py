@@ -31,6 +31,9 @@ DEFAULTS = {
     "compact": False,
     # Lumen, Steed's look (ui/lumen.py): see LUMEN_FIELDS.
     "lumen": {},
+    # Calm ↔ Bold and Dense ↔ Airy (ui/personality.py): {"boldness": 0-100,
+    # "airiness": 0-100}; {} is Steed's own look (the middle of both).
+    "personality": {},
 }
 # Added after styles were first saved; older saves lack them.
 LATER_SETTINGS = {
@@ -40,6 +43,7 @@ LATER_SETTINGS = {
     "pages_match_browser",
     "compact",
     "lumen",
+    "personality",
 }
 # Settings that were replaced: dropped from older saves, never an error.
 # (pages_follow_photo became pages_match_browser, on for everyone.)
@@ -265,6 +269,11 @@ def style_guide():
             "--row-menu": "Menu row height (32px; follows Density)",
         },
         "lumen": dict(LUMEN_FIELDS),
+        "personality": (
+            'Calm to bold and dense to airy, 0 to 100 each: {"personality":'
+            ' {"boldness": 80, "airiness": 30}} sets the accent\'s saturation, lines,'
+            " glass, motion, corners and the page card at once; {} is Steed's own."
+        ),
         "lumen_defaults": dict(LUMEN_DEFAULTS),
         "lumen_note": (
             "lumen covers what Steed draws natively: the light around the page,"
@@ -340,6 +349,15 @@ def clean_style(value):
         value["css"].encode("utf-8")
     except UnicodeError as error:
         raise ValueError("Use valid Unicode text in the stylesheet.") from error
+    personality = value["personality"]
+    if personality and (
+        set(personality) != {"boldness", "airiness"}
+        or any(
+            type(part) is not int or not 0 <= part <= 100
+            for part in personality.values()
+        )
+    ):
+        raise ValueError("A personality is a boldness and an airiness, 0 to 100.")
     # Only what differs from Lumen's defaults is kept.
     lumen = lumen_settings(value["lumen"])
     return {
@@ -347,6 +365,7 @@ def clean_style(value):
         "lumen": {k: v for k, v in lumen.items() if v != LUMEN_DEFAULTS[k]},
         "colors": dict(value["colors"]),
         "chrome": {key: color.lower() for key, color in value["chrome"].items()},
+        "personality": dict(personality),
     }
 
 
@@ -517,7 +536,24 @@ class PageStyle(QObject):
             + self._photo_css(profile, value, dark)
             + (":root {" + colors + "}\n" if colors else "")
             + self._accent_text(profile, value, dark)
+            + self._personality_css(profile, value, dark)
             + (with_own_css(value["css"]) if own else "")
+        )
+
+    def _personality_css(self, profile, value, dark=None):
+        """The tokens a personality sets (ui/personality.py): the accent's
+        saturation (kept readable), lines, glass, motion and corners; ""
+        for Steed's own look. Your own CSS comes after, and wins."""
+        chosen = value.get("personality") or {}
+        if not chosen:
+            return ""
+        from ui import personality
+
+        if dark is None:
+            dark = self.dark(profile)
+        colors = {**self.base_palette(profile, dark), **self.own_colors(profile)}
+        return personality.css(
+            chosen["boldness"], chosen["airiness"], colors=colors, dark=dark
         )
 
     def _accent_text(self, profile, value, dark=None):
