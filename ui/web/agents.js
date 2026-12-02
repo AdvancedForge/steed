@@ -1025,15 +1025,40 @@ document.addEventListener("pointerdown", event => {
   if (chatsOpen && !event.target.closest?.("#rail-body, #chats-toggle")) setChatsOpen(false);
 });
 $("model").addEventListener("change", () => { namesOnly($("model"), false); command("model", {value: $("model").value}); });
-// Models' lists: what each is for while the list is open, the name once one is chosen.
-for (const id of ["model", "welcome-model"]) {
-  for (const kind of ["mousedown", "keydown"]) $(id).addEventListener(kind, () => namesOnly($(id), true));
-  $(id).addEventListener("blur", () => namesOnly($(id), false));
-}
 // A model chosen, typing goes on in the message box, not in the list.
 $("chat-model").addEventListener("change", () => { namesOnly($("chat-model"), false); command("chat_model", {value: $("chat-model").value}); if (!composer.disabled) composer.focus(); });
-for (const kind of ["mousedown", "keydown"]) $("chat-model").addEventListener(kind, () => namesOnly($("chat-model"), true));
-$("chat-model").addEventListener("blur", () => namesOnly($("chat-model"), false));
+// Models' lists: what each is for while the list is open, the name again
+// once it closes: a model chosen, the list left, or (Escape, a click outside
+// the list, which tell the list nothing) the pointer or a key back on the page.
+for (const id of ["chat-model", "model", "welcome-model"]) {
+  const pick = $(id);
+  let armed = false;
+  const shut = () => {
+    armed = false;
+    namesOnly(pick, false);
+    pick.style.flex = pick.style.width = pick.style.minWidth = "";
+    document.removeEventListener("pointermove", later, true);
+    document.removeEventListener("keyup", later, true);
+  };
+  const later = () => { if (armed) shut(); };
+  for (const kind of ["mousedown", "keydown"]) pick.addEventListener(kind, () => {
+    // The box keeps its size while the longer words show (they would push
+    // it wider, and Model onto a line of its own); the names size it again
+    // once it closes.
+    const width = pick.getBoundingClientRect().width;
+    if (width && !pick.style.width) {
+      pick.style.flex = `0 0 ${width}px`;
+      pick.style.width = `${width}px`;
+      pick.style.minWidth = "0";
+    }
+    namesOnly(pick, true);
+    armed = false;
+    setTimeout(() => { armed = true; }, 300);
+    document.addEventListener("pointermove", later, true);
+    document.addEventListener("keyup", later, true);
+  });
+  for (const kind of ["change", "blur"]) pick.addEventListener(kind, shut);
+}
 $("cost-ask").addEventListener("change", () => {
   const value = $("cost-ask").value;
   // Other amount… asks for yours; until then the list shows the one chosen.

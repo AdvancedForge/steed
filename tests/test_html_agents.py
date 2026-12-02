@@ -2429,6 +2429,35 @@ class HtmlAgentTests(unittest.TestCase):
                 " and quick questions",
             ],
         )
+        # Opened, the box keeps its place (the long words don't push Model
+        # onto a line of its own) and, closed without a choice (Escape, a
+        # click outside the list: the list hears nothing), reads whole again
+        # once the pointer is back on the page.
+        line = (
+            "Math.abs($('welcome-model').getBoundingClientRect().top"
+            " - $('welcome-model-row').querySelector('label')"
+            ".getBoundingClientRect().top) < 20"
+        )
+        self.assertTrue(self.value(sidebar, line))
+        self.value(
+            sidebar,
+            "$('welcome-model').dispatchEvent(new MouseEvent('mousedown')); true",
+        )
+        self.assertTrue(self.value(sidebar, line))
+        self.assertIn(
+            "·", self.value(sidebar, "$('welcome-model').selectedOptions[0].text")
+        )
+        until = time.monotonic() + 0.5
+        self.wait_for(lambda: time.monotonic() > until)
+        self.value(
+            sidebar,
+            "document.body.dispatchEvent(new PointerEvent('pointermove', {bubbles: true}));"
+            " true",
+        )
+        self.assertEqual(
+            self.value(sidebar, "$('welcome-model').selectedOptions[0].text"),
+            "GPT-6.1 Terra (default)",
+        )
 
     def test_models_say_what_they_are_for(self):
         from services import agent_models
