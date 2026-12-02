@@ -2428,8 +2428,8 @@ Ctrl+Shift+1 closes it and runs, as in the ☰ menu and the menu bar's menus), a
 what profiles are (each keeps its own sign-ins, history and tabs; Global is the
 profile Steed comes with, whichever profile it starts with), as Settings →
 Profile, its Global row, Style's first line and New Tab's "Profile: Global" do,
-in the same words. Settings' footer says changes are for every profile unless
-a setting says "This profile only" (View's Colours and Accent colour). In **Open Profile in New
+in the same words. Each setting in Settings and Style has a small badge saying
+**Every profile** or **This profile only** (View's Colours and Accent colour). In **Open Profile in New
 Window** the window's own is marked "(this window's profile)". Style → Layout
 can hide it.
 

@@ -1,10 +1,10 @@
 const $ = id => document.getElementById(id);
 let bridge = null, state = null, context = null, sequence = 0, version = 0, busy = null;
 let profilesKey = null, renameTarget = null, lastIntent = null, reviewId = null;
-// "Saved." is said for a moment after each change, the same in every
-// section; what a profile action did stays until you move on.
-const SAVED_MS = 2500;
-let savedAck = null, savedShown = false, savedTimer = null;
+// Each change is saved as you make it, and a short check beside it says so
+// (design reviews, 2026-12-02: the ~10 px "Saved." bar at the foot is gone);
+// what a profile action did shows in a toast.
+let tickFor = null, noticeShown = null;
 const fields = [...document.querySelectorAll('[data-pref]')];
 function show(id, value) { $(id).hidden = !value; }
 function text(id, value) { $(id).textContent = value || ''; }
@@ -84,21 +84,10 @@ window.steedUI = {render(next) {
   text('default-status', next.default_browser ? 'Steed opens links from other apps.' : 'Open links from other apps in Steed.');
   $('make-default').hidden = !!next.default_browser;
   show('error', !!next.error); text('error', next.error);
-  // What Save or a profile action just did shows in the bar at the bottom,
-  // beside Save, never over the page; it goes when you move on.
-  if (next.notice === 'Saved.' && savedAck !== next.ack) {
-    savedAck = next.ack; savedShown = true; clearTimeout(savedTimer);
-    savedTimer = setTimeout(() => { savedShown = false; if (state) window.steedUI.render(state); }, SAVED_MS);
-  }
-  const notice = next.notice === 'Saved.' && !savedShown ? '' : next.notice;
-  show('notice', !!notice); text('notice', notice); show('save-state', !notice);
+  said(next);
   show('external', next.external_changes); show('private', next.private);
   text('effective-ua', next.effective_ua || 'The engine default is used when no override is set.');
   text('ua-warning', next.ua_warning); $('ua-warning').hidden = !next.ua_warning;
-  text('save-state', next.dirty ? 'Saved when you leave the field' : '');
-  // The bar only says something: what was saved, or that typing is saved
-  // when you leave the field.
-  document.body.classList.toggle('settings-clean', !next.dirty && !next.review && !next.error && !notice);
   text('profile-intent', {rename: 'Choose an inactive profile below, then select Rename.', archive: 'Choose an inactive profile below, then select Delete. Its data is kept, so it can be recovered.', switch: 'Switch here or use the Profile quick-switch shortcuts.'}[next.intent] || '');
   for (const b of document.querySelectorAll('[data-destination]')) b.dataset.unavailable = String(!next.window_links);
   for (const id of ['create-profile', 'create-profile-here']) $(id).dataset.unavailable = String(!next.profiles_available);
@@ -140,6 +129,28 @@ window.steedUI = {render(next) {
   lock();
   return true;
 }};
+// The setting a change was made in, for its check once it is saved: the
+// first change of a turn (a list's choice that fills its address field too
+// keeps the check by the list).
+let marking = false;
+document.addEventListener('change', event => {
+  const field = event.target;
+  if (marking || !(field instanceof Element) || !field.closest('[data-panel]')) return;
+  if (field.id.startsWith('new-profile') || field.closest('#profile-list, #rename-form')) return;
+  marking = true; queueMicrotask(() => { marking = false; });
+  tickFor = {field, sequence: sequence + 1};
+}, true);
+function said(next) {
+  const notice = next.notice || '', key = next.ack + '|' + notice;
+  if (!notice || next.error || key === noticeShown) return;
+  noticeShown = key;
+  if (!notice.startsWith('Saved')) { window.steedControls?.toast(notice); return; }
+  // "Saved. New chats start with it.": the rest when you point at the check.
+  if (tickFor && next.ack >= tickFor.sequence) {
+    window.steedControls?.saved(tickFor.field, 'Saved', notice === 'Saved.' ? '' : notice);
+    tickFor = null;
+  }
+}
 // Each change is saved as you make it, as in other browsers' settings: a
 // switch or a choice at once, a typed field when you leave it (or press
 // Enter); typing only updates the draft.

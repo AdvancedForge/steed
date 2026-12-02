@@ -328,6 +328,62 @@
     badge.dataset.scope = kind; badge.dataset.words = words;
     return badge;
   }
-  window.steedControls = {enhance, refresh, scope, controlOf: select => controls.get(select)?.element || null};
+  // ---- Saved: a short check beside the setting that changed ----
+  // Everything saves as you change it; this says so for 1.5 s, after the
+  // setting's name (a switch's row, or its label), else after its control.
+  // Its word is drawn from data-words, like the scope badge's.
+  const SAVED_MS = 1500;
+  function saved(field, words = 'Saved', detail = '') {
+    const name = field.closest?.('.toggle-row')?.querySelector('strong') || field.labels?.[0] || null;
+    const tick = document.createElement('span');
+    tick.className = 'steed-saved'; tick.setAttribute('role', 'status'); tick.dataset.words = words;
+    if (detail) tick.title = detail;
+    tick.append(glyph(CHECK, 'steed-saved-check'));
+    if (name) { name.querySelector(':scope > .steed-saved')?.remove(); name.append(tick); }
+    else {
+      const after = controls.get(field)?.element || field;
+      if (after.nextElementSibling?.classList.contains('steed-saved')) after.nextElementSibling.remove();
+      after.insertAdjacentElement('afterend', tick);
+    }
+    setTimeout(() => tick.remove(), SAVED_MS);
+    return tick;
+  }
+  // ---- Toast: a quiet note at the foot of the page ----
+  // What a bigger change did (a profile created, Steed's defaults put back),
+  // with one action (Undo) when it can be taken back. One at a time; it
+  // waits while the pointer is on it.
+  let toasted = null;
+  function toast(text, {action = '', onAction = null, ms = 0} = {}) {
+    toasted?.dismiss();
+    const box = document.createElement('div');
+    box.className = 'steed-toast'; box.setAttribute('role', 'status');
+    const words = document.createElement('span'); words.className = 'steed-toast-text'; words.textContent = text;
+    box.append(words);
+    let timer = null;
+    const shown = {element: box, dismiss() {
+      if (toasted === shown) toasted = null;
+      clearTimeout(timer); box.classList.remove('shown'); box.classList.add('leaving');
+      setTimeout(() => box.remove(), 260);
+    }};
+    if (action && onAction) {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'steed-toast-action'; button.textContent = action;
+      button.addEventListener('click', () => { shown.dismiss(); onAction(); });
+      box.append(button);
+    }
+    const close = document.createElement('button');
+    close.type = 'button'; close.className = 'steed-toast-close'; close.setAttribute('aria-label', 'Dismiss');
+    close.append(glyph('M7 7l10 10M17 7L7 17', 'steed-toast-cross'));
+    close.addEventListener('click', () => shown.dismiss());
+    box.append(close);
+    const wait = ms || (action ? 8000 : 5000);
+    timer = setTimeout(() => shown.dismiss(), wait);
+    box.addEventListener('pointerenter', () => clearTimeout(timer));
+    box.addEventListener('pointerleave', () => { clearTimeout(timer); timer = setTimeout(() => shown.dismiss(), 2500); });
+    document.body.append(box); toasted = shown;
+    requestAnimationFrame(() => box.classList.add('shown'));
+    return shown;
+  }
+  window.steedControls = {enhance, refresh, scope, saved, toast, controlOf: select => controls.get(select)?.element || null};
   scan(document);
 })();

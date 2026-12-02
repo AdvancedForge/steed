@@ -36,9 +36,14 @@ connection setup; opening them does not grant browser access.
 
 Settings has no Save button: as in Chrome and Firefox, each change is saved
 and applied to every window as you make it — a switch or a choice at once, a
-typed address or name when you leave its field or press Enter (the bar at the
-bottom says "Saved when you leave the field" while you type, then "Saved." for
-a moment after each change, the same in every section).
+typed address or name when you leave its field or press Enter. A short check,
+"✓ Saved", shows beside the setting's name for 1.5 s once it is saved, the
+same in every section (there is no bar at the foot of the page any more). What
+a bigger action did (a profile created, renamed or deleted; Steed made the
+default browser) shows in a quiet toast at the foot of the page, and an error
+stays at the top of the section until the next change. Each setting also
+says which profiles it applies to, in a small badge after its name: **Every
+profile**, or **This profile only** (View's Colours and Accent colour).
 Closing Settings while typing keeps what was saved before. Dark appearance
 changes every window and Steed's pages at once.
 **Dark websites** (Settings → View) shows websites dark even when they have no

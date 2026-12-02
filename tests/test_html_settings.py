@@ -441,21 +441,19 @@ class HtmlSettingsTests(unittest.TestCase):
         # A choice from a list.
         self.choose(dialog, "visual_effects", "minimal")
         self.wait_for(lambda: self.config.get("visual_effects") == "minimal")
-        # A typed field: the draft while typing, saved when you leave it.
+        # A typed field: the draft while typing, saved when you leave it,
+        # and its check says so then.
+        tick = "!!document.querySelector('label[for=home_page] .steed-saved')"
         self.input(dialog, "home_page", "https://typed.example.test/")
         self.assertTrue(dialog.state["dirty"])
-        self.wait_for(
-            lambda: (
-                self.value(dialog, "document.getElementById('save-state').textContent")
-                == "Saved when you leave the field"
-            )
-        )
+        self.assertFalse(self.value(dialog, tick))
         self.assertNotEqual(self.config.get("home_page"), "https://typed.example.test/")
         self.leave(dialog, "home_page", "https://typed.example.test/")
         self.wait_for(
             lambda: self.config.get("home_page") == "https://typed.example.test/"
         )
         self.assertFalse(dialog.state["dirty"])
+        self.wait_for(lambda: self.value(dialog, tick))
         # What another window saves shows here.
         self.config.set("restore_tabs_on_startup", False)
         dialog.refresh()
@@ -938,16 +936,12 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertIs(tab.workspace_controller, dialog)
         self.assertEqual(dialog.state["section"], "view")
         self.assertFalse(dialog.state["dirty"])
-        self.assertTrue(self.value(dialog, "!document.getElementById('notice').hidden"))
         # Moving on to another section leaves "Saved." behind.
         self.value(
             dialog, "document.querySelector('[data-section=tabs]').click(); true"
         )
         self.wait_for(lambda: dialog.state["section"] == "tabs")
         self.assertEqual(dialog.state["notice"], "")
-        self.wait_for(
-            lambda: self.value(dialog, "document.getElementById('notice').hidden")
-        )
 
     def test_opening_a_section_ends_a_search_and_saved_stays_out_of_the_way(self):
         window, dialog = self.loaded(section="view")
@@ -958,21 +952,11 @@ class HtmlSettingsTests(unittest.TestCase):
         )
         self.click(dialog, "dark_mode")
         self.wait_for(lambda: dialog.state["notice"] == "Saved.")
-        # "Saved." is said in the bar at the bottom, never over the page.
+        # "Saved." is said beside the switch, never over the page.
         self.wait_for(
-            lambda: self.value(dialog, "!document.getElementById('notice').hidden")
-        )
-        self.assertTrue(
-            self.value(
+            lambda: self.value(
                 dialog,
-                "!!document.getElementById('notice').closest('.settings-footer')",
-            )
-        )
-        self.assertTrue(
-            self.value(
-                dialog,
-                "getComputedStyle(document.querySelector('.settings-footer'))"
-                ".display !== 'none'",
+                "!!document.querySelector('.toggle-row[for=dark_mode] .steed-saved')",
             )
         )
         self.value(
@@ -992,26 +976,65 @@ class HtmlSettingsTests(unittest.TestCase):
             )
         )
 
-    def test_saved_is_said_for_a_moment_the_same_in_every_section(self):
+    def test_saved_is_a_check_beside_the_setting_for_a_moment(self):
         # "Saved." stayed in one section's bar and was missing from the
-        # others, so some sections seemed to save and others not.
+        # others; then the design reviews (2026-12-02) found that ~10 px
+        # footer hard to read and far from the control: each setting saves as
+        # you change it and says so beside itself for 1.5 s, the same in
+        # every section, with no bar at the foot.
         window, dialog = self.loaded(section="view")
-        footer = (
-            "getComputedStyle(document.querySelector('.settings-footer'))"
-            ".display !== 'none'"
+        self.assertFalse(
+            self.value(dialog, "!!document.querySelector('footer, .settings-footer')")
         )
-        notice = "document.getElementById('notice')"
-        for section, switch in (("view", "dark_mode"), ("privacy", "strip_tracking")):
+        tick = "document.querySelector('%s .steed-saved')"
+        for section, switch, name in (
+            ("view", "dark_mode", ".toggle-row[for=dark_mode] strong"),
+            ("privacy", "strip_tracking", ".toggle-row[for=strip_tracking] strong"),
+        ):
             with self.subTest(section=section):
                 dialog.open_section(section)
-                self.wait_for(lambda: not self.value(dialog, footer))
+                self.wait_for(lambda s=section: dialog.state["section"] == s)
                 self.click(dialog, switch)
-                self.wait_for(lambda: self.value(dialog, footer))
-                self.assertEqual(self.value(dialog, notice + ".textContent"), "Saved.")
-                # Then the bar goes, as it is in a section where nothing
-                # changed.
-                self.wait_for(lambda: not self.value(dialog, footer))
+                shown = tick % name
+                self.wait_for(lambda s=shown: self.value(dialog, f"!!{s}"))
+                self.assertEqual(self.value(dialog, f"{shown}.dataset.words"), "Saved")
+                self.assertEqual(
+                    self.value(dialog, f"{shown}.getAttribute('role')"), "status"
+                )
+                # Then it goes.
+                self.wait_for(lambda s=shown: not self.value(dialog, f"!!{s}"))
                 self.assertEqual(dialog.state["notice"], "Saved.")
+        # A choice from a list: beside its name.
+        dialog.open_section("view")
+        self.choose(dialog, "visual_effects", "minimal")
+        self.wait_for(
+            lambda: self.value(dialog, f"!!{tick % 'label[for=visual_effects]'}")
+        )
+
+    def test_what_a_profile_action_did_shows_in_a_toast(self):
+        # With no bar at the foot, what a bigger action did (here: making
+        # Steed the default browser) is said in a quiet toast.
+        with (
+            patch(
+                "browser.default_browser.make_default",
+                return_value="Steed opens links from other apps now.",
+            ),
+            patch("browser.default_browser.is_default", return_value=False),
+        ):
+            window, dialog = self.loaded(section="general")
+            self.click(dialog, "make-default")
+            toast = "document.querySelector('.steed-toast .steed-toast-text')"
+            self.wait_for(lambda: self.value(dialog, f"!!{toast}"))
+        self.assertEqual(
+            self.value(dialog, f"{toast}.textContent"),
+            "Steed opens links from other apps now.",
+        )
+        self.assertEqual(
+            self.value(
+                dialog, "document.querySelector('.steed-toast').getAttribute('role')"
+            ),
+            "status",
+        )
 
     def test_each_setting_says_which_profiles_it_applies_to(self):
         # "Settings say both 'every profile' and 'this profile's windows'. I
@@ -1724,16 +1747,12 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertEqual(
             self.value(dialog, named), "Global is the profile Steed comes with."
         )
-        # Its row says what it is, and the footer says which profiles
-        # Settings' changes are for, as View's per-profile settings do.
+        # Its row says what it is, and a setting this profile keeps for
+        # itself says so in its badge.
         helps = "[...document.querySelectorAll('#profile-list .help')].map(p => p.textContent)"
         self.assertIn(
             "The profile Steed comes with: it can't be renamed or deleted.",
             self.value(dialog, helps),
-        )
-        footer = "document.querySelector('.settings-footer small').textContent"
-        self.assertIn(
-            "unless a setting says this profile only", self.value(dialog, footer)
         )
         colours = (
             "document.querySelector('label[for=browser_colours] .steed-scope')"
