@@ -668,6 +668,33 @@ class ReaderTests(unittest.TestCase):
         self.wait(lambda: out)
         self.assertIn("Hello.", out[0])
 
+    def test_agents_get_markdown_from_one_reading_of_the_page(self):
+        # Defuddle read the whole page twice for an agent, once for HTML and
+        # again for Markdown, leaving twice the garbage in the page's memory
+        # (a Wikipedia tab Steed read held 334 MB: power, round 12).
+        from ui.reader_engines import page_text_script
+
+        tab = self.open("/story")
+
+        def steed(script):
+            out = []
+            webengine.run_script(
+                tab.page(), script, out.append, world=webengine.STEED_WORLD
+            )
+            self.wait(lambda: out)
+            return out[0]
+
+        steed(
+            "(() => { window.steedClones = 0;"
+            " const clone = Node.prototype.cloneNode;"
+            " Node.prototype.cloneNode = function (...args) {"
+            " if (this.nodeType === Node.DOCUMENT_NODE) window.steedClones++;"
+            " return clone.apply(this, args); }; return true; })()"
+        )
+        config = {"reader_engine": "defuddle", "agent_page_text": "article"}
+        self.assertIn("## A section", steed(page_text_script(config)))  # Markdown.
+        self.assertEqual(steed("window.steedClones"), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1744,8 +1744,9 @@ of the page's prose (Tom's Hardware's buying guides mark their picks hidden
 while a sign-up wall decides, and every extractor dropped them), Reader View
 shows the page's main content instead (the visible part holding most of its
 prose, without menus) and says so under the title. The same choice serves
-Read Aloud and the reading list. **When an agent reads a page** sends it the article (as Markdown
-with headings and lists, link addresses left out so the text fits) or
+Read Aloud and the reading list. **When an agent reads a page** sends it the
+article (as Markdown with headings and lists, link addresses left out so the
+text fits; Defuddle reads the page once for both its HTML and its Markdown) or
 everything on the page; pages with no article always send everything, and so
 do pages whose article holds less than a third of their prose (an extractor
 can drop a buying guide's picks as clutter). A page that gives no text, or

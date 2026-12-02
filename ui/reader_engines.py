@@ -80,11 +80,13 @@ const parsed = new Readability(document.cloneNode(true)).parse();
 const found = parsed && {title: parsed.title, byline: parsed.byline, site: parsed.siteName,
   html: parsed.content, markdown: parsed.textContent};
 """
+# One reading of the page gives the article's HTML and, when wanted, its
+# Markdown too (separateMarkdown): reading it again for the Markdown doubled
+# the work and the garbage left in the page's memory.
 DEFUDDLE_CALL = """;
-const parsed = new Defuddle(document).parse();
+const parsed = new Defuddle(document, {separateMarkdown: WANT_MARKDOWN}).parse();
 const found = parsed && {title: parsed.title, byline: parsed.author, site: parsed.site,
-  html: parsed.content,
-  markdown: WANT_MARKDOWN ? new Defuddle(document, {markdown: true}).parse().content : ''};
+  html: parsed.content, markdown: parsed.contentMarkdown || ''};
 """
 
 
