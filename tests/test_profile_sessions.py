@@ -218,6 +218,65 @@ class ProfileSessionTests(unittest.TestCase):
         raised.assert_called_once()
         self.assertIn("https://example.org/mine", urls(window))
 
+    def test_window_shortcuts_close_the_profile_menu_and_run(self):
+        from PyQt6.QtCore import Qt, QTimer
+        from PyQt6.QtTest import QTest
+
+        window = self.window
+        window.profile_manager.create_profile("Work")
+        menu = window._layout_menus["profile"]
+        seen = {}
+
+        def keys():
+            seen["open"] = menu.isVisible()
+            handle = menu.windowHandle()
+            # Arrows move in the menu and Escape-free typing stays there.
+            QTest.keyClick(handle, Qt.Key.Key_Down)
+            seen["active"] = menu.activeAction() is not None
+            # A window shortcut closes it and runs: Work is Ctrl+Shift+2.
+            QTest.keyClick(
+                handle,
+                Qt.Key.Key_2,
+                Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier,
+            )
+
+        button = window.address_bar.profile_btn
+        self.wait(button.isVisible)
+        QTimer.singleShot(200, keys)
+        QTimer.singleShot(8000, menu.close)  # Never hangs the run.
+        QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+        self.wait(lambda: window.profile_manager.current_profile_name == "Work")
+        self.assertEqual(seen, {"open": True, "active": True})
+        self.assertFalse(menu.isVisible())
+
+    def test_a_shifted_digit_from_a_keyboard_still_matches(self):
+        from PyQt6.QtCore import QEvent, Qt
+        from PyQt6.QtGui import QKeyEvent
+
+        from ui.menu_keys import window_shortcut
+
+        window = self.window
+        window.profile_manager.create_profile("Work")
+        # Ctrl+Shift+2 on a US keyboard: "@" with the 2 key's code.
+        event = QKeyEvent(
+            QEvent.Type.KeyPress,
+            Qt.Key.Key_At,
+            Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier,
+            11,
+            0x40,
+            0,
+            "@",
+        )
+        run = window_shortcut(window, event)
+        self.assertIsNotNone(run)
+        run()
+        self.assertEqual(window.profile_manager.current_profile_name, "Work")
+        # A menu's own keys are not shortcuts.
+        plain = QKeyEvent(
+            QEvent.Type.KeyPress, Qt.Key.Key_Down, Qt.KeyboardModifier.NoModifier
+        )
+        self.assertIsNone(window_shortcut(window, plain))
+
 
 if __name__ == "__main__":
     unittest.main()

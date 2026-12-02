@@ -2401,7 +2401,9 @@ Extension pages (popups, options and background pages) don't get this yet.
    window (click it to bring that window forward).
 
 With more than one profile, the toolbar shows the window's profile (its letter
-and name) at the right; clicking it opens the Profile menu, and hovering it says
+and name) at the right; clicking it opens the Profile menu (it has the
+keyboard: the arrow keys move, Escape closes it, and a window shortcut such as
+Ctrl+Shift+1 closes it and runs, as in every Steed menu), and hovering it says
 what profiles are (each keeps its own sign-ins, history and tabs; Global is the
 one Steed starts with), as Settings → Profile does. In **Open Profile in New
 Window** the window's own is marked "(this window's profile)". Style → Layout

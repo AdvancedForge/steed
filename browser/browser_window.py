@@ -883,6 +883,9 @@ class BrowserWindow(QMainWindow):
         self.setup_window()
         self.setup_menus()
         self.setup_ui()
+        # With one of its menus open (the profile button's), the window's
+        # shortcuts close it and run.
+        self._keys_through_menus()
         self.apply_dark_mode()
         # Manual layout is presentation only and is shared by every window.
         self.layout_preferences = preferences_from_config(self.config)
@@ -4980,6 +4983,20 @@ class BrowserWindow(QMainWindow):
                 + " to see them again.",
                 8000,
             )
+
+    def _keys_through_menus(self, menu=None):
+        """The window's shortcuts work while its Qt menus are open (menu and
+        its sub-menus, or every menu the window has)."""
+        from ui.menu_keys import MenuKeys
+
+        keys = getattr(self, "_menu_keys", None)
+        if keys is None:
+            keys = self._menu_keys = MenuKeys(self)
+        menus = [menu] if menu is not None else []
+        for found in (menu if menu is not None else self).findChildren(QMenu):
+            menus.append(found)
+        for each in menus:
+            keys.install(each)
 
     def _say_open_beside(self, profile):
         """Switched to a profile another window shows: its tabs are there,
@@ -12040,6 +12057,7 @@ class BrowserWindow(QMainWindow):
                 menu.aboutToHide.connect(
                     menu.deleteLater, Qt.ConnectionType.QueuedConnection
                 )
+            self._keys_through_menus(menu)
             menu.popup(anchor)
             return menu
         popup = HtmlMenu(
