@@ -550,10 +550,22 @@ class HtmlDialog(QDialog):
                         else [item.text()]
                     )
                 icon = self.icon_name(item.icon(), icons) if with_icons else None
+                # A cell's whole text where it shows only part (on hover).
+                tips = (
+                    [
+                        widget.item(item.row(), i).toolTip()[:4000]
+                        if widget.item(item.row(), i)
+                        else ""
+                        for i in columns
+                    ]
+                    if isinstance(widget, QTableWidget)
+                    else []
+                )
                 rows.append(
                     {
                         "id": self.token(item),
                         "cells": cells,
+                        "tips": tips if any(tips) else [],
                         "icon": icon,
                         "selected": item.isSelected(),
                         "checkable": isinstance(widget, QListWidget)

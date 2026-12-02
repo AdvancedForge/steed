@@ -14,7 +14,7 @@ from PyQt6.QtWidgets import (
 )
 
 from services.agent_once import agent_name
-from services.watches import HOW_IT_LOOKS, INTERVAL_LABELS
+from services.watches import HOW_IT_LOOKS, INTERVAL_LABELS, at_word
 
 
 class WatchDialog(QDialog):
@@ -41,7 +41,7 @@ class WatchDialog(QDialog):
         self.setWindowTitle("Edit watch" if editing else "Watch with Agent")
         layout = QVBoxLayout(self)
         watched = QLabel(
-            f"“{' '.join(selected.split())[:160]}”\n{title}"
+            f"“{at_word(selected, 160)}”\n{title}"
             if selected
             else f"{title or url}\n{QUrl(url).host()}"
         )

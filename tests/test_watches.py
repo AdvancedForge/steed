@@ -83,6 +83,24 @@ class PartsTests(unittest.TestCase):
         self.assertEqual(watches.quiet_note("QUIET"), "")
         self.assertEqual(watches.clean_text("  a \n\n  b   c "), "a\nb c")
 
+    def test_what_it_found_is_cut_at_a_word_never_mid_word(self):
+        # Round 9 (ai): "What it found" stopped at "(menu items like".
+        text = (
+            "Something changed, but not what you asked about: The visible "
+            "lifespan (25 to 30 years) and domestication facts (4000 BCE, "
+            "Botai, 3000 BCE) are unchanged; only the page chrome differed "
+            "(menu items like Donate and Log in moved)."
+        )
+        cut = watches.at_word(text, 160)
+        self.assertTrue(cut.endswith("…"))
+        self.assertLessEqual(len(cut), 160)
+        self.assertTrue(text.startswith(cut[:-1]))
+        self.assertEqual(text[len(cut) - 1], " ")  # Where a word ends.
+        self.assertEqual(watches.at_word("  No   change ", 160), "No change")
+        # The agent's sentence is kept whole, and so is what a look found.
+        self.assertEqual(watches.quiet_note("QUIET: " + text), text)
+        self.assertEqual(watches.verdict_of("NOTIFY: " + text), text)
+
 
 class WatchTests(unittest.TestCase):
     @classmethod
@@ -366,6 +384,32 @@ class WatchTests(unittest.TestCase):
         with patch.object(agent_once, "agent_commands", return_value={}):
             self.look(watch)
         self.assertEqual(self.service.list()[0]["history"][-1]["now"], "")
+        page.deleteLater()
+
+    def test_what_it_found_shows_cut_at_a_word_and_whole_on_hover(self):
+        from ui.management_pages import controller
+
+        watch = self.service.add(self.url, "global", "Horse", "", None, "")
+        found = (
+            "Something changed, but not what you asked about: The visible "
+            "lifespan (25 to 30 years) and domestication facts (4000 BCE, "
+            "Botai, 3000 BCE) are unchanged; only the page chrome differed "
+            "(menu items like Donate and Log in moved)."
+        )
+        with patch.object(self.service, "_next"):
+            self.service._done(self.service.watches[0], found, read=False)
+        (saved,) = self.service.list()
+        self.assertEqual(saved["last_result"], found)  # Kept whole.
+        page = controller(self.window, "watches")
+        page.items.selectRow(0)
+        cell = page.items.item(0, 7)
+        self.assertTrue(cell.text().endswith("…"))
+        self.assertTrue(found.startswith(cell.text()[:-1]))
+        self.assertEqual(found[len(cell.text()) - 1], " ")
+        self.assertEqual(cell.toolTip(), found)
+        # Chosen, the whole of it shows under the table too.
+        self.assertIn("What it found: " + found, page.history.text())
+        self.assertEqual(watch["id"], saved["id"])
         page.deleteLater()
 
     def test_a_watch_can_be_edited_from_the_watches_page(self):

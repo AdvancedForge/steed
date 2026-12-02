@@ -113,6 +113,26 @@ QUIET: <one short sentence saying what changed, with the value before and now (f
 """
 
 
+# What a look found: kept up to this much, and shown in the Watches table and
+# Agent activity up to the shorter length, the rest on hover.
+FOUND_CHARS = 600
+FOUND_SHOWN = 160
+
+
+def at_word(text, limit):
+    """text on one line, whole when it fits, else cut at the last whole word
+    that fits, with "…" (round 9: "What it found" and Agent activity's lines
+    stopped mid-word, "only t")."""
+    text = " ".join(str(text or "").split())
+    if len(text) <= limit:
+        return text
+    cut = text[: limit - 1]
+    space = cut.rfind(" ")
+    if space > limit // 2:
+        cut = cut[:space]
+    return cut.rstrip(" ,;:(-–—") + "…"
+
+
 def clean_text(text):
     if not isinstance(text, str):
         return ""
@@ -427,13 +447,14 @@ class WatchService(QObject):
     def _done(self, watch, result, read=True):
         """A look ended: when, and what it found (and the value it saw, when
         it read the page), for the Watches page."""
-        watch["last_result"] = result[:200]
+        found = at_word(result, FOUND_CHARS)
+        watch["last_result"] = found
         watch["last_looked"] = time.time()
         history = watch.setdefault("history", [])
         history.append(
             {
                 "at": watch["last_looked"],
-                "found": result[:200],
+                "found": found,
                 "now": watch.get("now", "") if read else "",
             }
         )
@@ -509,7 +530,7 @@ def verdict_of(reply):
         line = line.strip().strip("*").strip()
         match = re.match(r"(?i)^notify\s*:\s*(.+)$", line)
         if match:
-            return match.group(1).strip()[:200]
+            return at_word(match.group(1), 300)
         if re.match(r"(?i)^quiet\b", line):
             return ""
     return None
@@ -521,7 +542,7 @@ def quiet_note(reply):
         line = line.strip().strip("*").strip()
         match = re.match(r"(?i)^quiet\s*:\s*(.+)$", line)
         if match:
-            return match.group(1).strip()[:160]
+            return at_word(match.group(1), 300)
     return ""
 
 

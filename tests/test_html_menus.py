@@ -1167,6 +1167,27 @@ class HtmlMenuTests(unittest.TestCase):
         self.assertEqual(seen.get("keyboard"), "Cancel")
         self.assertNotIn("error", seen)
 
+    def test_a_cell_cut_short_shows_its_whole_text_on_hover(self):
+        # Round 9 (ai): Watches' "What it found" and Agent activity's lines
+        # were cut; the whole text is the cell's hover text.
+        window = self.window()
+        source = QDialog(window)
+        source.setWindowTitle("Synthetic table")
+        table = QTableWidget(1, 2)
+        short = QTableWidgetItem("Something changed, but…")
+        short.setToolTip("Something changed, but not what you asked about.")
+        table.setItem(0, 0, short)
+        table.setItem(0, 1, QTableWidgetItem("Whole"))
+        QVBoxLayout(source).addWidget(table)
+        host = self.present(source, window)
+        titles = "[...document.querySelectorAll('td')].map(td => td.title)"
+        self.wait_for(lambda: len(self.value(host, titles)) == 2)
+        self.assertEqual(
+            self.value(host, titles),
+            ["Something changed, but not what you asked about.", ""],
+        )
+        host.reject()
+
     def test_stale_rows_cannot_select_a_replacement_record(self):
         window = self.window()
         source = QDialog(window)

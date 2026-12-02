@@ -2014,7 +2014,9 @@ the page. Saving a watch says so in a note at the top right of the window
 £51.77; for a part you selected, the start of its text), how often, whether
 each is on or paused, when Steed last looked and what it found ("No change",
 what changed, "Couldn't read the page"; a change that isn't what you asked
-about says what it was, such as the price before and now). Under the list,
+about says what it was, such as the price before and now). A long finding is
+cut at a word, with the whole of it on hover and under the list once the
+watch is chosen (Agent activity's lines do the same). Under the list,
 the chosen watch's earlier looks (up to nine before the last, which the list
 shows): when, what each found and the value then. **Look now** looks straight
 away, even at a paused watch, and says it is looking and then when it looked

@@ -113,9 +113,10 @@ class WatchesDialog(HtmlSettingsDialog):
         super().__init__(parent)
         import time
 
-        from services.watches import HOW_IT_LOOKS, INTERVAL_LABELS
+        from services.watches import FOUND_SHOWN, HOW_IT_LOOKS, INTERVAL_LABELS, at_word
 
         self.time, self.labels = time, INTERVAL_LABELS
+        self.shown = lambda text: at_word(text, FOUND_SHOWN)
         self.service, self.open_url = service, open_url
         self.setWindowTitle("Watches")
         body = QVBoxLayout(self)
@@ -237,7 +238,12 @@ class WatchesDialog(HtmlSettingsDialog):
                     found,
                 )
             ):
-                item = QTableWidgetItem(value)
+                # What it found: cut at a word, the whole of it on hover and
+                # under the table once the watch is chosen.
+                shown = self.shown(value) if column == 7 else value
+                item = QTableWidgetItem(shown)
+                if shown != value:
+                    item.setToolTip(value)
                 item.setData(Qt.ItemDataRole.UserRole, watch["id"])
                 self.items.setItem(row, column, item)
             if watch["id"] == selected:
@@ -254,16 +260,19 @@ class WatchesDialog(HtmlSettingsDialog):
         again here."""
         watch = self._watch()
         looks = list(reversed((watch or {}).get("history") or []))[1:]
-        self.history.setText(
-            f"Earlier looks at {watch['title']}:\n"
-            + "\n".join(
+        found = (watch or {}).get("last_result") or ""
+        lines = (
+            # Cut short in the table: the whole of it here.
+            [f"What it found: {found}"] if self.shown(found) != found else []
+        )
+        if looks:
+            lines.append(f"Earlier looks at {watch['title']}:")
+            lines.extend(
                 f"{self.when(look.get('at') or 0)}: {look.get('found', '')}"
                 + (f" ({look['now']})" if look.get("now") else "")
                 for look in looks
             )
-            if looks
-            else ""
-        )
+        self.history.setText("\n".join(lines))
 
     def _pause_label(self):
         """Pause or Resume: what the button will do to the chosen watch."""

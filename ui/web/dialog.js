@@ -162,6 +162,8 @@ function update(entry, node) {
           if (node.reorder) for (const [label, direction] of [['↑', -1], ['↓', 1]]) { const button = document.createElement('button'); button.className = 'row-button'; button.textContent = label; button.onclick = event => { event.stopPropagation(); send('move', direction); }; td.append(button); }
         }
         td.append(document.createTextNode(text));
+        // Its whole text, where the cell shows only part (on hover).
+        if (row.tips?.[index]) td.title = row.tips[index];
         // Only genuinely long values (addresses, paths) may break mid-word.
         if (/\S{28,}/.test(text)) td.classList.add('long');
         tr.append(td);
