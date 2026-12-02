@@ -1722,7 +1722,11 @@ Successful HTTP/HTTPS visits are stored newest first, with up to 10,000 unique
 URLs per profile. Ordinary profile history survives restarts and is shared by
 windows using that profile. Incognito suggestions stay in memory and do not
 include ordinary profile history. Local files and URLs containing embedded
-usernames/passwords are excluded.
+usernames/passwords are excluded. **History** (Ctrl+H) lists them newest first
+under a heading for each day (Today, Yesterday, then the date), each page with
+its time and its site's icon (a plain globe when the site showed none);
+search and right-click (Open, Open in New Tab, Copy Address, Remove) work as
+before.
 
 **Search engine** (Settings → General): DuckDuckGo (the default), Google,
 Bing, Ecosia, Brave Search or Startpage from the list, or **Other…** to type

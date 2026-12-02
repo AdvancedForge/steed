@@ -182,11 +182,13 @@ class WindowTests(unittest.TestCase):
         self.addCleanup(dialog.deleteLater)
         self.assertEqual(
             [dialog.items.horizontalHeaderItem(i).text() for i in range(3)],
-            ["When", "Page", "Address"],
+            ["Time", "Page", "Address"],
         )
-        self.assertTrue(dialog.items.item(0, 0).text().startswith("Today "))
-        dialog.items.selectRow(0)
-        dialog.items.setCurrentCell(0, 1)
+        # The day heads its pages; each shows its time.
+        self.assertEqual(dialog.items.item(0, 0).text(), "Today")
+        self.assertRegex(dialog.items.item(1, 0).text(), r"^\d\d:\d\d$")
+        dialog.items.selectRow(1)
+        dialog.items.setCurrentCell(1, 1)
         with patch("PyQt6.QtWidgets.QMenu.popup"):
             dialog.row_menu()
         texts = [a.text() for a in dialog.menu.actions()]
@@ -206,15 +208,15 @@ class WindowTests(unittest.TestCase):
         history.record(long, "Sony WH-1000XM6")
         dialog = HistoryDialog(history, self.window, lambda url: None)
         self.addCleanup(dialog.deleteLater)
-        shown = dialog.items.item(0, 2).text()
+        shown = dialog.items.item(1, 2).text()  # Under Today.
         self.assertLessEqual(len(shown), 64)
         self.assertTrue(shown.startswith("amazon.ca/Sony-WH-1000XM6"), shown)
         self.assertTrue(shown.endswith("&th=1"), shown)
         # Opening, copying and searching use the whole address.
-        dialog.items.selectRow(0)
+        dialog.items.selectRow(1)
         self.assertEqual(dialog.selected(), long)
         dialog.search.setText("eyJ2IjoiMSJ9eyJ2")
-        self.assertEqual(dialog.items.rowCount(), 1)
+        self.assertEqual(dialog.items.rowCount(), 2)  # Today, and the page.
 
     def test_profiles_say_what_they_are_where_they_first_appear(self):
         # "What 'Global' means as a profile name, and how it differs from the

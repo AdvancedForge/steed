@@ -49,6 +49,9 @@ from ui.html_surface import HtmlSurface
 from ui.interface_mode import native
 
 ROLES = ("quote", "note", "card", "warning", "result")
+# A table row that heads the rows under it (History's Today, Yesterday…): its
+# first cell spans the row, and it is never selected.
+HEADING_ROLE = Qt.ItemDataRole.UserRole + 41
 
 
 class HtmlPresentation:
@@ -525,6 +528,10 @@ class HtmlDialog(QDialog):
             with_icons = bool(widget.property("row_icons")) and not isinstance(
                 widget, QTreeWidget
             )
+            # The column whose cell shows the icon (a page's, beside its name).
+            icon_column = widget.property("icon_column")
+            if not isinstance(widget, QTableWidget) or type(icon_column) is not int:
+                icon_column = 0
             icons = {}
             key = id(widget)
             offset = min(
@@ -547,12 +554,23 @@ class HtmlDialog(QDialog):
                         if isinstance(widget, QTreeWidget)
                         else [item.text()]
                     )
-                icon = self.icon_name(item.icon(), icons) if with_icons else None
+                source = (
+                    widget.item(item.row(), icon_column)
+                    if isinstance(widget, QTableWidget)
+                    else item
+                )
+                icon = (
+                    self.icon_name(source.icon(), icons)
+                    if with_icons and source is not None
+                    else None
+                )
                 rows.append(
                     {
                         "id": self.token(item),
                         "cells": cells,
                         "icon": icon,
+                        "heading": not isinstance(widget, QTreeWidget)
+                        and bool(item.data(HEADING_ROLE)),
                         "selected": item.isSelected(),
                         "checkable": isinstance(widget, QListWidget)
                         and bool(item.flags() & Qt.ItemFlag.ItemIsUserCheckable)
@@ -574,6 +592,9 @@ class HtmlDialog(QDialog):
                 headers=headers,
                 rows=rows,
                 icons=icons,
+                icon_column=columns.index(icon_column)
+                if isinstance(widget, QTableWidget) and icon_column in columns
+                else 0,
                 count=len(items),
                 offset=offset,
                 reorder=isinstance(widget, QListWidget)
@@ -839,6 +860,8 @@ class HtmlDialog(QDialog):
                     valid = item.treeWidget() is obj
                 if not valid:
                     raise ValueError("This row no longer belongs to the control.")
+                if not isinstance(obj, QTreeWidget) and item.data(HEADING_ROLE):
+                    raise ValueError("Choose one of the rows under this heading.")
                 if (
                     action == "check"
                     and isinstance(obj, QListWidget)

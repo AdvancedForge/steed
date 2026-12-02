@@ -109,6 +109,67 @@ class ManagementPageTests(unittest.TestCase):
             ),
         )
 
+    def test_history_shows_each_day_under_its_heading_with_site_icons(self):
+        # History was a bare table (AI review, round 9): pages under a
+        # heading for their day, each with its site's icon (a globe when the
+        # site showed none), search and right-click as before.
+        import base64
+        import time
+
+        from PyQt6.QtCore import QBuffer, QIODevice, Qt
+        from PyQt6.QtGui import QColor
+
+        window = self.window()
+        now = time.time()
+        with patch("browser.browsing_history.time.time", return_value=now - 86400):
+            window.history.record("https://shop.example/kettle", "Kettle")
+        window.history.record("https://news.example/today", "Today's news")
+        window.history.record("https://shop.example/toaster", "Toaster")
+        pixmap = QPixmap(16, 16)
+        pixmap.fill(QColor("#d6457a"))
+        data = QBuffer()
+        data.open(QIODevice.OpenModeFlag.WriteOnly)
+        pixmap.save(data, "PNG")
+        png = "data:image/png;base64," + base64.b64encode(bytes(data.data())).decode()
+        window.profile_manager.registry.start_pages.remember_icon(
+            "global", "https://shop.example/", png
+        )
+        tab = window._new_tab(url="steed:history", return_tab=True)
+        host = tab.workspace_controller
+        self.ready(host)
+        rows = (
+            "[...document.querySelectorAll('tbody tr')].map(tr =>"
+            " tr.classList.contains('row-heading') ? ['#', tr.textContent]"
+            " : [tr.cells[1].textContent, tr.querySelector('img')?.src || ''])"
+        )
+        self.wait_for(lambda: len(self.value(host, rows)) == 5)
+        shown = self.value(host, rows)
+        self.assertEqual(
+            [cells[1] if cells[0] == "#" else cells[0] for cells in shown],
+            ["Today", "Toaster", "Today's news", "Yesterday", "Kettle"],
+        )
+        icons = {cells[0]: cells[1] for cells in shown if cells[0] != "#"}
+        self.assertTrue(icons["Toaster"].startswith("data:image/png"))
+        self.assertEqual(icons["Toaster"], icons["Kettle"])  # The shop's own.
+        self.assertTrue(icons["Today's news"].startswith("data:image/png"))
+        self.assertNotEqual(icons["Today's news"], icons["Toaster"])  # A globe.
+        # A heading is never chosen; the pages are, and searched as before.
+        source = host.source
+        heading = source.items.item(0, 0)
+        self.assertIsNone(source.items.item(0, 0).data(Qt.ItemDataRole.UserRole))
+        self.assertFalse(heading.flags() & Qt.ItemFlag.ItemIsSelectable)
+        self.value(
+            host, "document.querySelector('tbody tr:not(.row-heading)').click(); true"
+        )
+        self.wait_for(lambda: source.selected() == "https://shop.example/toaster")
+        self.value(
+            host,
+            "(f => { f.value = 'kettle'; f.dispatchEvent(new Event('input')); })"
+            "(document.querySelector('input[type=search], input[type=text]')); true",
+        )
+        self.wait_for(lambda: len(self.value(host, rows)) == 2)
+        self.assertEqual(self.value(host, rows)[0], ["#", "Yesterday"])
+
     def test_narrow_page_keeps_its_content_and_no_navigation_chrome(self):
         window, tab, host = self.opened("history")
         window.resize(560, 600)
@@ -613,8 +674,9 @@ class ManagementPageTests(unittest.TestCase):
             host,
             f'const input=document.querySelector({selector}); input.value="quarterly"; input.dispatchEvent(new Event("input")); true',
         )
-        self.wait_for(lambda: source.items.rowCount() == 1)
-        source.items.selectRow(0)
+        # The page, under its day's heading.
+        self.wait_for(lambda: source.items.rowCount() == 2)
+        source.items.selectRow(1)
         with patch.object(window, "_navigate_tab_to_url") as opened:
             source.open_selected()
             # That tab goes there, as in other browsers' History.
@@ -686,7 +748,7 @@ class ManagementPageTests(unittest.TestCase):
         window.history.record(page, "From history")
         history = host.source
         history.refresh()
-        history.items.selectRow(0)
+        history.items.selectRow(1)  # Under Today.
         count = len(window.tabs)
         history.open_selected()
         # As other browsers' History: that tab goes there, no tab is added.
