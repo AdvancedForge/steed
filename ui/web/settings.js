@@ -62,9 +62,12 @@ window.steedUI = {render(next) {
   if (switched || next.ack >= busy) busy = null;
   document.documentElement.dataset.theme = next.dark ? 'dark' : 'light';
   for (const panel of document.querySelectorAll('[data-panel]')) panel.hidden = panel.dataset.panel !== next.section;
-  for (const button of document.querySelectorAll('[data-section]')) {
-    if (button.dataset.section === next.section) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
+  // A section's own sub-page (Agents → Website chats) keeps its section lit.
+  const lit = document.querySelector(`[data-panel="${next.section}"]`)?.dataset.parent || next.section;
+  for (const button of document.querySelectorAll('.settings-nav [data-section]')) {
+    if (button.dataset.section === lit) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
   }
+  webChats(next);
   renderProfiles(next.profiles);
   if (switched || next.draft_version >= version) {
     for (const field of fields) {
@@ -218,8 +221,12 @@ const ICONS = {
   config: 'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4',
   web_chats: 'M7 9h10M7 13h6M4 4h16v13H8l-4 4z',
   add_assistant: 'M12 4v16M4 12h16',
+  site: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18',
+  dock: 'M3 4h18v16H3zM15 4v16',
+  share: 'M12 3v12M8 7l4-4 4 4M5 13v7h14v-7',
+  relay: 'M4 7h12l-3-3M20 17H8l3 3',
 };
-function pageOf(item) { return item.dataset.page || item.dataset.destination || ''; }
+function pageOf(item) { return item.dataset.page || item.dataset.destination || item.dataset.section || item.dataset.tool || ''; }
 function decorate(item) {
   if (item.querySelector(':scope > .directory-icon')) return;
   const svg = document.createElementNS(SVG_NS, 'svg');
@@ -229,6 +236,21 @@ function decorate(item) {
   if (!item.dataset.group) item.dataset.group = item.closest('[data-group]')?.dataset.group || '';
 }
 for (const item of document.querySelectorAll('.directory-item')) decorate(item);
+// Agents → Website chats: each chatbot's website, a card that opens it in
+// the chat sidebar (it was a menu floating over the cards: design reviews,
+// 2026-12-02).
+let webChatsKey = null;
+function webChats(next) {
+  const box = $('web-chat-sites'), sites = next.web_chats || [], key = JSON.stringify(sites);
+  if (!box || key === webChatsKey) return;
+  webChatsKey = key;
+  box.replaceChildren(...sites.map(([label, url]) => {
+    const card = document.createElement('button'), name = document.createElement('strong'), where = document.createElement('small');
+    card.className = 'directory-item'; card.dataset.action = 'web_chat'; card.dataset.url = url; card.dataset.tool = 'site';
+    name.textContent = label; where.textContent = new URL(url).host;
+    card.append(name, where); decorate(card); return card;
+  }));
+}
 let mostUsedKey = null;
 function mostUsed(next) {
   const box = $('most-used'), pages = next.most_used || [];
@@ -274,6 +296,8 @@ document.addEventListener('click', event => {
   else if (action === 'create') command('create', {name: $('new-profile-name').value, look: $('new-profile-look').checked, extensions: !$('new-profile-extensions-row').hidden && $('new-profile-extensions').checked, where: button.dataset.where === 'here' ? 'here' : 'window'}, true);
   else if (action === 'confirm') command('confirm', {review: state.review.id}, true);
   else if (['switch', 'open_window', 'archive'].includes(action)) command(action, {profile}, true);
+  else if (action === 'web_chat') command('web_chat', {url: button.dataset.url}, true);
+  else if (action === 'web_chat_tool') command('web_chat_tool', {tool: button.dataset.tool}, true);
   else if (action === 'open') {
     // Where the button is: a menu it opens (Website chats) drops from it.
     const box = button.getBoundingClientRect();

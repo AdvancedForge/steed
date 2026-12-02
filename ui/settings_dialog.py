@@ -4,7 +4,7 @@ import re
 import sqlite3
 from secrets import token_hex
 
-from PyQt6.QtCore import QPoint, pyqtSignal
+from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import QDialog, QVBoxLayout
 
 from browser import search_keywords
@@ -20,6 +20,7 @@ from services.agent_activity import (
     spending,
 )
 from services.start_pages import SCOPE_EVERY, SCOPE_THIS
+from services.website_chats import WEB_CHATS
 from ui.html_surface import HtmlSurface
 
 DEFAULTS = {
@@ -74,7 +75,24 @@ DEFAULTS = {
     "translate_service": "",
     "translate_language": "",
 }
-SECTIONS = ("general", "profile", "tabs", "view", "privacy", "agents", "everything")
+SECTIONS = (
+    "general",
+    "profile",
+    "tabs",
+    "view",
+    "privacy",
+    "agents",
+    "everything",
+    # Agents → Website chats: a page of Agents' own (it was a menu that
+    # floated over the cards: design reviews, 2026-12-02).
+    "web_chats",
+)
+# Its cards beside each chatbot's website: what they run.
+WEB_CHAT_TOOLS = {
+    "dock": "_dock_web_chat",
+    "share": "_choose_web_chat",
+    "relay": "_open_chatbot_relay",
+}
 # View → Accent colour: a few of Steed's, beside Automatic (the photo's or the
 # theme's) and your own. It is the browser colour Style lists as "Accent:
 # focus, selection, badges", which Steed's pages take too (power, round 12:
@@ -270,6 +288,8 @@ class SettingsDialog(QDialog):
             "agent_mode": self._agent_mode(),
             # All pages: the six you open most from here, first.
             "most_used": self._most_used(),
+            # Agents → Website chats: [[name, address]].
+            "web_chats": [[name, url] for name, url in WEB_CHATS.items()],
         }
 
     def _most_used(self):
@@ -900,6 +920,8 @@ class SettingsDialog(QDialog):
             "chat_replies": {"value"},
             "agent_mode": {"value"},
             "new_chats": {"key", "value"},
+            "web_chat": {"url"},
+            "web_chat_tool": {"tool"},
         }
         if (
             self._closed
@@ -1125,9 +1147,16 @@ class SettingsDialog(QDialog):
                     self.window._open_from(
                         self, lambda: self.window._new_tab(url="steed:" + page)
                     )
-            elif action == "open" and command["destination"] == "web_chats":
+            elif action == "web_chat":
+                if command["url"] not in WEB_CHATS.values() or self.window is None:
+                    raise ValueError("Choose one of the chat websites.")
+                self.window._open_website_assistant(command["url"])
+            elif action == "web_chat_tool":
+                method = WEB_CHAT_TOOLS.get(command["tool"])
+                if not isinstance(command["tool"], str) or method is None:
+                    raise ValueError("Choose one of the chat tools.")
                 if self.window is not None:
-                    self.window._show_web_chats_menu(self._button_point(command))
+                    getattr(self.window, method)()
             elif action == "open":
                 method = (
                     {
@@ -1177,20 +1206,6 @@ class SettingsDialog(QDialog):
             self._ack = sequence
             if not self._closed:
                 self.refresh()
-
-    def _button_point(self, command):
-        """The screen point under a button the page named (its bottom left),
-        or None."""
-        x, y = command.get("x"), command.get("y")
-        surface = getattr(self, "surface", None)
-        if (
-            surface is None
-            or type(x) is not int
-            or type(y) is not int
-            or not (0 <= x <= 20000 and 0 <= y <= 20000)
-        ):
-            return None
-        return surface.view.mapToGlobal(QPoint(x, y))
 
     def done(self, result):
         if self._closed:

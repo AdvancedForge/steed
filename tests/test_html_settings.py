@@ -1715,8 +1715,10 @@ class HtmlSettingsTests(unittest.TestCase):
         panel = "document.querySelector('[data-panel=agents]')"
         listed = self.value(
             dialog,
-            f"[...{panel}.querySelectorAll('[data-page], [data-destination]')]"
-            ".map(b => b.dataset.page || b.dataset.destination).join(' ')",
+            f"[...{panel}.querySelectorAll('[data-page], [data-destination],"
+            " .directory-item[data-section]')]"
+            ".map(b => b.dataset.page || b.dataset.destination || b.dataset.section)"
+            ".join(' ')",
         ).split()
         for name in (
             "skills",
@@ -1731,23 +1733,41 @@ class HtmlSettingsTests(unittest.TestCase):
             "agents",
         ):
             self.assertIn(name, listed)
+        # Website chats is a page of Agents' own, not a menu floating over
+        # the cards with "Open in Settings ↗" (design reviews, 2026-12-02).
         with patch.object(window, "_show_html_menu") as shown:
             self.value(
                 dialog,
-                f"{panel}.querySelector('[data-destination=web_chats]').click(); true",
+                f"{panel}.querySelector('[data-section=web_chats]').click(); true",
             )
-            self.wait_for(lambda: shown.called)
-        self.assertIs(shown.call_args.args[0], window.web_chats_menu)
-        # Under its button, not wherever the pointer is.
-        button = self.value(
-            dialog,
-            f"(() => {{ const b = {panel}.querySelector('[data-destination=web_chats]')"
-            ".getBoundingClientRect(); return [Math.round(b.left), Math.round(b.bottom)]; })()",
+            self.wait_for(lambda: dialog.state["section"] == "web_chats")
+        shown.assert_not_called()
+        lit = "document.querySelector('.settings-nav [aria-current=page]').dataset.section"
+        self.assertEqual(self.value(dialog, lit), "agents")
+        sites = (
+            "[...document.querySelectorAll('#web-chat-sites .directory-item')]"
+            ".map(b => [b.querySelector('strong').textContent, b.dataset.url])"
         )
-        point = dialog.surface.view.mapToGlobal(QPoint(*button))
-        anchor = shown.call_args.args[1]
-        self.assertLessEqual(abs(anchor.x() - point.x()), 4)
-        self.assertLessEqual(abs(anchor.y() - point.y()), 4)
+        from services.website_chats import WEB_CHATS
+
+        self.wait_for(
+            lambda: self.value(dialog, sites) == [list(i) for i in WEB_CHATS.items()]
+        )
+        with patch.object(window, "_open_website_assistant") as opened:
+            self.value(
+                dialog,
+                "document.querySelector('#web-chat-sites .directory-item').click(); true",
+            )
+            self.wait_for(lambda: opened.called)
+        opened.assert_called_once_with(next(iter(WEB_CHATS.values())))
+        with patch.object(window, "_open_chatbot_relay") as relay:
+            self.value(
+                dialog, "document.querySelector('[data-tool=relay]').click(); true"
+            )
+            self.wait_for(lambda: relay.called)
+        # And back to Agents.
+        self.value(dialog, "document.querySelector('.back-link').click(); true")
+        self.wait_for(lambda: dialog.state["section"] == "agents")
         with patch.object(window, "_add_assistant") as added:
             self.value(
                 dialog,

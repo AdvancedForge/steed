@@ -28,7 +28,10 @@ Sidebar, Ask About This Page, Watches, Automations, Agent Activity, Pause All
 Agents, the tour (What Can My Assistant Do?) and **Agent Settings…**, which
 opens Settings → Agents. Everything else is listed there (**More for your
 agents**: Skills, Agent dashboards, Website chats, Add an assistant, App
-connections and Agent files; and the permissions and connection setup cards),
+connections and Agent files; and the permissions and connection setup cards;
+Website chats opens a page of its own in Settings, with a card for each
+chatbot's website and for the current tab, sharing instructions and the
+chatbot relay, and **‹ Agents** back),
 and the command palette still finds each item under *Agents › Agent Settings*
 (Agents in a Tab, Agent permissions, Approvals, Enable Local Agent
 Access…), with its shortcut. Pointing at an item

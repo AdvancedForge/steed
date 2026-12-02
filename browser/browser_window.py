@@ -4729,15 +4729,6 @@ class BrowserWindow(QMainWindow):
             return
         self.ask_agent(tab, page="")
 
-    def _show_web_chats_menu(self, point=None):
-        """Website Chats from Settings → Agents, under its button (else where
-        the pointer is)."""
-        from PyQt6.QtGui import QCursor
-
-        menu = getattr(self, "web_chats_menu", None)
-        if menu is not None and not sip.isdeleted(menu):
-            self._show_html_menu(menu, point or QCursor.pos())
-
     def _add_assistant(self):
         """Agents → Add an Assistant…: the gallery, from the agent sidebar."""
         if self.profile_manager.current_profile_name == "search":
