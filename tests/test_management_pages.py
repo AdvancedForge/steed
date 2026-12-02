@@ -156,16 +156,15 @@ class ManagementPageTests(unittest.TestCase):
         window._go_forward()
         self.assertEqual(tab.workspace_name, "history")
         window._go_back()
-        # From a page shown there (Style's link to Layout), in place as well.
+        # From a page shown there (Style's link to User Scripts), in place too.
         self.from_settings(host, "style")
         self.wait_for(lambda: tab.workspace_name == "style")
         style = tab.workspace_controller
         self.wait_for(lambda: style.surface.ready)
-        self.wait_for(
-            lambda: self.value(style, "!!document.querySelector('[data-open=layout]')")
-        )
-        self.value(style, "document.querySelector('[data-open=layout]').click(); true")
-        self.wait_for(lambda: tab.workspace_name == "layout")
+        link = "document.querySelector('[data-open=userscripts]')"
+        self.wait_for(lambda: self.value(style, "!!" + link))
+        self.value(style, link + ".click(); true")
+        self.wait_for(lambda: tab.workspace_name == "userscripts")
         self.assertEqual(len(window.tabs), count)
         # Opened on its own (a shortcut, a menu), a page gets a tab of its
         # own even with Settings in front; that tab is reused after.
@@ -570,17 +569,6 @@ class ManagementPageTests(unittest.TestCase):
             )
         )
 
-    def test_navigation_and_close_cancel_layout_preview(self):
-        window, tab, host = self.opened("layout")
-        source = host.source
-        before = window.layout_preferences.density
-        source.density.setCurrentIndex(0)
-        self.assertTrue(window._layout_editing)
-        window._navigate_tab_to_url(tab, "about:blank")
-        self.assertFalse(window._layout_editing)
-        self.assertEqual(window.layout_preferences.density, before)
-        self.assertTrue(host.closed)
-
     def test_save_keeps_a_page_open_in_its_tab(self):
         from ui.management_pages import SAVE_STAYS
 
@@ -605,7 +593,7 @@ class ManagementPageTests(unittest.TestCase):
                     window.address_bar.address_input.text(), "steed:" + name
                 )
         # Cancel (and Close) still leave the page.
-        window, tab, host = self.opened("layout")
+        window, tab, host = self.opened("adblock")
         host.source.reject()
         self.wait_for(lambda: tab.workspace_name is None)
 

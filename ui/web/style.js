@@ -126,14 +126,139 @@ function layoutFields(layout, values = layout.values) {
     wrap.append(box, document.createTextNode(layout.labels[key])); flags.append(wrap);
   }
   widthState();
+  // Layout: the address bar's buttons, menus, sidebar and panels (a page
+  // of its own until round 9).
+  layoutEdit = JSON.parse(JSON.stringify({toolbar: values.toolbar, menus: values.menus, sidebar: values.sidebar, panels: values.panels}));
+  for (const panel of layoutEdit.panels) panel.order = [...panel.actions, ...Object.keys(layout.panel_actions).filter(n => !panel.actions.includes(n))];
+  $('sidebar-side').value = layoutEdit.sidebar.side;
+  $('sidebar-width').min = layout.sidebar_range[0]; $('sidebar-width').max = layout.sidebar_range[1];
+  $('sidebar-width').value = layoutEdit.sidebar.width;
+  renderToolbar(); renderMenus(); renderPanels();
   layoutDirty = false; layoutShown = JSON.stringify(values);
 }
+let layoutEdit = null;
+function edited() { layoutDirty = true; updateDirty(); }
+// ↑ and ↓ beside each row move it; the moved row keeps the keyboard.
+function moves(list, index, redraw, name, focusId) {
+  const wrap = document.createElement('span'); wrap.className = 'moves';
+  for (const [text, offset, label] of [['↑', -1, 'Move up'], ['↓', 1, 'Move down']]) {
+    const button = document.createElement('button');
+    button.type = 'button'; button.textContent = text; button.setAttribute('aria-label', label + ': ' + name);
+    button.disabled = index + offset < 0 || index + offset >= list.length;
+    button.onclick = () => {
+      [list[index], list[index + offset]] = [list[index + offset], list[index]];
+      redraw(); edited();
+      const again = document.querySelector('[data-row="' + focusId + '"] [aria-label="' + label + ': ' + name + '"]');
+      if (again && !again.disabled) again.focus();
+    };
+    wrap.append(button);
+  }
+  return wrap;
+}
+function renderToolbar() {
+  const target = $('toolbar-list'), labels = state.layout.toolbar_labels; target.replaceChildren();
+  const order = layoutEdit.toolbar.order;
+  order.forEach((name, index) => {
+    const row = document.createElement('li'), label = document.createElement('label');
+    row.dataset.row = 'toolbar-' + name;
+    if (state.layout.fixed.includes(name)) { label.className = 'fixed'; label.textContent = labels[name]; }
+    else {
+      const box = document.createElement('input'); box.type = 'checkbox'; box.id = 'show-' + name;
+      box.checked = !layoutEdit.toolbar.hidden.includes(name);
+      box.onchange = () => {
+        const hidden = layoutEdit.toolbar.hidden.filter(n => n !== name);
+        layoutEdit.toolbar.hidden = box.checked ? hidden : [...hidden, name]; edited();
+      };
+      label.append(box, document.createTextNode(labels[name]));
+    }
+    row.append(label, moves(order, index, renderToolbar, labels[name], 'toolbar-' + name)); target.append(row);
+  });
+}
+function renderMenus() {
+  const target = $('menu-list'), labels = state.layout.menu_labels; target.replaceChildren();
+  layoutEdit.menus.forEach((name, index) => {
+    const row = document.createElement('li'), label = document.createElement('span');
+    row.dataset.row = 'menu-' + name; label.textContent = labels[name];
+    row.append(label, moves(layoutEdit.menus, index, renderMenus, labels[name], 'menu-' + name)); target.append(row);
+  });
+}
+function renderPanels() {
+  const target = $('panel-list'), names = state.layout.panel_actions; target.replaceChildren();
+  layoutEdit.panels.forEach((panel, number) => {
+    const box = document.createElement('fieldset'), legend = document.createElement('legend');
+    box.className = 'panel'; legend.textContent = 'Panel ' + (number + 1);
+    const title = document.createElement('input'); title.type = 'text'; title.maxLength = 48; title.value = panel.title; title.id = 'panel-title-' + number;
+    title.oninput = () => { panel.title = title.value.trim(); edited(); };
+    const where = document.createElement('select'); where.id = 'panel-placement-' + number;
+    for (const [value, text] of [['top', 'Above the page'], ['bottom', 'Below the page']]) where.append(new Option(text, value, false, panel.placement === value));
+    where.onchange = () => { panel.placement = where.value; edited(); };
+    const look = document.createElement('select'); look.id = 'panel-emphasis-' + number;
+    for (const [value, text] of [['neutral', 'Plain'], ['accent', 'In the accent colour']]) look.append(new Option(text, value, false, panel.emphasis === value));
+    look.onchange = () => { panel.emphasis = look.value; edited(); };
+    const fields = document.createElement('div'); fields.className = 'grid three';
+    for (const [node, text] of [[title, 'Name'], [where, 'Where'], [look, 'Look']]) {
+      const wrap = document.createElement('div'), label = document.createElement('label');
+      label.htmlFor = node.id; label.textContent = text; wrap.append(label, node); fields.append(wrap);
+    }
+    const list = document.createElement('ol'), note = document.createElement('p');
+    list.className = 'order-list'; note.className = 'hint'; note.setAttribute('role', 'status');
+    const draw = () => {
+      list.replaceChildren();
+      panel.order.forEach((name, index) => {
+        const row = document.createElement('li'), label = document.createElement('label'), check = document.createElement('input');
+        row.dataset.row = 'panel-' + number + '-' + name; check.type = 'checkbox'; check.checked = panel.actions.includes(name);
+        check.onchange = () => {
+          const chosen = panel.order.filter(n => n === name ? check.checked : panel.actions.includes(n));
+          if (!chosen.length || chosen.length > state.layout.max_actions) {
+            check.checked = !check.checked;
+            note.textContent = 'Keep one to ' + state.layout.max_actions + ' actions in a panel.'; return;
+          }
+          note.textContent = ''; panel.actions = chosen; edited();
+        };
+        label.append(check, document.createTextNode(names[name]));
+        row.append(label, moves(panel.order, index, () => { panel.actions = panel.order.filter(n => panel.actions.includes(n)); draw(); }, names[name], 'panel-' + number + '-' + name));
+        list.append(row);
+      });
+    };
+    draw();
+    const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = 'Remove this panel';
+    remove.onclick = () => { layoutEdit.panels.splice(number, 1); renderPanels(); edited(); };
+    box.append(legend, fields, list, note, remove); target.append(box);
+  });
+  $('add-panel').disabled = layoutEdit.panels.length >= state.layout.max_panels;
+}
+$('add-panel').onclick = () => {
+  const actions = [...state.layout.panel_defaults];
+  layoutEdit.panels.push({id: '', title: 'Quick actions', placement: 'top', emphasis: 'neutral', actions,
+    order: [...actions, ...Object.keys(state.layout.panel_actions).filter(n => !actions.includes(n))]});
+  renderPanels(); edited();
+  $('panels-section').open = true;
+};
+$('sidebar-side').onchange = () => { layoutEdit.sidebar.side = $('sidebar-side').value; edited(); };
+$('sidebar-width').oninput = () => { layoutEdit.sidebar.width = Number($('sidebar-width').value); edited(); };
+function named() {
+  const list = $('named-list'), names = state.layout.named;
+  const chosen = list.value; list.replaceChildren();
+  for (const name of names) list.append(new Option(name + (name === state.layout.active ? ' (in use)' : ''), name));
+  if (!names.length) list.append(new Option('None yet', ''));
+  if (names.includes(chosen)) list.value = chosen;
+  list.disabled = $('named-use').disabled = $('named-delete').disabled = !names.length;
+}
+for (const [id, op] of [['named-use', 'use'], ['named-delete', 'delete'], ['named-save', 'save']]) $(id).onclick = () => {
+  const name = op === 'save' ? $('named-name').value.trim() : $('named-list').value;
+  if (!name) return;
+  if (op === 'use') { layoutDirty = false; layoutShown = null; }
+  command('named', {op, name});
+  if (op === 'save') $('named-name').value = '';
+};
 function collectLayout() {
   const layout = state.layout, tabs = {};
   for (const key of Object.keys(layout.choices)) tabs[key] = $('tab-' + key).value;
   for (const key of layout.flags) tabs[key] = $('tab-' + key).checked;
   tabs.vertical_width = Number($('tab-vertical_width').value);
-  return {tabs, density: $('layout-density').value, text_size: $('layout-text_size').value};
+  return {tabs, density: $('layout-density').value, text_size: $('layout-text_size').value,
+    toolbar: layoutEdit.toolbar, menus: layoutEdit.menus, sidebar: layoutEdit.sidebar,
+    panels: layoutEdit.panels.map(({id, title, placement, emphasis, actions}) => ({id, title, placement, emphasis, actions}))};
 }
 // Shortcuts the page mentions, as they are now (they can be changed in
 // Keyboard Shortcuts): data-keys names the command; data-format places them.
@@ -151,42 +276,65 @@ window.steedUI = {render(next) {
   // Incognito windows are always dark.
   $('theme').disabled = next.private;
   $('theme-hint').textContent = next.private ? 'Incognito windows are always dark.' : "Applies at once, to every window and Steed's pages. It is the same setting as Dark appearance in Settings → View.";
-  if (context !== next.context) { context = next.context; sequence = 0; fill(next.values); $('all_profiles').checked = false; }
+  if (context !== next.context) { context = next.context; sequence = 0; fill(next.values); $('all_profiles').checked = false; baseline = null; }
   guide(); chromeFields(); document.documentElement.dataset.theme = next.dark ? 'dark' : 'light';
   // Your CSS changed (applied here or elsewhere): the colours it sets follow.
   if ((next.values.css || '') !== paletteCss) paletteFields();
   // Show newly saved values unless the user is in the middle of editing them.
-  if (!layoutDirty && JSON.stringify(next.layout.values) !== layoutShown) layoutFields(next.layout);
+  if (!layoutDirty && JSON.stringify(next.layout.values) !== layoutShown) { layoutFields(next.layout); layoutFrom = next.layout.values; baseline = null; }
+  named();
+  // Opened at a part of the page (steed:layout: Layout).
+  if (next.section && next.section_token !== sectionShown) {
+    sectionShown = next.section_token;
+    requestAnimationFrame(() => { const part = $(next.section + '-section'); if (part) part.scrollIntoView({block: 'start'}); });
+  }
   $('profile').textContent = next.scope;
   for (const key of ['error', 'notice']) { $(key).textContent = next[key]; $(key).hidden = !next[key]; }
   $('conflict').hidden = !next.external_changes;
   $('all_profiles').disabled = next.private;
   if (next.ack >= sequence) busy = false;
   $('save').disabled = busy;
+  // What is saved, as the form shows it: anything else is an unsaved change.
+  if (baseline === null || (!busy && saving && !next.error)) { baseline = formState(); saving = false; }
+  if (!busy && next.error) saving = false;
+  updateDirty();
   return true;
 }};
-$('save').onclick = () => {
+// The saved layout the fields were filled from: only what you change is
+// saved over another window's changes.
+let baseline = null, saving = false, sectionShown = 0, layoutFrom = null;
+function formValues() {
   const values = {};
   for (const [key, value] of Object.entries(state.defaults)) values[key] = key === 'colors' ? {...colors} : key === 'chrome' ? {...chrome} : key === 'lumen' ? collectLumen() : key === 'theme' ? state.values.theme : typeof value === 'boolean' ? $(key).checked : typeof value === 'number' ? Number($(key).value) : $(key).value;
-  // One Apply for the whole page, Tabs & toolbar included.
+  return values;
+}
+// Light or dark applies at once, so it is never an unsaved change.
+function formState() { return JSON.stringify([formValues(), collectLayout(), $('all_profiles').checked]); }
+function updateDirty() { if (state && baseline !== null) $('dirty').hidden = formState() === baseline; }
+for (const event of ['input', 'change']) document.addEventListener(event, () => { if (state) updateDirty(); });
+$('save').onclick = () => {
+  const values = formValues();
+  // One Save for the whole page, Tabs & toolbar and Layout included.
   // Saved values show again once they differ from what the fields show.
   const layout = collectLayout();
-  layoutDirty = false;
+  layoutDirty = false; saving = true;
   // Said at once, beside the button: the new look takes a moment.
-  $('error').hidden = true; $('notice').textContent = 'Applying…'; $('notice').hidden = false;
-  command('save', {values, all_profiles: $('all_profiles').checked, layout});
+  $('error').hidden = true; $('dirty').hidden = true; $('notice').textContent = 'Saving…'; $('notice').hidden = false;
+  command('save', {values, all_profiles: $('all_profiles').checked, layout, layout_from: layoutFrom});
 };
+// Steed's own choices in the form, saved only with Save changes.
 $('reset').onclick = () => {
   fill(state.defaults);
   layoutFields(state.layout, state.layout.defaults);
-  layoutDirty = true;
+  layoutDirty = true; updateDirty();
 };
 // Light or dark applies at once (the rest waits for Apply).
 $('theme').onchange = () => { paletteFields(); command('theme', {value: $('theme').value}); };
-// The other appearance pages, Settings → View and Layout.
+// Settings → View, User Scripts, a layout to or from a file.
 for (const link of document.querySelectorAll('[data-open]')) link.onclick = () => command('open', {destination: link.dataset.open});
 $('reset-palette').onclick = () => { colors = {}; $('accent').value = state.defaults.accent; paletteFields(); };
-$('reload').onclick = () => { layoutDirty = false; layoutShown = null; command('reload'); };
+// Undo changes: the form shows what is saved again.
+$('reload').onclick = () => { layoutDirty = false; layoutShown = null; baseline = null; command('reload'); };
 $('chrome-keep').onclick = () => { chrome = {...state.chrome_auto, ...chrome}; chromeFields(); };
 $('chrome-auto').onclick = () => { chrome = {}; chromeFields(); };
 new QWebChannel(qt.webChannelTransport, channel => { bridge = channel.objects.interface; bridge.ready(STEED_GENERATION); });

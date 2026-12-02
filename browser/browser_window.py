@@ -57,6 +57,7 @@ from services.start_pages import (
     page_name,
     profile_title,
     workspace_name,
+    workspace_section,
 )
 from ui import media_controls
 from ui.address_bar import AddressBar
@@ -69,7 +70,6 @@ from ui.chrome_style import (
 )
 from ui.devtools import DevToolsHost, DevToolsUnavailable
 from ui.find_bar import FindBar
-from ui.layout_dialog import LayoutDialog
 from ui.media_dialog import DesktopMediaDialog
 from ui.prompts import InputDialog as QInputDialog
 from ui.prompts import MessageBox as QMessageBox
@@ -771,7 +771,6 @@ class BrowserWindow(QMainWindow):
         self.apply_dark_mode()
         # Manual layout is presentation only and is shared by every window.
         self.layout_preferences = preferences_from_config(self.config)
-        self._layout_editing = False
         self.apply_layout(self.layout_preferences)
         self.show_shortcut_keys()
         self.profile_manager.registry.layout_changed.connect(self._layout_committed)
@@ -2678,38 +2677,12 @@ class BrowserWindow(QMainWindow):
                 position += 1
 
     def _open_layout_settings(self):
-        return self._open_management("layout")
-
-    def _layout_controller(self):
-        if self._layout_editing:
-            raise ValueError("Finish the open layout editor first.")
-        saved = preferences_from_config(self.config)
-        dialog = LayoutDialog(saved, self)
-        dialog.layout_changed.connect(self.apply_layout)
-        self._layout_editing = True
-
-        def finish(result):
-            try:
-                if result == QDialog.DialogCode.Accepted:
-                    self.profile_manager.registry.commit_layout(
-                        dialog.preferences, base=saved
-                    )
-            except LayoutConflict:
-                QMessageBox.warning(
-                    self,
-                    "Layout changed in another window",
-                    "Your settings were not saved because another window changed the same setting. Reopen Layout Settings to try again.",
-                )
-            finally:
-                self._layout_editing = False
-                self.apply_layout(preferences_from_config(self.config))
-
-        dialog.finished.connect(finish)
-        return dialog
+        """Layout (the address bar's buttons, menus, sidebar, panels) is part
+        of Style: open Style there."""
+        return self._open_page_style(section="layout")
 
     def _layout_committed(self, preferences) -> None:
-        if not self._layout_editing:
-            self.apply_layout(preferences.copy())
+        self.apply_layout(preferences.copy())
 
     def reset_layout(self) -> None:
         """Restore today's appearance and keep the saved layout files."""
@@ -4946,6 +4919,19 @@ class BrowserWindow(QMainWindow):
         """Open a tab; defer=True waits to load it until it is selected."""
         if not url:
             url = self.config.get("new_tab_page", NEW_TAB) or NEW_TAB
+        section = workspace_section(url)
+        if section:
+            # steed:layout: Style, at its Layout section.
+            opened = self._new_tab(
+                url="steed:" + workspace_name(url),
+                title=title,
+                return_tab=True,
+                index=index,
+                defer=defer,
+                scroll=scroll,
+            )
+            self._show_section(opened, section)
+            return opened if return_tab else None
 
         workspace = workspace_name(url)
         agent_panel = workspace == "agents"
@@ -5784,6 +5770,13 @@ class BrowserWindow(QMainWindow):
         tab.workspace_exit_token = None
         self._take_back_tab(tab)
         workspace = workspace_name(url_text)
+        section = workspace_section(url_text)
+        if section:
+            # steed:layout: Style, at its Layout section.
+            self._navigate_tab_to_url(tab, "steed:" + workspace)
+            if self.tabs:
+                self._show_section(self.tabs[self.current_tab_index], section)
+            return
         if workspace and workspace != "agents":
             existing = next(
                 (t for t in self.tabs if t.workspace_name == workspace), None
@@ -8936,9 +8929,6 @@ class BrowserWindow(QMainWindow):
 
     def _commit_tab_width(self, width):
         """Save a dragged side-tab width for every window."""
-        if self._layout_editing:
-            # The open Layout Settings editor owns the next commit.
-            return
         saved = preferences_from_config(self.config)
         edited = saved.copy()
         edited.set_tabs({"vertical_width": width})
@@ -10502,19 +10492,32 @@ class BrowserWindow(QMainWindow):
         if _dialog_only:
             return self.settings_dialog
 
-    def _open_page_style(self):
+    def _open_page_style(self, section=None):
+        """Style; section: a part of it to open at ("layout")."""
         if self._menu_anchor is not None:
             from ui.style_page import StylePage
 
             dialog = QDialog(self)
-            dialog.setWindowTitle("Page Style")
-            page = StylePage(self)
+            dialog.setWindowTitle("Style")
+            page = StylePage(self, section=section)
             QVBoxLayout(dialog).addWidget(page)
             dialog.surface = page.surface
             dialog.finished.connect(lambda _: page.dispose())
             self._present_dialog(dialog, modal=False)
             return dialog
-        return self._new_tab(url="steed:style", return_tab=True)
+        tab = self._new_tab(url="steed:style", return_tab=True)
+        self._show_section(tab, section)
+        return tab
+
+    def _show_section(self, tab, section):
+        """Scroll Steed's page in tab to a part of it (Style's Layout)."""
+        if (
+            section
+            and tab is not None
+            and tab.workspace_name == "style"
+            and hasattr(tab.workspace_controller, "show_section")
+        ):
+            tab.workspace_controller.show_section(section)
 
     def _show_html_menu(self, menu, anchor, *, context=False, beside=None):
         from ui.html_menu import HtmlMenu

@@ -21,10 +21,8 @@ from PyQt6.QtWidgets import (
 )
 
 from browser.browser_window import BrowserWindow
-from browser.layout_preferences import TOOLBAR_ITEMS
 from ui.adblock_dialog import AdBlockDialog
 from ui.download_dialog import choose_download_destination
-from ui.layout_dialog import LayoutDialog
 
 
 def selector(attribute, value):
@@ -125,33 +123,6 @@ class HtmlMenuTests(unittest.TestCase):
         )
         self.wait_for(lambda: not tab.is_loading)
         return tab, proxy
-
-    def test_layout_html_renders_custom_group_and_edits_panel_title(self):
-        window = self.window()
-        source = LayoutDialog(window.layout_preferences, window)
-        host = self.present(source, window)
-        self.assertTrue(
-            self.value(
-                host, "document.body.textContent.includes('Quick-action panels')"
-            )
-        )
-        toolbar = self.control(host, source.toolbar_list)
-        self.assertEqual(
-            self.value(
-                host,
-                f'document.querySelector({selector("data-control", toolbar)}).querySelectorAll("input[type=checkbox]").length',
-            ),
-            len(TOOLBAR_ITEMS),
-        )
-        self.click(host, source.panel_editor.add_button)
-        self.wait_for(lambda: bool(source.preferences.panels))
-        key = self.control(host, source.panel_editor.title)
-        self.value(
-            host,
-            f'const input=document.querySelector({selector("data-control", key)}); input.value="Daily tools"; input.dispatchEvent(new Event("input")); true',
-        )
-        self.wait_for(lambda: source.preferences.panels[0]["title"] == "Daily tools")
-        self.assertEqual(source.preferences.toolbar_order[0], "menu")
 
     def test_a_dialog_is_as_tall_as_what_it_holds(self):
         # Summarise Tabs with Agent was fitted to its controls plus a guess:

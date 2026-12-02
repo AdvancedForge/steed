@@ -8,20 +8,22 @@ Storage validation and the widgets themselves are covered without an engine
 profile in test_layout_preferences.py.
 """
 
+import json
 import unittest
-from unittest.mock import patch
 
+import test_html_settings as html
 import test_task_profiles as profiles
 from PyQt6.QtCore import Qt
 
 from browser.browser_window import BrowserWindow
 from browser.layout_preferences import (
     MENU_ITEMS,
+    MENU_LABELS,
     TOOLBAR_ITEMS,
+    TOOLBAR_LABELS,
     TOOLBAR_ORDER,
     LayoutPreferences,
 )
-from ui.layout_dialog import MENU_LABELS, TOOLBAR_LABELS
 
 
 class BrowserLayoutTests(unittest.TestCase):
@@ -29,11 +31,37 @@ class BrowserLayoutTests(unittest.TestCase):
     tearDownClass = classmethod(profiles.TaskProfileTests.tearDownClass.__func__)
     setUp = profiles.TaskProfileTests.setUp
     tearDown = profiles.TaskProfileTests.tearDown
+    wait_for = profiles.TaskProfileTests.wait_for
+    value = html.HtmlSettingsTests.value
 
     def window(self) -> BrowserWindow:
         window = BrowserWindow()
         self.windows.append(window)
         return window
+
+    def style(self, window):
+        """Style at its Layout section, as Tools → Layout Settings… opens it
+        (Layout had a page of its own until round 9)."""
+        tab = window._open_layout_settings()
+        page = tab.workspace_controller
+        self.assertEqual((tab.workspace_name, page.section), ("style", "layout"))
+        self.wait_for(lambda: page.surface.ready)
+        self.wait_for(lambda: self.value(page, "!!(state && layoutEdit)"))
+        return page
+
+    def save(self, page, script="true"):
+        before = page.sequence
+        self.value(page, script + "; $('save').click(); true")
+        self.wait_for(lambda: page.sequence > before)
+
+    def named(self, page, op, name):
+        before = page.sequence
+        field = "named-name" if op == "save" else "named-list"
+        self.value(
+            page,
+            f"$('{field}').value = {json.dumps(name)}; $('named-{op}').click(); true",
+        )
+        self.wait_for(lambda: page.sequence > before)
 
     def _menu_titles(self, window):
         return [action.text() for action in window.menuBar().actions()]
@@ -171,38 +199,39 @@ class BrowserLayoutTests(unittest.TestCase):
         self.assertTrue(window.layout_preferences.apply_named("Compact"))
         self.assertEqual(window.layout_preferences.density, "compact")
 
-    def test_saving_the_dialog_writes_the_edited_layout(self):
+    def test_style_saves_the_edited_layout(self):
         window = self.window()
-
-        def accept_as_compact(dialog):
-            dialog.density.setCurrentIndex(0)
-            dialog.toolbar_list.item(
-                dialog.preferences.toolbar_order.index("back")
-            ).setCheckState(Qt.CheckState.Unchecked)
-            return 1
-
-        tab = window._open_layout_settings()
-        dialog = tab.workspace_controller.source
-        dialog.done(accept_as_compact(dialog))
-
+        page = self.style(window)
+        self.save(page, "$('layout-density').value = 'compact'; $('show-back').click()")
         self.assertEqual(window.address_bar.density, "compact")
         stored = LayoutPreferences(self.config.get("layout"))
         self.assertEqual(stored.density, "compact")
         self.assertEqual(stored.hidden_toolbar, ["back"])
+        # Buttons and menus move with ↑ and ↓; the sidebar takes a side.
+        self.save(
+            page,
+            "document.querySelector('[data-row=toolbar-home] [aria-label^=\"Move up\"]')"
+            ".click(); document.querySelector('[data-row=menu-agents]"
+            " [aria-label^=\"Move up\"]').click(); $('sidebar-side').value = 'left';"
+            " $('sidebar-side').dispatchEvent(new Event('change'))",
+        )
+        stored = LayoutPreferences(self.config.get("layout"))
+        order = stored.toolbar_order
+        self.assertLess(order.index("home"), order.index("reload"))
+        self.assertEqual(stored.menu_order[-2:], ["agents", "cookies"])
+        self.assertEqual(window.layout_preferences.sidebar_side, "left")
 
-    def test_cancelling_the_dialog_restores_the_saved_layout(self):
+    def test_undo_changes_keeps_the_saved_layout(self):
         window = self.window()
-
-        def preview_then_cancel(dialog):
-            # A live edit reaches the window before the dialog closes.
-            dialog.density.setCurrentIndex(0)
-            dialog.layout_changed.connect(window.apply_layout)
-            return 0
-
-        tab = window._open_layout_settings()
-        dialog = tab.workspace_controller.source
-        dialog.done(preview_then_cancel(dialog))
-
+        page = self.style(window)
+        self.value(
+            page, "$('layout-density').value = 'compact'; $('show-back').click(); true"
+        )
+        # The bar says there are unsaved changes, until they are undone.
+        self.assertFalse(self.value(page, "$('dirty').hidden"))
+        self.value(page, "$('reload').click(); true")
+        self.wait_for(lambda: self.value(page, "$('show-back').checked"))
+        self.wait_for(lambda: self.value(page, "$('dirty').hidden"))
         self.assertEqual(window.address_bar.density, "comfortable")
         self.assertIsNone(self.config.get("layout"))
 
@@ -295,79 +324,97 @@ class BrowserLayoutTests(unittest.TestCase):
 
     def test_save_from_second_window_preserves_first_windows_named_layout(self):
         first, second = self.window(), self.window()
-
-        def save_first(dialog):
-            dialog.sidebar_side.setCurrentIndex(0)
-            dialog.preferences.save_named("Shared layout")
-            return 1
-
-        tab = first._open_layout_settings()
-        dialog = tab.workspace_controller.source
-        dialog.done(save_first(dialog))
+        page = self.style(first)
+        self.save(
+            page,
+            "$('sidebar-side').value = 'left';"
+            " $('sidebar-side').dispatchEvent(new Event('change'))",
+        )
+        self.named(page, "save", "Shared layout")
         self.assertEqual(second.layout_preferences.sidebar_side, "left")
-
-        def save_second(dialog):
-            self.assertEqual(dialog.preferences.named_layouts, ["Shared layout"])
-            dialog.density.setCurrentIndex(0)
-            return 1
-
-        tab = second._open_layout_settings()
-        dialog = tab.workspace_controller.source
-        dialog.done(save_second(dialog))
+        other = self.style(second)
+        self.assertEqual(self.value(other, "state.layout.named"), ["Shared layout"])
+        self.save(other, "$('layout-density').value = 'compact'")
         stored = LayoutPreferences(self.config.get("layout"))
         self.assertEqual(stored.sidebar_side, "left")
         self.assertEqual(stored.named_layouts, ["Shared layout"])
         self.assertEqual(first.layout_preferences.density, "compact")
 
-    def test_cancel_preview_keeps_other_windows_committed_changes(self):
-        first, second = self.window(), self.window()
+    def test_a_saved_layout_is_used_at_once_and_fills_the_form(self):
+        window = self.window()
+        source = LayoutPreferences()
+        source.set_density("compact")
+        source.set_toolbar(TOOLBAR_ITEMS, ["passwords"])
+        source.save_named("Compact")
+        source.reset()
+        self.registry.commit_layout(source)
+        page = self.style(window)
+        self.named(page, "use", "Compact")
+        self.assertEqual(window.layout_preferences.density, "compact")
+        self.wait_for(lambda: not self.value(page, "$('show-passwords').checked"))
+        self.assertEqual(self.value(page, "$('layout-density').value"), "compact")
+        # A name that can't be used says so and changes nothing.
+        self.named(page, "save", "Bad\x07name")
+        self.assertIn("can't be used", page.error)
+        self.named(page, "delete", "Compact")
+        self.assertEqual(window.layout_preferences.named_layouts, [])
+        self.assertEqual(window.layout_preferences.density, "compact")
 
-        def cancel_after_external_commit(dialog):
-            dialog.density.setCurrentIndex(0)
-            self.assertEqual(first.layout_preferences.density, "compact")
-            self.assertEqual(second.layout_preferences.density, "comfortable")
-            external = LayoutPreferences(self.config.get("layout"))
-            external.set_sidebar("left", 400)
-            self.registry.commit_layout(external)
-            return 0
-
-        tab = first._open_layout_settings()
-        dialog = tab.workspace_controller.source
-        dialog.done(cancel_after_external_commit(dialog))
-        self.assertEqual(first.layout_preferences.density, "comfortable")
-        self.assertEqual(first.layout_preferences.sidebar_side, "left")
-        self.assertEqual(second.layout_preferences.sidebar_side, "left")
+    def test_style_edits_quick_action_panels(self):
+        window = self.window()
+        page = self.style(window)
+        self.value(page, "$('add-panel').click(); $('add-panel').click(); true")
+        # Two at most.
+        self.assertTrue(self.value(page, "$('add-panel').disabled"))
+        # One to eight actions: unticking them all leaves the last one.
+        kept = self.value(
+            page,
+            "[...document.querySelectorAll('#panel-list fieldset:first-child"
+            " input[type=checkbox]')].forEach(b => b.checked && b.click());"
+            " layoutEdit.panels[0].actions",
+        )
+        self.assertEqual(len(kept), 1)
+        self.save(
+            page,
+            "$('panel-title-0').value = 'Daily tools';"
+            " $('panel-title-0').dispatchEvent(new Event('input'));"
+            " document.querySelector('#panel-list fieldset:last-child > button')"
+            ".click()",
+        )
+        stored = LayoutPreferences(self.config.get("layout")).panels
+        self.assertEqual([p["title"] for p in stored], ["Daily tools"])
+        self.assertEqual(stored[0]["actions"], kept)
+        self.assertEqual([p.panel_id for p in window._layout_panels], [stored[0]["id"]])
+        # Saved again, the panel keeps its id.
+        self.save(page, "$('layout-density').value = 'compact'")
+        self.assertEqual(
+            LayoutPreferences(self.config.get("layout")).panels[0]["id"],
+            stored[0]["id"],
+        )
 
     def test_concurrent_unrelated_commit_merges_and_conflict_does_not_overwrite(self):
         window = self.window()
-
-        def accept_with_concurrent_change(dialog):
-            dialog.sidebar_width.setValue(400)
-            external = LayoutPreferences(self.config.get("layout"))
-            external.save_named("Other window")
-            self.registry.commit_layout(external)
-            return 1
-
-        tab = window._open_layout_settings()
-        dialog = tab.workspace_controller.source
-        dialog.done(accept_with_concurrent_change(dialog))
+        page = self.style(window)
+        width = (
+            "$('sidebar-width').value = '{}';"
+            " $('sidebar-width').dispatchEvent(new Event('input'))"
+        )
+        self.value(page, width.format(400) + "; true")
+        external = LayoutPreferences(self.config.get("layout"))
+        external.save_named("Other window")
+        external.set_menu_order(["agents", *MENU_ITEMS[:-1]])
+        self.registry.commit_layout(external)
+        self.save(page)
         self.assertEqual(window.layout_preferences.named_layouts, ["Other window"])
         self.assertEqual(window.layout_preferences.sidebar_width, 400)
-
-        def accept_conflicting_change(dialog):
-            dialog.sidebar_width.setValue(500)
-            external = LayoutPreferences(self.config.get("layout"))
-            external.set_sidebar("right", 600)
-            self.registry.commit_layout(external)
-            return 1
-
-        with (
-            patch("browser.browser_window.QMessageBox.warning") as warning,
-        ):
-            tab = window._open_layout_settings()
-            dialog = tab.workspace_controller.source
-            dialog.done(accept_conflicting_change(dialog))
-        warning.assert_called_once()
+        # The other window's menu order stays: only what you changed is saved.
+        self.assertEqual(window.layout_preferences.menu_order[0], "agents")
+        self.value(page, width.format(500) + "; true")
+        external = LayoutPreferences(self.config.get("layout"))
+        external.set_sidebar("right", 600)
+        self.registry.commit_layout(external)
+        self.save(page)
+        self.assertIn("Another window changed", page.error)
         self.assertEqual(window.layout_preferences.sidebar_width, 600)
         self.assertEqual(window.layout_preferences.named_layouts, ["Other window"])
 

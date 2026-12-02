@@ -1101,7 +1101,7 @@ photo with *Match the background* on) and can be fixed with a colour picker;
 the theme or photo, worked out from your fixed toolbar and accent. **Keep
 these colours** fixes them all as they are now, so a new photo no longer
 changes the browser; **All automatic** undoes that. The New Tab page uses
-your fixed toolbar and accent too. Apply style saves, per profile (or for
+your fixed toolbar and accent too. Save changes saves, per profile (or for
 all profiles). Page colours (backgrounds, cards and text inside Steed's own
 pages) are the separate *Theme colors* above them. By default Steed's pages
 (New Tab, Welcome, Settings, Style and the other built-in pages) take their
@@ -2117,7 +2117,7 @@ With more than one profile, the toolbar shows the window's profile (its letter
 and name) at the right; clicking it opens the Profile menu, and hovering it says
 what profiles are (each keeps its own sign-ins, history and tabs; Global is the
 one Steed starts with), as Settings → Profile does. In **Open Profile in New
-Window** the window's own is marked "(this window's profile)". Layout Settings
+Window** the window's own is marked "(this window's profile)". Style → Layout
 can hide it.
 
 Rename and archive show a review with the exact profile and proposed change.

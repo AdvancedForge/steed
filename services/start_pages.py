@@ -99,13 +99,26 @@ WORKSPACES = (
 )
 
 
+# Pages that became a part of another: steed:layout is Style's Layout.
+FOLDED = {"layout": ("style", "layout")}
+
+
 def workspace_name(text):
     """Resolve maintained workspaces separately from authored start pages."""
     if not isinstance(text, str):
         return None
     for name in WORKSPACES:
         if text in ("steed:" + name, "steed://" + name, "steed://" + name + "/"):
-            return name
+            return FOLDED.get(name, (name,))[0]
+    return None
+
+
+def workspace_section(text):
+    """The part of a page an address opens at: "layout" for steed:layout
+    (Style's Layout section), else None."""
+    for name, (_, section) in FOLDED.items():
+        if text in ("steed:" + name, "steed://" + name, "steed://" + name + "/"):
+            return section
     return None
 
 
