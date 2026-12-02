@@ -173,7 +173,10 @@ for browsing (`navigate`, `read`, `scroll`, `edit`, `submit`, `download`,
 before anyone is asked (`invalid_scope`, field `origins`, telling the agent to
 name the site, such as `https://en.wikipedia.org`): a popup for "no websites"
 gives nothing to open. Access that isn't browsing (artifacts, files, apps)
-needs no site; its popup reads "No websites".
+needs no site; its popup reads "No websites". A call refused because the grant
+lacks its action (`action_out_of_scope`) names the action and what the grant has
+("page.inspect needs the read action, which the active grant doesn't include
+(it has inspect, navigate)") and tells the agent to ask again with it added.
 Qt 6.11 can follow a subresource or frame redirect before its request
 interceptor's block takes effect, and DevTools Fetch can neither hold nor
 rewrite those requests. Restricted pages therefore also get a Content Security

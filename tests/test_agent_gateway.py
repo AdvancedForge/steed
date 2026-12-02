@@ -193,6 +193,21 @@ class AgentGatewayTests(unittest.TestCase):
         files = self.call(socket, "grant.request", scope={"actions": ["artifact"]})
         self.assertEqual(files["result"]["status"], "requested")
 
+    def test_a_missing_action_is_named_with_what_to_ask_for(self):
+        # Round 12 (ai): page.inspect needs read; Codex, told only that "this
+        # action is missing from the active grant", asked again without it,
+        # was refused again and gave up after 970k tokens.
+        task = self.service._create("Synthetic population question")
+        socket = self.bound_connection(self.gateway.bind_task(task.task_id))
+        session = self.approved_session(socket, task.task_id)
+        error = self.call(socket, "page.inspect", session_id=session)["error"]
+        self.assertEqual(error["code"], "action_out_of_scope")
+        self.assertIn("page.inspect needs the read action", error["message"])
+        self.assertIn("(it has attach, inspect, navigate)", error["message"])
+        self.assertIn("with read added to actions", error["message"])
+        # Pressing buttons for the person is not what this was about.
+        self.assertNotIn("may_press_buttons", error["message"])
+
     def test_discovery_rejection_reports_safe_tool_and_schema_guidance(self):
         socket = self.connect()
         task_id = self.start(socket)

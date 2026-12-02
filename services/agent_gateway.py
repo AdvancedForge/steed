@@ -395,10 +395,18 @@ class AgentConnection(QObject):
 
     def _error(self, request_id, code, spec=None, error=None):
         # Never return exception strings, secrets, storage paths, or tracebacks.
-        from services.agent_errors import operation_guidance
+        from services.agent_errors import (
+            AgentRequestError,
+            operation_guidance,
+            refusal_guidance,
+        )
+        from services.task_policy import TaskPermissionError
 
-        message = operation_guidance(code)
-        from services.agent_errors import AgentRequestError
+        message = (
+            refusal_guidance(error, spec.command if spec else None)
+            if isinstance(error, TaskPermissionError)
+            else operation_guidance(code)
+        )
 
         details = {}
         if isinstance(error, AgentRequestError):
