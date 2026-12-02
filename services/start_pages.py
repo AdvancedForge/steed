@@ -1917,7 +1917,11 @@ body.scrim { color: #fff; }
   color: inherit; background: color-mix(in srgb, var(--surface) 35%, transparent); backdrop-filter: blur(6px); }
 .corner .icon:hover { background: color-mix(in srgb, var(--surface) 70%, transparent); }
 .corner .icon svg { width: 20px; height: 20px; }
-main.simple { margin: auto; width: min(640px, 100% - 48px); text-align: center; padding-bottom: 12vh; }
+/* The name, search box and errands sit at the same height whatever comes
+   below them, as in Chrome (centred, two rows of top sites lifted them, so
+   a click by position missed in another window: power review, round 9). */
+main.simple { margin: 0 auto; width: min(640px, 100% - 48px); text-align: center;
+  padding: max(32px, calc(37vh - 110px)) 0 48px; }
 .wordmark { font-size: clamp(56px, 9vw, 88px); font-weight: 750; letter-spacing: -3px; margin: 0 0 22px;
   line-height: 1; }
 body.scrim .wordmark { text-shadow: 0 2px 24px #0006; }

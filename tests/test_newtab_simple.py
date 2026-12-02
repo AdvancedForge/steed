@@ -146,6 +146,32 @@ class SimpleNewTabTests(unittest.TestCase):
         self.wait(lambda: found)
         return found[0]
 
+    def test_the_search_box_and_errands_keep_their_place_however_many_sites(self):
+        # After a click the New Tab buttons sat at a different height in
+        # each window (power review, round 9): the page was centred, so two
+        # rows of top sites lifted it. As in Chrome, the search box and the
+        # errands under it stay put; the sites only add rows below.
+        history = self.window.history
+        places = (
+            "[Math.round(document.querySelector('.search').getBoundingClientRect().top),"
+            " Math.round(document.querySelector('.errands')?.getBoundingClientRect()"
+            ".top ?? -1)]"
+        )
+
+        def where():
+            tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+            self.loaded(tab)
+            self.wait(lambda: self.js(tab, "document.fonts.status") == "loaded")
+            self.settle()
+            return self.js(tab, places)
+
+        empty = where()
+        for number in range(9):
+            for visit in range(3):
+                history.record(f"https://site{number}.example/{visit}", "Page")
+        many = where()
+        self.assertEqual(many, empty)
+
     def test_the_name_a_search_box_and_a_photo_that_changes(self):
         tab = self.window._new_tab(url="steed:newtab", return_tab=True)
         self.wait(lambda: tab.title() == "New Tab" and not tab.page().isLoading())

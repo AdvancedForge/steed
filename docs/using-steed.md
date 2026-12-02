@@ -580,7 +580,8 @@ loaded or reloaded afterwards. Incognito windows run none.
 
 By default a new tab shows **Steed**, a search box (it says *Search or enter a
 web address*) and your most visited sites over a photo that changes every six
-hours: free Unsplash photos from Lorem Picsum, with the
+hours (the name, search box and errands sit at the same height in every
+window, as in Chrome; more top sites only add rows below them): free Unsplash photos from Lorem Picsum, with the
 photographer credited at the bottom left. When Picsum does not answer (it was
 down for hours in November 2026), Steed asks Wikimedia Commons for one of its
 featured landscape photos instead, credited with the photographer and its
