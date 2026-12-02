@@ -21,6 +21,7 @@ from browser.tab_appearance import (
     default_tabs,
 )
 from services.page_style import CHROME_FIELDS, DEFAULTS, palette, style_guide
+from services.start_pages import profile_title
 from ui.html_surface import HtmlSurface
 
 
@@ -121,7 +122,8 @@ class StylePage(QWidget):
                 "chrome_auto": self._automatic_colors(),
                 "profile": "Incognito · temporary for this session"
                 if profile == "search"
-                else profile,
+                else profile_title(profile),
+                "scope": self._scope(profile),
                 "private": profile == "search",
                 "dark": self.styles.dark(profile),
                 "error": self.error,
@@ -132,6 +134,22 @@ class StylePage(QWidget):
                     self.window, ("Compact Mode", "Show Top Menu Bar")
                 ),
             }
+        )
+
+    def _scope(self, profile):
+        """Which profiles what you change here applies to: your colours, CSS
+        and bars are this profile's own (the power reviewer could not tell
+        whether the accent was every profile's or this one's)."""
+        if profile == "search":
+            return (
+                "Styling incognito windows until this incognito session ends. "
+                "Light or dark and Tabs & toolbar apply to every profile."
+            )
+        title = profile_title(profile)
+        return (
+            f"Styling the {title} profile: colours, your CSS, bars and the page "
+            f"look apply to {title} only, or to every profile with the box at the "
+            "bottom. Light or dark and Tabs & toolbar apply to every profile."
         )
 
     def command(self, command):

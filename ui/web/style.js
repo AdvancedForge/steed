@@ -157,7 +157,7 @@ window.steedUI = {render(next) {
   if ((next.values.css || '') !== paletteCss) paletteFields();
   // Show newly saved values unless the user is in the middle of editing them.
   if (!layoutDirty && JSON.stringify(next.layout.values) !== layoutShown) layoutFields(next.layout);
-  $('profile').textContent = 'Editing: ' + next.profile;
+  $('profile').textContent = next.scope;
   for (const key of ['error', 'notice']) { $(key).textContent = next[key]; $(key).hidden = !next[key]; }
   $('conflict').hidden = !next.external_changes;
   $('all_profiles').disabled = next.private;

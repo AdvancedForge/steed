@@ -207,6 +207,22 @@ class HtmlPageTests(unittest.TestCase):
         self.assertIn("all my profiles", footer)
         self.assertIn("Tabs & toolbar, which always applies to every profile", footer)
 
+    def test_style_says_which_profiles_it_styles(self):
+        # "Whether my Style page accent CSS applies to every profile" (round
+        # 8, power): it names the profile, and what goes further.
+        window, _, controller = self.loaded("style")
+        scope = "$('profile').textContent"
+        self.wait_for(lambda: "Global" in self.value(controller, scope))
+        said = self.value(controller, scope)
+        self.assertIn("Styling the Global profile", said)
+        self.assertIn("apply to Global only", said)
+        self.assertIn("Tabs & toolbar apply to every profile", said)
+        self.assertNotIn("global", said)
+        self.assertIn(
+            "in this profile",
+            self.value(controller, "document.querySelector('[for=css]').textContent"),
+        )
+
     def test_style_names_the_shortcuts_commands_have_now(self):
         from browser import shortcuts
 

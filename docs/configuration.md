@@ -120,7 +120,10 @@ workspaces with isolated, off-the-record engines; their addresses are preserved
 in saved tabs. Website pages and authored New Tab HTML never receive their native
 bridge. Settings and Style support normal find, zoom and reload controls.
 
-Open **View → Page Style** or **Settings → View → Page style**:
+Open **View → Page Style** or **Settings → View → Page style**. Its first line
+says which profile it styles: colours, your CSS, the bars and the page look are
+that profile's own (or every profile's, with the box at the bottom); light or
+dark and Tabs & toolbar apply to every profile.
 
 1. Choose a base theme and edit individual **Theme colors** for backgrounds,
    cards, text, borders, hover states, accents and feedback. **Restore base palette
