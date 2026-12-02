@@ -181,6 +181,8 @@ class AgentGatewayTests(unittest.TestCase):
             {},
             {"origins": [], "actions": ["navigate", "inspect", "read"]},
             {"actions": ["computer"]},
+            {"actions": ["read"]},  # Reading a page: which one?
+            {"actions": ["inspect", "attach"]},
         ):
             with self.subTest(scope=scope):
                 error = self.call(socket, "grant.request", scope=scope)["error"]
@@ -189,7 +191,18 @@ class AgentGatewayTests(unittest.TestCase):
                 self.assertIn("https://en.wikipedia.org", error["message"])
                 self.assertIn("Nothing was asked", error["message"])
         self.assertEqual(self.service.store.grants(task.task_id), [])
-        # Access that isn't browsing needs no site.
+        # Access that isn't browsing needs no site: an app's results, the
+        # task's own files and drafts, a file it saves.
+        from services.task_policy import browses
+
+        for actions in (
+            ["artifact"],
+            ["artifact", "read"],
+            ["app", "artifact", "read"],
+            ["app", "artifact", "workspace"],
+            ["workspace", "download"],
+        ):
+            self.assertFalse(browses(actions), actions)
         files = self.call(socket, "grant.request", scope={"actions": ["artifact"]})
         self.assertEqual(files["result"]["status"], "requested")
 

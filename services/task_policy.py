@@ -168,23 +168,37 @@ def everyday(scope):
     )
 
 
-# What an agent does on websites: a grant for any of these names the sites
-# (round 12, ai: Codex asked with none, the popup said "about:blank only",
-# and the access it was given opened nothing).
-WEB_ACTIONS = frozenset(
+# Browsing websites: a grant for any of these names its sites (round 12,
+# ai: Codex asked with none, the popup said "about:blank only", and the
+# access it was given opened nothing).
+BROWSING = frozenset(
     {
         "navigate",
-        "read",
+        "inspect",
+        "attach",
+        "live",
         "scroll",
         "edit",
         "submit",
-        "download",
-        "upload",
-        "live",
         "visual",
         "computer",
     }
 )
+# What else a grant reads or makes needs no site: an app's results, the
+# task's own files and drafts, a file it saves.
+NOT_BROWSING = frozenset(
+    {"app", "connector", "artifact", "workspace", "worker", "download"}
+)
+
+
+def browses(actions):
+    """Whether a grant with these actions browses websites, and so names its
+    sites: read is reading a page unless the grant is for an app's results or
+    the task's own files."""
+    actions = set(actions)
+    return bool(actions & BROWSING) or (
+        "read" in actions and not actions & NOT_BROWSING
+    )
 
 
 # Reading public websites, in a private window: open, read, follow links and

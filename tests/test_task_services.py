@@ -759,8 +759,12 @@ class TaskServiceTests(unittest.TestCase):
                 requested = shared.broker.submit(
                     "grant.request",
                     task_id=task.result().task_id,
-                    # No site, so nothing to browse: a page, shown and closed.
-                    scope={"origins": [], "actions": ["inspect", "attach"]},
+                    # A site on this computer: asked (never approved by
+                    # itself), so approved here; its page is shown and closed.
+                    scope={
+                        "origins": ["http://127.0.0.1:9"],
+                        "allow_private_network": True,
+                    },
                 )
                 self.wait_for(requested.done)
                 shared.approve_grant(task.result().task_id, requested.result().grant_id)
