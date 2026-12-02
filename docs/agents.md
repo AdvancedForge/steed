@@ -130,10 +130,11 @@ chat with **Give tab control** is read without asking again, while pressing
 buttons and sending forms there keep their own rule) gives at most 40,000
 characters at a time (most articles in one read), says which part it is and
 how long the page is, and reads on from an offset without asking again; the
-chat shows a line for each page read, such as **Codex read part of “Horse –
-Wikipedia”: characters 1–40,000 of 214,503; the page goes on** (parts of one
-page read one after another share a line: **Codex read “Horse gait” (the whole
-page, in 2 parts)**). The task's records keep only how
+chat shows a line for each page read, saying in words how far down the page it
+has got: **Codex read the start of “Horse – Wikipedia” (a small part)**,
+**Codex read more of “Horse – Wikipedia” (about half so far)**,
+**Codex read the rest of “Horse gait”** (parts of one page read one after
+another share a line: **Codex read “Horse gait” (the whole page)**). The task's records keep only how
 much was read, never the words or the address. Pages an agent reads where you
 don't see them, in a private window of its own (Read public sites lets it
 without asking), get a line too: **Codex read rei.com and gearjunkie.com in

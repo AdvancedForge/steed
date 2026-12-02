@@ -133,8 +133,7 @@ class HtmlAgentTests(unittest.TestCase):
                     sidebar,
                     "document.querySelector('.message.note')?.textContent || ''",
                 )
-                == "The agent read part of the page: characters 1–20,000 of 214,503; "
-                "the page goes on."
+                == "The agent read the start of the page (a small part)."
             )
         )
         # Steed's note, not the agent's reply: nothing to copy, no name, and

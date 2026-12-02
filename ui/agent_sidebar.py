@@ -153,6 +153,23 @@ TITLE_CHARS = 60
 _LEADING_MARKS = re.compile(r"^[\s\-–—:;,.·•…=+/\\]+")
 
 
+# How much of a page, in words: how far down it an agent has read.
+SHARES = (
+    (0.15, "a small part"),
+    (0.3, "about a quarter"),
+    (0.42, "about a third"),
+    (0.58, "about half"),
+    (0.72, "about two thirds"),
+    (0.9, "about three quarters"),
+)
+
+
+def how_much(end, total):
+    """'about half': how far into a page of total characters end is."""
+    share = end / total if total else 1
+    return next((words for limit, words in SHARES if share < limit), "nearly all")
+
+
 def short_title(text, limit=TITLE_CHARS):
     """At most limit characters, ending on a whole word."""
     if len(text) <= limit:
@@ -1540,17 +1557,19 @@ class AgentSidebar(QDockWidget):
                 ]
             )
         notes = []
-        for first, _, title, total, start, end, parts in reads:
+        for first, _, title, total, start, end, _parts in reads:
+            # In words, not characters (round 12, ai: "characters
+            # 7,576–47,569 of 99,873; the page goes on" said nothing plain):
+            # how far down the page it has read.
             page = f"“{title[:80]}”" if title else "the page"
-            in_parts = f", in {parts} parts" if parts > 1 else ""
             if start == 0 and end >= total:
-                text = f"{name} read {page} (the whole page{in_parts})."
+                text = f"{name} read {page} (the whole page)."
+            elif end >= total:
+                text = f"{name} read the rest of {page}."
+            elif start == 0:
+                text = f"{name} read the start of {page} ({how_much(end, total)})."
             else:
-                text = (
-                    f"{name} read part of {page}: characters {start + 1:,}–"
-                    f"{end:,} of {total:,}{in_parts}"
-                    + ("." if end >= total else "; the page goes on.")
-                )
+                text = f"{name} read more of {page} ({how_much(end, total)} so far)."
             notes.append(
                 {
                     "id": f"read-{first}",

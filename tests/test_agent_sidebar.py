@@ -264,16 +264,13 @@ class AgentSidebarTests(unittest.TestCase):
             [(m["role"], m["text"]) for m in messages],
             [
                 ("user", "How fast can a horse run?"),
+                # In words, not characters (round 12, ai: "characters
+                # 7,576–47,569 of 99,873; the page goes on").
                 (
                     "note",
-                    "The agent read part of “Horse – Wikipedia”: characters "
-                    "1–20,000 of 214,503; the page goes on.",
+                    "The agent read the start of “Horse – Wikipedia” (a small part).",
                 ),
-                (
-                    "note",
-                    "The agent read part of the page: characters 20,001–39,000 "
-                    "of 39,000.",
-                ),
+                ("note", "The agent read the rest of the page."),
             ],
         )
         self.assertNotIn("sequence", messages[0])
@@ -302,8 +299,26 @@ class AgentSidebarTests(unittest.TestCase):
             [(m["role"], m["text"]) for m in sidebar.state["messages"]][3:],
             [
                 ("user", "And the tölt?"),
-                ("note", "The agent read “Horse gait” (the whole page, in 2 parts)."),
+                ("note", "The agent read “Horse gait” (the whole page)."),
             ],
+        )
+        # Further down a long page, after the part that went with a message:
+        # how far it has got, as Codex read on through "Horse – Wikipedia".
+        self.service.messages.post_user(task, "And their lifespan?")
+        self.service.tab_reading.requests[(task, "r5")] = {
+            "title": "Horse – Wikipedia",
+            "url": "https://en.example/Horse",
+            "state": "answered",
+        }
+        self.service.store.record_event(
+            task,
+            "tab_read.answered",
+            {"request_id": "r5", "offset": 7575, "length": 39994, "total": 99873},
+        )
+        sidebar.refresh()
+        self.assertEqual(
+            sidebar.state["messages"][-1]["text"],
+            "The agent read more of “Horse – Wikipedia” (about half so far).",
         )
 
     def test_pages_read_out_of_sight_show_in_the_chat(self):
