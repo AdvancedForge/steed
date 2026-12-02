@@ -214,10 +214,8 @@ class BrowserTests(unittest.TestCase):
             action.menu() for action in tabs.actions() if action.text() == "Tab Groups"
         )
         actions = {action.text(): action for action in groups.actions()}
-        with patch(
-            "browser.browser_window.QInputDialog.getText",
-            return_value=("Research", True),
-        ):
+        # Its name (and colour) in the group box.
+        with patch.object(self.window, "_ask_group", return_value=("Research", "")):
             actions["Set Current Tab Group…"].trigger()
         current = self.window.tabs[self.window.current_tab_index]
         self.assertEqual(current.group, "Research")

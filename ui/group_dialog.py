@@ -2,7 +2,11 @@
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
+    QComboBox,
+    QDialogButtonBox,
     QHBoxLayout,
+    QLabel,
+    QLineEdit,
     QListWidget,
     QListWidgetItem,
     QPushButton,
@@ -11,6 +15,36 @@ from PyQt6.QtWidgets import (
 
 from ui.html_dialog import HtmlSettingsDialog, needs_selection
 from ui.prompts import InputDialog as QInputDialog
+
+
+class GroupNameDialog(HtmlSettingsDialog):
+    """A tab's group in one small box, opening at the tab: its name and its
+    colour, as Chrome's group editor (the first group took a sub-menu, a
+    name box and no colour: everyday review, round 8)."""
+
+    def __init__(self, parent, colors, name="", color=""):
+        super().__init__(parent)
+        self.setWindowTitle("Tab group")
+        layout = QVBoxLayout(self)
+        layout.addWidget(QLabel("Name"))
+        self.name = QLineEdit(name)
+        self.name.setPlaceholderText("Work, Shopping, Trip…")
+        layout.addWidget(self.name)
+        layout.addWidget(QLabel("Colour"))
+        self.color = QComboBox()
+        # Automatic follows the browser's own colours (its accent first).
+        self.color.addItem("Automatic (matches Steed's colours)", "")
+        for key in colors:
+            self.color.addItem(key.title(), key)
+        self.color.setCurrentIndex(max(0, self.color.findData(color)))
+        layout.addWidget(self.color)
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.button(QDialogButtonBox.StandardButton.Ok).setText("Done")
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
 
 
 class GroupDialog(HtmlSettingsDialog):

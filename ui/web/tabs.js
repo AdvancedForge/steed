@@ -219,8 +219,9 @@ function groupChip(name, color, members, collapsed) {
   chip.style.setProperty("--group", color);
   chip.dataset.group = name;
   chip.setAttribute("aria-expanded", collapsed ? "false" : "true");
-  chip.title = `${name} · ${members} tab${members === 1 ? "" : "s"}${collapsed ? " (collapsed)" : ""}`;
-  if (collapsed) chip.append(element("span", "group-count", String(members)));
+  const count = `${members} tab${members === 1 ? "" : "s"}`;
+  chip.title = `${name} · ${count}: click to ${collapsed ? "show" : "fold"} them`;
+  if (collapsed) chip.append(element("span", "group-count", count));
   return chip;
 }
 

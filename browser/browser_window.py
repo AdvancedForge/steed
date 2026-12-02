@@ -8773,12 +8773,17 @@ class BrowserWindow(QMainWindow):
         )
         copy.setEnabled(not tab.url().isEmpty())
         menu.addSeparator()
+        # As in Chrome: a new group straight from the tab, named and coloured
+        # in one box; the groups there are, in a sub-menu once there are any.
+        fresh = menu.addAction(
+            "Add Tab to New Group…",
+            lambda: self._handle_group_rename_request(index, new=True),
+        )
+        fresh.setEnabled(not tab.pinned)
+        names = sorted(group.name for group in self.tab_manager.groups.values())
         groups = menu.addMenu("Add Tab to Group")
         groups.setEnabled(not tab.pinned)
-        groups.addAction("New Group…", lambda: self._handle_group_rename_request(index))
-        names = sorted(group.name for group in self.tab_manager.groups.values())
-        if names:
-            groups.addSeparator()
+        groups.menuAction().setVisible(bool(names))
         for name in names:
             action = groups.addAction(
                 name, lambda n=name: self._set_tab_group_existing(index, n)
@@ -9489,22 +9494,55 @@ class BrowserWindow(QMainWindow):
             corner.y() + strip.height() + 4,
         )
 
-    def _handle_group_rename_request(self, tab_index: int):
+    def _handle_group_rename_request(self, tab_index: int, new: bool = False):
+        """A tab's group, named and coloured in one small box at the tab: a
+        new name makes a group, another group's name joins it. new (Add Tab
+        to New Group…): a group of its own even if left unnamed."""
         if not 0 <= tab_index < len(self.tabs):
             return
-        name, ok = QInputDialog.getText(
+        tab = self.tabs[tab_index]
+        current = None if new else self.tab_manager.groups.get(tab.group_id)
+        answer = self._ask_group(tab, current)
+        if answer is None or tab not in self.tabs:
+            return
+        name, color = answer
+        tab_index = self.tabs.index(tab)
+        if not name and not new:
+            self._clear_tab_group(tab_index)
+            return
+        taken = {group.name for group in self.tab_manager.groups.values()}
+        if not name:
+            name = next(
+                f"Group {n}" if n > 1 else "Group"
+                for n in range(1, len(taken) + 2)
+                if (f"Group {n}" if n > 1 else "Group") not in taken
+            )
+        joining = name in taken and (current is None or current.name != name)
+        self._set_tab_group_existing(tab_index, name)
+        group = self.tab_manager.ensure_group(name)
+        if not joining and group.color != color:
+            # A group of its own (or this one) takes the colour chosen;
+            # joining another keeps that group's.
+            self.set_group_color(group.group_id, color)
+
+    def _ask_group(self, tab, current):
+        """The group box at tab, filled in from current (a group, or None):
+        (name, colour key) as answered, or None when cancelled."""
+        from ui.group_dialog import GroupNameDialog
+
+        box = GroupNameDialog(
             self,
-            "Tab Group",
-            "Group name:",
-            anchor=self._beside_tab(self.tabs[tab_index]),
-            size=(420, 240),
+            GROUP_COLORS,
+            current.name if current else "",
+            current.color if current else "",
         )
-        if ok:
-            group = name.strip() or None
-            if group:
-                self._set_tab_group_existing(tab_index, group)
-            else:
-                self._clear_tab_group(tab_index)
+        box.popup_anchor, box.popup_size = self._beside_tab(tab), (420, 300)
+        try:
+            if box.exec() != QDialog.DialogCode.Accepted:
+                return None
+            return box.name.text().strip(), box.color.currentData() or ""
+        finally:
+            box.deleteLater()
 
     def _set_tab_group_existing(self, tab_index: int, group_name: str):
         if 0 <= tab_index < len(self.tabs) and self.tabs[tab_index].pinned:
