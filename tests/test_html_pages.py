@@ -744,6 +744,41 @@ class HtmlPageTests(unittest.TestCase):
         )
         self.assertNotRegex(said, r"\b[Cc]olors?\b")
 
+    def test_tab_styles_are_pictures_to_choose_from(self):
+        # Design reviews (2026-12-02): "Rounded (Chrome-like)" named a
+        # competitor; each tab style is a small picture of itself.
+        from browser.layout_preferences import preferences_from_config
+
+        window, _, controller = self.loaded("style")
+        tiles = "[...document.querySelectorAll('.tab-styles [role=radio]')]"
+        self.wait_for(lambda: self.value(controller, f"{tiles}.length") == 5)
+        self.assertEqual(
+            self.value(controller, f"{tiles}.map(t => t.textContent)"),
+            ["Rounded", "Pills", "Underline", "Boxed", "Minimal"],
+        )
+        self.assertTrue(
+            self.value(
+                controller, f"{tiles}.every(t => t.querySelector('.thumb i.on'))"
+            )
+        )
+        self.assertEqual(
+            self.value(
+                controller,
+                f"{tiles}.filter(t => t.ariaChecked === 'true')"
+                ".map(t => t.dataset.value)",
+            ),
+            ["rounded"],
+        )
+        self.assertTrue(self.value(controller, "$('tab-style').hidden"))
+        self.value(
+            controller,
+            "document.querySelector('.tab-styles [data-value=pill]').click(); true",
+        )
+        self.wait_for(
+            lambda: preferences_from_config(window.config).tabs["style"] == "pill"
+        )
+        self.assertNotIn("Chrome", self.value(controller, "document.body.innerText"))
+
     def test_style_names_the_shortcuts_commands_have_now(self):
         from browser import shortcuts
 

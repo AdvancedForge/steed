@@ -143,6 +143,43 @@ function select(id, label, options, value) {
   }
   node.value = value; return field(id, label, node);
 }
+// Tab style: a picture of each style to choose from, not words such as
+// "Rounded (Chrome-like)" (design reviews, 2026-12-02). The list stays,
+// hidden, as what is saved.
+function tabStyles() {
+  const select = $('tab-style');
+  if (!select) return;
+  select.hidden = true;
+  const group = document.createElement('div');
+  group.className = 'tab-styles'; group.setAttribute('role', 'radiogroup');
+  if (select.labels[0]) { select.labels[0].id = select.labels[0].id || 'tab-style-label'; group.setAttribute('aria-labelledby', select.labels[0].id); }
+  const pick = value => {
+    select.value = value;
+    select.dispatchEvent(new Event('input', {bubbles: true})); select.dispatchEvent(new Event('change', {bubbles: true}));
+    sync();
+  };
+  const sync = () => { for (const tile of group.children) { const on = tile.dataset.value === select.value; tile.setAttribute('aria-checked', on); tile.tabIndex = on ? 0 : -1; } };
+  for (const option of select.options) {
+    const tile = document.createElement('button'), thumb = document.createElement('span'), name = document.createElement('span');
+    tile.type = 'button'; tile.className = 'tab-style'; tile.setAttribute('role', 'radio'); tile.dataset.value = option.value;
+    thumb.className = 'thumb thumb-' + option.value; thumb.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 3; i++) { const tab = document.createElement('i'); if (i === 1) tab.className = 'on'; thumb.append(tab); }
+    name.textContent = option.textContent;
+    tile.append(thumb, name);
+    tile.addEventListener('click', () => pick(option.value));
+    group.append(tile);
+  }
+  group.addEventListener('keydown', event => {
+    const tiles = [...group.children], at = tiles.indexOf(document.activeElement);
+    const step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[event.key];
+    if (!step || at < 0) return;
+    event.preventDefault();
+    const next = tiles[(at + step + tiles.length) % tiles.length];
+    pick(next.dataset.value); next.focus();
+  });
+  select.parentElement.append(group);
+  sync();
+}
 function widthState() { const width = $('tab-vertical_width'); if (width) width.disabled = !['left', 'right'].includes($('tab-position').value); }
 function layoutFields(layout, values = layout.values) {
   const grid = $('tab-fields'), flags = $('tab-flags');
@@ -162,6 +199,7 @@ function layoutFields(layout, values = layout.values) {
     box.addEventListener('input', () => { layoutDirty = true; });
     wrap.append(box, document.createTextNode(layout.labels[key])); flags.append(wrap);
   }
+  tabStyles();
   widthState();
   // Layout: the address bar's buttons, menus, sidebar and panels (a page
   // of its own until round 9).
