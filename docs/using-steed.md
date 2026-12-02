@@ -2368,7 +2368,10 @@ Extension pages (popups, options and background pages) don't get this yet.
 1. Go to **Profile → New Profile** to open the HTML settings/profile workspace.
 2. Enter a name under **New profile** and choose **Create and open in a new
    window** (or press Enter in the name, as in a dialog). The new profile opens in a window of its own; the window you were
-   in keeps its tabs. **Start with this window's look** (on unless you turn it
+   in keeps its tabs, and the new window says so at its top right (click the
+   note to bring your other window forward). **Create and switch this
+   window** shows the new profile in this window instead; its tabs are kept
+   for when you switch back (see 3). **Start with this window's look** (on unless you turn it
    off) gives it the style of the window you made it from (its colours, your
    CSS, glass, New Tab's background and whether the browser takes the photo's
    colours); off, it starts with Steed's. Either way, change it later in Style.
@@ -2377,7 +2380,8 @@ Extension pages (popups, options and background pages) don't get this yet.
    profile, on or off, pinned and limited to sites as here; their settings and
    sign-ins stay in this profile, since each profile has its own extensions.
    **New Profile in New Window** (`Ctrl+Alt+N`) starts it alike, with the
-   extensions, and its status bar names them. Tabs, layout and spacing are the
+   extensions, in a new window that says so, and its status bar names them.
+   **Profile → New Profile…** opens this form. Tabs, layout and spacing are the
    same in every profile already.
 
    Steed's colours follow the New Tab photo, which changes now and then (the

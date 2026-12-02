@@ -5071,6 +5071,7 @@ class BrowserWindow(QMainWindow):
         added = self.profile_manager.copy_extensions(clean, here)
         self._update_profile_shortcuts()
         window = self._pop_out_profile_named(clean)
+        self._opened_new_profile(window, clean)
         if added and window is not None:
             window.status_bar.showMessage(
                 f"{clean} has {profile_title(here)}'s extensions: "
@@ -5078,6 +5079,30 @@ class BrowserWindow(QMainWindow):
                 + ". Each profile has its own; their settings stay there.",
                 10000,
             )
+
+    def _opened_new_profile(self, window, name):
+        """A new profile's window, opened over this one, says so: one in front
+        of this window looked like this window switching and losing its tabs
+        (power review, round 13). A click brings this window forward."""
+        if window is None:
+            return
+        from ui.notifications import show_toast
+
+        def show():
+            if sip.isdeleted(self) or self._closing:
+                return
+            if self.isMinimized():
+                self.showNormal()
+            self.raise_()
+            self.activateWindow()
+
+        here = profile_title(self.profile_manager.current_profile_name)
+        show_toast(
+            window,
+            f"{profile_title(name)} opened in a new window",
+            f"Your {here} window is still open with its tabs. Click to show it.",
+            on_click=show,
+        )
 
     def _pop_out_profile_named(self, profile: str):
         try:

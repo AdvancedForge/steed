@@ -781,7 +781,7 @@ class SettingsDialog(QDialog):
             "save": {"values", "version"},
             "cancel": set(),
             "reset": set(),
-            "create": {"name", "look", "extensions"},
+            "create": {"name", "look", "extensions", "where"},
             "switch": {"profile"},
             "open_window": {"profile"},
             "rename": {"profile", "name"},
@@ -882,6 +882,8 @@ class SettingsDialog(QDialog):
                     raise ValueError("Choose whether it starts with this look.")
                 if type(command["extensions"]) is not bool:
                     raise ValueError("Choose whether it gets these extensions.")
+                if command["where"] not in ("window", "here"):
+                    raise ValueError("Choose a new window or this window.")
                 if not self.manager or not self.manager.create_profile(name):
                     raise ValueError(
                         "That profile name already exists or is unavailable."
@@ -896,8 +898,15 @@ class SettingsDialog(QDialog):
                     else []
                 )
                 # A new profile opens in a window of its own, as other
-                # browsers' profiles do: this window keeps its tabs.
-                self.window._pop_out_profile_named(name)
+                # browsers' profiles do: this window keeps its tabs. Or this
+                # window switches to it, its tabs kept for switching back.
+                here = command["where"] == "here"
+                if here:
+                    leaving = self.manager.current_profile_name
+                    self.window._switch_to_profile(name)
+                else:
+                    opened = self.window._pop_out_profile_named(name)
+                    self.window._opened_new_profile(opened, name)
                 took = [
                     part
                     for part, on in (
@@ -909,9 +918,18 @@ class SettingsDialog(QDialog):
                     )
                     if on
                 ]
-                self._notice = f"Created {name} and opened it in a new window" + (
-                    f", with {' and '.join(took)}." if took else "."
-                )
+                self._notice = (
+                    f"Created {name} and switched this window to it"
+                    if here
+                    else f"Created {name} and opened it in a new window"
+                ) + (f", with {' and '.join(took)}." if took else ".")
+                if here:
+                    from services.start_pages import profile_title
+
+                    self._notice += (
+                        f" {profile_title(leaving)}'s tabs are kept for when you "
+                        "switch back."
+                    )
             elif action in ("switch", "open_window"):
                 name = self._target(command["profile"])
                 if action == "switch":

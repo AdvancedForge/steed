@@ -99,7 +99,7 @@ window.steedUI = {render(next) {
   document.body.classList.toggle('settings-clean', !next.dirty && !next.review && !next.error && !notice);
   text('profile-intent', {rename: 'Choose an inactive profile below, then select Rename.', archive: 'Choose an inactive profile below, then select Delete. Its data is kept, so it can be recovered.', switch: 'Switch here or use the Profile quick-switch shortcuts.'}[next.intent] || '');
   for (const b of document.querySelectorAll('[data-destination]')) b.dataset.unavailable = String(!next.window_links);
-  $('create-profile').dataset.unavailable = String(!next.profiles_available);
+  for (const id of ['create-profile', 'create-profile-here']) $(id).dataset.unavailable = String(!next.profiles_available);
   // Each profile has its own extensions: a new one can start with these.
   const extensions = next.extensions || [];
   show('new-profile-extensions-row', extensions.length > 0);
@@ -177,7 +177,8 @@ document.addEventListener('click', event => {
   if (action === 'rename_form') { renameTarget = profile; $('rename-name').value = state.profiles.find(p => p.id === profile).name; show('rename-form', true); $('rename-name').focus(); }
   else if (action === 'cancel_rename') { renameTarget = null; show('rename-form', false); }
   else if (action === 'review_rename') command('rename', {profile: renameTarget, name: $('rename-name').value}, true);
-  else if (action === 'create') command('create', {name: $('new-profile-name').value, look: $('new-profile-look').checked, extensions: !$('new-profile-extensions-row').hidden && $('new-profile-extensions').checked}, true);
+  // A new window (the main button, and Enter), or this window, keeping its tabs.
+  else if (action === 'create') command('create', {name: $('new-profile-name').value, look: $('new-profile-look').checked, extensions: !$('new-profile-extensions-row').hidden && $('new-profile-extensions').checked, where: button.dataset.where === 'here' ? 'here' : 'window'}, true);
   else if (action === 'confirm') command('confirm', {review: state.review.id}, true);
   else if (['switch', 'open_window', 'archive'].includes(action)) command(action, {profile}, true);
   else if (action === 'open') {
