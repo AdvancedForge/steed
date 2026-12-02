@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from PyQt6 import sip
-from PyQt6.QtCore import QCoreApplication, QEvent
+from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 import browser.tab_manager as tab_manager
@@ -312,6 +312,23 @@ class ProfileSessionTests(unittest.TestCase):
             [t.title.text() for t in work._toasts],
             ["Global is open in another window too"],
         )
+
+    def test_a_window_of_new_tabs_alone_is_not_kept_to_reopen(self):
+        window = self.window
+        other = self.second_window([])
+        window.profile_manager.create_profile("Work")
+        other._switch_to_profile("Work")
+        self.assertEqual(window.closed_windows(), [])
+        self.assertNotIn("kept", other.status_bar.currentMessage())
+        # One tab kept says so in the singular.
+        other._switch_to_profile("global")
+        other.tabs[0].setUrl(QUrl("https://example.org/only"))
+        other._save_current_tabs()
+        other._switch_to_profile("Work")
+        self.assertIn(
+            "Global's 1 tab is kept for this window", other.status_bar.currentMessage()
+        )
+        self.assertIn("to see it again", other.status_bar.currentMessage())
 
 
 if __name__ == "__main__":

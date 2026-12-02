@@ -4960,7 +4960,12 @@ class BrowserWindow(QMainWindow):
         kept = 0
         if self.tab_manager:
             self._save_current_tabs()
-            kept = self.tab_manager.park()
+            if self._only_new_tabs(self.tab_manager.tab_states):
+                # Nothing to come back to (as Chrome keeps no closed window
+                # of New Tabs alone): not listed as a window to reopen.
+                self.tab_manager.release()
+            else:
+                kept = self.tab_manager.park()
         # Switch profile
         self.profile_manager.switch_to_profile(profile_name)
         # Reinitialize managers for new profile
@@ -4979,13 +4984,26 @@ class BrowserWindow(QMainWindow):
         if kept:
             self._profile_windows_changed(leaving)
             keys = self._quick_switch_keys(leaving)
+            many = kept != 1
             self.status_bar.showMessage(
-                f"{profile_title(leaving)}'s {kept} tab{'s' * (kept != 1)} are kept "
-                "for this window: switch back"
+                f"{profile_title(leaving)}'s {kept} tab{'s' * many} "
+                + ("are" if many else "is")
+                + " kept for this window: switch back"
                 + (f" ({keys})" if keys else "")
-                + " to see them again.",
+                + (" to see them again." if many else " to see it again."),
                 8000,
             )
+
+    @staticmethod
+    def _only_new_tabs(states):
+        """Whether a window's tabs are New Tabs, Welcome and blank pages alone."""
+        from services.start_pages import NEW_TAB, page_name
+
+        return all(
+            state.url in ("", "about:blank", NEW_TAB, "steed:welcome")
+            or page_name(QUrl(state.url)) is not None
+            for state in states
+        )
 
     def _profile_menu_showing(self):
         """In incognito the same item (and shortcut) takes you back, and
