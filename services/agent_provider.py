@@ -23,6 +23,25 @@ def signin_problem(text):
     return isinstance(text, str) and bool(SIGNIN_WORDS.search(text))
 
 
+# What an agent's runtime says when the agent called a tool the wrong way
+# (Claude Code's "Input validation error: 'source' is a required property",
+# followed by the tool's whole input schema; an MCP "Invalid arguments"):
+# the call never reached Steed, and the agent reads it and calls again. Its
+# own slip, so no note in the chat (round 10: the schema showed up in the
+# chat, beside the "Let Claude Code use this tab?" prompt).
+WRONG_CALL = re.compile(
+    r"input validation error|invalid arguments|is a required property|"
+    r"additional properties are not allowed|input schema",
+    re.IGNORECASE,
+)
+
+
+def wrong_call(text):
+    """Whether a failed tool call was the agent's own wrong call (missing or
+    unknown arguments), which it corrects itself."""
+    return isinstance(text, str) and bool(WRONG_CALL.search(text))
+
+
 def steed_answer(text):
     """Whether a failed tool call's text is Steed's own answer (a JSON
     refusal it already shows); anything else never reached Steed."""
@@ -97,8 +116,11 @@ PLAIN_WORDS = (
 
 
 def tools_note(agent, detail):
-    """The chat's note when the agent's Steed tools failed to start."""
-    detail = " ".join(str(detail or "").split())[:160]
+    """The chat's note when the agent's Steed tools failed to start: what
+    the runtime said in plain words, its first line, without any technical
+    dump (a JSON schema or payload) that follows."""
+    detail = re.split(r"[\n{\[]", str(detail or ""), maxsplit=1)[0]
+    detail = " ".join(detail.split())[:160].rstrip(" :;,-")
     return (
         f"{agent} couldn't reach Steed's browser tools"
         + (f" ({detail})" if detail else "")

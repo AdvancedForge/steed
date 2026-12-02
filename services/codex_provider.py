@@ -21,6 +21,7 @@ from services.agent_provider import (
     steed_answer,
     tools_note,
     usage,
+    wrong_call,
 )
 from services.agent_tools import TOOLS
 from services.command_broker import require_owner_thread
@@ -606,6 +607,7 @@ class CodexProvider(AgentProvider):
             and item.get("status") == "failed"
             and isinstance(error, dict)
             and not steed_answer(error.get("message"))
+            and not wrong_call(error.get("message"))
         ):
             self.noted.emit(tools_note(self.agent_name, error.get("message")))
 

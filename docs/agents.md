@@ -711,8 +711,12 @@ When an agent's call to Steed's own tools fails before it reaches Steed (Claude
 Code's tool error, Codex's failed tool call or its Steed tools not starting, an
 ACP agent's failed `steed` tool), the chat shows a short note, for example
 **Codex couldn't reach Steed's browser tools (failed to spawn code-mode
-host)**: nothing was done in the browser. Calls Steed itself refused are not
-noted again; they show as the last tool failure.
+host)**: nothing was done in the browser. The note keeps to the runtime's
+first words, never a schema or payload dump. Calls Steed itself refused are not
+noted again; they show as the last tool failure. Nor is the agent's own wrong
+call (Claude Code's "Input validation error: 'request_id' is a required
+property", with the tool's schema): it reads that and calls again, so the chat
+shows nothing for it.
 
 Steed closing a chat, idle or mid-turn, is recorded as **interrupted**, never
 as a cancellation you did not ask for; so is a turn cut off by a dropped
