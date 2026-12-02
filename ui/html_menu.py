@@ -13,6 +13,8 @@ from ui.menu_layout import ICONS, label
 
 # A compact popup: rows and separators in pixels (see menu.css).
 WIDTH, ROW, SEPARATOR, MAX_HEIGHT = 290, 31, 11, 460
+# A panel grows to fit its longest label and shortcut, up to this.
+MAX_WIDTH = 440
 # The ☰ menu itself is as tall as its rows (up to the screen): it holds
 # what people open it for, Quit last, and scrolling hid that.
 ROOT_MAX_HEIGHT = 760
@@ -70,6 +72,8 @@ class HtmlMenu(QDialog):
         self.timer.timeout.connect(self.publish)
         menu.aboutToShow.emit()
         self.anchor = anchor
+        # The panel this sub-menu opened beside (it stays clear of it).
+        self.beside = beside
         place_popup(self, owner, anchor, (WIDTH, self._height(menu)))
         if trigger is not None and anchor is not None and self.y() < anchor.y():
             # A dropdown stays below its button, never over it: shorter, its
@@ -168,6 +172,28 @@ class HtmlMenu(QDialog):
             height = min(height, bottom - self.y())
         self.resize(self.width(), max(120, height))
 
+    def _widen(self, width):
+        """As wide as the page asks for its labels (up to MAX_WIDTH), on the
+        screen and clear of the panel it opened beside."""
+        width = min(max(width, WIDTH), MAX_WIDTH)
+        if width <= self.width():
+            return
+        area = QRect(self.geometry())
+        area.setWidth(width)
+        screen = self.screen().availableGeometry() if self.screen() else None
+        beside = self.beside
+        if beside is not None and self.geometry().right() < beside.left():
+            # Opened on the left of its menu: it grows leftward.
+            area.moveRight(beside.left() - 4)
+        elif screen is not None and area.right() > screen.right():
+            if beside is not None and beside.left() - width - 4 >= screen.left():
+                area.moveRight(beside.left() - 4)
+            else:
+                area.moveRight(screen.right())
+        if screen is not None and area.left() < screen.left():
+            area.moveLeft(screen.left())
+        self.setGeometry(area)
+
     def _colors(self):
         """The toolbar's colours, so the menu matches the browser around it."""
         colors = getattr(getattr(self.owner, "address_bar", None), "colors", None)
@@ -256,6 +282,10 @@ class HtmlMenu(QDialog):
         if command.get("action") == "settings":
             self.close_all()
             self.owner._open_settings(self.section)
+            return
+        if command.get("action") == "fit":
+            if type(command.get("width")) is int:
+                self._widen(command["width"])
             return
         if command.get("action") == "back" and len(self.stack) > 1:
             self.stack.pop()

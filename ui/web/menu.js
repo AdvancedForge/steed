@@ -1,8 +1,19 @@
 let bridge = null, state = null, context = null, sequence = 0, key = null, hover = null;
-function command(action, id, button) {
+function command(action, id, button, extra = {}) {
   if (!bridge || !state) return;
   const rect = button?.getBoundingClientRect();
-  bridge.dispatch(JSON.stringify({generation: STEED_GENERATION, context, sequence: ++sequence, action, id, x: rect ? Math.min(innerWidth, rect.right) : 0, y: rect ? rect.top : 0}));
+  bridge.dispatch(JSON.stringify({generation: STEED_GENERATION, context, sequence: ++sequence, action, id, x: rect ? Math.min(innerWidth, rect.right) : 0, y: rect ? rect.top : 0, ...extra}));
+}
+// A label cut short ("Clear Browsing Dat…"): the panel asks to be as wide as
+// its longest label and shortcut (Steed keeps it within a limit).
+// (Measured to the fraction of a pixel: half a pixel short already cuts.)
+function fitLabels() {
+  const text = document.createRange();
+  const extra = Math.max(0, ...[...document.querySelectorAll('nav .label')].map(label => {
+    text.selectNodeContents(label);
+    return text.getBoundingClientRect().width - label.getBoundingClientRect().width;
+  }));
+  if (extra > 0.01) command('fit', null, null, {width: Math.ceil(innerWidth + extra + 2)});
 }
 // Line icons (24px grid, drawn in the row's ink) for the items people look for.
 const ICONS = {
@@ -77,6 +88,9 @@ window.steedUI = {render(next) {
   document.body.classList.toggle('bare', !!next.bare);
   document.querySelector('footer').hidden = !!next.context_menu || !!next.plain;
   document.getElementById('back').hidden = !next.back;
+  // Measured once laid out, at every update (the first can come before
+  // the panel has its size).
+  requestAnimationFrame(fitLabels);
   const signature = JSON.stringify(next.rows); if (key === signature) return true; key = signature;
   const items = document.getElementById('items'); items.replaceChildren();
   items.classList.toggle('marks', next.rows.some(row => row.checkable || row.checked));
