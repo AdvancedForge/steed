@@ -7,6 +7,40 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**What the tenth reviews found — December 2, 2026.** The three users rated
+Steed 6, 6 and 6 out of 10, with no crashes. Fixed:
+- *Agents*: an agent reads Steed's current layout and memory mode and
+  changes just the values asked (the popup lists each, "Side tab width:
+  240 px → 200 px"); an agent's own wrong tool call leaves no schema text in
+  the chat; pages read in a private window get a line in the chat; an agent
+  holding your tab asks once, in plain words, before it reads other sites;
+  the steps log names each page, drops an empty sign-in from addresses and
+  uses this computer's clock, and Approvals' Activity tab shows its
+  activity; chats in Approvals are named by their question with a date, and
+  say truly why they stopped; Take Back reads "Take back tab"; Give Tab
+  Control is in the palette and the Agents menu.
+- *Chat*: a question naming an open tab ("my RTINGS tab") sends that tab,
+  and the palette and address bar say which goes; typing after switching
+  assistant goes to the new chat, and Enter while it connects sends once it
+  is ready; token details fold away again and "Your tab is yours again" is
+  one quiet line; the model menu reads whole; a chat on a Claude plan says
+  so with its tokens, the dollars at API prices in the details.
+- *Browsing*: middle-click and Ctrl+click open bookmarks in a background tab
+  (bar, folders, manager); close buttons show on tabs wide enough, and
+  widths hold after any close while the pointer is on the strip; the ☰ menu
+  works by keyboard and one click outside closes it; steed:everything and
+  steed:extensions open, and an unknown steed: page is Steed's own;
+  Steed's pages open as tabs from every menu; links have Open Link in
+  Incognito Window; Tools fits and More Tools is gone; the media button
+  leads with play or pause; the agent's banner is a small pill at the foot
+  of the page.
+- *Power*: incognito says whose bookmarks it shows (the profile it was
+  opened from, as Chrome); a new profile starts with this window's look and
+  extensions (both switches); an added extension offers to reload the tabs
+  it runs on; the empty page under each Steed page goes, saving about 60 MB
+  with Settings and Memory open; Style shows one status line and your own
+  accent reaches its buttons' hover.
+
 **What the ninth reviews found — December 1, 2026.** The three users rated
 Steed 6, 6 and 5.5 out of 10, with no crashes. Fixed:
 - *Agents*: cancelling YOLO's confirmation leaves the menu on the mode that
