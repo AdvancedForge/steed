@@ -866,7 +866,9 @@ browsing data):
   DNS over HTTPS, with Cloudflare, Google, Quad9, Mullvad or any https://
   server (Other…). **On, with your computer's DNS if it fails** falls back when
   the provider can't be reached; **On only** never does, so sites stop loading
-  instead. It applies at once to every profile, incognito included. (Qt
+  instead. Its caption says what it does as set ("Off: your network can see
+  which sites you look up"). It applies at once to every profile, incognito
+  included. (Qt
   WebEngine has the setting, but PyQt6 doesn't expose it, so
   `browser/webengine.py` calls Qt's own function.)
 - **Warn about dangerous sites** (on, Settings → Privacy & security): pages on public

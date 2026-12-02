@@ -904,6 +904,24 @@ class HtmlSettingsTests(unittest.TestCase):
             )
             self.wait_for(lambda: cleared.called)
 
+    def test_secure_dns_says_what_it_does_as_it_is_set(self):
+        # "Your network can't see…" showed while Secure DNS was Off (power,
+        # round 9).
+        _, dialog = self.loaded(section="privacy")
+        said = "document.getElementById('secure_dns_said').textContent"
+        self.wait_for(lambda: self.value(dialog, said).startswith("Off:"))
+        self.assertIn("can see", self.value(dialog, said))
+        self.choose(dialog, "secure_dns", "strict")
+        self.wait_for(lambda: self.config.get("secure_dns") == "strict")
+        self.assertEqual(
+            self.value(dialog, said),
+            "Your network can't see or change which sites you look up.",
+        )
+        self.choose(dialog, "secure_dns", "automatic")
+        self.wait_for(lambda: "unless" in self.value(dialog, said))
+        self.choose(dialog, "secure_dns", "off")
+        self.wait_for(lambda: self.value(dialog, said).startswith("Off:"))
+
     def test_shortcuts_it_mentions_are_the_ones_commands_have_now(self):
         from browser import shortcuts
 

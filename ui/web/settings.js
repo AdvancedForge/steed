@@ -235,6 +235,12 @@ function syncDnsChoice() {
   if (!choice.dataset.custom) choice.value = known ? field.value : 'custom';
   $('secure_dns_custom').hidden = choice.value !== 'custom';
   $('secure_dns_more').hidden = $('secure_dns').value === 'off';
+  // What it does as it is set: "can't see" read as true while it was Off.
+  $('secure_dns_said').textContent = {
+    off: 'Off: your network can see which sites you look up.',
+    automatic: "Your network can't see or change which sites you look up, unless the provider can't be reached.",
+    strict: "Your network can't see or change which sites you look up.",
+  }[$('secure_dns').value] || '';
 }
 if ($('secure_dns_choice')) {
   $('secure_dns_choice').addEventListener('change', () => {
