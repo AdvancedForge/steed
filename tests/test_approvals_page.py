@@ -88,6 +88,27 @@ class ApprovalsPageTests(unittest.TestCase):
                 self.assertTrue(box["value"])
                 self.assertIn(text, box["value"])
 
+    def test_chats_are_named_by_what_they_were_about_with_a_date(self):
+        # Round 10 (ai): three rows read "Claude Code conversation" and one
+        # "Codex conversation", with no title or date.
+        asked = self.service._create("Claude Code conversation")
+        self.service.messages.post_user(asked.task_id, "How long do horses live?")
+        silent = self.service._create("Codex conversation")
+        other = self.service._create("Tidy my settings")
+        with local_zone("America/Toronto"):
+            dialog = self.dialog()
+            names = {
+                task.task_id: dialog.table.item(row, 0).text()
+                for row, (task, _) in enumerate(dialog._rows)
+            }
+            started = datetime.fromisoformat(asked.created_at).astimezone()
+        when = f"{started.day} {started:%b %H:%M}"
+        self.assertEqual(
+            names[asked.task_id], f"How long do horses live? · Claude Code · {when}"
+        )
+        self.assertTrue(names[silent.task_id].startswith("New chat · Codex · "))
+        self.assertTrue(names[other.task_id].startswith("Tidy my settings · "))
+
 
 if __name__ == "__main__":
     unittest.main()

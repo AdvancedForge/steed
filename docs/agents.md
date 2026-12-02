@@ -296,8 +296,11 @@ offer no tools.
 
 ## Replaying what an agent did
 
-**Agents → Approvals…** lists your chats and tasks with their state in
-plain words (Open, Done, Stopped when Steed closed…) and what access they have.
+**Agents → Approvals…** lists your chats and tasks by what they were about
+(a chat's title, from its first message, as the chat list shows it), the agent
+and when they started ("How long do horses live? · Claude Code · 1 Dec 23:24"),
+with their state in plain words (Open, Done, Stopped when Steed closed…) and
+what access they have.
 Below, **Permissions**, **Activity** and **Steps** are always there; the other
 sections (Notes and drafts, Files, App connections, Suggested layouts, Panels,
 Page suggestions, Programs, Downloads, Receipts, Saved approvals, Follow-up)

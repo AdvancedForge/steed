@@ -3,6 +3,7 @@
 import json
 import sqlite3
 from dataclasses import asdict
+from datetime import datetime
 from uuid import uuid4
 
 from PyQt6 import sip
@@ -50,6 +51,27 @@ ACCESS_STATES = {
 }
 # Shown whether or not there is anything in them yet.
 ALWAYS_SHOWN = ("Permissions", "Activity", "Steps")
+
+
+def task_name(task, opener=None):
+    """A chat or task as a person tells them apart: what it was about (the
+    chat list's title, from its first message), the agent, and when it
+    started on this computer's clock: "How long do horses live? · Claude
+    Code · 1 Dec 23:24" (round 10 listed three "Claude Code conversation"
+    rows and nothing else)."""
+    from ui.agent_sidebar import chat_choice
+
+    choice = chat_choice(task, False, opener)
+    parts = [choice["title"][:120]]
+    if choice["agent"]:
+        parts.append(choice["agent"])
+    try:
+        started = datetime.fromisoformat(task.created_at).astimezone()
+    except (TypeError, ValueError):
+        started = None
+    if started is not None:
+        parts.append(f"{started.day} {started:%b %H:%M}")
+    return " · ".join(parts)
 
 
 class TaskDialog(HtmlSettingsDialog):
@@ -445,16 +467,18 @@ class TaskDialog(HtmlSettingsDialog):
         self.table.blockSignals(True)
         try:
             self._rows = []
+            openers = {}
             if not self.service._closed and not self.service.failure:
                 for task in self.service.store.list_tasks():
                     grants = self.service.store.grants(task.task_id)
                     self._rows.append((task, grants[-1] if grants else None))
+                openers = self.service.messages.openers()
             self.table.setRowCount(len(self._rows))
             selected_row = -1
             for row, (task, grant) in enumerate(self._rows):
                 for column, text in enumerate(
                     (
-                        " ".join(task.objective.split())[:120],
+                        task_name(task, openers.get(task.task_id)),
                         TASK_STATES.get(task.status, task.status),
                         ACCESS_STATES.get(grant.status, grant.status)
                         if grant
