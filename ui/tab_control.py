@@ -24,6 +24,12 @@ SEND_KEY = "agent_tab_buttons"
 # One wording for the choice, the popup's sentence and the banner above the
 # tab, so they never seem to say different things.
 YOU_PRESS = "You press buttons and send forms yourself"
+# The banner's button: the tab comes back to you and the agent stops using
+# it (round 10: "Take Back" alone read as jargon). Said the same everywhere.
+TAKE_BACK = "Take back tab"
+TAKE_BACK_TIP = (
+    "Your tab comes back to you and the agent stops using it. The chat goes on."
+)
 SEND_CHOICES = (
     ("ask", YOU_PRESS),
     ("send", "It may press buttons and send forms"),
@@ -82,7 +88,7 @@ PLAIN_ERRORS = {
     "This tab is already shared with another task": "Another chat is using this "
     "tab. Take it back there first.",
     "Take back this tab before delegating it again": "An agent is already using "
-    "this tab. Press Take Back at its top first.",
+    f"this tab. Press {TAKE_BACK} at its top first.",
     "Close this tab's Developer Tools before delegating": "Close this tab's "
     "Developer Tools first.",
     "Choose tabs from one named profile": "Choose tabs from one profile.",
@@ -136,8 +142,8 @@ def details(profile, views, send_forms):
             if send_forms
             else ". It can't press buttons or send forms."
         ),
-        "It stops when you press Take Back, at the top of the tab, or after "
-        "10 minutes.",
+        f"It stops using the tab when you press {TAKE_BACK} at its top, or "
+        "after 10 minutes.",
     ]
     if send_forms:
         lines.append(

@@ -1880,8 +1880,10 @@ class BrowserWindow(QMainWindow):
         self.live_label.setTextFormat(Qt.TextFormat.PlainText)
         self.live_label.setWordWrap(True)
         live_layout.addWidget(self.live_label, 1)
-        self.take_back_button = QPushButton("Take Back")
-        self.take_back_button.setToolTip("Stop the agent using this tab")
+        from ui.tab_control import TAKE_BACK, TAKE_BACK_TIP
+
+        self.take_back_button = QPushButton(TAKE_BACK)
+        self.take_back_button.setToolTip(TAKE_BACK_TIP)
         self.take_back_button.setProperty("primary", True)
         self.take_back_button.clicked.connect(self._take_back_current_tab)
         live_layout.addWidget(self.take_back_button)
@@ -4249,8 +4251,8 @@ class BrowserWindow(QMainWindow):
             "forms, sign in and download files, in every chat. Websites and what "
             "agents read can contain harmful instructions, so turn it on only for "
             "agents you trust.\n\n"
-            "The banner over a tab an agent uses stays, with Take Back, and Pause All "
-            "Agents stops everything. Your saved passwords are never handed to "
+            "The banner over a tab an agent uses stays, with Take back tab, and "
+            "Pause All Agents stops everything. Your saved passwords are never handed to "
             "agents: Steed types them in itself.\n\n"
             "Your site rules still apply: sites set to Never stay off, and "
             + (
@@ -5953,15 +5955,17 @@ class BrowserWindow(QMainWindow):
 
     def _live_control_text(self, service, task_id):
         """Who is using the tab, in words: "Codex is using this tab…", or once
-        its reply is done (control stays until Take Back): "Codex is done ·
-        Take Back, or ask it something else"."""
+        its reply is done (control stays until Take back tab): "Codex is done
+        · Take back tab, or ask it something else"."""
         providers = self.profile_manager.registry._agent_providers
         name = providers.agent_names.get(task_id) if providers is not None else None
         activity = providers.activity(task_id) if providers is not None else None
         if activity is None or activity["state"] != "ready" or activity["queued"]:
             self._agents_done.discard(task_id)  # Working again.
         elif name and task_id in self._agents_done:
-            return f"{name} is done · Take Back, or ask it something else"
+            from ui.tab_control import TAKE_BACK
+
+            return f"{name} is done · {TAKE_BACK}, or ask it something else"
         if name:
             who = f"{name} is using this tab"
         else:

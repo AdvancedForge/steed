@@ -735,7 +735,7 @@ class LiveTabsTests(unittest.TestCase):
                 self.assertNotRegex(text, r"\d+ actions")
                 self.assertNotIn("•", text)
                 self.assertIn("after 10 minutes", text)
-                self.assertIn("Take Back", text)
+                self.assertIn("press Take back tab at its top", text)
                 self.assertIn("Where: your work profile", text)
                 for line in lines:
                     self.assertLessEqual(len(line.split()), 30, line)
@@ -768,6 +768,14 @@ class LiveTabsTests(unittest.TestCase):
         self.assertLess(bar.top() - page.top(), 20)
         self.assertLessEqual(abs(bar.center().x() - page.center().x()), 2)
         self.assertGreaterEqual(bar.height(), window.take_back_button.height())
+        # Round 10 (ai): "Take Back" alone read as jargon; it says what comes
+        # back, and its tip what happens to the agent.
+        self.assertEqual(window.take_back_button.text(), "Take back tab")
+        self.assertEqual(
+            window.take_back_button.toolTip(),
+            "Your tab comes back to you and the agent stops using it. The chat "
+            "goes on.",
+        )
         # A sidebar opening narrows the pages: the banner follows.
         window.resize(window.width() - 200, window.height())
         self.wait_for(
@@ -802,7 +810,7 @@ class LiveTabsTests(unittest.TestCase):
             providers.replied.emit(task)
             self.assertEqual(
                 window.live_label.text(),
-                "Claude Code is done · Take Back, or ask it something else",
+                "Claude Code is done · Take back tab, or ask it something else",
             )
             self.assertTrue(window.live_bar.isVisible())  # Still its tab.
             # Asked something else: it works again, and says so.
