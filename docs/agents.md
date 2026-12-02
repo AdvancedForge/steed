@@ -15,10 +15,14 @@ and Watch This Page) and Help Me Write in the page menu, New Tab's errands and i
 ordinary search) and the agent sidebar (Ctrl+Shift+A) are hidden, also from
 the command palette. Nothing is deleted. Watches and automations that use an
 agent (a watch that judges what changed or acts on it, an automation with an
-Ask, Chat, Skill or Decide step) pause with it; when some would keep running
-without an agent (a watch that only says a page changed, an automation that
-reads, notifies or saves), Steed says how many and offers **Also pause these**
-or **Keep them running**. Turning agent features on again resumes what it
+Ask, Chat, Skill or Decide step) pause with it. Turning it off in Settings asks
+first: **Turn off agent features?** says in one line what goes away and how
+many watches and automations pause, with **Keep them on** (or Escape) and
+**Turn off**; when some would keep running without an agent (a watch that
+only says a page changed, an automation that reads, notifies or saves), the
+same question names them and offers **Also pause the N that don't use an
+agent**. Turned off elsewhere (the command palette, steed:config), Steed says
+how many and offers **Also pause these** or **Keep them running**. Turning agent features on again resumes what it
 paused, never one you had paused yourself. Finer
 choices stay where they were: New Tab's errands alone (Customize New Tab),
 the menus' order (Layout).
@@ -28,7 +32,10 @@ Sidebar, Ask About This Page, Watches, Automations, Agent Activity, Pause All
 Agents, the tour (What Can My Assistant Do?) and **Agent Settings…**, which
 opens Settings → Agents. Everything else is listed there (**More for your
 agents**: Skills, Agent dashboards, Website chats, Add an assistant, App
-connections and Agent files; and the permissions and connection setup cards),
+connections and Agent files; and the permissions and connection setup cards;
+Website chats opens a page of its own in Settings, with a card for each
+chatbot's website and for the current tab, sharing instructions and the
+chatbot relay, and **‹ Agents** back),
 and the command palette still finds each item under *Agents › Agent Settings*
 (Agents in a Tab, Agent permissions, Approvals, Enable Local Agent
 Access…), with its shortcut. Pointing at an item

@@ -180,6 +180,9 @@ body.workspace-page { display: block; }
 .control[data-role=note] { color: var(--muted); font-size: var(--text-xs); }
 /* What something gave (an automation's run), to read: ink, as written. */
 .control[data-role=result] { color: var(--ink); font-size: var(--text-md); line-height: 1.6; white-space: pre-wrap; }
+/* "✓ Saved" in a section for a moment after a change (Ad blocking): the
+   check Settings shows beside a setting. */
+.control[data-role=saved] { color: var(--success); font-size: var(--text-xs); font-weight: var(--weight-label); }
 
 /* A card: one large choice, its title and a line saying what it is. */
 .control.button[data-role=card] { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px;

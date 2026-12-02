@@ -38,21 +38,23 @@ LABELS = {
     "new_tab_button": "New tab button",
     "grouping": "Grouping",
     "overflow": "When tabs don't fit",
-    "accent": "Accent",
+    # Not "Accent": Style → Colours' Accent colour is another setting.
+    "accent": "Tab accent",
     "favicons": "Site icons",
     "tab_count": "Tab count",
     "vertical_width": "Side tab width",
 }
 
 VALUE_LABELS = {
+    # The same words in Settings → View and Style (one home per setting).
     "top": "Top",
     "bottom": "Bottom",
-    "left": "Left side (vertical)",
-    "right": "Right side (vertical)",
-    "rounded": "Rounded (Chrome-like)",
+    "left": "Left side",
+    "right": "Right side",
+    "rounded": "Rounded",
     "pill": "Pills",
     "underline": "Underline",
-    "boxed": "Boxed (classic)",
+    "boxed": "Boxed",
     "minimal": "Minimal",
     "hover": "On hover and active tab",
     "always": "Always",

@@ -144,14 +144,13 @@ class ManagementPageTests(unittest.TestCase):
         self.assertIs(window._current_browser_tab(), tab)
         self.assertEqual(memory.workspace_name, "memory")
         self.wait_for(lambda: window.settings_dialog.state["section"] == "everything")
-        # Settings itself has no such link, and says it holds every page.
+        # Settings itself has no such link; its nav leads to every page.
         self.assertFalse(self.value(window.settings_dialog, f"!!{link}"))
-        self.assertIn(
-            "every Steed page is under Everything",
+        self.assertTrue(
             self.value(
                 window.settings_dialog,
-                "document.getElementById('settings-whole').textContent",
-            ),
+                "!!document.querySelector('.settings-nav [data-section=everything]')",
+            )
         )
 
     def test_history_shows_each_day_under_its_heading_with_site_icons(self):

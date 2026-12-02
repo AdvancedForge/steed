@@ -50,7 +50,7 @@ from browser import webengine
 from ui.html_surface import HtmlSurface
 from ui.interface_mode import native
 
-ROLES = ("quote", "note", "card", "warning", "result", "panes")
+ROLES = ("quote", "note", "card", "warning", "result", "panes", "saved")
 # A table row that heads the rows under it (History's Today, Yesterday…): its
 # first cell spans the row, and it is never selected.
 HEADING_ROLE = Qt.ItemDataRole.UserRole + 41

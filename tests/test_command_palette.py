@@ -190,7 +190,10 @@ class CommandPaletteTests(unittest.TestCase):
         self.assertIn(["Setting", "Dark appearance", "Settings › View"], rows(">dark"))
         found = rows("dark")
         self.assertEqual(found[0][:2], ["Setting", "Dark appearance"])
-        self.assertIn(["Setting", "Tabs", "Settings › View"], rows("vertical tabs"))
+        # By its name, the same in Settings → View and Style.
+        self.assertIn(
+            ["Setting", "Tab position", "Settings › View"], rows("vertical tabs")
+        )
         # Not a form's fields (a new profile's name).
         self.assertNotIn("Profile name", [title for _, title, _ in rows("profile")])
         rows("dark")

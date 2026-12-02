@@ -8,7 +8,7 @@ function chromeFields() {
     const note = document.createElement('code'), clear = document.createElement('button');
     heading.htmlFor = 'chrome-' + key; heading.textContent = label;
     input.id = heading.htmlFor; input.type = 'color'; input.value = chrome[key] || state.chrome_auto[key] || '#000000';
-    const mark = () => { note.textContent = chrome[key] ? 'Yours · ' + chrome[key] : 'Automatic · ' + (state.chrome_auto[key] || ''); clear.hidden = !chrome[key]; };
+    const mark = () => { note.textContent = chrome[key] ? 'Yours · ' + chrome[key] : 'Automatic · ' + (state.chrome_auto[key] || ''); clear.hidden = !chrome[key]; swatchNamed(input, label); };
     input.oninput = () => { chrome[key] = input.value; mark(); };
     clear.type = 'button'; clear.className = 'link'; clear.textContent = 'Automatic';
     clear.onclick = () => { delete chrome[key]; input.value = state.chrome_auto[key] || '#000000'; mark(); autosave(); };
@@ -33,7 +33,7 @@ let paletteCss = null, paletteShown = null;
 // page doesn't wear.
 function paletteFields() {
   paletteShown = JSON.stringify(state.palettes);
-  const base = {...state.palettes[$('theme').value]};
+  const base = {...state.palettes[$('dark_mode').checked ? 'dark' : 'light']};
   if ($('accent').value !== state.defaults.accent) { base.accent = $('accent').value; base['accent-hover'] = $('accent').value; }
   const grid = $('palette-fields'); grid.replaceChildren();
   paletteCss = state.values.css || '';
@@ -42,17 +42,19 @@ function paletteFields() {
     heading.htmlFor = 'color-' + key; heading.textContent = label;
     const fromCss = cssSets(token) ? inEffect(token) : '';
     input.id = heading.htmlFor; input.type = 'color'; input.value = fromCss || colors[key] || base[key];
-    input.oninput = () => { colors[key] = input.value; };
-    input.title = token; wrap.append(heading, input);
+    input.oninput = () => { colors[key] = input.value; swatchNamed(input, label); };
+    swatchNamed(input, label); wrap.append(heading, input);
     if (fromCss) {
       const note = document.createElement('code'); note.className = 'from-css';
       note.textContent = 'Set by your CSS · ' + fromCss;
-      input.title = token + ' is set by your own CSS below, which wins over this colour';
+      input.title = label + ' · ' + fromCss + ' · set by your own CSS below (' + token + '), which wins over this colour';
       wrap.append(note);
     }
     grid.append(wrap);
   }
 }
+// A swatch says its name and hex when you point at it ("Accent · #355ed6").
+function swatchNamed(input, label) { input.title = label + ' · ' + input.value; input.setAttribute('aria-label', label + ', ' + input.value); }
 function guide() {
   const target = $('css-guide'); target.replaceChildren();
   const table = document.createElement('table');
@@ -66,18 +68,44 @@ function guide() {
 // Lumen: the fields shown here; fixed light colours (set by an agent or the
 // style's JSON) are kept as they are.
 const LUMEN_RANGES = ['light', 'card_radius', 'card_margin', 'card_shadow'];
-const LUMEN_UNITS = {light: '%', card_shadow: '%', card_radius: ' px', card_margin: ' px'};
 let lumenKept = {};
 function fillLumen(value) {
   const all = {...(state?.guide?.lumen_defaults || {}), ...(value || {})};
   lumenKept = {light_colors: all.light_colors || {}};
-  for (const key of LUMEN_RANGES) { const node = $('lumen-' + key); if (node && all[key] !== undefined) { node.value = all[key]; showLumen(key); } }
+  for (const key of LUMEN_RANGES) { const node = $('lumen-' + key); if (node && all[key] !== undefined) { node.value = all[key]; sliderShown(node); } }
   if (all.follow_site !== undefined) $('lumen-follow_site').checked = all.follow_site;
   if (all.font) $('lumen-font').value = all.font;
   if (all.titles) $('lumen-titles').value = all.titles;
 }
-function showLumen(key) { $('lumen-' + key + '-value').textContent = $('lumen-' + key).value + LUMEN_UNITS[key]; }
-for (const key of LUMEN_RANGES) $('lumen-' + key).addEventListener('input', () => showLumen(key));
+// Every slider shows its value at the end of its track (design reviews,
+// 2026-12-02: values hid in the labels, and widths were number fields).
+function sliderShown(input) {
+  const out = input.closest('.slider')?.querySelector('output');
+  if (out) out.textContent = input.value + (input.dataset.unit || '');
+}
+function slidersShown() { for (const input of document.querySelectorAll('.slider input[type=range]')) sliderShown(input); }
+document.addEventListener('input', event => { if (event.target.matches?.('.slider input[type=range]')) sliderShown(event.target); }, true);
+// A mini window pinned beside the page (at its top when narrow) shows the
+// page card's corners, the space around it, its shadow and light as you move
+// them (design reviews, 2026-12-02: nothing previewed the sliders).
+const PREVIEW_SCALE = 0.6;  // The mini window is about this size of a real one.
+function preview() {
+  const box = $('style-preview');
+  if (!box) return;
+  const value = key => Number($('lumen-' + key).value);
+  box.style.setProperty('--mini-radius', value('card_radius') * PREVIEW_SCALE + 'px');
+  box.style.setProperty('--mini-margin', value('card_margin') * PREVIEW_SCALE + 'px');
+  box.style.setProperty('--mini-shadow', value('card_shadow') / 100);
+  box.style.setProperty('--mini-light', value('light') / 100);
+  box.classList.toggle('glass', $('glass').checked);
+}
+document.addEventListener('input', event => { if (event.target.closest?.('.style-shell')) preview(); }, true);
+document.addEventListener('change', event => { if (event.target.closest?.('.style-shell')) preview(); }, true);
+function slider(input, unit) {
+  const wrap = document.createElement('div'), out = document.createElement('output');
+  input.type = 'range'; input.dataset.unit = unit; wrap.className = 'slider';
+  wrap.append(input, out); return wrap;
+}
 function collectLumen() {
   const value = {...lumenKept, follow_site: $('lumen-follow_site').checked, font: $('lumen-font').value, titles: $('lumen-titles').value};
   for (const key of LUMEN_RANGES) value[key] = Number($('lumen-' + key).value);
@@ -94,6 +122,7 @@ function fill(values) {
     const node = $(key); if (typeof value === 'boolean') node.checked = value; else node.value = value;
   }
   if (state) { paletteFields(); chromeFields(); }
+  accentShown();
 }
 function command(action, extra = {}) {
   if (!bridge || !state || busy) return;
@@ -114,6 +143,43 @@ function select(id, label, options, value) {
   }
   node.value = value; return field(id, label, node);
 }
+// Tab style: a picture of each style to choose from, not words such as
+// "Rounded (Chrome-like)" (design reviews, 2026-12-02). The list stays,
+// hidden, as what is saved.
+function tabStyles() {
+  const select = $('tab-style');
+  if (!select) return;
+  select.hidden = true;
+  const group = document.createElement('div');
+  group.className = 'tab-styles'; group.setAttribute('role', 'radiogroup');
+  if (select.labels[0]) { select.labels[0].id = select.labels[0].id || 'tab-style-label'; group.setAttribute('aria-labelledby', select.labels[0].id); }
+  const pick = value => {
+    select.value = value;
+    select.dispatchEvent(new Event('input', {bubbles: true})); select.dispatchEvent(new Event('change', {bubbles: true}));
+    sync();
+  };
+  const sync = () => { for (const tile of group.children) { const on = tile.dataset.value === select.value; tile.setAttribute('aria-checked', on); tile.tabIndex = on ? 0 : -1; } };
+  for (const option of select.options) {
+    const tile = document.createElement('button'), thumb = document.createElement('span'), name = document.createElement('span');
+    tile.type = 'button'; tile.className = 'tab-style'; tile.setAttribute('role', 'radio'); tile.dataset.value = option.value;
+    thumb.className = 'thumb thumb-' + option.value; thumb.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 3; i++) { const tab = document.createElement('i'); if (i === 1) tab.className = 'on'; thumb.append(tab); }
+    name.textContent = option.textContent;
+    tile.append(thumb, name);
+    tile.addEventListener('click', () => pick(option.value));
+    group.append(tile);
+  }
+  group.addEventListener('keydown', event => {
+    const tiles = [...group.children], at = tiles.indexOf(document.activeElement);
+    const step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[event.key];
+    if (!step || at < 0) return;
+    event.preventDefault();
+    const next = tiles[(at + step + tiles.length) % tiles.length];
+    pick(next.dataset.value); next.focus();
+  });
+  select.parentElement.append(group);
+  sync();
+}
 function widthState() { const width = $('tab-vertical_width'); if (width) width.disabled = !['left', 'right'].includes($('tab-position').value); }
 function layoutFields(layout, values = layout.values) {
   const grid = $('tab-fields'), flags = $('tab-flags');
@@ -121,8 +187,10 @@ function layoutFields(layout, values = layout.values) {
   for (const [key, options] of Object.entries(layout.choices))
     grid.append(select('tab-' + key, layout.labels[key], options, values.tabs[key]));
   const width = document.createElement('input');
-  width.type = 'number'; width.min = layout.width[0]; width.max = layout.width[1]; width.value = values.tabs.vertical_width;
-  grid.append(field('tab-vertical_width', layout.labels.vertical_width + ' (px)', width));
+  const widthRow = slider(width, ' px');
+  width.min = layout.width[0]; width.max = layout.width[1]; width.step = 10; width.value = values.tabs.vertical_width;
+  const widthField = field('tab-vertical_width', layout.labels.vertical_width, width);
+  widthField.append(widthRow); widthRow.prepend(width); grid.append(widthField);
   grid.append(select('layout-density', 'Density', layout.densities.map(d => [d, d[0].toUpperCase() + d.slice(1)]), values.density));
   grid.append(select('layout-text_size', 'Browser text', layout.text_sizes.map(d => [d, d[0].toUpperCase() + d.slice(1)]), values.text_size));
   for (const key of layout.flags) {
@@ -131,6 +199,7 @@ function layoutFields(layout, values = layout.values) {
     box.addEventListener('input', () => { layoutDirty = true; });
     wrap.append(box, document.createTextNode(layout.labels[key])); flags.append(wrap);
   }
+  tabStyles();
   widthState();
   // Layout: the address bar's buttons, menus, sidebar and panels (a page
   // of its own until round 9).
@@ -139,7 +208,7 @@ function layoutFields(layout, values = layout.values) {
   $('sidebar-side').value = layoutEdit.sidebar.side;
   $('sidebar-width').min = layout.sidebar_range[0]; $('sidebar-width').max = layout.sidebar_range[1];
   $('sidebar-width').value = layoutEdit.sidebar.width;
-  renderToolbar(); renderMenus(); renderPanels();
+  renderToolbar(); renderMenus(); renderPanels(); slidersShown();
   layoutDirty = false; layoutShown = JSON.stringify(values);
 }
 let layoutEdit = null;
@@ -158,22 +227,58 @@ function edited() { layoutDirty = true; updateDirty(); }
 // A button's edit (↑, ↓, a panel added or removed) is saved at once, as a
 // choice is (autosave).
 function done() { edited(); autosave(); }
-// ↑ and ↓ beside each row move it; the moved row keeps the keyboard.
-function moves(list, index, redraw, name, focusId) {
-  const wrap = document.createElement('span'); wrap.className = 'moves';
-  for (const [text, offset, label] of [['↑', -1, 'Move up'], ['↓', 1, 'Move down']]) {
-    const button = document.createElement('button');
-    button.type = 'button'; button.textContent = text; button.setAttribute('aria-label', label + ': ' + name);
-    button.disabled = index + offset < 0 || index + offset >= list.length;
-    button.onclick = () => {
-      [list[index], list[index + offset]] = [list[index + offset], list[index]];
-      redraw(); done();
-      const again = document.querySelector('[data-row="' + focusId + '"] [aria-label="' + label + ': ' + name + '"]');
-      if (again && !again.disabled) again.focus();
-    };
-    wrap.append(button);
+// Each row moves by its handle: drag it, or press ↑ or ↓ (Home, End) on it
+// (design reviews, 2026-12-02: 24 px ↑ and ↓ buttons were fiddly). The moved
+// row keeps the keyboard.
+function grip() {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('aria-hidden', 'true');
+  for (const [x, y] of [[5.5, 3.5], [10.5, 3.5], [5.5, 8], [10.5, 8], [5.5, 12.5], [10.5, 12.5]]) {
+    const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    dot.setAttribute('cx', x); dot.setAttribute('cy', y); dot.setAttribute('r', 1.4); svg.append(dot);
   }
-  return wrap;
+  return svg;
+}
+function moves(list, index, redraw, name, focusId) {
+  const handle = document.createElement('button');
+  handle.type = 'button'; handle.className = 'drag-handle';
+  handle.setAttribute('aria-label', 'Move ' + name); handle.title = 'Drag to move, or press ↑ or ↓';
+  handle.setAttribute('aria-describedby', 'reorder-help');
+  handle.append(grip());
+  const refocus = () => document.querySelector('[data-row="' + focusId + '"] .drag-handle')?.focus();
+  const moveTo = to => {
+    to = Math.max(0, Math.min(list.length - 1, to));
+    if (to === index) return;
+    list.splice(to, 0, list.splice(index, 1)[0]);
+    redraw(); done(); refocus();
+  };
+  handle.addEventListener('keydown', event => {
+    const to = {ArrowUp: index - 1, ArrowDown: index + 1, Home: 0, End: list.length - 1}[event.key];
+    if (to === undefined) return;
+    event.preventDefault(); moveTo(to);
+  });
+  handle.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    const row = handle.closest('li'), parent = row.parentElement;
+    try { handle.setPointerCapture(event.pointerId); } catch (error) { /* A synthetic pointer. */ }
+    row.classList.add('dragging');
+    const follow = moved => {
+      const rows = [...parent.children].filter(other => other !== row);
+      const after = rows.find(other => { const box = other.getBoundingClientRect(); return moved.clientY < box.top + box.height / 2; });
+      parent.insertBefore(row, after || null);
+    };
+    const drop = () => {
+      handle.removeEventListener('pointermove', follow); handle.removeEventListener('pointerup', drop);
+      handle.removeEventListener('pointercancel', drop);
+      row.classList.remove('dragging');
+      const to = [...parent.children].indexOf(row);
+      if (to !== index) moveTo(to); else refocus();
+    };
+    handle.addEventListener('pointermove', follow); handle.addEventListener('pointerup', drop);
+    handle.addEventListener('pointercancel', drop);
+  });
+  return handle;
 }
 function renderToolbar() {
   const target = $('toolbar-list'), labels = state.layout.toolbar_labels; target.replaceChildren();
@@ -191,7 +296,7 @@ function renderToolbar() {
       };
       label.append(box, document.createTextNode(labels[name]));
     }
-    row.append(label, moves(order, index, renderToolbar, labels[name], 'toolbar-' + name)); target.append(row);
+    row.append(moves(order, index, renderToolbar, labels[name], 'toolbar-' + name), label); target.append(row);
   });
 }
 function renderMenus() {
@@ -199,7 +304,7 @@ function renderMenus() {
   layoutEdit.menus.forEach((name, index) => {
     const row = document.createElement('li'), label = document.createElement('span');
     row.dataset.row = 'menu-' + name; label.textContent = labels[name];
-    row.append(label, moves(layoutEdit.menus, index, renderMenus, labels[name], 'menu-' + name)); target.append(row);
+    row.append(moves(layoutEdit.menus, index, renderMenus, labels[name], 'menu-' + name), label); target.append(row);
   });
 }
 function renderPanels() {
@@ -236,7 +341,7 @@ function renderPanels() {
           note.textContent = ''; panel.actions = chosen; edited();
         };
         label.append(check, document.createTextNode(names[name]));
-        row.append(label, moves(panel.order, index, () => { panel.actions = panel.order.filter(n => panel.actions.includes(n)); draw(); }, names[name], 'panel-' + number + '-' + name));
+        row.append(moves(panel.order, index, () => { panel.actions = panel.order.filter(n => panel.actions.includes(n)); draw(); }, names[name], 'panel-' + number + '-' + name), label);
         list.append(row);
       });
     };
@@ -292,13 +397,15 @@ function showKeys(keys) {
 window.steedUI = {render(next) {
   showKeys(next.keys);
   state = next;
-  $('theme').value = next.dark ? 'dark' : 'light';
+  // Dark appearance: Settings → View's own switch, mirrored here.
+  $('dark_mode').checked = next.dark;
   // Incognito windows are always dark, in their own purple.
-  $('theme').disabled = next.private;
+  $('dark_mode').disabled = next.private;
+  choicesOf($('colours'), next.browser_colours);
   if (document.activeElement !== $('colours')) $('colours').value = next.colours;
   $('colours').disabled = next.private;
-  $('theme-hint').textContent = next.private ? 'Incognito windows are always dark.' : "Applies at once, to every window and Steed's pages. It is the same setting as Dark appearance in Settings → View.";
-  if (context !== next.context) { context = next.context; sequence = 0; fill(next.values); $('all_profiles').checked = false; restSaved = null; }
+  $('theme-hint').textContent = next.private ? 'Incognito windows are always dark.' : "Every window and Steed's pages, at once.";
+  if (context !== next.context) { context = next.context; sequence = 0; fill(next.values); $('style_scope').value = 'this'; restSaved = null; }
   // A personality changed the look: its fields below show what it set.
   personality = {...(next.values.personality || {})};
   if (next.personality && next.personality.revision !== personalityShown) {
@@ -319,10 +426,13 @@ window.steedUI = {render(next) {
     sectionShown = next.section_token;
     requestAnimationFrame(() => { const part = $(next.section + '-section'); if (part) part.scrollIntoView({block: 'start'}); });
   }
-  $('profile').textContent = next.scope;
-  for (const key of ['error', 'notice']) { $(key).textContent = next[key]; $(key).title = next[key] || ''; $(key).hidden = !next[key]; }
+  // Which profile "This profile only" is (Global: the one Steed comes with).
+  $('style_scope').title = next.scope;
+  $('error').textContent = next.error; $('error').hidden = !next.error;
+  said(next);
   $('conflict').hidden = !next.external_changes;
-  $('all_profiles').disabled = next.private;
+  // Incognito's style lasts for its windows: never every profile's.
+  $('style_scope').disabled = next.private;
   if (next.ack >= sequence) busy = false;
   $('save').disabled = busy;
   // What is saved, as the form shows it: the rest of the page saves itself
@@ -335,8 +445,41 @@ window.steedUI = {render(next) {
   if (!busy && autoPending) { autoPending = false; autosave(); }
   if (!busy) flushPersonality();
   updateDirty();
+  accentShown();
+  slidersShown();
+  preview();
+  badges();
   return true;
 }};
+// Which profiles each setting applies to, as a quiet badge after its name,
+// the same as Settings' (design reviews, 2026-12-02): data-scope on it or
+// around it says "every" (light or dark, tabs and layout), "this" (always
+// this profile: its colours' source) or "profile" (this one, or every one
+// with Use this style in all my profiles). A group of fields (the colours,
+// the toolbar's buttons) has one, on its heading (data-badge).
+// Style's scope, at the top: this profile only (the default each time the
+// page opens), or every profile and new ones (what you change is saved as
+// the style they all share).
+const everyProfile = () => $('style_scope').value === 'every';
+function choicesOf(select, choices) {
+  const key = JSON.stringify(choices || []);
+  if (!select || !choices || select.dataset.choices === key) return;
+  const value = select.value;
+  select.replaceChildren(...choices.map(([v, label]) => new Option(label, v)));
+  select.dataset.choices = key; select.value = value;
+}
+function badges() {
+  if (!state?.scopes || !window.steedControls?.scope) return;
+  const words = kind => kind === 'profile' ? state.scopes[everyProfile() ? 'every' : 'this'] : state.scopes[kind];
+  const kindOf = node => node.closest('[data-scope]')?.dataset.scope || 'profile';
+  for (const name of document.querySelectorAll('.style-shell [data-badge]')) window.steedControls.scope(name, kindOf(name), words(kindOf(name)));
+  for (const field of document.querySelectorAll('.style-shell :is(select, input, textarea)')) {
+    if (field.type === 'hidden' || field.closest('[data-badge-group]') || !field.labels?.length) continue;
+    const name = field.closest('.toggle-row')?.querySelector('strong') || field.labels[0];
+    window.steedControls.scope(name, kindOf(field), words(kindOf(field)));
+  }
+}
+$('style_scope').addEventListener('change', badges);
 // The saved layout the fields were filled from: only what you change is
 // saved over another window's changes.
 let saving = false, sectionShown = 0, layoutFrom = null;
@@ -345,11 +488,11 @@ let saving = false, sectionShown = 0, layoutFrom = null;
 // saved when it wasn't (power, rounds 11 and 12). Your CSS waits for Save
 // CSS: half-typed rules would restyle every page as you typed.
 let restSaved = null, restSent = null, autoPending = false, autoTimer = null;
-function restState() { const values = formValues(); delete values.css; return JSON.stringify([values, collectLayout(), $('all_profiles').checked]); }
+function restState() { const values = formValues(); delete values.css; return JSON.stringify([values, collectLayout(), everyProfile()]); }
 function cssDirty() { return !!state && $('css').value !== (state.values.css || ''); }
 // Not saved as you change them: your CSS, the light-or-dark and colours
 // choices (saved by their own commands) and a saved layout's name.
-const OWN_SAVE = new Set(['css', 'theme', 'colours', 'named-name', 'named-list', 'personality-boldness', 'personality-airiness']);
+const OWN_SAVE = new Set(['css', 'dark_mode', 'colours', 'accent_choice', 'accent_own', 'style_scope', 'named-name', 'named-list', 'personality-boldness', 'personality-airiness']);
 function autosave() {
   clearTimeout(autoTimer);
   autoTimer = setTimeout(() => {
@@ -366,9 +509,7 @@ function send(withCss) {
   // Saved values show again once they differ from what the fields show.
   const layout = collectLayout();
   restSent = restState(); layoutDirty = false; saving = true;
-  // Said at once, beside the button: the new look takes a moment.
-  $('error').hidden = true; $('notice').textContent = 'Saving…'; $('notice').hidden = false;
-  command('save', {values, all_profiles: $('all_profiles').checked, layout, layout_from: layoutFrom});
+  command('save', {values, all_profiles: everyProfile(), layout, layout_from: layoutFrom});
 }
 document.addEventListener('change', event => {
   const target = event.target;
@@ -397,7 +538,8 @@ function showPersonality(next) {
 function flushPersonality() {
   if (personalityWanted === null || busy) return;
   const [boldness, airiness] = personalityWanted; personalityWanted = null;
-  command('personality', {boldness, airiness, all_profiles: $('all_profiles').checked});
+  mark(null, document.querySelector('#personality-section h2'));
+  command('personality', {boldness, airiness, all_profiles: everyProfile()});
 }
 function wantPersonality(boldness, airiness) {
   personalityWanted = [boldness, airiness];
@@ -416,17 +558,67 @@ $('personality-middle').onclick = () => {
 $('personality-undo').onclick = () => { personalityWanted = null; command('personality_undo'); };
 // Only your CSS can be unsaved: it says so beside Save CSS until saved.
 function updateDirty() { if (state) $('dirty').hidden = !cssDirty(); }
+// Each change is saved as you make it, and a short check beside it says so
+// (design reviews, 2026-12-02: no bar at the foot, whose Save CSS looked like
+// the page's main action); what isn't a setting's save (a saved layout used,
+// the look put back) shows in a toast.
+let tickFor = null, noticeShown = null, marking = false;
+function mark(field, name = null) { tickFor = {field, name, sequence: sequence + 1}; }
+document.addEventListener('change', event => {
+  const field = event.target;
+  if (marking || !(field instanceof Element) || !field.closest('.style-shell')) return;
+  if (['css', 'style_scope', 'named-name', 'named-list'].includes(field.id)) return;
+  marking = true; queueMicrotask(() => { marking = false; });
+  mark(field);
+}, true);
+function said(next) {
+  const notice = next.notice || '', key = next.ack + '|' + notice;
+  if (!notice || next.error || key === noticeShown) return;
+  noticeShown = key;
+  if (tickFor && next.ack >= tickFor.sequence) {
+    const {field, name} = tickFor; tickFor = null;
+    window.steedControls?.saved(field, 'Saved', notice, name);
+  } else if (!notice.startsWith('Saved')) window.steedControls?.toast(notice);
+}
 for (const event of ['input', 'change']) document.addEventListener(event, () => { if (state) updateDirty(); }, true);
 // Save CSS: your CSS, with anything else not saved yet.
-$('save').onclick = () => { clearTimeout(autoTimer); $('dirty').hidden = true; send(true); };
-// Steed's own choices for everything here but your CSS, saved at once.
-$('reset').onclick = () => {
-  fill({...state.defaults, css: $('css').value}); personality = {};
-  layoutFields(state.layout, state.layout.defaults);
+$('save').onclick = () => { clearTimeout(autoTimer); $('dirty').hidden = true; mark($('save'), $('css-status')); send(true); };
+// Steed's own choices for everything here but your CSS, saved at once,
+// with an Undo in a toast that puts back what you had.
+function restore(values, layout, chosen) {
+  fill({...values, css: $('css').value}); personality = {...chosen};
+  layoutFields(state.layout, layout);
   layoutDirty = true; updateDirty(); autosave();
+}
+$('reset').onclick = () => {
+  const before = [formValues(), collectLayout(), {...personality}];
+  restore(state.defaults, state.layout.defaults, {});
+  window.steedControls?.toast("Steed's defaults are back.", {action: 'Undo', onAction: () => restore(...before)});
 };
 // Light or dark applies at once (saved by its own command).
-$('theme').onchange = () => { paletteFields(); command('theme', {value: $('theme').value}); };
+$('dark_mode').onchange = () => { paletteFields(); command('theme', {value: $('dark_mode').checked ? 'dark' : 'light'}); };
+// Accent colour, the same list as Settings → View's: Automatic, one of
+// Steed's, or your own; it is the browser's accent (Each browser colour).
+function accentShown() {
+  const list = $('accent_choice'), own = $('accent_own');
+  if (!state?.accents) return;
+  const key = JSON.stringify(state.accents);
+  if (list.dataset.choices !== key) {
+    list.dataset.choices = key;
+    const automatic = list.options[0], yours = list.options[list.options.length - 1];
+    list.replaceChildren(automatic, ...state.accents.map(([hex, name]) => new Option(name, hex)), yours);
+  }
+  const chosen = chrome.accent || '', known = state.accents.some(([hex]) => hex === chosen);
+  if (document.activeElement !== list) list.value = !chosen ? '' : known ? chosen : 'own';
+  if (document.activeElement !== own) own.value = chosen || state.chrome_auto?.accent || '#355ed6';
+  list.disabled = own.disabled = !!state.private;
+}
+function chooseAccent(value) {
+  if (value) chrome.accent = value.toLowerCase(); else delete chrome.accent;
+  chromeFields(); accentShown(); autosave();
+}
+$('accent_choice').onchange = () => { const value = $('accent_choice').value; if (value === 'own') $('accent_own').click(); else chooseAccent(value); };
+$('accent_own').onchange = () => chooseAccent($('accent_own').value);
 // So do the browser's colours: the photo's, or neutral greys.
 $('colours').onchange = () => command('colours', {value: $('colours').value});
 // Settings → View, User Scripts, a layout to or from a file.

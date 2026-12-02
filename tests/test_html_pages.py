@@ -41,7 +41,10 @@ class HtmlPageTests(unittest.TestCase):
         # up under the pointer and the first click missed (power, round 9).
         window, _, controller = self.loaded()
         # Only your own CSS can be unsaved now (the rest saves at once).
-        where = "(r => [r.x, r.y, r.width])($('save').getBoundingClientRect())"
+        where = (
+            "(r => [r.x, r.y - $('css').getBoundingClientRect().y, r.width])"
+            "($('save').getBoundingClientRect())"
+        )
         edit = "$('css').value = %r; $('css').dispatchEvent(new Event('input')); true"
         self.wait_for(lambda: self.value(controller, "$('dirty').hidden") is True)
         before = self.value(controller, where)
@@ -80,33 +83,33 @@ class HtmlPageTests(unittest.TestCase):
             )
             self.assertNotEqual(window.address_bar.colors["toolbar"], "#1e1e1e")
 
-    def test_one_status_line_after_a_save_and_a_new_change(self):
-        # "Unsaved changes" showed under the last "Saved for this profile…",
-        # two lines that grew the bar and moved Save changes again (power,
-        # round 10): a new change makes the saved line go.
+    def test_your_css_says_saved_beside_save_css_and_unsaved_after_a_change(self):
+        # One status for your CSS, in its card: "Saved" beside Save CSS for a
+        # moment, then "Your CSS isn't saved yet" after a new change, with
+        # Save CSS staying where it is (power, rounds 9 and 10; design
+        # reviews, 2026-12-02: the bar at the foot is gone).
         window, _, controller = self.loaded()
-        where = "(r => [r.x, r.y, r.width])($('save').getBoundingClientRect())"
+        self.value(controller, "$('advanced-colours').open = true; true")
+        where = (
+            "(r => [r.x, r.y - $('css').getBoundingClientRect().y, r.width])"
+            "($('save').getBoundingClientRect())"
+        )
         self.wait_for(lambda: self.value(controller, "$('dirty').hidden") is True)
         before = self.value(controller, where)
-        # (A setting that leaves the window's own bars as they are.)
-        self.value(controller, "$('newtab_menu').click(); $('save').click(); true")
-        self.wait_for(
-            lambda: self.value(
-                controller,
-                "!$('notice').hidden && $('notice').textContent !== 'Saving…'",
-            )
-        )
-        self.assertEqual(self.value(controller, where), before)
-        # A new change (to your CSS, the one part that waits for Save CSS).
         self.value(
             controller,
             "$('css').value = '.x { color: red; }';"
             " $('css').dispatchEvent(new Event('input')); true",
         )
         self.wait_for(lambda: self.value(controller, "$('dirty').hidden") is False)
-        shown = "getComputedStyle($(%r)).display"
-        self.assertEqual(self.value(controller, shown % "notice"), "none")
-        self.assertEqual(self.value(controller, shown % "dirty"), "block")
+        self.assertEqual(self.value(controller, where), before)
+        self.assertTrue(
+            self.value(controller, "$('dirty').closest('.css-actions') !== null")
+        )
+        self.click(controller, "save")
+        tick = "!!$('css-status').querySelector('.steed-saved')"
+        self.wait_for(lambda: self.value(controller, tick))
+        self.assertTrue(self.value(controller, "$('dirty').hidden"))
         self.assertEqual(self.value(controller, where), before)
 
     def test_your_own_accent_reaches_the_hover_of_accent_buttons(self):
@@ -152,6 +155,37 @@ class HtmlPageTests(unittest.TestCase):
             self.value(controller, "$('color-surface').value"), in_use["surface"]
         )
 
+    def test_opening_style_from_new_tabs_menu_is_not_a_load_error(self):
+        # Design review (pass 1): New Tab's ☰ → Style showed Style with an
+        # "Error loading page" toast over it, nothing broken. Steed refuses
+        # the link and shows its page in place; the engine reports that
+        # refused load as failed, which is not an error to report.
+        window = BrowserWindow()
+        self.windows.append(window)
+        window.show()
+        tab = window._new_tab(return_tab=True)
+        link = "document.querySelector('a[href=\"steed://style/\"]')"
+        found = []
+
+        def look():
+            tab.page().runJavaScript(f"!!{link}", found.append)
+            return bool(found and found[-1])
+
+        self.wait_for(look)
+        messages, finished = [], []
+        window.status_bar.messageChanged.connect(messages.append)
+        tab.loadFinished.connect(finished.append)
+        tab.page().runJavaScript(
+            "document.querySelector('details.browser-menu').open = true;"
+            f" {link}.click()"
+        )
+        self.wait_for(lambda: tab.workspace_name == "style" and finished)
+        controller = tab.workspace_controller
+        self.wait_for(lambda: controller.surface.ready)
+        self.assertIn(False, finished)  # The refused load, as the engine says.
+        self.assertNotIn("Error loading page", messages)
+        self.assertNotEqual(window.status_bar.currentMessage(), "Error loading page")
+
     def test_style_page_sets_tab_and_toolbar_style_for_every_window(self):
         from browser.layout_preferences import preferences_from_config
 
@@ -186,9 +220,7 @@ class HtmlPageTests(unittest.TestCase):
         for each in (window, other):
             self.wait_for(lambda each=each: each.tab_bar.vertical)
             self.assertEqual(each.tab_bar.width(), 300)
-        self.wait_for(
-            lambda: "every window" in self.value(controller, "$('notice').textContent")
-        )
+        self.wait_for(lambda: "every window" in controller.notice)
         # Other appearance settings were not touched.
         self.assertEqual(
             window.profile_manager.registry.page_style.get(
@@ -196,22 +228,26 @@ class HtmlPageTests(unittest.TestCase):
             ),
             controller.base,
         )
-        # Reset form puts Steed's defaults in the form, saving nothing;
-        # Reload saved shows what is saved again.
+        # Steed's defaults save at once; the Undo in its toast puts yours back.
         self.value(controller, "$('reset').click(); true")
         self.assertEqual(self.value(controller, "$('tab-position').value"), "top")
-        self.assertEqual(
-            preferences_from_config(window.config).tabs["position"], "left"
+        self.wait_for(
+            lambda: preferences_from_config(window.config).tabs["position"] == "top"
         )
-        self.value(controller, "$('reload').click(); true")
+        self.value(
+            controller, "document.querySelector('.steed-toast-action').click(); true"
+        )
+        self.wait_for(
+            lambda: preferences_from_config(window.config).tabs["position"] == "left"
+        )
         self.wait_for(
             lambda: self.value(controller, "$('tab-position').value") == "left"
         )
 
     def test_apply_style_says_applied_where_you_pressed_it(self):
         # Scrolled down to your own CSS, Save changes changed the colours
-        # after a pause, and its "Saved" showed at the top of the page,
-        # out of sight; Settings says "Saved." in its bottom bar.
+        # after a pause, and its "Saved" showed at the top of the page, out
+        # of sight: it is said beside Save CSS, in the CSS card.
         window, _, controller = self.loaded("style")
         self.wait_for(lambda: self.value(controller, "!!state"))
         self.value(
@@ -220,12 +256,9 @@ class HtmlPageTests(unittest.TestCase):
             " $('css').value = ':root { --accent: #2ec4b6; }';"
             " $('css').scrollIntoView(); $('save').click(); true",
         )
-        status = "document.querySelector('footer #notice')"
-        self.assertTrue(self.value(controller, f"!!{status}"))
-        self.wait_for(
-            lambda: self.value(controller, f"{status}.textContent").startswith("Saved")
-        )
-        self.assertFalse(self.value(controller, f"{status}.hidden"))
+        tick = "$('css-status').querySelector('.steed-saved')"
+        self.wait_for(lambda: self.value(controller, f"!!{tick}"))
+        self.assertEqual(self.value(controller, f"{tick}.dataset.words"), "Saved")
         self.assertIn(
             "#2ec4b6",
             window.profile_manager.registry.page_style.css(
@@ -270,33 +303,57 @@ class HtmlPageTests(unittest.TestCase):
             lambda: self.value(controller, "$('color-accent').value") == before
         )
 
-    def test_style_apply_bar_stays_at_the_bottom_of_the_window(self):
+    def test_style_has_no_bar_at_its_foot_and_says_saved_beside_each_setting(self):
+        # Design reviews (2026-12-02): Save CSS and Undo CSS changes were the
+        # most prominent buttons, at the foot, though they only covered your
+        # CSS; the rest saves as you change it. No bar: each setting says
+        # "Saved" beside itself for a moment, and Save CSS is in its card.
         window, _, controller = self.loaded("style")
         self.assertEqual(
             self.value(controller, "document.documentElement.dataset.effects"), "full"
         )
-        # The page's entrance used to leave a transform on the page, which
-        # held the bar at the end of the page instead of the window's bottom.
-        bottom = (
-            "Math.abs(document.querySelector('footer').getBoundingClientRect()"
-            ".bottom - innerHeight) < 2"
+        self.assertFalse(
+            self.value(controller, "!!document.querySelector('footer, .apply-bar')")
         )
-        self.wait_for(lambda: self.value(controller, bottom))
-        # It has a place of its own: the page scrolls above it, so a field
-        # scrolled to the bottom of the window is above the bar, not under it.
-        self.wait_for(
-            lambda: self.value(controller, "!!document.getElementById('tab-size')")
+        self.assertTrue(
+            self.value(controller, "$('save').closest('#advanced-colours') !== null")
         )
-        covered = (
-            "(() => { const bar = document.querySelector('footer')"
-            ".getBoundingClientRect().top; const field = $('tab-size');"
-            " field.scrollIntoView({block: 'end'});"
-            " const scroller = document.getElementById('style-scroll')"
-            ".getBoundingClientRect();"
-            " return [field.getBoundingClientRect().bottom <= bar + 1,"
-            " scroller.bottom <= bar + 1]; })()"
+        self.assertTrue(
+            self.value(controller, "$('reload').closest('#advanced-colours') !== null")
         )
-        self.assertEqual(self.value(controller, covered), [True, True])
+        # The page scrolls to the window's bottom: nothing covers a field.
+        self.assertTrue(
+            self.value(
+                controller,
+                "Math.abs($('style-scroll').getBoundingClientRect().bottom"
+                " - innerHeight) < 2",
+            )
+        )
+        self.value(controller, "$('status_bar').click(); true")
+        tick = "$('status_bar').labels[0].querySelector('.steed-saved')"
+        self.wait_for(lambda: self.value(controller, f"!!{tick}"))
+        self.assertIn("Saved", self.value(controller, f"{tick}.title"))
+        self.wait_for(lambda: not self.value(controller, f"!!{tick}"))
+
+    def test_steeds_defaults_come_back_with_an_undo(self):
+        window, _, controller = self.loaded("style")
+        styles = controller.styles
+        self.value(controller, "$('menu_bar').click(); true")
+        self.wait_for(lambda: styles.get("global")["menu_bar"] is True)
+        self.click(controller, "reset")
+        self.wait_for(lambda: styles.get("global")["menu_bar"] is False)
+        toast = "document.querySelector('.steed-toast')"
+        self.wait_for(lambda: self.value(controller, f"!!{toast}"))
+        self.assertEqual(
+            self.value(
+                controller, f"{toast}.querySelector('.steed-toast-text').textContent"
+            ),
+            "Steed's defaults are back.",
+        )
+        self.value(
+            controller, f"{toast}.querySelector('.steed-toast-action').click(); true"
+        )
+        self.wait_for(lambda: styles.get("global")["menu_bar"] is True)
 
     def test_style_advanced_headers_read_as_sections_and_all_profiles_says_what(
         self,
@@ -317,9 +374,13 @@ class HtmlPageTests(unittest.TestCase):
             ),
             '""',
         )
-        footer = self.value(controller, "document.querySelector('footer').innerText")
-        self.assertIn("all my profiles", footer)
-        self.assertIn("Tabs & toolbar and Layout are always for every profile", footer)
+        # Which profiles it styles is chosen at the top of the page.
+        self.assertEqual(
+            self.value(
+                controller, "[...$('style_scope').options].map(o => o.textContent)"
+            ),
+            ["This profile only", "Every profile"],
+        )
 
     def test_layout_is_part_of_style_and_its_buttons_say_what_they_do(self):
         # Appearance was on three pages (Settings → View, Style and Layout),
@@ -352,14 +413,13 @@ class HtmlPageTests(unittest.TestCase):
         self.assertEqual(
             self.value(
                 page,
-                "[...document.querySelectorAll('footer .actions button')]"
+                "[...document.querySelectorAll('.css-actions button')]"
                 ".map(b => b.textContent)",
             ),
-            ["Steed's defaults", "Undo CSS changes", "Save CSS"],
+            ["Undo CSS changes", "Save CSS"],
         )
-        self.assertIn(
-            "saved as you make them",
-            self.value(page, "$('apply-hint').textContent"),
+        self.assertEqual(
+            self.value(page, "$('reset').textContent"), "Put back Steed's defaults"
         )
         # Your CSS says it is unsaved until Save CSS; the rest saves at once.
         self.assertTrue(self.value(page, "$('dirty').hidden"))
@@ -417,25 +477,314 @@ class HtmlPageTests(unittest.TestCase):
 
     def test_style_says_which_profiles_it_styles(self):
         # "Whether my Style page accent CSS applies to every profile" (round
-        # 8, power): it names the profile, and what goes further.
+        # 8, power): it names the profile. Since the design reviews
+        # (2026-12-02) the choice is at the top, beside a one-line intro (it
+        # was a box at the foot under three paragraphs), in Settings' words.
         window, _, controller = self.loaded("style")
-        scope = "$('profile').textContent"
+        scope = "$('style_scope').title"
         self.wait_for(lambda: "Global" in self.value(controller, scope))
-        said = self.value(controller, scope)
-        # What Global is, in one phrase, and the same words for which
-        # profiles as Settings ("This profile only", "Every profile"): design
-        # reviews, 2026-12-02.
-        self.assertIn(
-            "Colours, your CSS, bars and page look: this profile only "
-            "(Global, the one Steed comes with).",
-            said,
+        self.assertEqual(
+            self.value(controller, scope),
+            "This profile only: Global, the one Steed comes with.",
         )
-        self.assertIn("Light or dark, Tabs & toolbar and Layout: every profile.", said)
-        self.assertNotIn("global", said)
+        self.assertEqual(self.value(controller, "$('style_scope').value"), "this")
+        # One line under the title, the scope beside it, above everything.
+        header = "document.querySelector('.style-shell header')"
+        self.assertEqual(
+            self.value(controller, f"{header}.querySelectorAll('p').length"), 1
+        )
+        self.assertTrue(
+            self.value(
+                controller,
+                f"{header}.contains(window.steedControls.controlOf($('style_scope')))",
+            )
+        )
+        self.assertTrue(
+            self.value(
+                controller,
+                "(() => { const p = document.querySelector('.intro');"
+                " return p.getBoundingClientRect().height"
+                " < 2 * parseFloat(getComputedStyle(p).lineHeight); })()",
+            )
+        )
+        self.assertFalse(self.value(controller, "!!$('all_profiles')"))
         self.assertIn(
             "in this profile",
             self.value(controller, "document.querySelector('[for=css]').textContent"),
         )
+        # Every profile: a change is saved as the style they all share.
+        styles = controller.styles
+        window.profile_manager.create_profile("work")
+        styles.save("work", {**styles.get("work"), "menu_bar": False})
+        self.value(
+            controller,
+            "$('style_scope').value = 'every';"
+            " $('style_scope').dispatchEvent(new Event('change'));"
+            " $('status_bar').click(); true",
+        )
+        self.wait_for(lambda: styles.get("work")["status_bar"] is True)
+        self.assertTrue(styles.get("global")["status_bar"])
+
+    def test_style_says_which_profiles_each_setting_applies_to(self):
+        # Scope was unclear ("every profile" vs "this profile's windows"):
+        # each setting has the same quiet badge as Settings' (design reviews,
+        # 2026-12-02), and follows Use this style in all my profiles.
+        from services.start_pages import SCOPE_EVERY, SCOPE_THIS
+
+        window, _, controller = self.loaded("style")
+        badge = (
+            "(n => n ? [...n.querySelectorAll(':scope > .steed-scope')]"
+            ".map(b => b.dataset.words) : null)(%s)"
+        )
+        label = "document.querySelector('label[for=%s]')"
+        dark = "$('dark_mode').closest('.toggle-row').querySelector('strong')"
+        self.wait_for(lambda: self.value(controller, badge % dark) == [SCOPE_EVERY])
+        for node, words in (
+            (label % "colours", SCOPE_THIS),
+            ("$('glass').labels[0]", SCOPE_THIS),
+            ("$('lumen-card_radius').labels[0]", SCOPE_THIS),
+            (label % "tab-position", SCOPE_EVERY),
+            ("$('toolbar-heading')", SCOPE_EVERY),
+            ("document.querySelector('#personality-section h2')", SCOPE_THIS),
+        ):
+            with self.subTest(node=node):
+                self.assertEqual(self.value(controller, badge % node), [words])
+        # Every profile, with the box: what follows the page's scope says so.
+        self.value(
+            controller,
+            "$('style_scope').value = 'every';"
+            " $('style_scope').dispatchEvent(new Event('change')); true",
+        )
+        self.wait_for(
+            lambda: (
+                self.value(controller, badge % "$('glass').labels[0]") == [SCOPE_EVERY]
+            )
+        )
+        # The colours' source stays this profile's own.
+        self.assertEqual(
+            self.value(controller, badge % (label % "colours")), [SCOPE_THIS]
+        )
+
+    def test_each_shared_setting_has_one_name_everywhere(self):
+        # Design reviews (2026-12-02): theme and tab position lived in
+        # Settings → View, Style, New Tab's panel and Welcome with different
+        # labels ("Top" vs "Along the top"). Each has one home; the other
+        # place is an exact mirror, in the same words.
+        window, tab, style = self.loaded()
+        dialog = window._open_settings("view")
+        self.wait_for(lambda: dialog.surface.ready)
+        self.wait_for(lambda: self.value(dialog, "!!state"))
+
+        def said(host, field):
+            return self.value(
+                host,
+                f"(f => [(f.closest('.toggle-row')?.querySelector('strong')"
+                f" || f.labels[0]).textContent.trim(),"
+                f" f.tagName === 'SELECT' ? [...f.options].map(o => o.textContent) : []])"
+                f"(document.getElementById({json.dumps(field)}))",
+            )
+
+        for here, there in (
+            ("dark_mode", "dark_mode"),
+            ("tab_position", "tab-position"),
+            ("density", "layout-density"),
+            ("browser_colours", "colours"),
+            ("accent_choice", "accent_choice"),
+        ):
+            with self.subTest(setting=here):
+                self.wait_for(lambda h=here, t=there: said(dialog, h) == said(style, t))
+        self.assertEqual(said(dialog, "tab_position")[0], "Tab position")
+        self.assertEqual(
+            said(dialog, "tab_position")[1],
+            ["Top", "Bottom", "Left side", "Right side"],
+        )
+        self.assertEqual(
+            said(dialog, "browser_colours"),
+            ["Browser colours", ["From the background", "Neutral greys"]],
+        )
+        # The tab strip's own accent has a name of its own.
+        self.assertEqual(
+            self.value(
+                style, "document.querySelector('label[for=tab-accent]').textContent"
+            ),
+            "Tab accent",
+        )
+        # The mirror works both ways: Style's accent is Settings'.
+        styles = style.styles
+        self.value(
+            style,
+            "$('accent_choice').value = '#7c3aed';"
+            " $('accent_choice').dispatchEvent(new Event('change')); true",
+        )
+        self.wait_for(lambda: styles.get("global")["chrome"].get("accent") == "#7c3aed")
+        self.wait_for(
+            lambda: self.value(dialog, "$('accent_choice').value") == "#7c3aed"
+        )
+        # Liquid glass: the same name, and Welcome's words for it.
+        glass = self.value(style, "$('glass').labels[0].textContent")
+        self.assertEqual(
+            glass, "Liquid glass: see-through bars and panels over the page"
+        )
+        pages = window.profile_manager.registry.start_pages
+        for page in ("newtab", "welcome"):
+            self.assertIn("Liquid glass", pages.render("global", page).decode())
+        self.assertIn(
+            "See-through bars and panels over the page",
+            pages.render("global", "welcome").decode(),
+        )
+
+    def test_sliders_show_their_value_at_the_end_of_the_track(self):
+        # Design reviews (2026-12-02): values hid in the labels ("Page
+        # corners 12 px"), and the side tab width, the sidebar's width and the
+        # loading bar's height were number fields. Each is a slider with its
+        # value at the end of its track.
+        window, _, controller = self.loaded("style")
+        self.wait_for(lambda: self.value(controller, "!!$('tab-vertical_width')"))
+        self.assertEqual(
+            self.value(
+                controller,
+                "document.querySelectorAll('.style-shell input[type=number]').length",
+            ),
+            0,
+        )
+        for field, unit in (
+            ("lumen-light", "%"),
+            ("lumen-card_radius", " px"),
+            ("lumen-card_margin", " px"),
+            ("lumen-card_shadow", "%"),
+            ("tab-vertical_width", " px"),
+            ("sidebar-width", " px"),
+            ("loading_height", " px"),
+        ):
+            with self.subTest(field=field):
+                node = f"$({json.dumps(field)})"
+                out = f"{node}.closest('.slider').querySelector('output')"
+                self.assertEqual(self.value(controller, f"{node}.type"), "range")
+                self.wait_for(
+                    lambda n=node, o=out, u=unit: self.value(
+                        controller, f"{o}.textContent === {n}.value + {json.dumps(u)}"
+                    )
+                )
+                # At the end of the track, on its line.
+                self.assertTrue(
+                    self.value(
+                        controller,
+                        f"(a => {{ const b = {out}.getBoundingClientRect();"
+                        " return b.left >= a.right - 1"
+                        " && Math.abs(b.top + b.height / 2 - a.top - a.height / 2) < 8;"
+                        f" }})({node}.getBoundingClientRect())",
+                    )
+                )
+        self.value(
+            controller,
+            "$('lumen-card_radius').value = '20';"
+            " $('lumen-card_radius').dispatchEvent(new Event('input')); true",
+        )
+        self.assertEqual(
+            self.value(controller, "$('lumen-card_radius-value').textContent"), "20 px"
+        )
+
+    def test_a_live_preview_shows_the_page_look_as_you_set_it(self):
+        # Design reviews (2026-12-02): the sliders were "not visibly
+        # previewed beside the control". A mini window, pinned as the page
+        # scrolls, shows the page card's corners, space, shadow and light.
+        window, _, controller = self.loaded("style")
+        card = "getComputedStyle(document.querySelector('.mini-card'))"
+        stage = "getComputedStyle(document.querySelector('.mini-stage'))"
+        self.wait_for(lambda: self.value(controller, "!!state"))
+        self.value(
+            controller,
+            "for (const [key, value] of [['card_radius', 20], ['card_margin', 10],"
+            " ['card_shadow', 0], ['light', 0]]) { const n = $('lumen-' + key);"
+            " n.value = value; n.dispatchEvent(new Event('input', {bubbles: true})); }"
+            " true",
+        )
+        self.wait_for(lambda: self.value(controller, f"{card}.borderRadius") == "12px")
+        self.wait_for(lambda: self.value(controller, f"{stage}.paddingTop") == "6px")
+        # No shadow and no light: nothing around the card.
+        self.wait_for(
+            lambda: "rgba(0, 0, 0, 0)" in self.value(controller, f"{card}.boxShadow")
+        )
+        # Pinned: still in view at the foot of the page.
+        self.value(controller, "$('reset').scrollIntoView({block: 'end'}); true")
+        self.assertTrue(
+            self.value(
+                controller,
+                "(r => r.top >= 0 && r.bottom <= innerHeight)"
+                "(document.querySelector('.style-preview').getBoundingClientRect())",
+            )
+        )
+
+    def test_colour_swatches_are_round_and_say_their_name_and_hex(self):
+        # Design reviews (2026-12-02): 14 boxed rectangles with no names or
+        # hex values; "Theme colors" and "colours" on one page. Round 28 px
+        # swatches, the name and hex when you point at one, and one spelling.
+        window, _, controller = self.loaded("style")
+        self.value(controller, "$('advanced-colours').open = true; true")
+        self.wait_for(lambda: self.value(controller, "!!$('color-accent')"))
+        shape = self.value(
+            controller,
+            "[...document.querySelectorAll('.palette-grid input[type=color]')]"
+            ".filter(i => i.getClientRects().length).map(i => { const r ="
+            " i.getBoundingClientRect(); return [Math.round(r.width),"
+            " Math.round(r.height), getComputedStyle(i).borderRadius]; })",
+        )
+        self.assertGreater(len(shape), 10)
+        for width, height, radius in shape:
+            self.assertEqual((width, height), (28, 28))
+            self.assertGreaterEqual(float(radius.removesuffix("px")), 14)
+        accent = self.value(controller, "$('color-accent').value")
+        self.assertEqual(
+            self.value(controller, "$('color-accent').title"), f"Accent · {accent}"
+        )
+        self.value(
+            controller,
+            "$('color-accent').value = '#aa3366';"
+            " $('color-accent').dispatchEvent(new Event('input')); true",
+        )
+        self.assertEqual(
+            self.value(controller, "$('color-accent').title"), "Accent · #aa3366"
+        )
+        # One spelling of colour in what the page says.
+        said = self.value(
+            controller, "document.querySelector('.style-shell').innerText"
+        )
+        self.assertNotRegex(said, r"\b[Cc]olors?\b")
+
+    def test_tab_styles_are_pictures_to_choose_from(self):
+        # Design reviews (2026-12-02): "Rounded (Chrome-like)" named a
+        # competitor; each tab style is a small picture of itself.
+        from browser.layout_preferences import preferences_from_config
+
+        window, _, controller = self.loaded("style")
+        tiles = "[...document.querySelectorAll('.tab-styles [role=radio]')]"
+        self.wait_for(lambda: self.value(controller, f"{tiles}.length") == 5)
+        self.assertEqual(
+            self.value(controller, f"{tiles}.map(t => t.textContent)"),
+            ["Rounded", "Pills", "Underline", "Boxed", "Minimal"],
+        )
+        self.assertTrue(
+            self.value(
+                controller, f"{tiles}.every(t => t.querySelector('.thumb i.on'))"
+            )
+        )
+        self.assertEqual(
+            self.value(
+                controller,
+                f"{tiles}.filter(t => t.ariaChecked === 'true')"
+                ".map(t => t.dataset.value)",
+            ),
+            ["rounded"],
+        )
+        self.assertTrue(self.value(controller, "$('tab-style').hidden"))
+        self.value(
+            controller,
+            "document.querySelector('.tab-styles [data-value=pill]').click(); true",
+        )
+        self.wait_for(
+            lambda: preferences_from_config(window.config).tabs["style"] == "pill"
+        )
+        self.assertNotIn("Chrome", self.value(controller, "document.body.innerText"))
 
     def test_style_names_the_shortcuts_commands_have_now(self):
         from browser import shortcuts
@@ -476,7 +825,7 @@ class HtmlPageTests(unittest.TestCase):
         window.config.set("unrelated", {"keep": True})
         self.value(
             controller,
-            "$('accent').value = '#aa3366'; $('css').value = ':root { --muted: rgb(11, 22, 33); }'; $('menu_bar').checked = false; $('status_bar').checked = false; $('all_profiles').checked = true; true",
+            "$('accent').value = '#aa3366'; $('css').value = ':root { --muted: rgb(11, 22, 33); }'; $('menu_bar').checked = false; $('status_bar').checked = false; $('style_scope').value = 'every'; true",
         )
         revision = window.config.revision
         self.click(controller, "save")
@@ -747,39 +1096,40 @@ class HtmlPageTests(unittest.TestCase):
         self.wait_for(lambda: "another window" in controller.error)
         self.click(controller, "reload")
         self.wait_for(lambda: controller.base["theme"] == "dark")
-        self.wait_for(lambda: self.value(controller, "$('theme').value") == "dark")
+        self.wait_for(lambda: self.value(controller, "$('dark_mode').checked") is True)
 
     def test_light_or_dark_is_one_setting_on_style_and_in_settings(self):
         window, tab, controller = self.loaded()
         styles = controller.styles
+        # Settings → View's own switch, mirrored here with the same words.
         self.assertEqual(
-            self.value(controller, "[...$('theme').options].map(o => o.value)"),
-            ["light", "dark"],
+            self.value(
+                controller,
+                "$('dark_mode').closest('.toggle-row').querySelector"
+                "('strong').textContent",
+            ),
+            "Dark appearance",
         )
         # A light of the profile's own, from before, shows as what you see.
         window.config.set("dark_mode", True)
         styles.save("global", {**DEFAULTS, "theme": "light"})
-        self.wait_for(lambda: self.value(controller, "$('theme').value") == "light")
+        self.wait_for(lambda: self.value(controller, "$('dark_mode').checked") is False)
         # Settings opened on its own: a tab of its own, beside Style's.
         dialog = window._open_settings("view")
         self.wait_for(lambda: dialog.surface.ready)
         window._switch_tab(window.tabs.index(tab))
         # Dark on the Style page is Dark appearance in Settings, for every
         # profile, and Settings shows it.
-        self.value(
-            controller,
-            "$('theme').value = 'dark'; $('theme').dispatchEvent(new Event('change'));"
-            " true",
-        )
+        self.value(controller, "$('dark_mode').click(); true")
         self.wait_for(lambda: styles.get("global")["theme"] == "system")
         self.assertTrue(window.config.dark_mode)
         self.wait_for(lambda: dialog.state["preferences"]["dark_mode"] is True)
         self.assertFalse(dialog.state["external_changes"])
-        # And the other way: Settings' switch, saved, is the Style page's Theme.
+        # And the other way: Settings' switch, saved, is the Style page's.
         dialog.set_preference("dark_mode", False)
         dialog.apply()
         self.assertFalse(window.config.dark_mode)
-        self.wait_for(lambda: self.value(controller, "$('theme').value") == "light")
+        self.wait_for(lambda: self.value(controller, "$('dark_mode').checked") is False)
         # Style links to Settings → View, where the everyday switches are.
         self.value(
             controller,
@@ -974,7 +1324,7 @@ class HtmlPageTests(unittest.TestCase):
         self.wait_for(lambda: controller.surface.ready)
         self.wait_for(lambda: self.value(controller, "!!state"))
         before = window.config.config_file.read_bytes()
-        self.assertTrue(self.value(controller, "$('all_profiles').disabled"))
+        self.assertTrue(self.value(controller, "$('style_scope').disabled"))
         self.value(controller, "$('menu_bar').checked = true; true")
         self.click(controller, "save")
         self.wait_for(lambda: bool(controller.notice))

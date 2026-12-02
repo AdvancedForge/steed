@@ -1,10 +1,10 @@
 const $ = id => document.getElementById(id);
 let bridge = null, state = null, context = null, sequence = 0, version = 0, busy = null;
 let profilesKey = null, renameTarget = null, lastIntent = null, reviewId = null;
-// "Saved." is said for a moment after each change, the same in every
-// section; what a profile action did stays until you move on.
-const SAVED_MS = 2500;
-let savedAck = null, savedShown = false, savedTimer = null;
+// Each change is saved as you make it, and a short check beside it says so
+// (design reviews, 2026-12-02: the ~10 px "Saved." bar at the foot is gone);
+// what a profile action did shows in a toast.
+let tickFor = null, noticeShown = null;
 const fields = [...document.querySelectorAll('[data-pref]')];
 function show(id, value) { $(id).hidden = !value; }
 function text(id, value) { $(id).textContent = value || ''; }
@@ -62,9 +62,12 @@ window.steedUI = {render(next) {
   if (switched || next.ack >= busy) busy = null;
   document.documentElement.dataset.theme = next.dark ? 'dark' : 'light';
   for (const panel of document.querySelectorAll('[data-panel]')) panel.hidden = panel.dataset.panel !== next.section;
-  for (const button of document.querySelectorAll('[data-section]')) {
-    if (button.dataset.section === next.section) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
+  // A section's own sub-page (Agents → Website chats) keeps its section lit.
+  const lit = document.querySelector(`[data-panel="${next.section}"]`)?.dataset.parent || next.section;
+  for (const button of document.querySelectorAll('.settings-nav [data-section]')) {
+    if (button.dataset.section === lit) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
   }
+  webChats(next);
   renderProfiles(next.profiles);
   if (switched || next.draft_version >= version) {
     for (const field of fields) {
@@ -74,30 +77,24 @@ window.steedUI = {render(next) {
     }
     version = next.draft_version;
   }
+  // The same words as Style's (one home per setting, the other a mirror).
+  choicesOf($('tab_position'), next.tab_positions);
+  choicesOf($('browser_colours'), next.browser_colours_choices);
   if ($('tab_position') && document.activeElement !== $('tab_position')) $('tab_position').value = next.tab_position;
   if ($('density') && next.density) $('density').value = next.density;
   if ($('browser_colours') && document.activeElement !== $('browser_colours')) $('browser_colours').value = next.browser_colours;
   if ($('browser_colours')) $('browser_colours').disabled = next.private;
   accent(next.accent);
+  scopeBadges(next);
+  mostUsed(next);
   if ($('bookmarks_bar_mode') && document.activeElement !== $('bookmarks_bar_mode')) $('bookmarks_bar_mode').value = next.bookmarks_bar;
   text('default-status', next.default_browser ? 'Steed opens links from other apps.' : 'Open links from other apps in Steed.');
   $('make-default').hidden = !!next.default_browser;
   show('error', !!next.error); text('error', next.error);
-  // What Save or a profile action just did shows in the bar at the bottom,
-  // beside Save, never over the page; it goes when you move on.
-  if (next.notice === 'Saved.' && savedAck !== next.ack) {
-    savedAck = next.ack; savedShown = true; clearTimeout(savedTimer);
-    savedTimer = setTimeout(() => { savedShown = false; if (state) window.steedUI.render(state); }, SAVED_MS);
-  }
-  const notice = next.notice === 'Saved.' && !savedShown ? '' : next.notice;
-  show('notice', !!notice); text('notice', notice); show('save-state', !notice);
+  said(next);
   show('external', next.external_changes); show('private', next.private);
   text('effective-ua', next.effective_ua || 'The engine default is used when no override is set.');
   text('ua-warning', next.ua_warning); $('ua-warning').hidden = !next.ua_warning;
-  text('save-state', next.dirty ? 'Saved when you leave the field' : '');
-  // The bar only says something: what was saved, or that typing is saved
-  // when you leave the field.
-  document.body.classList.toggle('settings-clean', !next.dirty && !next.review && !next.error && !notice);
   text('profile-intent', {rename: 'Choose an inactive profile below, then select Rename.', archive: 'Choose an inactive profile below, then select Delete. Its data is kept, so it can be recovered.', switch: 'Switch here or use the Profile quick-switch shortcuts.'}[next.intent] || '');
   for (const b of document.querySelectorAll('[data-destination]')) b.dataset.unavailable = String(!next.window_links);
   for (const id of ['create-profile', 'create-profile-here']) $(id).dataset.unavailable = String(!next.profiles_available);
@@ -108,7 +105,7 @@ window.steedUI = {render(next) {
   $('customize-newtab').dataset.unavailable = String(!next.window_links || next.private);
   if (switched) { renameTarget = null; show('rename-form', false); }
   show('review-overlay', !!next.review);
-  document.querySelector('.settings-shell').inert = !!next.review;
+  document.querySelector('.settings-shell').inert = !!next.review || !$('agents-off').hidden;
   if (next.review) {
     const rename = next.review.kind === 'rename';
     text('review-title', rename ? `Rename “${next.review.source}”?` : `Delete “${next.review.source}”?`);
@@ -139,6 +136,28 @@ window.steedUI = {render(next) {
   lock();
   return true;
 }};
+// The setting a change was made in, for its check once it is saved: the
+// first change of a turn (a list's choice that fills its address field too
+// keeps the check by the list).
+let marking = false;
+document.addEventListener('change', event => {
+  const field = event.target;
+  if (marking || !(field instanceof Element) || !field.closest('[data-panel]')) return;
+  if (field.id.startsWith('new-profile') || field.closest('#profile-list, #rename-form')) return;
+  marking = true; queueMicrotask(() => { marking = false; });
+  tickFor = {field, sequence: sequence + 1};
+}, true);
+function said(next) {
+  const notice = next.notice || '', key = next.ack + '|' + notice;
+  if (!notice || next.error || key === noticeShown) return;
+  noticeShown = key;
+  if (!notice.startsWith('Saved')) { window.steedControls?.toast(notice); return; }
+  // "Saved. New chats start with it.": the rest when you point at the check.
+  if (tickFor && next.ack >= tickFor.sequence) {
+    window.steedControls?.saved(tickFor.field, 'Saved', notice === 'Saved.' ? '' : notice);
+    tickFor = null;
+  }
+}
 // Each change is saved as you make it, as in other browsers' settings: a
 // switch or a choice at once, a typed field when you leave it (or press
 // Enter); typing only updates the draft.
@@ -151,6 +170,107 @@ for (const field of fields) {
 $('tab_position').addEventListener('change', () => command('tab_position', {position: $('tab_position').value}));
 $('density').addEventListener('change', () => command('density', {value: $('density').value}));
 $('browser_colours').addEventListener('change', () => command('browser_colours', {value: $('browser_colours').value}));
+// Which profiles each setting applies to, as a quiet badge after its name
+// (design reviews, 2026-12-02): every profile, or this profile only (marked
+// data-scope="profile": its colours and accent).
+function choicesOf(select, choices) {
+  const key = JSON.stringify(choices || []);
+  if (!select || !choices || select.dataset.choices === key) return;
+  const value = select.value;
+  select.replaceChildren(...choices.map(([v, label]) => new Option(label, v)));
+  select.dataset.choices = key; select.value = value;
+}
+function scopeBadges(next) {
+  if (!next.scopes || !window.steedControls?.scope) return;
+  for (const field of document.querySelectorAll('[data-panel] :is(select, input[data-pref], input[role=switch])')) {
+    if (field.id.startsWith('new-profile') || field.closest('#profile-list, #rename-form')) continue;
+    const kind = field.dataset.scope === 'profile' ? 'this' : 'every';
+    const name = field.closest('.toggle-row')?.querySelector('strong') || field.labels?.[0];
+    window.steedControls.scope(name, kind, next.scopes[kind]);
+  }
+}
+// All pages: a site map, each page with an icon in its group's colour
+// (design reviews, 2026-12-02: 30 cards of the same weight), the ones you
+// open most first.
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const ICONS = {
+  history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',
+  bookmarks: 'M6 3h12v18l-6-4-6 4z',
+  downloads: 'M12 3v12M7 10l5 5 5-5M5 21h14',
+  import: 'M10 17l5-5-5-5M15 12H3M21 4v16',
+  'tab-groups': 'M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v4H4zM14 15h6v4h-6z',
+  library: 'M4 5h6l2 3h8v11H4z',
+  passwords: 'M10.8 12.2L20 3M16 7l3 3M8 19a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  cookies: 'M12 3a9 9 0 1 0 9 9 4 4 0 0 1-4-4 4 4 0 0 1-5-5zM8.5 13h.01M12 16.5h.01M15.5 14h.01M9 9.5h.01',
+  permissions: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
+  adblock: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM7.5 7.5l9 9',
+  style: 'M12 3a9 9 0 0 0 0 18c1.1 0 2-.9 2-2s.9-2 2-2h2a3 3 0 0 0 3-3c0-6-4-11-9-11zM7.5 11h.01M10 7.5h.01M14.5 7.5h.01',
+  layout: 'M3 4h18v16H3zM3 9h18M9 9v11',
+  'newtab-settings': 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z',
+  welcome: 'M5 21V4M5 4h11l-2 4 2 4H5',
+  pages: 'M7 3h7l5 5v13H7zM14 3v5h5',
+  packs: 'M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10',
+  agents: 'M4 5h16v11H9l-5 4z',
+  'agent-setup': 'M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-10 0zM12 16v5',
+  watches: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  automations: 'M13 2L4 14h7l-1 8 9-12h-7z',
+  skills: 'M12 3l2.7 5.5 6 .9-4.4 4.2 1 6-5.3-2.8-5.3 2.8 1-6-4.4-4.2 6-.9z',
+  access: 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4',
+  tasks: 'M9 3h6v3H9zM7 4.5H5V21h14V4.5h-2M9 14l2 2 4-4',
+  activity: 'M3 12h4l3-8 4 16 3-8h4',
+  connections: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+  services: 'M12 8v8M8 12h8M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
+  panels: 'M4 20V10M10 20V4M16 20v-7M21 20H3',
+  apps: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  shortcuts: 'M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10',
+  dictation: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
+  'read-aloud': 'M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11',
+  userscripts: 'M8 8l-4 4 4 4M16 8l4 4-4 4M14 4l-4 16',
+  memory: 'M7 7h10v10H7zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4',
+  features: 'M12 2l9 5v10l-9 5-9-5V7zM12 22V12M21 7l-9 5-9-5',
+  config: 'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4',
+  web_chats: 'M7 9h10M7 13h6M4 4h16v13H8l-4 4z',
+  add_assistant: 'M12 4v16M4 12h16',
+  site: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18',
+  dock: 'M3 4h18v16H3zM15 4v16',
+  share: 'M12 3v12M8 7l4-4 4 4M5 13v7h14v-7',
+  relay: 'M4 7h12l-3-3M20 17H8l3 3',
+};
+function pageOf(item) { return item.dataset.page || item.dataset.destination || item.dataset.section || item.dataset.tool || ''; }
+function decorate(item) {
+  if (item.querySelector(':scope > .directory-icon')) return;
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('class', 'directory-icon');
+  const path = document.createElementNS(SVG_NS, 'path'); path.setAttribute('d', ICONS[pageOf(item)] || 'M5 5h14v14H5z');
+  svg.append(path); item.prepend(svg);
+  if (!item.dataset.group) item.dataset.group = item.closest('[data-group]')?.dataset.group || '';
+}
+for (const item of document.querySelectorAll('.directory-item')) decorate(item);
+// Agents → Website chats: each chatbot's website, a card that opens it in
+// the chat sidebar (it was a menu floating over the cards: design reviews,
+// 2026-12-02).
+let webChatsKey = null;
+function webChats(next) {
+  const box = $('web-chat-sites'), sites = next.web_chats || [], key = JSON.stringify(sites);
+  if (!box || key === webChatsKey) return;
+  webChatsKey = key;
+  box.replaceChildren(...sites.map(([label, url]) => {
+    const card = document.createElement('button'), name = document.createElement('strong'), where = document.createElement('small');
+    card.className = 'directory-item'; card.dataset.action = 'web_chat'; card.dataset.url = url; card.dataset.tool = 'site';
+    name.textContent = label; where.textContent = new URL(url).host;
+    card.append(name, where); decorate(card); return card;
+  }));
+}
+let mostUsedKey = null;
+function mostUsed(next) {
+  const box = $('most-used'), pages = next.most_used || [];
+  const key = pages.join();
+  if (!box || key === mostUsedKey) return;
+  mostUsedKey = key;
+  box.replaceChildren(...pages.map(page => document.querySelector(
+    `[data-panel=everything] .directory:not(.most-used) :is([data-page="${page}"], [data-destination="${page}"])`)?.cloneNode(true)).filter(Boolean));
+  $('most-used-heading').hidden = box.hidden = !box.children.length;
+}
 // View → Accent colour: Automatic, one of Steed's, or your own; at once.
 function accent(value) {
   const list = $('accent_choice'), own = $('accent_own');
@@ -186,6 +306,8 @@ document.addEventListener('click', event => {
   else if (action === 'create') command('create', {name: $('new-profile-name').value, look: $('new-profile-look').checked, extensions: !$('new-profile-extensions-row').hidden && $('new-profile-extensions').checked, where: button.dataset.where === 'here' ? 'here' : 'window'}, true);
   else if (action === 'confirm') command('confirm', {review: state.review.id}, true);
   else if (['switch', 'open_window', 'archive'].includes(action)) command(action, {profile}, true);
+  else if (action === 'web_chat') command('web_chat', {url: button.dataset.url}, true);
+  else if (action === 'web_chat_tool') command('web_chat_tool', {tool: button.dataset.tool}, true);
   else if (action === 'open') {
     // Where the button is: a menu it opens (Website chats) drops from it.
     const box = button.getBoundingClientRect();
@@ -219,13 +341,22 @@ document.addEventListener('keydown', event => {
 });
 new QWebChannel(qt.webChannelTransport, channel => { bridge = channel.objects.interface; bridge.ready(STEED_GENERATION); });
 
-// A setting's details: behind a small More after its line, opened with a
-// click (never by pointing at it). Its label is drawn by CSS, so searching
-// and the line's text never count it.
+// A setting's details: behind a quiet ⓘ after its line, opened with a click
+// (never by pointing at it). It was a blue "More" after every line (design
+// reviews, 2026-12-02); an icon has no words for search or the line to count.
+function infoIcon() {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+  for (const d of ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 11v5', 'M12 7.5h.01']) {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', d); svg.append(path);
+  }
+  return svg;
+}
 for (const more of document.querySelectorAll('.more')) {
   const toggle = document.createElement('button');
-  toggle.type = 'button'; toggle.className = 'more-toggle';
+  toggle.type = 'button'; toggle.className = 'more-toggle'; toggle.title = 'More about this';
   toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-label', 'More about this');
+  toggle.append(infoIcon());
   more.after(toggle);
 }
 document.addEventListener('click', event => {
@@ -433,6 +564,41 @@ if ($('agent_mode')) {
   window.steedUI.render = next => { const done = render(next); syncAgentMode(next); return done; };
 }
 
+// Agents → Agent features: turning it off asks first, in one line, what
+// stops (design reviews, 2026-12-02); watches and automations that keep
+// running without an agent can be paused with it, in the same question.
+function agentsOff(open) {
+  const box = $('agents-off');
+  box.hidden = !open;
+  document.querySelector('.settings-shell').inert = open || !!state?.review;
+  if (!open) return;
+  const off = state?.agent_off || {paused: 0, others: []}, paused = off.paused;
+  text('agents-off-said', 'The sidebar, Ask Agent, @ questions and errands go away'
+    + (paused === 1 ? ', and the watch or automation that uses an agent pauses' : paused ? `, and the ${paused} watches and automations that use an agent pause` : '')
+    + '. Nothing is deleted.');
+  const others = off.others || [];
+  show('agents-off-also-row', others.length > 0);
+  text('agents-off-also-label', `Also pause the ${others.length} that don't use an agent`);
+  text('agents-off-also-names', others.slice(0, 5).join(', ') + (others.length > 5 ? ` and ${others.length - 5} more` : ''));
+  $('agents-off-also').checked = false;
+  $('agents-off-keep').focus();
+}
+$('agent_features').addEventListener('click', event => {
+  // On, a click (or Space) asks before it goes off: the box has already
+  // changed when its click is heard, and preventDefault puts it back.
+  if ($('agent_features').checked) return;
+  event.preventDefault(); agentsOff(true);
+});
+$('agents-off-keep').addEventListener('click', () => { agentsOff(false); $('agent_features').focus(); });
+$('agents-off-confirm').addEventListener('click', () => {
+  const also = $('agents-off-also').checked;
+  agentsOff(false);
+  tickFor = {field: $('agent_features'), sequence: sequence + 1};
+  command('agent_features_off', {also});
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !$('agents-off').hidden) { event.preventDefault(); $('agents-off-keep').click(); }
+});
 // Sharing Global's sign-ins: when Steed starts only matters while sharing.
 function syncSharing() {
   const mode = $('global_cookie_sharing_mode');
@@ -485,6 +651,8 @@ function applySearch() {
         for (const more of shown ? child.querySelectorAll('details.card-more:not([open])') : [])
           if (says(more, terms)) { more.open = true; opened.add(more); }
         if (shown) { any = true; first = first || child; }
+      } else if (child.classList.contains('most-used')) {
+        miss(child, true);  // The same pages are found in their own groups.
       } else if (child.classList.contains('directory')) {
         let some = false;
         for (const item of child.children) {
@@ -509,7 +677,7 @@ function applySearch() {
   }
   const none = searching && !first;
   $('search-none').hidden = !none;
-  $('search-none').textContent = none ? `No settings match “${query.trim()}”. Try other words, or Everything for Steed's other pages.` : '';
+  $('search-none').textContent = none ? `No settings match “${query.trim()}”. Try other words, or All pages for Steed's other pages.` : '';
   return first;
 }
 function openAt(node) {

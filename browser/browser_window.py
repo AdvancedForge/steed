@@ -4729,15 +4729,6 @@ class BrowserWindow(QMainWindow):
             return
         self.ask_agent(tab, page="")
 
-    def _show_web_chats_menu(self, point=None):
-        """Website Chats from Settings → Agents, under its button (else where
-        the pointer is)."""
-        from PyQt6.QtGui import QCursor
-
-        menu = getattr(self, "web_chats_menu", None)
-        if menu is not None and not sip.isdeleted(menu):
-            self._show_html_menu(menu, point or QCursor.pos())
-
     def _add_assistant(self):
         """Agents → Add an Assistant…: the gallery, from the agent sidebar."""
         if self.profile_manager.current_profile_name == "search":
@@ -9584,7 +9575,14 @@ class BrowserWindow(QMainWindow):
         if tab == self.tabs[self.current_tab_index]:
             self._update_history_buttons()
             if ok or not getattr(tab, "quiet_stop", False):
-                answered = ok or getattr(tab, "site_answered", False)
+                # One of Steed's own pages shown in place (New Tab's ☰ →
+                # Style): the engine reports the load Steed refused for it
+                # as failed, with nothing broken (design review, 2026-12-02).
+                answered = (
+                    ok
+                    or getattr(tab, "site_answered", False)
+                    or bool(tab.workspace_name)
+                )
                 self.status_bar.showMessage(
                     "Ready" if answered else "Error loading page"
                 )
@@ -12949,10 +12947,11 @@ class BrowserWindow(QMainWindow):
             self._apply_agent_features()
             self._start_page_changed(self.profile_manager.current_profile_name)
 
-    def agent_features_turned(self, on):
+    def agent_features_turned(self, on, also=None):
         """Settings → Agents → Agent features, switched: off pauses the
         watches and automations that use an agent, and offers to pause the
-        others too; on resumes what it paused."""
+        others too (also: already answered, in Settings' own question); on
+        resumes what it paused."""
         from services import agent_switch
 
         registry = self.profile_manager.registry
@@ -12967,7 +12966,9 @@ class BrowserWindow(QMainWindow):
             return
         agent, others = agent_switch.running(registry)
         agent_switch.pause(registry, agent)
-        if others and self._ask_also_pause(len(agent), others):
+        if others and (
+            also if also is not None else self._ask_also_pause(len(agent), others)
+        ):
             agent_switch.pause(registry, others)
 
     def _ask_also_pause(self, paused, others):

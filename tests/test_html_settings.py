@@ -261,7 +261,8 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertEqual(
             self.value(
                 dialog,
-                "[...document.querySelectorAll('[data-section]')].map(n => n.textContent)",
+                "[...document.querySelectorAll('.settings-nav [data-section]')]"
+                ".map(n => n.textContent)",
             ),
             [
                 "General",
@@ -270,7 +271,7 @@ class HtmlSettingsTests(unittest.TestCase):
                 "View",
                 "Privacy & security",
                 "Agents",
-                "Everything",
+                "All pages",
             ],
         )
         self.assertEqual(set(dialog.state["preferences"]), set(DEFAULTS))
@@ -286,6 +287,114 @@ class HtmlSettingsTests(unittest.TestCase):
         dialog.reject()
         self.wait_for(lambda: window.settings_dialog is None)
         self.assertEqual(self.config.config_file.read_bytes(), before)
+
+    def test_all_pages_is_a_site_map_with_icons_and_the_most_used_first(self):
+        # Design reviews (2026-12-02): "Everything" was 30 cards of the same
+        # weight, its name unclear until opened. All pages: an icon for each
+        # page in its group's colour, and the six opened most first.
+        from ui.settings_dialog import MOST_USED
+
+        window, dialog = self.loaded(section="everything")
+        panel = "document.querySelector('[data-panel=everything]')"
+        self.assertEqual(
+            self.value(dialog, f"{panel}.querySelector('h2').textContent"), "All pages"
+        )
+        items = f"[...{panel}.querySelectorAll('.directory:not(.most-used) .directory-item')]"
+        self.assertTrue(
+            self.value(
+                dialog,
+                f"{items}.every(i => i.querySelector('svg.directory-icon path')?.getAttribute('d'))",
+            )
+        )
+        # Each group's icons share a colour of their own.
+        colours = self.value(
+            dialog,
+            f"[...new Set({items}.map(i => getComputedStyle(i.querySelector('svg')).stroke))]",
+        )
+        self.assertGreaterEqual(len(colours), 4)
+        most = "[...document.querySelectorAll('#most-used .directory-item')].map(i => i.dataset.page || i.dataset.destination)"
+        self.wait_for(lambda: self.value(dialog, most) == list(MOST_USED))
+        # Searching finds each page once (Most used steps aside).
+        box = "document.getElementById('settings-search')"
+        self.value(
+            dialog,
+            f"{box}.value = 'memory'; {box}.dispatchEvent(new Event('input')); true",
+        )
+        shown = (
+            "[...document.querySelectorAll('.directory-item')]"
+            ".filter(i => i.getClientRects().length && i.dataset.page === 'memory').length"
+        )
+        self.assertEqual(self.value(dialog, shown), 1)
+        self.value(
+            dialog, f"{box}.value = ''; {box}.dispatchEvent(new Event('input')); true"
+        )
+        # The pages you open from here come first.
+        for _ in range(2):
+            self.native_command(dialog, "open_page", page="memory")
+            self.wait_for(
+                lambda: window.tabs[window.current_tab_index].workspace_name == "memory"
+            )
+            window._open_settings("everything")
+            self.wait_for(lambda: dialog.state["section"] == "everything")
+        self.assertEqual(self.config.get("settings_pages_opened"), {"memory": 2})
+        self.wait_for(lambda: self.value(dialog, most)[:2] == ["memory", "history"])
+
+    def test_settings_has_one_button_style(self):
+        # Design reviews (2026-12-02): "Make Steed your default browser",
+        # "Import…" and "Keyboard shortcuts…" each looked different. Every
+        # button in Settings is one style: the row's height, as the choice
+        # lists are, and the interface's body size.
+        window, dialog = self.loaded(section="general")
+        styles = (
+            "[...document.querySelectorAll('[data-panel]:not([hidden]) button')]"
+            ".filter(b => b.getClientRects().length && !b.closest('.directory')"
+            " && !b.matches('.more-toggle, .steed-select, [role=radio], .link'))"
+            ".map(b => { const s = getComputedStyle(b);"
+            " return [b.textContent, Math.round(b.getBoundingClientRect().height),"
+            " s.fontSize, s.fontWeight]; })"
+        )
+        row = self.value(
+            dialog,
+            "Math.round(parseFloat(getComputedStyle(document.documentElement)"
+            ".getPropertyValue('--row')))",
+        )
+        select = self.value(
+            dialog,
+            "Math.round(document.querySelector('.steed-select')"
+            ".getBoundingClientRect().height)",
+        )
+        self.assertEqual(select, row)
+        for section in ("general", "privacy", "agents", "profile"):
+            dialog.open_section(section)
+            self.wait_for(lambda s=section: dialog.state["section"] == s)
+            shown = self.value(dialog, styles)
+            self.assertTrue(shown, section)
+            for text, height, size, weight in shown:
+                with self.subTest(section=section, button=text):
+                    self.assertEqual((height, size, weight), (row, "13px", "600"))
+
+    def test_the_header_says_no_more_and_the_nav_fits_its_names(self):
+        # Design reviews (2026-12-02): "All of Steed in one place: every
+        # Steed page is under Everything." read like an internal note, and
+        # "Privacy & security" wrapped in the 140 px nav: the title alone,
+        # and a 200 px nav with every name on one line.
+        window, dialog = self.loaded()
+        self.assertEqual(
+            self.value(dialog, "document.querySelectorAll('.header p').length"), 0
+        )
+        self.assertGreaterEqual(
+            self.value(
+                dialog,
+                "document.querySelector('.settings-nav').getBoundingClientRect().width",
+            ),
+            200,
+        )
+        heights = self.value(
+            dialog,
+            "[...document.querySelectorAll('.settings-nav [data-section]')]"
+            ".map(b => Math.round(b.getBoundingClientRect().height))",
+        )
+        self.assertEqual(len(set(heights)), 1, heights)
 
     def test_initial_size_fits_a_small_logical_desktop(self):
         window = BrowserWindow()
@@ -441,21 +550,19 @@ class HtmlSettingsTests(unittest.TestCase):
         # A choice from a list.
         self.choose(dialog, "visual_effects", "minimal")
         self.wait_for(lambda: self.config.get("visual_effects") == "minimal")
-        # A typed field: the draft while typing, saved when you leave it.
+        # A typed field: the draft while typing, saved when you leave it,
+        # and its check says so then.
+        tick = "!!document.querySelector('label[for=home_page] .steed-saved')"
         self.input(dialog, "home_page", "https://typed.example.test/")
         self.assertTrue(dialog.state["dirty"])
-        self.wait_for(
-            lambda: (
-                self.value(dialog, "document.getElementById('save-state').textContent")
-                == "Saved when you leave the field"
-            )
-        )
+        self.assertFalse(self.value(dialog, tick))
         self.assertNotEqual(self.config.get("home_page"), "https://typed.example.test/")
         self.leave(dialog, "home_page", "https://typed.example.test/")
         self.wait_for(
             lambda: self.config.get("home_page") == "https://typed.example.test/"
         )
         self.assertFalse(dialog.state["dirty"])
+        self.wait_for(lambda: self.value(dialog, tick))
         # What another window saves shows here.
         self.config.set("restore_tabs_on_startup", False)
         dialog.refresh()
@@ -653,6 +760,7 @@ class HtmlSettingsTests(unittest.TestCase):
 
         self.assertEqual(set(shown().values()), {True})
         self.click(dialog, "agent_features")
+        self.click(dialog, "agents-off-confirm")  # It asks first.
         self.wait_for(lambda: self.config.get("agent_features") is False)
         self.assertEqual(shown(), dict.fromkeys(shown(), False))
         # "@" is an ordinary search then, not a question for an agent.
@@ -668,23 +776,58 @@ class HtmlSettingsTests(unittest.TestCase):
         self.wait_for(lambda: self.config.get("agent_features") is True)
         self.assertEqual(set(shown().values()), {True})
 
-    def test_the_agent_features_switch_says_it_all(self):
-        # Its text was cut at three lines ("pause them under…"), so whether
-        # watches stop with it went unsaid.
+    def test_agent_features_says_what_it_covers_and_asks_before_going_off(self):
+        # Its text was cut at three lines, then a three-line paragraph (design
+        # reviews, 2026-12-02): one line, what pauses behind its ⓘ, and
+        # turning it off asks first, in one line, what stops.
         window, dialog = self.loaded(section="agents")
         note = "document.querySelector('label[for=agent_features] small')"
-        self.wait_for(lambda: self.value(dialog, note + ".offsetHeight > 0"))
-        self.assertIn("pause the others", self.value(dialog, note + ".textContent"))
-        card = "document.querySelector('label[for=agent_features]').closest('.card, .settings-card')"
-        for width in ("auto", "520px"):
-            with self.subTest(width=width):
-                self.value(dialog, f"{card}.style.width = '{width}'; true")
-                self.assertTrue(
-                    self.value(
-                        dialog,
-                        f"{note}.scrollHeight <= {note}.clientHeight + 1",
-                    )
-                )
+        line = (
+            f"(c => {{ c.querySelectorAll('.more').forEach(m => m.remove());"
+            f" return c.textContent.trim(); }})({note}.cloneNode(true))"
+        )
+        self.assertEqual(
+            self.value(dialog, line), "Sidebar, Ask Agent, @ questions and errands."
+        )
+        self.assertIn(
+            "pause", self.value(dialog, f"{note}.querySelector('.more').textContent")
+        )
+        overlay = "document.getElementById('agents-off')"
+        self.click(dialog, "agent_features")
+        self.assertFalse(self.value(dialog, f"{overlay}.hidden"))
+        self.assertTrue(self.value(dialog, "$('agent_features').checked"))
+        self.assertEqual(
+            self.value(dialog, "$('agents-off-title').textContent"),
+            "Turn off agent features?",
+        )
+        said = self.value(dialog, "$('agents-off-said').textContent")
+        self.assertIn("The sidebar, Ask Agent, @ questions and errands go away", said)
+        self.assertIn("Nothing is deleted.", said)
+        # Keep them on (or Escape): nothing changes.
+        self.click(dialog, "agents-off-keep")
+        self.assertTrue(self.value(dialog, f"{overlay}.hidden"))
+        self.assertTrue(self.value(dialog, "$('agent_features').checked"))
+        self.click(dialog, "agent_features")
+        self.value(
+            dialog,
+            "document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); true",
+        )
+        self.assertTrue(self.value(dialog, f"{overlay}.hidden"))
+        self.assertIs(self.config.get("agent_features", True), True)
+        # Turn off: off, and the switch says Saved.
+        self.click(dialog, "agent_features")
+        self.click(dialog, "agents-off-confirm")
+        self.wait_for(lambda: self.config.get("agent_features") is False)
+        self.wait_for(
+            lambda: self.value(
+                dialog,
+                "!!document.querySelector('label[for=agent_features] .steed-saved')",
+            )
+        )
+        # On again needs no question.
+        self.click(dialog, "agent_features")
+        self.wait_for(lambda: self.config.get("agent_features") is True)
+        self.assertTrue(self.value(dialog, f"{overlay}.hidden"))
 
     def test_agent_features_off_pauses_watches_and_automations(self):
         # The user's call (round 9): off pauses watches and automations by
@@ -726,9 +869,30 @@ class HtmlSettingsTests(unittest.TestCase):
             "_ask_also_pause",
             side_effect=lambda count, others: asked.append((count, others)) or False,
         ):
+            # Settings' own question offers the others, by name.
+            dialog.refresh()
             self.click(dialog, "agent_features")
-            self.wait_for(lambda: asked)
+            self.assertFalse(self.value(dialog, "$('agents-off-also-row').hidden"))
+            self.assertEqual(
+                self.value(dialog, "$('agents-off-also-label').textContent"),
+                "Also pause the 2 that don't use an agent",
+            )
+            self.assertEqual(
+                sorted(
+                    self.value(dialog, "$('agents-off-also-names').textContent").split(
+                        ", "
+                    )
+                ),
+                ["Reminder", "Shop"],
+            )
+            self.assertIn(
+                "the 2 watches and automations that use an agent pause",
+                self.value(dialog, "$('agents-off-said').textContent"),
+            )
+            self.click(dialog, "agents-off-confirm")
+            self.wait_for(lambda: paused()["News"] is True)
         self.assertFalse(window.config.get("agent_features", True))
+        self.assertEqual(asked, [])  # Answered in Settings: no second question.
         # Those that use an agent are paused; the others were offered.
         self.assertEqual(
             paused(),
@@ -739,10 +903,6 @@ class HtmlSettingsTests(unittest.TestCase):
                 "Brief": True,
                 "Reminder": False,
             },
-        )
-        self.assertEqual(asked[0][0], 2)
-        self.assertEqual(
-            sorted(name for _, _, name in asked[0][1]), ["Reminder", "Shop"]
         )
         # On again: what it paused resumes; the one you paused stays paused.
         self.click(dialog, "agent_features")
@@ -758,9 +918,10 @@ class HtmlSettingsTests(unittest.TestCase):
             },
         )
         # Also pause these: every one pauses, and comes back after.
-        with patch.object(window, "_ask_also_pause", return_value=True):
-            self.click(dialog, "agent_features")
-            self.wait_for(lambda: paused()["Reminder"] is True)
+        self.click(dialog, "agent_features")
+        self.click(dialog, "agents-off-also")
+        self.click(dialog, "agents-off-confirm")
+        self.wait_for(lambda: paused()["Reminder"] is True)
         self.assertEqual(set(paused().values()), {True})
         self.click(dialog, "agent_features")
         self.wait_for(lambda: paused()["Reminder"] is False)
@@ -866,13 +1027,10 @@ class HtmlSettingsTests(unittest.TestCase):
         display = f"getComputedStyle({more}).display"
         self.assertEqual(self.value(dialog, display), "none")
         self.assertEqual(self.value(dialog, top), before)
-        # More shows the rest, and leaves the switch as it was.
+        # Its ⓘ shows the rest, and leaves the switch as it was.
         toggle = f"{row}.querySelector('.more-toggle')"
         self.assertEqual(self.value(dialog, f"{toggle}.textContent"), "")
-        self.assertEqual(
-            self.value(dialog, f"getComputedStyle({toggle}, '::after').content"),
-            '"More"',
-        )
+        self.assertTrue(self.value(dialog, f"!!{toggle}.querySelector('svg')"))
         self.value(dialog, f"{toggle}.click(); true")
         self.assertNotEqual(self.value(dialog, display), "none")
         self.assertEqual(self.value(dialog, f"{toggle}.ariaExpanded"), "true")
@@ -880,6 +1038,37 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertFalse(dialog.state["preferences"]["resist_fingerprinting"])
         self.value(dialog, f"{toggle}.click(); true")
         self.assertEqual(self.value(dialog, display), "none")
+
+    def test_details_open_from_a_quiet_info_icon_not_a_blue_more(self):
+        # Design reviews (2026-12-02): every description ended with a blue
+        # "More", and More options were blue too. A quiet ⓘ at the end of the
+        # line opens a setting's details; More options is a grey disclosure.
+        window, dialog = self.loaded(section="privacy")
+        toggle = "document.querySelector('label[for=strip_tracking] .more-toggle')"
+        self.assertEqual(self.value(dialog, f"{toggle}.ariaLabel"), "More about this")
+        self.assertEqual(
+            self.value(dialog, f"getComputedStyle({toggle}, '::after').content"),
+            "none",
+        )
+        accent = self.value(
+            dialog,
+            "getComputedStyle(document.documentElement).getPropertyValue('--accent')"
+            ".trim()",
+        )
+        colour = (
+            "(n => { const c = document.createElement('canvas').getContext('2d');"
+            " c.fillStyle = getComputedStyle(n).color; return c.fillStyle; })(%s)"
+        )
+        self.assertNotEqual(self.value(dialog, colour % toggle), accent)
+        summary = "document.querySelector('.card-more > summary')"
+        self.assertNotEqual(self.value(dialog, colour % summary), accent)
+        self.assertEqual(
+            self.value(dialog, f"getComputedStyle({summary}, '::after').content"),
+            '""',
+        )
+        # Opened, it says so in the accent's soft tint.
+        self.value(dialog, f"{toggle}.click(); true")
+        self.assertEqual(self.value(dialog, f"{toggle}.ariaExpanded"), "true")
 
     def test_rarely_used_fields_wait_behind_more_options(self):
         # Too much text (all three reviewers, round 8): the cookie banner card
@@ -938,16 +1127,12 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertIs(tab.workspace_controller, dialog)
         self.assertEqual(dialog.state["section"], "view")
         self.assertFalse(dialog.state["dirty"])
-        self.assertTrue(self.value(dialog, "!document.getElementById('notice').hidden"))
         # Moving on to another section leaves "Saved." behind.
         self.value(
             dialog, "document.querySelector('[data-section=tabs]').click(); true"
         )
         self.wait_for(lambda: dialog.state["section"] == "tabs")
         self.assertEqual(dialog.state["notice"], "")
-        self.wait_for(
-            lambda: self.value(dialog, "document.getElementById('notice').hidden")
-        )
 
     def test_opening_a_section_ends_a_search_and_saved_stays_out_of_the_way(self):
         window, dialog = self.loaded(section="view")
@@ -958,21 +1143,11 @@ class HtmlSettingsTests(unittest.TestCase):
         )
         self.click(dialog, "dark_mode")
         self.wait_for(lambda: dialog.state["notice"] == "Saved.")
-        # "Saved." is said in the bar at the bottom, never over the page.
+        # "Saved." is said beside the switch, never over the page.
         self.wait_for(
-            lambda: self.value(dialog, "!document.getElementById('notice').hidden")
-        )
-        self.assertTrue(
-            self.value(
+            lambda: self.value(
                 dialog,
-                "!!document.getElementById('notice').closest('.settings-footer')",
-            )
-        )
-        self.assertTrue(
-            self.value(
-                dialog,
-                "getComputedStyle(document.querySelector('.settings-footer'))"
-                ".display !== 'none'",
+                "!!document.querySelector('.toggle-row[for=dark_mode] .steed-saved')",
             )
         )
         self.value(
@@ -992,26 +1167,119 @@ class HtmlSettingsTests(unittest.TestCase):
             )
         )
 
-    def test_saved_is_said_for_a_moment_the_same_in_every_section(self):
+    def test_saved_is_a_check_beside_the_setting_for_a_moment(self):
         # "Saved." stayed in one section's bar and was missing from the
-        # others, so some sections seemed to save and others not.
+        # others; then the design reviews (2026-12-02) found that ~10 px
+        # footer hard to read and far from the control: each setting saves as
+        # you change it and says so beside itself for 1.5 s, the same in
+        # every section, with no bar at the foot.
         window, dialog = self.loaded(section="view")
-        footer = (
-            "getComputedStyle(document.querySelector('.settings-footer'))"
-            ".display !== 'none'"
+        self.assertFalse(
+            self.value(dialog, "!!document.querySelector('footer, .settings-footer')")
         )
-        notice = "document.getElementById('notice')"
-        for section, switch in (("view", "dark_mode"), ("privacy", "strip_tracking")):
+        tick = "document.querySelector('%s .steed-saved')"
+        for section, switch, name in (
+            ("view", "dark_mode", ".toggle-row[for=dark_mode] strong"),
+            ("privacy", "strip_tracking", ".toggle-row[for=strip_tracking] strong"),
+        ):
             with self.subTest(section=section):
                 dialog.open_section(section)
-                self.wait_for(lambda: not self.value(dialog, footer))
+                self.wait_for(lambda s=section: dialog.state["section"] == s)
                 self.click(dialog, switch)
-                self.wait_for(lambda: self.value(dialog, footer))
-                self.assertEqual(self.value(dialog, notice + ".textContent"), "Saved.")
-                # Then the bar goes, as it is in a section where nothing
-                # changed.
-                self.wait_for(lambda: not self.value(dialog, footer))
+                shown = tick % name
+                self.wait_for(lambda s=shown: self.value(dialog, f"!!{s}"))
+                self.assertEqual(self.value(dialog, f"{shown}.dataset.words"), "Saved")
+                self.assertEqual(
+                    self.value(dialog, f"{shown}.getAttribute('role')"), "status"
+                )
+                # Then it goes.
+                self.wait_for(lambda s=shown: not self.value(dialog, f"!!{s}"))
                 self.assertEqual(dialog.state["notice"], "Saved.")
+        # A choice from a list: beside its name.
+        dialog.open_section("view")
+        self.choose(dialog, "visual_effects", "minimal")
+        self.wait_for(
+            lambda: self.value(dialog, f"!!{tick % 'label[for=visual_effects]'}")
+        )
+
+    def test_what_a_profile_action_did_shows_in_a_toast(self):
+        # With no bar at the foot, what a bigger action did (here: making
+        # Steed the default browser) is said in a quiet toast.
+        with (
+            patch(
+                "browser.default_browser.make_default",
+                return_value="Steed opens links from other apps now.",
+            ),
+            patch("browser.default_browser.is_default", return_value=False),
+        ):
+            window, dialog = self.loaded(section="general")
+            self.click(dialog, "make-default")
+            toast = "document.querySelector('.steed-toast .steed-toast-text')"
+            self.wait_for(lambda: self.value(dialog, f"!!{toast}"))
+        self.assertEqual(
+            self.value(dialog, f"{toast}.textContent"),
+            "Steed opens links from other apps now.",
+        )
+        self.assertEqual(
+            self.value(
+                dialog, "document.querySelector('.steed-toast').getAttribute('role')"
+            ),
+            "status",
+        )
+
+    def test_each_setting_says_which_profiles_it_applies_to(self):
+        # "Settings say both 'every profile' and 'this profile's windows'. I
+        # couldn't tell what applies where" (design reviews, 2026-12-02): a
+        # quiet badge after each setting's name, in the words Style uses.
+        from services.start_pages import SCOPE_EVERY, SCOPE_THIS
+
+        window, dialog = self.loaded(section="view")
+        badge = (
+            "(id => { const f = document.getElementById(id);"
+            " const n = f.closest('.toggle-row')?.querySelector('strong')"
+            " || f.labels[0]; return [...n.querySelectorAll('.steed-scope')]"
+            ".map(b => b.dataset.words); })(%r)"
+        )
+        self.wait_for(lambda: self.value(dialog, badge % "dark_mode") == [SCOPE_EVERY])
+        for field, words in (
+            ("browser_colours", SCOPE_THIS),
+            ("accent_choice", SCOPE_THIS),
+            ("tab_position", SCOPE_EVERY),
+            ("search_suggestions", SCOPE_EVERY),
+            ("cookie_banners", SCOPE_EVERY),
+            ("agent_mode", SCOPE_EVERY),
+        ):
+            with self.subTest(field=field):
+                self.assertEqual(self.value(dialog, badge % field), [words])
+        # Every setting in every section has one; the profile list has none.
+        missing = self.value(
+            dialog,
+            "[...document.querySelectorAll('[data-panel] :is(select,"
+            " input[data-pref], input[role=switch])')]"
+            ".filter(f => !f.id.startsWith('new-profile')"
+            " && !f.closest('#profile-list, #rename-form'))"
+            ".filter(f => !(f.closest('.toggle-row')?.querySelector('strong')"
+            " || f.labels?.[0])?.querySelector('.steed-scope')).map(f => f.id)",
+        )
+        self.assertEqual(missing, [])
+        self.assertFalse(
+            self.value(dialog, "!!document.querySelector('#profile-list .steed-scope')")
+        )
+        # Its words are drawn, not text: a setting's name (and what search
+        # reads) stays its own.
+        self.assertEqual(
+            self.value(
+                dialog,
+                "document.querySelector('label[for=dark_mode] strong').textContent",
+            ),
+            "Dark appearance",
+        )
+        quiet = "getComputedStyle(document.querySelector('label[for=dark_mode] .steed-scope'))"
+        self.assertEqual(self.value(dialog, quiet + ".fontSize"), "12px")
+        self.assertEqual(
+            self.value(dialog, quiet.replace("))", "), '::before').content")),
+            '"Every profile"',
+        )
 
     def test_cookies_section_in_plain_words_with_blocking_and_the_list(self):
         window, dialog = self.loaded(section="cookies")
@@ -1502,8 +1770,10 @@ class HtmlSettingsTests(unittest.TestCase):
         panel = "document.querySelector('[data-panel=agents]')"
         listed = self.value(
             dialog,
-            f"[...{panel}.querySelectorAll('[data-page], [data-destination]')]"
-            ".map(b => b.dataset.page || b.dataset.destination).join(' ')",
+            f"[...{panel}.querySelectorAll('[data-page], [data-destination],"
+            " .directory-item[data-section]')]"
+            ".map(b => b.dataset.page || b.dataset.destination || b.dataset.section)"
+            ".join(' ')",
         ).split()
         for name in (
             "skills",
@@ -1518,23 +1788,41 @@ class HtmlSettingsTests(unittest.TestCase):
             "agents",
         ):
             self.assertIn(name, listed)
+        # Website chats is a page of Agents' own, not a menu floating over
+        # the cards with "Open in Settings ↗" (design reviews, 2026-12-02).
         with patch.object(window, "_show_html_menu") as shown:
             self.value(
                 dialog,
-                f"{panel}.querySelector('[data-destination=web_chats]').click(); true",
+                f"{panel}.querySelector('[data-section=web_chats]').click(); true",
             )
-            self.wait_for(lambda: shown.called)
-        self.assertIs(shown.call_args.args[0], window.web_chats_menu)
-        # Under its button, not wherever the pointer is.
-        button = self.value(
-            dialog,
-            f"(() => {{ const b = {panel}.querySelector('[data-destination=web_chats]')"
-            ".getBoundingClientRect(); return [Math.round(b.left), Math.round(b.bottom)]; })()",
+            self.wait_for(lambda: dialog.state["section"] == "web_chats")
+        shown.assert_not_called()
+        lit = "document.querySelector('.settings-nav [aria-current=page]').dataset.section"
+        self.assertEqual(self.value(dialog, lit), "agents")
+        sites = (
+            "[...document.querySelectorAll('#web-chat-sites .directory-item')]"
+            ".map(b => [b.querySelector('strong').textContent, b.dataset.url])"
         )
-        point = dialog.surface.view.mapToGlobal(QPoint(*button))
-        anchor = shown.call_args.args[1]
-        self.assertLessEqual(abs(anchor.x() - point.x()), 4)
-        self.assertLessEqual(abs(anchor.y() - point.y()), 4)
+        from services.website_chats import WEB_CHATS
+
+        self.wait_for(
+            lambda: self.value(dialog, sites) == [list(i) for i in WEB_CHATS.items()]
+        )
+        with patch.object(window, "_open_website_assistant") as opened:
+            self.value(
+                dialog,
+                "document.querySelector('#web-chat-sites .directory-item').click(); true",
+            )
+            self.wait_for(lambda: opened.called)
+        opened.assert_called_once_with(next(iter(WEB_CHATS.values())))
+        with patch.object(window, "_open_chatbot_relay") as relay:
+            self.value(
+                dialog, "document.querySelector('[data-tool=relay]').click(); true"
+            )
+            self.wait_for(lambda: relay.called)
+        # And back to Agents.
+        self.value(dialog, "document.querySelector('.back-link').click(); true")
+        self.wait_for(lambda: dialog.state["section"] == "agents")
         with patch.object(window, "_add_assistant") as added:
             self.value(
                 dialog,
@@ -1670,19 +1958,18 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertEqual(
             self.value(dialog, named), "Global is the profile Steed comes with."
         )
-        # Its row says what it is, and the footer says which profiles
-        # Settings' changes are for, as View's per-profile settings do.
+        # Its row says what it is, and a setting this profile keeps for
+        # itself says so in its badge.
         helps = "[...document.querySelectorAll('#profile-list .help')].map(p => p.textContent)"
         self.assertIn(
             "The profile Steed comes with: it can't be renamed or deleted.",
             self.value(dialog, helps),
         )
-        footer = "document.querySelector('.settings-footer small').textContent"
-        self.assertIn(
-            "unless a setting says this profile only", self.value(dialog, footer)
+        colours = (
+            "document.querySelector('label[for=browser_colours] .steed-scope')"
+            ".dataset.words"
         )
-        colours = "document.querySelector('#browser_colours ~ .help').textContent"
-        self.assertTrue(self.value(dialog, colours).startswith("This profile only:"))
+        self.assertEqual(self.value(dialog, colours), "This profile only")
 
     def test_a_new_install_shares_no_sign_ins_until_you_choose(self):
         window, dialog = self.loaded(section="privacy")
@@ -1756,10 +2043,13 @@ class HtmlSettingsTests(unittest.TestCase):
             dialog,
             "document.getElementById('new-profile-name').value = 'Research'; true",
         )
+        said = []
+        window.status_bar.messageChanged.connect(said.append)
         self.click(dialog, "create-profile-here")
         self.wait_for(lambda: window.profile_manager.current_profile_name == "Research")
         self.assertEqual(window._child_windows, [])
-        self.assertIn("Global's", window.status_bar.currentMessage())
+        # Said as it switched (a New Tab's "Loading…" may follow at once).
+        self.assertTrue(any("Global's" in message for message in said), said)
         self.assertIn("Global's tabs are kept", dialog.state["notice"])
         window._switch_to_profile("global")
         self.assertEqual(

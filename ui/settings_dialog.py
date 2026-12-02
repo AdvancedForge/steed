@@ -4,11 +4,12 @@ import re
 import sqlite3
 from secrets import token_hex
 
-from PyQt6.QtCore import QPoint, pyqtSignal
+from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import QDialog, QVBoxLayout
 
 from browser import search_keywords
 from browser.config import DEFAULT_SEARCH_ENGINE, Config
+from browser.tab_appearance import TAB_POSITIONS, VALUE_LABELS
 from browser.utils import sanitize_profile_name
 from browser.webengine import user_agent_mismatch
 from services.agent_activity import (
@@ -19,6 +20,9 @@ from services.agent_activity import (
     set_spending,
     spending,
 )
+from services.page_style import ACCENTS, BROWSER_COLOURS
+from services.start_pages import SCOPE_EVERY, SCOPE_THIS
+from services.website_chats import WEB_CHATS
 from ui.html_surface import HtmlSurface
 
 DEFAULTS = {
@@ -73,20 +77,24 @@ DEFAULTS = {
     "translate_service": "",
     "translate_language": "",
 }
-SECTIONS = ("general", "profile", "tabs", "view", "privacy", "agents", "everything")
-# View → Accent colour: a few of Steed's, beside Automatic (the photo's or the
-# theme's) and your own. It is the browser colour Style lists as "Accent:
-# focus, selection, badges", which Steed's pages take too (power, round 12:
-# the accent was only under Everything → Style).
-ACCENTS = (
-    ("#355ed6", "Blue"),
-    ("#7c3aed", "Purple"),
-    ("#0d9488", "Teal"),
-    ("#16a34a", "Green"),
-    ("#ea580c", "Orange"),
-    ("#db2777", "Pink"),
-    ("#dc2626", "Red"),
+SECTIONS = (
+    "general",
+    "profile",
+    "tabs",
+    "view",
+    "privacy",
+    "agents",
+    "everything",
+    # Agents → Website chats: a page of Agents' own (it was a menu that
+    # floated over the cards: design reviews, 2026-12-02).
+    "web_chats",
 )
+# Its cards beside each chatbot's website: what they run.
+WEB_CHAT_TOOLS = {
+    "dock": "_dock_web_chat",
+    "share": "_choose_web_chat",
+    "relay": "_open_chatbot_relay",
+}
 # Sections by their earlier names: Cookies is now part of Privacy & security.
 RENAMED = {"cookies": "privacy"}
 # Settings → Everything: the pages it opens (each in a new tab), and
@@ -101,6 +109,11 @@ DIRECTORY = frozenset(
         "skills", "pages", "packs", "config",
     )
 )  # fmt: skip
+# Settings → All pages: what it shows first until you have opened some (then
+# the ones you open most from Settings); its other cards (Import, Keyboard
+# shortcuts) open dialogs.
+MOST_USED = ("history", "bookmarks", "downloads", "passwords", "style", "adblock")
+ALL_PAGES = DIRECTORY | {"import", "shortcuts"}
 
 
 class SettingsDialog(QDialog):
@@ -220,7 +233,12 @@ class SettingsDialog(QDialog):
             else self.effective_ua,
             "ua_warning": user_agent_mismatch(self._draft["user_agent_override"]),
             "keys": self._keys(),
+            # Each setting's badge: which profiles it applies to.
+            "scopes": {"this": SCOPE_THIS, "every": SCOPE_EVERY},
             "tab_position": self._tab_position(),
+            # Its choices and Browser colours', in Style's words too.
+            "tab_positions": [[value, VALUE_LABELS[value]] for value in TAB_POSITIONS],
+            "browser_colours_choices": [list(choice) for choice in BROWSER_COLOURS],
             "density": self._density(),
             "browser_colours": self._browser_colours(),
             "accent": self._accent(),
@@ -260,7 +278,61 @@ class SettingsDialog(QDialog):
             "new_chats": self._new_chats(),
             # Agents → How much agents ask first: [[mode, label, what it means]].
             "agent_mode": self._agent_mode(),
+            # All pages: the six you open most from here, first.
+            "most_used": self._most_used(),
+            # Agents → Agent features: what turning it off pauses.
+            "agent_off": self._agent_off(),
+            # Agents → Website chats: [[name, address]].
+            "web_chats": [[name, url] for name, url in WEB_CHATS.items()],
         }
+
+    def _agent_off(self):
+        """What turning agent features off would pause: how many watches and
+        automations use an agent, and the names of those that don't (its
+        question offers to pause them too)."""
+        if self.manager is None or not self._draft["agent_features"]:
+            return {"paused": 0, "others": []}
+        from services import agent_switch
+
+        try:
+            agent, others = agent_switch.running(self.manager.registry)
+        except (OSError, ValueError, RuntimeError):
+            return {"paused": 0, "others": []}
+        return {
+            "paused": len(agent),
+            "others": [str(name)[:60] for _, _, name in others],
+        }
+
+    def _most_used(self):
+        """The six pages opened most from Settings (Steed's six until then)."""
+        counts = self.config.get("settings_pages_opened", {})
+        if not isinstance(counts, dict):
+            counts = {}
+        ranked = sorted(
+            ALL_PAGES,
+            key=lambda page: (
+                -counts.get(page, 0) if type(counts.get(page, 0)) is int else 0,
+                MOST_USED.index(page) if page in MOST_USED else len(MOST_USED),
+                page,
+            ),
+        )
+        return ranked[: len(MOST_USED)]
+
+    def _opened(self, page):
+        """Count a page opened from Settings, for All pages' Most used (not
+        in incognito windows)."""
+        if page not in ALL_PAGES or (
+            self.manager is not None and self.manager.is_search_profile()
+        ):
+            return
+        counts = self.config.get("settings_pages_opened", {})
+        counts = {
+            k: v
+            for k, v in (counts if isinstance(counts, dict) else {}).items()
+            if k in ALL_PAGES and type(v) is int
+        }
+        counts[page] = min(counts.get(page, 0) + 1, 10**6)
+        self.config.set("settings_pages_opened", counts)
 
     def _extension_names(self):
         """The extensions of this window's profile (a new one can get them)."""
@@ -391,7 +463,6 @@ class SettingsDialog(QDialog):
 
     def _set_tab_position(self, position):
         from browser.layout_preferences import LayoutConflict, preferences_from_config
-        from browser.tab_appearance import TAB_POSITIONS
 
         if position not in TAB_POSITIONS or self.manager is None:
             raise ValueError("Choose where the tabs go.")
@@ -859,6 +930,9 @@ class SettingsDialog(QDialog):
             "chat_replies": {"value"},
             "agent_mode": {"value"},
             "new_chats": {"key", "value"},
+            "web_chat": {"url"},
+            "web_chat_tool": {"tool"},
+            "agent_features_off": {"also"},
         }
         if (
             self._closed
@@ -1065,6 +1139,7 @@ class SettingsDialog(QDialog):
                 page = command["page"]
                 if page not in DIRECTORY or self.window is None:
                     raise ValueError("That is not a Steed page.")
+                self._opened(page)
                 if page == "dictation":
                     self.window.open_dictation_settings()
                 elif page == "read-aloud":
@@ -1083,9 +1158,31 @@ class SettingsDialog(QDialog):
                     self.window._open_from(
                         self, lambda: self.window._new_tab(url="steed:" + page)
                     )
-            elif action == "open" and command["destination"] == "web_chats":
+            elif action == "agent_features_off":
+                # Asked first, in the page: what stops, and whether watches
+                # and automations that don't use an agent pause too.
+                if type(command["also"]) is not bool:
+                    raise ValueError("Choose whether the others pause too.")
+                version = self._version + 1
+                self.set_preference("agent_features", False, version=version)
+                self.apply(keys=("agent_features",))
+                self._notice = "Saved."
+                turned = getattr(self.window, "agent_features_turned", None)
+                if turned is not None:
+                    from PyQt6.QtCore import QTimer
+
+                    also = command["also"]
+                    QTimer.singleShot(0, lambda: turned(False, also=also))
+            elif action == "web_chat":
+                if command["url"] not in WEB_CHATS.values() or self.window is None:
+                    raise ValueError("Choose one of the chat websites.")
+                self.window._open_website_assistant(command["url"])
+            elif action == "web_chat_tool":
+                method = WEB_CHAT_TOOLS.get(command["tool"])
+                if not isinstance(command["tool"], str) or method is None:
+                    raise ValueError("Choose one of the chat tools.")
                 if self.window is not None:
-                    self.window._show_web_chats_menu(self._button_point(command))
+                    getattr(self.window, method)()
             elif action == "open":
                 method = (
                     {
@@ -1104,6 +1201,7 @@ class SettingsDialog(QDialog):
                     else None
                 )
                 if method and self.window is not None:
+                    self._opened(command["destination"])
                     if (
                         command["destination"] == "newtab"
                         and self.manager.is_search_profile()
@@ -1134,20 +1232,6 @@ class SettingsDialog(QDialog):
             self._ack = sequence
             if not self._closed:
                 self.refresh()
-
-    def _button_point(self, command):
-        """The screen point under a button the page named (its bottom left),
-        or None."""
-        x, y = command.get("x"), command.get("y")
-        surface = getattr(self, "surface", None)
-        if (
-            surface is None
-            or type(x) is not int
-            or type(y) is not int
-            or not (0 <= x <= 20000 and 0 <= y <= 20000)
-        ):
-            return None
-        return surface.view.mapToGlobal(QPoint(x, y))
 
     def done(self, result):
         if self._closed:

@@ -38,7 +38,13 @@ from browser.tab_appearance import (
     VALUE_LABELS,
     default_tabs,
 )
-from services.page_style import CHROME_FIELDS, DEFAULTS, style_guide
+from services.page_style import (
+    ACCENTS,
+    BROWSER_COLOURS,
+    CHROME_FIELDS,
+    DEFAULTS,
+    style_guide,
+)
 from services.start_pages import SCOPE_EVERY, SCOPE_THIS, profile_named, profile_title
 from ui.html_surface import HtmlSurface
 
@@ -202,6 +208,12 @@ class StylePage(QWidget):
                     self.window, ("Compact Mode", "Show Top Menu Bar")
                 ),
                 "personality": self._personality_state(),
+                # Each setting's badge: which profiles it applies to.
+                "scopes": {"this": SCOPE_THIS, "every": SCOPE_EVERY},
+                # Browser colours' and Accent colour's choices, in Settings →
+                # View's words (one home per setting, the other a mirror).
+                "browser_colours": [list(choice) for choice in BROWSER_COLOURS],
+                "accents": [list(choice) for choice in ACCENTS],
             }
         )
 
@@ -312,24 +324,18 @@ class StylePage(QWidget):
             profile, [("match_theme", "1" if value == "photo" else "0")]
         )
         self.notice = {
-            "photo": "Colours from the New Tab photo.",
-            "neutral": "Neutral greys, whatever the photo.",
+            "photo": "Browser colours from the background.",
+            "neutral": "Neutral greys, whatever the background.",
         }[value]
 
     def _scope(self, profile):
-        """Which profiles what you change here applies to: your colours, CSS
-        and bars are this profile's own (the power reviewer could not tell
-        whether the accent was every profile's or this one's)."""
-        every = f"Light or dark, Tabs & toolbar and Layout: {SCOPE_EVERY.lower()}."
+        """Which profile "This profile only" is, said when you point at the
+        scope control at the top (the power reviewer could not tell whether
+        the accent was every profile's or this one's); each setting's badge
+        says which profiles it applies to."""
         if profile == "search":
-            return (
-                "Colours, your CSS, bars and page look: incognito windows only, "
-                "until they close. " + every
-            )
-        return (
-            "Colours, your CSS, bars and page look: "
-            f"{SCOPE_THIS.lower()} ({profile_named(profile)}). " + every
-        )
+            return "Incognito windows only, until they close."
+        return f"{SCOPE_THIS}: {profile_named(profile)}."
 
     def command(self, command):
         if self.disposed or command.get("context") != self.context:

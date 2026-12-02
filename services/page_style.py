@@ -139,6 +139,24 @@ def lumen_settings(value):
 
 
 # Every colour of the browser around pages (see ui.chrome_style.chrome_colors).
+# The settings Settings → View and Style both show, in the same words (one
+# home each; the other is an exact mirror: docs/configuration.md, "Where each
+# setting lives"). Browser colours: from New Tab's background (its photo or
+# colour) or neutral greys, whatever it is.
+BROWSER_COLOURS_LABEL = "Browser colours"
+BROWSER_COLOURS = (("photo", "From the background"), ("neutral", "Neutral greys"))
+# Accent colour: Automatic (the colours' own), one of these, or your own.
+ACCENT_LABEL = "Accent colour"
+ACCENTS = (
+    ("#355ed6", "Blue"),
+    ("#7c3aed", "Purple"),
+    ("#0d9488", "Teal"),
+    ("#16a34a", "Green"),
+    ("#ea580c", "Orange"),
+    ("#db2777", "Pink"),
+    ("#dc2626", "Red"),
+)
+
 CHROME_FIELDS = {
     "toolbar": "Toolbar and current tab",
     "strip": "Tab strip background",
@@ -283,7 +301,7 @@ def style_guide():
         ),
         "palette_keys": "In style.colors, omit the leading --. Use other tokens through the css field.",
         "limits": "16,000 CSS characters; no HTML tags, external fonts, network requests or native permissions.",
-        "precedence": "Base light/dark palette, accent, colors overrides, then custom CSS. Colors apply to both base themes; empty colors restores the base palette.",
+        "precedence": "Base light/dark palette, accent, your colours (style.colors), then custom CSS. Your colours apply to both base themes; empty colors restores the base palette.",
         "example": {
             "colors": {"bg": "#18202b", "surface": "#243044", "ink": "#f1f5fb"},
             "css": ".search { border-radius: 24px; }",
@@ -327,12 +345,12 @@ def clean_style(value):
         raise ValueError("Choose System, Light or Dark.")
     for key in ("accent", "loading_color"):
         if not re.fullmatch(r"#[0-9a-fA-F]{6}", value[key]):
-            raise ValueError("Use a six-digit hex color, such as #355ed6.")
+            raise ValueError("Use a six-digit hex colour, such as #355ed6.")
     if set(value["colors"]) - set(COLOR_FIELDS) or any(
         not isinstance(color, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", color)
         for color in value["colors"].values()
     ):
-        raise ValueError("Use published palette names and six-digit hex colors.")
+        raise ValueError("Use published palette names and six-digit hex colours.")
     if not isinstance(value["chrome"], dict) or (
         set(value["chrome"]) - set(CHROME_FIELDS)
         or any(
@@ -340,7 +358,7 @@ def clean_style(value):
             for color in value["chrome"].values()
         )
     ):
-        raise ValueError("Use browser colour names and six-digit hex colors.")
+        raise ValueError("Use browser colour names and six-digit hex colours.")
     if not 1 <= value["loading_height"] <= 10:
         raise ValueError("Loading bar height must be between 1 and 10 pixels.")
     if len(value["css"]) > 16000 or any(c in value["css"] for c in "<\x00"):

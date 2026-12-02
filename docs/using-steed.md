@@ -23,7 +23,7 @@ other agent by its name and the command that starts it. Every
 step can be skipped: **I'll explore myself**, beside the step names on every
 step, starts browsing with Steed's defaults; *Your things* ends with **Start
 browsing**, so the agent step is a choice after it (**Next: an assistant
-(optional)**); and Settings → Everything → Welcome takes it again. A
+(optional)**); and Settings → All pages → Welcome takes it again. A
 step's own buttons (Next, Start browsing) stay at the foot of the window
 when the step is longer than it, so none is below the fold.
 
@@ -64,11 +64,14 @@ click; Customize New Tab shows the background as three pictures (photo, colour,
 your image) and what goes with the one chosen, with the rest under *More
 options*; the agent sidebar shows one way to start (others under *Other ways
 to start*); Settings shows each explanation as one quiet line, the rest
-behind its **More** (a click: pointing at a setting never changes the page,
-so nothing moves under the pointer), and shows its Save bar only when
-something changed. **Settings → Everything** lists every
-Steed page, grouped (browsing, privacy and security, look, agents, more),
-each a click away.
+behind a quiet **ⓘ** at the end of the line (a click: pointing at a setting
+never changes the page, so nothing moves under the pointer); rarely used
+fields wait behind a grey **More options** disclosure. **Settings → All pages** lists every
+Steed page as a site map: the six you open most from Settings first (**Most
+used**: History, Bookmarks, Downloads, Passwords, Style and Ad blocking until
+you have opened some), then every page grouped (browsing, privacy and
+security, look, agents, more), each with an icon in its group's colour, a
+click away.
 `steed:newtab` is both the initial Home and New Tab address. Change them separately
 in **Tools → Settings**; Home uses the first setting, while Ctrl+T uses the
 second. Saved sessions continue to restore normally. The earlier double-colon
@@ -320,7 +323,7 @@ There is no general-purpose HTML app capability bridge in this milestone.
 - `Ctrl+Shift+F`: Search what you've read
 
 Every shortcut can be changed: **Tools → Keyboard Shortcuts…** (also Settings →
-General → Keyboard shortcuts, and Settings → Everything; searching Settings for
+General → Keyboard shortcuts, and Settings → All pages; searching Settings for
 "shortcut", "keys" or "hotkey" finds it) lists every
 command with its shortcut; **Change…** (press the new keys), **No shortcut**,
 **Steed's own** and **Reset all**; a search that finds nothing says "No
@@ -402,7 +405,7 @@ The menu bar has six categories, in this order:
   shows in Back or Forward, and a Steed page opened in a tab of its own has
   Back off, as Chrome's settings in a new tab. Settings keeps its one tab: with
   Settings open in another tab, Back passes over the place it had here.
-  A page opened from Settings (Settings → Everything, a section's button, a
+  A page opened from Settings (Settings → All pages, a section's button, a
   search result there, or a page already shown in the Settings tab) shows in
   the Settings tab in its place, as Chrome's settings pages do, History,
   Bookmarks and Downloads included: Back (or the page's × or Escape) returns
@@ -416,14 +419,13 @@ The menu bar has six categories, in this order:
   own, even with Settings open; typed into the address bar, it shows in the
   tab you typed in. Such a page has **‹ Settings** above its title, its way
   back in: Settings opens at the section with the page's card (Privacy &
-  security for Ad blocking, View for Style…, Everything for the rest), in the
+  security for Ad blocking, View for Style…, All pages for the rest), in the
   Settings tab if there is one, or else in the page's own tab (Back returns
-  to the page). Settings says it holds all of Steed ("every Steed page is
-  under Everything"), and `steed:everything` typed in the address bar opens
-  it there; `steed:extensions` (or `chrome://extensions`, `about:addons`)
+  to the page). Settings' **All pages** holds every Steed page, and
+  `steed:everything` typed in the address bar opens it there; `steed:extensions` (or `chrome://extensions`, `about:addons`)
   opens Manage Extensions, and a `steed:` address that is no page shows
   Steed's own note, in its light or dark colours, with a button to Settings →
-  Everything (not Chromium's white "This site can't be reached"). Settings itself always goes back to its one tab. Agents
+  All pages (not Chromium's white "This site can't be reached"). Settings itself always goes back to its one tab. Agents
   keeps a tab of its own either way.
 - **Bookmarks and History:** Bookmark This Page, Manage Bookmarks, Browsing
   History (with when you visited each page and its address, a long one
@@ -1053,7 +1055,7 @@ article (as reader view finds it), sentence by sentence. A bar at the bottom
 shows the sentence being read, with **Pause**, **Slower**, **Faster** (kept
 for next time), **Voice** and **Stop**.
 
-**View → Media → Read Aloud Voice…** (also **Voice** on the bar, and Settings → Everything) chooses who
+**View → Media → Read Aloud Voice…** (also **Voice** on the bar, and Settings → All pages) chooses who
 reads:
 
 - **The desktop's voices** (the default): speech-dispatcher, with any of its
@@ -1232,7 +1234,7 @@ Steed's pages (Settings, History, Downloads…) all follow it — *Style → Ste
 pages match the browser's colours* is on for everyone (it replaced the older
 "pages take their colours from the photo"). Colours you choose by hand for
 pages or the browser still win, and the matching can be turned off. Page
-colours you choose, as Theme colors or in your own CSS at `:root` (for
+colours you choose, as Theme colours or in your own CSS at `:root` (for
 example `:root { --bg: #16181d; --surface: #1f232a; --accent: #5ab0ff; }`),
 colour the browser too: the window, the tab strip and the toolbar take
 `--bg` and the accent, with light text when the background is dark. Setting
@@ -1261,15 +1263,16 @@ photo with *Match the background* on) and can be fixed with a colour picker;
 the theme or photo, worked out from your fixed toolbar and accent. **Keep
 these colours** fixes them all as they are now, so a new photo no longer
 changes the browser; **All automatic** undoes that. The New Tab page uses
-your fixed toolbar and accent too. Everything on Style but your own CSS is
+your fixed toolbar and accent too. Each swatch is a round dot with its name
+beside it; pointing at one says its name and hex ("Accent · #355ed6"). Everything on Style but your own CSS is
 saved as you change it, as in Settings, per profile (or for all profiles
-with the box at the bottom); your CSS waits for **Save CSS**, and says so
+with **Apply to: Every profile** at the top); your CSS waits for **Save CSS** (in its card), and says so
 beside it until saved. Page colours (backgrounds, cards and text inside Steed's own
-pages) are the separate *Theme colors* above them; each swatch shows the
+pages) are the separate *Theme colours* above them; each swatch shows the
 colour the pages wear now (yours, your CSS's, or the photo's). By default Steed's pages
 (New Tab, Welcome, Settings, Style and the other built-in pages) take their
 colours from the photo too; turn off *Steed pages take their colours from the
-New Tab photo* in Style to keep the plain theme. Theme colors you pick and
+New Tab photo* in Style to keep the plain theme. Theme colours you pick and
 custom CSS still win.
 
 ### Menus
@@ -1406,7 +1409,7 @@ space). **Complete addresses as you type** in Settings turns it off.
 ### Importing from another browser
 
 **Tools → Import from Another Browser…** (also **Settings → General → Import
-from another browser**, and Import in Settings → Everything) lists the Chrome, Chromium, Brave,
+from another browser**, and Import in Settings → All pages) lists the Chrome, Chromium, Brave,
 Edge, Vivaldi and Firefox profiles on this computer (including Snap and Flatpak
 installs, by each browser's own profile names) and imports into the current
 profile: **bookmarks** (top folders become labels; existing addresses are
@@ -2428,8 +2431,8 @@ Ctrl+Shift+1 closes it and runs, as in the ☰ menu and the menu bar's menus), a
 what profiles are (each keeps its own sign-ins, history and tabs; Global is the
 profile Steed comes with, whichever profile it starts with), as Settings →
 Profile, its Global row, Style's first line and New Tab's "Profile: Global" do,
-in the same words. Settings' footer says changes are for every profile unless
-a setting says "This profile only" (View's Colours and Accent colour). In **Open Profile in New
+in the same words. Each setting in Settings and Style has a small badge saying
+**Every profile** or **This profile only** (View's Colours and Accent colour). In **Open Profile in New
 Window** the window's own is marked "(this window's profile)". Style → Layout
 can hide it.
 
@@ -2555,7 +2558,7 @@ Incognito windows do not save groups.
 ## Cookies and global sharing
 
 - View all cookies for current profile (**Settings → Privacy & security → See cookies**,
-  or Settings → Everything → Cookies)
+  or Settings → All pages → Cookies)
 - Delete selected cookies, selected sites, or all cookies through the viewer/menu
 - Filter cookies by domain or name
 - Search profile has no cookie persistence
@@ -2634,4 +2637,4 @@ chooses the first download still shown. Select a row and use **Copy path** to co
 its full destination path,
 including when the file is still downloading or is no longer available.
 
-Open **Tools → Ad Blocking** (its sections are cards: Blocking, Sites to leave alone, Annoyances, What it can't block, Your own lists and rules, with **Save** at the foot) to download EasyList and EasyPrivacy (**Download EasyList and EasyPrivacy** while only the starter list is in use), toggle filtering, list **sites to leave alone** (nothing is blocked on their pages, what they load from other hosts included; the site menu's **Block ads and trackers here** adds or removes one), turn on the **annoyances list** (off by default: Fanboy's Annoyance List from easylist.to, `https://easylist.to/easylist/fanboy-annoyance.txt`, which hides what EasyList leaves alone: a site's own pop-ups and promotions, newsletter boxes, cookie notices, which it includes from the EasyList Cookie List, and social buttons), and, under **Your own lists and rules** (open from the start once you have some), give the https addresses of **other lists** to download with them (up to five, in `adblock_lists`), or write **your own rules**, one per line in the same syntax as the lists: `||ads.example.com^` blocks a site's requests, `example.com##.cookie-banner` hides an element there, and `@@||example.com^` lets a site through (up to 1,000 rules, kept in `adblock_rules` in `config.json`). Your rules are compiled with the lists and survive list updates. Blocking is on from the start, with a short starter list of ad and tracker networks that ships with the browser; download the full lists for broader coverage. Once downloaded, the lists update by themselves: Steed looks a minute and a half after it starts and every three hours after, and downloads them again when they are older than **Keep the lists up to date** says (*Every 4 days, as the lists ask*, the default and EasyList's own "Expires: 4 days"; *Every day*; *Every week*; or *Only when I press Update now*; `adblock_update_days`, 4, 1, 7 or 0). The page says when they were last updated ("EasyList and EasyPrivacy, updated today. They update by themselves every 4 days.") and **Update now** downloads them at once; with blocking off nothing is downloaded. The page says whether blocking is on and what it uses, and shows how many requests were blocked since Steed started and the sites most of them came from; pages without ads or trackers on the lists have nothing to block, and new lists block on pages you open or reload after the download, while what they hide goes from pages already open at once (an offer a site has already drawn from a script or frame the list blocks, such as BBC's "Subscribe now" bar, stays until the page loads again). Turning the annoyances list or a list of your own on downloads it with EasyList and EasyPrivacy at once; turning one off removes its rules at once, downloading nothing. Rule compilation runs off the GUI thread, and a failed update keeps the last working rules: when EasyList or EasyPrivacy can't be downloaded nothing changes, and when an optional list can't be, the others update and it keeps its last copy (the page says which). Network blocking applies immediately, while cosmetic (CSS) hiding is applied once most of a page is there (before its last images and ad scripts finish), again when it has loaded, and once more a few seconds later for ads and pop-ups the page adds afterwards — reload pages after changing exceptions. Same-origin frames, including nested frames and `srcdoc`, receive their own CSS rules; each pass covers up to 32 documents and eight frame levels. Cross-origin frames cannot be inspected. Scriptlets and resource redirects are not enabled, and unsupported filters are not presented as full uBlock compatibility: the page says plainly, in one line, that ads a site plays from its own servers, such as YouTube's video ads, still show, and **More about what it blocks** adds that so can a site's own pop-ups and offers and the space it keeps empty for an ad (the annoyances list hides many such pop-ups; a rule of your own hides one). Each of the page's notes is one line.
+Open **Tools → Ad Blocking** (its sections are cards: Blocking, Sites to leave alone, Annoyances, What it can't block, Your own lists and rules; each change saves as you make it and says "✓ Saved" in its section for a moment, sites to leave alone once you stop typing, and only your own lists and rules wait for **Save lists and rules**, as your CSS does in Style, so a half-typed address is never downloaded) to download EasyList and EasyPrivacy (**Download EasyList and EasyPrivacy** while only the starter list is in use), toggle filtering, list **sites to leave alone** (nothing is blocked on their pages, what they load from other hosts included; the site menu's **Block ads and trackers here** adds or removes one), turn on the **annoyances list** (off by default: Fanboy's Annoyance List from easylist.to, `https://easylist.to/easylist/fanboy-annoyance.txt`, which hides what EasyList leaves alone: a site's own pop-ups and promotions, newsletter boxes, cookie notices, which it includes from the EasyList Cookie List, and social buttons), and, under **Your own lists and rules** (open from the start once you have some), give the https addresses of **other lists** to download with them (up to five, in `adblock_lists`), or write **your own rules**, one per line in the same syntax as the lists: `||ads.example.com^` blocks a site's requests, `example.com##.cookie-banner` hides an element there, and `@@||example.com^` lets a site through (up to 1,000 rules, kept in `adblock_rules` in `config.json`). Your rules are compiled with the lists and survive list updates. Blocking is on from the start, with a short starter list of ad and tracker networks that ships with the browser; download the full lists for broader coverage. Once downloaded, the lists update by themselves: Steed looks a minute and a half after it starts and every three hours after, and downloads them again when they are older than **Keep the lists up to date** says (*Every 4 days, as the lists ask*, the default and EasyList's own "Expires: 4 days"; *Every day*; *Every week*; or *Only when I press Update now*; `adblock_update_days`, 4, 1, 7 or 0). The page says when they were last updated ("EasyList and EasyPrivacy, updated today. They update by themselves every 4 days.") and **Update now** downloads them at once; with blocking off nothing is downloaded. The page says whether blocking is on and what it uses, and shows how many requests were blocked since Steed started and the sites most of them came from; pages without ads or trackers on the lists have nothing to block, and new lists block on pages you open or reload after the download, while what they hide goes from pages already open at once (an offer a site has already drawn from a script or frame the list blocks, such as BBC's "Subscribe now" bar, stays until the page loads again). Turning the annoyances list or a list of your own on downloads it with EasyList and EasyPrivacy at once; turning one off removes its rules at once, downloading nothing. Rule compilation runs off the GUI thread, and a failed update keeps the last working rules: when EasyList or EasyPrivacy can't be downloaded nothing changes, and when an optional list can't be, the others update and it keeps its last copy (the page says which). Network blocking applies immediately, while cosmetic (CSS) hiding is applied once most of a page is there (before its last images and ad scripts finish), again when it has loaded, and once more a few seconds later for ads and pop-ups the page adds afterwards — reload pages after changing exceptions. Same-origin frames, including nested frames and `srcdoc`, receive their own CSS rules; each pass covers up to 32 documents and eight frame levels. Cross-origin frames cannot be inspected. Scriptlets and resource redirects are not enabled, and unsupported filters are not presented as full uBlock compatibility: the page says plainly, in one line, that ads a site plays from its own servers, such as YouTube's video ads, still show, and **More about what it blocks** adds that so can a site's own pop-ups and offers and the space it keeps empty for an ad (the annoyances list hides many such pop-ups; a rule of your own hides one). Each of the page's notes is one line.

@@ -25,20 +25,49 @@ existing profile/isolation rules.
 **Search settings**, above the sections, finds settings by their words (and a
 few they go by, such as "dark mode" or "adblock") in every section at once:
 matching settings show in their sections and work there, a card of many
-switches shows just the matching ones, and Everything's pages are found too.
+switches shows just the matching ones, and the pages under All pages are found too.
 Enter, or a section's name in the results, opens that section at the match.
 Each setting says what it does in one plain line; the details (what is sent
-where, the exceptions) show when you point at the setting, move to it with the
-keyboard, or search. Agent features is the exception: what happens to watches
-and automations when it is off (those that use an agent pause, and Steed asks
-about the others) is always said in full. Agents links open the existing conversation or
+where, the exceptions) open from the quiet **ⓘ** at the end of the line, and
+show whole while you search. Agent features says "Sidebar, Ask Agent, @ questions
+and errands." and asks before it goes off (**Turn off agent features?**), in
+one line, what stops and what pauses. Agents links open the existing conversation or
 connection setup; opening them does not grant browser access.
 
 Settings has no Save button: as in Chrome and Firefox, each change is saved
 and applied to every window as you make it — a switch or a choice at once, a
-typed address or name when you leave its field or press Enter (the bar at the
-bottom says "Saved when you leave the field" while you type, then "Saved." for
-a moment after each change, the same in every section).
+typed address or name when you leave its field or press Enter. A short check,
+"✓ Saved", shows beside the setting's name for 1.5 s once it is saved, the
+same in every section (there is no bar at the foot of the page any more). What
+a bigger action did (a profile created, renamed or deleted; Steed made the
+default browser) shows in a quiet toast at the foot of the page, and an error
+stays at the top of the section until the next change. Each setting also
+says which profiles it applies to, in a small badge after its name: **Every
+profile**, or **This profile only** (View's Colours and Accent colour).
+### Where each setting lives
+
+Each setting has one home: Settings for the everyday switches, Style for
+looks, New Tab's panel for New Tab's own background. Where a setting also
+shows somewhere else, that place is an exact mirror (the same name, choices
+and words, changing the same saved value) or a link to its home:
+
+| Setting | Home | Also shown (mirror or link) |
+|---|---|---|
+| Dark appearance | Settings → View | Style → Colours (the same switch, "Also in Settings → View"); the command palette |
+| Tab position (Top, Bottom, Left side, Right side) | Settings → View | Style → Tabs & toolbar; View → Tabs on the Side |
+| Density (Compact, Comfortable, Airy) | Settings → View | Style → Tabs & toolbar; Style → Personality sets it |
+| Bookmarks bar | Settings → View | View → Bookmarks Bar |
+| Animations and effects | Settings → View | Style → Light and page links to it |
+| Browser colours (From the background, Neutral greys) | Style → Colours | Settings → View; New Tab's panel |
+| Accent colour | Style → Colours | Settings → View; Style → Each browser colour (advanced) |
+| Liquid glass | Style → Browser bars | New Tab's panel; Welcome |
+| New Tab's background (photo, colour, your image) | New Tab's panel | Welcome; Settings → All pages → Start pages |
+
+Settings → View and Style take their words for these from one place
+(`services/page_style.py`: `BROWSER_COLOURS`, `ACCENTS`;
+`browser/tab_appearance.py`: `VALUE_LABELS`), and a test checks that both
+show the same names and choices.
+
 Closing Settings while typing keeps what was saved before. Dark appearance
 changes every window and Steed's pages at once.
 **Dark websites** (Settings → View) shows websites dark even when they have no
@@ -129,15 +158,23 @@ workspaces with isolated, off-the-record engines; their addresses are preserved
 in saved tabs. Website pages and authored New Tab HTML never receive their native
 bridge. Settings and Style support normal find, zoom and reload controls.
 
-Open **View → Page Style** or **Settings → View → Page style**. Its first line
-says which profile it styles, in the words Settings uses ("this profile only",
-"every profile"): "Colours, your CSS, bars and page look: this profile only
-(Global, the one Steed comes with). Light or dark, Tabs & toolbar and Layout:
-every profile." The box at the bottom makes the first part every profile's.
+Open **View → Page Style** or **Settings → View → Page style**. Under its
+title is one line, "How Steed looks and where its parts go. Every change
+applies at once.", and beside it **Apply to: This profile only | Every
+profile** (pointing at it names the profile: "This profile only: Global, the
+one Steed comes with."). It starts at This profile only each time the page
+opens; Every profile saves what you change as the style every profile shares,
+and new ones get. Each setting's badge says which profiles it applies to, in
+Settings' words: Light or dark, Tabs & toolbar and Layout are always every
+profile's; Browser colours (from the background or neutral greys) always this
+profile's; the rest follows Apply to. Beside the page (at its top in a narrow
+window), a **mini window** stays in view as you scroll and shows the page card
+as you set it: its corners, the space around it, its shadow and its light, and
+the glass bars. Every slider shows its value at the end of its track.
 
-1. Choose a base theme and edit individual **Theme colors** for backgrounds,
+1. Choose a base theme and edit individual **Theme colours** for backgrounds,
    cards, text, borders, hover states, accents and feedback. **Restore base palette
-   colors** removes color overrides. Optionally edit root CSS (up to 16,000 characters).
+   colours** removes colour overrides. Optionally edit root CSS (up to 16,000 characters).
    All Steed pages start with `ui/web/root.css` and inherit this profile's overrides:
    New Tab, Welcome, Settings, Style, the management pages (History, Bookmarks…),
    the agent sidebar, and the tab strip, menus and command palette, which are
@@ -149,7 +186,7 @@ every profile." The box at the bottom makes the first part every profile's.
    and the colours it takes from the browser or photo are written no more
    specifically than `:root`, and your CSS comes last (on New Tab, after the
    photo's colours too); `:root[data-theme="dark"]` rules change only the dark
-   palette. A Theme color your CSS sets shows the colour in effect, marked
+   palette. A Theme colour your CSS sets shows the colour in effect, marked
    "Set by your CSS", since the CSS wins over the swatch. Custom page HTML may add
    its own CSS after the inherited stylesheet. Styles cannot enable external
    requests or grant browser/data permissions.
@@ -158,27 +195,30 @@ every profile." The box at the bottom makes the first part every profile's.
    Browsing History, Downloads, Manage Bookmarks and Settings, then all six
    browser menus. **Ctrl+Shift+M** toggles the
    top menu. Unsafe agent auto-approval remains marked on ☰ when enabled.
-3. Enable the loading indicator below the address bar, choose its color/height
-   (1–10 px), and optionally show a percentage. The default is a 3 px bar using
+3. Enable the loading indicator below the address bar, choose its colour and
+   height (a slider, 1–10 px), and optionally show a percentage. The default is a 3 px bar using
    Qt WebEngine's loading estimate. The percentage option uses an 18 px row for
    legibility. Progress follows the selected website tab and clears on completion,
    stop or failure; it is hidden for maintained workspaces and fullscreen video.
-4. Click **Save changes** for this profile, or check **Use this style in all my
-   profiles, and for new ones** first. The one Save changes also sets **Tabs &amp; toolbar**
-   (tab position, style and size, density and browser text) and
-   **Layout** (below), which always apply to every window and profile. Light or
-   dark is the one choice that changes at once (it is Settings → View's Dark
-   appearance); the bar at the bottom says so, and says **Unsaved changes** while
-   the page differs from what is saved. Synchronization replaces other appearance
-   overrides in one atomic configuration write and updates open windows. It
-   copies styling/bar preferences, not HTML, images, bookmarks, account data or
-   toolbar layouts. Incognito edits last for this session and cannot sync outward.
-   The bar at the bottom, beside the button, says "Saving…" at once and then
-   "Saved for this profile." (or for all profiles), as Settings says "Saved."
-   in its bottom bar; an error shows there too, wherever the page is scrolled.
+4. Everything on the page saves as you change it, for the profiles Apply to
+   says: **Tabs & toolbar** (tab position, style and size, density and
+   browser text) and **Layout** (below) always apply to every window and
+   profile, and light or dark is Settings → View's Dark appearance. A short
+   check, "✓ Saved", shows beside the setting's name for 1.5 s (pointing at
+   it says what was saved, such as "Saved for this profile."), as Settings
+   does; there is no bar at the foot of the page. Only your own CSS waits:
+   **Save CSS** and **Undo CSS changes** are in its card, which says **Your
+   CSS isn't saved yet** until you save, and "✓ Saved" beside them after. An
+   error stays at the top of the page while you scroll. **Put back Steed's
+   defaults**, at the end, puts back Steed's own choices for everything but
+   your CSS at once, and a toast offers **Undo**. Synchronization replaces
+   other appearance overrides in one atomic configuration write and updates
+   open windows. It copies styling/bar preferences, not HTML, images,
+   bookmarks, account data or toolbar layouts. Incognito edits last for this
+   session and cannot sync outward.
 5. **Layout** (once a page of its own; `steed:layout` and Tools → Layout
    Settings… now open Style there): show, hide and reorder the address bar's
-   buttons with ↑ and ↓ (the ☰ button and the address field move but never
+   buttons by dragging a row's handle (or ↑ and ↓ on it, Home and End too) (the ☰ button and the address field move but never
    hide), reorder the menus, put the agent sidebar left or right and set its
    width, add up to two **Quick-action panels**, and keep **Saved layouts** (save
    what is saved now under a name, use one at once, delete one, import or export
@@ -282,7 +322,7 @@ Start pages, Website permissions; the page links to them). Steed's own records
 (the window's size, tips seen, Welcome's answers, the previous layout…) are
 under a folded **Steed's own records**, read-only.
 
-It is the last entry of Settings → Everything ("Every setting by name").
+It is the last entry of Settings → All pages ("Every setting by name").
 `browser/config_settings.py` describes each setting once, for this page and
 for agents; a test fails when the code reads a `config.json` key it doesn't
 describe, so a new setting gets its row.

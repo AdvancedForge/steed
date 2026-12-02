@@ -35,11 +35,11 @@ th { font-size: var(--text-xs); font-weight: var(--weight-label); }
 .table-wrap { border-radius: var(--radius-card); box-shadow: var(--lift); }
 
 /* ---- Controls ---- */
-button.control, .table-paging button, .settings-footer button, .inline-actions button, .footer-buttons button, .welcome button {
+button.control, .table-paging button, .inline-actions button, .footer-buttons button, .welcome button {
   border-radius: var(--radius-control); }
 /* Steed's own full pages use the same buttons and width as the rest. */
 :is(.passwords-shell, .features-shell, .scripts-shell, .access-shell, .memory-shell, .style-shell, .apps-shell) button {
-  border-radius: var(--radius-control); font-size: var(--text-sm); min-height: 34px; padding: 6px 15px; }
+  border-radius: var(--radius-control); font-size: var(--text-sm); min-height: var(--row); padding: 6px 15px; }
 :is(.passwords-shell, .features-shell, .scripts-shell, .access-shell, .memory-shell, .style-shell, .apps-shell) {
   max-width: 1040px; }
 :is(.passwords-shell, .features-shell, .scripts-shell, .access-shell, .memory-shell, .style-shell, .apps-shell) input {
@@ -122,7 +122,6 @@ input[type=range] { width: min(360px, 100%); }
    (text cut at three lines that opened on hover grew its card under the
    pointer, moved the next one down and the click missed). Settings keeps
    each to one line, with its details behind More. */
-body.settings-clean .settings-footer { display: none; }
 /* The agent panel's welcome: one main action, the rest a click away. */
 .welcome h2 { font-size: clamp(24px, 4.4vw, 30px); }
 .more-ways { width: 100%; max-width: 360px; }
