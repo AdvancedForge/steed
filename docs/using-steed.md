@@ -1224,8 +1224,10 @@ photo with *Match the background* on) and can be fixed with a colour picker;
 the theme or photo, worked out from your fixed toolbar and accent. **Keep
 these colours** fixes them all as they are now, so a new photo no longer
 changes the browser; **All automatic** undoes that. The New Tab page uses
-your fixed toolbar and accent too. Save changes saves, per profile (or for
-all profiles). Page colours (backgrounds, cards and text inside Steed's own
+your fixed toolbar and accent too. Everything on Style but your own CSS is
+saved as you change it, as in Settings, per profile (or for all profiles
+with the box at the bottom); your CSS waits for **Save CSS**, and says so
+beside it until saved. Page colours (backgrounds, cards and text inside Steed's own
 pages) are the separate *Theme colors* above them; each swatch shows the
 colour the pages wear now (yours, your CSS's, or the photo's). By default Steed's pages
 (New Tab, Welcome, Settings, Style and the other built-in pages) take their

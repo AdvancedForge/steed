@@ -11,7 +11,7 @@ function chromeFields() {
     const mark = () => { note.textContent = chrome[key] ? 'Yours · ' + chrome[key] : 'Automatic · ' + (state.chrome_auto[key] || ''); clear.hidden = !chrome[key]; };
     input.oninput = () => { chrome[key] = input.value; mark(); };
     clear.type = 'button'; clear.className = 'link'; clear.textContent = 'Automatic';
-    clear.onclick = () => { delete chrome[key]; input.value = state.chrome_auto[key] || '#000000'; mark(); };
+    clear.onclick = () => { delete chrome[key]; input.value = state.chrome_auto[key] || '#000000'; mark(); autosave(); };
     mark(); wrap.append(heading, input, note, clear); grid.append(wrap);
   }
 }
@@ -141,7 +141,21 @@ function layoutFields(layout, values = layout.values) {
   layoutDirty = false; layoutShown = JSON.stringify(values);
 }
 let layoutEdit = null;
+// Saved as you change them, the layout's fields are drawn again from what is
+// saved: the keyboard stays on the control it was on.
+function relayout(layout) {
+  const held = document.activeElement, section = $('layout-section'), tabs = $('tabs-section');
+  const inside = held && (section.contains(held) || tabs.contains(held));
+  const id = inside && held.id, row = inside && held.closest('[data-row]'), label = inside && held.getAttribute('aria-label');
+  layoutFields(layout);
+  if (!inside) return;
+  const again = id ? $(id) : row && document.querySelector('[data-row="' + row.dataset.row + '"] [aria-label="' + label + '"]');
+  if (again && !again.disabled) again.focus();
+}
 function edited() { layoutDirty = true; updateDirty(); }
+// A button's edit (↑, ↓, a panel added or removed) is saved at once, as a
+// choice is (autosave).
+function done() { edited(); autosave(); }
 // ↑ and ↓ beside each row move it; the moved row keeps the keyboard.
 function moves(list, index, redraw, name, focusId) {
   const wrap = document.createElement('span'); wrap.className = 'moves';
@@ -151,7 +165,7 @@ function moves(list, index, redraw, name, focusId) {
     button.disabled = index + offset < 0 || index + offset >= list.length;
     button.onclick = () => {
       [list[index], list[index + offset]] = [list[index + offset], list[index]];
-      redraw(); edited();
+      redraw(); done();
       const again = document.querySelector('[data-row="' + focusId + '"] [aria-label="' + label + ': ' + name + '"]');
       if (again && !again.disabled) again.focus();
     };
@@ -226,7 +240,7 @@ function renderPanels() {
     };
     draw();
     const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = 'Remove this panel';
-    remove.onclick = () => { layoutEdit.panels.splice(number, 1); renderPanels(); edited(); };
+    remove.onclick = () => { layoutEdit.panels.splice(number, 1); renderPanels(); done(); };
     box.append(legend, fields, list, note, remove); target.append(box);
   });
   $('add-panel').disabled = layoutEdit.panels.length >= state.layout.max_panels;
@@ -235,7 +249,7 @@ $('add-panel').onclick = () => {
   const actions = [...state.layout.panel_defaults];
   layoutEdit.panels.push({id: '', title: 'Quick actions', placement: 'top', emphasis: 'neutral', actions,
     order: [...actions, ...Object.keys(state.layout.panel_actions).filter(n => !actions.includes(n))]});
-  renderPanels(); edited();
+  renderPanels(); done();
   $('panels-section').open = true;
 };
 $('sidebar-side').onchange = () => { layoutEdit.sidebar.side = $('sidebar-side').value; edited(); };
@@ -282,13 +296,14 @@ window.steedUI = {render(next) {
   if (document.activeElement !== $('colours')) $('colours').value = next.colours;
   $('colours').disabled = next.private;
   $('theme-hint').textContent = next.private ? 'Incognito windows are always dark.' : "Applies at once, to every window and Steed's pages. It is the same setting as Dark appearance in Settings → View.";
-  if (context !== next.context) { context = next.context; sequence = 0; fill(next.values); $('all_profiles').checked = false; baseline = null; }
+  if (context !== next.context) { context = next.context; sequence = 0; fill(next.values); $('all_profiles').checked = false; restSaved = null; }
   guide(); chromeFields(); document.documentElement.dataset.theme = next.dark ? 'dark' : 'light';
   // Your CSS changed (applied here or elsewhere): the colours it sets follow.
   // So do the page's own colours (a new photo).
   if ((next.values.css || '') !== paletteCss || JSON.stringify(next.palettes) !== paletteShown) paletteFields();
   // Show newly saved values unless the user is in the middle of editing them.
-  if (!layoutDirty && JSON.stringify(next.layout.values) !== layoutShown) { layoutFields(next.layout); layoutFrom = next.layout.values; baseline = null; }
+  let relaid = false;
+  if (!layoutDirty && JSON.stringify(next.layout.values) !== layoutShown) { relayout(next.layout); layoutFrom = next.layout.values; relaid = true; }
   named();
   // Opened at a part of the page (steed:layout: Layout).
   if (next.section && next.section_token !== sectionShown) {
@@ -301,49 +316,80 @@ window.steedUI = {render(next) {
   $('all_profiles').disabled = next.private;
   if (next.ack >= sequence) busy = false;
   $('save').disabled = busy;
-  // What is saved, as the form shows it: anything else is an unsaved change.
-  if (baseline === null || (!busy && saving && !next.error)) { baseline = formState(); saving = false; }
-  if (!busy && next.error) saving = false;
+  // What is saved, as the form shows it: the rest of the page saves itself
+  // (autosave), your CSS waits for Save CSS.
+  if (restSaved === null) restSaved = restState();
+  else if (!busy && saving && !next.error) restSaved = restSent;
+  // Another window's layout: what is saved now.
+  else if (relaid && !busy && !saving && autoTimer === null && !autoPending) restSaved = restState();
+  if (!busy) saving = false;
+  if (!busy && autoPending) { autoPending = false; autosave(); }
   updateDirty();
   return true;
 }};
 // The saved layout the fields were filled from: only what you change is
 // saved over another window's changes.
-let baseline = null, saving = false, sectionShown = 0, layoutFrom = null;
+let saving = false, sectionShown = 0, layoutFrom = null;
+// Everything here but your own CSS is saved as you change it, as in the rest
+// of Settings: Save changes, when everything else saved at once, read as
+// saved when it wasn't (power, rounds 11 and 12). Your CSS waits for Save
+// CSS: half-typed rules would restyle every page as you typed.
+let restSaved = null, restSent = null, autoPending = false, autoTimer = null;
+function restState() { const values = formValues(); delete values.css; return JSON.stringify([values, collectLayout(), $('all_profiles').checked]); }
+function cssDirty() { return !!state && $('css').value !== (state.values.css || ''); }
+// Not saved as you change them: your CSS, the light-or-dark and colours
+// choices (saved by their own commands) and a saved layout's name.
+const OWN_SAVE = new Set(['css', 'theme', 'colours', 'named-name', 'named-list']);
+function autosave() {
+  clearTimeout(autoTimer);
+  autoTimer = setTimeout(() => {
+    autoTimer = null;
+    if (!state || restSaved === null || restState() === restSaved) return;
+    if (busy) { autoPending = true; return; }
+    send(false);
+  }, 150);
+}
+function send(withCss) {
+  const values = formValues();
+  if (!withCss) values.css = state.values.css || '';
+  // One save for the whole page, Tabs & toolbar and Layout included.
+  // Saved values show again once they differ from what the fields show.
+  const layout = collectLayout();
+  restSent = restState(); layoutDirty = false; saving = true;
+  // Said at once, beside the button: the new look takes a moment.
+  $('error').hidden = true; $('notice').textContent = 'Saving…'; $('notice').hidden = false;
+  command('save', {values, all_profiles: $('all_profiles').checked, layout, layout_from: layoutFrom});
+}
+document.addEventListener('change', event => {
+  const target = event.target;
+  if (!state || !(target instanceof Element) || OWN_SAVE.has(target.id) || target.closest('#named-section')) return;
+  autosave();
+}, true);
 function formValues() {
   const values = {};
   for (const [key, value] of Object.entries(state.defaults)) values[key] = key === 'colors' ? {...colors} : key === 'chrome' ? {...chrome} : key === 'lumen' ? collectLumen() : key === 'theme' ? state.values.theme : typeof value === 'boolean' ? $(key).checked : typeof value === 'number' ? Number($(key).value) : $(key).value;
   return values;
 }
-// Light or dark applies at once, so it is never an unsaved change.
-function formState() { return JSON.stringify([formValues(), collectLayout(), $('all_profiles').checked]); }
-function updateDirty() { if (state && baseline !== null) $('dirty').hidden = formState() === baseline; }
-for (const event of ['input', 'change']) document.addEventListener(event, () => { if (state) updateDirty(); });
-$('save').onclick = () => {
-  const values = formValues();
-  // One Save for the whole page, Tabs & toolbar and Layout included.
-  // Saved values show again once they differ from what the fields show.
-  const layout = collectLayout();
-  layoutDirty = false; saving = true;
-  // Said at once, beside the button: the new look takes a moment.
-  $('error').hidden = true; $('dirty').hidden = true; $('notice').textContent = 'Saving…'; $('notice').hidden = false;
-  command('save', {values, all_profiles: $('all_profiles').checked, layout, layout_from: layoutFrom});
-};
-// Steed's own choices in the form, saved only with Save changes.
+// Only your CSS can be unsaved: it says so beside Save CSS until saved.
+function updateDirty() { if (state) $('dirty').hidden = !cssDirty(); }
+for (const event of ['input', 'change']) document.addEventListener(event, () => { if (state) updateDirty(); }, true);
+// Save CSS: your CSS, with anything else not saved yet.
+$('save').onclick = () => { clearTimeout(autoTimer); $('dirty').hidden = true; send(true); };
+// Steed's own choices for everything here but your CSS, saved at once.
 $('reset').onclick = () => {
-  fill(state.defaults);
+  fill({...state.defaults, css: $('css').value});
   layoutFields(state.layout, state.layout.defaults);
-  layoutDirty = true; updateDirty();
+  layoutDirty = true; updateDirty(); autosave();
 };
-// Light or dark applies at once (the rest waits for Apply).
+// Light or dark applies at once (saved by its own command).
 $('theme').onchange = () => { paletteFields(); command('theme', {value: $('theme').value}); };
 // So do the browser's colours: the photo's, or neutral greys.
 $('colours').onchange = () => command('colours', {value: $('colours').value});
 // Settings → View, User Scripts, a layout to or from a file.
 for (const link of document.querySelectorAll('[data-open]')) link.onclick = () => command('open', {destination: link.dataset.open});
-$('reset-palette').onclick = () => { colors = {}; $('accent').value = state.defaults.accent; paletteFields(); };
-// Undo changes: the form shows what is saved again.
-$('reload').onclick = () => { layoutDirty = false; layoutShown = null; baseline = null; command('reload'); };
-$('chrome-keep').onclick = () => { chrome = {...state.chrome_auto, ...chrome}; chromeFields(); };
-$('chrome-auto').onclick = () => { chrome = {}; chromeFields(); };
+$('reset-palette').onclick = () => { colors = {}; $('accent').value = state.defaults.accent; paletteFields(); autosave(); };
+// Undo CSS changes: the form shows what is saved again.
+$('reload').onclick = () => { layoutDirty = false; layoutShown = null; restSaved = null; command('reload'); };
+$('chrome-keep').onclick = () => { chrome = {...state.chrome_auto, ...chrome}; chromeFields(); autosave(); };
+$('chrome-auto').onclick = () => { chrome = {}; chromeFields(); autosave(); };
 new QWebChannel(qt.webChannelTransport, channel => { bridge = channel.objects.interface; bridge.ready(STEED_GENERATION); });

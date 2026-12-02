@@ -224,19 +224,39 @@ class BrowserLayoutTests(unittest.TestCase):
         self.assertEqual(stored.menu_order[-2:], ["agents", "cookies"])
         self.assertEqual(window.layout_preferences.sidebar_side, "left")
 
-    def test_undo_changes_keeps_the_saved_layout(self):
+    def test_the_layout_is_saved_as_you_change_it(self):
+        # Style's Save, when the rest of Settings saves at once, read as
+        # saved when it wasn't (power, rounds 11 and 12): a change is saved
+        # at once, and the page never says it is unsaved.
         window = self.window()
         page = self.style(window)
         self.value(
             page, "$('layout-density').value = 'compact'; $('show-back').click(); true"
         )
-        # The bar says there are unsaved changes, until they are undone.
-        self.assertFalse(self.value(page, "$('dirty').hidden"))
-        self.value(page, "$('reload').click(); true")
-        self.wait_for(lambda: self.value(page, "$('show-back').checked"))
-        self.wait_for(lambda: self.value(page, "$('dirty').hidden"))
-        self.assertEqual(window.address_bar.density, "comfortable")
-        self.assertIsNone(self.config.get("layout"))
+        self.wait_for(lambda: window.address_bar.density == "compact")
+        stored = LayoutPreferences(self.config.get("layout"))
+        self.assertEqual(stored.hidden_toolbar, ["back"])
+        self.assertTrue(self.value(page, "$('dirty').hidden"))
+        # A move with ↑ keeps the keyboard on its button as it is saved.
+        up = '[data-row=toolbar-home] [aria-label^="Move up"]'
+        self.value(page, f"document.querySelector('{up}').focus(); true")
+        self.value(page, f"document.querySelector('{up}').click(); true")
+        self.wait_for(
+            lambda: (
+                LayoutPreferences(self.config.get("layout")).toolbar_order.index("home")
+                < LayoutPreferences(self.config.get("layout")).toolbar_order.index(
+                    "reload"
+                )
+            )
+        )
+        self.wait_for(
+            lambda: self.value(
+                page,
+                "!!document.activeElement.closest('[data-row]') &&"
+                " document.activeElement.closest('[data-row]').dataset.row"
+                " === 'toolbar-home'",
+            )
+        )
 
     def test_the_agent_sidebar_docks_to_the_configured_side(self):
         window = self.window()
