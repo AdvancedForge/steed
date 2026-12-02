@@ -334,9 +334,12 @@ class HtmlDialog(QDialog):
         else:
             self.reject()
 
-    def _press_default(self):
+    def _press_default(self, field=None):
         """Enter in a field also presses the dialog's default button (else
-        its first OK-like button), as in a native dialog."""
+        its first OK-like button, else its one main button when the field
+        has no Enter of its own), as in a native dialog. Enter did nothing
+        in small dialogs whose main button was neither (power review, round
+        12)."""
         if self.closed or sip.isdeleted(self.source):
             return
         shown = [b for b in self.source.findChildren(QPushButton) if not b.isHidden()]
@@ -354,6 +357,13 @@ class HtmlDialog(QDialog):
                 )
                 if chosen is not None:
                     break
+        if (
+            chosen is None
+            and field is not None
+            and not field.receivers(field.returnPressed)
+        ):
+            main = [b for b in shown if b.property("primary")]
+            chosen = main[0] if len(main) == 1 else None
         if chosen is not None and chosen.isEnabled():
             chosen.click()
 
@@ -883,7 +893,7 @@ class HtmlDialog(QDialog):
                 obj.click()
             elif action == "enter" and isinstance(obj, QLineEdit):
                 obj.returnPressed.emit()
-                self._press_default()
+                self._press_default(obj)
             elif (
                 action == "enter"
                 and isinstance(obj, QComboBox)

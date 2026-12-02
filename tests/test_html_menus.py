@@ -477,6 +477,33 @@ class HtmlMenuTests(unittest.TestCase):
         self.assertEqual(source.result(), QDialog.DialogCode.Accepted)
         self.assertEqual(source.textValue(), "Headphones")
 
+    def test_enter_in_a_small_dialogs_field_presses_its_main_button(self):
+        # Power review, round 12: Enter did nothing in small dialogs whose
+        # main button was not a default. It presses the one main button,
+        # unless the field has an Enter of its own (no second press).
+        from ui.search_keywords_dialog import SearchKeywordsDialog
+
+        window = self.window()
+        source = SearchKeywordsDialog(window.config, window)
+        host = self.present(source, window)
+        saved = []
+        source.save_button.clicked.disconnect()
+        source.save_button.clicked.connect(lambda: saved.append("button"))
+        source.url.returnPressed.disconnect()
+        source.url.returnPressed.connect(lambda: saved.append("url"))
+        for widget, expected in (
+            (source.keyword, ["button"]),
+            (source.url, ["button", "url"]),
+        ):
+            key = self.control(host, widget)
+            self.value(
+                host,
+                f"(box => {{ box.focus(); box.dispatchEvent(new KeyboardEvent('keydown',"
+                " {key: 'Enter', bubbles: true})); return true; })"
+                f"(document.querySelector({selector('data-control', key)}))",
+            )
+            self.wait_for(lambda expected=expected: saved == expected)
+
     def test_an_editable_choice_is_a_full_width_field_with_its_hint(self):
         from ui.bookmarks_dialog import BookmarkDialog
 

@@ -1382,6 +1382,37 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertEqual(self.config.get("home_page"), "about:blank")
         self.assertIn("Research", window.profile_manager.list_profiles())
 
+    def test_enter_in_a_new_profiles_name_creates_it(self):
+        # Power review, round 12: Enter in the name did nothing; Create was
+        # below, out of sight. Enter presses it, as in a dialog; the rename
+        # form's Enter reviews the rename.
+        window, dialog = self.loaded(section="profile")
+        with patch.object(
+            window.profile_manager,
+            "create_profile",
+            wraps=window.profile_manager.create_profile,
+        ) as create:
+            self.value(
+                dialog,
+                "const field = document.getElementById('new-profile-name');"
+                " field.focus(); field.value = 'Research';"
+                " field.dispatchEvent(new KeyboardEvent('keydown',"
+                " {key: 'Enter', bubbles: true, cancelable: true})); true",
+            )
+            self.wait_for(lambda: bool(window._child_windows))
+        create.assert_called_once_with("Research")
+        self.windows.append(window._child_windows[-1])
+        # A setting's own field keeps its Enter (it saves), pressing nothing.
+        with patch.object(window.profile_manager, "create_profile") as again:
+            self.value(
+                dialog,
+                "const home = document.getElementById('home_page');"
+                " home.dispatchEvent(new KeyboardEvent('keydown',"
+                " {key: 'Enter', bubbles: true, cancelable: true})); true",
+            )
+            self.app.processEvents()
+        again.assert_not_called()
+
     def test_a_new_profile_starts_with_this_windows_look_or_steeds(self):
         # A Work profile opened with Steed's look beside a window with its own
         # colours and CSS, then took the photo's red (power, round 10).

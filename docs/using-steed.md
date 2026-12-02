@@ -2313,7 +2313,7 @@ Extension pages (popups, options and background pages) don't get this yet.
 
 1. Go to **Profile → New Profile** to open the HTML settings/profile workspace.
 2. Enter a name under **New profile** and choose **Create and open in a new
-   window**. The new profile opens in a window of its own; the window you were
+   window** (or press Enter in the name, as in a dialog). The new profile opens in a window of its own; the window you were
    in keeps its tabs. **Start with this window's look** (on unless you turn it
    off) gives it the style of the window you made it from (its colours, your
    CSS, glass, New Tab's background and whether the browser takes the photo's

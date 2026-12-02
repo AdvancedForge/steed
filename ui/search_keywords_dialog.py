@@ -48,6 +48,8 @@ class SearchKeywordsDialog(HtmlSettingsDialog):
             placeholderText="https://developer.mozilla.org/search?q={q}"
         )
         self.save_button = QPushButton("Save Keyword")
+        # Enter in any of the three fields saves it.
+        self.save_button.setProperty("primary", True)
         self.save_button.clicked.connect(self.add)
         for widget, stretch in ((self.keyword, 1), (self.name, 1), (self.url, 3)):
             row.addWidget(widget, stretch)
