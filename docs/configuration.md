@@ -29,9 +29,9 @@ switches shows just the matching ones, and the pages under All pages are found t
 Enter, or a section's name in the results, opens that section at the match.
 Each setting says what it does in one plain line; the details (what is sent
 where, the exceptions) open from the quiet **ⓘ** at the end of the line, and
-show whole while you search. Agent features is the exception: what happens to watches
-and automations when it is off (those that use an agent pause, and Steed asks
-about the others) is always said in full. Agents links open the existing conversation or
+show whole while you search. Agent features says "Sidebar, Ask Agent, @ questions
+and errands." and asks before it goes off (**Turn off agent features?**), in
+one line, what stops and what pauses. Agents links open the existing conversation or
 connection setup; opening them does not grant browser access.
 
 Settings has no Save button: as in Chrome and Firefox, each change is saved

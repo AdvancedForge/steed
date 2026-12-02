@@ -102,7 +102,7 @@ window.steedUI = {render(next) {
   $('customize-newtab').dataset.unavailable = String(!next.window_links || next.private);
   if (switched) { renameTarget = null; show('rename-form', false); }
   show('review-overlay', !!next.review);
-  document.querySelector('.settings-shell').inert = !!next.review;
+  document.querySelector('.settings-shell').inert = !!next.review || !$('agents-off').hidden;
   if (next.review) {
     const rename = next.review.kind === 'rename';
     text('review-title', rename ? `Rename “${next.review.source}”?` : `Delete “${next.review.source}”?`);
@@ -554,6 +554,41 @@ if ($('agent_mode')) {
   window.steedUI.render = next => { const done = render(next); syncAgentMode(next); return done; };
 }
 
+// Agents → Agent features: turning it off asks first, in one line, what
+// stops (design reviews, 2026-12-02); watches and automations that keep
+// running without an agent can be paused with it, in the same question.
+function agentsOff(open) {
+  const box = $('agents-off');
+  box.hidden = !open;
+  document.querySelector('.settings-shell').inert = open || !!state?.review;
+  if (!open) return;
+  const off = state?.agent_off || {paused: 0, others: []}, paused = off.paused;
+  text('agents-off-said', 'The sidebar, Ask Agent, @ questions and errands go away'
+    + (paused === 1 ? ', and the watch or automation that uses an agent pauses' : paused ? `, and the ${paused} watches and automations that use an agent pause` : '')
+    + '. Nothing is deleted.');
+  const others = off.others || [];
+  show('agents-off-also-row', others.length > 0);
+  text('agents-off-also-label', `Also pause the ${others.length} that don't use an agent`);
+  text('agents-off-also-names', others.slice(0, 5).join(', ') + (others.length > 5 ? ` and ${others.length - 5} more` : ''));
+  $('agents-off-also').checked = false;
+  $('agents-off-keep').focus();
+}
+$('agent_features').addEventListener('click', event => {
+  // On, a click (or Space) asks before it goes off: the box has already
+  // changed when its click is heard, and preventDefault puts it back.
+  if ($('agent_features').checked) return;
+  event.preventDefault(); agentsOff(true);
+});
+$('agents-off-keep').addEventListener('click', () => { agentsOff(false); $('agent_features').focus(); });
+$('agents-off-confirm').addEventListener('click', () => {
+  const also = $('agents-off-also').checked;
+  agentsOff(false);
+  tickFor = {field: $('agent_features'), sequence: sequence + 1};
+  command('agent_features_off', {also});
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !$('agents-off').hidden) { event.preventDefault(); $('agents-off-keep').click(); }
+});
 // Sharing Global's sign-ins: when Steed starts only matters while sharing.
 function syncSharing() {
   const mode = $('global_cookie_sharing_mode');

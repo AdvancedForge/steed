@@ -84,8 +84,11 @@ input[role="switch"]:focus-visible { outline: var(--focus-ring); outline-offset:
 /* An error stays in view while you scroll. */
 #error { position: sticky; top: 0; z-index: 1; }
 .success { background: var(--green-soft); color: var(--green); }
-.review-overlay { position: fixed; inset: 0; background: #0c152c77; display: grid; place-items: center; padding: 24px; overflow: auto; }
-.review-dialog { background: var(--surface); border: 1px solid var(--border); border-radius: 17px; padding: 28px; max-width: 480px; box-shadow: 0 10px 70px #0003; }
+.review-overlay { position: fixed; inset: 0; background: var(--scrim); -webkit-backdrop-filter: blur(var(--scrim-blur));
+  backdrop-filter: blur(var(--scrim-blur)); display: grid; place-items: center; padding: 24px; overflow: auto; }
+.review-dialog { background: var(--overlay); border: 1px solid var(--line-subtle); border-radius: var(--radius-sheet); padding: 28px; max-width: 480px;
+  box-shadow: var(--elevation-3); }
+.review-dialog .toggle-row { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line-subtle); }
 .review-dialog h2 { font-size: 24px; margin: 10px 0 16px; overflow-wrap: anywhere; }
 .review-dialog p { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .review-dialog .inline-actions { justify-content: flex-end; margin-top: 24px; }

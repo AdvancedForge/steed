@@ -759,6 +759,7 @@ class HtmlSettingsTests(unittest.TestCase):
 
         self.assertEqual(set(shown().values()), {True})
         self.click(dialog, "agent_features")
+        self.click(dialog, "agents-off-confirm")  # It asks first.
         self.wait_for(lambda: self.config.get("agent_features") is False)
         self.assertEqual(shown(), dict.fromkeys(shown(), False))
         # "@" is an ordinary search then, not a question for an agent.
@@ -774,23 +775,58 @@ class HtmlSettingsTests(unittest.TestCase):
         self.wait_for(lambda: self.config.get("agent_features") is True)
         self.assertEqual(set(shown().values()), {True})
 
-    def test_the_agent_features_switch_says_it_all(self):
-        # Its text was cut at three lines ("pause them under…"), so whether
-        # watches stop with it went unsaid.
+    def test_agent_features_says_what_it_covers_and_asks_before_going_off(self):
+        # Its text was cut at three lines, then a three-line paragraph (design
+        # reviews, 2026-12-02): one line, what pauses behind its ⓘ, and
+        # turning it off asks first, in one line, what stops.
         window, dialog = self.loaded(section="agents")
         note = "document.querySelector('label[for=agent_features] small')"
-        self.wait_for(lambda: self.value(dialog, note + ".offsetHeight > 0"))
-        self.assertIn("pause the others", self.value(dialog, note + ".textContent"))
-        card = "document.querySelector('label[for=agent_features]').closest('.card, .settings-card')"
-        for width in ("auto", "520px"):
-            with self.subTest(width=width):
-                self.value(dialog, f"{card}.style.width = '{width}'; true")
-                self.assertTrue(
-                    self.value(
-                        dialog,
-                        f"{note}.scrollHeight <= {note}.clientHeight + 1",
-                    )
-                )
+        line = (
+            f"(c => {{ c.querySelectorAll('.more').forEach(m => m.remove());"
+            f" return c.textContent.trim(); }})({note}.cloneNode(true))"
+        )
+        self.assertEqual(
+            self.value(dialog, line), "Sidebar, Ask Agent, @ questions and errands."
+        )
+        self.assertIn(
+            "pause", self.value(dialog, f"{note}.querySelector('.more').textContent")
+        )
+        overlay = "document.getElementById('agents-off')"
+        self.click(dialog, "agent_features")
+        self.assertFalse(self.value(dialog, f"{overlay}.hidden"))
+        self.assertTrue(self.value(dialog, "$('agent_features').checked"))
+        self.assertEqual(
+            self.value(dialog, "$('agents-off-title').textContent"),
+            "Turn off agent features?",
+        )
+        said = self.value(dialog, "$('agents-off-said').textContent")
+        self.assertIn("The sidebar, Ask Agent, @ questions and errands go away", said)
+        self.assertIn("Nothing is deleted.", said)
+        # Keep them on (or Escape): nothing changes.
+        self.click(dialog, "agents-off-keep")
+        self.assertTrue(self.value(dialog, f"{overlay}.hidden"))
+        self.assertTrue(self.value(dialog, "$('agent_features').checked"))
+        self.click(dialog, "agent_features")
+        self.value(
+            dialog,
+            "document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); true",
+        )
+        self.assertTrue(self.value(dialog, f"{overlay}.hidden"))
+        self.assertIs(self.config.get("agent_features", True), True)
+        # Turn off: off, and the switch says Saved.
+        self.click(dialog, "agent_features")
+        self.click(dialog, "agents-off-confirm")
+        self.wait_for(lambda: self.config.get("agent_features") is False)
+        self.wait_for(
+            lambda: self.value(
+                dialog,
+                "!!document.querySelector('label[for=agent_features] .steed-saved')",
+            )
+        )
+        # On again needs no question.
+        self.click(dialog, "agent_features")
+        self.wait_for(lambda: self.config.get("agent_features") is True)
+        self.assertTrue(self.value(dialog, f"{overlay}.hidden"))
 
     def test_agent_features_off_pauses_watches_and_automations(self):
         # The user's call (round 9): off pauses watches and automations by
@@ -832,9 +868,30 @@ class HtmlSettingsTests(unittest.TestCase):
             "_ask_also_pause",
             side_effect=lambda count, others: asked.append((count, others)) or False,
         ):
+            # Settings' own question offers the others, by name.
+            dialog.refresh()
             self.click(dialog, "agent_features")
-            self.wait_for(lambda: asked)
+            self.assertFalse(self.value(dialog, "$('agents-off-also-row').hidden"))
+            self.assertEqual(
+                self.value(dialog, "$('agents-off-also-label').textContent"),
+                "Also pause the 2 that don't use an agent",
+            )
+            self.assertEqual(
+                sorted(
+                    self.value(dialog, "$('agents-off-also-names').textContent").split(
+                        ", "
+                    )
+                ),
+                ["Reminder", "Shop"],
+            )
+            self.assertIn(
+                "the 2 watches and automations that use an agent pause",
+                self.value(dialog, "$('agents-off-said').textContent"),
+            )
+            self.click(dialog, "agents-off-confirm")
+            self.wait_for(lambda: paused()["News"] is True)
         self.assertFalse(window.config.get("agent_features", True))
+        self.assertEqual(asked, [])  # Answered in Settings: no second question.
         # Those that use an agent are paused; the others were offered.
         self.assertEqual(
             paused(),
@@ -845,10 +902,6 @@ class HtmlSettingsTests(unittest.TestCase):
                 "Brief": True,
                 "Reminder": False,
             },
-        )
-        self.assertEqual(asked[0][0], 2)
-        self.assertEqual(
-            sorted(name for _, _, name in asked[0][1]), ["Reminder", "Shop"]
         )
         # On again: what it paused resumes; the one you paused stays paused.
         self.click(dialog, "agent_features")
@@ -864,9 +917,10 @@ class HtmlSettingsTests(unittest.TestCase):
             },
         )
         # Also pause these: every one pauses, and comes back after.
-        with patch.object(window, "_ask_also_pause", return_value=True):
-            self.click(dialog, "agent_features")
-            self.wait_for(lambda: paused()["Reminder"] is True)
+        self.click(dialog, "agent_features")
+        self.click(dialog, "agents-off-also")
+        self.click(dialog, "agents-off-confirm")
+        self.wait_for(lambda: paused()["Reminder"] is True)
         self.assertEqual(set(paused().values()), {True})
         self.click(dialog, "agent_features")
         self.wait_for(lambda: paused()["Reminder"] is False)

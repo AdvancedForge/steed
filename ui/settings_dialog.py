@@ -288,8 +288,27 @@ class SettingsDialog(QDialog):
             "agent_mode": self._agent_mode(),
             # All pages: the six you open most from here, first.
             "most_used": self._most_used(),
+            # Agents → Agent features: what turning it off pauses.
+            "agent_off": self._agent_off(),
             # Agents → Website chats: [[name, address]].
             "web_chats": [[name, url] for name, url in WEB_CHATS.items()],
+        }
+
+    def _agent_off(self):
+        """What turning agent features off would pause: how many watches and
+        automations use an agent, and the names of those that don't (its
+        question offers to pause them too)."""
+        if self.manager is None or not self._draft["agent_features"]:
+            return {"paused": 0, "others": []}
+        from services import agent_switch
+
+        try:
+            agent, others = agent_switch.running(self.manager.registry)
+        except (OSError, ValueError, RuntimeError):
+            return {"paused": 0, "others": []}
+        return {
+            "paused": len(agent),
+            "others": [str(name)[:60] for _, _, name in others],
         }
 
     def _most_used(self):
@@ -922,6 +941,7 @@ class SettingsDialog(QDialog):
             "new_chats": {"key", "value"},
             "web_chat": {"url"},
             "web_chat_tool": {"tool"},
+            "agent_features_off": {"also"},
         }
         if (
             self._closed
@@ -1147,6 +1167,21 @@ class SettingsDialog(QDialog):
                     self.window._open_from(
                         self, lambda: self.window._new_tab(url="steed:" + page)
                     )
+            elif action == "agent_features_off":
+                # Asked first, in the page: what stops, and whether watches
+                # and automations that don't use an agent pause too.
+                if type(command["also"]) is not bool:
+                    raise ValueError("Choose whether the others pause too.")
+                version = self._version + 1
+                self.set_preference("agent_features", False, version=version)
+                self.apply(keys=("agent_features",))
+                self._notice = "Saved."
+                turned = getattr(self.window, "agent_features_turned", None)
+                if turned is not None:
+                    from PyQt6.QtCore import QTimer
+
+                    also = command["also"]
+                    QTimer.singleShot(0, lambda: turned(False, also=also))
             elif action == "web_chat":
                 if command["url"] not in WEB_CHATS.values() or self.window is None:
                     raise ValueError("Choose one of the chat websites.")
