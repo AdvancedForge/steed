@@ -164,7 +164,10 @@ class ArtifactServiceTests(unittest.TestCase):
         return self.service.client(task.task_id), grant.grant_id
 
     def test_explicit_permission_ownership_revocation_and_budget(self):
-        metadata, _ = self.client(actions=("inspect",))
+        # A grant of another kind doesn't store drafts. "inspect" is page
+        # inspection, browsing a website, so it names its site (round 13:
+        # Steed refuses browsing access without one before any popup).
+        metadata, _ = self.client(actions=("inspect",), origins=["https://example.com"])
         with self.assertRaises(TaskPermissionError):
             self.resolve(
                 metadata.submit("artifact.store", title="Denied", content="Body")
