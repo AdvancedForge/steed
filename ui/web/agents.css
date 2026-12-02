@@ -154,6 +154,12 @@
 .workspace .message-body blockquote { margin: 4px 0 .7em; padding: 2px 0 2px 10px; border-left: 2px solid var(--agent-hue);
   color: inherit; font-style: italic; }
 .workspace .message-body li > blockquote { margin-top: 4px; }
+/* Words quoted from a page this chat has: a dotted underline in the agent's
+   colour; pointed at or clicked, they glow on the page (Show on page). */
+.workspace .message-body .on-page { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--agent-hue) 70%, transparent);
+  text-underline-offset: 3px; border-radius: 3px; transition: background var(--motion-quick); }
+.workspace .message-body blockquote.on-page { text-decoration: none; }
+.workspace .message-body .on-page:hover { background: var(--agent-soft); }
 .message.user blockquote.quoted { margin: 0 0 6px; padding: 1px 0 1px 9px; border-left: 2px solid var(--agent-hue); font-style: italic;
   white-space: pre-wrap; color: var(--ink); }
 .message.user blockquote.quoted cite { display: block; margin-top: 2px; font-style: normal; font-size: 11.5px; color: var(--muted); }

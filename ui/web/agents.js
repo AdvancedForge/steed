@@ -527,6 +527,7 @@ function messageNode(log, previous, message, agentName) {
       };
       tools.append(action("copy", "Copy", "Copy this reply"),
         action("retry", "Retry", "Ask it again: a message of yours asks for a fresh answer"),
+        action("show", "Show on page", "Light up the words it quotes, on the page"),
         action("note", "Save as note", "Keep this reply in your file library's Notes folder"));
       node.append(tools);
     }
@@ -593,11 +594,58 @@ function messageNode(log, previous, message, agentName) {
     const tools = node.querySelector(".message-tools");
     // Retry under the latest reply only, while the chat can take a message.
     tools.querySelector(".reply-retry").hidden = !(message.id === latestReply && state?.active && !state?.replying);
+    // Show on page: when it quotes a page this chat has, word for word.
+    node.pageQuotes = message.page_quotes || [];
+    tools.querySelector(".reply-show").hidden = !node.pageQuotes.length;
+    markQuotes(node);
     tools.querySelector(".reply-note").hidden = !!message.earlier;
   }
   // A reply still arriving is copied once it is whole.
   node.classList.toggle("streaming", message.state === "streaming");
   log.append(node);
+}
+
+// Show on page (round 14, both design reviews: answers that link back to
+// the passage, which glows on the page): the words a reply quotes from a page
+// this chat has (Steed matched them word for word) are marked in it; pointed
+// at (on the page you're on) or clicked, the page scrolls to them and they
+// glow in the agent's colour. Show on page goes through them in turn.
+let hovered = null, hoverTimer = null;
+const plainWords = text => text.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim().toLowerCase();
+function markQuotes(node) {
+  const body = node.querySelector(".message-body");
+  const key = JSON.stringify(node.pageQuotes);
+  if (body.dataset.marked === key + node.dataset.text) return;
+  body.dataset.marked = key + node.dataset.text;
+  node.pageQuotes.forEach((quote, index) => {
+    const wanted = plainWords(quote.text);
+    const block = [...body.querySelectorAll("blockquote")].find(b => plainWords(b.textContent).includes(wanted));
+    if (block) { block.classList.add("on-page"); block.dataset.quote = index; block.title = "Show this on the page"; return; }
+    // Words in quotation marks: the text itself, marked where it is.
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+    for (let text; (text = walker.nextNode());) {
+      const at = text.nodeValue.indexOf(quote.text);
+      if (at < 0 || text.parentElement.closest(".on-page")) continue;
+      const range = document.createRange();
+      range.setStart(text, at); range.setEnd(text, at + quote.text.length);
+      const mark = document.createElement("span");
+      mark.className = "on-page"; mark.dataset.quote = index; mark.title = "Show this on the page";
+      range.surroundContents(mark);
+      break;
+    }
+  });
+}
+function lightUp(mark) {
+  const said = mark.closest(".message")?.pageQuotes?.[Number(mark.dataset.quote)];
+  if (said) command("highlight", {value: said.text, address: said.address});
+}
+function showOnPage(node) {
+  const quotes = node.pageQuotes || [];
+  if (!quotes.length) return;
+  const index = Number(node.dataset.shown || -1) + 1;
+  node.dataset.shown = index % quotes.length;
+  const said = quotes[index % quotes.length];
+  command("highlight", {value: said.text, address: said.address});
 }
 
 // Copy a reply: its words as the agent wrote them, and as shown (so a table
@@ -1240,8 +1288,25 @@ $("messages").addEventListener("click", event => {
     button.textContent = "Saved to Notes";
     clearTimeout(button.reset);
     button.reset = setTimeout(() => { button.textContent = "Save as note"; }, 2000);
-  } else if (button) copyMessage(node);
+  } else if (button?.dataset.tool === "show" && node) showOnPage(node);
+  else if (button) copyMessage(node);
+  const quote = event.target.closest?.(".on-page");
+  if (quote && !button) lightUp(quote);
   openLink(event);
+});
+// A quote from the page you are on lights up there as you point at it.
+$("messages").addEventListener("pointerover", event => {
+  const quote = event.target.closest?.(".on-page");
+  if (!quote || quote === hovered) return;
+  hovered = quote;
+  clearTimeout(hoverTimer);
+  hoverTimer = setTimeout(() => {
+    const said = quote.closest(".message")?.pageQuotes?.[Number(quote.dataset.quote)];
+    if (hovered === quote && said && state?.current_page?.address === said.address) lightUp(quote);
+  }, 350);
+});
+$("messages").addEventListener("pointerout", event => {
+  if (event.target.closest?.(".on-page") === hovered && !hovered.contains(event.relatedTarget)) hovered = null;
 });
 // A link in a reply, clicked (or middle-clicked): a new tab beside yours.
 function openLink(event) {

@@ -740,7 +740,17 @@ only action), the latest reply has **Retry**, which sends a message of yours
 asking for a fresh answer (nothing is replayed behind your back), and every
 reply has **Save as note**, which keeps it as Markdown in the file library's
 **Notes** folder, named after the chat and the time (never overwriting; the
-folder is shared with agents only if you share it). Right-click elsewhere offers Copy and Select
+folder is shared with agents only if you share it). **Show on page**: words a
+reply quotes from a page this chat has (sent with a message, or read with
+Steed's page reader) are underlined with dots in the agent's colour when Steed
+finds them word for word in the page's text (spacing, case and curly quotes
+aside; a quote block, or words in quotation marks, at least 24 characters,
+each part of one with "…" in it on its own). Pointed at (on the page you're
+on) or clicked, the page scrolls to the passage and it glows in the agent's
+colour for a few seconds; **Show on page** under the reply goes through its
+quotes in turn, switching to the page's tab, or opening it when it is no
+longer open. A passage no longer on the page says so. It runs in Steed's own
+script world (the page can't see or change it) and leaves nothing behind. Right-click elsewhere offers Copy and Select
 All, and in the message box Cut, Copy, Paste and Undo. The message box grows as you type; **Enter**
 sends and **Shift+Enter** starts a new line (**Ctrl+Enter** also sends), in a
 draft Steed put there for you (Ask Agent ▸ Extract This) as in one you

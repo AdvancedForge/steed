@@ -160,6 +160,73 @@ def how_much(end, total):
     return next((words for limit, words in SHARES if share < limit), "nearly all")
 
 
+# Words a reply quotes from a page this chat has (sent with a message, or
+# read with Steed's page reader): "Show on page" lights them up there (round
+# 14, both design reviews). Conservative: a quote block, or words in quotation
+# marks, at least QUOTE_MIN characters, found word for word (spacing, case and
+# curly quotes aside) in the page's text.
+QUOTE_MIN = 24
+_QUOTED = re.compile(r"[“\"]([^”\"\n]{24,600})[”\"]")  # QUOTE_MIN and up.
+_QUOTE_BLOCK = re.compile(r"^[ \t]*>[ \t]?(.*)$", re.M)
+_PAGE_PART = re.compile(
+    r"\[(?:Attached tab|This page)(?::\s*([^\]\n]*))?\]\n(.*?)(?=\n\[(?:Attached tab|"
+    r"This page|Read by the skill's steps|From the automation|Earlier "
+    r"conversation)[:\]]|\Z)",
+    re.S,
+)
+
+
+def plain_words(text):
+    """Text as compared for quoting: curly quotes straight, spacing one
+    space, lower case."""
+    text = str(text or "").translate(
+        {0x2018: "'", 0x2019: "'", 0x201C: '"', 0x201D: '"', 0xA0: " "}
+    )
+    return " ".join(text.split()).lower()
+
+
+def quote_fragments(reply):
+    """The passages a reply quotes: its quote blocks and words in quotation
+    marks, without Markdown marks, split at an ellipsis (each part is quoted
+    word for word), each at least QUOTE_MIN characters."""
+    found = []
+    block = []
+    for line in str(reply or "").splitlines() + [""]:
+        quoted = _QUOTE_BLOCK.match(line)
+        if quoted:
+            block.append(quoted.group(1))
+        elif block:
+            found.append(" ".join(block))
+            block = []
+    found += [match.group(1) for match in _QUOTED.finditer(str(reply or ""))]
+    fragments = []
+    for passage in found:
+        passage = re.sub(r"[*_`]+", "", passage)
+        for part in re.split(r"…|\.\.\.|\[…\]", passage):
+            part = part.strip(" \t\"'“”‘’,;:-—–()[]")
+            if len(part) >= QUOTE_MIN and part not in fragments:
+                fragments.append(part)
+    return fragments
+
+
+def page_quotes(reply, pages, limit=5):
+    """[{text, address, title}] for each passage the reply quotes that is
+    word for word in one of pages ([(address, title, text)])."""
+    plain_pages = [
+        (address, title, plain_words(text)) for address, title, text in pages
+    ]
+    found = []
+    for fragment in quote_fragments(reply):
+        wanted = plain_words(fragment)
+        for address, title, text in plain_pages:
+            if wanted and wanted in text:
+                found.append({"text": fragment, "address": address, "title": title})
+                break
+        if len(found) >= limit:
+            break
+    return found
+
+
 def short_title(text, limit=TITLE_CHARS):
     """At most limit characters, ending on a whole word."""
     if len(text) <= limit:
@@ -876,6 +943,7 @@ class AgentSidebar(QDockWidget):
             "open_link": {"value"},
             "send_all": {"value", "title"},
             "save_note": {"value"},
+            "highlight": {"value", "address"},
         }
         operations = {
             "new_chat": self.start_chat,
@@ -985,6 +1053,8 @@ class AgentSidebar(QDockWidget):
             self.open_link(command["value"])
         elif action == "save_note" and isinstance(command["value"], str):
             self.save_note(command["value"])
+        elif action == "highlight" and isinstance(command["value"], str):
+            self.highlight_on_page(command["value"], command["address"])
         elif (
             action == "send_all"
             and isinstance(command["value"], str)
@@ -1524,11 +1594,161 @@ class AgentSidebar(QDockWidget):
             cost_held=self._cost_held(task_id),
             replying=active and self._reply_under_way(task_id),
         )
+        self._with_page_quotes(task_id, state["messages"])
         quiet = self._quiet(task_id, counts["pending"], state["agent_name"])
         if quiet is not None:
             state["activity"] = {**state["activity"], "title": quiet["title"]}
         state["quiet"] = quiet
         self._state = state
+
+    def _page_texts(self, task_id):
+        """[(address, title, text)] of the pages this chat has: sent with
+        your messages, and read with Steed's page reader."""
+        pages = []
+        for message in self._messages.values():
+            if message["role"] != "user" or message["state"] == "cleared":
+                continue
+            for part in _PAGE_PART.finditer(message["text"]):
+                about = part.group(1) or ""
+                title, dash, address = about.rpartition(" — ")
+                if not dash:
+                    title, address = about, ""
+                pages.append((address.strip(), title.strip(), part.group(2)))
+        reading = getattr(self.service, "tab_reading", None)
+        for (task, address), text in list(getattr(reading, "texts", {}).items()):
+            if task == task_id and isinstance(text, str):
+                pages.append((address, "", text))
+        return pages
+
+    def _with_page_quotes(self, task_id, messages):
+        """Each finished reply's passages quoted word for word from a page
+        this chat has (page_quotes), for Show on page."""
+        replies = [
+            m for m in messages if m["role"] == "agent" and m["state"] == "complete"
+        ]
+        if not replies:
+            return
+        pages = self._page_texts(task_id)
+        if not pages:
+            return
+        cache = self.__dict__.setdefault("_quote_cache", {})
+        known = (len(pages), sum(len(text) for _, _, text in pages))
+        for message in replies:
+            key = (task_id, message["id"], len(message["text"]), known)
+            if key not in cache:
+                if len(cache) > 500:
+                    cache.clear()
+                cache[key] = page_quotes(message["text"], pages)
+            if cache[key]:
+                message["page_quotes"] = cache[key]
+
+    # Show on page: the passage lit up where it is, in the agent's colour (a
+    # soft glow that fades), and scrolled into view. Steed's own script world:
+    # the page can neither see nor change it. It finds the words with spacing,
+    # case and curly quotes aside, as page_quotes matched them.
+    HIGHLIGHT_SCRIPT = r"""(quote => {
+  const plain = c => c === '‘' || c === '’' ? "'" : c === '“' || c === '”' ? '"' : c.toLowerCase();
+  const wanted = [...quote.replace(/\s+/g, ' ').trim()].map(plain).join('');
+  if (!wanted || !document.body) return false;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {acceptNode: node =>
+    node.parentElement && !/^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA|TEMPLATE)$/.test(node.parentElement.tagName)
+      ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT});
+  let text = '', at = [], space = true;
+  for (let node; (node = walker.nextNode());) {
+    const value = node.nodeValue;
+    for (let i = 0; i < value.length; i++) {
+      if (/\s/.test(value[i])) { if (space) continue; space = true; text += ' '; at.push([node, i]); continue; }
+      space = false;
+      const c = plain(value[i]);
+      if (c.length !== 1) continue;
+      text += c; at.push([node, i]);
+    }
+  }
+  const found = text.indexOf(wanted);
+  if (found < 0) return false;
+  const range = document.createRange();
+  range.setStart(at[found][0], at[found][1]);
+  const last = at[found + wanted.length - 1];
+  range.setEnd(last[0], last[1] + 1);
+  document.getElementById('steed-agent-highlight')?.remove();
+  const layer = document.createElement('div');
+  layer.id = 'steed-agent-highlight';
+  layer.setAttribute('aria-hidden', 'true');
+  layer.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2147483646';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const box of range.getClientRects()) {
+    if (box.width < 1 || box.height < 1) continue;
+    const mark = document.createElement('div');
+    mark.style.cssText = 'position:absolute;border-radius:4px;background:rgba(139,92,246,.22);'
+      + 'box-shadow:0 0 0 2px rgba(139,92,246,.38),0 0 18px 4px rgba(139,92,246,.35);'
+      + 'transition:opacity ' + (reduce ? '120ms' : '700ms') + ' ease-out;opacity:1';
+    mark.style.left = (box.left + scrollX - 2) + 'px';
+    mark.style.top = (box.top + scrollY - 1) + 'px';
+    mark.style.width = (box.width + 4) + 'px';
+    mark.style.height = (box.height + 2) + 'px';
+    layer.append(mark);
+  }
+  document.documentElement.append(layer);
+  const element = range.startContainer.parentElement;
+  element?.scrollIntoView({block: 'center', behavior: reduce ? 'auto' : 'smooth'});
+  setTimeout(() => { for (const mark of layer.children) mark.style.opacity = '0'; }, 3200);
+  setTimeout(() => layer.remove(), 4200);
+  return layer.children.length > 0;
+})"""
+
+    def highlight_on_page(self, text, address):
+        """Show on page: the passage lit up in the tab showing that page in
+        this window (the one you're on first), switched to; a page no longer
+        open opens in a new tab and lights up once loaded. True once asked."""
+        import json
+
+        from PyQt6.QtCore import QUrl
+
+        from browser.webengine import STEED_WORLD, run_in
+
+        if not (isinstance(text, str) and 0 < len(text) <= 2000) or not isinstance(
+            address, str
+        ):
+            return False
+        want = QUrl(address).adjusted(QUrl.UrlFormattingOption.RemoveFragment)
+        if want.scheme() not in ("http", "https"):
+            return False
+        window = self.browser_window
+        tabs = list(getattr(window, "tabs", None) or [])
+        current = getattr(window, "current_tab_index", -1)
+        order = (
+            [current] if isinstance(current, int) and 0 <= current < len(tabs) else []
+        )
+        order += [i for i in range(len(tabs)) if i not in order]
+        index = next(
+            (i for i in order if self._page_address(tabs[i]) == want.toString()), None
+        )
+        script = f"{self.HIGHLIGHT_SCRIPT}({json.dumps(text)})"
+
+        def lit(found):
+            if found is not True:
+                self._error = (
+                    "That passage isn't on the page now: it may have changed since."
+                )
+                self._publish()
+
+        if index is None:
+            tab = window._new_tab(url=want.toString(), return_tab=True)
+            if tab is None:
+                return False
+
+            def loaded(ok, tab=tab):
+                tab.loadFinished.disconnect(loaded)
+                if ok:
+                    run_in(tab.page(), script, STEED_WORLD, lit)
+
+            tab.loadFinished.connect(loaded)
+            return True
+        if index != current:
+            window._switch_tab(index)
+        self._error = ""
+        run_in(tabs[index].page(), script, STEED_WORLD, lit)
+        return True
 
     def _with_reads(self, task_id, messages):
         """The chat's messages with a note where its agent read a page you

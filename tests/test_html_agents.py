@@ -187,6 +187,88 @@ class HtmlAgentTests(unittest.TestCase):
             ["Read by agent", True],
         )
 
+    def test_a_reply_quoting_the_page_lights_it_up_there(self):
+        # Round 14 (both design reviews, a magical idea): answers that quote
+        # the page link back to the passage, which glows on the page. Steed
+        # matches quotes word for word against the page text it has; pointed
+        # at or clicked, the page scrolls there and the words glow.
+        from PyQt6.QtCore import QUrl
+
+        window, sidebar = self.loaded()
+        tab = window.tabs[window.current_tab_index]
+        page = (
+            "<title>Horse</title><p>" + "Filler words for height. " * 200 + "</p>"
+            "<p>Horses are able to sleep both standing up and lying down, with "
+            "younger horses tending to sleep significantly more than adults.</p>"
+        )
+        tab.setHtml(page, QUrl("https://horses.example/horse"))
+        self.wait_for(lambda: tab.title() == "Horse")
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        self.service.messages.post_user(
+            task,
+            "How do they sleep?\n\n[Attached tab: Horse — https://horses.example/horse]\n"
+            "Horses are able to sleep both standing up and lying down, with younger "
+            "horses tending to sleep significantly more than adults.",
+        )
+        self.service.messages.post_agent(
+            task,
+            "agent_1",
+            "Both ways:\n> Horses are able to sleep both standing up and lying down\n\n"
+            'And "a quote that is not on the page at all, made up" stays plain.',
+            0,
+        )
+        sidebar.refresh()
+        reply = sidebar.state["messages"][-1]
+        self.assertEqual(
+            reply["page_quotes"],
+            [
+                {
+                    "text": "Horses are able to sleep both standing up and lying down",
+                    "address": "https://horses.example/horse",
+                    "title": "Horse",
+                }
+            ],
+        )
+        self.wait_for(
+            lambda: self.value(
+                sidebar,
+                "!!document.querySelector('.message.agent blockquote.on-page')"
+                " && !document.querySelector('.message.agent .reply-show').hidden",
+            )
+        )
+        self.assertEqual(
+            self.value(sidebar, "document.querySelectorAll('.on-page').length"), 1
+        )
+        found = []
+
+        def glowing():
+            found.clear()
+            tab.page().runJavaScript(
+                "[document.querySelectorAll('#steed-agent-highlight > div').length,"
+                " scrollY]",
+                found.append,
+            )
+            self.wait_for(lambda: found)
+            return found[0]
+
+        self.assertEqual(glowing()[0], 0)
+        self.value(sidebar, "document.querySelector('.reply-show').click(); true")
+        self.wait_for(lambda: glowing()[0] > 0)
+        self.wait_for(lambda: glowing()[1] > 0)  # Scrolled to it.
+        # Gone after a few seconds, nothing left in the page.
+        self.wait_for(lambda: glowing()[0] == 0)
+        # The page no longer has those words: Steed says so.
+        tab.setHtml(
+            "<title>Horse</title><p>Changed.</p>", QUrl("https://horses.example/horse")
+        )
+        self.wait_for(lambda: tab.title() == "Horse")
+        sidebar.highlight_on_page(
+            "Horses are able to sleep both standing up and lying down",
+            "https://horses.example/horse",
+        )
+        self.wait_for(lambda: "isn't on the page now" in sidebar.state.get("error", ""))
+
     def test_a_reply_has_copy_retry_and_save_as_note(self):
         # Round 14 (design): "Copy" was the only action under a reply.
         _, sidebar = self.loaded()
