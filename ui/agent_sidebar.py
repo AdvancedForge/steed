@@ -829,6 +829,7 @@ class AgentSidebar(QDockWidget):
             "cost_ask": {"value"},
             "copy": {"value", "html"},
             "page_offer": {"value"},
+            "rest_minutes": {"value"},
             "claude_tools": {"value"},
             "drop_attached": {"value"},
             "open_link": {"value"},
@@ -928,6 +929,8 @@ class AgentSidebar(QDockWidget):
             self.set_cost_ask(command["value"])
         elif action == "page_offer" and isinstance(command["value"], str):
             self.set_page_offer(command["value"])
+        elif action == "rest_minutes" and isinstance(command["value"], str):
+            self.set_rest_minutes(command["value"])
         elif action == "claude_tools" and isinstance(command["value"], str):
             self.set_claude_tools(command["value"])
         elif action == "drop_attached" and isinstance(command["value"], str):
@@ -1078,6 +1081,8 @@ class AgentSidebar(QDockWidget):
                 for key, name in choices
             ],
             send_result=dict(self._send_result),
+            # A message waiting for this chat to connect, shown as sending.
+            held=(self._held_sends.get(self._task_id) or (None,))[0],
             cost_ask=chat_cost_ask(self._config()),
             cost_asks=[
                 [f"{amount:g}", dollars(amount) if amount else "Don't ask"]
@@ -1094,6 +1099,7 @@ class AgentSidebar(QDockWidget):
             ],
             page_offer=self.page_offer(),
             page_offers=[list(choice) for choice in PAGE_OFFERS],
+            **self._rest_state(),
             **self._claude_tools_state(choices),
             # Another agent's conversation this chat carries on: it goes with
             # your next message (its agent's name, or None).
@@ -1427,6 +1433,9 @@ class AgentSidebar(QDockWidget):
             or chat_choice(task, False)["agent"]
             or "Agent",
             can_continue=ended.get("can_continue", False),
+            # Its agent stopped while unused: the message box stays, and your
+            # next message starts it again.
+            rested=ended.get("reason") == "rested",
             # Shown by the message box: this chat's agent, to switch to another.
             chat_agent=self.chat_agent(task_id) or "",
             **self._chat_models(task_id, active),
@@ -1749,6 +1758,15 @@ class AgentSidebar(QDockWidget):
             if reason == "failed" and self._signin_needed(self._task_id):
                 title = f"{name} isn't signed in"
                 hint = _after_first(hint)
+            if reason == "rested":
+                # Its agent stopped while unused, to free memory: the chat
+                # goes on with your next message (AgentSidebar._wake_and_send).
+                title = f"{name} stopped to free memory"
+                hint = "It wasn't used for a while. Your next message starts it " + (
+                    "again, where it left off."
+                    if ended.get("can_continue")
+                    else "again, in a new chat."
+                )
         stamp = reported_at_text(connection)
         if stamp:
             hint = (hint + " " if hint else "") + f"Last agent update {stamp}."
@@ -2358,6 +2376,40 @@ class AgentSidebar(QDockWidget):
         self._error = ""
         return list(dict.fromkeys(names))
 
+    def _rest_state(self):
+        """Stop unused agents: the minutes chosen, and the choices (with
+        one set in config.json, "(yours)")."""
+        from services.agent_providers import REST_CHOICES, REST_DEFAULT, rest_minutes
+
+        minutes = rest_minutes(self._config())
+        shown = sorted({*REST_CHOICES, minutes} - {0}) + [0]
+
+        def label(value):
+            if not value:
+                return "Never"
+            words = "After an hour" if value == 60 else f"After {value:g} minutes"
+            if value == REST_DEFAULT:
+                words += " (default)"
+            return words + ("" if value in REST_CHOICES else " (yours)")
+
+        return {
+            "rest_minutes": f"{minutes:g}",
+            "rest_choices": [[f"{value:g}", label(value)] for value in shown],
+        }
+
+    def set_rest_minutes(self, value):
+        """Stop unused agents after one of REST_CHOICES (0: never)."""
+        from services.agent_providers import REST_CHOICES, REST_MINUTES
+
+        config = self._config()
+        try:
+            minutes = int(value)
+        except ValueError:
+            return
+        if config is not None and minutes in REST_CHOICES:
+            config.set(REST_MINUTES, minutes)
+        self._publish()
+
     def set_page_offer(self, value):
         config = self._config()
         if config is not None and value in dict(PAGE_OFFERS):
@@ -2542,6 +2594,8 @@ class AgentSidebar(QDockWidget):
         back in the box (agents.js, from send_result)."""
         if self._private or self._detached:
             return False
+        if self.state.get("rested"):
+            return self._wake_and_send(text)
         current = self._draft_versions.get(self._task_id, 0)
         if not self.state.get("active") and self._hold_send(text, version):
             return True
@@ -2587,6 +2641,42 @@ class AgentSidebar(QDockWidget):
         }
         self._publish()
         return sent
+
+    def _wake_and_send(self, text=None):
+        """A message in a chat whose agent stopped while unused: the agent
+        starts again (carrying on the saved conversation, else in a new chat
+        with the same agent) and the message goes once it is connected,
+        shown as sending meanwhile. True once under way."""
+        old = self._task_id
+        text = self._with_quote(old, self.draft_of(old)) if text is None else text
+        if not text.strip() or self.providers is None:
+            return False
+        agent = getattr(self.providers, "rested", {}).get(old)
+        try:
+            if self.state.get("can_continue"):
+                task_id = (
+                    self.providers.new_chat(continues=old, starter=self)
+                    if self._make_room()
+                    else None
+                )
+                if task_id is not None:
+                    self.refresh()
+                    self.select_task(task_id)
+            else:
+                task_id = self.start_chat(agent)
+        except _ERRORS as error:
+            self._error = str(error)
+            self._publish()
+            return False
+        if task_id is None:
+            return False
+        self._drafts.pop(old, None)
+        getattr(self, "_quotes", {}).pop(old, None)
+        getattr(self.providers, "hold", lambda _task: None)(task_id)
+        self._held_sends[task_id] = (text, self._draft_versions.get(task_id, 0))
+        self._error = ""
+        self._publish()
+        return True
 
     def _hold_send(self, text, version):
         """A message sent while its chat still connects (a new chat, another

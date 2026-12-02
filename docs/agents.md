@@ -660,6 +660,22 @@ Private browsing hides these controls and clears regular-profile text and
 drafts: the panel says chats are off there and offers no agent, model or other
 way to start one. Hiding the sidebar keeps chats running; stopping one is explicit.
 
+**Unused agents stop to free memory.** An agent's runtime (Claude Code or
+Codex, with its Steed tools) holds memory while its chat is open, used or not
+(round 11: 526 MB with no chat in view). A chat left unused for 10 minutes
+(nothing under way, queued, asked or typed, no tab handed over) has its agent
+stopped; the chat stays, its card says **Codex stopped to free memory**, "It
+wasn't used for a while. Your next message starts it again, where it left
+off.", and its message box stays. What you send there starts the agent again,
+carrying on its saved conversation (as **Continue this chat** does: the new
+chat shows the earlier messages above), and goes once it is connected, shown
+as sending meanwhile; a chat nothing was said in starts afresh with the same
+agent. A chat whose conversation isn't saved (Settings → Agents turned that
+off) keeps its agent. **Settings and tools → Stop unused agents** chooses
+after 5, 10 (the default), 30 or 60 minutes, or **Never**
+(`agent_rest_minutes` in config.json takes any number of minutes, shown as
+"(yours)"). Approvals says **Stopped while unused, to free memory**.
+
 **Chats and profiles.** A chat belongs to the profile of the window it
 started in (recorded with it; a continued chat keeps it). Only that profile's
 windows list it, open it or carry it on; a window switched to another

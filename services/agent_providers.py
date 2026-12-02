@@ -36,6 +36,23 @@ QUIET_SECONDS = 45
 # Retry stops the reply and sends it again; a reply that hasn't stopped by
 # then closes the chat instead (its conversation is kept to continue).
 RETRY_SECONDS = 15
+# An idle chat's agent (Claude Code or Codex, with its Steed tools) stops
+# after this many minutes unused, to free its memory (round 11: 526 MB held
+# with no chat open); the chat's next message starts it again, where it left
+# off. 0: never. Any number of minutes works in config.json.
+REST_MINUTES = "agent_rest_minutes"
+REST_DEFAULT = 10
+REST_CHOICES = (5, 10, 30, 60, 0)
+
+
+def rest_minutes(config):
+    """Minutes an idle chat's agent keeps running (0: until the chat ends)."""
+    value = config.get(REST_MINUTES, REST_DEFAULT) if config is not None else None
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+        return REST_DEFAULT
+    return value
+
+
 # Chats Steed runs at once. One nothing was sent in yet does not hold a place.
 CHAT_LIMIT = 2
 LIMIT_MESSAGE = (
@@ -177,6 +194,12 @@ class AgentProviders(QObject):
         self.quiet_timer.setInterval(5000)
         self.quiet_timer.timeout.connect(self._check_quiet)
         self._quiet_shown = frozenset()
+        # Chats whose agent stopped while unused (task -> agent key): the
+        # next message there starts it again.
+        self.rested = {}
+        self.rest_timer = QTimer(self)
+        self.rest_timer.setInterval(30000)
+        self.rest_timer.timeout.connect(self._rest_idle)
 
     def acp_agents(self):
         """ACP agents set up in Agents → ACP Agents (config "acp_agents")."""
@@ -765,6 +788,52 @@ class AgentProviders(QObject):
         self.changed.emit()
         return True
 
+    def _rest_idle(self):
+        """Stop the agents of chats left unused for rest_minutes: nothing
+        under way, queued, asked or typed, no tab handed over. A chat whose
+        conversation was saved carries on from it with your next message;
+        one nothing was said in starts afresh. A chat whose conversation
+        can't carry on keeps its agent."""
+        minutes = rest_minutes(getattr(self.registry, "config", None))
+        if not minutes or self.service._closed or self.service.failure:
+            return
+        now = time.time()
+        live_tabs = getattr(self.service, "live_tabs", None)
+        for task_id, chat in list(self.chats.items()):
+            last = max(chat.get("used_at", now), self.reported.get(task_id, 0.0))
+            if (
+                now - last < minutes * 60
+                or not chat["ready"]
+                or chat["current"] is not None
+                or chat["queue"]
+                or chat["requests"]
+                or chat["held"]
+                or chat.get("cost_held")
+                or self._typed_in(task_id)
+                or (live_tabs is not None and live_tabs.controlled(task_id))
+            ):
+                continue
+            if self.unused(task_id) or self.saved_session(task_id):
+                self.rest(task_id)
+
+    def rest(self, task_id):
+        """Stop a chat's agent to free its memory (it was unused a while):
+        the chat stays, closed as "rested", and its next message starts the
+        agent again (AgentSidebar). True once stopped."""
+        require_owner_thread(self)
+        chat = self.chats.get(task_id)
+        if chat is None or chat["current"] is not None:
+            return False
+        self.states[task_id] = f"{chat['agent']} stopped to free memory"
+        self.stopped[task_id] = "rested"
+        self.rested[task_id] = chat["agent_key"]
+        self._stop(task_id)
+        self._end_chat(task_id, False, "rested")
+        if not self.chats:
+            self.rest_timer.stop()
+        self.changed.emit()
+        return True
+
     def replace(self, task_id, starter=None):
         """Close a chat that another agent's chat replaces (you chose to
         switch, and were told it closes), even mid-reply, to make room: it
@@ -1232,6 +1301,9 @@ class AgentProviders(QObject):
         self._report(task_id)
         chat["ready"] = True
         chat["activity"] = "ready"
+        chat["used_at"] = time.time()
+        if not self.rest_timer.isActive():
+            self.rest_timer.start()
         chat["binding_file"].unlink(missing_ok=True)
         self.states[task_id] = f"{chat['agent']} ready"
         self.changed.emit()
@@ -1272,7 +1344,7 @@ class AgentProviders(QObject):
             QTimer.singleShot(0, lambda: self._next(task_id))
             return
         chat["current"] = message
-        chat["sent_at"] = time.time()
+        chat["sent_at"] = chat["used_at"] = time.time()
         if not self.quiet_timer.isActive():
             self.quiet_timer.start()
         chat["activity"] = "sending"
@@ -1447,6 +1519,7 @@ class AgentProviders(QObject):
             chat["activity"] = "ready"
             chat["discard_reply"] = False
             chat["items"].clear()
+            chat["used_at"] = time.time()
             again, chat["retry"], chat["retry_at"] = chat.get("retry"), None, None
             if again is not None:
                 # Retry: the reply that went quiet stopped; its message goes

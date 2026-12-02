@@ -157,6 +157,70 @@ class AgentProviderTests(unittest.TestCase):
             # It runs the model it was started with, not the agent's default.
             self.assertEqual(self.drivers[-1].model, "gpt-6.2-sol")
 
+    def test_an_unused_agent_stops_to_free_memory_and_starts_with_your_next_message(
+        self,
+    ):
+        # Round 11 (power): Codex, Claude Code and their tools held 526 MB
+        # with no chat open. An agent left unused stops; the chat stays, says
+        # so, and its next message starts it again where it left off.
+        import time
+
+        settings = Path(self.directory.name) / "settings"
+        codex_home = Path(self.directory.name) / "codex"
+        chosen = {}
+        self.manager.registry.config = SimpleNamespace(
+            config_dir=settings,
+            get=lambda key, default=None: chosen.get(key, default),
+        )
+        with unittest.mock.patch.dict("os.environ", {"CODEX_HOME": str(codex_home)}):
+            first = self.chat("keep")
+            self.send("Remember the plan")
+            self.complete(first)
+            saved = self.manager.saved_session(first)
+            day = codex_home / "sessions" / "2026" / "12" / "02"
+            day.mkdir(parents=True)
+            (day / f"rollout-2026-12-02T00-00-00-{saved['session_id']}.jsonl").touch()
+            spare = self.chat()  # Opened, nothing said: nothing to keep.
+            self.sidebar.select_task(first)
+            # Used lately: it keeps running.
+            self.manager._rest_idle()
+            self.assertEqual(set(self.manager.chats), {first, spare})
+            # Ten minutes unused (the default): both stop.
+            long_ago = time.time() - 11 * 60
+            for task in (first, spare):
+                self.manager.chats[task]["used_at"] = long_ago
+                self.manager.reported[task] = long_ago
+            # "Never" keeps them.
+            chosen["agent_rest_minutes"] = 0
+            self.manager._rest_idle()
+            self.assertEqual(set(self.manager.chats), {first, spare})
+            del chosen["agent_rest_minutes"]
+            self.manager._rest_idle()
+            self.assertEqual(self.manager.chats, {})
+            self.assertEqual(self.service.store.get(first).status, "interrupted")
+            self.assertEqual(self.manager.connection(first)["reason"], "rested")
+            self.sidebar.refresh()
+            state = self.sidebar.state
+            self.assertTrue(state["rested"])
+            self.assertEqual(state["activity"]["title"], "Codex stopped to free memory")
+            self.assertEqual(
+                state["activity"]["hint"].split(" Last agent update")[0],
+                "It wasn't used for a while. Your next message starts it again, "
+                "where it left off.",
+            )
+            # Your next message starts it again, carrying on its thread.
+            self.mode = "continue"
+            self.send("Where were we?")
+            second = self.sidebar.state["task_id"]
+            self.assertNotEqual(second, first)
+            self.complete(second)
+            self.assertEqual(
+                self.messages(second)[-1]["text"],
+                f"Resumed {saved['session_id']} in {settings / 'agent_chats' / first}:"
+                " Where were we?",
+            )
+            self.assertEqual(self.service.store.continuations(), {first: second})
+
     def test_a_codex_chats_model_changes_from_its_next_message(self):
         settings = Path(self.directory.name) / "settings"
         self.manager.registry.config = SimpleNamespace(

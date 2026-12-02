@@ -150,6 +150,66 @@ class HtmlAgentTests(unittest.TestCase):
             [0, True, "none"],
         )
 
+    def test_a_chat_whose_agent_stopped_unused_keeps_its_message_box(self):
+        # Round 11 (power): idle agents held 526 MB. One left unused stops;
+        # its chat keeps the message box, and a message starts it again.
+        window, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.service.messages.post_user(task, "Plan a trip")
+        self.service.interrupt_task(task, "rested")
+        sidebar.refresh()
+        self.wait_for(lambda: self.value(sidebar, "state.rested === true"))
+        self.assertFalse(self.value(sidebar, "$('compose').hidden"))
+        self.assertTrue(self.value(sidebar, "$('ended').hidden"))
+        self.assertEqual(
+            self.value(sidebar, "$('activity-title').textContent"),
+            "The agent stopped to free memory",
+        )
+        with patch.object(sidebar, "_wake_and_send", return_value=True) as wake:
+            self.input(sidebar, "Where were we?")
+            self.click(sidebar, "send")
+            self.wait_for(lambda: wake.called)
+        # While it starts again, what you sent shows as sending.
+        self.value(sidebar, "pendingSend = null; true")
+        sidebar._held_sends[task] = ("Where were we?", 0)
+        sidebar._publish()
+        self.wait_for(
+            lambda: self.value(
+                sidebar,
+                "document.querySelector('.message.user.sending')?.textContent || ''",
+            ).startswith("YouSending…Where were we?")
+        )
+        sidebar._held_sends.clear()
+        # Stop unused agents: a choice in Settings and tools, ten minutes
+        # until you choose.
+        self.assertEqual(self.value(sidebar, "$('rest-choice').value"), "10")
+        self.assertEqual(
+            self.value(
+                sidebar, "[...$('rest-choice').options].map(o => o.textContent)"
+            ),
+            [
+                "After 5 minutes",
+                "After 10 minutes (default)",
+                "After 30 minutes",
+                "After an hour",
+                "Never",
+            ],
+        )
+        self.value(
+            sidebar,
+            "$('rest-choice').value = '0';"
+            " $('rest-choice').dispatchEvent(new Event('change')); true",
+        )
+        self.wait_for(lambda: window.config.get("agent_rest_minutes") == 0)
+        # One of your own in config.json shows as yours.
+        window.config.set("agent_rest_minutes", 45)
+        sidebar._publish()
+        self.wait_for(lambda: self.value(sidebar, "$('rest-choice').value") == "45")
+        self.assertEqual(
+            self.value(sidebar, "$('rest-choice').selectedOptions[0].textContent"),
+            "After 45 minutes (yours)",
+        )
+
     def test_a_quiet_reply_says_so_with_retry_and_stop(self):
         # Round 11 (power): "Codex is thinking…" for 40+ seconds and nothing
         # else; a reply with no sign of life now says so, with what to do.

@@ -30,6 +30,9 @@ function command(action, values = {}) {
 // A chat still connecting takes a message too: it shows as sending, and
 // goes once the chat is connected (round 10: typed straight away, lost).
 const connecting = next => next?.connection?.state === "connecting" && !next.ended;
+// A chat whose agent stopped while unused takes a message too: it starts the
+// agent again (round 11: idle agents held 526 MB with no chat open).
+const resting = next => !!(next?.rested && next.ended);
 // A message about "this page" while the page you are on is offered: it goes
 // along, as if you had clicked the offer (round 11: "Summarise this page"
 // with "Attach this page" showing, and Steed then asked whether the agent
@@ -42,7 +45,7 @@ function takeOfferedPage() {
   if (!attached.some(tab => tab.id === page.id)) attached.push({id: page.id, title: page.title, host: page.host});
 }
 function send() {
-  if (!(state?.active || connecting(state)) || composer.disabled || pendingSend || !composer.value.trim()) return;
+  if (!(state?.active || connecting(state) || resting(state)) || composer.disabled || pendingSend || !composer.value.trim()) return;
   takeOfferedPage();
   pendingSend = {context, version: ++draftVersion, text: composer.value,
     pages: attached.map(tab => tab.title), users: userMessages(state)};
@@ -66,7 +69,11 @@ function send() {
 let sendingNode = null;
 const userMessages = next => (next?.messages || []).filter(m => m.role === "user").length;
 function renderSending(next) {
-  const waiting = pendingSend && userMessages(next) <= pendingSend.users;
+  // A message Steed holds for a chat still starting (its agent stopped while
+  // unused, and your message starts it again) shows as sending too.
+  const held = !pendingSend && next?.held ? {text: next.held, pages: [], users: userMessages(next)} : null;
+  const sending = pendingSend || held;
+  const waiting = sending && userMessages(next) <= sending.users;
   if (!waiting) { sendingNode?.remove(); sendingNode = null; return; }
   if (!sendingNode) {
     sendingNode = document.createElement("article");
@@ -79,8 +86,8 @@ function renderSending(next) {
     heading.lastChild.textContent = "Sending…";
     const body = document.createElement("div");
     body.className = "message-body";
-    userBody(body, pendingSend.text.trim());
-    for (const title of pendingSend.pages) {
+    userBody(body, sending.text.trim());
+    for (const title of sending.pages) {
       const chip = document.createElement("details");
       chip.className = "attachment";
       const summary = document.createElement("summary");
@@ -160,7 +167,7 @@ const declined = new Set(), added = new Set();
 function renderOffer() {
   const page = state && state.current_page;
   const key = page ? `${state.task_id} ${page.address}` : "";
-  const open = !!(page && state.usable && !state.ended && !composer.disabled && state.page_offer !== "off"
+  const open = !!(page && state.usable && (!state.ended || resting(state)) && !composer.disabled && state.page_offer !== "off"
     && !page.sent && !declined.has(key) && !attached.some(tab => tab.id === page.id)
     && !(state.attached_pages || []).includes(page.id));
   if (open && state.page_offer === "attach" && !added.has(key)) {
@@ -721,14 +728,14 @@ window.steedUI = {focus() {
   if (switched) setChatsOpen(false);
   const answered = !switched && pendingSend && next.send_result.context === context && next.send_result.version >= pendingSend.version;
   // The chat went away before it was sent: it can't go now either.
-  const dropped = !switched && pendingSend && !answered && !next.active && !connecting(next);
+  const dropped = !switched && pendingSend && !answered && !next.active && !connecting(next) && !resting(next);
   if ((answered && !next.send_result.sent) || dropped) {
     // Not sent: your message goes back in the box, before anything typed since.
     const typed = composer.value.trim();
     composer.value = pendingSend.text + (typed ? "\n\n" + typed : "");
     command("draft", {value: composer.value, version: ++draftVersion});
   }
-  if (switched || (!next.active && !connecting(next)) || answered) pendingSend = null;
+  if (switched || (!next.active && !connecting(next) && !resting(next)) || answered) pendingSend = null;
   document.documentElement.dataset.theme = next.dark ? "dark" : "light";
   visible("unsafe", next.yolo);
   visible("paused", next.paused);
@@ -802,6 +809,13 @@ window.steedUI = {focus() {
     $("page-offer-choice").dataset.known = offers;
   }
   $("page-offer-choice").value = next.page_offer || "offer";
+  // How long an unused agent keeps running before it stops to free memory.
+  const rests = JSON.stringify(next.rest_choices || []);
+  if ($("rest-choice").dataset.known !== rests) {
+    $("rest-choice").replaceChildren(...(next.rest_choices || []).map(([value, label]) => option(label, value)));
+    $("rest-choice").dataset.known = rests;
+  }
+  $("rest-choice").value = String(next.rest_minutes ?? "");
   // Claude Code's tools for new chats (shown when it is set up here).
   const toolSets = JSON.stringify(next.claude_tools_choices || []);
   if ($("claude-tools").dataset.known !== toolSets) {
@@ -851,9 +865,10 @@ window.steedUI = {focus() {
   visible("pending", next.usable && next.pending > 0); text("pending", `Review ${next.pending} approval${next.pending === 1 ? "" : "s"}`);
   visible("agent-requests", next.usable && next.requests > 0); text("agent-requests", `Answer the agent (${next.requests})`);
   visible("conversation", next.usable);
-  // A closed chat offers what can happen next instead of a dead composer.
-  visible("compose", next.usable && !next.ended);
-  visible("ended", next.usable && next.ended);
+  // A closed chat offers what can happen next instead of a dead composer;
+  // one whose agent stopped while unused keeps its message box.
+  visible("compose", next.usable && (!next.ended || resting(next)));
+  visible("ended", next.usable && next.ended && !resting(next));
   visible("continue-chat", next.can_continue);
   // The agent was not signed in: another one set up here is a click away.
   visible("switch-to", !!next.switch_to);
@@ -940,7 +955,7 @@ window.steedUI = {focus() {
 }};
 
 function renderSend() {
-  $("send").disabled = !(state?.active || connecting(state)) || !!pendingSend;
+  $("send").disabled = !(state?.active || connecting(state) || resting(state)) || !!pendingSend;
   $("send").classList.toggle("ready", !!composer.value.trim() && !$("send").disabled);
 }
 
@@ -1117,6 +1132,7 @@ document.addEventListener("keydown", event => {
   $("usage").focus();
 });
 $("page-offer-choice").addEventListener("change", () => command("page_offer", {value: $("page-offer-choice").value}));
+$("rest-choice").addEventListener("change", () => command("rest_minutes", {value: $("rest-choice").value}));
 $("claude-tools").addEventListener("change", () => {
   const value = $("claude-tools").value;
   // Your own list… asks for it; until then the list shows the one chosen.
