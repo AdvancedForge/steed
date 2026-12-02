@@ -987,7 +987,9 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   instead of a web search, and nothing you type after `@` is sent to the
   search engine for suggestions. Name one to ask it (`@claude summarize this`,
   `@codex …`: the first word of its name): its chat is used, or a new one
-  starts with it. `@codex` alone opens a draft about the page. In an
+  starts with it. `@codex` alone opens a draft about the page. Once asked
+  (typed and entered, or picked from the list), the question goes once and
+  the address bar shows the page's address again. In an
   incognito window, where agents are off, what you typed after `@` is
   searched like anything else (the suggestion and a note say agents are off
   there), so your words are never lost.
