@@ -14,6 +14,9 @@ from ui.menu_layout import ICONS, label
 # A compact popup: rows and separators in pixels (menu.css: --row-menu),
 # inside 6 pixels of padding.
 WIDTH, ROW, SEPARATOR = 290, 32, 11
+# A row's second line (steed_detail: a download's progress, a status line's
+# detail) makes it this much taller (menu.css: nav button.rich).
+DETAIL = 20
 # Row heights by density (root.css --row-menu): Compact, Comfortable, Airy.
 ROWS = {"compact": 28, "comfortable": ROW, "airy": 38}
 # The panel's corners (menu.css: --radius-card).
@@ -244,12 +247,19 @@ class HtmlMenu(QDialog):
         Steed at its foot (power review, round 10)."""
         preferences = getattr(self.owner, "layout_preferences", None)
         row = ROWS.get(getattr(preferences, "density", ""), ROW)
-        rows = sum(SEPARATOR if a.isSeparator() else row for a in self._shown(menu))
+        rows = sum(
+            SEPARATOR
+            if a.isSeparator()
+            else row + (DETAIL if a.property("steed_detail") else 0)
+            for a in self._shown(menu)
+        )
         if self._root():
             chrome = 16  # All rows: no title or footer.
         elif self.context_menu and len(self.stack) == 1:
             # A right-click menu: no title, unless it says what it is.
             chrome = 48 if self.stack[0].property("steed_titled") else 16
+        elif self.stack[0].property("steed_plain") and len(self.stack) == 1:
+            chrome = 56  # A title and no "Open in Settings" footer.
         else:
             chrome = 92
         return min(ROOT_MAX_HEIGHT, rows + chrome)
@@ -368,11 +378,28 @@ class HtmlMenu(QDialog):
             token = old.get(id(action), token_hex(12))
             actions[token] = action
             zoom = bool(action.property("steed_zoom"))
+            progress = action.property("steed_progress")
             rows.append(
                 {
                     "id": token,
                     "text": label(action),
-                    "icon": ICONS.get(label(action), ""),
+                    "icon": action.property("steed_icon")
+                    or ICONS.get(label(action), ""),
+                    # Richer rows (menu.js): a second line, a progress bar
+                    # (0-1, -1 unknown), the row's own small buttons
+                    # (steed_buttons: [(icon, tip, run, keep_open)]), and
+                    # status lines shown as a header block, not as rows.
+                    "detail": str(action.property("steed_detail") or "")[:200],
+                    "progress": float(progress)
+                    if type(progress) in (int, float)
+                    else None,
+                    "buttons": [
+                        [str(button[0]), str(button[1])]
+                        for button in action.property("steed_buttons") or ()
+                    ],
+                    "header": bool(action.property("steed_header")),
+                    "tone": str(action.property("steed_tone") or ""),
+                    "count": str(action.property("steed_count") or ""),
                     "separator": action.isSeparator(),
                     "enabled": action.isEnabled(),
                     "checked": action.isChecked(),
@@ -486,6 +513,21 @@ class HtmlMenu(QDialog):
             or not action.isVisible()
             or action.isSeparator()
         ):
+            return
+        if command.get("action") == "row-button":
+            # A row's own button (a download's Show in folder): what it
+            # does, the menu closing unless it stays open for more.
+            buttons = action.property("steed_buttons") or ()
+            index = command.get("index")
+            if type(index) is int and 0 <= index < len(buttons):
+                run = buttons[index][2]
+                keep = len(buttons[index]) > 3 and bool(buttons[index][3])
+                if keep:
+                    run()
+                    self.publish()
+                else:
+                    self.close_all()
+                    run()
             return
         if action.property("steed_zoom"):
             # Its buttons zoom, the menu staying open, as in Chrome; full

@@ -1935,9 +1935,7 @@ class BrowserWindow(QMainWindow):
         self.address_bar.site_menu_requested.connect(self._show_site_menu)
         self.address_bar.bookmark_requested.connect(self._bookmark_current)
         self.address_bar.reader_requested.connect(self._toggle_reader)
-        self.address_bar.downloads_requested.connect(
-            lambda: self._open_management("downloads")
-        )
+        self.address_bar.downloads_requested.connect(self._show_downloads_menu)
         self.address_bar.media_requested.connect(self._show_media_menu)
         self.address_bar.extensions_requested.connect(self._show_extensions_menu)
         self.profile_manager.registry.extensions.changed.connect(
@@ -8312,6 +8310,163 @@ class BrowserWindow(QMainWindow):
         """Its tick has been seen: the downloads icon stays on its own."""
         if not self._closing and self._downloads_recent.isActive():
             self.address_bar.show_downloads(self.address_bar.downloads_btn.toolTip())
+
+    def _show_downloads_menu(self):
+        """The toolbar's ↓: the latest downloads in a small popover under it,
+        as Chrome's (it opened the whole Downloads page: ai review, round
+        13), each with how far it has got, a click to open it and Show in
+        folder; All Downloads opens the page."""
+        from PyQt6.QtWidgets import QMenu
+
+        from ui.html_menu import WIDTH
+        from ui.interface_mode import native
+
+        if self._closing:
+            return
+        menu = QMenu(self)
+        menu.setTitle("Downloads")
+        menu.setProperty("steed_titled", True)
+        menu.setProperty("steed_plain", True)
+        menu.steed_rows = {}
+        self.downloads_menu = menu
+        self._fill_downloads_menu(menu)
+
+        def refresh():
+            if not sip.isdeleted(menu):
+                self._fill_downloads_menu(menu)
+
+        self.download_manager.changed.connect(refresh)
+
+        def gone(*_):
+            try:
+                self.download_manager.changed.disconnect(refresh)
+            except TypeError:
+                pass
+            if not sip.isdeleted(menu):
+                menu.deleteLater()
+
+        button = self.address_bar.downloads_btn
+        corner = button.rect().bottomLeft()
+        if (
+            not native()
+            and button.mapTo(self, button.rect().center()).x() > self.width() // 2
+        ):
+            # At the toolbar's right end: the popover's right edge on the button's.
+            corner = button.rect().bottomRight() - QPoint(WIDTH - 1, 0)
+        popup = self._show_html_menu(menu, button.mapToGlobal(corner), trigger=button)
+        if popup is None:
+            gone()
+        elif popup is menu:
+            menu.aboutToHide.connect(gone, Qt.ConnectionType.QueuedConnection)
+        else:
+            popup.finished.connect(gone)
+
+    # The downloads popover lists this many, newest first.
+    DOWNLOADS_SHOWN = 5
+
+    def _fill_downloads_menu(self, menu):
+        """The popover's rows, updated in place as downloads go on (the open
+        popover shows each change)."""
+        from pathlib import Path
+
+        from PyQt6.QtGui import QAction, QDesktopServices
+
+        from ui.download_dialog import reveal_file, size
+
+        manager = self.download_manager
+        private = self.profile_manager.is_search_profile()
+        records = [
+            (key, record)
+            for key, record in reversed(list(manager.records.items()))
+            # An incognito window's downloads are its own to list.
+            if private or key not in manager.private
+        ][: self.DOWNLOADS_SHOWN]
+        rows = menu.steed_rows
+        wanted = [key for key, _ in records] or ["empty"]
+        if list(rows) != wanted:
+            menu.clear()
+            rows.clear()
+            for key in wanted:
+                rows[key] = QAction(menu)
+                menu.addAction(rows[key])
+            menu.addSeparator()
+            every = QAction("All Downloads", menu)
+            every.setProperty("steed_icon", "download")
+            keys = self._keyed_actions["downloads"].shortcut()
+            every.setShortcut(keys)
+            every.setShortcutContext(Qt.ShortcutContext.WidgetShortcut)
+            every.triggered.connect(lambda: self._open_management("downloads"))
+            menu.addAction(every)
+        if not records:
+            empty = rows["empty"]
+            empty.setText("No downloads yet")
+            empty.setProperty("steed_header", True)
+            empty.setProperty("steed_icon", "download")
+            from browser.download_manager import download_folder
+
+            empty.setProperty("steed_detail", f"Files go to {download_folder()}")
+            empty.setEnabled(False)
+            return
+        for key, record in records:
+            action = rows[key]
+            share = None
+            state = record.state
+            running = key in manager.active()
+            done = state == "DownloadCompleted"
+            there = done and Path(record.path).exists()
+            amount = (
+                f"{size(record.received)} of {size(record.total)}"
+                if record.total > 0
+                else f"{size(record.received)} (size unknown)"
+            )
+            if running:
+                share = record.received / record.total if record.total > 0 else -1
+                detail = ("Paused · " if record.paused else "") + (
+                    f"{round(share * 100)}% · {amount}" if share >= 0 else amount
+                )
+            elif done:
+                detail = size(record.total or record.received) + (
+                    "" if there else " · moved or deleted"
+                )
+            elif state == "DownloadCancelled":
+                detail = "Cancelled"
+            else:
+                detail = "Failed" + (f": {record.error}" if record.error else "")
+            action.setText(record.name)
+            action.setProperty("steed_icon", "file")
+            action.setProperty("steed_detail", detail)
+            action.setProperty("steed_progress", share)
+            action.setStatusTip(record.path if done else "")
+
+            def reveal(path=record.path):
+                reveal_file(path)
+
+            def control(what, key=key):
+                return lambda: manager.control(key, what)
+
+            buttons = []
+            if running:
+                buttons.append(
+                    ("play", "Resume", control("resume"), True)
+                    if record.paused
+                    else ("pause", "Pause", control("pause"), True)
+                )
+                buttons.append(("close", "Cancel", control("cancel"), True))
+            elif there:
+                buttons.append(("folder", "Show in folder", reveal, False))
+            action.setProperty("steed_buttons", buttons)
+            # A click opens the file once it is there; until then, the page.
+            try:
+                action.triggered.disconnect()
+            except TypeError:
+                pass
+            if there:
+                url = manager.file_url(record)
+                action.triggered.connect(
+                    lambda _=False, url=url: QDesktopServices.openUrl(url)
+                )
+            else:
+                action.triggered.connect(lambda: self._open_management("downloads"))
 
     def _show_site_menu(self):
         """The site icon's menu: this site's zoom, JavaScript, autoplay, pop-ups."""

@@ -2591,8 +2591,12 @@ in a warning; downloads from sites on the dangerous-site lists are refused.
 
 While anything downloads, the downloads button in the address bar shows
 overall progress as a ring filling round its icon, as in Chrome (its tooltip
-says how far, "42% done"; a quarter ring while sizes are unknown), and opens
-Downloads; it shows a tick for a few seconds after the last one finishes,
+says how far, "42% done"; a quarter ring while sizes are unknown). A click on
+it opens a small popover under it, as Chrome's: the five latest downloads,
+each with how far it has got (a thin bar while it runs), **Pause** and
+**Cancel** for a running one, a click to open a finished one and **Show in
+folder** beside it, and **All Downloads** (`Ctrl+J`) for the page. The
+button shows a tick for a few seconds after the last one finishes,
 then settles to the downloads icon alone for an hour, and the status bar
 names the file. It keeps one size throughout, so the toolbar never moves
 under the pointer. The button is a toolbar component (`downloads`) that a layout can
