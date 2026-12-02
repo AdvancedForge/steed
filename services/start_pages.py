@@ -2673,7 +2673,7 @@ def newtab_menu(extra="", open_=False, agents=True):
         + extra
         + links
         + '<a href="steed://style/">Style</a><hr>'
-        + '<a href="steed://settings/">Open in Settings ↗</a></div></details>'
+        + '<a href="steed://settings/">Open in Settings</a></div></details>'
     )
 
 

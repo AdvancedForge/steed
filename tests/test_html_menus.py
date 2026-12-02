@@ -1283,6 +1283,24 @@ class HtmlMenuTests(unittest.TestCase):
         self.assertEqual(self.value(popup, f"{style}.animationName"), "none")
         popup.close()
 
+    def test_settings_links_in_menus_have_no_outside_arrow(self):
+        # "Open in Settings ↗" read as a link out of Steed, but Settings is a
+        # tab in the same window (design review): no ↗ on in-window links.
+        window = self.window()
+        popup = window._show_html_menu(
+            window._layout_menus["tabs"], window.mapToGlobal(QPoint(300, 120))
+        )
+        self.ready(popup)
+        self.assertEqual(
+            self.value(popup, "document.getElementById('open-settings').textContent"),
+            "Open in Settings",
+        )
+        popup.close()
+        html = window.profile_manager.registry.start_pages.render(
+            window.profile_manager.current_profile_name, "newtab"
+        ).decode()
+        self.assertNotIn("Open in Settings ↗", html)
+
     def test_menus_over_pages_are_solid_enough_to_read(self):
         # The tab menu's see-through glass let the page behind show through
         # its words (power review): menus stay rounded and lit, but solid.
