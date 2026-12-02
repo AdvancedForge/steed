@@ -731,7 +731,7 @@ window.steedUI = {focus() {
   if (switched) { context = next.context; draftVersion = next.draft_version; messagesKey = null; activityOpen = null; usageOpen = false; }
   // Another chat shown (you picked it, or Steed opened it for you: Extract
   // This, a notification): the chat list folds away rather than covering it.
-  if (switched) setChatsOpen(false);
+  if (switched) { setChatsOpen(false); $("chat-more").open = false; }
   const answered = !switched && pendingSend && next.send_result.context === context && next.send_result.version >= pendingSend.version;
   // The chat went away before it was sent: it can't go now either.
   const dropped = !switched && pendingSend && !answered && !next.active && !connecting(next) && !resting(next);
@@ -838,9 +838,14 @@ window.steedUI = {focus() {
     }
     $(id).value = String(next.cost_ask || 0);
   }
-  // A closed chat already says so in its title.
+  // A closed chat already says so in its title; a chat connected as usual
+  // says so by its green dot (and on hover), so its card is one line (round
+  // 12, ai: the sidebar was busy). Anything else (connecting, paused, check
+  // sign-in, waiting to reconnect) shows.
   text("connection", next.ended ? "" : next.connection.label); $("connection").dataset.tone = next.connection.tone;
-  visible("connection", !next.ended && !!next.connection.label);
+  const usual = next.connection.state === "connected" && next.connection.tone === "success";
+  visible("connection", !next.ended && !!next.connection.label && !usual);
+  $("activity-dot").title = next.ended ? "" : next.connection.label || "";
   text("delivery", next.delivery);
   renderActivityDetails();
   visible("progress", next.activity.busy);
@@ -937,11 +942,17 @@ window.steedUI = {focus() {
   if (focusComposer && next.usable && !next.ended && !composer.disabled) { focusComposer = false; composer.focus(); }
   // Plain words, whether or not the agent is connected yet: what you type
   // waits in the box until it is.
-  composer.placeholder = next.quote ? "Ask about the words you selected…" : `Message ${next.agent_name || "your agent"}…`;
+  // "@ adds a tab" is said here rather than on a line of its own under the
+  // box (round 12, ai: the sidebar was busy).
+  composer.placeholder = next.quote ? "Ask about the words you selected…" : `Message ${next.agent_name || "your agent"}… (@ adds a tab)`;
   fitComposer();
   renderSend();
   renderAttached();
+  // Give tab control… and Stop chat in the ⋯ by the message box, not a row
+  // of their own under it (round 12, ai: the sidebar was busy).
   visible("cancel", next.can_cancel); visible("delegate", next.can_delegate);
+  visible("chat-more", next.can_cancel || next.can_delegate);
+  if ($("chat-more").hidden) $("chat-more").open = false;
   visible("options", next.available);
   if (!next.available) $("options").open = false;
   visible("model-control", next.has_provider);
@@ -978,7 +989,9 @@ function renderActivityDetails() {
   const details = [next => next.activity.model, next => next.activity.hint, next => next.delivery].some(f => f(state));
   // A closed chat's bar below already says what can happen next, but how to
   // sign in stays in view.
-  const open = details && (activityOpen ?? (state.signin || (!state.ended && (state.messages.length === 0 || state.connection.tone === "warning"))));
+  // Folded while all is well (the model shows by the message box); open
+  // when something needs you: signing in, a connection in trouble.
+  const open = details && (activityOpen ?? (state.signin || (!state.ended && state.connection.tone === "warning")));
   visible("activity-details", open);
   $("activity-toggle").setAttribute("aria-expanded", String(open));
   $("activity-toggle").disabled = !details;
@@ -1084,6 +1097,20 @@ document.addEventListener("keydown", event => {
 });
 document.addEventListener("pointerdown", event => {
   if (chatsOpen && !event.target.closest?.("#rail-body, #chats-toggle")) setChatsOpen(false);
+});
+// The ⋯ by the message box closes once one of its items is chosen, on
+// Escape, and on a click anywhere else.
+$("chat-more").addEventListener("click", event => {
+  if (event.target.closest?.(".chat-more-menu button")) $("chat-more").open = false;
+});
+document.addEventListener("pointerdown", event => {
+  if ($("chat-more").open && !event.target.closest?.("#chat-more")) $("chat-more").open = false;
+});
+document.addEventListener("keydown", event => {
+  if (event.key !== "Escape" || !$("chat-more").open || event.defaultPrevented) return;
+  event.preventDefault();
+  $("chat-more").open = false;
+  $("chat-more").querySelector("summary").focus();
 });
 $("model").addEventListener("change", () => { namesOnly($("model"), false); command("model", {value: $("model").value}); });
 // A model chosen, typing goes on in the message box, not in the list.

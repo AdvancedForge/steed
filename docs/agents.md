@@ -730,9 +730,17 @@ notice, the message box growing); scrolled up to read, it stays where you are
 and **New reply ↓**, on a line of its own under the chat while there is unseen
 text below, takes you down.
 
-The activity card is one line (state and connection) once a conversation has
-messages; click it for the model and details. It stays open before the first
-message and while the connection needs attention. It shows **Sending**,
+The activity card is one line, its state with a dot (green: connected; the
+dot says so when pointed at), and its cost line under it; click it for the
+model and details. A connection out of the ordinary (connecting, paused,
+check sign-in, waiting to reconnect) is said beside the state, and the card
+opens while the connection needs attention or the agent needs signing in.
+Round 12 (ai) found the sidebar busy: a connection card with a **Connected**
+badge and open details on every new chat, chips, the model picker, and a row
+of **@ adds a tab**, **Give tab control…** and **Stop chat** under the message
+box. That row is gone: **Give tab control…** and **Stop chat** are in the
+**⋯** beside Send (with how to send a tab with **@** and use a skill with
+**/**), and the empty message box says "Message Codex… (@ adds a tab)". It shows **Sending**,
 **Thinking**, **Working**, **Replying**, **Needs your input** or **Ready** for
 chats Steed runs, with a thin busy indicator and queued follow-up count. These
 are transient runtime states; they do not expose reasoning text or establish
@@ -1284,7 +1292,8 @@ preserves that task page.
 #### Delegate normal live tabs
 
 1. Open the agent sidebar and select a connected task.
-2. Click **Give tab control…** (or choose **Agents → Give Tab Control…**, also
+2. Click **⋯** beside Send, then **Give tab control…** (or choose **Agents →
+   Give Tab Control…**, also
    in the command palette: it opens the sidebar and starts a chat when none is
    open; while an agent uses the tab in front, **Agents → Take Back Tab** and
    the palette's "Take Back Tab" end it as the banner's button does). In "Let

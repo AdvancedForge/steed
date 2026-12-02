@@ -1638,32 +1638,68 @@ class HtmlAgentTests(unittest.TestCase):
 
     def test_the_chats_buttons_are_plain_and_readable_in_the_panels_width(self):
         window, sidebar = self.loaded()
-        self.connect_task(sidebar)
+        task = self.connect_task(sidebar)
+        # Something said, right under the chat's card (its menu lies over it).
+        self.service.messages.post_user(task, "Plan a trip to the coast " * 4)
+        sidebar.refresh()
         self.wait_for(lambda: self.value(sidebar, "state.active"))
+        self.wait_for(
+            lambda: self.value(sidebar, "!!document.querySelector('.message')")
+        )
         sidebar.state["can_delegate"] = True  # Give tab control… shows too.
         self.value(sidebar, f"window.steedUI.render({json.dumps(sidebar.state)}); true")
         window.resizeDocks([sidebar], [300], Qt.Orientation.Horizontal)
         self.wait_for(lambda: self.value(sidebar, "innerWidth <= 320"))
+        # No row of its own under the message box (round 12, ai: the sidebar
+        # was busy): Give tab control… and Stop chat are in the ⋯ at the top
+        # right of the chat's card, and "@ adds a tab" is said in the empty
+        # box.
+        self.assertIsNone(
+            self.value(sidebar, "document.querySelector('#compose .task-actions')")
+        )
+        self.assertTrue(
+            self.value(sidebar, "composer.placeholder").endswith("(@ adds a tab)")
+        )
         found = self.value(
             sidebar,
             """(() => {
-              const row = document.querySelector('#compose .task-actions');
-              const shown = [...row.children].filter(e => !e.hidden);
-              return {words: shown.map(e => e.textContent),
+              const more = $('chat-more'), shut = more.querySelector('.chat-more-menu');
+              const closed = shut.getBoundingClientRect().height;
+              more.querySelector('summary').click();
+              const shown = [...more.querySelectorAll('.chat-more-menu button')].filter(e => !e.hidden);
+              const menu = shut.getBoundingClientRect();
+              return {more: !more.hidden, closed, open: more.open,
+                      words: shown.map(e => e.textContent),
                       sizes: shown.map(e => parseFloat(getComputedStyle(e).fontSize)),
                       lines: shown.map(e => Math.round(e.getBoundingClientRect().height
-                        / parseFloat(getComputedStyle(e).lineHeight || 16))),
-                      // One row: each starts above where every other ends.
-                      row: Math.max(...shown.map(e => e.getBoundingClientRect().top))
-                        < Math.min(...shown.map(e => e.getBoundingClientRect().bottom))};
+                        / (parseFloat(getComputedStyle(e).lineHeight) || 16) - 0.3)),
+                      // In the panel, whole: nothing cut off at either side.
+                      inside: menu.left >= 0 && menu.right <= innerWidth && menu.top >= 0,
+                      // Over the chat below it, not under it: each item is
+                      // what a click there reaches.
+                      onTop: shown.every(e => { const r = e.getBoundingClientRect();
+                        return e.contains(document.elementFromPoint(r.left + 8, r.top + r.height / 2)); })};
             })()""",
         )
-        self.assertEqual(
-            found["words"], ["@ adds a tab", "Give tab control…", "Stop chat"]
-        )
+        self.assertTrue(found["more"], found)
+        self.assertEqual(found["closed"], 0, found)  # Folded until opened.
+        self.assertTrue(found["open"], found)
+        self.assertEqual(found["words"], ["Give tab control…", "Stop chat"])
         self.assertTrue(all(size >= 12 for size in found["sizes"]), found)
-        self.assertTrue(found["row"], found)  # One row: nothing wraps.
-        self.assertEqual(found["lines"], [1, 1, 1], found)
+        self.assertEqual(found["lines"], [1, 1], found)
+        self.assertTrue(found["inside"], found)
+        self.assertTrue(found["onTop"], found)
+        # Choosing one does it and folds the menu; Escape folds it too.
+        with patch.object(sidebar, "delegate_tabs") as delegate:
+            self.value(sidebar, "$('delegate').click(); true")
+            self.wait_for(lambda: delegate.called)
+        self.assertFalse(self.value(sidebar, "$('chat-more').open"))
+        self.value(sidebar, "$('chat-more').open = true; true")
+        self.value(
+            sidebar,
+            "document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); true",
+        )
+        self.assertFalse(self.value(sidebar, "$('chat-more').open"))
         # An ended chat's way on says what it does.
         self.assertEqual(
             self.value(sidebar, "$('recover').textContent"), "Carry on in another chat…"
@@ -1681,6 +1717,44 @@ class HtmlAgentTests(unittest.TestCase):
         window.config.set("shortcuts", {"Agent Chat Tab": "Ctrl+Alt+J"})
         self.assertEqual(
             shortcuts.overrides(window.config), {"Agents in a Tab": "Ctrl+Alt+J"}
+        )
+
+    def test_a_chat_connected_as_usual_has_a_one_line_card(self):
+        # Round 12 (ai): the connection card, token line, chips, model picker,
+        # "@ adds a tab", "Give tab control…" and "Stop chat" all at once.
+        # Connected as usual, the card is its one line (the green dot says
+        # connected, on hover too), its details folded until clicked.
+        _, sidebar = self.loaded()
+        self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        self.assertEqual(self.value(sidebar, "state.connection.label"), "Connected")
+        self.assertEqual(
+            self.value(
+                sidebar,
+                "[$('connection').hidden, $('activity-details').hidden,"
+                " $('activity-dot').title]",
+            ),
+            [True, True, "Connected"],
+        )
+        # Its chevron keeps to the right, by the ⋯ (not beside the title).
+        gap = self.value(
+            sidebar,
+            """(() => { const card = $('activity').getBoundingClientRect();
+              const chevron = document.querySelector('#activity-toggle .chevron');
+              return card.right - chevron.getBoundingClientRect().right; })()""",
+        )
+        self.assertLess(gap, 50, gap)
+        # Anything out of the ordinary still says so beside the title.
+        self.assertEqual(
+            self.value(
+                sidebar,
+                """(() => { const next = structuredClone(state);
+                  next.connection = {state: 'connecting', label: 'Connecting',
+                                     tone: 'neutral'};
+                  window.steedUI.render(next);
+                  return [$('connection').hidden, $('connection').textContent]; })()""",
+            ),
+            [False, "Connecting"],
         )
 
     def test_start_failure_keeps_existing_connection_guidance_visible(self):
@@ -2407,7 +2481,8 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(lambda: self.value(sidebar, "state.active"))
         name = self.value(sidebar, "state.agent_name")
         self.assertEqual(
-            self.value(sidebar, "composer.placeholder"), f"Message {name}…"
+            self.value(sidebar, "composer.placeholder"),
+            f"Message {name}… (@ adds a tab)",
         )
         # Not connected yet (a chat starting, or its agent gone): the box
         # still says plainly what it is for.
@@ -2417,7 +2492,7 @@ class HtmlAgentTests(unittest.TestCase):
                 "(() => { const away = structuredClone(state); away.active = false;"
                 " window.steedUI.render(away); return composer.placeholder; })()",
             ),
-            f"Message {name}…",
+            f"Message {name}… (@ adds a tab)",
         )
 
     def test_escape_or_a_click_elsewhere_closes_the_chat_list(self):
