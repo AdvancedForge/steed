@@ -299,5 +299,32 @@ class TokenTests(unittest.TestCase):
         self.assertNotIn("--accent-text", styles.css("global"))
 
 
+class TypeTests(unittest.TestCase):
+    def test_no_text_smaller_than_the_scale(self):
+        # The "Saved." line under Settings was about 10 px (design review).
+        sheets = [
+            "root.css",
+            "theme.css",
+            "lumen.css",
+            "menu.css",
+            "dialog.css",
+            "settings.css",
+            "style.css",
+            "palette.css",
+            "config.css",
+            "memory.css",
+            "access.css",
+            "apps.css",
+            "features.css",
+            "passwords.css",
+            "userscripts.css",
+        ]
+        small = {
+            name: [size for size in font_sizes((WEB / name).read_text()) if size < 12]
+            for name in sheets
+        }
+        self.assertEqual({k: v for k, v in small.items() if v}, {})
+
+
 if __name__ == "__main__":
     unittest.main()

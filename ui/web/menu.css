@@ -28,7 +28,7 @@ nav button:hover:enabled .icon { opacity: 1; color: var(--accent); }
 nav.icons .mark { display: none; } nav button.checked .icon { opacity: 1; color: var(--accent); stroke-width: 2.2; }
 .mark { flex: none; width: 12px; color: var(--accent); font-size: 12px; } nav:not(.marks) .mark { display: none; }
 .label { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.shortcut { flex: none; white-space: nowrap; color: var(--muted); font-size: 11px; }
+.shortcut { flex: none; white-space: nowrap; color: var(--muted); font-size: var(--text-xs); }
 .arrow { flex: none; color: var(--muted); }
 hr { width: auto; height: 1px; margin: 4px 10px; border: 0; background: var(--line); }
 footer { flex: none; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
