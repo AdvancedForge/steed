@@ -1153,6 +1153,9 @@ class HtmlMenuTests(unittest.TestCase):
                     " ? document.activeElement.textContent"
                     " : document.activeElement.tagName",
                 )
+                seen["ring"] = self.value(
+                    host, "getComputedStyle(document.activeElement).outlineStyle"
+                )
                 # Filled as the main button is, its words readable.
                 seen["filled"] = self.value(
                     host,
@@ -1174,6 +1177,7 @@ class HtmlMenuTests(unittest.TestCase):
         self.assertEqual(seen.get("highlighted"), ["Cancel"])
         self.assertEqual(seen.get("keyboard"), "Cancel")
         self.assertTrue(seen.get("filled"))
+        self.assertEqual(seen.get("ring"), "none")  # No ring beside the fill.
         self.assertNotIn("error", seen)
 
     def test_a_cell_cut_short_shows_its_whole_text_on_hover(self):

@@ -193,6 +193,9 @@ button.control:where(:not(.primary, .toggle)) { background: var(--surface); }
 button.control[data-tone=quiet] { background: transparent; }
 /* A Cancel that is the main button (YOLO's confirmation) is filled like one. */
 button.control.primary[data-tone=quiet] { background: var(--accent); color: var(--on-accent); }
+/* The default button has the keyboard from the start, without a ring until
+   Tab moves it (dialog.js). */
+button.control[data-resting="true"]:focus-visible { outline: none; }
 /* A status that needs doing something about. */
 .control[data-role=warning] { padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 550;
   background: color-mix(in srgb, var(--accent) 10%, var(--surface)); color: var(--ink);

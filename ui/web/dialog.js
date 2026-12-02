@@ -225,7 +225,16 @@ window.steedUI = {render(next) {
   if (!placed && !next.workspace) {
     const field = $('controls').querySelector('input[type=text]:not(:disabled):not([readonly]), input[type=password]:not(:disabled):not([readonly]), textarea:not(:disabled):not([readonly])')
       || $('controls').querySelector('button.control[data-default="true"]:not(:disabled)');
-    if (field && (!document.activeElement || document.activeElement === document.body)) { field.focus(); field.select?.(); }
+    // A default button takes the keyboard without a focus ring (a ring on
+    // Deny beside a filled Allow read as two main buttons) until Tab moves.
+    if (field && (!document.activeElement || document.activeElement === document.body)) {
+      if (field.matches('button')) {
+        field.dataset.resting = 'true';
+        const wake = event => { if (event.type === 'blur' || event.key === 'Tab') { delete field.dataset.resting; document.removeEventListener('keydown', wake, true); field.removeEventListener('blur', wake); } };
+        document.addEventListener('keydown', wake, true); field.addEventListener('blur', wake);
+      }
+      field.focus(); field.select?.();
+    }
     placed = !!field;
   }
   for (const [id, entry] of nodes) if (!seen.has(id)) { entry.list?.remove(); nodes.delete(id); }
