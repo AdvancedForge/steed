@@ -381,6 +381,13 @@ The menu bar has six categories, in this order:
   and switching or closing tabs from the keyboard leaves it in the page shown.
   One already open is shown again rather than opened twice, and one opened
   from a New Tab takes that tab's place (Back returns to it), as in Chrome.
+  Leave a Steed page for a website in its tab (a bookmark, a typed address, a
+  link) and Back from the website returns to that page, as it was (Settings
+  at its section, with its own Back to Settings); Forward returns to a Steed
+  page you left with Back. The empty page Steed draws its pages over never
+  shows in Back or Forward, and a Steed page opened in a tab of its own has
+  Back off, as Chrome's settings in a new tab. Settings keeps its one tab: with
+  Settings open in another tab, Back passes over the place it had here.
   A page opened from Settings (Settings → Everything, a section's button, a
   search result there, or a page already shown in the Settings tab) shows in
   the Settings tab in its place, as Chrome's settings pages do, History,

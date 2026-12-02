@@ -257,7 +257,13 @@ loads, in front or not (`page_sleep.release_under`; `BrowserTab.page_released`
 keeps the engine from loading it again when its tab is shown, and the tab's
 state is its Steed page's, `BrowserTab.lifecycle`), and comes back when the
 tab leaves for a website. A web page under it (Settings opened in place of a
-page, which Back returns to) stays. Measured offscreen with software drawing
+page, which Back returns to) stays. That empty page keeps the Steed page's
+place in the tab's Back and Forward (`browser/steed_history.py`): leaving the
+Steed page for the tab's own page records which page it was (with its in-place
+Back and Forward, and Settings' section in `BrowserTab.steed_sections`) by
+history index in `BrowserTab.steed_places`, and Back or Forward to that index
+shows it again at once; an empty place with no Steed page to show is passed
+over, so about:blank never shows in Back or Forward. Measured offscreen with software drawing
 (round 11), every live view held about 12 MB in Steed's own process at
 1280 × 800 (about 4.5 MB at 640 × 400: the engine's software frames, freed only
 when the page is unloaded; freezing, Qt Quick's `releaseResources` and

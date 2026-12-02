@@ -234,9 +234,140 @@ class ManagementPageTests(unittest.TestCase):
             self.assertTrue(copy.isEnabled())
             copy.trigger()
             self.assertEqual(QApplication.clipboard().text(), "steed:" + name)
-            # Leaving it shows the page underneath, with that page's address.
+            # Nothing under it to go back to: Back is off and stays (never
+            # the empty page under it), as Chrome's settings in a new tab.
+            self.assertFalse(window.address_bar.back_btn.isEnabled())
             window._go_back()
-            self.assertNotEqual(tab.url().toString(), "steed:" + name)
+            self.assertEqual(tab.url().toString(), "steed:" + name)
+
+    def test_back_and_forward_find_a_steed_page_left_for_a_website(self):
+        # Everyday review, round 12: Wikipedia from the bookmarks bar in a tab
+        # showing Watches, then Back twice, went to about:blank, not Watches.
+        # Back from a website returns to the Steed page it replaced, Forward
+        # to one left with Back, and the empty page under a Steed page never
+        # shows in Back or Forward.
+        window, tab, host = self.opened("watches")
+        self.wait_for(lambda: tab.page_released)  # Its empty page went.
+        first, second = self.origin + "/first", self.origin + "/second"
+        profile = window.profile_manager.current_profile_name
+        window.profile_manager.registry.start_pages.add_bookmark(
+            profile, first, "First"
+        )
+        window.bookmarks_bar.show()
+        window._refresh_bookmarks_bar()
+        button = next(b for b in window.bookmarks_bar.buttons if b.url == first)
+        button.click()  # In this tab, as a click on the bar opens it.
+
+        def at(url):
+            return lambda: (
+                tab.url().toString() == url
+                and not tab.is_loading
+                and tab.history().currentItem().url().toString() == url
+            )
+
+        self.wait_for(at(first))
+        window._navigate_tab_to_url(tab, second)
+        self.wait_for(at(second))
+        window._go_back()
+        self.wait_for(at(first))
+        window._go_back()
+        self.wait_for(lambda: tab.workspace_name == "watches")
+        self.assertEqual(window.address_bar.address_input.text(), "steed:watches")
+        self.assertEqual(tab.url().toString(), "steed:watches")
+        self.ready(tab.workspace_controller)
+        self.assertTrue(tab.workspace_controller.surface.isVisible())
+        # Nothing before it: Back is off and does nothing, as in Chrome.
+        self.assertFalse(window.address_bar.back_btn.isEnabled())
+        self.assertTrue(window.address_bar.forward_btn.isEnabled())
+        window._go_back()
+        self.settle(0.5)
+        self.assertEqual(tab.workspace_name, "watches")
+        # The empty page under it goes again once it is shown.
+        self.wait_for(lambda: tab.page_released)
+        window._go_forward()
+        self.wait_for(at(first))
+        self.assertIsNone(tab.workspace_name)
+        self.assertTrue(window.address_bar.back_btn.isEnabled())
+        # The page's right-click Back too.
+        from PyQt6.QtWidgets import QMenu
+
+        from browser import webengine
+
+        menu = QMenu()
+        for name in ("back", "forward"):
+            menu.addAction(webengine.menu_action(tab.page(), name))
+        window._chrome_menu_items(menu, tab, None)
+        back = next(a for a in menu.actions() if a.text() == "Back")
+        self.assertTrue(back.isEnabled())
+        back.trigger()
+        self.assertEqual(tab.workspace_name, "watches")
+        window._go_forward()
+        self.wait_for(at(first))
+        window._go_forward()
+        self.wait_for(at(second))
+        # A Steed page over a website: Back to the website, Forward to it.
+        window._navigate_tab_to_url(tab, "steed:downloads")
+        self.wait_for(lambda: tab.page_released)
+        window._go_back()
+        self.wait_for(at(second))
+        window._go_forward()
+        self.wait_for(lambda: tab.workspace_name == "downloads")
+        self.assertEqual(window.address_bar.address_input.text(), "steed:downloads")
+        self.assertFalse(window.address_bar.forward_btn.isEnabled())
+
+    def test_back_to_settings_left_for_a_website_finds_where_you_were(self):
+        # Settings at a section, a page shown in its place (Watches), then a
+        # website: Back finds Watches, Back again Settings at that section.
+        window, tab, host = self.opened("settings")
+        window.settings_dialog.open_section("privacy")
+        window._show_workspace_in(tab, "watches")
+        self.ready(tab.workspace_controller)
+        page = self.origin + "/away"
+        window._navigate_tab_to_url(tab, page)
+        self.wait_for(
+            lambda: (
+                not tab.is_loading
+                and tab.history().currentItem().url().toString() == page
+            )
+        )
+        self.assertIsNone(tab.workspace_name)
+        # Settings has gone with no tab showing it; Back brings it again.
+        self.wait_for(lambda: window.settings_dialog is None)
+        window._go_back()
+        self.wait_for(lambda: tab.workspace_name == "watches")
+        self.assertEqual(tab.workspace_back, ["settings"])
+        window._go_back()
+        self.assertEqual(tab.workspace_name, "settings")
+        self.assertEqual(window.settings_dialog._section, "privacy")
+        # Settings shown in another tab keeps its one tab: Back passes over
+        # its place here (never the empty page under it).
+        window._go_forward()
+        window._go_forward()
+        self.wait_for(
+            lambda: (
+                not tab.is_loading
+                and tab.history().currentItem().url().toString() == page
+            )
+        )
+        window._go_back()
+        self.wait_for(lambda: tab.workspace_name == "watches")
+        window._go_forward()
+        self.wait_for(lambda: tab.workspace_name is None and not tab.is_loading)
+        other = window._new_tab(url="steed:settings", return_tab=True)
+        self.assertIsNot(other, tab)
+        window._switch_tab(window.tabs.index(tab))
+        window._go_back()
+        self.wait_for(lambda: tab.workspace_name == "watches")
+        self.assertEqual(tab.workspace_back, [])
+        self.assertIs(window._settings_tab(), other)
+
+    def settle(self, seconds):
+        import time
+
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            QApplication.processEvents()
+            time.sleep(0.01)
 
     def from_settings(self, host, page):
         """Click page's button in Settings (Everything, or a section's card)."""
