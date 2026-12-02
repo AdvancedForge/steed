@@ -348,9 +348,13 @@ class HtmlPageTests(unittest.TestCase):
             ),
             '""',
         )
-        footer = self.value(controller, "document.querySelector('footer').innerText")
-        self.assertIn("all my profiles", footer)
-        self.assertIn("Tabs & toolbar and Layout are always for every profile", footer)
+        # Which profiles it styles is chosen at the top of the page.
+        self.assertEqual(
+            self.value(
+                controller, "[...$('style_scope').options].map(o => o.textContent)"
+            ),
+            ["This profile only", "Every profile"],
+        )
 
     def test_layout_is_part_of_style_and_its_buttons_say_what_they_do(self):
         # Appearance was on three pages (Settings → View, Style and Layout),
@@ -448,25 +452,53 @@ class HtmlPageTests(unittest.TestCase):
 
     def test_style_says_which_profiles_it_styles(self):
         # "Whether my Style page accent CSS applies to every profile" (round
-        # 8, power): it names the profile, and what goes further.
+        # 8, power): it names the profile. Since the design reviews
+        # (2026-12-02) the choice is at the top, beside a one-line intro (it
+        # was a box at the foot under three paragraphs), in Settings' words.
         window, _, controller = self.loaded("style")
-        scope = "$('profile').textContent"
+        scope = "$('style_scope').title"
         self.wait_for(lambda: "Global" in self.value(controller, scope))
-        said = self.value(controller, scope)
-        # What Global is, in one phrase, and the same words for which
-        # profiles as Settings ("This profile only", "Every profile"): design
-        # reviews, 2026-12-02.
-        self.assertIn(
-            "Colours, your CSS, bars and page look: this profile only "
-            "(Global, the one Steed comes with).",
-            said,
+        self.assertEqual(
+            self.value(controller, scope),
+            "This profile only: Global, the one Steed comes with.",
         )
-        self.assertIn("Light or dark, Tabs & toolbar and Layout: every profile.", said)
-        self.assertNotIn("global", said)
+        self.assertEqual(self.value(controller, "$('style_scope').value"), "this")
+        # One line under the title, the scope beside it, above everything.
+        header = "document.querySelector('.style-shell header')"
+        self.assertEqual(
+            self.value(controller, f"{header}.querySelectorAll('p').length"), 1
+        )
+        self.assertTrue(
+            self.value(
+                controller,
+                f"{header}.contains(window.steedControls.controlOf($('style_scope')))",
+            )
+        )
+        self.assertTrue(
+            self.value(
+                controller,
+                "(() => { const p = document.querySelector('.intro');"
+                " return p.getBoundingClientRect().height"
+                " < 2 * parseFloat(getComputedStyle(p).lineHeight); })()",
+            )
+        )
+        self.assertFalse(self.value(controller, "!!$('all_profiles')"))
         self.assertIn(
             "in this profile",
             self.value(controller, "document.querySelector('[for=css]').textContent"),
         )
+        # Every profile: a change is saved as the style they all share.
+        styles = controller.styles
+        window.profile_manager.create_profile("work")
+        styles.save("work", {**styles.get("work"), "menu_bar": False})
+        self.value(
+            controller,
+            "$('style_scope').value = 'every';"
+            " $('style_scope').dispatchEvent(new Event('change'));"
+            " $('status_bar').click(); true",
+        )
+        self.wait_for(lambda: styles.get("work")["status_bar"] is True)
+        self.assertTrue(styles.get("global")["status_bar"])
 
     def test_style_says_which_profiles_each_setting_applies_to(self):
         # Scope was unclear ("every profile" vs "this profile's windows"):
@@ -494,7 +526,11 @@ class HtmlPageTests(unittest.TestCase):
             with self.subTest(node=node):
                 self.assertEqual(self.value(controller, badge % node), [words])
         # Every profile, with the box: what follows the page's scope says so.
-        self.value(controller, "$('all_profiles').click(); true")
+        self.value(
+            controller,
+            "$('style_scope').value = 'every';"
+            " $('style_scope').dispatchEvent(new Event('change')); true",
+        )
         self.wait_for(
             lambda: (
                 self.value(controller, badge % "$('glass').labels[0]") == [SCOPE_EVERY]
@@ -544,7 +580,7 @@ class HtmlPageTests(unittest.TestCase):
         window.config.set("unrelated", {"keep": True})
         self.value(
             controller,
-            "$('accent').value = '#aa3366'; $('css').value = ':root { --muted: rgb(11, 22, 33); }'; $('menu_bar').checked = false; $('status_bar').checked = false; $('all_profiles').checked = true; true",
+            "$('accent').value = '#aa3366'; $('css').value = ':root { --muted: rgb(11, 22, 33); }'; $('menu_bar').checked = false; $('status_bar').checked = false; $('style_scope').value = 'every'; true",
         )
         revision = window.config.revision
         self.click(controller, "save")
@@ -1042,7 +1078,7 @@ class HtmlPageTests(unittest.TestCase):
         self.wait_for(lambda: controller.surface.ready)
         self.wait_for(lambda: self.value(controller, "!!state"))
         before = window.config.config_file.read_bytes()
-        self.assertTrue(self.value(controller, "$('all_profiles').disabled"))
+        self.assertTrue(self.value(controller, "$('style_scope').disabled"))
         self.value(controller, "$('menu_bar').checked = true; true")
         self.click(controller, "save")
         self.wait_for(lambda: bool(controller.notice))

@@ -1,7 +1,12 @@
 .style-shell { max-width: 900px; margin: 0 auto; padding: 32px 28px; }
 .style-shell header { margin-bottom: 22px; } .style-shell h1 { font-size: 30px; margin: 8px 0; }
 .style-shell h2 { font-size: 19px; letter-spacing: -.3px; margin-bottom: 18px; }
-.style-shell p { color: var(--muted); } .scope { font-weight: 600; margin-bottom: 16px; }
+.style-shell p { color: var(--muted); }
+/* One line under the title, and the page's scope beside it. */
+.intro-row { display: flex; align-items: center; justify-content: space-between; gap: 10px 24px; flex-wrap: wrap; }
+.style-shell .intro { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); }
+.scope-control { display: flex; align-items: center; gap: 10px; }
+.scope-control label { margin: 0; }
 .style-shell section, .style-shell footer { background: var(--surface); border: 1px solid var(--border); padding: 24px; border-radius: 16px; margin: 16px 0; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 20px; }
 .palette-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin: 18px 0; }
@@ -28,7 +33,7 @@ body { display: flex; flex-direction: column; overflow: hidden; }
 .style-shell details > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: 0 6px 4px 0; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .15s; }
 .style-shell details[open] > summary { margin-bottom: 16px; } .style-shell details[open] > summary::after { margin-bottom: -4px; transform: rotate(-135deg); }
 .style-shell details > summary:hover::after { border-color: var(--ink); }
-.related { font-size: 13px; margin-top: 10px; }
+.related { white-space: nowrap; }
 .related button.link, #css-scope button.link { padding: 0; min-height: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
 .related button.link:hover, #css-scope button.link:hover { text-decoration: underline; }
 /* What Apply style did, in the bar you pressed it in (as Settings says

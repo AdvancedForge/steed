@@ -319,19 +319,13 @@ class StylePage(QWidget):
         }[value]
 
     def _scope(self, profile):
-        """Which profiles what you change here applies to: your colours, CSS
-        and bars are this profile's own (the power reviewer could not tell
-        whether the accent was every profile's or this one's)."""
-        every = f"Light or dark, Tabs & toolbar and Layout: {SCOPE_EVERY.lower()}."
+        """Which profile "This profile only" is, said when you point at the
+        scope control at the top (the power reviewer could not tell whether
+        the accent was every profile's or this one's); each setting's badge
+        says which profiles it applies to."""
         if profile == "search":
-            return (
-                "Colours, your CSS, bars and page look: incognito windows only, "
-                "until they close. " + every
-            )
-        return (
-            "Colours, your CSS, bars and page look: "
-            f"{SCOPE_THIS.lower()} ({profile_named(profile)}). " + every
-        )
+            return "Incognito windows only, until they close."
+        return f"{SCOPE_THIS}: {profile_named(profile)}."
 
     def command(self, command):
         if self.disposed or command.get("context") != self.context:

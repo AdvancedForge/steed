@@ -134,11 +134,16 @@ workspaces with isolated, off-the-record engines; their addresses are preserved
 in saved tabs. Website pages and authored New Tab HTML never receive their native
 bridge. Settings and Style support normal find, zoom and reload controls.
 
-Open **View → Page Style** or **Settings → View → Page style**. Its first line
-says which profile it styles, in the words Settings uses ("this profile only",
-"every profile"): "Colours, your CSS, bars and page look: this profile only
-(Global, the one Steed comes with). Light or dark, Tabs & toolbar and Layout:
-every profile." The box at the bottom makes the first part every profile's.
+Open **View → Page Style** or **Settings → View → Page style**. Under its
+title is one line, "How Steed looks and where its parts go. Every change
+applies at once.", and beside it **Apply to: This profile only | Every
+profile** (pointing at it names the profile: "This profile only: Global, the
+one Steed comes with."). It starts at This profile only each time the page
+opens; Every profile saves what you change as the style every profile shares,
+and new ones get. Each setting's badge says which profiles it applies to, in
+Settings' words: Light or dark, Tabs & toolbar and Layout are always every
+profile's; Colours (the photo's or neutral greys) always this profile's; the
+rest follows Apply to.
 
 1. Choose a base theme and edit individual **Theme colors** for backgrounds,
    cards, text, borders, hover states, accents and feedback. **Restore base palette

@@ -298,7 +298,7 @@ window.steedUI = {render(next) {
   if (document.activeElement !== $('colours')) $('colours').value = next.colours;
   $('colours').disabled = next.private;
   $('theme-hint').textContent = next.private ? 'Incognito windows are always dark.' : "Applies at once, to every window and Steed's pages. It is the same setting as Dark appearance in Settings → View.";
-  if (context !== next.context) { context = next.context; sequence = 0; fill(next.values); $('all_profiles').checked = false; restSaved = null; }
+  if (context !== next.context) { context = next.context; sequence = 0; fill(next.values); $('style_scope').value = 'this'; restSaved = null; }
   // A personality changed the look: its fields below show what it set.
   personality = {...(next.values.personality || {})};
   if (next.personality && next.personality.revision !== personalityShown) {
@@ -319,10 +319,12 @@ window.steedUI = {render(next) {
     sectionShown = next.section_token;
     requestAnimationFrame(() => { const part = $(next.section + '-section'); if (part) part.scrollIntoView({block: 'start'}); });
   }
-  $('profile').textContent = next.scope;
+  // Which profile "This profile only" is (Global: the one Steed comes with).
+  $('style_scope').title = next.scope;
   for (const key of ['error', 'notice']) { $(key).textContent = next[key]; $(key).title = next[key] || ''; $(key).hidden = !next[key]; }
   $('conflict').hidden = !next.external_changes;
-  $('all_profiles').disabled = next.private;
+  // Incognito's style lasts for its windows: never every profile's.
+  $('style_scope').disabled = next.private;
   if (next.ack >= sequence) busy = false;
   $('save').disabled = busy;
   // What is saved, as the form shows it: the rest of the page saves itself
@@ -344,9 +346,13 @@ window.steedUI = {render(next) {
 // this profile: its colours' source) or "profile" (this one, or every one
 // with Use this style in all my profiles). A group of fields (the colours,
 // the toolbar's buttons) has one, on its heading (data-badge).
+// Style's scope, at the top: this profile only (the default each time the
+// page opens), or every profile and new ones (what you change is saved as
+// the style they all share).
+const everyProfile = () => $('style_scope').value === 'every';
 function badges() {
   if (!state?.scopes || !window.steedControls?.scope) return;
-  const words = kind => kind === 'profile' ? state.scopes[$('all_profiles').checked ? 'every' : 'this'] : state.scopes[kind];
+  const words = kind => kind === 'profile' ? state.scopes[everyProfile() ? 'every' : 'this'] : state.scopes[kind];
   const kindOf = node => node.closest('[data-scope]')?.dataset.scope || 'profile';
   for (const name of document.querySelectorAll('.style-shell [data-badge]')) window.steedControls.scope(name, kindOf(name), words(kindOf(name)));
   for (const field of document.querySelectorAll('.style-shell :is(select, input, textarea)')) {
@@ -354,7 +360,7 @@ function badges() {
     window.steedControls.scope(field.labels[0], kindOf(field), words(kindOf(field)));
   }
 }
-$('all_profiles').addEventListener('change', badges);
+$('style_scope').addEventListener('change', badges);
 // The saved layout the fields were filled from: only what you change is
 // saved over another window's changes.
 let saving = false, sectionShown = 0, layoutFrom = null;
@@ -363,11 +369,11 @@ let saving = false, sectionShown = 0, layoutFrom = null;
 // saved when it wasn't (power, rounds 11 and 12). Your CSS waits for Save
 // CSS: half-typed rules would restyle every page as you typed.
 let restSaved = null, restSent = null, autoPending = false, autoTimer = null;
-function restState() { const values = formValues(); delete values.css; return JSON.stringify([values, collectLayout(), $('all_profiles').checked]); }
+function restState() { const values = formValues(); delete values.css; return JSON.stringify([values, collectLayout(), everyProfile()]); }
 function cssDirty() { return !!state && $('css').value !== (state.values.css || ''); }
 // Not saved as you change them: your CSS, the light-or-dark and colours
 // choices (saved by their own commands) and a saved layout's name.
-const OWN_SAVE = new Set(['css', 'theme', 'colours', 'named-name', 'named-list', 'personality-boldness', 'personality-airiness']);
+const OWN_SAVE = new Set(['css', 'theme', 'colours', 'style_scope', 'named-name', 'named-list', 'personality-boldness', 'personality-airiness']);
 function autosave() {
   clearTimeout(autoTimer);
   autoTimer = setTimeout(() => {
@@ -386,7 +392,7 @@ function send(withCss) {
   restSent = restState(); layoutDirty = false; saving = true;
   // Said at once, beside the button: the new look takes a moment.
   $('error').hidden = true; $('notice').textContent = 'Saving…'; $('notice').hidden = false;
-  command('save', {values, all_profiles: $('all_profiles').checked, layout, layout_from: layoutFrom});
+  command('save', {values, all_profiles: everyProfile(), layout, layout_from: layoutFrom});
 }
 document.addEventListener('change', event => {
   const target = event.target;
@@ -415,7 +421,7 @@ function showPersonality(next) {
 function flushPersonality() {
   if (personalityWanted === null || busy) return;
   const [boldness, airiness] = personalityWanted; personalityWanted = null;
-  command('personality', {boldness, airiness, all_profiles: $('all_profiles').checked});
+  command('personality', {boldness, airiness, all_profiles: everyProfile()});
 }
 function wantPersonality(boldness, airiness) {
   personalityWanted = [boldness, airiness];
