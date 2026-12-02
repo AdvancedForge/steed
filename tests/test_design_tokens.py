@@ -339,6 +339,16 @@ class SharedStyleTests(unittest.TestCase):
 
 
 class TypeTests(unittest.TestCase):
+    def test_numbers_line_up(self):
+        # Tabular numerals for times, sizes, counts and keys (design reviews).
+        theme_css = (WEB / "theme.css").read_text()
+        rule = re.search(
+            r":where\(([^)]*)\)\s*\{\s*font-variant-numeric:\s*tabular-nums", theme_css
+        )
+        self.assertIsNotNone(rule)
+        for part in ("table", "time", "kbd", ".row-count", ".shortcut"):
+            self.assertIn(part, rule.group(1))
+
     def test_no_text_smaller_than_the_scale(self):
         # The "Saved." line under Settings was about 10 px (design review).
         sheets = [

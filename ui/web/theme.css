@@ -16,6 +16,8 @@ select { width: 100%; padding: 8px; text-overflow: ellipsis; }
 label, .caption { font-size: var(--text-xs); color: var(--muted); }
 label { display: block; margin-bottom: 5px; font-weight: var(--weight-label); }
 p { margin: 0; }
+/* Times, sizes, counts and keys line up as they change (tabular numerals). */
+:where(table, time, kbd, output, input[type=number], .row-count, .shortcut, .tabular) { font-variant-numeric: tabular-nums; }
 .workspace { display: flex; flex-direction: column; height: 100dvh; min-height: 510px; max-width: 980px; margin: auto; }
 .header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .brand { display: flex; align-items: center; gap: 11px; }
