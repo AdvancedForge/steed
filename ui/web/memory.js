@@ -40,9 +40,15 @@ function usage(data) {
   if (background.count) target.append(stat('background', background.mb + ' MB', 'Background work', 'Sites\' and extensions\' background work without a tab, in ' + count(background.count, 'process', 'processes') + '. Unloading a site\'s last tab ends its work at once; after closing it, it ends within a minute.'));
   if (engine.count) target.append(stat('engine', engine.mb + ' MB', 'Browser helpers', 'The web engine\'s helpers, in ' + count(engine.count, 'process', 'processes') + '.'));
   if (programs.count) target.append(stat('programs', programs.mb + ' MB', (data.programs || []).join(', '), count(programs.count, 'program', 'programs') + ' Steed started.'));
+  // Every tab once, then how many run, are frozen and are unloaded, so the
+  // parts add up to it ("11 tabs running" over "10 frozen · 1 unloaded" read
+  // as if frozen tabs ran too: power, round 11).
+  const all = tabs.active + tabs.frozen + tabs.unloaded;
+  const states = [[tabs.active, 'running'], [tabs.frozen, 'frozen'], [tabs.unloaded, 'unloaded']].filter(([n]) => n);
+  const split = states.length === 1 && tabs.active ? (all === 1 ? 'running' : 'all running') : states.map(([n, word]) => n + ' ' + word).join(' · ');
   target.append(
-    stat('tabs', count(tabs.active, 'tab', 'tabs') + ' running', tabs.frozen + ' frozen · ' + tabs.unloaded + ' unloaded',
-      'Frozen: paused in the background but still in memory; it comes back at once when you select it. Unloaded: closed to free its memory; the page loads again when you select it.'),
+    stat('tabs', count(all, 'tab', 'tabs'), split,
+      'Running: loaded and working. Frozen: paused in the background but still in memory; it comes back at once when you select it. Unloaded: closed to free its memory; the page loads again when you select it.'),
     // Sign-in sharing, and what its hidden helpers (cookie_snapshot) do now:
     // with sharing off they only read cookies for the cookie list.
     sharingStat(state.sharing || {}, helpers),

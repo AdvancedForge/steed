@@ -320,8 +320,10 @@ class MemoryModeTests(unittest.TestCase):
 
         self.wait(figures)
         text = shown[-1]
-        for plain in ("running", "frozen", "unloaded"):
-            self.assertIn(plain, text)
+        # Every tab, and how many are running (frozen and unloaded ones are
+        # named when there are some: test_the_tab_counts_add_up_and_read_plainly).
+        self.assertRegex(text, r"\d+ tabs?\n")
+        self.assertIn("running", text)
         # A new install shares no sign-ins, and the card says so.
         self.assertIn("Sign-in sharing", text)
         self.assertNotIn("Copying Global's sign-ins", text)
@@ -358,6 +360,49 @@ class MemoryModeTests(unittest.TestCase):
             {"context": "forged", "sequence": 99, "action": "mode", "mode": "balanced"}
         )
         self.assertEqual(memory_modes.values(self.config), before)
+
+    def test_the_tab_counts_add_up_and_read_plainly(self):
+        # "11 tabs running" above "10 frozen · 1 unloaded" read as if frozen
+        # tabs were running too (power, round 11): every tab once, the parts
+        # side by side, and they add up to the figure.
+        real = memory_modes.usage
+
+        def counted(windows):
+            found = real(windows)
+            found["tabs"] = {"active": 11, "frozen": 10, "unloaded": 1}
+            return found
+
+        with patch.object(memory_modes, "usage", counted):
+            tab = self.window._new_tab(url="steed:memory", return_tab=True)
+            page = tab.workspace_controller
+            self.wait(lambda: page.surface.ready)
+
+            def figure():
+                page.publish()
+                out = []
+                page.surface.page.runJavaScript(
+                    "(document.querySelector('[data-key=tabs] summary') || {})"
+                    ".innerText || ''",
+                    out.append,
+                )
+                self.wait(lambda: out)
+                return " ".join(out[0].split())
+
+            self.wait(lambda: "tabs" in figure())
+            self.assertEqual(figure(), "22 tabs 11 running · 10 frozen · 1 unloaded")
+            # All of them running: said so, with no "0 frozen · 0 unloaded".
+            found = {"active": 3, "frozen": 0, "unloaded": 0}
+
+            def running(windows):
+                result = real(windows)
+                result["tabs"] = found
+                return result
+
+            with patch.object(memory_modes, "usage", running):
+                self.wait(lambda: figure() == "3 tabs all running")
+            found.update(active=1, frozen=0, unloaded=1)
+            with patch.object(memory_modes, "usage", running):
+                self.wait(lambda: figure() == "2 tabs 1 running · 1 unloaded")
 
     def test_memory_page_says_when_sign_in_sharing_is_off(self):
         # Sharing off and only the Global profile: its helper reads cookies
