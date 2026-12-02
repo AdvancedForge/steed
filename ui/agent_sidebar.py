@@ -626,7 +626,18 @@ class AgentSidebar(QDockWidget):
             self._switches_cancelled += 1
             self._publish()
             return
-        earlier = self._earlier_conversation(previous) if choice == "carry" else None
+        # Your last question, if nothing answered it yet (round 11: Codex never
+        # answered, and after switching it had to be typed again): it goes in
+        # the new chat's message box, with the pages it had, to send again,
+        # and the carried conversation leaves it out.
+        unanswered = self._unanswered(previous) if choice == "carry" else None
+        earlier = (
+            self._earlier_conversation(
+                previous, leave_out=unanswered["message_id"] if unanswered else None
+            )
+            if choice == "carry"
+            else None
+        )
         draft = self.draft
         self.set_agent(agent)
         # With as many chats going as Steed runs, the new one takes the place
@@ -640,6 +651,16 @@ class AgentSidebar(QDockWidget):
         if draft.strip():
             self._drafts.pop(previous, None)
             self.set_draft(draft)
+        elif unanswered:
+            self.set_draft(unanswered["text"])
+            pages = [
+                tab
+                for tab in getattr(self.browser_window, "tabs", None) or []
+                if self._page_address(tab) in unanswered["pages"]
+                or tab.url().toString() in unanswered["pages"]
+            ]
+            if pages:
+                self._attached[task_id] = pages[:5]
         self._publish()
         # Typing goes on in the new chat's message box, not in the agent list
         # the switch was made from (round 10: typed while Codex connected,
@@ -654,18 +675,25 @@ class AgentSidebar(QDockWidget):
         new = dict(self._agent_choices()).get(agent, agent)
         old = self.state.get("agent_name") or "the agent"
         full = getattr(self.providers, "full", None)
-        closes = (
-            full is not None
-            and full(self)
-            and previous in getattr(self.providers, "idle", lambda _s: [])(self)
-        )
+        full = full is not None and full(self)
+        waiting = previous in getattr(self.providers, "idle", lambda _s: [])(self)
+        unanswered = self._unanswered(previous)
         box = MessageBox(self.browser_window or self)
         box.setWindowTitle(f"Switch to {new}?")
         box.setText(
-            f"{new} starts a new chat. Your chat with {old} "
+            f"{new} starts a new chat. "
+            + (
+                f"Continuing puts your question {old} hasn't answered in its "
+                "message box, to send again. "
+                if unanswered
+                else ""
+            )
+            + f"Your chat with {old} "
             + (
                 "closes to make room (it stays in Chats)."
-                if closes
+                if full and waiting
+                else "stops and closes to make room (it stays in Chats)."
+                if full
                 else "keeps going in Chats."
             )
         )
@@ -680,16 +708,47 @@ class AgentSidebar(QDockWidget):
         box.exec()
         return {carry: "carry", fresh: "fresh"}.get(box.clickedButton())
 
-    def _earlier_conversation(self, task_id, budget=EARLIER_BYTES):
+    def _unanswered(self, task_id):
+        """The open chat's last question when nothing answered it yet (its
+        agent went quiet, or you switch before it replies): {"text": what
+        you asked, "pages": addresses of the pages sent with it,
+        "message_id"}; else None."""
+        if task_id != self._task_id:
+            return None
+        said = sorted(
+            (
+                m
+                for m in self._messages.values()
+                if m["state"] != "cleared" and m["text"].strip()
+            ),
+            key=lambda m: m["created_sequence"],
+        )
+        if not said or said[-1]["role"] != "user":
+            return None
+        last = said[-1]
+        asked = _ATTACHED.split(last["text"], 1)[0].strip()
+        if not asked:
+            return None
+        pages = re.findall(
+            r"^\[(?:Attached tab|This page): .* — (\S+)\]$", last["text"], re.MULTILINE
+        )
+        return {"text": asked, "pages": pages, "message_id": last["message_id"]}
+
+    def _earlier_conversation(self, task_id, budget=EARLIER_BYTES, leave_out=None):
         """The open chat's conversation, to carry over to another agent:
         (its agent's name, what was said as plain lines, the latest within
-        budget bytes). Pages sent in it are named, not repeated."""
+        budget bytes). Pages sent in it are named, not repeated. leave_out:
+        a message that goes on its own (an unanswered question)."""
         from services.task_messages import PAGE_MARK
 
         name = self.state.get("agent_name") or "Agent"
         lines = []
         for m in sorted(self._messages.values(), key=lambda m: m["created_sequence"]):
-            if m["state"] == "cleared" or not m["text"].strip():
+            if (
+                m["state"] == "cleared"
+                or not m["text"].strip()
+                or m["message_id"] == leave_out
+            ):
                 continue
             if m["role"] == "user":
                 marks = len(PAGE_MARK.findall(m["text"]))
@@ -1961,12 +2020,17 @@ class AgentSidebar(QDockWidget):
         if full is None or not full(self):
             return True
         waiting = self.providers.idle(self)
+        if leaving in waiting:
+            return self.providers.end_idle(leaving, self)
+        replace = getattr(self.providers, "replace", None)
+        if leaving is not None and leaving in self.providers.chats and replace:
+            # The chat you switch from, even mid-reply: you chose to replace
+            # it, and the question said it closes (no other chat to close).
+            return replace(leaving, self)
         if not waiting:
             self._error = BUSY_MESSAGE
             self._publish()
             return False
-        if leaving in waiting:
-            return self.providers.end_idle(leaving, self)
         chosen = self._choose_chat_to_end(waiting)
         return chosen is not None and self.providers.end_idle(chosen, self)
 

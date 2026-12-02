@@ -609,7 +609,12 @@ was said in the chat, Steed asks first (**Switch to Codex?**):
 conversation over: what was said (your words and the replies, pages named
 rather than repeated, the latest 4 KB) goes with your first message in the new
 chat, shown by the message box as **Earlier conversation with Claude Code**
-(× leaves it out) and in your message as a chip; **Start fresh** starts the
+(× leaves it out) and in your message as a chip; when your last question
+there has no answer yet (its agent went quiet, or you switch before it
+replies), it goes in the new chat's message box instead, with the pages sent
+with it attached again (still open in a tab), ready to send with Enter, and
+the question says so ("Continuing puts your question Codex hasn't answered in
+its message box, to send again"); **Start fresh** starts the
 new chat with nothing carried; **Cancel** (Escape) keeps the chat as it was.
 While Steed asks, the box shows the agent you picked and the model its new
 chat would start with (not yet to change), never the old agent's model.
@@ -618,8 +623,9 @@ keyboard goes to the new chat's message box, and choosing a model there hands
 it back too, so typing straight away isn't lost in the list; a message sent
 while the chat still connects shows as sending and goes once it is), and the
 chat you leave keeps going, or closes if nothing was sent in it (or if Steed
-already runs as many chats as it can and that one is waiting for you: the
-question says it closes to make room). The message box keeps its
+already runs as many chats as it can: the question says it closes to make
+room, and one still replying stops and closes, rather than Steed asking you
+to close another chat). The message box keeps its
 shape while the new chat starts (its model shows, to change once it is
 ready), and a click anywhere in the box types in it. Beside it is the chat's model (for Codex, Claude Code and ACP
 agents that list theirs; the agent's own default reads as what it runs, such

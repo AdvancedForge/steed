@@ -765,6 +765,24 @@ class AgentProviders(QObject):
         self.changed.emit()
         return True
 
+    def replace(self, task_id, starter=None):
+        """Close a chat that another agent's chat replaces (you chose to
+        switch, and were told it closes), even mid-reply, to make room: it
+        stays in the chat list, closed, and can carry on later where its
+        agent saved it (round 11: switching from a Codex chat that never
+        answered made you close another chat first). True once closed."""
+        require_owner_thread(self)
+        chat = self.chats.get(task_id)
+        if chat is None:
+            return False
+        self.states[task_id] = f"{chat['agent']} chat closed for room"
+        self.stopped[task_id] = "closed"
+        busy = chat["current"] is not None
+        self._stop(task_id)
+        self._end_chat(task_id, busy, "room")
+        self.changed.emit()
+        return True
+
     def _session_saved(self, task_id, session_id):
         chat = self.chats.get(task_id)
         if chat is None or self.service._closed or self.service.failure:

@@ -1359,6 +1359,71 @@ class AgentProviderTests(unittest.TestCase):
         self.assertNotIn(self.sidebar.state["task_id"], (first, second))
         self.assertIsNone(self.sidebar.state["carried"])
 
+    def test_switching_from_a_chat_that_never_answered_takes_the_question(self):
+        # Round 11 (power): Codex never answered. Switching to Claude Code
+        # hit "Steed runs two chats at once", so another chat had to be
+        # closed first, and "Continue this conversation" carried the old
+        # chat only as background: the question had to be typed again.
+        from PyQt6.QtCore import QUrl
+
+        from ui.prompts import MessageBox
+
+        self.manager.factories["claude"] = self.manager.factories["codex"]
+        waiting = self.chat()
+        self.send("Plan a trip")
+        self.complete(waiting)
+        stuck = self.chat("hang")
+        page = SimpleNamespace(
+            url=lambda: QUrl("https://shop.example/kettle"), title=lambda: "Kettles"
+        )
+        from PyQt6.QtWidgets import QWidget
+
+        window = QWidget()
+        self.addCleanup(window.deleteLater)
+        window.tabs = [page]
+        self.sidebar.browser_window = window
+        self.service.send_message(
+            stuck,
+            "Summarise this page in two sentences\n\n[This page: Kettles — "
+            "https://shop.example/kettle]\nSteel kettles last longest.",
+        )
+        self.wait_for(lambda: self.manager.chats[stuck]["current"] is not None)
+        self.sidebar.refresh()
+        self.assertTrue(self.manager.full(self.sidebar))
+        shown = []
+
+        def answer(box):
+            shown.append(box.text())
+            box.defaultButton().click()  # Continue this conversation.
+            return 0
+
+        with (
+            patch.object(MessageBox, "exec", answer),
+            patch.object(self.sidebar, "_choose_chat_to_end") as close_another,
+        ):
+            self.sidebar.switch_agent("claude")
+        self.assertEqual(
+            shown,
+            [
+                "Claude Code starts a new chat. Continuing puts your question "
+                "Codex hasn't answered in its message box, to send again. Your "
+                "chat with Codex stops and closes to make room (it stays in "
+                "Chats)."
+            ],
+        )
+        # No other chat to close: the one replaced made room.
+        close_another.assert_not_called()
+        new = self.sidebar.state["task_id"]
+        self.assertNotIn(new, (waiting, stuck))
+        self.assertEqual(set(self.manager.chats), {waiting, new})
+        self.assertEqual(self.service.store.get(stuck).status, "interrupted")
+        # The question waits in the new chat's box, with its page attached
+        # (sent as yours: no second prompt to read it), not as background.
+        self.assertEqual(self.sidebar.draft, "Summarise this page in two sentences")
+        self.assertEqual(self.sidebar._attached[new], [page])
+        self.assertFalse(self.sidebar.draft_prepared())  # Enter sends it.
+        self.assertIsNone(self.sidebar.state["carried"])  # Nothing else said.
+
     def test_the_switch_question_is_short_and_answered_from_the_keyboard(self):
         from ui.prompts import MessageBox
 
