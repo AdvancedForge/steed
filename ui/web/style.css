@@ -118,3 +118,13 @@ fieldset.panel legend { font-weight: 650; color: var(--ink); padding: 0 6px; }
   .style-preview .mini-window { width: 190px; flex: none; } .style-preview .mini-stage { height: 92px; }
   .style-preview .hint { margin: 0; text-align: left; }
 }
+/* Colour swatches: round, 28 px, the name beside them, and the name and hex
+   when you point at one. */
+.palette-grid > div { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 10px; row-gap: 2px; align-items: center; }
+.palette-grid > div > label { grid-column: 2; grid-row: 1; margin: 0; }
+.palette-grid > div > input[type=color] { grid-column: 1; grid-row: 1 / span 3; align-self: start; }
+.palette-grid > div > :not(label):not(input) { grid-column: 2; justify-self: start; }
+.style-shell .palette-grid input[type=color] { width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-full);
+  background: none; cursor: pointer; }
+.palette-grid input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+.palette-grid input[type=color]::-webkit-color-swatch { border: 1px solid var(--line-strong); border-radius: var(--radius-full); }

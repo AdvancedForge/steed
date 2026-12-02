@@ -8,7 +8,7 @@ function chromeFields() {
     const note = document.createElement('code'), clear = document.createElement('button');
     heading.htmlFor = 'chrome-' + key; heading.textContent = label;
     input.id = heading.htmlFor; input.type = 'color'; input.value = chrome[key] || state.chrome_auto[key] || '#000000';
-    const mark = () => { note.textContent = chrome[key] ? 'Yours · ' + chrome[key] : 'Automatic · ' + (state.chrome_auto[key] || ''); clear.hidden = !chrome[key]; };
+    const mark = () => { note.textContent = chrome[key] ? 'Yours · ' + chrome[key] : 'Automatic · ' + (state.chrome_auto[key] || ''); clear.hidden = !chrome[key]; swatchNamed(input, label); };
     input.oninput = () => { chrome[key] = input.value; mark(); };
     clear.type = 'button'; clear.className = 'link'; clear.textContent = 'Automatic';
     clear.onclick = () => { delete chrome[key]; input.value = state.chrome_auto[key] || '#000000'; mark(); autosave(); };
@@ -42,17 +42,19 @@ function paletteFields() {
     heading.htmlFor = 'color-' + key; heading.textContent = label;
     const fromCss = cssSets(token) ? inEffect(token) : '';
     input.id = heading.htmlFor; input.type = 'color'; input.value = fromCss || colors[key] || base[key];
-    input.oninput = () => { colors[key] = input.value; };
-    input.title = token; wrap.append(heading, input);
+    input.oninput = () => { colors[key] = input.value; swatchNamed(input, label); };
+    swatchNamed(input, label); wrap.append(heading, input);
     if (fromCss) {
       const note = document.createElement('code'); note.className = 'from-css';
       note.textContent = 'Set by your CSS · ' + fromCss;
-      input.title = token + ' is set by your own CSS below, which wins over this colour';
+      input.title = label + ' · ' + fromCss + ' · set by your own CSS below (' + token + '), which wins over this colour';
       wrap.append(note);
     }
     grid.append(wrap);
   }
 }
+// A swatch says its name and hex when you point at it ("Accent · #355ed6").
+function swatchNamed(input, label) { input.title = label + ' · ' + input.value; input.setAttribute('aria-label', label + ', ' + input.value); }
 function guide() {
   const target = $('css-guide'); target.replaceChildren();
   const table = document.createElement('table');

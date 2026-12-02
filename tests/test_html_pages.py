@@ -708,6 +708,42 @@ class HtmlPageTests(unittest.TestCase):
             )
         )
 
+    def test_colour_swatches_are_round_and_say_their_name_and_hex(self):
+        # Design reviews (2026-12-02): 14 boxed rectangles with no names or
+        # hex values; "Theme colors" and "colours" on one page. Round 28 px
+        # swatches, the name and hex when you point at one, and one spelling.
+        window, _, controller = self.loaded("style")
+        self.value(controller, "$('advanced-colours').open = true; true")
+        self.wait_for(lambda: self.value(controller, "!!$('color-accent')"))
+        shape = self.value(
+            controller,
+            "[...document.querySelectorAll('.palette-grid input[type=color]')]"
+            ".filter(i => i.getClientRects().length).map(i => { const r ="
+            " i.getBoundingClientRect(); return [Math.round(r.width),"
+            " Math.round(r.height), getComputedStyle(i).borderRadius]; })",
+        )
+        self.assertGreater(len(shape), 10)
+        for width, height, radius in shape:
+            self.assertEqual((width, height), (28, 28))
+            self.assertGreaterEqual(float(radius.removesuffix("px")), 14)
+        accent = self.value(controller, "$('color-accent').value")
+        self.assertEqual(
+            self.value(controller, "$('color-accent').title"), f"Accent · {accent}"
+        )
+        self.value(
+            controller,
+            "$('color-accent').value = '#aa3366';"
+            " $('color-accent').dispatchEvent(new Event('input')); true",
+        )
+        self.assertEqual(
+            self.value(controller, "$('color-accent').title"), "Accent · #aa3366"
+        )
+        # One spelling of colour in what the page says.
+        said = self.value(
+            controller, "document.querySelector('.style-shell').innerText"
+        )
+        self.assertNotRegex(said, r"\b[Cc]olors?\b")
+
     def test_style_names_the_shortcuts_commands_have_now(self):
         from browser import shortcuts
 

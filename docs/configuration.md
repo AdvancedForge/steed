@@ -169,9 +169,9 @@ Settings' words: Light or dark, Tabs & toolbar and Layout are always every
 profile's; Colours (the photo's or neutral greys) always this profile's; the
 rest follows Apply to.
 
-1. Choose a base theme and edit individual **Theme colors** for backgrounds,
+1. Choose a base theme and edit individual **Theme colours** for backgrounds,
    cards, text, borders, hover states, accents and feedback. **Restore base palette
-   colors** removes color overrides. Optionally edit root CSS (up to 16,000 characters).
+   colours** removes color overrides. Optionally edit root CSS (up to 16,000 characters).
    All Steed pages start with `ui/web/root.css` and inherit this profile's overrides:
    New Tab, Welcome, Settings, Style, the management pages (History, Bookmarks…),
    the agent sidebar, and the tab strip, menus and command palette, which are
@@ -183,7 +183,7 @@ rest follows Apply to.
    and the colours it takes from the browser or photo are written no more
    specifically than `:root`, and your CSS comes last (on New Tab, after the
    photo's colours too); `:root[data-theme="dark"]` rules change only the dark
-   palette. A Theme color your CSS sets shows the colour in effect, marked
+   palette. A Theme colour your CSS sets shows the colour in effect, marked
    "Set by your CSS", since the CSS wins over the swatch. Custom page HTML may add
    its own CSS after the inherited stylesheet. Styles cannot enable external
    requests or grant browser/data permissions.

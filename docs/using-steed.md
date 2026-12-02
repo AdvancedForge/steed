@@ -1234,7 +1234,7 @@ Steed's pages (Settings, History, Downloads…) all follow it — *Style → Ste
 pages match the browser's colours* is on for everyone (it replaced the older
 "pages take their colours from the photo"). Colours you choose by hand for
 pages or the browser still win, and the matching can be turned off. Page
-colours you choose, as Theme colors or in your own CSS at `:root` (for
+colours you choose, as Theme colours or in your own CSS at `:root` (for
 example `:root { --bg: #16181d; --surface: #1f232a; --accent: #5ab0ff; }`),
 colour the browser too: the window, the tab strip and the toolbar take
 `--bg` and the accent, with light text when the background is dark. Setting
@@ -1263,15 +1263,16 @@ photo with *Match the background* on) and can be fixed with a colour picker;
 the theme or photo, worked out from your fixed toolbar and accent. **Keep
 these colours** fixes them all as they are now, so a new photo no longer
 changes the browser; **All automatic** undoes that. The New Tab page uses
-your fixed toolbar and accent too. Everything on Style but your own CSS is
+your fixed toolbar and accent too. Each swatch is a round dot with its name
+beside it; pointing at one says its name and hex ("Accent · #355ed6"). Everything on Style but your own CSS is
 saved as you change it, as in Settings, per profile (or for all profiles
 with **Apply to: Every profile** at the top); your CSS waits for **Save CSS** (in its card), and says so
 beside it until saved. Page colours (backgrounds, cards and text inside Steed's own
-pages) are the separate *Theme colors* above them; each swatch shows the
+pages) are the separate *Theme colours* above them; each swatch shows the
 colour the pages wear now (yours, your CSS's, or the photo's). By default Steed's pages
 (New Tab, Welcome, Settings, Style and the other built-in pages) take their
 colours from the photo too; turn off *Steed pages take their colours from the
-New Tab photo* in Style to keep the plain theme. Theme colors you pick and
+New Tab photo* in Style to keep the plain theme. Theme colours you pick and
 custom CSS still win.
 
 ### Menus
