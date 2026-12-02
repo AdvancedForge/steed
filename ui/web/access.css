@@ -25,3 +25,7 @@
 .site-row .site-actions { display: flex; gap: 8px; align-self: start; } .site-row .site-actions select { flex: 1; }
 .starter { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 6px; }
 @media (max-width: 640px) { .axis.modes { grid-template-columns: 1fr 1fr; } }
+#mode-help { margin: 12px 4px 0; }
+.starters > summary { cursor: pointer; padding: 14px 0; border-top: 1px solid var(--border); color: var(--ink); font-size: 14px; list-style: none; }
+.starters > summary::-webkit-details-marker { display: none; }
+.starters > summary::before { content: "▸ "; } .starters[open] > summary::before { content: "▾ "; }

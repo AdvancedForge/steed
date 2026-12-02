@@ -76,23 +76,38 @@ function ruleSelect(value) {
   select.addEventListener('blur', () => { editing = false; });
   return select;
 }
+function siteRow(entry) {
+  const row = element('div', 'option site-row'), text = element('div');
+  const label = element('label', '', entry.site.startsWith('*') ? 'Sites with “' + entry.site.replaceAll('*', '') + '” in their name' : entry.site);
+  if (entry.starter) label.append(element('span', 'starter', 'starter list'));
+  const select = ruleSelect(entry.rule);
+  select.setAttribute('aria-label', 'Rule for ' + entry.site);
+  select.addEventListener('change', () => { editing = false; command('site_rule', {site: entry.site, rule: select.value}); });
+  const remove = element('button', '', 'Remove'); remove.type = 'button';
+  remove.setAttribute('aria-label', 'Remove ' + entry.site);
+  remove.onclick = () => command('site_remove', {site: entry.site});
+  const actions = element('div', 'site-actions'); actions.append(select, remove);
+  text.append(label); row.append(text, actions);
+  return row;
+}
+// Your own sites first; the starter list folded away under one line.
+let startersOpen = false;
 function sites() {
-  $('sites').replaceChildren(...state.sites.map(entry => {
-    const row = element('div', 'option site-row'), text = element('div');
-    const label = element('label', '', entry.site.startsWith('*') ? 'Sites with “' + entry.site.replaceAll('*', '') + '” in their name' : entry.site);
-    if (entry.starter) label.append(element('span', 'starter', 'starter list'));
-    const select = ruleSelect(entry.rule);
-    select.setAttribute('aria-label', 'Rule for ' + entry.site);
-    select.addEventListener('change', () => { editing = false; command('site_rule', {site: entry.site, rule: select.value}); });
-    const remove = element('button', '', 'Remove'); remove.type = 'button';
-    remove.setAttribute('aria-label', 'Remove ' + entry.site);
-    remove.onclick = () => command('site_remove', {site: entry.site});
-    const actions = element('div', 'site-actions'); actions.append(select, remove);
-    text.append(label); row.append(text, actions);
-    return row;
-  }));
-  $('clear-starters').hidden = !state.sites.some(entry => entry.starter);
-  if (!$('new-rule').options.length) $('new-rule').replaceChildren(...ruleSelect('ask').options);
+  const own = state.sites.filter(entry => !entry.starter), starters = state.sites.filter(entry => entry.starter);
+  const parts = own.map(siteRow);
+  if (starters.length) {
+    const fold = element('details', 'starters'), summary = element('summary', '', `Starter list: ${starters.length} sites that ask every time (banking, payments, health, email, passwords)`);
+    fold.open = startersOpen;
+    fold.addEventListener('toggle', () => { startersOpen = fold.open; });
+    fold.append(summary, ...starters.map(siteRow));
+    parts.push(fold);
+  }
+  $('sites').replaceChildren(...parts);
+  $('clear-starters').hidden = !starters.length;
+  if (!$('new-rule').options.length) {
+    for (const rule of state.site_rules) $('new-rule').append(new Option(rule.label, rule.id));
+    $('new-rule').value = 'ask';
+  }
 }
 $('add-site').onclick = () => {
   const site = $('new-site').value.trim();

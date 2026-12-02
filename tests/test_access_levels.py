@@ -547,6 +547,34 @@ class AccessPageTests(unittest.TestCase):
         self.send(page, "clear_starters")
         self.assertFalse(any(s["starter"] for s in published[-1]["sites"]))
 
+    def test_the_site_list_shows_your_sites_and_folds_the_starter_list(self):
+        page, _ = self.page()
+
+        def run(script):
+            out = []
+            page.surface.page.runJavaScript(script, out.append)
+            self.wait(lambda: bool(out))
+            return out[0]
+
+        self.wait(lambda: run("document.querySelectorAll('.site-row').length") > 0)
+        # A site you add asks every time unless you choose otherwise.
+        self.assertEqual(run("document.getElementById('new-rule').value"), "ask")
+        # The starter list's 27 rows fold under one line.
+        self.assertEqual(
+            run("document.querySelectorAll('#sites > .site-row').length"), 0
+        )
+        self.assertEqual(
+            run(
+                "document.querySelectorAll('#sites > details.starters .site-row').length"
+            ),
+            len(access_levels.STARTER_SITES),
+        )
+        self.assertFalse(run("document.querySelector('details.starters').open"))
+        self.send(page, "site_rule", site="news.example", rule="never")
+        self.wait(
+            lambda: run("document.querySelectorAll('#sites > .site-row').length") == 1
+        )
+
     def test_yolo_is_confirmed_once_in_plain_words(self):
         page, published = self.page()
         tasks = self.registry.tasks
