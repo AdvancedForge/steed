@@ -238,7 +238,8 @@ class LiveTabs:
             + ("it" if len(held) == 1 else "them")
             + ": browser.tabs gives each one's session (session.adopt if it has "
             "none); you can follow links on the same sites. No grant request or "
-            "private window is needed. "
+            "private window is needed (Steed refuses a private-window request while "
+            "you hold them: it would end the handover). "
             + (
                 "You may press buttons and send forms."
                 if presses

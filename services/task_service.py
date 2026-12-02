@@ -1977,6 +1977,22 @@ class TaskService(QObject):
                 and TaskScope.parse(existing.scope) == scope
             ):
                 return existing
+        held = self.live_tabs.controlled(task_id)
+        live = self._grants.get(task_id)
+        if held and live is not None and live[1].scope.profile != scope.profile:
+            # A task has one access at a time: approving this would end the
+            # tabs the person handed it (round 8: a private window, approved
+            # without a popup, closed the person's tab without a word).
+            raise AgentRequestError(
+                "tabs_in_hand",
+                f"The person handed you {len(held)} tab(s) of theirs, and a new "
+                "access request would end that. Work in those tabs: "
+                "browser.tabs lists them, and session.navigate follows links "
+                "on their sites. For a button or form they keep, call "
+                "browser.ask_person. For a page elsewhere, use your own web "
+                "tools if you have them, or ask the person to press Take Back "
+                "first.",
+            )
         for existing in current:
             if existing.status == "requested":
                 raise AgentRequestError(

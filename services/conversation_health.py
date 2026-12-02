@@ -181,6 +181,8 @@ AGENT_RECOVERS = frozenset(
         "target_not_editable",
         "focus_unavailable",
         "value_format",
+        # It holds the person's tabs and is told to work in them.
+        "tabs_in_hand",
     }
 )
 

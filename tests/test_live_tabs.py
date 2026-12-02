@@ -785,6 +785,46 @@ class LiveTabsTests(unittest.TestCase):
         finally:
             providers.chats.pop(task, None)
 
+    def test_a_private_window_request_does_not_end_the_tab_you_handed_over(self):
+        # Round 8 (everyday): with the Guardian handed over, the agent asked
+        # for theguardian.com in a private window; approved without a popup,
+        # it replaced the tab's access and the banner vanished without a word.
+        from services.agent_errors import AgentRequestError
+
+        window, view = self.window()
+        task, grant, session = self.share(window)
+        with self.assertRaises(AgentRequestError) as refused:
+            self.command(
+                "grant.request",
+                task_id=task,
+                scope={
+                    "origins": ["https://www.theguardian.com"],
+                    "profile": "private",
+                    "actions": ["navigate", "inspect", "read", "attach", "live"],
+                },
+            )
+        self.assertEqual(refused.exception.code, "tabs_in_hand")
+        self.assertIn("browser.tabs", str(refused.exception))
+        # The tab is still the agent's, under the access you gave.
+        self.assertEqual(self.service.backend.live_session(view), session)
+        self.assertEqual(self.service.live_tabs.granted(task), grant.grant_id)
+        self.assertTrue(window.live_bar.isVisible())
+        self.assertEqual(
+            [g.status for g in self.service.store.grants(task)], ["approved"]
+        )
+        # Once you take it back, the agent may ask for other access again.
+        window._take_back_tab(view)
+        receipt = self.command(
+            "grant.request",
+            task_id=task,
+            scope={
+                "origins": ["https://www.theguardian.com"],
+                "profile": "private",
+                "actions": ["navigate", "inspect", "read", "attach", "live"],
+            },
+        )
+        self.assertIn(receipt.status, ("requested", "approved"))
+
     def test_approval_preserves_original_page_state_and_normal_scripts(self):
         window, view = self.window()
         page, profile, parent = view.page(), view.page().profile(), view.parent()
