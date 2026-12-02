@@ -242,7 +242,7 @@ class TaskApprovalDialog(HtmlSettingsDialog):
             recovery_notice.setWordWrap(True)
             layout.addWidget(recovery_notice)
         layout.addWidget(QLabel("Sites:"))
-        self.sites = QPlainTextEdit("\n".join(scope["origins"]) or "about:blank only")
+        self.sites = QPlainTextEdit("\n".join(scope["origins"]) or "No websites")
         self.sites.setReadOnly(True)
         self.sites.setMaximumHeight(100)
         layout.addWidget(self.sites)

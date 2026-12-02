@@ -167,7 +167,13 @@ that a site is read-only. POST is allowed only through a bound, one-use form tic
 
 Scopes match exact HTTP/HTTPS origins, including scheme and port; subdomains and
 redirect destinations need their own entries. Credentials, wildcards, and origin
-paths are rejected. `about:blank` is allowed without adding an origin.
+paths are rejected. `about:blank` is allowed without adding an origin. A request
+for browsing (`navigate`, `read`, `scroll`, `edit`, `submit`, `download`,
+`upload`, `live`, `visual` or `computer`) with no origin at all is refused
+before anyone is asked (`invalid_scope`, field `origins`, telling the agent to
+name the site, such as `https://en.wikipedia.org`): a popup for "no websites"
+gives nothing to open. Access that isn't browsing (artifacts, files, apps)
+needs no site; its popup reads "No websites".
 Qt 6.11 can follow a subresource or frame redirect before its request
 interceptor's block takes effect, and DevTools Fetch can neither hold nor
 rewrite those requests. Restricted pages therefore also get a Content Security

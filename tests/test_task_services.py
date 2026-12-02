@@ -759,7 +759,8 @@ class TaskServiceTests(unittest.TestCase):
                 requested = shared.broker.submit(
                     "grant.request",
                     task_id=task.result().task_id,
-                    scope={"origins": []},
+                    # No site, so nothing to browse: a page, shown and closed.
+                    scope={"origins": [], "actions": ["inspect", "attach"]},
                 )
                 self.wait_for(requested.done)
                 shared.approve_grant(task.result().task_id, requested.result().grant_id)

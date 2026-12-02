@@ -163,6 +163,25 @@ def everyday(scope):
     )
 
 
+# What an agent does on websites: a grant for any of these names the sites
+# (round 12, ai: Codex asked with none, the popup said "about:blank only",
+# and the access it was given opened nothing).
+WEB_ACTIONS = frozenset(
+    {
+        "navigate",
+        "read",
+        "scroll",
+        "edit",
+        "submit",
+        "download",
+        "upload",
+        "live",
+        "visual",
+        "computer",
+    }
+)
+
+
 # Reading public websites, in a private window: open, read, follow links and
 # let the site's scripts run, nothing more.
 PUBLIC_READING = frozenset({"read", "navigate", "inspect", "scroll", "attach", "live"})

@@ -171,6 +171,28 @@ class AgentGatewayTests(unittest.TestCase):
             self.call(socket, "grant.list")["result"][-1]["status"], "approved"
         )
 
+    def test_a_grant_without_a_website_is_refused_before_anyone_is_asked(self):
+        # Round 12 (ai): Codex asked for scope {} to "go to Wikipedia"; the
+        # popup said "Sites: about:blank only", the person allowed it, and the
+        # access opened nothing. Refused with what to send instead, unasked.
+        task = self.service._create("Synthetic population question")
+        socket = self.bound_connection(self.gateway.bind_task(task.task_id))
+        for scope in (
+            {},
+            {"origins": [], "actions": ["navigate", "inspect", "read"]},
+            {"actions": ["computer"]},
+        ):
+            with self.subTest(scope=scope):
+                error = self.call(socket, "grant.request", scope=scope)["error"]
+                self.assertEqual(error["code"], "invalid_scope")
+                self.assertEqual(error["field"], "origins")
+                self.assertIn("https://en.wikipedia.org", error["message"])
+                self.assertIn("Nothing was asked", error["message"])
+        self.assertEqual(self.service.store.grants(task.task_id), [])
+        # Access that isn't browsing needs no site.
+        files = self.call(socket, "grant.request", scope={"actions": ["artifact"]})
+        self.assertEqual(files["result"]["status"], "requested")
+
     def test_discovery_rejection_reports_safe_tool_and_schema_guidance(self):
         socket = self.connect()
         task_id = self.start(socket)
