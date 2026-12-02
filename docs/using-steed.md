@@ -473,7 +473,8 @@ The menu bar has six categories, in this order:
   its site ("Using my RTINGS tab…", "what does the BBC say") or as "my
   headphones tab" by words of its title, sends that tab instead (up to three),
   and the row says so before you send ("with your rtings.com tab"); the page
-  in front goes too when the question names it as well or says "this page".
+  in front goes too when the question names it as well or says "this" or
+  "here" ("is this cheaper than on Amazon?").
   The address bar's "@" does the same (`named_tabs` in `ui/page_text.py`). A name
   that is or starts with what you typed comes first, then names with a word
   starting with it, then names containing it; initials work too ("nt" finds

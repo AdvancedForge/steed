@@ -3824,8 +3824,8 @@ class BrowserWindow(QMainWindow):
         """The open web tabs an "@" question names, instead of the page in
         front (tab): "Using my RTINGS tab…" sends that tab (round 10: the
         Guardian in front went instead). The one in front goes too, first,
-        when it is named as well or as "this page". [] when the question
-        names no other tab."""
+        when it is named as well or the question says "this" or "here". []
+        when the question names no other tab."""
         from ui.page_text import named_tabs
 
         pages = [t for t in self.tabs if self.asks_with_page(t)]

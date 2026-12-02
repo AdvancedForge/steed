@@ -286,6 +286,7 @@ class NamedTabsTests(unittest.TestCase):
         )
         # The page in front too, first, when the question names it as well.
         self.assertEqual(named("compare this page with my RTINGS tab"), [3, 1])
+        self.assertEqual(named("is this cheaper than on rtings?"), [3, 1])
         self.assertEqual(named("does the Guardian agree with the BBC?"), [3, 2])
         # Naming no other tab: the page in front goes, as always.
         for question in (

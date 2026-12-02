@@ -307,6 +307,10 @@ class CommandPaletteTests(unittest.TestCase):
                     "compare this page with my rtings.com tab",
                     "this page and your rtings.com tab",
                 ),
+                (
+                    "is this cheaper than on rtings?",
+                    "this page and your rtings.com tab",
+                ),
                 ("summarize this", ""),
             ):
                 with self.subTest(question=question):

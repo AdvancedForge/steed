@@ -168,8 +168,9 @@ COMMON_WORDS = frozenset(
 )
 # "my headphones tab", "the Sony review page": words naming a tab.
 TAB_PHRASE = re.compile(r" (?:my|the|that|your) ((?:\S+ ){1,4}?)(?:tabs?|page) ")
-# The page in front named as well ("compare this page with my RTINGS tab").
-THIS_PAGE = re.compile(r" this (?:page|tab|article|site|story|post|review|video|one) ")
+# The page in front meant as well ("compare this page with my RTINGS tab",
+# "is this cheaper than on Amazon?", "what does the BBC say here?").
+THIS_PAGE = re.compile(r" (?:this|here) ")
 
 
 def plain_words(text):
@@ -224,9 +225,9 @@ def named_tabs(question, tabs, current=None):
     """The tabs a question names, of tabs [(key, title, url)]: by their
     site ("Using my RTINGS tab…", "what does the Guardian say"), or as "my
     headphones tab" by words of their title. current (a key): the page in
-    front, which goes too, first, when it is named as well or as "this
-    page". [] when the question names no tab but the one in front (that one
-    goes, as always). At most three."""
+    front, which goes too, first, when it is named as well or the question
+    says "this" or "here". [] when the question names no tab but the one in
+    front (that one goes, as always). At most three."""
     words = plain_words(question)
     named = [
         key

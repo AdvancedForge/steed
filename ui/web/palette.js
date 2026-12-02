@@ -47,7 +47,7 @@ function score(query, row) {
 // The tabs a question names instead of the page in front ("Using my RTINGS
 // tab…"), as Steed sends them (ui/page_text.py named_tabs): by a site's name,
 // or as "my headphones tab" by words of the title; the page in front first
-// when it is named too, or as "this page". In words for the row: "your
+// when it is named too, or the question says "this" or "here". In words for the row: "your
 // rtings.com tab", or "" for the page in front, as always.
 const plainWords = text => ' ' + String(text || '').toLowerCase().replace(/[^\p{L}\p{N}.]/gu, ' ')
   .replace(/\.+(?=\s|$)|(?:^|(?<=\s))\.+/g, ' ').split(/\s+/).filter(Boolean).join(' ') + ' ';
@@ -62,7 +62,7 @@ function namedPages(question) {
     if (wanted.length) named = indexes.filter(i => wanted.every(word => tabs[i].words.includes(word)));
   }
   if (!named.length || (named.length === 1 && named[0] === current)) return '';
-  if (current !== null && !named.includes(current) && / this (?:page|tab|article|site|story|post|review|video|one) /.test(words)) named.unshift(current);
+  if (current !== null && !named.includes(current) && / (?:this|here) /.test(words)) named.unshift(current);
   if (named.includes(current)) named = [current, ...named.filter(i => i !== current)];
   named = named.slice(0, 3);
   const others = [...new Set(named.filter(i => i !== current).map(i => tabs[i].site || 'another'))];
