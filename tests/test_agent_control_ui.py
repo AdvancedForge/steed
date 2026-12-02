@@ -66,6 +66,71 @@ class AgentControlUITests(unittest.TestCase):
         self.assertEqual(repeat["state"], "returned")
         self.assertIsNone(self.service.backend.live_session(view))
 
+    def test_all_tabs_with_a_steed_page_in_front_are_offered_to_untick(self):
+        # Round 8 (power): "summarise my open tabs" with eleven website tabs
+        # and steed:memory in front was refused twice (more than ten; a
+        # Steed page in front).
+        from PyQt6.QtCore import Qt
+
+        window, view = self.window()
+        for _ in range(10):
+            window._new_tab(url=self.origin + "/live")
+        window._new_tab(url="steed:memory")
+        self.wait_for(
+            lambda: sum(t.url().scheme() == "http" for t in window.tabs) == 11
+        )
+        task = self.task()
+        receipt = self.command(
+            "browser.request_control",
+            task_id=task,
+            request_id="all-tabs",
+            selection="profile_tabs",
+        )
+        self.assertEqual(receipt["state"], "requested")
+        queue = self.registry.task_approvals
+        self.wait_for(lambda: isinstance(queue.dialog, LiveControlDialog))
+        dialog = queue.dialog
+        self.assertEqual(dialog.windowTitle(), "Let the agent use these 11 tabs?")
+        self.assertEqual(dialog.tab_list.count(), 11)
+        kept = dialog.offered[0]
+        dialog.tab_list.item(0).setCheckState(Qt.CheckState.Unchecked)
+        dialog.allow_button.click()
+        status = self.command(
+            "browser.control_status", task_id=task, request_id="all-tabs"
+        )
+        self.assertEqual(status["state"], "approved")
+        self.assertEqual((status["tabs_shared"], status["tabs_not_shared"]), (10, 1))
+        tabs = self.command("browser.tabs", task_id=task)["tabs"]
+        self.assertEqual(len(tabs), 10)
+        self.assertNotIn(kept.agent_tab_id, {t["tab_id"] for t in tabs})
+        # "This tab" with the Steed page still in front: the website tab
+        # used last, as Give tab control offers.
+        other = self.task()
+        window._switch_tab(window.tabs.index(view))
+        window._switch_tab(len(window.tabs) - 1)
+        self.assertEqual(window.tabs[window.current_tab_index].url().scheme(), "steed")
+        self.command("browser.request_control", task_id=other, request_id="this-tab")
+        self.wait_for(
+            lambda: (
+                isinstance(queue.dialog, LiveControlDialog)
+                and queue.dialog.task_id == other
+            )
+        )
+        self.assertEqual(queue.dialog.views(), [view])
+        queue.dialog.deny_button.click()
+
+    def test_no_website_tab_is_refused_in_plain_words(self):
+        from services.agent_errors import AgentRequestError
+
+        window, view = self.window()
+        window._navigate_to_url("steed:memory")
+        task = self.task()
+        with self.assertRaises(AgentRequestError) as refused:
+            self.command("browser.request_control", task_id=task, request_id="nothing")
+        self.assertEqual(refused.exception.code, "no_shareable_tabs")
+        self.assertIn("Steed's own pages", str(refused.exception))
+        self.assertNotIn("one to ten", str(refused.exception))
+
     def test_a_chat_is_offered_only_its_own_profiles_tabs(self):
         # A chat started in another profile's window asked for "this tab" and
         # was offered the tab of whichever window was in front.

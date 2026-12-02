@@ -9,11 +9,16 @@ the agent asks (browser.request_control).
 from urllib.parse import urlsplit
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QComboBox, QLabel, QVBoxLayout
+from PyQt6.QtWidgets import QComboBox, QLabel, QListWidget, QListWidgetItem, QVBoxLayout
 
+from services import live_tabs
 from services.agent_errors import AgentRequestError
-from services.live_tabs import LIVE_ACTIONS, SEND_ACTIONS
-from services.task_policy import network_needs_permission
+from services.live_tabs import LIVE_ACTIONS, SEND_ACTIONS, is_website, offered_tab
+from services.task_policy import (
+    MAX_SHARED_TABS,
+    live_operations,
+    network_needs_permission,
+)
 from ui import permission_prompt
 from ui.html_dialog import HtmlSettingsDialog
 
@@ -27,52 +32,48 @@ SEND_CHOICES = (
 
 
 def website_tabs(window):
-    """The current profile's website tabs, as Give tab control shares them."""
-    name = window.profile_manager.current_profile_name
+    """The current profile's website tabs, as Give tab control shares them:
+    the one you used most recently first."""
     service = window.profile_manager.registry.tasks
-    return [
-        tab
-        for owner in service.profiles.owners
-        if owner.current_profile_name == name
-        for tab in getattr(owner.parent(), "tabs", ())
-        if not getattr(tab, "agent_panel", False)
-        and not tab.workspace_name
-        and tab.url().scheme() in ("http", "https")
-    ]
-
-
-def is_website(tab):
-    """A tab showing a website, which can be handed to an agent; Steed's own
-    pages (New Tab, Settings, the agents' tab) have no web address to give."""
-    return (
-        tab is not None
-        and not getattr(tab, "agent_panel", False)
-        and not getattr(tab, "workspace_name", None)
-        and getattr(tab, "native_panel", None) is None
-        and tab.url().scheme() in ("http", "https")
+    return live_tabs.website_tabs(
+        service.profiles, window.profile_manager.current_profile_name
     )
 
 
-def offered_tab(window):
-    """The tab Give tab control offers: the one in front when it shows a
-    website, else the website tab in this window you had in front of you
-    last (New Tab is in front after Ctrl+T), else None."""
-    tab = window.tabs[window.current_tab_index] if window.tabs else None
-    if getattr(tab, "agent_panel", False):
-        tab = getattr(tab, "agent_source", None)
-    if is_website(tab):
-        return tab, True
-    shown = [t for t in window.tabs if is_website(t)]
-    if not shown:
-        return None, False
-    return max(shown, key=lambda t: getattr(t, "last_active", 0)), False
+__all__ = ["is_website", "offered_tab", "website_tabs"]
+
+
+def tab_list(views, ticked=None):
+    """The tabs to hand over, each with a tick: untick any to keep it to
+    yourself. The first ones (the most recently used) are ticked, up to the
+    safety cap."""
+    ticked = MAX_SHARED_TABS if ticked is None else ticked
+    listing = QListWidget()
+    for number, view in enumerate(views):
+        item = QListWidgetItem((view.title() or view.url().host())[:80])
+        item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+        item.setCheckState(
+            Qt.CheckState.Checked if number < ticked else Qt.CheckState.Unchecked
+        )
+        item.setData(Qt.ItemDataRole.UserRole, number)
+        listing.addItem(item)
+    return listing
+
+
+def ticked(listing, views):
+    return [
+        views[listing.item(row).data(Qt.ItemDataRole.UserRole)]
+        for row in range(listing.count())
+        if listing.item(row).checkState() == Qt.CheckState.Checked
+    ]
 
 
 # What went wrong, in words for the person (the services' own messages are
 # meant for developers and agents: "Provide an exact origin…").
 PLAIN_ERRORS = {
-    "Choose between one and ten tabs": "Open a website first: only website tabs "
-    "can be handed to an agent.",
+    "Choose at least one tab": "Tick at least one tab to hand over.",
+    f"Choose up to {MAX_SHARED_TABS} tabs": f"Steed hands over up to "
+    f"{MAX_SHARED_TABS} tabs at once. Untick some, then try again.",
     "Select a website tab; internal Steed workspaces cannot be delegated": (
         "Open a website first: Steed's own pages can't be handed to an agent."
     ),
@@ -131,7 +132,7 @@ def details(profile, views, send_forms):
         "What it may do:",
         *("• " + ACTION_LABELS[action] for action in actions),
         "Take Back, above the tab, stops it at any time. Otherwise access ends "
-        "after 10 minutes or 100 actions.",
+        f"after 10 minutes or {live_operations(len(views))} actions.",
         "The pages keep running their own scripts while it works, so a button "
         "it presses does whatever the site makes it do.",
     ]
@@ -256,22 +257,41 @@ class TabControlDialog(TabControl):
         label = "This tab" if current else "Your last website tab"
         if tab is not None:
             self.which.addItem(f"{label}: {title[:60]}" if title else label, False)
-        count = len(website_tabs(window))
-        if count:
+        # Every website tab of the profile, the most recently used first;
+        # you untick any you keep to yourself.
+        self.all_tabs = website_tabs(window)
+        count = len(self.all_tabs)
+        if count > 1 or (count and tab is None):
             self.which.addItem(
                 f"All {count} website tabs in this profile"
-                if 1 < count <= 10
-                else "All website tabs in this profile (up to 10)",
+                if count > 1
+                else "Your website tab in another window",
                 True,
             )
         self.which_label = QLabel("Which tabs")
-        self.build(window.config, (self.which_label, self.which))
+        self.tabs_note = QLabel(
+            "Untick any you'd rather keep to yourself."
+            if count <= MAX_SHARED_TABS
+            else f"Steed hands over up to {MAX_SHARED_TABS} tabs at once: the "
+            f"{MAX_SHARED_TABS} you used most recently are ticked."
+        )
+        self.tabs_note.setWordWrap(True)
+        self.tab_list = tab_list(self.all_tabs)
+        self.tab_list.itemChanged.connect(lambda _: self.update_text())
+        self.build(
+            window.config,
+            (self.which_label, self.which, self.tabs_note, self.tab_list),
+        )
         self.which.currentIndexChanged.connect(lambda _: self.update_text())
         self.update_text()
 
     def update_text(self):
+        listed = bool(self.which.currentData())
+        self.tabs_note.setHidden(not listed)
+        self.tab_list.setHidden(not listed)
         if self.which.count():
             super().update_text()
+            self._republish()
             return
         self.summary.setText(
             "Open a website first. Steed's own pages, such as New Tab and "
@@ -293,7 +313,7 @@ class TabControlDialog(TabControl):
 
     def views(self):
         if self.which.currentData():
-            return website_tabs(self.window_)[:10]
+            return ticked(self.tab_list, self.all_tabs)
         return [self.tab] if self.tab is not None else []
 
     def profile(self):
@@ -304,9 +324,8 @@ class TabControlDialog(TabControl):
         try:
             grant = self.window_.delegate_tabs(
                 self.task_id,
-                whole_profile=bool(self.which.currentData()),
                 send_forms=self.send_forms,
-                tab=self.tab,
+                tabs=self.views(),
             )
             if grant.status == "requested":
                 # This dialog is the approval: nothing more to confirm.

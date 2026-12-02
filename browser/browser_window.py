@@ -5705,17 +5705,22 @@ class BrowserWindow(QMainWindow):
             self._take_back_tab(tab)
             tab.setFocus()
 
-    def delegate_tabs(self, task_id, *, whole_profile=False, send_forms=True, tab=None):
-        """Hand tabs to a task: tab (else the one in front), or the profile's
-        website tabs."""
+    def delegate_tabs(
+        self, task_id, *, whole_profile=False, send_forms=True, tab=None, tabs=None
+    ):
+        """Hand tabs to a task: tabs (those you ticked), tab (else the one in
+        front), or all the profile's website tabs."""
         if self.workspace_agents() == "never":
             raise ValueError("Agents are not allowed in this workspace.")
         service = self.profile_manager.registry.tasks
-        if whole_profile:
+        if tabs is not None:
+            tabs = list(tabs)
+        elif whole_profile:
+            from services.task_policy import MAX_SHARED_TABS
             from ui.tab_control import website_tabs
 
-            # Up to ten, the first ones, as Give tab control says.
-            tabs = website_tabs(self)[:10]
+            # Every one, the most recently used first, up to the safety cap.
+            tabs = website_tabs(self)[:MAX_SHARED_TABS]
         elif tab is not None:
             tabs = [tab] if tab in self.tabs else []
         else:

@@ -5,7 +5,8 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QDialog, QLabel
 
 from services.live_control import resolve
-from ui.tab_control import TabControl, agent_label
+from services.task_policy import MAX_SHARED_TABS
+from ui.tab_control import TabControl, agent_label, tab_list, ticked
 
 
 class LiveControlDialog(TabControl):
@@ -15,22 +16,39 @@ class LiveControlDialog(TabControl):
         self.task_id = record.task_id
         self.request_key = record.request_key
         self.agent = agent_label(service.profiles, record.task_id)
-        titles = [
-            v().title()[:160] or "Untitled website"
-            for v in record.views
-            if v() is not None
-        ]
+        self.offered = [v() for v in record.views if v() is not None]
         self.setWindowTitle(
             f"Let {self.agent} use "
-            + ("this tab?" if len(titles) == 1 else f"these {len(titles)} tabs?")
+            + (
+                "this tab?"
+                if len(self.offered) == 1
+                else f"these {len(self.offered)} tabs?"
+            )
         )
         self.resize(510, 420)
-        asked = QLabel("\n".join(titles))
-        asked.setTextFormat(Qt.TextFormat.PlainText)
-        asked.setWordWrap(True)
-        asked.setProperty("role", "quote")
         config = getattr(service.profiles, "config", None)
-        self.build(config, (asked,))
+        if len(self.offered) == 1:
+            asked = QLabel(self.offered[0].title()[:160] or "Untitled website")
+            asked.setTextFormat(Qt.TextFormat.PlainText)
+            asked.setWordWrap(True)
+            asked.setProperty("role", "quote")
+            intro = (asked,)
+            self.tab_list = None
+        else:
+            # Several tabs: each with a tick; untick any you keep to yourself.
+            note = (
+                "Untick any you'd rather keep to yourself."
+                if not record.left_out
+                else f"Untick any you'd rather keep to yourself. "
+                f"{record.left_out} more you used less recently aren't offered: "
+                f"Steed hands over up to {MAX_SHARED_TABS} at once."
+            )
+            self.tabs_note = QLabel(note)
+            self.tabs_note.setWordWrap(True)
+            self.tab_list = tab_list(self.offered)
+            self.tab_list.itemChanged.connect(lambda _: self.update_text())
+            intro = (self.tabs_note, self.tab_list)
+        self.build(config, intro)
         self.allow_button, self.deny_button = self.give_button, self.cancel_button
         self.update_text()
         self.finished.connect(
@@ -42,7 +60,9 @@ class LiveControlDialog(TabControl):
         )
 
     def views(self):
-        return [v() for v in self.record.views if v() is not None]
+        if self.tab_list is None:
+            return list(self.offered)
+        return ticked(self.tab_list, self.offered)
 
     def profile(self):
         return self.record.profile
@@ -53,7 +73,11 @@ class LiveControlDialog(TabControl):
     def decide(self, approve):
         try:
             result = resolve(
-                self.service, self.record, approve=approve, send_forms=self.send_forms
+                self.service,
+                self.record,
+                approve=approve,
+                send_forms=self.send_forms,
+                chosen=self.views() if approve and self.tab_list is not None else None,
             )
         except (ValueError, RuntimeError, OSError) as error:
             self.failed(error)

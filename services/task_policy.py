@@ -183,6 +183,19 @@ def public_reading(scope):
     )
 
 
+# The most of your own tabs one chat can be handed at once (Give tab control,
+# browser.request_control): a safety cap well above everyday use. Private
+# windows an agent opens for itself stay at ten.
+MAX_SHARED_TABS = 50
+PRIVATE_SESSIONS = 10
+
+
+def live_operations(tabs):
+    """The actions a handover of this many tabs allows: 100, and two more
+    for each tab (taking it over is one, reading it another)."""
+    return min(10000, 100 + 2 * tabs)
+
+
 @dataclass(frozen=True)
 class TaskScope:
     origins: tuple[str, ...]
@@ -260,7 +273,13 @@ class TaskScope:
             ("duration_seconds", 600, 86400),
             ("max_operations", 100, 10000),
             ("max_requests", 1000, 100000),
-            ("max_sessions", 1, 10),
+            # Your own tabs handed over (a named profile) may be more than
+            # the private windows an agent opens for itself.
+            (
+                "max_sessions",
+                1,
+                PRIVATE_SESSIONS if profile == "private" else MAX_SHARED_TABS,
+            ),
             ("max_download_bytes", 25 * 1024 * 1024, 100 * 1024 * 1024),
             ("max_upload_bytes", 5 * 1024 * 1024, 25 * 1024 * 1024),
         ):

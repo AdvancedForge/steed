@@ -322,8 +322,12 @@ saying so, never an endless wait. Skills that use the page read it the same
 way.
 
 To act in the user's current tab, call `steed_browser_request_control` with a
-stable `request_id` and `selection="current_tab"` (or `profile_tabs`, up to ten
-website tabs). One popup, "Let Codex use this tab?", names the tabs, says in
+stable `request_id` and `selection="current_tab"` (the website tab in front;
+with a Steed page such as Memory in front, the website tab used last) or
+`profile_tabs` (every website tab of the profile, frozen and unloaded ones
+too, which wake when taken over; at most 50, the most recently used). One
+popup, "Let Codex use this tab?", names the tabs (several: each with a tick to
+untick the ones the person keeps), says in
 one plain sentence what the agent may do and offers the same **Buttons and forms**
 choice as Give tab control (details on request). Poll
 `steed_browser_control_status`, then use `steed_browser_tabs` and
@@ -1022,8 +1026,12 @@ preserves that task page.
 
 1. Open the agent sidebar and select a connected task.
 2. Click **Give tab control…**. In "Let Codex use your tabs?" choose this tab or
-   all currently open website tabs on this named profile, across its windows
-   (maximum ten), and under **Buttons and forms** either **Ask me to press
+   all open website tabs on this named profile, across its windows: each is
+   listed with a tick, the most recently used first, so you can untick any you
+   keep to yourself (Steed hands over up to 50 at once and says so when you
+   have more; the 50 you used most recently are ticked). Frozen and unloaded
+   tabs can be handed over too: they wake when the agent takes them over. Then,
+   under **Buttons and forms** either **Ask me to press
    buttons and send forms** (chosen until you choose otherwise) or **Let it
    press buttons and send forms**; your last choice is chosen next time, here
    and when an agent asks for your tabs. The dialog says in one plain sentence what the

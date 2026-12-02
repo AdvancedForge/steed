@@ -813,7 +813,7 @@ TOOLS = (
     ),
     tool(
         "browser.request_control",
-        "Ask the user in one popup to give this task control of the selected browsing tab or up to ten website tabs on the current profile. Tabs the person already handed to this task are approved at once, without a popup. Pin a stable request_id; poll browser.control_status, then browser.tabs. No tab titles/URLs are exposed before approval. This can replace a prior grant and close old task sessions. Take Back is unconditional. Use private live sessions for isolated browsing.",
+        "Ask the user in one popup to give this task control of the website tab in front (current_tab; with a Steed page in front, the website tab they used last) or of all the profile's website tabs (profile_tabs: the person may untick some; at most 50, the most recently used). Tabs the person already handed to this task are approved at once, without a popup. Pin a stable request_id; poll browser.control_status, then browser.tabs. No tab titles/URLs are exposed before approval. This can replace a prior grant and close old task sessions. Take Back is unconditional. Use private live sessions for isolated browsing.",
         {
             "request_id": string(64),
             "selection": {**string(), "enum": ["current_tab", "profile_tabs"]},

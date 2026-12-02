@@ -2,6 +2,7 @@
 
 import json
 import unittest
+import unittest.mock
 
 import test_task_profiles as fixtures
 from PyQt6 import sip
@@ -1129,7 +1130,10 @@ class LiveTabsTests(unittest.TestCase):
         second.close()
         self.assertEqual(len(self.command("browser.tabs", task_id=task)["tabs"]), 1)
 
-    def test_all_website_tabs_gives_the_first_ten_of_more(self):
+    def test_all_website_tabs_are_offered_and_you_untick_the_ones_you_keep(self):
+        # Round 8: "All website tabs in this profile (up to 10)" gave the
+        # first ten of eleven. Now every one is listed with a tick.
+        from PyQt6.QtCore import Qt
         from PyQt6.QtWidgets import QDialog
 
         from ui.tab_control import TabControlDialog
@@ -1145,19 +1149,89 @@ class LiveTabsTests(unittest.TestCase):
         )
         task = self.task()
         dialog = TabControlDialog(window, task, "Codex")
+        self.assertTrue(dialog.tab_list.isHidden())
         dialog.which.setCurrentIndex(1)
         self.assertEqual(
-            dialog.which.currentText(), "All website tabs in this profile (up to 10)"
+            dialog.which.currentText(), "All 12 website tabs in this profile"
         )
-        self.assertIn("these 10 pages", dialog.summary.text())
+        self.assertFalse(dialog.tab_list.isHidden())
+        self.assertEqual(dialog.tab_list.count(), 12)
+        self.assertIn("these 12 pages", dialog.summary.text())
+        # The one you keep to yourself: unticked, it isn't handed over.
+        kept = dialog.all_tabs[3]
+        dialog.tab_list.item(3).setCheckState(Qt.CheckState.Unchecked)
+        self.assertIn("these 11 pages", dialog.summary.text())
         dialog.give_button.click()
         self.assertEqual(dialog.error.text(), "")
         self.assertEqual(dialog.result(), QDialog.DialogCode.Accepted)
         tabs = self.command("browser.tabs", task_id=task)["tabs"]
-        self.assertEqual(
-            [tab["tab_id"] for tab in tabs],
-            [view.agent_tab_id for view in window.tabs[:10]],
+        self.assertEqual(len(tabs), 11)
+        self.assertNotIn(kept.agent_tab_id, {tab["tab_id"] for tab in tabs})
+        self.assertTrue(all(tab["session_id"] for tab in tabs))
+        self.assertIsNone(self.service.backend.live_session(kept))
+
+    def test_more_tabs_than_the_safety_cap_says_so_in_plain_words(self):
+        from PyQt6.QtCore import Qt
+
+        from services.task_policy import MAX_SHARED_TABS
+        from ui.tab_control import TabControlDialog
+
+        window, _ = self.window()
+        with unittest.mock.patch("ui.tab_control.MAX_SHARED_TABS", 2):
+            for _ in range(2):
+                window._new_tab(url=self.origin + "/live")
+            dialog = TabControlDialog(window, self.task(), "Codex")
+        dialog.which.setCurrentIndex(1)
+        self.assertIn("up to 2 tabs at once", dialog.tabs_note.text())
+        # The two used most recently are ticked, the third isn't.
+        states = [
+            dialog.tab_list.item(i).checkState() for i in range(dialog.tab_list.count())
+        ]
+        self.assertEqual(states.count(Qt.CheckState.Checked), 2)
+        self.assertGreater(MAX_SHARED_TABS, 10)
+
+    def test_frozen_unloaded_and_not_yet_loaded_tabs_can_be_shared_and_read(self):
+        from browser import webengine
+
+        window, front = self.window()
+        frozen = window._new_tab(url=self.origin + "/live", return_tab=True)
+        unloaded = window._new_tab(url=self.origin + "/live", return_tab=True)
+        waiting = window._new_tab(
+            url=self.origin + "/live", return_tab=True, defer=True
         )
+        window._switch_tab(window.tabs.index(front))
+        self.wait_for(
+            lambda: (
+                frozen.title() == "Live fixture" and unloaded.title() == "Live fixture"
+            )
+        )
+        webengine.set_tab_state(frozen.page(), webengine.FROZEN)
+        webengine.set_tab_state(unloaded.page(), webengine.UNLOADED)
+        self.wait_for(
+            lambda: webengine.tab_state(unloaded.page()) == webengine.UNLOADED
+        )
+        self.assertIsNotNone(waiting.pending_url)
+        task = self.task()
+        grant = window.delegate_tabs(task, whole_profile=True)
+        if grant.status == "requested":
+            self.service.approve_grant(task, grant.grant_id)
+        tabs = {
+            t["tab_id"]: t for t in self.command("browser.tabs", task_id=task)["tabs"]
+        }
+        for view in (frozen, unloaded, waiting):
+            self.assertIn(view.agent_tab_id, tabs)
+            self.assertTrue(tabs[view.agent_tab_id]["session_id"])
+            # Woken to be used: it runs again, and its page can be read.
+            self.assertIsNone(view.pending_url)
+            self.wait_for(
+                lambda v=view: (
+                    webengine.tab_state(v.page()) == webengine.ACTIVE
+                    and v.title() == "Live fixture"
+                    and not v.page().isLoading()
+                )
+            )
+            snapshot = self.inspect(task, tabs[view.agent_tab_id]["session_id"])
+            self.assertIn("Current live document", json.dumps(json_value(snapshot)))
 
     def test_user_navigation_returns_control_before_address_change(self):
         window, view = self.window()

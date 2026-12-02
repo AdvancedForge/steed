@@ -8,8 +8,10 @@ from PyQt6 import sip
 from browser import webengine
 from services.command_broker import require_owner_thread
 from services.task_policy import (
+    MAX_SHARED_TABS,
     TaskPermissionError,
     TaskScope,
+    live_operations,
     network_needs_permission,
     origin_url,
 )
@@ -22,6 +24,56 @@ LIVE_ACTIONS = frozenset(
     {"live", "navigate", "inspect", "read", "attach", "edit", "scroll", "visual"}
 )
 SEND_ACTIONS = frozenset({"submit", "computer"})
+
+
+def is_website(tab):
+    """A tab showing a website, which can be handed to an agent; Steed's own
+    pages (New Tab, Settings, the agents' tab) have no web address to give."""
+    return (
+        tab is not None
+        and not getattr(tab, "agent_panel", False)
+        and not getattr(tab, "workspace_name", None)
+        and getattr(tab, "native_panel", None) is None
+        and tab.url().scheme() in ("http", "https")
+    )
+
+
+def website_tabs(profiles, profile):
+    """Every website tab of a profile, in all its windows, the one you used
+    most recently first (frozen, unloaded and not-yet-loaded tabs too: they
+    wake when an agent takes them over)."""
+    tabs = [
+        tab
+        for owner in profiles.owners
+        if owner.current_profile_name == profile
+        for tab in getattr(owner.parent(), "tabs", ())
+        if is_website(tab)
+    ]
+    return sorted(tabs, key=lambda t: -getattr(t, "last_active", 0))
+
+
+def offered_tab(window):
+    """The tab to hand over for "this tab": the one in front when it shows a
+    website, else the website tab in this window you had in front of you
+    last (New Tab or a Steed page is in front), else None. (tab, in_front)."""
+    tab = window.tabs[window.current_tab_index] if window.tabs else None
+    if getattr(tab, "agent_panel", False):
+        tab = getattr(tab, "agent_source", None)
+    if is_website(tab):
+        return tab, True
+    shown = [t for t in window.tabs if is_website(t)]
+    if not shown:
+        return None, False
+    return max(shown, key=lambda t: getattr(t, "last_active", 0)), False
+
+
+def wake(view):
+    """A tab about to be used by an agent loads if it was waiting to (restored
+    but never shown), and runs again if it was frozen or unloaded."""
+    load = getattr(view, "load_pending", None)
+    if load is not None and load():
+        return
+    webengine.wake(view.page())
 
 
 class LiveTabs:
@@ -40,8 +92,10 @@ class LiveTabs:
         if service.profiles is None or not hasattr(service.backend, "adopt_session"):
             raise ValueError("Live delegation requires a browser window")
         views = list(views)
-        if not 1 <= len(views) <= 10 or len({id(view) for view in views}) != len(views):
-            raise ValueError("Choose between one and ten tabs")
+        if not views or len({id(view) for view in views}) != len(views):
+            raise ValueError("Choose at least one tab")
+        if len(views) > MAX_SHARED_TABS:
+            raise ValueError(f"Choose up to {MAX_SHARED_TABS} tabs")
         profiles, origins = set(), set()
         for view in views:
             if sip.isdeleted(view):
@@ -95,6 +149,9 @@ class LiveTabs:
             allow_private_network=values.get("allow_private_network", False)
             or any(network_needs_permission(origin) for origin in origins),
             max_sessions=max(len(views), values.get("max_sessions", 1)),
+            max_operations=max(
+                live_operations(len(views)), values.get("max_operations", 100)
+            ),
         )
         # Validate everything before retiring prior authority. Replacement is
         # a fresh scope review, not an implicit privilege upgrade.
@@ -215,6 +272,8 @@ class LiveTabs:
         service._active(task_id)
         view, profile = self._view(task_id, tab_id)
         existing = service.backend.live_session(view)
+        if existing is None:
+            wake(view)
         if existing is not None:
             service._owned(task_id, existing)
             return service.backend.inspect(existing)
