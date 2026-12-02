@@ -1401,8 +1401,9 @@ then what it is, which profile it goes in and its version, with **Add
 Extension** and Cancel. uBlock Origin Lite, for one, asks for user
 scripts: its built-in lists still block, and only its custom filters need
 them. Cancel (or a failed download) leaves the bar offering the extension
-again. Once it is added, pages you opened before don't have it until they load
-again (as in Chrome): the bar says so and offers **Reload N Tabs**, the open
+again. While it installs the status bar says "Adding Vimium…", and "Vimium is
+added." once it is in. Once it is added, pages you opened before don't have it
+until they load again (as in Chrome): the bar says so and offers **Reload N Tabs**, the open
 tabs of this profile it runs on (its content scripts' sites, or with none the
 sites it may use; not the store's own pages). The offer stays on the tab it
 was added in until you reload them, close the bar, or that tab closes or
