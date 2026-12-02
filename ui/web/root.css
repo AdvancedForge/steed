@@ -61,7 +61,7 @@
   --scrim: rgb(0 0 0 / 40%); --scrim-blur: 8px;
   /* Glass: chrome, menus and popovers. */
   --glass-blur: 24px; --glass-saturate: 1.4;
-  --glass-fill: color-mix(in srgb, var(--overlay) 88%, transparent);
+  --glass-fill: color-mix(in srgb, var(--overlay) 94%, transparent);
   --glass-edge: color-mix(in srgb, var(--ink) 10%, transparent);
   /* Motion: what you point at answers at once; popovers grow from their
      anchor and leave faster than they came. */

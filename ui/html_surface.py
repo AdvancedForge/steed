@@ -106,6 +106,9 @@ FAILURES = {
 # How long a page that can be closed (a dialog's) loads before its Close
 # button shows beside "Loading…".
 SLOW_MS = 3000
+# Pages whose <select>s stay the engine's own; every other page gets Steed's
+# choice controls (controls.js). The agent panel styles its own for now.
+NATIVE_SELECT_PAGES = frozenset({"agents"})
 
 
 def failure_text(name, reason, opened=False):
@@ -384,7 +387,8 @@ class HtmlSurface(QWidget):
             html = html.replace(
                 "{{STYLE}}",
                 (assets / "root.css").read_text(encoding="utf-8")
-                + (assets / "theme.css").read_text(encoding="utf-8"),
+                + (assets / "theme.css").read_text(encoding="utf-8")
+                + (assets / "controls.css").read_text(encoding="utf-8"),
             )
             extra_style = assets / f"{self.asset}.css"
             if extra_style.exists():
@@ -412,7 +416,12 @@ class HtmlSurface(QWidget):
             html = (
                 html.replace(
                     '<html lang="en"',
-                    f'<html lang="en" data-effects="{level(Config())}"{theme}',
+                    f'<html lang="en" data-effects="{level(Config())}"{theme}'
+                    + (
+                        ' data-selects="native"'
+                        if self.asset in NATIVE_SELECT_PAGES
+                        else ""
+                    ),
                     1,
                 )
                 .replace(
@@ -431,6 +440,9 @@ class HtmlSurface(QWidget):
                 .replace(
                     "</body>",
                     '<script nonce="{{NONCE}}">'
+                    + (assets / "controls.js").read_text(encoding="utf-8")
+                    + "</script>"
+                    + '<script nonce="{{NONCE}}">'
                     + (assets / "lumen.js").read_text(encoding="utf-8")
                     + "</script></body>",
                     1,

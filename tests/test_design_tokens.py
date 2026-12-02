@@ -300,7 +300,7 @@ class TokenTests(unittest.TestCase):
 
 
 # The stylesheets every Steed surface shares: values come from the tokens.
-SHARED = ("theme.css", "lumen.css", "dialog.css", "menu.css")
+SHARED = ("theme.css", "lumen.css", "dialog.css", "menu.css", "controls.css")
 
 
 def stray_values(css):
@@ -313,7 +313,9 @@ def stray_values(css):
     for value in re.findall(r"border(?:-\w+-\w+)?-radius:\s*([^;}]+)", css):
         if not all(
             part in ("0", "inherit") or part.startswith("var(--radius-")
-            for part in value.split()
+            for part in re.sub(
+                r"calc\(var\(--radius-[\w-]+\)[^)]*\)", "var(--radius-)", value
+            ).split()
         ):
             found.append("radius " + value)
     found += re.findall(r"font-size:\s*(?!0[;}\s])\d[^;}]*", css)
@@ -340,6 +342,7 @@ class TypeTests(unittest.TestCase):
     def test_no_text_smaller_than_the_scale(self):
         # The "Saved." line under Settings was about 10 px (design review).
         sheets = [
+            "controls.css",
             "root.css",
             "theme.css",
             "lumen.css",

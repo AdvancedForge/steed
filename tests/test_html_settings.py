@@ -17,6 +17,15 @@ from browser.config import DEFAULT_SEARCH_ENGINE
 from ui.settings_dialog import DEFAULTS, SettingsDialog
 
 
+def has_keyboard(field):
+    """Script: whether a field has the keyboard, or a select's control does
+    (Steed's pages show their own for selects: controls.js)."""
+    return (
+        f"(f => document.activeElement === f || !!window.steedControls"
+        f"?.controlOf(f)?.contains(document.activeElement))({field})"
+    )
+
+
 def themed(window):
     """A dark (or custom) theme is applied, beyond the always-present scroll
     bar rules."""
@@ -1135,9 +1144,7 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertEqual(window.config.get("agent_chat_cost_ask"), 3.5)
         # A chat's "Ask me before it passes an amount…" opens it here.
         window._open_settings("agents", intent="spending")
-        self.wait_for(
-            lambda: self.value(dialog, "document.activeElement === $('chat_cost_ask')")
-        )
+        self.wait_for(lambda: self.value(dialog, has_keyboard("$('chat_cost_ask')")))
         # Agent activity: the same two, set there too.
         page = ActivityDialog(self.service, window, config=window.config)
         self.assertEqual(page.limits["chat"].currentData(), "3.5")
@@ -1861,7 +1868,8 @@ class HtmlSettingsTests(unittest.TestCase):
             self.wait_for(lambda: asked.called)
         self.assertEqual(access_levels.agent_mode(window.config), "public")
         self.wait_for(lambda: self.value(dialog, menu + ".value") == "public")
-        self.assertTrue(self.value(dialog, f"document.activeElement === {menu}"))
+        # (On its control: Steed's pages show their own, controls.js.)
+        self.assertTrue(self.value(dialog, has_keyboard(menu)))
         self.assertEqual(
             self.value(
                 dialog, "document.getElementById('agent_mode_help').textContent"

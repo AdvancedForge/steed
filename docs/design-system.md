@@ -93,7 +93,7 @@ Focus rings follow the element's own corners plus 2 px: `--focus-ring`
 | `--scrim` | black at 40% | Behind a modal dialog |
 | `--scrim-blur` | 8px | The scrim's blur |
 | `--glass-blur`, `--glass-saturate` | 24px, 1.4 | Glass: chrome, menus, popovers |
-| `--glass-fill`, `--glass-edge` | the overlay at 88%, a 10% hairline | |
+| `--glass-fill`, `--glass-edge` | the overlay at 94%, a 10% hairline | Solid enough that words behind never show through |
 
 Dark mode deepens the three shadows (they are what separates layers there).
 
@@ -124,3 +124,61 @@ short fades, nothing moves.
 | `--space-card` | 12px | 20px | 28px |
 
 The page's `data-density` attribute picks the column.
+
+## Components
+
+### Menus
+
+Every menu is one component (`ui/html_menu.py`, `ui/web/menu.*`): the ☰
+menu and its sub-menus, right-click menus on pages, links, images,
+selections and tabs, the site, key and extensions menus, the media button's
+menu, the workspace button's, History, Bookmarks and Downloads rows' menus,
+and Steed's pages' own Copy / Select All menu. A panel with
+`--radius-card` corners and 6 px inside, rows of `--row-menu` (32 px at
+Comfortable) with a `--radius-control` highlight in `--accent-soft`,
+shortcuts in `--text-tertiary` with tabular numerals, a 12 px chevron icon
+for sub-menus, and the zoom row's −, 100% and + as 28 px targets.
+
+Icons go on every row of a panel or on none: a panel shows its icons only
+when each of its rows has one (`ICONS` in `ui/menu_layout.py`), so the ☰
+menu has an icon on every row and right-click menus have none, as in
+Chrome. `ui.html_menu.show_context_menu(menu, widget, point)` shows any
+`QMenu` as this component from inside a browser window, and
+`ui.html_menu.attach(button, menu, window)` opens one under a toolbar
+button.
+
+Still native, on purpose: the plain interface (Settings → View → Simpler
+tabs and menus, `ui.interface_mode.native()`), where every menu is Qt's;
+the top menu bar (Ctrl+Shift+M), a Qt menu bar; and the bookmarks bar's
+folders, which open a bookmark in a background tab on a middle-click or
+Ctrl+click, which only a Qt menu tells apart. A menu shown while a modal
+dialog is open stays Qt's (the dialog would block Steed's).
+
+### Choices
+
+Steed's pages never show the engine's `<select>` (a bright OS-blue list in a
+dark glass page). `ui/web/controls.js` and `controls.css`, loaded into
+every Steed page, turn each one into:
+
+- a **segmented control** for two to four short choices (each label up to
+  24 characters, 56 in all): a `radiogroup` of `radio` buttons; ← → ↑ ↓,
+  Home and End choose;
+- a **glass list** for more (or longer) choices: a `combobox` button that
+  opens a `listbox` popover in `--glass-fill` with `--radius-card` corners,
+  rows with a `--radius-control` highlight in `--accent-soft`, a tick on the
+  chosen one, a swatch for colour values (`#rrggbb`, or `data-swatch` on an
+  option), and labels like "Full: a glow in each site's colour" shown as a
+  name over what it does. ↓ ↑ Enter or Space open it; ↓ ↑ Home End Page Up
+  and Page Down move; letters jump (type-ahead); Enter or Space choose;
+  Escape closes without choosing (and goes no further); Tab leaves.
+
+Both are named by the select's `<label>` (`aria-labelledby`). The select
+stays in the page, hidden, as the source of truth: its id, value, options
+and events are what the page's code and tests use. Setting `select.value`
+(or `selectedIndex`, or an option's `selected`), replacing its options,
+or disabling or hiding it shows in the control; a choice in the control
+sets the select and fires `input` and `change` as a person's would.
+`<select data-control="segmented">` or `"list"` picks one by hand;
+`<html data-selects="native">` leaves a page's selects alone (the agent
+panel's, for now: `NATIVE_SELECT_PAGES` in `ui/html_surface.py`);
+`window.steedControls.enhance(select)` turns one on by hand.
