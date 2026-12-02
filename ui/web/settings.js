@@ -319,7 +319,7 @@ if ($('chat_cost_ask')) {
 // Agents → Quick jobs: your sidebar agent (the default), or another; and how
 // hard they think (as each agent is set, by default).
 function syncQuickJobs(next) {
-  for (const id of ['quick_jobs', 'quick_effort']) {
+  for (const id of ['quick_jobs', 'quick_effort', 'chat_effort', 'chat_replies']) {
     const jobs = next?.[id], select = $(id);
     if (!jobs || !select) continue;
     const key = JSON.stringify(jobs.choices);
@@ -331,7 +331,7 @@ function syncQuickJobs(next) {
   }
 }
 if ($('quick_jobs')) {
-  for (const id of ['quick_jobs', 'quick_effort'])
+  for (const id of ['quick_jobs', 'quick_effort', 'chat_effort', 'chat_replies'])
     if ($(id)) $(id).addEventListener('change', () => command(id, {value: $(id).value}));
   const render = window.steedUI.render;
   window.steedUI.render = next => { const done = render(next); syncQuickJobs(next); return done; };

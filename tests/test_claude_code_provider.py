@@ -199,6 +199,48 @@ class ClaudeCodeProviderTests(unittest.TestCase):
         self.chat()
         self.assertEqual(self.drivers[-1].tool_set, ["Read", "Grep"])
 
+    def test_chats_think_and_answer_as_you_chose(self):
+        # Round 13: less effort and short replies use fewer tokens, and may
+        # answer less well: each agent's own setting unless you choose.
+        from PyQt6.QtCore import QProcess
+
+        from services.agent_provider import SHORT_REPLIES
+
+        def launched(effort, short):
+            driver = ClaudeCodeProvider(command=["claude"])
+            driver.effort, driver.short_replies = effort, short
+            folder = Path(self.directory.name)
+            with patch.object(QProcess, "start"):
+                driver.start(folder / "discovery.json", folder / "binding.json")
+            driver.deadline.stop()
+            arguments = driver.process.arguments()
+            driver.stopped = True
+            driver.deleteLater()
+            return arguments
+
+        plain = launched("", False)
+        self.assertNotIn("--effort", plain)
+        self.assertNotIn(
+            SHORT_REPLIES, plain[plain.index("--append-system-prompt") + 1]
+        )
+        chosen = launched("low", True)
+        self.assertEqual(chosen[chosen.index("--effort") + 1], "low")
+        self.assertIn(SHORT_REPLIES, chosen[chosen.index("--append-system-prompt") + 1])
+        # New chats get it from your settings.
+        values = {
+            "keep_agent_chats": False,
+            "chat_effort": "low",
+            "chat_replies": "short",
+        }
+        self.manager.registry.config = SimpleNamespace(
+            config_dir=Path(self.directory.name) / "settings",
+            get=lambda key, default=None: values.get(key, default),
+        )
+        self.chat()
+        self.assertEqual(
+            (self.drivers[-1].effort, self.drivers[-1].short_replies), ("low", True)
+        )
+
     def test_its_own_web_search_follows_the_mode(self):
         from browser import access_levels
 

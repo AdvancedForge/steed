@@ -118,6 +118,38 @@ PLAIN_WORDS = (
 )
 
 
+# How hard Steed's chats think, and how long their replies are (Settings →
+# Agents → Chats; config chat_effort and chat_replies): as each agent is set
+# (the default), or your choice. Less costs less (thinking is billed as
+# output) and may answer less well, so it is never the default.
+CHAT_EFFORT = "chat_effort"
+CHAT_REPLIES = "chat_replies"
+EFFORTS = (
+    ("", "As each agent is set"),
+    ("low", "Briefly (low effort, costs less)"),
+    ("medium", "Medium effort"),
+    ("high", "Hard (high effort, costs more)"),
+)
+REPLIES = (
+    ("", "As each agent writes them"),
+    ("short", "Short (a few sentences, costs less)"),
+)
+SHORT_REPLIES = (
+    " Keep replies short: a few sentences or a short list, unless the person "
+    "asks for more."
+)
+
+
+def chat_effort(config):
+    value = config.get(CHAT_EFFORT, "") if config is not None else ""
+    return value if value in dict(EFFORTS) else ""
+
+
+def short_replies(config):
+    value = config.get(CHAT_REPLIES, "") if config is not None else ""
+    return value == "short"
+
+
 def tools_note(agent, detail):
     """The chat's note when the agent's Steed tools failed to start: what
     the runtime said in plain words, its first line, without any technical

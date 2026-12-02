@@ -1025,6 +1025,17 @@ class HtmlSettingsTests(unittest.TestCase):
             )
             self.choose(dialog, "quick_effort", "")
             self.wait_for(lambda: window.config.get("quick_job_effort") == "")
+            # And chats (round 13): each agent's own until you choose.
+            for key, choice in (("chat_effort", "low"), ("chat_replies", "short")):
+                self.assertEqual(self.value(dialog, f"$('{key}').value"), "")
+                self.choose(dialog, key, choice)
+                self.wait_for(lambda k=key, c=choice: window.config.get(k) == c)
+                self.choose(dialog, key, "")
+                self.wait_for(lambda k=key: window.config.get(k) == "")
+            self.assertIn(
+                "Short (a few sentences, costs less)",
+                self.value(dialog, "$('chat_replies').textContent"),
+            )
 
     def test_spending_has_one_place_for_both_amounts(self):
         # The amount a chat may reach before Steed asks was a small link

@@ -16,6 +16,7 @@ from services.agent_activity import plan_name, remember_billing
 from services.agent_provider import (
     CHAT_BASICS,
     PLAIN_WORDS,
+    SHORT_REPLIES,
     STEED_ROUTES,
     AgentProvider,
     signin_problem,
@@ -166,6 +167,10 @@ class CodexProvider(AgentProvider):
         self.own_web_search = True
         # What it brings besides its tools (chosen_extras).
         self.extras = "browsing"
+        # How hard it thinks ("": its own setting) and whether replies are
+        # kept short (Settings → Agents → Chats).
+        self.effort = ""
+        self.short_replies = False
         # Its reply was stopped on purpose (Pause All Agents).
         self.interrupting = False
         self.resume_thread = None
@@ -228,6 +233,10 @@ class CodexProvider(AgentProvider):
             else Path(binding_file).parent
         )
         settings = launch_settings(self.own_web_search, self.extras)
+        if self.effort:
+            settings["model_reasoning_effort"] = self.effort
+        if self.short_replies:
+            settings["model_verbosity"] = "low"
         arguments = [] if self.command is None else list(self.command[1:])
         arguments.append("--no-daemon")
         for key, value in settings.items():
@@ -347,7 +356,8 @@ class CodexProvider(AgentProvider):
             "model": self.model,
             "developerInstructions": INSTRUCTIONS
             + calling_steed(self.server_name)
-            + ("" if self.own_web_search else NO_OWN_SEARCH),
+            + ("" if self.own_web_search else NO_OWN_SEARCH)
+            + (SHORT_REPLIES if self.short_replies else ""),
         }
         if self.resume_thread is not None:
             self._request(

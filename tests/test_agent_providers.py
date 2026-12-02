@@ -655,6 +655,29 @@ class AgentProviderTests(unittest.TestCase):
         self.chat()
         self.assertEqual(self.drivers[-1].extras, "all")
 
+    def test_codex_thinks_and_answers_as_you_chose(self):
+        # Round 13: Settings → Agents → Chats; Codex's own setting until then.
+        from services.agent_provider import SHORT_REPLIES
+
+        plain = self.launched(CodexProvider, True)
+        self.assertFalse(any("model_reasoning_effort" in a for a in plain))
+        self.assertFalse(any("model_verbosity" in a for a in plain))
+        driver = CodexProvider(command=["agent-program"])
+        driver.effort, driver.short_replies = "low", True
+        folder = Path(self.directory.name)
+        with patch.object(QProcess, "start"):
+            driver.start(folder / "discovery.json", folder / "binding.json")
+        driver.deadline.stop()
+        chosen = driver.process.arguments()
+        for override in ('model_reasoning_effort="low"', 'model_verbosity="low"'):
+            self.assertEqual(chosen[chosen.index(override) - 1], "-c")
+        sent = []
+        driver._request = lambda method, params, _then: sent.append(params)
+        driver._config({"config": {}})
+        self.assertIn(SHORT_REPLIES, sent[0]["developerInstructions"])
+        driver.stopped = True
+        driver.deleteLater()
+
     def test_chats_follow_the_own_web_search_setting(self):
         from browser import access_levels
 

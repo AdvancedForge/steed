@@ -16,6 +16,7 @@ from services.agent_activity import plan_name, remember_billing
 from services.agent_provider import (
     CHAT_BASICS,
     PLAIN_WORDS,
+    SHORT_REPLIES,
     AgentProvider,
     count,
     signin_problem,
@@ -192,6 +193,10 @@ class ClaudeCodeProvider(AgentProvider):
         self.own_web_search = True
         # The tools it brings to the chat (chosen_tools).
         self.tool_set = "browsing"
+        # How hard it thinks ("": its own setting) and whether replies are
+        # kept short (Settings → Agents → Chats).
+        self.effort = ""
+        self.short_replies = False
         # Its reply was stopped on purpose (Pause All Agents).
         self.interrupting = False
         self.session_id = None
@@ -304,7 +309,10 @@ class ClaudeCodeProvider(AgentProvider):
             *tool_arguments(self.tool_set, self.own_web_search),
             *(LEAN_ARGUMENTS if self.tool_set == "browsing" else ()),
             "--append-system-prompt",
-            INSTRUCTIONS + ("" if self.own_web_search else NO_OWN_SEARCH),
+            INSTRUCTIONS
+            + ("" if self.own_web_search else NO_OWN_SEARCH)
+            + (SHORT_REPLIES if self.short_replies else ""),
+            *(["--effort", self.effort] if self.effort else []),
         ]
         if self.model:
             arguments += ["--model", self.model]

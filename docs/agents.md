@@ -862,6 +862,15 @@ own integrations independently of Steed. Its normal capabilities are governed by
 Codex's settings; Steed is a communication and browser-tool provider, not an OS
 sandbox around the external agent.
 
+**Chats** (Settings → Agents → Chats; `chat_effort` and `chat_replies` in
+`config.json`) chooses how hard new Claude Code and Codex chats think and how
+long they answer: **As each agent is set** and **As each agent writes them**
+until you choose, or **Briefly (low effort, costs less)**, medium or high
+(Claude Code's `--effort`, Codex's `model_reasoning_effort`), and **Short (a
+few sentences, costs less)** (a line in their instructions, and Codex's
+`model_verbosity="low"`). Thinking is billed as output, so less effort and
+shorter replies use fewer tokens, and may answer less well: never the default.
+
 **Codex's extras** (Settings and tools; `codex_extras` in `config.json`) chooses
 what else Codex brings to new chats. Each is described in every request a chat
 makes, and a browser chat uses none of them, so **What a browser chat needs

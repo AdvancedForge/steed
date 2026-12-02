@@ -251,7 +251,7 @@ EFFORTS = (
     ("low", "Briefly (low effort, costs less)"),
     ("medium", "Medium effort"),
     ("high", "Hard (high effort, costs more)"),
-)
+)  # As services.agent_provider.EFFORTS (for chats).
 
 
 def quick_effort(config):
