@@ -957,9 +957,9 @@ TOOLS = (
     ),
     tool(
         "page.navigate",
-        "Follow an observed link with current references and read/navigation permission.",
+        "Follow an observed link with current references and read/navigation permission (snapshot_id: the latest page.inspect's when left out).",
         TARGET,
-        tuple(TARGET),
+        ("session_id", "target_id"),
     ),
     tool(
         "page.download",

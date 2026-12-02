@@ -134,18 +134,7 @@ class AutomationEditor(HtmlSettingsDialog):
         self.list = QListWidget()
         self.list.setProperty("empty", "No steps yet. Add the first below.")
         layout.addWidget(self.list, 1)
-        adding = QHBoxLayout()
-        self.step_kind = QComboBox()
-        for kind, label, _ in STEP_CHOICES:
-            self.step_kind.addItem(label, kind)
-        self.step_kind.currentIndexChanged.connect(self._kind_changed)
-        adding.addWidget(self.step_kind)
-        self.step_value = QLineEdit()
-        adding.addWidget(self.step_value, 1)
-        add = QPushButton("Add step")
-        add.clicked.connect(self.add_step)
-        adding.addWidget(add)
-        layout.addLayout(adding)
+        self.moves = []
         moves = QHBoxLayout()
         for text, callback in (
             ("Move up", lambda: self.move_step(-1)),
@@ -155,7 +144,35 @@ class AutomationEditor(HtmlSettingsDialog):
             button = QPushButton(text)
             button.clicked.connect(callback)
             moves.addWidget(button)
+            self.moves.append(button)
         layout.addLayout(moves)
+        # Adding a step is a box of its own, titled, under the steps and
+        # their buttons: folded behind "+ Add a step" once there are steps
+        # (round 13, ai: after Write it for me filled step 1, an empty "Read a
+        # page" list and https:// box under it read as a second step).
+        self.add_more = QPushButton("+ Add a step")
+        self.add_more.clicked.connect(lambda: self._show_adder(True))
+        layout.addWidget(self.add_more, 0, Qt.AlignmentFlag.AlignLeft)
+        self.adder = QGroupBox("Add a step")
+        adding = QVBoxLayout(self.adder)
+        self.step_kind = QComboBox()
+        for kind, label, _ in STEP_CHOICES:
+            self.step_kind.addItem(label, kind)
+        self.step_kind.currentIndexChanged.connect(self._kind_changed)
+        adding.addWidget(self.step_kind)
+        self.step_value = QLineEdit()
+        adding.addWidget(self.step_value)
+        buttons = QHBoxLayout()
+        add = QPushButton("Add this step")
+        add.clicked.connect(self.add_step)
+        buttons.addWidget(add)
+        self.hide_adder = QPushButton("Cancel")
+        self.hide_adder.clicked.connect(lambda: self._show_adder(False))
+        buttons.addWidget(self.hide_adder)
+        buttons.addStretch(1)
+        adding.addLayout(buttons)
+        layout.addWidget(self.adder)
+        self.adding = None  # Folded until you open it, once there are steps.
         self.status = QLabel("")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
@@ -229,6 +246,23 @@ class AutomationEditor(HtmlSettingsDialog):
         self.list.clear()
         for number, step in enumerate(self.steps, 1):
             self.list.addItem(f"{number}. {describe_step(step)}")
+        self._show_adder(self.adding)
+
+    def _show_adder(self, shown=None):
+        """The box that adds a step: open with no steps yet ("First step"),
+        else folded behind "+ Add a step" until you open it. shown: None
+        for the usual, True or False when you open or close it."""
+        self.adding = shown
+        has_steps = bool(self.steps)
+        open_ = shown if shown is not None and has_steps else not has_steps
+        self.adder.setTitle("Add a step" if has_steps else "First step")
+        self.adder.setVisible(open_)
+        self.hide_adder.setVisible(has_steps)
+        self.add_more.setVisible(not open_)
+        for button in self.moves:
+            button.setVisible(has_steps)
+        if open_ and shown:
+            self.step_kind.setFocus()
 
     def add_step(self):
         kind = self.step_kind.currentData()
@@ -245,6 +279,8 @@ class AutomationEditor(HtmlSettingsDialog):
         self.steps.append(step)
         self.step_value.clear()
         self.status.setText("")
+        # Building it step by step: the box stays open for the next.
+        self.adding = True
         self.refresh_steps()
 
     def move_step(self, offset):
@@ -293,6 +329,8 @@ class AutomationEditor(HtmlSettingsDialog):
                 trigger.get(TRIGGER_FIELDS[trigger["kind"]][0], "")
             )
         self.steps = list(automation["steps"])
+        # Written for you: the steps to check, with adding another folded.
+        self.adding = None
         self.refresh_steps()
 
     def write_for_me(self):

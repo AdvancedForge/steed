@@ -718,8 +718,8 @@ forensic erasure from SQLite journals, free pages or external copies.
 
 ### Persistent agent file library
 
-Use **Agents → Agent File Library…**, or **Settings and tools → File library** in the
-agent sidebar, to keep reusable files outside individual tasks:
+Use **Agents → Agent File Library…** (or Settings → Agents → More for your
+agents) to keep reusable files outside individual tasks:
 
 1. Choose **New library folder…** and name it, for example `Research`.
 2. Use **Add files…** or **Add folder…**. Imports copy regular files, subfolders

@@ -98,7 +98,7 @@ class HtmlAgentTests(unittest.TestCase):
                   userBody(box, {json.dumps(message)});
                   return box.querySelector('summary').textContent; }})()""",
             ),
-            "Horse (part sent: 7,012 of 214,503 characters)",
+            "Horse · read the first 3%",
         )
         # A page Steed couldn't read says so to you too, open, with why and
         # what to do: not only to the agent.
@@ -116,6 +116,258 @@ class HtmlAgentTests(unittest.TestCase):
             ),
             ["Drawn (couldn't be read)", True, NO_TEXT],
         )
+
+    def test_tokens_sit_in_the_message_box_and_quotes_read_as_quotes(self):
+        # Round 14 (design): the quote and attached-page chips stacked above
+        # the message box and took 70 px; a quote sent showed as "> evidence";
+        # "Read by agent" was grey 10 px text over the bubble.
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        quote = "From “Horse” (page attached):\n> some horses perform a pace."
+        sidebar.attach_quote(task, quote, "some horses perform a pace.")
+        self.wait_for(lambda: self.value(sidebar, "!$('attached').hidden"))
+        self.assertEqual(
+            self.value(
+                sidebar,
+                "(() => { const chip = $('attached').querySelector('.quote');"
+                " return [!!chip.closest('.composer-box'), chip.getBoundingClientRect().height,"
+                " !$('composer-chips').hidden, [...chip.querySelector('.chip-label').childNodes]"
+                ".filter(n => !n.classList?.contains('sr-only')).map(n => n.textContent).join('')];"
+                " })()",
+            ),
+            [True, 24, True, "“some horses perform a pace.”"],
+        )
+        sidebar.drop_quote()
+        self.wait_for(lambda: self.value(sidebar, "$('composer-chips').hidden"))
+        # Sent, a quote is a quote block with where it is from.
+        self.service.messages.post_user(task, quote + "\n\nWhat's a pace?")
+        self.service.messages.post_agent(
+            task, "agent_1", "It's a gait:\n> two beats a stride\n\nLike a trot.", 0
+        )
+        sidebar.refresh()
+        self.wait_for(
+            lambda: self.value(sidebar, "!!document.querySelector('blockquote.quoted')")
+        )
+        self.assertEqual(
+            self.value(
+                sidebar,
+                "(() => { const m = document.querySelector('.message.user');"
+                " const q = m.querySelector('blockquote.quoted');"
+                " return [q.firstChild.textContent, q.querySelector('cite').textContent,"
+                " m.querySelector('.typed').textContent, m.textContent.includes('>')]; })()",
+            ),
+            ["some horses perform a pace.", "Horse", "What's a pace?", False],
+        )
+        self.assertEqual(
+            self.value(
+                sidebar,
+                "document.querySelector('.message.agent .message-body blockquote')"
+                ".textContent",
+            ),
+            "two beats a stride",
+        )
+        # Read by the agent: a tick on the bubble, its words on hover.
+        self.service.messages.acknowledge(
+            task, {"messages": self.service.messages.read(task)["messages"][:1]}
+        )
+        sidebar.refresh()
+        self.wait_for(
+            lambda: self.value(
+                sidebar, "!!document.querySelector('.message.user.read .read-tick')"
+            )
+        )
+        self.assertEqual(
+            self.value(
+                sidebar,
+                "(() => { const m = document.querySelector('.message.user');"
+                " return [m.querySelector('.read-tick').getAttribute('aria-label'),"
+                " m.querySelector('.message-heading').hidden]; })()",
+            ),
+            ["Read by agent", True],
+        )
+
+    def test_a_reply_quoting_the_page_lights_it_up_there(self):
+        # Round 14 (both design reviews, a magical idea): answers that quote
+        # the page link back to the passage, which glows on the page. Steed
+        # matches quotes word for word against the page text it has; pointed
+        # at or clicked, the page scrolls there and the words glow.
+        from PyQt6.QtCore import QUrl
+
+        window, sidebar = self.loaded()
+        tab = window.tabs[window.current_tab_index]
+        page = (
+            "<title>Horse</title><p>" + "Filler words for height. " * 200 + "</p>"
+            "<p>Horses are able to sleep both standing up and lying down, with "
+            "younger horses tending to sleep significantly more than adults.</p>"
+        )
+        tab.setHtml(page, QUrl("https://horses.example/horse"))
+        self.wait_for(lambda: tab.title() == "Horse")
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        self.service.messages.post_user(
+            task,
+            "How do they sleep?\n\n[Attached tab: Horse — https://horses.example/horse]\n"
+            "Horses are able to sleep both standing up and lying down, with younger "
+            "horses tending to sleep significantly more than adults.",
+        )
+        self.service.messages.post_agent(
+            task,
+            "agent_1",
+            "Both ways:\n> Horses are able to sleep both standing up and lying down\n\n"
+            'And "a quote that is not on the page at all, made up" stays plain.',
+            0,
+        )
+        sidebar.refresh()
+        reply = sidebar.state["messages"][-1]
+        self.assertEqual(
+            reply["page_quotes"],
+            [
+                {
+                    "text": "Horses are able to sleep both standing up and lying down",
+                    "address": "https://horses.example/horse",
+                    "title": "Horse",
+                }
+            ],
+        )
+        self.wait_for(
+            lambda: self.value(
+                sidebar,
+                "!!document.querySelector('.message.agent blockquote.on-page')"
+                " && !document.querySelector('.message.agent .reply-show').hidden",
+            )
+        )
+        self.assertEqual(
+            self.value(sidebar, "document.querySelectorAll('.on-page').length"), 1
+        )
+        self.assertEqual(
+            self.value(sidebar, "document.querySelector('.reply-show').textContent"),
+            "Highlight on page",
+        )
+        found = []
+
+        def glowing():
+            found.clear()
+            tab.page().runJavaScript(
+                "[document.querySelectorAll('#steed-agent-highlight > div').length,"
+                " scrollY]",
+                found.append,
+            )
+            self.wait_for(lambda: found)
+            return found[0]
+
+        self.assertEqual(glowing()[0], 0)
+        self.value(sidebar, "document.querySelector('.reply-show').click(); true")
+        self.wait_for(lambda: glowing()[0] > 0)
+        self.wait_for(lambda: glowing()[1] > 0)  # Scrolled to it.
+        # Gone after a few seconds, nothing left in the page.
+        self.wait_for(lambda: glowing()[0] == 0)
+        # The page no longer has those words: Steed says so.
+        tab.setHtml(
+            "<title>Horse, changed</title><p>Changed.</p>",
+            QUrl("https://horses.example/horse"),
+        )
+        self.wait_for(lambda: tab.title() == "Horse, changed")
+        sidebar.highlight_on_page(
+            "Horses are able to sleep both standing up and lying down",
+            "https://horses.example/horse",
+        )
+        self.wait_for(lambda: "isn't on the page now" in sidebar.state.get("error", ""))
+
+    def test_a_reply_has_copy_retry_and_save_as_note(self):
+        # Round 14 (design): "Copy" was the only action under a reply.
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        self.service.messages.post_user(task, "Three facts about horses?")
+        self.service.messages.post_agent(task, "agent_1", "They sleep standing.", 0)
+        self.service.messages.post_user(task, "And ponies?")
+        self.service.messages.post_agent(task, "agent_2", "**Ponies** are small.", 0)
+        sidebar.refresh()
+        tools = (
+            "[...document.querySelectorAll('.message.agent')].map(m =>"
+            " [...m.querySelectorAll('.message-tools button')]"
+            ".filter(b => !b.hidden).map(b => b.textContent))"
+        )
+        self.wait_for(
+            lambda: (
+                self.value(sidebar, tools)
+                == [["Copy", "Save as note"], ["Copy", "Retry", "Save as note"]]
+            )
+        )
+        # Retry asks again, as a message of yours.
+        self.value(
+            sidebar,
+            "document.querySelector('.reply-retry:not([hidden])').click(); true",
+        )
+        self.wait_for(lambda: len(self.service.messages.read(task)["messages"]) == 5)
+        self.assertEqual(
+            self.service.messages.read(task)["messages"][-1]["text"],
+            "Try that again: answer my last message afresh.",
+        )
+        # Save as note: in the file library's Notes folder, as Markdown.
+        self.value(
+            sidebar,
+            "[...document.querySelectorAll('.reply-note')][1].click(); true",
+        )
+        library = self.service.library
+        self.wait_for(lambda: any(f["name"] == "Notes" for f in library.folders()))
+        folder = next(f["id"] for f in library.folders() if f["name"] == "Notes")
+        (row,) = library.list(folder)["entries"]
+        self.assertTrue(row["path"].endswith(".md"), row)
+        import base64
+
+        saved = library.read(folder, row["path"], row["revision"])
+        self.assertIn(
+            "**Ponies** are small.", base64.b64decode(saved["data_base64"]).decode()
+        )
+        self.assertEqual(
+            self.value(
+                sidebar, "[...document.querySelectorAll('.reply-note')][1].textContent"
+            ),
+            "Saved to Notes",
+        )
+
+    def test_part_of_a_page_says_how_much_and_send_all_reads_the_rest(self):
+        # Round 14 (design): "part sent: 7,692 of 99,873 characters" read as
+        # plumbing. It says how much in words ("read the first 8%"), the
+        # characters on hover, and Send all has the agent read the rest
+        # (Steed's page reader, which reads on without asking for a page sent
+        # in the chat) and answer again.
+        from ui.page_text import trimmed
+
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        self.service.messages.post_user(
+            task,
+            "What evidence?\n\n[Attached tab: Horse - Wikipedia — "
+            "https://en.wikipedia.org/wiki/Horse]\nHorses." + trimmed(7692, 99873),
+        )
+        sidebar.refresh()
+        summary = "document.querySelector('.message.user details.attachment summary')"
+        self.wait_for(
+            lambda: (
+                self.value(sidebar, f"{summary}?.textContent || ''")
+                == "Horse - Wikipedia · read the first 8%"
+            )
+        )
+        self.assertEqual(
+            self.value(sidebar, f"{summary}.title"),
+            "Its first 7,692 of 99,873 characters went with your message "
+            "(https://en.wikipedia.org/wiki/Horse).",
+        )
+        self.input(sidebar, "My next question")
+        self.value(sidebar, "document.querySelector('.send-all').click(); true")
+        self.wait_for(lambda: len(self.service.messages.read(task)["messages"]) == 2)
+        self.assertEqual(
+            self.service.messages.read(task)["messages"][-1]["text"],
+            "Read all of “Horse - Wikipedia” (https://en.wikipedia.org/wiki/Horse), "
+            "not only the start I sent, and answer my question again with all of it.",
+        )
+        self.assertEqual(sidebar.draft, "My next question")  # Yours stays.
+        # Only web addresses.
+        self.assertFalse(sidebar.send_all("file:///etc/passwd", "x"))
 
     def test_a_page_the_agent_read_is_a_line_in_the_chat(self):
         _, sidebar = self.loaded()
@@ -191,6 +443,49 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertFalse(sidebar.surface.asleep)
         sidebar.show()
 
+    def test_a_reply_under_way_has_stop_beside_the_message_box(self):
+        # Round 13 (ai): no obvious way to stop a running answer (Stop chat,
+        # in the ⋯, ends the chat). While a reply is under way, Send is Stop:
+        # it stops the reply and the chat stays; typing makes it Send again.
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.service.messages.post_user(task, "Plan a trip")
+        with patch.object(sidebar, "_reply_under_way", return_value=True, create=True):
+            sidebar.refresh()
+            self.wait_for(
+                lambda: self.value(sidebar, "$('send').classList.contains('stop')")
+            )
+            self.assertEqual(
+                self.value(
+                    sidebar,
+                    "[$('send').getAttribute('aria-label'), $('send').disabled,"
+                    " getComputedStyle(document.querySelector('.stop-square')).display,"
+                    " getComputedStyle(document.querySelector('.send-arrow')).display]",
+                ),
+                ["Stop the reply", False, "block", "none"],
+            )
+            with patch.object(
+                sidebar.providers, "stop_reply", return_value=True, create=True
+            ) as stop:
+                self.click(sidebar, "send")
+                self.wait_for(lambda: stop.called)
+            stop.assert_called_once_with(task)
+            self.assertEqual(self.service.store.get(task).status, "created")
+            self.input(sidebar, "And a hotel?")
+            self.assertEqual(
+                self.value(
+                    sidebar,
+                    "[$('send').classList.contains('stop'),"
+                    " $('send').getAttribute('aria-label')]",
+                ),
+                [False, "Send"],
+            )
+        self.input(sidebar, "")
+        sidebar.refresh()
+        self.wait_for(
+            lambda: not self.value(sidebar, "$('send').classList.contains('stop')")
+        )
+
     def test_a_chat_whose_agent_stopped_unused_keeps_its_message_box(self):
         # Round 11 (power): idle agents held 526 MB. One left unused stops;
         # its chat keeps the message box, and a message starts it again.
@@ -204,8 +499,19 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertTrue(self.value(sidebar, "$('ended').hidden"))
         self.assertEqual(
             self.value(sidebar, "$('activity-title').textContent"),
-            "The agent stopped to free memory",
+            "The agent is paused",
         )
+        # A new chat that paused another to start says so plainly (round 13,
+        # ai: "'…' rests to make room (Steed runs two chats at once)").
+        sidebar._state["set_aside"] = "Which of those tabs had a price"
+        sidebar._publish()
+        self.wait_for(
+            lambda: self.value(sidebar, "$('others-note').textContent").startswith(
+                "Paused “Which of those tabs had a price” to start this one; it "
+                "picks up where it left off when you go back to it."
+            )
+        )
+        sidebar._state["set_aside"] = ""
         # It couldn't start again (no room, say): your message comes back.
         with patch.object(sidebar, "_wake_and_send", return_value=False) as wake:
             self.input(sidebar, "Where were we?")
@@ -227,35 +533,8 @@ class HtmlAgentTests(unittest.TestCase):
             ).startswith("YouSending…Where were we?")
         )
         sidebar._held_sends.clear()
-        # Stop unused agents: a choice in Settings and tools, ten minutes
-        # until you choose.
-        self.assertEqual(self.value(sidebar, "$('rest-choice').value"), "10")
-        self.assertEqual(
-            self.value(
-                sidebar, "[...$('rest-choice').options].map(o => o.textContent)"
-            ),
-            [
-                "After 5 minutes",
-                "After 10 minutes (default)",
-                "After 30 minutes",
-                "After an hour",
-                "Never",
-            ],
-        )
-        self.value(
-            sidebar,
-            "$('rest-choice').value = '0';"
-            " $('rest-choice').dispatchEvent(new Event('change')); true",
-        )
-        self.wait_for(lambda: window.config.get("agent_rest_minutes") == 0)
-        # One of your own in config.json shows as yours.
-        window.config.set("agent_rest_minutes", 45)
-        sidebar._publish()
-        self.wait_for(lambda: self.value(sidebar, "$('rest-choice').value") == "45")
-        self.assertEqual(
-            self.value(sidebar, "$('rest-choice').selectedOptions[0].textContent"),
-            "After 45 minutes (yours)",
-        )
+        # Stop unused agents is chosen in Settings → Agents → New chats
+        # (test_html_settings), not in the sidebar (round 14).
 
     def test_a_quiet_reply_says_so_with_retry_and_stop(self):
         # Round 11 (power): "Codex is thinking…" for 40+ seconds and nothing
@@ -570,7 +849,8 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(lambda: self.value(sidebar, offered) == "Earbuds")
         self.click(sidebar, "decline-page")
         self.wait_for(lambda: self.value(sidebar, "$('page-offer').hidden"))
-        # Settings and tools: add it for you (a chip you can remove), or not.
+        # Settings → Agents → New chats: add it for you (a chip you can
+        # remove), or not.
         sidebar.set_page_offer("attach")
         tab.setHtml(
             "<title>Speakers</title><p>Loud.</p>", QUrl("https://reviews.example/loud")
@@ -709,7 +989,7 @@ class HtmlAgentTests(unittest.TestCase):
             self.value(
                 sidebar,
                 """(() => { const chip = $('attached').querySelector('.quote');
-                  const box = $('attached').getBoundingClientRect();
+                  const box = $('composer-chips').getBoundingClientRect();
                   const x = chip.querySelector('button').getBoundingClientRect();
                   return x.width > 0 && x.right <= box.right + 1; })()""",
             )
@@ -1045,7 +1325,9 @@ class HtmlAgentTests(unittest.TestCase):
         window, sidebar = self.loaded()
         task = self.connect_task(sidebar)
         self.wait_for(lambda: self.value(sidebar, "state.active"))
-        self.assertTrue(self.value(sidebar, "document.getElementById('usage').hidden"))
+        self.assertTrue(
+            self.value(sidebar, "document.getElementById('usage-wrap').hidden")
+        )
         for tokens, cost in ((50000, 0.12), (8000, 0.04)):
             self.service.store.record_event(
                 task,
@@ -1058,7 +1340,7 @@ class HtmlAgentTests(unittest.TestCase):
             lambda: (
                 self.value(
                     sidebar,
-                    "!document.getElementById('usage').hidden &&"
+                    "!document.getElementById('usage-wrap').hidden &&"
                     " document.getElementById('usage-text').textContent",
                 )
                 == "This chat: about $0.16 · 58k tokens (plan not reported)"
@@ -1067,8 +1349,22 @@ class HtmlAgentTests(unittest.TestCase):
         # Round 11: in plain words beside the tokens, what makes them grow.
         self.assertEqual(
             self.value(sidebar, "$('usage-plain').textContent"),
-            " · long pages and long chats use more",
+            "Long pages and long chats use more. At 250k tokens Steed suggests a "
+            "new chat, which starts small.",
         )
+        # Round 14 (design): not a line over the chat but a small ring on the
+        # message box's row, filling toward the size where Steed suggests a
+        # new chat; the words are in what it opens. The chat's card is the
+        # connection's dot and state.
+        self.assertEqual(
+            self.value(
+                sidebar,
+                "[!!$('usage').closest('.composer-tools'), !!$('usage').closest('#activity'),"
+                " $('usage-arc').style.strokeDasharray, $('usage-fill').style.width]",
+            ),
+            [True, False, "23.2, 100", "23.2%"],
+        )
+        self.assertTrue(self.value(sidebar, "$('activity').classList.contains('calm')"))
         self.assertTrue(self.value(sidebar, "$('usage-more').hidden"))
         self.click(sidebar, "usage")
         self.wait_for(lambda: self.value(sidebar, "!$('usage-more').hidden"))
@@ -1142,10 +1438,9 @@ class HtmlAgentTests(unittest.TestCase):
             self.value(sidebar, "$('usage').title"),
         )
         # Ask me before a chat passes $N: off until you choose an amount, and
-        # offered in the cost line's menu (round 11: a link tucked inside the
-        # details), as well as in Settings and tools.
-        self.assertEqual(self.value(sidebar, "$('cost-ask').value"), "0")
-        self.assertIn("$1", self.value(sidebar, "$('cost-ask').textContent"))
+        # offered where the use is (round 11: a link tucked inside the
+        # details), as well as in Settings → Agents → Spending.
+        self.assertIn("$1", self.value(sidebar, "$('usage-cost-ask').textContent"))
         self.assertFalse(self.value(sidebar, "$('usage-ask').hidden"))
         self.assertEqual(self.value(sidebar, "$('usage-cost-ask').value"), "0")
         self.assertEqual(
@@ -1160,7 +1455,7 @@ class HtmlAgentTests(unittest.TestCase):
             " $('usage-cost-ask').dispatchEvent(new Event('change')); true",
         )
         self.wait_for(lambda: window.config.get("agent_chat_cost_ask") == 2.0)
-        self.wait_for(lambda: self.value(sidebar, "$('cost-ask').value") == "2")
+        self.wait_for(lambda: self.value(sidebar, "$('usage-cost-ask').value") == "2")
         sidebar.set_cost_ask("0")
         # The link opens the one place for both amounts: Settings → Agents
         # → Spending.
@@ -1175,21 +1470,21 @@ class HtmlAgentTests(unittest.TestCase):
         ) as asked:
             self.value(
                 sidebar,
-                "$('cost-ask').value = '__other';"
-                " $('cost-ask').dispatchEvent(new Event('change')); true",
+                "$('usage-cost-ask').value = '__other';"
+                " $('usage-cost-ask').dispatchEvent(new Event('change')); true",
             )
             self.wait_for(lambda: window.config.get("agent_chat_cost_ask") == 3.5)
         asked.assert_called_once()
-        self.wait_for(lambda: self.value(sidebar, "$('cost-ask').value") == "3.5")
-        self.assertIn("$3.50", self.value(sidebar, "$('cost-ask').textContent"))
-        self.assertEqual(self.value(sidebar, "$('usage-cost-ask').value"), "3.5")
+        self.wait_for(lambda: self.value(sidebar, "$('usage-cost-ask').value") == "3.5")
+        self.assertIn("$3.50", self.value(sidebar, "$('usage-cost-ask').textContent"))
         with patch("ui.prompts.InputDialog.getText", return_value=("lots", True)):
             sidebar.set_cost_ask("__other")
         self.assertEqual(window.config.get("agent_chat_cost_ask"), 3.5)
         self.assertIn("above $0", sidebar.state["error"])
         self.value(
             sidebar,
-            "$('cost-ask').value = '1'; $('cost-ask').dispatchEvent(new Event('change')); true",
+            "$('usage-cost-ask').value = '1';"
+            " $('usage-cost-ask').dispatchEvent(new Event('change')); true",
         )
         self.wait_for(lambda: window.config.get("agent_chat_cost_ask") == 1.0)
         # Past it, the chat says so, with a way on.
@@ -1667,17 +1962,13 @@ class HtmlAgentTests(unittest.TestCase):
                 self.value(
                     sidebar,
                     "[document.getElementById('welcome-agent').title,"
-                    " document.getElementById('model').title,"
-                    " document.getElementById('agent').options[1].title,"
-                    " document.querySelector('label[for=model]').textContent]",
+                    " document.getElementById('welcome-model').title,"
+                    " document.getElementById('welcome-agent').options[1].title]",
                 ),
                 [
                     "Agent: Gemini CLI on this computer",
-                    # Settings and tools: the model new chats start with, not
-                    # the open chat's (that one is by the message box).
-                    "Model for new chats: Gemini CLI's default (gemini-3.5)",
+                    "Model: Gemini CLI's default (gemini-3.5)",
                     "Gemini CLI on this computer",
-                    "Model for new chats",
                 ],
             )
         self.assertLessEqual(sidebar.width(), 400)
@@ -1690,15 +1981,53 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertTrue(
             self.value(sidebar, "document.getElementById('conversation').hidden")
         )
-        self.assertFalse(self.value(sidebar, "document.getElementById('options').open"))
+        # Round 14 (design): no "Settings and tools" in the sidebar; they
+        # are in Settings → Agents, a click away in the chat's ⋯.
+        self.assertIsNone(self.value(sidebar, "document.getElementById('options')"))
         with patch.object(sidebar, "start_chat") as start:
             self.click(sidebar, "welcome-start")
             self.wait_for(lambda: start.called)
             self.assertEqual(start.call_count, 1)
-        with patch.object(sidebar.browser_window, "_open_file_library") as library:
-            self.value(sidebar, "document.getElementById('options').open = true")
-            self.click(sidebar, "library")
-            self.wait_for(lambda: library.called)
+
+    def test_the_chats_menu_has_its_tools_and_settings(self):
+        # Round 14 (both design reviews): "Settings and tools" in the sidebar
+        # read like a debug console (status lines, a dense admin list). The
+        # sidebar is for the conversation: the chat's tools are in its ⋯ and
+        # Settings… opens Settings → Agents at New chats.
+        window, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        self.assertIsNone(self.value(sidebar, "document.getElementById('options')"))
+        self.assertFalse(self.value(sidebar, "$('chat-more').hidden"))
+        self.assertEqual(
+            self.value(
+                sidebar,
+                "[...document.querySelectorAll('.chat-more-menu button')]"
+                ".filter(b => !b.hidden).map(b => b.textContent)",
+            ),
+            [
+                "Give tab control…",
+                "Approvals and steps",
+                "Task files",
+                "Receipts",
+                "Open chats in a tab",
+                "Clear chat",
+                "Stop chat",
+                "Settings…",
+            ],
+        )
+        with patch.object(window, "_open_settings") as opened:
+            self.value(sidebar, "$('chat-more').open = true; true")
+            self.click(sidebar, "chat-settings")
+            self.wait_for(lambda: opened.called)
+        self.assertEqual(opened.call_args.args, ("agents",))
+        self.assertEqual(opened.call_args.kwargs, {"intent": "find:new_chat_agent"})
+        self.assertFalse(self.value(sidebar, "$('chat-more').open"))
+        with patch.object(sidebar, "open_details") as details:
+            self.click(sidebar, "permissions")
+            self.wait_for(lambda: details.called)
+        details.assert_called_once_with("Permissions")
+        self.assertEqual(sidebar.state["task_id"], task)
 
     def test_chat_tools_say_what_they_do_when_pointed_at(self):
         _, sidebar = self.loaded()
@@ -1759,9 +2088,21 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertTrue(found["more"], found)
         self.assertEqual(found["closed"], 0, found)  # Folded until opened.
         self.assertTrue(found["open"], found)
-        self.assertEqual(found["words"], ["Give tab control…", "Stop chat"])
+        self.assertEqual(
+            found["words"],
+            [
+                "Give tab control…",
+                "Approvals and steps",
+                "Task files",
+                "Receipts",
+                "Open chats in a tab",
+                "Clear chat",
+                "Stop chat",
+                "Settings…",
+            ],
+        )
         self.assertTrue(all(size >= 12 for size in found["sizes"]), found)
-        self.assertEqual(found["lines"], [1, 1], found)
+        self.assertEqual(found["lines"], [1] * 8, found)
         self.assertTrue(found["inside"], found)
         self.assertTrue(found["onTop"], found)
         # Choosing one does it and folds the menu; Escape folds it too.
@@ -1951,91 +2292,6 @@ class HtmlAgentTests(unittest.TestCase):
         )
         self.assertEqual(self.service.messages.read(first)["messages"], [])
 
-    def test_settings_and_tools_chooses_claude_codes_tools(self):
-        window, sidebar = self.loaded()
-        agents = [("codex", "Codex"), ("claude", "Claude Code")]
-        with patch.object(sidebar, "_agent_choices", return_value=agents):
-            sidebar._publish()
-            self.wait_for(lambda: self.value(sidebar, "!$('claude-tools-row').hidden"))
-            self.assertEqual(
-                self.value(
-                    sidebar,
-                    "[$('claude-tools').value, [...$('claude-tools').options].map(o => o.text)]",
-                ),
-                [
-                    "browsing",
-                    [
-                        "What a browser chat needs (costs less)",
-                        "All of Claude Code's (skills, subagents, your MCP servers)",
-                        "Your own list…",
-                    ],
-                ],
-            )
-            self.value(
-                sidebar,
-                "$('claude-tools').value = 'all';"
-                " $('claude-tools').dispatchEvent(new Event('change')); true",
-            )
-            self.wait_for(lambda: window.config.get("claude_code_tools") == "all")
-            # Your own list: its names, typed.
-            with patch(
-                "ui.prompts.InputDialog.getText",
-                return_value=("Bash, Read, Skill", True),
-            ):
-                sidebar._on_command(
-                    {
-                        "action": "claude_tools",
-                        "context": sidebar.state["context"],
-                        "value": "__own",
-                    }
-                )
-            self.assertEqual(
-                window.config.get("claude_code_tools"), ["Bash", "Read", "Skill"]
-            )
-            self.wait_for(
-                lambda: self.value(sidebar, "$('claude-tools').value") == "own"
-            )
-            self.assertEqual(
-                self.value(sidebar, "$('claude-tools').selectedOptions[0].text"),
-                "Yours: Bash, Read, Skill",
-            )
-        # Without Claude Code set up, there is nothing to choose.
-        with patch.object(sidebar, "_agent_choices", return_value=agents[:1]):
-            sidebar._publish()
-            self.wait_for(lambda: self.value(sidebar, "$('claude-tools-row').hidden"))
-        window.config.set("claude_code_tools", "browsing")
-
-    def test_settings_and_tools_chooses_codexs_extras(self):
-        window, sidebar = self.loaded()
-        agents = [("codex", "Codex"), ("claude", "Claude Code")]
-        with patch.object(sidebar, "_agent_choices", return_value=agents):
-            sidebar._publish()
-            self.wait_for(lambda: self.value(sidebar, "!$('codex-extras-row').hidden"))
-            self.assertEqual(
-                self.value(
-                    sidebar,
-                    "[$('codex-extras').value, [...$('codex-extras').options].map(o => o.text)]",
-                ),
-                [
-                    "browsing",
-                    [
-                        "What a browser chat needs (costs less)",
-                        "All of Codex's (skills, goals, image making, plugin tips)",
-                    ],
-                ],
-            )
-            self.value(
-                sidebar,
-                "$('codex-extras').value = 'all';"
-                " $('codex-extras').dispatchEvent(new Event('change')); true",
-            )
-            self.wait_for(lambda: window.config.get("codex_extras") == "all")
-        # Without Codex set up, there is nothing to choose.
-        with patch.object(sidebar, "_agent_choices", return_value=agents[1:]):
-            sidebar._publish()
-            self.wait_for(lambda: self.value(sidebar, "$('codex-extras-row').hidden"))
-        window.config.set("codex_extras", "browsing")
-
     def test_the_chat_list_says_what_agents_used_so_far(self):
         _, sidebar = self.loaded()
         self.connect_task(sidebar)
@@ -2053,9 +2309,9 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertEqual(
             self.value(
                 sidebar,
-                "[$('spent').textContent, $('spent').title, $('spent-detail').textContent]",
+                "[$('spent').textContent, $('spent').title]",
             ),
-            [words["line"], words["detail"], words["detail"]],
+            [words["line"], words["detail"]],
         )
         # A line each: today, then this month.
         self.assertEqual(
@@ -2066,24 +2322,57 @@ class HtmlAgentTests(unittest.TestCase):
             sidebar._publish()
         again.assert_not_called()
 
-    def test_a_new_chat_says_the_three_ways_to_ask(self):
-        _, sidebar = self.loaded()
+    def test_a_new_chat_offers_three_things_to_ask_about_the_page(self):
+        # Round 14 (design): the empty chat was a wall of tips ("Here:…
+        # Address bar:… On a page:…"). Three suggestions drawn from the page
+        # you're on, one quiet line on @ and Ask Agent; clicking one asks it,
+        # with the page.
+        from PyQt6.QtCore import QUrl
+
+        window, sidebar = self.loaded()
+        tab = window.tabs[window.current_tab_index]
+        tab.setHtml(
+            "<title>Horse - Wikipedia</title><p>Horses run.</p>",
+            QUrl("https://en.wikipedia.org/wiki/Horse"),
+        )
+        self.wait_for(lambda: tab.title() == "Horse - Wikipedia")
         task = self.connect_task(sidebar)
         self.wait_for(lambda: self.value(sidebar, "state.active"))
-        ways = self.value(
-            sidebar,
-            "[!document.getElementById('ways').hidden,"
-            " [...document.querySelectorAll('#ways li')].map(li => li.textContent)]",
+        sidebar._publish()
+        chips = "[...document.querySelectorAll('#suggestion-list .suggestion')].map(b => b.textContent)"
+        self.wait_for(
+            lambda: (
+                self.value(sidebar, chips)
+                == [
+                    "Summarise this page",
+                    "What's the main point?",
+                    "Explain it simply",
+                ]
+            )
         )
-        self.assertTrue(ways[0])
-        # Here (Attach this page: the page you're on; @: any tab), the address
-        # bar's @, and the page's right-click menu, a short line each.
-        self.assertEqual(len(ways[1]), 3)
-        self.assertTrue(ways[1][0].startswith("Here:"))
-        self.assertIn("Attach this page adds the page you're on", ways[1][0])
-        self.assertIn("@ adds any open tab", ways[1][0])
-        self.assertTrue(ways[1][1].startswith("Address bar: start with @"))
-        self.assertIn("choose Ask Agent ▸.", ways[1][2])
+        self.assertFalse(self.value(sidebar, "$('suggestions').hidden"))
+        self.assertEqual(
+            self.value(sidebar, "$('suggestions-about').textContent"),
+            "About Horse - Wikipedia",
+        )
+        self.assertEqual(
+            self.value(sidebar, "$('ways').textContent"),
+            "Type @ to add a tab, or select words on a page and right-click for "
+            "Ask Agent ▸.",
+        )
+        # A shop's page: its price; a search: the best result.
+        for address, title, first in (
+            ("https://shop.example/products/kettle", "Steel kettle", "Find the price"),
+            (
+                "https://duckduckgo.com/?q=kettles",
+                "kettles at DuckDuckGo",
+                "Which result is best?",
+            ),
+        ):
+            tab.setHtml(f"<title>{title}</title><p>x</p>", QUrl(address))
+            self.wait_for(lambda t=title: tab.title() == t)
+            sidebar._publish()
+            self.wait_for(lambda f=first: self.value(sidebar, chips)[:1] == [f])
         # Round 9 (everyday, ai): Watches, Automations, Errands and Agent
         # Activity read as four overlapping ideas. A new chat says once what
         # each is for, in the Agents menu's own words, folded to one line
@@ -2108,30 +2397,13 @@ class HtmlAgentTests(unittest.TestCase):
             self.assertEqual(words[0].upper() + words[1:], TIPS[item])
         self.assertIn("watch a price, sum up your tabs", also[3][3])
         self.assertEqual(also[4], 4)
-        # Right under the question, however tall the panel (at the bottom it
-        # ran into the question in a short one).
-        gap = self.value(
-            sidebar,
-            "$('ways').getBoundingClientRect().top"
-            " - $('empty-chat').getBoundingClientRect().bottom",
-        )
-        self.assertTrue(0 <= gap <= 40, gap)
-        # Opened, all of it stays above the message box.
-        self.value(sidebar, "$('also-box').open = true; true")
-        self.assertTrue(
-            self.value(
-                sidebar,
-                "$('also').getBoundingClientRect().bottom"
-                " <= $('compose').getBoundingClientRect().top",
-            )
-        )
-        # Once something is said, the chat is the chat.
-        self.service.messages.post_user(task, "How fast can a horse run?")
-        sidebar.refresh()
-        self.wait_for(
-            lambda: self.value(sidebar, "document.getElementById('ways').hidden")
-        )
-        self.assertTrue(self.value(sidebar, "$('also-box').hidden"))
+        # Clicking one asks it, with the page you're on.
+        self.value(sidebar, "document.querySelector('.suggestion').click(); true")
+        self.wait_for(lambda: self.service.messages.read(task)["messages"])
+        (sent,) = self.service.messages.read(task)["messages"]
+        self.assertTrue(sent["text"].startswith("Which result is best?"), sent["text"])
+        self.assertIn("[Attached tab: kettles at DuckDuckGo", sent["text"])
+        self.wait_for(lambda: self.value(sidebar, "$('suggestions').hidden"))
 
     def test_a_new_chats_question_has_room_above_the_ways_to_ask(self):
         # Round 9 (ai): with another chat going, the centred question took a
@@ -2283,7 +2555,7 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(
             lambda: self.value(
                 sidebar,
-                "!document.getElementById('pending').hidden && !document.getElementById('options').open",
+                "!document.getElementById('pending').hidden",
             )
         )
         self.service.set_auto_approval(True)
@@ -2557,11 +2829,13 @@ class HtmlAgentTests(unittest.TestCase):
         task = self.connect_task(sidebar)
         self.wait_for(lambda: self.value(sidebar, "state.active"))
         self.input(sidebar, "Keep this draft")
-        self.value(sidebar, "document.getElementById('options').open = true")
+        # In the chat's ⋯ (round 14: out of the sidebar's Settings and tools).
+        self.assertFalse(self.value(sidebar, "$('open-tab').hidden"))
         self.click(sidebar, "open-tab")
         self.wait_for(lambda: window.agent_tab is not None)
         self.assertIs(sidebar.surface.page, page)
-        self.assertTrue(self.value(sidebar, "document.getElementById('options').open"))
+        self.wait_for(lambda: not self.value(sidebar, "$('show-sidebar').hidden"))
+        self.assertTrue(self.value(sidebar, "$('open-tab').hidden"))
         # Asking the agent from elsewhere keeps the chats in their tab and
         # goes there; the tab is not closed for the sidebar.
         tab = window.agent_tab
@@ -2940,12 +3214,6 @@ class HtmlAgentTests(unittest.TestCase):
                 )
             )
             self.assertFalse(self.value(sidebar, hint + ".hidden"))
-            self.assertEqual(
-                self.value(
-                    sidebar, "document.getElementById('model-hint').textContent"
-                ),
-                "Fast and light, uses the least.",
-            )
             # Codex's: what Codex says of each.
             agent_models.remember_list(
                 window.config,
@@ -2970,13 +3238,13 @@ class HtmlAgentTests(unittest.TestCase):
             self.wait_for(
                 lambda: (
                     "GPT-6 Astra · the largest: careful and slower, uses the most"
-                    in self.value(sidebar, f"({texts})('model')")
+                    in self.value(sidebar, f"({texts})('welcome-model')")
                 )
             )
             # The default once, with what it is for.
             self.assertIn(
                 "GPT-6 Luna (default) · fast and light, uses the least",
-                self.value(sidebar, f"({texts})('model')"),
+                self.value(sidebar, f"({texts})('welcome-model')"),
             )
             self.assertEqual(
                 self.value(sidebar, hint + ".textContent"),

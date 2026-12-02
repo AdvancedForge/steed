@@ -757,6 +757,51 @@ class RunTests(unittest.TestCase):
         # Save is not in a bar floating over the form, and comes after step 3.
         self.assertEqual(check(), [False, True])
 
+    def test_adding_a_step_is_its_own_box_folded_once_there_are_steps(self):
+        # Round 13 (ai): after Write it for me filled step 1, an empty "Read a
+        # page (with your sign-ins)" list and https:// box under it looked
+        # like a second step, or a template. Adding is a titled box, open for
+        # the first step, folded behind "+ Add a step" once there are steps.
+        from ui.automations_dialog import AutomationEditor
+
+        self.automations()
+        editor = AutomationEditor(self.window)
+        self.addCleanup(editor.deleteLater)
+        self.assertFalse(editor.adder.isHidden())
+        self.assertEqual(editor.adder.title(), "First step")
+        self.assertTrue(editor.add_more.isHidden())
+        self.assertTrue(all(b.isHidden() for b in editor.moves))
+        editor.load(
+            {
+                "name": "Support Wikipedia",
+                "trigger": {"kind": "visit", "site": "en.wikipedia.org"},
+                "steps": [{"do": "notify", "value": "Consider donating later."}],
+            }
+        )
+        self.assertTrue(editor.adder.isHidden())
+        self.assertFalse(editor.add_more.isHidden())
+        self.assertEqual(editor.add_more.text(), "+ Add a step")
+        self.assertFalse(any(b.isHidden() for b in editor.moves))
+        # Opened, it says what it is, and adds after the steps there are.
+        editor.add_more.click()
+        self.assertFalse(editor.adder.isHidden())
+        self.assertEqual(editor.adder.title(), "Add a step")
+        self.assertTrue(editor.add_more.isHidden())
+        editor.step_kind.setCurrentIndex(editor.step_kind.findData("open"))
+        editor.step_value.setText("https://donate.example/")
+        editor.add_step()
+        self.assertEqual([s["do"] for s in editor.steps], ["notify", "open"])
+        self.assertFalse(editor.adder.isHidden())  # Open for the next one.
+        editor.hide_adder.click()
+        self.assertTrue(editor.adder.isHidden())
+        self.assertEqual(
+            editor.values()["steps"],
+            [
+                {"do": "notify", "value": "Consider donating later."},
+                {"do": "open", "value": "https://donate.example/"},
+            ],
+        )
+
     def test_a_schedule_says_when_once(self):
         from ui.automations_dialog import AutomationEditor
 

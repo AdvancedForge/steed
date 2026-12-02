@@ -202,11 +202,11 @@ class AgentProviderTests(unittest.TestCase):
             self.sidebar.refresh()
             state = self.sidebar.state
             self.assertTrue(state["rested"])
-            self.assertEqual(state["activity"]["title"], "Codex stopped to free memory")
+            self.assertEqual(state["activity"]["title"], "Codex is paused")
             self.assertEqual(
                 state["activity"]["hint"].split(" Last agent update")[0],
-                "It wasn't used for a while. Your next message starts it again, "
-                "where it left off.",
+                "Steed pauses a chat you aren't using, to free memory and make room "
+                "for others. Your next message picks up where it left off.",
             )
             # Your next message starts it again, carrying on its thread.
             self.mode = "continue"
@@ -1433,6 +1433,13 @@ class AgentProviderTests(unittest.TestCase):
         # The new chat says which rested, and how to carry on with it.
         self.assertEqual(self.sidebar.state["set_aside"], "Plan a trip")
         self.assertEqual(self.sidebar.state["error"], "")
+        # In the chat list it is paused, not closed (round 13, ai: earlier
+        # chats "quietly became closed"); it carries on with your next message.
+        row = next(t for t in self.sidebar.state["tasks"] if t["id"] == first)
+        self.assertEqual(row["status"], "paused")
+        self.assertEqual(
+            self.manager.states[first], "Codex paused to make room for another chat"
+        )
         self.sidebar.select_task(first)
         self.assertTrue(self.sidebar.state["rested"])  # Its message box stays.
         # One that couldn't carry on (nothing saved) is closed only once you

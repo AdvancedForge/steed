@@ -12,9 +12,17 @@ from urllib.parse import urlsplit
 
 READS = {"page.inspected", "page.captured", "tab_read.approved"}
 OPENS = {"session.opened", "session.live_adopted", "page.navigation_finished"}
-ASKED = {"grant.requested", "tab_read.requested", "signin.requested"}
-APPROVED = {"grant.approved", "permission.auto_approved", "tab_read.approved"}
-REFUSED = {"grant.denied", "tab_read.denied", "permission.denied"}
+# What Steed asked you, and your answers. A grant your settings allowed
+# without asking (Read public sites, a site set to Allow, an approval you
+# saved, account access) is not a question you were asked: it counts as
+# allowed by your settings. Steed's own refusals (permission.denied: a step
+# outside what was allowed, a site set to Never, after Deny for this chat)
+# are not yours either (round 13, ai: "asked for permission 4 times (1
+# refused)" when the person refused nothing and was asked 3 times).
+ASKED = {"tab_read.requested", "signin.requested"}
+APPROVED = {"tab_read.approved"}
+REFUSED = {"grant.denied", "tab_read.denied"}
+BLOCKED = {"permission.denied"}
 
 
 @dataclass
@@ -32,9 +40,14 @@ class TaskDay:
     forms: int = 0
     downloads: int = 0
     asked_you: int = 0
+    # Times Steed asked you, and what you said.
     permissions_asked: int = 0
     permissions_approved: int = 0
     permissions_refused: int = 0
+    # Allowed by your settings without asking you.
+    permissions_auto: int = 0
+    # Steps Steed refused on its own (not allowed by what you set).
+    permissions_blocked: int = 0
     messages: int = 0
     # Looked things up with its own web tools, outside Steed (Codex's and
     # Claude Code's web search and fetch).
@@ -100,7 +113,7 @@ def chat_cost_ask(config):
 
 
 # The amounts offered, in Settings → Agents → Spending, on Agent activity
-# and in the chat sidebar's Settings and tools; or one of your own.
+# and where a chat's use is shown (its usage ring); or one of your own.
 CHAT_COST_ASKS = (0.0, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0)
 DAY_COST_ALERTS = (0.0, 1.0, 2.0, 5.0, 10.0, 20.0)
 OTHER_AMOUNT = "__other"
@@ -492,6 +505,9 @@ def summarize(store, day: date, *, days=1, objectives=None):
     tasks = {}
     operations = {}
     user_messages = {}
+    # Grants per task: asked for, allowed by your settings, allowed by you.
+    requested, automatic, approved = {}, {}, {}
+    previous = {}
     for event in events:
         if event.task_id not in tasks:
             if event.task_id not in objectives:
@@ -542,6 +558,31 @@ def summarize(store, day: date, *, days=1, objectives=None):
             day_.permissions_approved += 1
         if kind in REFUSED:
             day_.permissions_refused += 1
+        if kind in BLOCKED:
+            day_.permissions_blocked += 1
+        grant = payload.get("grant_id") if isinstance(payload, dict) else None
+        if isinstance(grant, str):
+            if kind == "grant.requested":
+                requested.setdefault(event.task_id, set()).add(grant)
+            elif kind == "grant.approved":
+                approved.setdefault(event.task_id, set()).add(grant)
+                reason = str(payload.get("reason") or "")
+                # Approved by an approval you saved earlier, or by account
+                # access, with no question now (a "remember" you just chose
+                # comes with permission.remembered first: that was you).
+                if reason == "account_access" or (
+                    reason.startswith("saved_approval:")
+                    and previous.get(event.task_id) != "permission.remembered"
+                ):
+                    automatic.setdefault(event.task_id, set()).add(grant)
+            elif kind == "permission.auto_approved":
+                automatic.setdefault(event.task_id, set()).add(grant)
+        previous[event.task_id] = kind
+    for task_id, day_ in tasks.items():
+        auto = automatic.get(task_id, set())
+        day_.permissions_asked += len(requested.get(task_id, set()) - auto)
+        day_.permissions_approved += len(approved.get(task_id, set()) - auto)
+        day_.permissions_auto += len(auto)
     for (task_id, _), pages in user_messages.items():
         tasks[task_id].messages += 1
         # Their text went to the agent with your message: it read them.
@@ -687,14 +728,27 @@ def task_line(day: TaskDay):
 
 
 def permissions_line(day: TaskDay):
-    if not (
-        day.permissions_asked or day.permissions_approved or day.permissions_refused
-    ):
-        return ""
-    parts = [f"{day.permissions_approved} allowed"]
-    if day.permissions_refused:
-        parts.append(f"{day.permissions_refused} refused")
-    return f"Asked {plural(day.permissions_asked, 'time')}: " + ", ".join(parts)
+    """What Steed asked you and what you said; what your settings allowed
+    without asking; what Steed refused on its own. Each only when it
+    happened."""
+    lines = []
+    if day.permissions_asked or day.permissions_approved or day.permissions_refused:
+        parts = [f"{day.permissions_approved} allowed"]
+        if day.permissions_refused:
+            parts.append(f"{day.permissions_refused} refused")
+        lines.append(
+            f"Asked you {plural(day.permissions_asked, 'time')}: " + ", ".join(parts)
+        )
+    if day.permissions_auto:
+        lines.append(
+            f"{plural(day.permissions_auto, 'request')} allowed by your settings"
+        )
+    if day.permissions_blocked:
+        lines.append(
+            f"Steed stopped {plural(day.permissions_blocked, 'step')} it wasn't "
+            "allowed to take"
+        )
+    return "; ".join(lines)
 
 
 def usage_line(day: TaskDay):
@@ -715,6 +769,7 @@ def totals_line(days):
     actions = sum(d.actions for d in days)
     asked = sum(d.permissions_asked for d in days)
     refused = sum(d.permissions_refused for d in days)
+    blocked = sum(d.permissions_blocked for d in days)
     tokens = sum(d.tokens for d in days)
     cost = sum(d.cost_usd for d in days)
     parts = [
@@ -724,9 +779,12 @@ def totals_line(days):
     ]
     if asked:
         parts.append(
-            f"asked for permission {plural(asked, 'time')}"
+            f"asked you for permission {plural(asked, 'time')}"
             + (f" ({refused} refused)" if refused else "")
         )
+    if blocked:
+        # Steed's own refusals, not yours: said apart.
+        parts.append(f"Steed stopped {plural(blocked, 'step')} it wasn't allowed")
     if tokens:
         parts.append(
             "used "

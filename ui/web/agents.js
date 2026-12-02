@@ -161,7 +161,7 @@ function pickMention(tab) {
   command("draft", {value: composer.value, version: ++draftVersion});
 }
 // The page you are on: offered by the message box (+ adds it, like an @),
-// or added for you to remove (Settings and tools), once per page a chat has
+// or added for you to remove (Settings → Agents → New chats), once per page a chat has
 // not had. × leaves it out of this chat.
 const declined = new Set(), added = new Set();
 function renderOffer() {
@@ -178,8 +178,13 @@ function renderOffer() {
   }
   const offered = open && state.page_offer === "offer";
   visible("page-offer", offered);
+  renderChipsRow();
   text("offer-title", offered ? page.title : "");
   $("offer-page").title = offered ? `Not attached yet. Click to send this page with your message: ${page.title} (${page.host})` : "";
+}
+// The tokens' row in the message box shows only with a token in it.
+function renderChipsRow() {
+  $("composer-chips").hidden = $("attached").hidden && $("page-offer").hidden && $("carried").hidden;
 }
 function renderAttached() {
   // Pages Steed attached for you (Ask Agent About Selection or This Page).
@@ -194,9 +199,13 @@ function renderAttached() {
     const chip = document.createElement("span");
     chip.className = "tab-chip quote";
     const shown = quote.words.length > 60 ? quote.words.slice(0, 59).trimEnd() + "…" : quote.words;
+    // A token in the message box: the words, in quotes (what it is, for a
+    // screen reader and on hover).
     const label = document.createElement("span");
     label.className = "chip-label";
-    label.textContent = `Quote: “${shown}”`;
+    const what = document.createElement("span");
+    what.className = "sr-only"; what.textContent = "Quote: ";
+    label.append(what, `“${shown}”`);
     chip.append(label);
     chip.title = quote.full;
     const remove = document.createElement("button");
@@ -209,11 +218,19 @@ function renderAttached() {
   $("attached").replaceChildren(...(quoteChip ? [quoteChip] : []), ...[...kept, ...attached].map(titled).map(tab => {
     const chip = document.createElement("span");
     chip.className = "tab-chip";
-    // Plainly attached: it goes with your message (× takes it off).
+    // Plainly attached: it goes with your message (× takes it off). A page's
+    // token: its icon and title (what it is, for a screen reader and on hover).
     const label = document.createElement("span");
     label.className = "chip-label";
-    label.textContent = "Attached: " + tab.title;
-    chip.append(label);
+    const what = document.createElement("span");
+    what.className = "sr-only"; what.textContent = "Attached: ";
+    label.append(what, tab.title);
+    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    icon.setAttribute("viewBox", "0 0 16 16"); icon.setAttribute("aria-hidden", "true"); icon.classList.add("chip-icon");
+    const sheet = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    sheet.setAttribute("d", "M4 1.5h5l3 3v10H4zM9 1.5v3h3M6 8h4M6 11h4");
+    icon.append(sheet);
+    chip.append(icon, label);
     chip.title = `Attached: ${tab.title} goes with your message`;
     const remove = document.createElement("button");
     remove.type = "button"; remove.textContent = "×";
@@ -230,6 +247,7 @@ function renderAttached() {
   }));
   $("attached").hidden = !attached.length && !kept.length && !quoteChip;
   renderOffer();
+  renderChipsRow();
 }
 
 function visible(id, show) { $(id).hidden = !show; }
@@ -336,6 +354,20 @@ function markdown(body, source) {
     }
     const heading = line.match(/^(#{1,4})\s+(.*)$/);
     const bullet = line.match(/^\s*([-*+]|(\d{1,9})[.)])\s+(.*)$/);
+    const quoted = line.match(/^\s*>\s?(.*)$/);
+    if (quoted) {
+      // A quote (often from the page): a quote block, its lines together;
+      // under a list item when indented under one.
+      const target = place(indent);
+      const block = document.createElement("blockquote");
+      const said = [quoted[1]];
+      for (i++; i < lines.length && /^\s*>/.test(lines[i]); i++) said.push(lines[i].replace(/^\s*>\s?/, ""));
+      i--;
+      said.forEach((part, index) => { if (index) block.append(document.createElement("br")); inline(block, part); });
+      target.append(block);
+      blank = false;
+      continue;
+    }
     if (heading) {
       const h = document.createElement("h" + Math.min(6, heading[1].length + 2));
       inline(h, heading[2]);
@@ -388,14 +420,46 @@ function markdown(body, source) {
 // What you sent with a message (a page, a skill's reading, an automation's
 // text) shows as a one-line chip you can open, not a wall of page text.
 const ATTACHMENT = /\n*\[(Attached tab|This page|Read by the skill's steps|From the automation|Earlier conversation)(?::\s*([^\]\n]*))?\]\n/g;
+// What you typed: words you quoted from a page ("> …", under Steed's "From
+// “Horse” (page attached):") show as a quote block with where it is from,
+// not as "> evidence" (round 14, design).
+const QUOTE_FROM = /^(?:From|About|On the page) “([^”\n]*)”(?: \([^)\n]*\))?:?$/;
+function typedBody(body, typed) {
+  const lines = typed.split("\n");
+  let words = [];
+  const flush = () => {
+    const said = words.join("\n").trim();
+    words = [];
+    if (!said) return;
+    const node = document.createElement("div");
+    node.className = "typed"; node.textContent = said; body.append(node);
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const from = lines[i].match(QUOTE_FROM);
+    if (!from && !lines[i].startsWith(">")) { words.push(lines[i]); continue; }
+    const quoted = [];
+    let j = from ? i + 1 : i;
+    for (; j < lines.length && lines[j].startsWith(">"); j++) quoted.push(lines[j].replace(/^>\s?/, ""));
+    if (!quoted.length) { words.push(lines[i]); continue; }
+    flush();
+    const block = document.createElement("blockquote");
+    block.className = "quoted";
+    block.textContent = quoted.join("\n");
+    if (from && from[1]) {
+      const cite = document.createElement("cite");
+      cite.textContent = from[1];
+      block.append(cite);
+    }
+    body.append(block);
+    i = j - 1;
+  }
+  flush();
+}
 function userBody(body, text) {
   body.replaceChildren();
   const marks = [...text.matchAll(ATTACHMENT)];
   const typed = (marks.length ? text.slice(0, marks[0].index) : text).trim();
-  if (typed) {
-    const words = document.createElement("div");
-    words.className = "typed"; words.textContent = typed; body.append(words);
-  }
+  if (typed) typedBody(body, typed);
   marks.forEach((mark, index) => {
     const end = index + 1 < marks.length ? marks[index + 1].index : text.length;
     const sent = text.slice(mark.index + mark[0].length, end).trim();
@@ -412,13 +476,28 @@ function userBody(body, text) {
     const part = sent.match(/\(Only part of this page was sent: its first ([\d,]+) of ([\d,]+) characters/);
     if (part) chip.classList.add("part");
     const summary = document.createElement("summary");
+    // Only part of a long page fitted: how much, as a share ("the first 8%"),
+    // with the characters on hover (round 14, design: "part sent: 7,692 of
+    // 99,873 characters" read as plumbing), and Send all beside it.
+    const share = part ? Math.max(1, Math.round(100 * Number(part[1].replace(/,/g, "")) / Number(part[2].replace(/,/g, "")))) : 0;
     summary.textContent = mark[1] === "From the automation" ? "From the automation"
       : mark[1] === "Earlier conversation" ? `Earlier conversation ${about}`.trim()
-      : `${title || "A page"} (${unread ? "couldn't be read" : part ? `part sent: ${part[1]} of ${part[2]} characters` : mark[1] === "Read by the skill's steps" ? "read by the skill" : "page attached"})`;
-    if (address) summary.title = address;
+      : part ? `${title || "A page"} · read the first ${share}%`
+      : `${title || "A page"} (${unread ? "couldn't be read" : mark[1] === "Read by the skill's steps" ? "read by the skill" : "page attached"})`;
+    summary.title = part ? `Its first ${part[1]} of ${part[2]} characters went with your message${address ? ` (${address})` : ""}.` : address || "";
     const shown = document.createElement("div");
     shown.className = "attachment-text"; shown.textContent = sent;
     chip.append(summary, shown); body.append(chip);
+    if (part && /^https?:\/\//.test(address)) {
+      // Send all: the agent reads the rest of the page (Steed's page reader,
+      // up to 40,000 characters a part) and answers again.
+      const more = document.createElement("button");
+      more.type = "button"; more.className = "link-button send-all";
+      more.dataset.action = "send_all"; more.dataset.address = address; more.dataset.title = title || "";
+      more.textContent = "Send all";
+      more.title = `Have the agent read all of “${title || address}”, not only its start, and answer again (it uses more tokens)`;
+      body.append(more);
+    }
   });
 }
 
@@ -435,13 +514,21 @@ function messageNode(log, previous, message, agentName) {
     body.className = "message-body";
     node.append(heading, body);
     if (message.role !== "user") {
-      // Under a reply: Copy (its words, and as shown: a table pastes as one).
+      // Under a reply: Copy (its words, and as shown: a table pastes as
+      // one), Retry (the latest only), Highlight on page (when it quotes the
+      // page) and Save as note (round 14, design: Copy was the only one).
       const tools = document.createElement("div");
       tools.className = "message-tools";
-      const copy = document.createElement("button");
-      copy.type = "button"; copy.className = "copy-reply"; copy.textContent = "Copy";
-      copy.title = "Copy this reply";
-      tools.append(copy);
+      const action = (name, words, title) => {
+        const button = document.createElement("button");
+        button.type = "button"; button.className = `copy-reply reply-${name}`; button.textContent = words;
+        button.title = title; button.dataset.tool = name;
+        return button;
+      };
+      tools.append(action("copy", "Copy", "Copy this reply"),
+        action("retry", "Retry", "Ask it again: a message of yours asks for a fresh answer"),
+        action("show", "Highlight on page", "Light up the words it quotes, on the page"),
+        action("note", "Save as note", "Keep this reply in your file library's Notes folder"));
       node.append(tools);
     }
   }
@@ -477,7 +564,13 @@ function messageNode(log, previous, message, agentName) {
   }
   node.className = "message " + (user ? "user" : "agent") + (message.earlier ? " earlier" : "");
   node.firstChild.firstChild.textContent = user ? "You" : agentName;
-  node.firstChild.lastChild.textContent = user ? message.delivery || "" : message.state === "complete" ? "" : (MESSAGE_STATES[message.state] || message.state);
+  // Read by the agent: a small tick on your message, not a line of grey
+  // text over it (round 14, design); other states ("Waiting to be read",
+  // "Not read by agent") still say so in words.
+  const read = user && message.delivery === "Read by agent";
+  node.firstChild.lastChild.textContent = read ? "" : user ? message.delivery || "" : message.state === "complete" ? "" : (MESSAGE_STATES[message.state] || message.state);
+  node.classList.toggle("read", read);
+  node.firstChild.hidden = user && !node.firstChild.lastChild.textContent;
   // Agent messages and service diagnostics are data, never HTML or commands.
   const body = node.querySelector(".message-body");
   if (node.dataset.text !== message.text) {
@@ -485,9 +578,74 @@ function messageNode(log, previous, message, agentName) {
     if (user) userBody(body, message.text);
     else markdown(body, message.text);
   }
+  if (user) {
+    let tick = node.querySelector(".read-tick");
+    if (read && !tick) {
+      tick = document.createElement("span");
+      tick.className = "read-tick";
+      tick.setAttribute("role", "img");
+      tick.setAttribute("aria-label", "Read by agent");
+      tick.title = `Read by ${agentName}`;
+      tick.textContent = "✓✓";
+      body.append(tick);
+    } else if (!read && tick) tick.remove();
+  }
+  if (!user) {
+    const tools = node.querySelector(".message-tools");
+    // Retry under the latest reply only, while the chat can take a message.
+    tools.querySelector(".reply-retry").hidden = !(message.id === latestReply && state?.active && !state?.replying);
+    // Highlight on page: when it quotes a page this chat has, word for word.
+    node.pageQuotes = message.page_quotes || [];
+    tools.querySelector(".reply-show").hidden = !node.pageQuotes.length;
+    markQuotes(node);
+    tools.querySelector(".reply-note").hidden = !!message.earlier;
+  }
   // A reply still arriving is copied once it is whole.
   node.classList.toggle("streaming", message.state === "streaming");
   log.append(node);
+}
+
+// Highlight on page (round 14, both design reviews: answers that link back to
+// the passage, which glows on the page): the words a reply quotes from a page
+// this chat has (Steed matched them word for word) are marked in it; pointed
+// at (on the page you're on) or clicked, the page scrolls to them and they
+// glow in the agent's colour. Highlight on page goes through them in turn.
+let hovered = null, hoverTimer = null;
+const plainWords = text => text.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim().toLowerCase();
+function markQuotes(node) {
+  const body = node.querySelector(".message-body");
+  const key = JSON.stringify(node.pageQuotes);
+  if (body.dataset.marked === key + node.dataset.text) return;
+  body.dataset.marked = key + node.dataset.text;
+  node.pageQuotes.forEach((quote, index) => {
+    const wanted = plainWords(quote.text);
+    const block = [...body.querySelectorAll("blockquote")].find(b => plainWords(b.textContent).includes(wanted));
+    if (block) { block.classList.add("on-page"); block.dataset.quote = index; block.title = "Show this on the page"; return; }
+    // Words in quotation marks: the text itself, marked where it is.
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+    for (let text; (text = walker.nextNode());) {
+      const at = text.nodeValue.indexOf(quote.text);
+      if (at < 0 || text.parentElement.closest(".on-page")) continue;
+      const range = document.createRange();
+      range.setStart(text, at); range.setEnd(text, at + quote.text.length);
+      const mark = document.createElement("span");
+      mark.className = "on-page"; mark.dataset.quote = index; mark.title = "Show this on the page";
+      range.surroundContents(mark);
+      break;
+    }
+  });
+}
+function lightUp(mark) {
+  const said = mark.closest(".message")?.pageQuotes?.[Number(mark.dataset.quote)];
+  if (said) command("highlight", {value: said.text, address: said.address});
+}
+function showOnPage(node) {
+  const quotes = node.pageQuotes || [];
+  if (!quotes.length) return;
+  const index = Number(node.dataset.shown || -1) + 1;
+  node.dataset.shown = index % quotes.length;
+  const said = quotes[index % quotes.length];
+  command("highlight", {value: said.text, address: said.address});
 }
 
 // Copy a reply: its words as the agent wrote them, and as shown (so a table
@@ -510,6 +668,64 @@ document.addEventListener("contextmenu", event => {
   contextMessage = event.target.closest ? event.target.closest(".message.agent") : null;
 });
 
+// A new chat starts with three things to ask, drawn from the page you are
+// on (round 14, design: a wall of tips said how to ask, not what): a shop
+// page's price, a search's best result, an article's main point. Clicking one
+// asks it, with the page.
+const SUGGESTIONS = {
+  shop: ["Find the price", "Summarise the reviews", "Is this a good deal?"],
+  search: ["Which result is best?", "Summarise the top results", "What do these results agree on?"],
+  video: ["What's this video about?", "Summarise this page", "What do the comments say?"],
+  pdf: ["Summarise this PDF", "What's the main point?", "Find the key numbers"],
+  code: ["What does this project do?", "How do I install it?", "Summarise the README"],
+  page: ["Summarise this page", "What's the main point?", "Explain it simply"],
+  none: ["Summarise my open tabs", "Compare two of my tabs", "What can you do in Steed?"],
+};
+function pageKind(page) {
+  if (!page) return "none";
+  const host = (page.host || "").toLowerCase(), address = (page.address || "").toLowerCase(), title = (page.title || "").toLowerCase();
+  let path = "";
+  try { path = new URL(page.address).pathname.toLowerCase(); } catch (_) { path = ""; }
+  if (/\.pdf$/.test(path)) return "pdf";
+  if (/(^|\.)(google|bing|duckduckgo|startpage|kagi|ecosia|search\.brave)\./.test(host) || /[?&](q|query|search_query)=/.test(address) || /\/search\b/.test(path)) return "search";
+  if (/(^|\.)(youtube\.com|youtu\.be|vimeo\.com|twitch\.tv)$/.test(host)) return "video";
+  if (/(^|\.)(github\.com|gitlab\.com|codeberg\.org|bitbucket\.org)$/.test(host)) return "code";
+  if (/(^|\.)(amazon|ebay|etsy|walmart|bestbuy|target|aliexpress|ikea)\./.test(host) || /\/(dp|product|products|item|itm|p)\//.test(path) || /(shop|store)/.test(host)
+      || /(buy|price|£|\$|€|add to (cart|basket))/.test(title)) return "shop";
+  return "page";
+}
+function renderSuggestions(next, shown) {
+  const page = next.current_page;
+  const kind = pageKind(page);
+  const key = JSON.stringify([shown, kind, page?.id, page?.title]);
+  visible("suggestions", shown);
+  if ($("suggestions").dataset.key === key) return;
+  $("suggestions").dataset.key = key;
+  text("suggestions-about", page ? `About ${page.title || page.host}` : "Try");
+  $("suggestions-about").title = page ? `${page.title} (${page.host}): each goes with this page` : "";
+  $("suggestion-list").replaceChildren(...SUGGESTIONS[kind].map(question => {
+    const chip = document.createElement("button");
+    chip.type = "button"; chip.className = "suggestion"; chip.textContent = question;
+    chip.dataset.question = question;
+    chip.title = page ? `Ask “${question}” about ${page.title || page.host}` : `Ask “${question}”`;
+    return chip;
+  }));
+}
+$("suggestion-list").addEventListener("click", event => {
+  const chip = event.target.closest?.(".suggestion");
+  if (!chip || composer.disabled) return;
+  const page = state?.current_page;
+  // Asked about the page you are on: it goes along, as a click on
+  // Attach this page does.
+  if (page && pageKind(page) !== "none" && attached.length < 5 && !attached.some(tab => tab.id === page.id)
+      && !(state.attached_pages || []).includes(page.id) && !page.sent) {
+    attached.push({id: page.id, title: page.title, host: page.host});
+  }
+  composer.value = chip.dataset.question;
+  command("draft", {value: composer.value, version: ++draftVersion});
+  send();
+});
+
 // The chat follows new replies while you are at (or near) its end. Scrolled
 // up to read (the wheel, the keys, the scroll bar, a finger), it stays where
 // you are and "New reply ↓" says one came, while there is unseen text below.
@@ -529,9 +745,11 @@ function toEnd() {
   visible("new-reply", false);
 }
 
+let latestReply = null;
 function renderMessages(next, reset) {
   const earlier = (next.earlier || []).map(m => ({...m, earlier: true}));
-  const key = JSON.stringify([earlier, next.messages, next.agent_name]);
+  const key = JSON.stringify([earlier, next.messages, next.agent_name, next.active, next.replying]);
+  latestReply = [...next.messages].reverse().find(m => m.role === "agent")?.id || null;
   if (key === messagesKey) return;
   messagesKey = key;
   const log = $("messages");
@@ -647,14 +865,14 @@ function showChosen(id, prefix = "") {
 function renderAgents(next) {
   const agents = next.agents || [];
   const known = JSON.stringify(agents.map(a => [a.id, a.name, a.where]));
-  for (const id of ["agent", "welcome-agent", "chat-agent"]) {
+  for (const id of ["welcome-agent", "chat-agent"]) {
     if ($(id).dataset.known !== known) {
       $(id).replaceChildren(...agentOptions(agents));
       $(id).dataset.known = known;
     }
   }
   const current = agents.find(a => a.id === next.new_agent) || agents[0];
-  $("agent").dataset.current = $("welcome-agent").dataset.current = current ? current.id : "";
+  $("welcome-agent").dataset.current = current ? current.id : "";
   // + is a new chat, with the agent new chats use; the others keep going.
   $("new-chat").title = current ? `Start a new chat with ${current.name}. Your other chats keep going.` : "Add an assistant";
   $("new-chat").setAttribute("aria-label", current ? `New chat with ${current.name}` : "Add an assistant");
@@ -696,13 +914,13 @@ function renderAgents(next) {
   // Chats are off (private browsing, or unavailable): nothing offers to
   // start one, so no agent, model or other way in shows either.
   visible("more-ways", next.available);
-  if (!current) { for (const id of ["welcome-model-row", "welcome-model-hint", "model-hint"]) visible(id, false); return; }
-  $("agent").value = current.id;
+  if (!current) { for (const id of ["welcome-model-row", "welcome-model-hint"]) visible(id, false); return; }
   $("welcome-agent").value = current.id;
-  showChosen("agent"); showChosen("welcome-agent", "Agent: ");
+  showChosen("welcome-agent", "Agent: ");
   const modelsKey = current.id + JSON.stringify([current.models, current.hints || {}]);
-  // The same choice under Start and in Settings and tools.
-  for (const id of ["model", "welcome-model"]) {
+  // The model a new chat starts with, under Start (Settings → Agents has
+  // the same choice).
+  for (const id of ["welcome-model"]) {
     if ($(id).dataset.key !== modelsKey) {
       $(id).replaceChildren(...current.models.map(([value, label]) => modelOption(label, value, (current.hints || {})[value])));
       // The name in the closed box, what each is for in the open list
@@ -711,17 +929,14 @@ function renderAgents(next) {
       $(id).dataset.key = modelsKey;
     }
     $(id).value = next.new_model || "";
-    // In Settings and tools it is the one new chats start with (the open
-    // chat's is the one by the message box); under Start, the new chat's.
-    showChosen(id, id === "model" ? "Model for new chats: " : "Model: ");
+    showChosen(id, "Model: ");
     // What the chosen model is for, in plain words, under it: seen without
     // opening the list (round 12, ai: "GPT-6.1 Terra (default)", Astra and
     // Fable said nothing of which is fast, cheap or careful).
     const said = (current.hints || {})[next.new_model || ""] || "";
     text(`${id}-hint`, said ? said[0].toUpperCase() + said.slice(1) + "." : "");
-    visible(`${id}-hint`, !!said && current.models.length > 1 && (id === "model" || next.available));
+    visible(`${id}-hint`, !!said && current.models.length > 1 && next.available);
   }
-  visible("model-row", current.models.length > 1);
   visible("welcome-model-row", next.available && current.models.length > 1);
 }
 
@@ -756,7 +971,6 @@ window.steedUI = {focus() {
   visible("bridge-on", next.bridge);
   visible("hide-sidebar", !!next.docked);
   $("hide-sidebar").title = next.close_key ? `Close (${next.close_key})` : "Close";
-  visible("pause-agents", next.available && !next.paused);
   visible("welcome", !next.usable);
   visible("welcome-start-row", next.available && next.has_provider);
   text("welcome-copy", next.private ? "Agent chats are off in private browsing. Switch to a regular profile to chat." : next.available ? "Ask for anything. It keeps working while you browse." : "Agent chats are unavailable. Open Connection setup from the Agents menu to check your connection.");
@@ -793,9 +1007,18 @@ window.steedUI = {focus() {
   // Round 11: tokens mean nothing to most people (136k for one compare,
   // 40k for a two-sentence summary). Beside them, in plain words, what
   // makes them grow (Steed doesn't know a plan's share, so it says no more).
-  text("usage-plain", next.usage ? " · long pages and long chats use more" : "");
-  visible("usage", !!next.usage);
-  text("usage-what", next.usage ? `Tokens measure the text ${next.agent_name || "the agent"} reads and writes: your messages, pages you attach, its own instructions and the chat so far, read again with each message. Long pages and long chats use more; a new chat starts from nothing.` : "");
+  // The ring by the message box fills toward the size where Steed suggests
+  // a new chat (round 14, design: the token line over the chat read as
+  // plumbing); the words are in what it opens.
+  const scale = next.usage_scale || 250000;
+  const share = Math.max(0, Math.min(1, (next.usage_tokens || 0) / scale));
+  $("usage-arc").style.strokeDasharray = `${Math.max(share * 100, next.usage ? 2 : 0).toFixed(1)} 100`;
+  $("usage-fill").style.width = `${(share * 100).toFixed(1)}%`;
+  $("usage-wrap").dataset.level = share >= 1 ? "past" : share >= 0.8 ? "near" : "";
+  const scaleWords = scale >= 1000000 ? `${+(scale / 1000000).toFixed(1)}M tokens` : `${Math.round(scale / 1000)}k tokens`;
+  text("usage-plain", next.usage ? `Long pages and long chats use more. At ${scaleWords} Steed suggests a new chat, which starts small.` : "");
+  visible("usage-wrap", !!next.usage);
+  text("usage-what", next.usage ? `Tokens measure the text ${next.agent_name || "the agent"} reads and writes: your messages, pages you attach, its own instructions and the chat so far, read again with each message.` : "");
   // "In this chat": a new chat starts from nothing, so its line can be lower
   // than the last one's; cache reads say why many tokens can cost little.
   const cached = used.cached ? `${tokens} (${used.cached}). ` : "";
@@ -808,6 +1031,7 @@ window.steedUI = {focus() {
   if (!next.usage) usageOpen = false;
   $("usage").setAttribute("aria-expanded", String(usageOpen));
   visible("usage-more", !!next.usage && usageOpen);
+  $("usage-wrap").classList.toggle("pinned", usageOpen);
   // Ask me before this chat passes an amount: in the cost line's menu, where
   // the cost is (round 11: a link tucked inside the details), for an agent
   // that reports a cost. Don't ask is the default.
@@ -822,37 +1046,12 @@ window.steedUI = {focus() {
   visible("cost-held", !!next.cost_held);
   text("cost-held-title", next.cost_held ? `This chat has used ${next.cost_held.spent}` : "");
   text("cost-held-text", next.cost_held ? `That's past the ${next.cost_held.limit} you chose to be asked at. Your next message waits until you say.` : "");
-  const offers = JSON.stringify(next.page_offers || []);
-  if ($("page-offer-choice").dataset.known !== offers) {
-    $("page-offer-choice").replaceChildren(...(next.page_offers || []).map(([value, label]) => option(label, value)));
-    $("page-offer-choice").dataset.known = offers;
-  }
-  $("page-offer-choice").value = next.page_offer || "offer";
-  // How long an unused agent keeps running before it stops to free memory.
-  const rests = JSON.stringify(next.rest_choices || []);
-  if ($("rest-choice").dataset.known !== rests) {
-    $("rest-choice").replaceChildren(...(next.rest_choices || []).map(([value, label]) => option(label, value)));
-    $("rest-choice").dataset.known = rests;
-  }
-  $("rest-choice").value = String(next.rest_minutes ?? "");
-  // Claude Code's tools for new chats (shown when it is set up here).
-  const toolSets = JSON.stringify(next.claude_tools_choices || []);
-  if ($("claude-tools").dataset.known !== toolSets) {
-    $("claude-tools").replaceChildren(...(next.claude_tools_choices || []).map(([value, label]) => option(label, value)));
-    $("claude-tools").dataset.known = toolSets;
-  }
-  $("claude-tools").value = next.claude_tools || "browsing";
-  visible("claude-tools-row", !!(next.claude_tools_choices || []).length);
-  // Codex's extras for new chats (shown when it is set up here).
-  const extras = JSON.stringify(next.codex_extras_choices || []);
-  if ($("codex-extras").dataset.known !== extras) {
-    $("codex-extras").replaceChildren(...(next.codex_extras_choices || []).map(([value, label]) => option(label, value)));
-    $("codex-extras").dataset.known = extras;
-  }
-  $("codex-extras").value = next.codex_extras || "browsing";
-  visible("codex-extras-row", !!(next.codex_extras_choices || []).length);
+  // What a new chat starts with (its agent, model, tools, the page you're on,
+  // when an unused agent stops) is chosen in Settings → Agents → New chats:
+  // the sidebar is for the conversation (round 14, design: its "Settings and
+  // tools" read like a debug console).
   const asks = JSON.stringify(next.cost_asks || []);
-  for (const id of ["cost-ask", "usage-cost-ask"]) {
+  for (const id of ["usage-cost-ask"]) {
     if ($(id).dataset.known !== asks) {
       $(id).replaceChildren(...(next.cost_asks || []).map(([value, label]) => option(label, value)));
       $(id).dataset.known = asks;
@@ -870,6 +1069,8 @@ window.steedUI = {focus() {
   text("delivery", next.delivery);
   renderActivityDetails();
   visible("progress", next.activity.busy);
+  // All well and waiting for you: a dot and a quiet line, not a card.
+  $("activity").classList.toggle("calm", !next.activity.busy && !next.ended && usual && !next.quiet && !next.signin);
   $("activity-dot").classList.toggle("working", next.activity.busy);
   $("activity-dot").dataset.connection = next.connection.state;
   visible("error", !!next.error); text("error", next.error);
@@ -913,6 +1114,7 @@ window.steedUI = {focus() {
   visible("intro", fresh);
   visible("empty-chat", fresh);
   visible("ways", fresh && !next.ended);
+  renderSuggestions(next, fresh && !next.ended && !!next.can_draft);
   // And what else agents do for you, and where, in a few words each (the
   // Agents menu's tooltips say the same).
   // Folded to one line, so a new chat isn't a wall of words; the empty
@@ -930,17 +1132,21 @@ window.steedUI = {focus() {
   }
   visible("also-box", fresh && !next.ended && !!(next.also || []).length);
   visible("welcome-also-box", next.available && !!(next.also || []).length);
-  // A chat that rested to make room for this one says so, by name: no
-  // question first (round 12, ai: "Close a chat?" over another dialog).
-  const aside = next.set_aside ? `“${next.set_aside}” rests to make room (Steed runs two chats at once): your next message there starts it again.` : "";
+  // A chat that was paused to make room for this one says so, by name, in
+  // plain words: no question first (round 12, ai: "Close a chat?" over
+  // another dialog), and not "rests" (round 13, ai: unclear).
+  const aside = next.set_aside ? `Paused “${next.set_aside}” to start this one; it picks up where it left off when you go back to it.` : "";
   const others = next.others_live ? `${next.others_live === 1 ? "Your other chat keeps" : "Your other chats keep"} going in the chat list.` : "";
   text("others-note", [aside, others].filter(Boolean).join(" "));
+  // Why one was paused, for whoever asks: Steed keeps two agents running.
+  $("others-note").title = aside ? "Steed keeps two agents running at once, to save memory; the one you used longest ago pauses for a new chat." : "";
   visible("others-note", !!(aside || others));
   if (next.error && !switched) carryTo = null;  // No new chat came of it.
   // You cancelled switching agent: nothing to carry.
   if (next.switches_cancelled !== switchesCancelled) { switchesCancelled = next.switches_cancelled; carryTo = null; }
   // A conversation carried over from another agent goes with your next message.
   visible("carried", !!next.carried && !next.ended);
+  renderChipsRow();
   text("carried-text", next.carried ? `Earlier conversation with ${next.carried}` : "");
   $("carried").title = next.carried ? `What was said with ${next.carried} goes with your message, so ${next.agent_name || "the agent"} can carry on.` : "";
   if (switched && carryTo) {
@@ -971,34 +1177,40 @@ window.steedUI = {focus() {
   renderAttached();
   // Give tab control… and Stop chat in the ⋯ by the message box, not a row
   // of their own under it (round 12, ai: the sidebar was busy).
+  // The chat's ⋯: tab control, what it did, where it shows, Clear and Stop,
+  // and Settings… (Settings → Agents); the one place for these, beside the
+  // chat they are about.
   visible("cancel", next.can_cancel); visible("delegate", next.can_delegate);
-  visible("chat-more", next.can_cancel || next.can_delegate);
+  visible("chat-more", next.usable);
   if ($("chat-more").hidden) $("chat-more").open = false;
-  visible("options", next.available);
-  if (!next.available) $("options").open = false;
-  visible("model-control", next.has_provider);
-  $("library").disabled = !next.can_library;
+  visible("open-tab", !!next.docked); visible("show-sidebar", !next.docked);
   for (const id of ["permissions", "files", "receipts", "clear"]) $(id).disabled = !next.usable;
-  text("status", next.status); text("summary", next.summary);
-  // What agents have used so far: under the chat list, and per assistant
-  // in Settings and tools.
+  // What agents have used so far: under the chat list (per assistant when
+  // pointed at; Agent Activity has the rest).
   const spent = next.spent || {};
   // Per assistant, each in what it reported (dollars, or tokens on a plan):
   // "Today: Claude Code $0.34 · Codex 117k tokens on your ChatGPT plan".
   text("spent", spent.line || "");
   $("spent").title = spent.detail || "";
   visible("spent", !!spent.line);
-  text("spent-detail", spent.detail || "");
-  visible("spent-detail", !!spent.detail);
   renderSending(next);
   // Whatever above changed size, the end of the chat stays in view.
   if (followEnd && next.usable) toEnd();
   return true;
 }};
 
+// While a reply is under way and nothing new is typed, Send is Stop: it
+// stops the reply and keeps the chat (round 13, ai: no obvious way to stop a
+// running answer; Stop chat in the ⋯ ends the whole chat). Something typed
+// is sent as usual: it waits its turn.
+const stopping = () => !!(state?.replying && !composer.value.trim() && !pendingSend);
 function renderSend() {
-  $("send").disabled = !(state?.active || connecting(state) || resting(state)) || !!pendingSend;
-  $("send").classList.toggle("ready", !!composer.value.trim() && !$("send").disabled);
+  const stop = stopping();
+  $("send").classList.toggle("stop", stop);
+  $("send").disabled = !stop && (!(state?.active || connecting(state) || resting(state)) || !!pendingSend);
+  $("send").classList.toggle("ready", !stop && !!composer.value.trim() && !$("send").disabled);
+  $("send").setAttribute("aria-label", stop ? "Stop the reply" : "Send");
+  $("send").title = stop ? `Stop ${state?.agent_name || "the agent"}'s reply (the chat stays)` : "Send (Enter)";
 }
 
 function fitComposer() {
@@ -1022,6 +1234,7 @@ function setUsageOpen(open) {
   usageOpen = open;
   $("usage").setAttribute("aria-expanded", String(open));
   visible("usage-more", open && !!state?.usage);
+  $("usage-wrap").classList.toggle("pinned", open);
 }
 
 // The quiet notice goes once it has been in view a while (a hidden panel
@@ -1068,8 +1281,32 @@ addEventListener("resize", () => { if (!$("compose").hidden) fitComposer(); });
 $("new-reply").addEventListener("click", toEnd);
 $("messages").addEventListener("click", event => {
   const button = event.target.closest(".copy-reply");
-  if (button) copyMessage(button.closest(".message"));
+  const node = button?.closest(".message");
+  if (button?.dataset.tool === "retry") command("retry_last");
+  else if (button?.dataset.tool === "note" && node) {
+    command("save_note", {value: node.dataset.id});
+    button.textContent = "Saved to Notes";
+    clearTimeout(button.reset);
+    button.reset = setTimeout(() => { button.textContent = "Save as note"; }, 2000);
+  } else if (button?.dataset.tool === "show" && node) showOnPage(node);
+  else if (button) copyMessage(node);
+  const quote = event.target.closest?.(".on-page");
+  if (quote && !button) lightUp(quote);
   openLink(event);
+});
+// A quote from the page you are on lights up there as you point at it.
+$("messages").addEventListener("pointerover", event => {
+  const quote = event.target.closest?.(".on-page");
+  if (!quote || quote === hovered) return;
+  hovered = quote;
+  clearTimeout(hoverTimer);
+  hoverTimer = setTimeout(() => {
+    const said = quote.closest(".message")?.pageQuotes?.[Number(quote.dataset.quote)];
+    if (hovered === quote && said && state?.current_page?.address === said.address) lightUp(quote);
+  }, 350);
+});
+$("messages").addEventListener("pointerout", event => {
+  if (event.target.closest?.(".on-page") === hovered && !hovered.contains(event.relatedTarget)) hovered = null;
 });
 // A link in a reply, clicked (or middle-clicked): a new tab beside yours.
 function openLink(event) {
@@ -1133,13 +1370,12 @@ document.addEventListener("keydown", event => {
   $("chat-more").open = false;
   $("chat-more").querySelector("summary").focus();
 });
-$("model").addEventListener("change", () => { namesOnly($("model"), false); command("model", {value: $("model").value}); });
 // A model chosen, typing goes on in the message box, not in the list.
 $("chat-model").addEventListener("change", () => { namesOnly($("chat-model"), false); command("chat_model", {value: $("chat-model").value}); if (!composer.disabled) composer.focus(); });
 // Models' lists: what each is for while the list is open, the name again
 // once it closes: a model chosen, the list left, or (Escape, a click outside
 // the list, which tell the list nothing) the pointer or a key back on the page.
-for (const id of ["chat-model", "model", "welcome-model"]) {
+for (const id of ["chat-model", "welcome-model"]) {
   const pick = $(id);
   let armed = false;
   const shut = () => {
@@ -1168,7 +1404,7 @@ for (const id of ["chat-model", "model", "welcome-model"]) {
   });
   for (const kind of ["change", "blur"]) pick.addEventListener(kind, shut);
 }
-for (const id of ["cost-ask", "usage-cost-ask"]) $(id).addEventListener("change", () => {
+for (const id of ["usage-cost-ask"]) $(id).addEventListener("change", () => {
   const value = $(id).value;
   // Other amount… asks for yours; until then the list shows the one chosen.
   if (value === "__other") $(id).value = String(state?.cost_ask || 0);
@@ -1181,7 +1417,7 @@ $("usage").addEventListener("click", () => setUsageOpen(!usageOpen));
 // Like the chat list, the details fold away with a click anywhere else or
 // Escape (the keyboard goes back to the line).
 document.addEventListener("pointerdown", event => {
-  if (usageOpen && !event.target.closest?.("#usage, #usage-more")) setUsageOpen(false);
+  if (usageOpen && !event.target.closest?.("#usage-wrap")) setUsageOpen(false);
 });
 document.addEventListener("keydown", event => {
   if (!usageOpen || event.key !== "Escape" || event.defaultPrevented) return;
@@ -1189,15 +1425,6 @@ document.addEventListener("keydown", event => {
   setUsageOpen(false);
   $("usage").focus();
 });
-$("page-offer-choice").addEventListener("change", () => command("page_offer", {value: $("page-offer-choice").value}));
-$("rest-choice").addEventListener("change", () => command("rest_minutes", {value: $("rest-choice").value}));
-$("claude-tools").addEventListener("change", () => {
-  const value = $("claude-tools").value;
-  // Your own list… asks for it; until then the list shows the one chosen.
-  if (value === "__own") $("claude-tools").value = state?.claude_tools || "browsing";
-  command("claude_tools", {value});
-});
-$("codex-extras").addEventListener("change", () => command("codex_extras", {value: $("codex-extras").value}));
 $("offer-page").addEventListener("click", () => {
   const page = state?.current_page;
   if (!page || attached.length >= 5) return;
@@ -1215,7 +1442,7 @@ $("decline-page").addEventListener("click", () => {
 document.documentElement.addEventListener("pointerenter", () => command("page_check"));
 composer.addEventListener("focus", () => command("page_check"));
 $("welcome-model").addEventListener("change", () => { namesOnly($("welcome-model"), false); command("model", {value: $("welcome-model").value}); });
-for (const id of ["agent", "welcome-agent", "chat-agent"]) $(id).addEventListener("change", () => {
+for (const id of ["welcome-agent", "chat-agent"]) $(id).addEventListener("change", () => {
   if ($(id).value === "__add") {
     $(id).value = $(id).dataset.current || "";
     command("add_assistant");
@@ -1233,8 +1460,12 @@ document.querySelector(".composer-box").addEventListener("click", event => {
 document.addEventListener("click", event => {
   const button = event.target.closest("button[data-action]");
   if (!button || button.disabled) return;
-  if (button.dataset.action === "send") send();
-  else {
+  if (button.dataset.action === "send") {
+    if (stopping()) command("stop_reply");
+    else send();
+  } else if (button.dataset.action === "send_all") {
+    command("send_all", {value: button.dataset.address || "", title: button.dataset.title || ""});
+  } else {
     if (button.dataset.action === "new_chat") { setChatsOpen(false); focusComposer = true; carryTo = carryText = null; }
     command(button.dataset.action);
   }

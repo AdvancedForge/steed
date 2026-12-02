@@ -48,15 +48,16 @@ class AgentControlUITests(unittest.TestCase):
         allow, _ = check_prompt(self, queue.dialog)
         self.assertIs(allow, queue.dialog.allow_button)
         allow.click()
-        self.assertEqual(
-            self.command("browser.control_status", task_id=task, request_id="handoff")[
-                "state"
-            ],
-            "approved",
+        status = self.command(
+            "browser.control_status", task_id=task, request_id="handoff"
         )
+        self.assertEqual(status["state"], "approved")
         tabs = self.command("browser.tabs", task_id=task)["tabs"]
         self.assertEqual(len(tabs), 1)
         self.assertTrue(tabs[0]["session_id"])
+        # Round 13: the agents asked browser.tabs after every approval (a
+        # whole request, 14k and 16k tokens): the answer lists the tabs.
+        self.assertEqual(status["tabs"], tabs)
         window._take_back_tab(view)
         self.assertIsNone(self.service.backend.live_session(view))
         repeat = self.command(

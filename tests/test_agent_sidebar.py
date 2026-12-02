@@ -376,6 +376,57 @@ class AgentSidebarTests(unittest.TestCase):
             sidebar._on_command({"action": "steps", "context": sidebar._context})
         opened.assert_called_once_with("Steps")
 
+    def test_a_page_read_out_of_sight_is_said_as_it_starts(self):
+        # Round 13 (ai): Codex opened a search result in a private window and
+        # the chat said so only afterwards ("Codex read hikeseeker.com in a
+        # private window"). While the reply is under way, the line comes as
+        # it starts: opening the window, then the site it reads.
+        _, sidebar = self.sidebar()
+        task = self.connect_task(sidebar)
+        self.service.messages.post_user(task, "Open the top result")
+        record = self.service.store.record_event
+        lines = []
+        with patch.object(sidebar, "_reply_under_way", return_value=True, create=True):
+            record(task, "session.open_requested", {"profile": "private"})
+            record(task, "session.opened", {"session_id": "p", "url": ""})
+            sidebar.refresh()
+            lines.append(sidebar.state["messages"][-1]["text"])
+            record(
+                task,
+                "session.navigation_requested",
+                {"session_id": "p", "url": "https://hikeseeker.com/trails"},
+            )
+            sidebar.refresh()
+            lines.append(sidebar.state["messages"][-1]["text"])
+            record(task, "page.inspected", {"session_id": "p"})
+            sidebar.refresh()
+            lines.append(sidebar.state["messages"][-1]["text"])
+        self.assertEqual(
+            lines,
+            [
+                "The agent is opening a private window…",
+                "The agent is reading hikeseeker.com in a private window…",
+                "The agent read hikeseeker.com in a private window.",
+            ],
+        )
+        # One line throughout, which changes as it goes.
+        self.assertEqual(
+            len({m["id"] for m in sidebar.state["messages"] if m["role"] == "note"}),
+            1,
+        )
+        # The reply ended before it read a site it went to: it opened it.
+        self.service.messages.post_user(task, "And the second?")
+        record(
+            task,
+            "session.navigation_requested",
+            {"session_id": "p", "url": "https://trails.example"},
+        )
+        sidebar.refresh()
+        self.assertEqual(
+            sidebar.state["messages"][-1]["text"],
+            "The agent opened trails.example in a private window.",
+        )
+
     def test_a_chat_shows_only_in_its_own_profiles_windows(self):
         work_window, work_sidebar = self.sidebar()
         work_window.profile_manager.switch_to_profile("work")
@@ -501,6 +552,40 @@ class AgentSidebarTests(unittest.TestCase):
         self.assertEqual(sidebar.draft_of(starting), "")
         sidebar.select_task(starting)
         self.assertEqual(sidebar.state["draft"], "")
+
+    def test_a_question_for_a_new_chat_shows_as_sent_while_it_connects(self):
+        # Round 13 (ai): an "@" question put a new chat on "Connecting to
+        # Codex…" with the question sitting in the message box, as if nothing
+        # had happened. It shows at once as your message, sending, and goes
+        # once the chat is connected; what you had typed stays in the box.
+        window, sidebar = self.sidebar()
+        starting = self.command("task.create", objective="Codex conversation").task_id
+        sidebar.refresh()
+        sidebar.select_task(starting)
+        sidebar.set_draft("Half a thought")
+        providers = self.registry.agent_providers
+        with (
+            patch.object(sidebar, "start_chat", return_value=starting),
+            patch.object(providers, "hold") as hold,
+            patch.object(window, "_chat_about", return_value=False),
+        ):
+            task = window.agent_message(
+                "What does this PDF say?", send=True, new_chat=True
+            )
+        self.assertEqual(task, starting)
+        hold.assert_called_once_with(starting)
+        self.assertEqual(sidebar.state["held"], "What does this PDF say?")
+        self.assertEqual(sidebar.draft, "Half a thought")
+        self.assertEqual(self.service.messages.read(starting)["messages"], [])
+        self.service.external_connection(starting, True)
+        self.wait_for(
+            lambda: (
+                [m["text"] for m in self.service.messages.read(starting)["messages"]]
+                == ["What does this PDF say?"]
+            )
+        )
+        self.assertEqual(sidebar.draft, "Half a thought")
+        self.assertIsNone(sidebar.state["held"])
 
     def test_two_messages_for_new_chats_each_get_their_own(self):
         window, sidebar = self.sidebar()

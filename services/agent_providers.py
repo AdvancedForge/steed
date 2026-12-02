@@ -889,7 +889,7 @@ class AgentProviders(QObject):
             or not self.rest(task_id)
         ):
             return False
-        self.states[task_id] = f"{chat['agent']} rests to make room for another chat"
+        self.states[task_id] = f"{chat['agent']} paused to make room for another chat"
         return True
 
     def replace(self, task_id, starter=None):

@@ -255,6 +255,9 @@ class SettingsDialog(QDialog):
             "quick_effort": self._quick_effort(),
             # Agents → Chats: how hard new chats think, how long they answer.
             **self._chat_choices(),
+            # Agents → New chats: what a new chat starts with (round 14: out of
+            # the agent sidebar's Settings and tools).
+            "new_chats": self._new_chats(),
             # Agents → How much agents ask first: [[mode, label, what it means]].
             "agent_mode": self._agent_mode(),
         }
@@ -306,6 +309,33 @@ class SettingsDialog(QDialog):
                 "choices": [list(choice) for choice in agent_provider.REPLIES],
             },
         }
+
+    def _providers(self):
+        registry = getattr(self.manager, "registry", None) if self.manager else None
+        return getattr(registry, "agent_providers", None)
+
+    def _new_chats(self):
+        from ui import new_chat_settings
+
+        try:
+            return new_chat_settings.state(self.config, self._providers())
+        except (OSError, RuntimeError, ValueError):
+            return None
+
+    def _set_new_chats(self, key, value):
+        """One of Agents → New chats; the agent sidebars show it at once."""
+        from PyQt6.QtWidgets import QApplication
+
+        from ui import new_chat_settings
+
+        new_chat_settings.choose(
+            self.config, self._providers(), key, value, parent=self.window
+        )
+        for widget in QApplication.topLevelWidgets():
+            sidebar = getattr(widget, "agent_sidebar", None)
+            publish = getattr(sidebar, "_publish", None)
+            if publish is not None:
+                publish()
 
     def _quick_effort(self):
         from services import agent_once
@@ -828,6 +858,7 @@ class SettingsDialog(QDialog):
             "chat_effort": {"value"},
             "chat_replies": {"value"},
             "agent_mode": {"value"},
+            "new_chats": {"key", "value"},
         }
         if (
             self._closed
@@ -992,6 +1023,11 @@ class SettingsDialog(QDialog):
                     self.config.set("chat_effort", command["value"])
                 else:
                     self.config.set("chat_replies", command["value"])
+                self._notice = "Saved. New chats start with it."
+            elif action == "new_chats":
+                if not isinstance(command["key"], str):
+                    raise ValueError("Choose a setting for new chats.")
+                self._set_new_chats(command["key"], command["value"])
                 self._notice = "Saved. New chats start with it."
             elif action == "quick_effort":
                 from services import agent_once

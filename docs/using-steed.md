@@ -2178,7 +2178,9 @@ the time, so it says when once: **Every day at**, **Weekdays at**, **Weekends
 at** (or the days it was given) and the time, or **Every 2 hours** and so
 on. **Write it
 for me** turns a description into an automation for you to check step by step
-before saving. Runs happen one at a time; Automations shows when each last ran
+before saving. Adding a step is a box of its own: open for the first step,
+folded behind **+ Add a step** once there are steps, so the steps you have are
+never mistaken for an empty one. Runs happen one at a time; Automations shows when each last ran
 and how it ended. **History…** shows its last 20 runs, newest first: what
 the run gave, whole and as written (three headlines read as three lines), then
 what started it, each step with a short part of the text it had and gave, and

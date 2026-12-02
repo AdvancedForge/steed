@@ -1870,7 +1870,18 @@ class TaskService(QObject):
     def _request_control(self, task_id, request_id, selection="current_tab"):
         from services.live_control import request
 
-        return request(self, task_id, request_id, selection)
+        return self._with_tabs(task_id, request(self, task_id, request_id, selection))
+
+    def _with_tabs(self, task_id, payload):
+        """An approved takeover says which tabs, with each one's session_id
+        to work in at once (browser.tabs' answer): round 13's agents spent a
+        call asking browser.tabs after every approval (14k and 16k tokens)."""
+        if isinstance(payload, dict) and payload.get("state") == "approved":
+            try:
+                payload["tabs"] = self.live_tabs.list(task_id)["tabs"]
+            except (TaskPermissionError, AgentRequestError, KeyError):
+                pass
+        return payload
 
     def _control_status(self, task_id, request_id):
         self._active(task_id)
@@ -1885,7 +1896,7 @@ class TaskService(QObject):
             for owner, grant, _ in self.live_tabs.offers.values()
         ):
             record.state = "returned"
-        return record.payload()
+        return self._with_tabs(task_id, record.payload())
 
     def always_asks(self, task_id):
         """Whether every request of this task waits for you, whatever your
@@ -2692,7 +2703,14 @@ class TaskService(QObject):
         source.add_done_callback(completed)
         return result
 
-    def _follow_link(self, task_id, session_id, snapshot_id, target_id):
+    def _follow_link(self, task_id, session_id, target_id, snapshot_id=None):
+        # A target_id names its link in the page's latest snapshot: without
+        # snapshot_id it is that one's (round 13, ai: Codex left it out and
+        # the refused call cost a request, 17k tokens and 6.5 s). A link from
+        # an older snapshot is still refused as stale.
+        if snapshot_id is None:
+            latest = getattr(self.backend, "latest_snapshot", None)
+            snapshot_id = latest(session_id) if latest is not None else ""
         result = self._navigate_target(task_id, session_id, snapshot_id, target_id)
         self._note_step(
             task_id,

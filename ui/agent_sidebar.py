@@ -9,9 +9,11 @@ from PyQt6.QtWidgets import QDockWidget
 
 from services.agent_activity import (
     CHAT_COST_ASK,
+    LONG_CHAT_TOKENS,
     billed_words,
     chat_cost_ask,
     chat_total,
+    long_chat_note,
     tokens_text,
     usage_line,
     usage_parts,
@@ -28,13 +30,19 @@ from services.task_store import ACTIVE_STATUSES
 from ui.agent_request import AgentRequestDialog
 from ui.html_surface import HtmlSurface
 from ui.menu_layout import AGENT_PLACES
+
+# Settings → Agents → New chats chooses what new chats start with: the agent
+# (NEW_CHAT_AGENT), its model (OTHER_MODEL asks for any), the page you're on
+# (PAGE_OFFERS), and more.
+from ui.new_chat_settings import (
+    NEW_CHAT_AGENT,
+    OTHER_MODEL,
+    PAGE_OFFER,
+    PAGE_OFFERS,
+)
 from ui.task_dialog import TaskDialog
 
 _ERRORS = (sqlite3.Error, OSError, RuntimeError, ValueError)
-# Model choices per native agent; None keeps the agent's own default.
-OTHER_MODEL = "__other__"
-# The agent new chats start with, as you last chose it (kept across restarts).
-NEW_CHAT_AGENT = "new_chat_agent"
 # Waiting chats offered to end for a new one (Steed runs two).
 CHATS_OFFERED = 2
 # The most of a conversation carried over to another agent (of a message's
@@ -43,22 +51,11 @@ EARLIER_BYTES = 4000
 # A reply copied as shown (its HTML) up to this size (a command from the page
 # stays under HtmlSurface's limit); longer, as text only.
 COPY_HTML_LIMIT = 40000
-# The page you are on, in the message box: offered (a chip to add it to your
-# message), added (a chip you can remove), or neither. Once per page a chat
-# has not been sent yet.
-PAGE_OFFER = "agent_page_offer"
-PAGE_OFFERS = (
-    ("offer", "Offer to add it"),
-    ("attach", "Add it to my message"),
-    ("off", "Don't offer it"),
-)
 # "Ask me before a chat passes": the amounts offered (0: don't ask).
 COST_ASKS = (0.0, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0)
 # ...or an amount of your own (Other amount…), up to this.
 OTHER_AMOUNT = "__other"
 COST_ASK_MOST = 1000.0
-# "Your own list…" of Claude Code's tools.
-OWN_TOOLS = "__own"
 # New Tab's errands, said beside the Agents menu's places in a new chat.
 ERRANDS = (
     "Errands",
@@ -161,6 +158,73 @@ def how_much(end, total):
     """'about half': how far into a page of total characters end is."""
     share = end / total if total else 1
     return next((words for limit, words in SHARES if share < limit), "nearly all")
+
+
+# Words a reply quotes from a page this chat has (sent with a message, or
+# read with Steed's page reader): "Highlight on page" lights them up there (round
+# 14, both design reviews). Conservative: a quote block, or words in quotation
+# marks, at least QUOTE_MIN characters, found word for word (spacing, case and
+# curly quotes aside) in the page's text.
+QUOTE_MIN = 24
+_QUOTED = re.compile(r"[“\"]([^”\"\n]{24,600})[”\"]")  # QUOTE_MIN and up.
+_QUOTE_BLOCK = re.compile(r"^[ \t]*>[ \t]?(.*)$", re.M)
+_PAGE_PART = re.compile(
+    r"\[(?:Attached tab|This page)(?::\s*([^\]\n]*))?\]\n(.*?)(?=\n\[(?:Attached tab|"
+    r"This page|Read by the skill's steps|From the automation|Earlier "
+    r"conversation)[:\]]|\Z)",
+    re.S,
+)
+
+
+def plain_words(text):
+    """Text as compared for quoting: curly quotes straight, spacing one
+    space, lower case."""
+    text = str(text or "").translate(
+        {0x2018: "'", 0x2019: "'", 0x201C: '"', 0x201D: '"', 0xA0: " "}
+    )
+    return " ".join(text.split()).lower()
+
+
+def quote_fragments(reply):
+    """The passages a reply quotes: its quote blocks and words in quotation
+    marks, without Markdown marks, split at an ellipsis (each part is quoted
+    word for word), each at least QUOTE_MIN characters."""
+    found = []
+    block = []
+    for line in str(reply or "").splitlines() + [""]:
+        quoted = _QUOTE_BLOCK.match(line)
+        if quoted:
+            block.append(quoted.group(1))
+        elif block:
+            found.append(" ".join(block))
+            block = []
+    found += [match.group(1) for match in _QUOTED.finditer(str(reply or ""))]
+    fragments = []
+    for passage in found:
+        passage = re.sub(r"[*_`]+", "", passage)
+        for part in re.split(r"…|\.\.\.|\[…\]", passage):
+            part = part.strip(" \t\"'“”‘’,;:-—–()[]")
+            if len(part) >= QUOTE_MIN and part not in fragments:
+                fragments.append(part)
+    return fragments
+
+
+def page_quotes(reply, pages, limit=5):
+    """[{text, address, title}] for each passage the reply quotes that is
+    word for word in one of pages ([(address, title, text)])."""
+    plain_pages = [
+        (address, title, plain_words(text)) for address, title, text in pages
+    ]
+    found = []
+    for fragment in quote_fragments(reply):
+        wanted = plain_words(fragment)
+        for address, title, text in plain_pages:
+            if wanted and wanted in text:
+                found.append({"text": fragment, "address": address, "title": title})
+                break
+        if len(found) >= limit:
+            break
+    return found
 
 
 def short_title(text, limit=TITLE_CHARS):
@@ -875,11 +939,11 @@ class AgentSidebar(QDockWidget):
             "cost_ask": {"value"},
             "copy": {"value", "html"},
             "page_offer": {"value"},
-            "rest_minutes": {"value"},
-            "claude_tools": {"value"},
-            "codex_extras": {"value"},
             "drop_attached": {"value"},
             "open_link": {"value"},
+            "send_all": {"value", "title"},
+            "save_note": {"value"},
+            "highlight": {"value", "address"},
         }
         operations = {
             "new_chat": self.start_chat,
@@ -913,6 +977,11 @@ class AgentSidebar(QDockWidget):
             "spending": lambda: self.browser_window._open_settings(
                 "agents", intent="spending"
             ),
+            # The ⋯'s Settings…: Settings → Agents, at New chats (round 14:
+            # "Settings and tools" moved there out of the sidebar).
+            "settings": lambda: self.browser_window._open_settings(
+                "agents", intent="find:new_chat_agent"
+            ),
             "recover": self.recover_conversation,
             "library": self.open_library,
             "open_tab": lambda: self.change_display("_open_agent_tab"),
@@ -921,6 +990,8 @@ class AgentSidebar(QDockWidget):
             # You came to type: the page you are on now, if it changed.
             "page_check": self._publish,
             "drop_carry": self.drop_carried,
+            # Under the latest reply: ask it again.
+            "retry_last": self.retry_last,
             "drop_quote": self.drop_quote,
         }
         if (
@@ -976,16 +1047,20 @@ class AgentSidebar(QDockWidget):
             self.set_cost_ask(command["value"])
         elif action == "page_offer" and isinstance(command["value"], str):
             self.set_page_offer(command["value"])
-        elif action == "rest_minutes" and isinstance(command["value"], str):
-            self.set_rest_minutes(command["value"])
-        elif action == "claude_tools" and isinstance(command["value"], str):
-            self.set_claude_tools(command["value"])
-        elif action == "codex_extras" and isinstance(command["value"], str):
-            self.set_codex_extras(command["value"])
         elif action == "drop_attached" and isinstance(command["value"], str):
             self.drop_attached(command["value"])
         elif action == "open_link" and isinstance(command["value"], str):
             self.open_link(command["value"])
+        elif action == "save_note" and isinstance(command["value"], str):
+            self.save_note(command["value"])
+        elif action == "highlight" and isinstance(command["value"], str):
+            self.highlight_on_page(command["value"], command["address"])
+        elif (
+            action == "send_all"
+            and isinstance(command["value"], str)
+            and isinstance(command["title"], str)
+        ):
+            self.send_all(command["value"], command["title"])
         elif (
             action == "copy"
             and isinstance(command["value"], str)
@@ -1063,6 +1138,9 @@ class AgentSidebar(QDockWidget):
             "signin": False,
             "note": "",
             "earlier": [],
+            # A reply is under way: Send becomes Stop (it stops the reply,
+            # the chat stays).
+            "replying": False,
         }
 
     def _publish(self):
@@ -1097,8 +1175,9 @@ class AgentSidebar(QDockWidget):
                     if config is not None
                     else None
                 )
-        if not getattr(self, "_model_loaded", False) and choices:
-            # Your remembered model for the agent new chats start with.
+        if choices:
+            # Your remembered model for the agent new chats start with (chosen
+            # here, under Start, or in Settings → Agents → New chats).
             from services import agent_models
 
             config = self._config()
@@ -1148,15 +1227,11 @@ class AgentSidebar(QDockWidget):
                 if tab in self._attached.get(self._task_id, ())
             ],
             page_offer=self.page_offer(),
-            page_offers=[list(choice) for choice in PAGE_OFFERS],
-            **self._rest_state(),
-            **self._claude_tools_state(choices),
-            **self._codex_extras_state(choices),
             # Another agent's conversation this chat carries on: it goes with
             # your next message (its agent's name, or None).
             carried=(self._carried.get(self._task_id) or (None,))[0],
-            # What agents have used so far, today and this month (the chat
-            # list, and per assistant in Settings and tools).
+            # What agents have used so far, today and this month (under the
+            # chat list; per assistant when pointed at).
             spent=self._spent(),
             # Words you selected (Ask Agent About Selection), shown as a chip
             # above the empty message box; they go with your question.
@@ -1265,11 +1340,17 @@ class AgentSidebar(QDockWidget):
             # A green dot: the chat is open (connected, costing nothing until
             # you send a message) or working (its agent is replying now).
             chats = getattr(self.providers, "chats", None) or {}
+            rested = getattr(self.providers, "rested", None) or {}
             for choice in self._choices:
                 chat = chats.get(choice["id"]) or {}
                 choice["working"] = bool(
                     choice["live"] and (chat.get("current") or chat.get("queue"))
                 )
+                # Paused to free memory or make room: it carries on with your
+                # next message, so it isn't "closed" (round 13, ai: earlier
+                # chats "quietly became closed").
+                if choice["status"] == "interrupted" and choice["id"] in rested:
+                    choice["status"] = "paused"
             if self._task_id not in (t["id"] for t in self._choices):
                 if self._task_id is not None:
                     self._context += 1
@@ -1502,17 +1583,172 @@ class AgentSidebar(QDockWidget):
             usage=usage_line(used),
             # The same, apart: worded as tokens and the price list's cost.
             usage_parts=usage_parts(used),
+            # The ring by the message box: how far this chat is toward the size
+            # where Steed suggests a new chat (yours, else 250k tokens).
+            usage_tokens=used.tokens if used.turns else 0,
+            usage_scale=long_chat_note(self._config()) or LONG_CHAT_TOKENS,
             # What it comes out of, where the agent said (a Claude or ChatGPT
             # plan, with its name when it said it, or an API key); "" when it
             # didn't say, and the line says "plan not reported".
             billed=billed_words(used.billing, used.plan),
             cost_held=self._cost_held(task_id),
+            replying=active and self._reply_under_way(task_id),
         )
+        self._with_page_quotes(task_id, state["messages"])
         quiet = self._quiet(task_id, counts["pending"], state["agent_name"])
         if quiet is not None:
             state["activity"] = {**state["activity"], "title": quiet["title"]}
         state["quiet"] = quiet
         self._state = state
+
+    def _page_texts(self, task_id):
+        """[(address, title, text)] of the pages this chat has: sent with
+        your messages, and read with Steed's page reader."""
+        pages = []
+        for message in self._messages.values():
+            if message["role"] != "user" or message["state"] == "cleared":
+                continue
+            for part in _PAGE_PART.finditer(message["text"]):
+                about = part.group(1) or ""
+                title, dash, address = about.rpartition(" — ")
+                if not dash:
+                    title, address = about, ""
+                pages.append((address.strip(), title.strip(), part.group(2)))
+        reading = getattr(self.service, "tab_reading", None)
+        for (task, address), text in list(getattr(reading, "texts", {}).items()):
+            if task == task_id and isinstance(text, str):
+                pages.append((address, "", text))
+        return pages
+
+    def _with_page_quotes(self, task_id, messages):
+        """Each finished reply's passages quoted word for word from a page
+        this chat has (page_quotes), for Highlight on page."""
+        replies = [
+            m for m in messages if m["role"] == "agent" and m["state"] == "complete"
+        ]
+        if not replies:
+            return
+        pages = self._page_texts(task_id)
+        if not pages:
+            return
+        cache = self.__dict__.setdefault("_quote_cache", {})
+        known = (len(pages), sum(len(text) for _, _, text in pages))
+        for message in replies:
+            key = (task_id, message["id"], len(message["text"]), known)
+            if key not in cache:
+                if len(cache) > 500:
+                    cache.clear()
+                cache[key] = page_quotes(message["text"], pages)
+            if cache[key]:
+                message["page_quotes"] = cache[key]
+
+    # Highlight on page: the passage lit up where it is, in the agent's colour (a
+    # soft glow that fades), and scrolled into view. Steed's own script world:
+    # the page can neither see nor change it. It finds the words with spacing,
+    # case and curly quotes aside, as page_quotes matched them.
+    HIGHLIGHT_SCRIPT = r"""(quote => {
+  const plain = c => c === '‘' || c === '’' ? "'" : c === '“' || c === '”' ? '"' : c.toLowerCase();
+  const wanted = [...quote.replace(/\s+/g, ' ').trim()].map(plain).join('');
+  if (!wanted || !document.body) return false;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {acceptNode: node =>
+    node.parentElement && !/^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA|TEMPLATE)$/.test(node.parentElement.tagName)
+      ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT});
+  let text = '', at = [], space = true;
+  for (let node; (node = walker.nextNode());) {
+    const value = node.nodeValue;
+    for (let i = 0; i < value.length; i++) {
+      if (/\s/.test(value[i])) { if (space) continue; space = true; text += ' '; at.push([node, i]); continue; }
+      space = false;
+      const c = plain(value[i]);
+      if (c.length !== 1) continue;
+      text += c; at.push([node, i]);
+    }
+  }
+  const found = text.indexOf(wanted);
+  if (found < 0) return false;
+  const range = document.createRange();
+  range.setStart(at[found][0], at[found][1]);
+  const last = at[found + wanted.length - 1];
+  range.setEnd(last[0], last[1] + 1);
+  document.getElementById('steed-agent-highlight')?.remove();
+  const layer = document.createElement('div');
+  layer.id = 'steed-agent-highlight';
+  layer.setAttribute('aria-hidden', 'true');
+  layer.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2147483646';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const box of range.getClientRects()) {
+    if (box.width < 1 || box.height < 1) continue;
+    const mark = document.createElement('div');
+    mark.style.cssText = 'position:absolute;border-radius:4px;background:rgba(139,92,246,.22);'
+      + 'box-shadow:0 0 0 2px rgba(139,92,246,.38),0 0 18px 4px rgba(139,92,246,.35);'
+      + 'transition:opacity ' + (reduce ? '120ms' : '700ms') + ' ease-out;opacity:1';
+    mark.style.left = (box.left + scrollX - 2) + 'px';
+    mark.style.top = (box.top + scrollY - 1) + 'px';
+    mark.style.width = (box.width + 4) + 'px';
+    mark.style.height = (box.height + 2) + 'px';
+    layer.append(mark);
+  }
+  document.documentElement.append(layer);
+  const element = range.startContainer.parentElement;
+  element?.scrollIntoView({block: 'center', behavior: reduce ? 'auto' : 'smooth'});
+  setTimeout(() => { for (const mark of layer.children) mark.style.opacity = '0'; }, 3200);
+  setTimeout(() => layer.remove(), 4200);
+  return layer.children.length > 0;
+})"""
+
+    def highlight_on_page(self, text, address):
+        """Highlight on page: the passage lit up in the tab showing that page in
+        this window (the one you're on first), switched to; a page no longer
+        open opens in a new tab and lights up once loaded. True once asked."""
+        import json
+
+        from PyQt6.QtCore import QUrl
+
+        from browser.webengine import STEED_WORLD, run_in
+
+        if not (isinstance(text, str) and 0 < len(text) <= 2000) or not isinstance(
+            address, str
+        ):
+            return False
+        want = QUrl(address).adjusted(QUrl.UrlFormattingOption.RemoveFragment)
+        if want.scheme() not in ("http", "https"):
+            return False
+        window = self.browser_window
+        tabs = list(getattr(window, "tabs", None) or [])
+        current = getattr(window, "current_tab_index", -1)
+        order = (
+            [current] if isinstance(current, int) and 0 <= current < len(tabs) else []
+        )
+        order += [i for i in range(len(tabs)) if i not in order]
+        index = next(
+            (i for i in order if self._page_address(tabs[i]) == want.toString()), None
+        )
+        script = f"{self.HIGHLIGHT_SCRIPT}({json.dumps(text)})"
+
+        def lit(found):
+            if found is not True:
+                self._error = (
+                    "That passage isn't on the page now: it may have changed since."
+                )
+                self._publish()
+
+        if index is None:
+            tab = window._new_tab(url=want.toString(), return_tab=True)
+            if tab is None:
+                return False
+
+            def loaded(ok, tab=tab):
+                tab.loadFinished.disconnect(loaded)
+                if ok:
+                    run_in(tab.page(), script, STEED_WORLD, lit)
+
+            tab.loadFinished.connect(loaded)
+            return True
+        if index != current:
+            window._switch_tab(index)
+        self._error = ""
+        run_in(tabs[index].page(), script, STEED_WORLD, lit)
+        return True
 
     def _with_reads(self, task_id, messages):
         """The chat's messages with a note where its agent read a page you
@@ -1658,40 +1894,72 @@ class AgentSidebar(QDockWidget):
         events = self.service.store.recent_events(
             task_id, limit=400, kinds=(*SITE_KINDS, "page.inspected")
         )
-        groups = []  # [first sequence, last sequence, [hosts], {windows}]
+        # [first sequence, last sequence, [hosts], {windows}, {hosts read}]
+        groups = []
         for event, site, window in with_sites(events):
-            if event.kind != "page.inspected" or window not in ("private", "own"):
+            if window not in ("private", "own") or event.kind not in (
+                "page.inspected",
+                "session.opened",
+                "session.navigation_requested",
+            ):
                 continue
             host = (urlsplit(site).hostname or "").removeprefix("www.")
-            if not host:
+            if not host and event.kind != "session.opened":
                 continue
             last = groups[-1] if groups else None
-            if last is not None and not any(last[1] < s < event.sequence for s in said):
-                last[1] = event.sequence
-                if host not in last[2]:
-                    last[2].append(host)
-                last[3].add(window)
-                continue
-            groups.append([event.sequence, event.sequence, [host], {window}])
+            if last is None or any(last[1] < s < event.sequence for s in said):
+                last = [event.sequence, event.sequence, [], set(), set()]
+                groups.append(last)
+            last[1] = event.sequence
+            last[3].add(window)
+            if host and host not in last[2]:
+                last[2].append(host)
+            if host and event.kind == "page.inspected":
+                last[4].add(host)
+        # The line comes as the agent starts, not only once it has read
+        # (round 13, ai: Codex opened a search result in a private window and
+        # said so only afterwards): "is reading … in a private window…"
+        # while its reply is under way, "read …" once it has.
+        working = self._reply_under_way(task_id)
         notes = []
-        for first, _, hosts, windows in groups:
+        for index, (first, _, hosts, windows, read) in enumerate(groups):
+            under_way = working and index == len(groups) - 1
+            unread = [host for host in hosts if host not in read]
+            if under_way and unread:
+                shown = unread[-1:]
+            elif read:
+                shown = [host for host in hosts if host in read]
+            else:
+                shown = hosts
             sites = (
-                hosts[0]
-                if len(hosts) == 1
-                else ", ".join(hosts[:-1]) + " and " + hosts[-1]
+                shown[0]
+                if len(shown) == 1
+                else ", ".join(shown[:-1]) + " and " + shown[-1]
+                if shown
+                else ""
             )
             where = (
-                ("a private window" if len(hosts) == 1 else "private windows")
+                ("a private window" if len(shown) < 2 else "private windows")
                 if windows == {"private"}
                 else "a window of its own"
-                if len(hosts) == 1
+                if len(shown) < 2
                 else "windows of its own"
             )
+            if under_way and not shown:
+                text = f"{name} is opening {where}…"
+            elif under_way and unread:
+                text = f"{name} is reading {sites} in {where}…"
+            elif read:
+                text = f"{name} read {sites} in {where}."
+            elif shown:
+                text = f"{name} opened {sites} in {where}."
+            else:
+                continue  # A window it opened and left blank: nothing to say.
             notes.append(
                 {
                     "id": f"unseen-{first}",
                     "role": "note",
-                    "text": f"{name} read {sites} in {where}.",
+                    "text": text,
                     "state": "complete",
                     "delivery": "",
                     "sequence": first,
@@ -1869,13 +2137,19 @@ class AgentSidebar(QDockWidget):
                 title = f"{name} isn't signed in"
                 hint = _after_first(hint)
             if reason == "rested":
-                # Its agent stopped while unused, to free memory: the chat
-                # goes on with your next message (AgentSidebar._wake_and_send).
-                title = f"{name} stopped to free memory"
-                hint = "It wasn't used for a while. Your next message starts it " + (
-                    "again, where it left off."
-                    if ended.get("can_continue")
-                    else "again, in a new chat."
+                # Its agent stopped while unused, to free memory or to make
+                # room for a new chat: the chat goes on with your next message
+                # (AgentSidebar._wake_and_send). Said plainly: paused (round
+                # 13, ai: "rests" and "closed" were unclear).
+                title = f"{name} is paused"
+                hint = (
+                    "Steed pauses a chat you aren't using, to free memory and make "
+                    "room for others. Your next message "
+                    + (
+                        "picks up where it left off."
+                        if ended.get("can_continue")
+                        else "starts it again, in a new chat."
+                    )
                 )
         stamp = reported_at_text(connection)
         if stamp:
@@ -2439,6 +2713,11 @@ class AgentSidebar(QDockWidget):
         self._spent_cache = (now + SPENT_SECONDS, turns, words)
         return words
 
+    def _reply_under_way(self, task_id):
+        """Whether this chat's agent is replying now."""
+        chat = (getattr(self.providers, "chats", None) or {}).get(task_id) or {}
+        return chat.get("current") is not None
+
     def _replying(self):
         """Which open chats are replying now: when one finishes (its usage
         is in), the totals are worked out again."""
@@ -2449,133 +2728,14 @@ class AgentSidebar(QDockWidget):
             )
         )
 
-    def _claude_tools_state(self, choices):
-        """Claude Code's tools for new chats, to choose in Settings and tools
-        (only when Claude Code is one of your agents)."""
-        from services.claude_code_provider import TOOL_SETS, chosen_tools
-
-        if "claude" not in dict(choices):
-            return {"claude_tools": "", "claude_tools_choices": []}
-        chosen = chosen_tools(self._config())
-        offered = [list(choice) for choice in TOOL_SETS]
-        if isinstance(chosen, list):
-            shown = ", ".join(chosen[:4]) + ("…" if len(chosen) > 4 else "")
-            offered.append(["own", f"Yours: {shown}"])
-        offered.append([OWN_TOOLS, "Your own list…"])
-        return {
-            "claude_tools": "own" if isinstance(chosen, list) else chosen,
-            "claude_tools_choices": offered,
-        }
-
-    def _codex_extras_state(self, choices):
-        """Codex's extras for new chats, to choose in Settings and tools
-        (only when Codex is one of your agents)."""
-        from services.codex_provider import EXTRAS, chosen_extras
-
-        if "codex" not in dict(choices):
-            return {"codex_extras": "", "codex_extras_choices": []}
-        return {
-            "codex_extras": chosen_extras(self._config()),
-            "codex_extras_choices": [list(choice) for choice in EXTRAS],
-        }
-
-    def set_codex_extras(self, value):
-        """What Codex brings to new chats besides its tools (EXTRAS)."""
-        from services.codex_provider import CODEX_EXTRAS, EXTRAS
-
-        config = self._config()
-        if config is not None and value in dict(EXTRAS):
-            config.set(CODEX_EXTRAS, value)
-        self._publish()
-
-    def set_claude_tools(self, value):
-        """What Claude Code brings to new chats: one of TOOL_SETS, or Your
-        own list… (OWN_TOOLS) asks for its tool names."""
-        from services.claude_code_provider import CLAUDE_TOOLS, TOOL_SETS
-
-        config = self._config()
-        if config is None:
-            return
-        if value in dict(TOOL_SETS):
-            config.set(CLAUDE_TOOLS, value)
-        elif value == OWN_TOOLS:
-            names = self._own_claude_tools()
-            if names is not None:
-                config.set(CLAUDE_TOOLS, names)
-        self._publish()
-
-    def _own_claude_tools(self):
-        """Claude Code tool names you type, or None."""
-        from services.claude_code_provider import (
-            BROWSING_TOOLS,
-            MOST_TOOLS,
-            TOOL_NAME_RULE,
-            chosen_tools,
-        )
-        from ui.prompts import InputDialog
-
-        now = chosen_tools(self._config())
-        typed, ok = InputDialog.getText(
-            self.browser_window,
-            "Claude Code's tools",
-            "The Claude Code tools new chats bring, by name, separated by commas "
-            "(add Skill for your skills, Agent for subagents):",
-            text=", ".join(now if isinstance(now, list) else BROWSING_TOOLS),
-        )
-        if not ok:
-            return None
-        names = [n.strip() for n in typed.replace("\n", ",").split(",") if n.strip()]
-        if (
-            not names
-            or len(names) > MOST_TOOLS
-            or not all(TOOL_NAME_RULE.fullmatch(n) for n in names)
-        ):
-            self._error = (
-                "Name Claude Code's tools as it does, such as Bash, Read, Edit, "
-                "separated by commas."
-            )
-            return None
-        self._error = ""
-        return list(dict.fromkeys(names))
-
-    def _rest_state(self):
-        """Stop unused agents: the minutes chosen, and the choices (with
-        one set in config.json, "(yours)")."""
-        from services.agent_providers import REST_CHOICES, REST_DEFAULT, rest_minutes
-
-        minutes = rest_minutes(self._config())
-        shown = sorted({*REST_CHOICES, minutes} - {0}) + [0]
-
-        def label(value):
-            if not value:
-                return "Never"
-            words = "After an hour" if value == 60 else f"After {value:g} minutes"
-            if value == REST_DEFAULT:
-                words += " (default)"
-            return words + ("" if value in REST_CHOICES else " (yours)")
-
-        return {
-            "rest_minutes": f"{minutes:g}",
-            "rest_choices": [[f"{value:g}", label(value)] for value in shown],
-        }
-
-    def set_rest_minutes(self, value):
-        """Stop unused agents after one of REST_CHOICES (0: never)."""
-        from services.agent_providers import REST_CHOICES, REST_MINUTES
-
-        config = self._config()
-        try:
-            minutes = int(value)
-        except ValueError:
-            return
-        if config is not None and minutes in REST_CHOICES:
-            config.set(REST_MINUTES, minutes)
-        self._publish()
-
     def set_page_offer(self, value):
+        """How the page you are on comes to the message box (Settings →
+        Agents → New chats chooses it; PAGE_OFFERS)."""
+        from ui import new_chat_settings
+
         config = self._config()
         if config is not None and value in dict(PAGE_OFFERS):
-            config.set(PAGE_OFFER, value)
+            new_chat_settings.choose(config, self.providers, "page_offer", value)
         self._publish()
 
     @staticmethod
@@ -2860,6 +3020,18 @@ class AgentSidebar(QDockWidget):
         self._publish()
         return True
 
+    def hold_message(self, task_id, text):
+        """A message for a chat still connecting (Ask Agent, "@" in the
+        address bar, a routine): shown at once as yours, sending, and sent
+        once the chat is connected; the message box keeps what you typed."""
+        if not isinstance(text, str) or not text.strip():
+            return False
+        self._held_sends[task_id] = (text, -1)
+        self._publish()
+        if task_id in self.service.external_tasks:
+            self.refresh()  # Connected already: it goes now.
+        return True
+
     def _hold_send(self, text, version):
         """A message sent while its chat still connects (a new chat, another
         agent just chosen) waits, shown as sending, and goes once the chat is
@@ -2897,6 +3069,9 @@ class AgentSidebar(QDockWidget):
                     self._send_now(text, version=version)
                 elif link != "connecting":
                     del self._held_sends[task_id]
+                    if version == -1 and not self.draft_of(task_id).strip():
+                        # Held for you (hold_message): back in the box.
+                        self.set_draft_for(task_id, text)
             elif connected:
                 del self._held_sends[task_id]
                 try:
@@ -2939,6 +3114,82 @@ class AgentSidebar(QDockWidget):
             data.setHtml(html)
         QApplication.clipboard().setMimeData(data)
         return True
+
+    # Retry under the latest reply: a message of yours asking again (the chat
+    # keeps what was said; nothing is replayed behind your back).
+    RETRY_TEXT = "Try that again: answer my last message afresh."
+    # Save as note: replies kept in the file library's Notes folder.
+    NOTES_FOLDER = "Notes"
+
+    def retry_last(self):
+        """Retry under the latest reply: asks again in the chat (round 14,
+        design: Copy was the only action under a reply). True once sent."""
+        if self._task_id is None or self.state.get("replying"):
+            return False
+        replies = [m for m in self.state.get("messages", ()) if m["role"] == "agent"]
+        if not replies:
+            return False
+        return self._send_now(self.RETRY_TEXT, version=-1)
+
+    def save_note(self, message_id):
+        """Save as note: a reply, as Markdown, in the file library's Notes
+        folder, named after the chat and the day (never overwriting). True
+        once saved."""
+        from datetime import datetime
+
+        text = next(
+            (
+                m["text"]
+                for m in self.state.get("messages", ())
+                if m["id"] == message_id and m["role"] == "agent"
+            ),
+            None,
+        )
+        library = getattr(self.service, "library", None)
+        if text is None or library is None or self._private:
+            return False
+        title = self._chat_title(self._task_id) if self._task_id else "Chat"
+        title = re.sub(r'[\\/:*?"<>|\n]+', " ", title).strip()[:60] or "Chat"
+        name = f"{title} {datetime.now().strftime('%Y-%m-%d %H-%M')}.md"
+        agent = self.state.get("agent_name") or "Agent"
+        body = f"# {title}\n\n{text}\n\n— {agent}, saved from Steed\n"
+        try:
+            folder = next(
+                (f["id"] for f in library.folders() if f["name"] == self.NOTES_FOLDER),
+                None,
+            ) or library.create_folder(self.NOTES_FOLDER)
+            path = library.available_path(folder, name)
+            library.import_files(folder, [(path, body.encode("utf-8"))])
+        except (*_ERRORS, KeyError) as error:
+            self._error = f"The note couldn't be saved ({error})."
+            self._publish()
+            return False
+        self._error = ""
+        self._publish()
+        return True
+
+    def send_all(self, address, title=""):
+        """Send all of a page only part of which went with a message: the
+        agent reads the rest with Steed's page reader (a page sent in this
+        chat reads on without asking, up to 40,000 characters a part) and
+        answers again. A message of yours says so, as if you had typed it;
+        what you are typing stays. True once sent."""
+        from urllib.parse import urlsplit
+
+        if not (
+            isinstance(address, str)
+            and urlsplit(address).scheme in ("http", "https")
+            and len(address) <= 2048
+            and self._task_id is not None
+        ):
+            return False
+        title = " ".join(str(title or "").split())[:120]
+        page = f"“{title}” ({address})" if title else address
+        text = (
+            f"Read all of {page}, not only the start I sent, and answer my "
+            "question again with all of it."
+        )
+        return self._send_now(text, version=-1)
 
     def open_link(self, address):
         """A link in a reply: a new tab beside the one you are on, as a link

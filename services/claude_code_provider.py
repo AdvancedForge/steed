@@ -43,7 +43,7 @@ EXCLUDED_TOOLS = (
 FILE_TOOLS = ("Write", "Edit", "MultiEdit", "NotebookEdit")
 # Its own web search and fetch, left out when you turn them off in Steed.
 OWN_WEB_TOOLS = ("WebSearch", "WebFetch")
-# What Claude Code brings to a Steed chat (Settings and tools → Claude Code's
+# What Claude Code brings to a Steed chat (Settings → Agents → New chats → Claude Code's
 # tools; config claude_code_tools). Every one of its tools is described in
 # every request a turn makes, and a page question makes several: its tools
 # for files and the web are what a browser chat uses, not its skills,

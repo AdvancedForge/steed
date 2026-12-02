@@ -24,9 +24,9 @@ CHAT_INSTRUCTIONS = (
     "or finish tasks, and don't pass task_id. Messages never grant browser "
     "access. The page in front of them: browser.read_tab (it asks once and "
     "waits; a long page comes in parts: read on with offset). Their own tabs: "
-    "when a message says they handed you tabs, or browser.context reports "
-    "controlled_tabs above 0, use browser.tabs (then session.adopt) and work "
-    "in them; else browser.request_control. "
+    "when a message says they handed you tabs, use browser.tabs and work in "
+    "them; else browser.request_control (its answer lists them, with each "
+    "session_id). "
     "Other sites: grant.request an exact scope, then session.open "
     "(profile='private': a private window without their sign-ins, which they "
     "don't see: asked to open tabs, say you read the pages there). To find "
@@ -100,7 +100,7 @@ CALL_EXAMPLES = {
     'profile: "private", actions: ["navigate", "inspect", "read"]}}',
     "steed_session_open": '{profile: "private"} (an approved grant applies by itself)',
     "steed_session_navigate": '{session_id, url: "https://example.com/page"}',
-    "steed_page_navigate": "{session_id, snapshot_id, target_id} from page.inspect "
+    "steed_page_navigate": "{session_id, target_id} from page.inspect "
     "(it follows a link; to open an address use session.navigate)",
     "steed_browser_read_tab": '{request_id: "a new id"} (and offset, url to read on)',
 }

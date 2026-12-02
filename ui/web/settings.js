@@ -376,6 +376,40 @@ if ($('quick_jobs')) {
   window.steedUI.render = next => { const done = render(next); syncQuickJobs(next); return done; };
 }
 
+// Agents → New chats: the agent and model a new chat starts with, what
+// Claude Code and Codex bring, the page you're on, when an unused agent stops
+// (round 14: their one home, out of the agent sidebar).
+const NEW_CHATS = [['new_chat_agent', 'agent'], ['new_chat_model', 'model'], ['new_chat_claude_tools', 'claude_tools'],
+  ['new_chat_codex_extras', 'codex_extras'], ['new_chat_page', 'page_offer'], ['new_chat_rest', 'rest']];
+function syncNewChats(next) {
+  const chats = next?.new_chats;
+  if (!chats) return;
+  // Claude Code's and Codex's rows show when that agent is set up here.
+  $('new_chat_claude_row').hidden = !chats.claude_tools;
+  $('new_chat_codex_row').hidden = !chats.codex_extras;
+  for (const [id, key] of NEW_CHATS) {
+    const choice = chats[key], select = $(id);
+    if (!select || !choice) continue;
+    const known = JSON.stringify(choice.choices);
+    if (select.dataset.known !== known) {
+      select.replaceChildren(...choice.choices.map(([value, label]) => new Option(label, value)));
+      select.dataset.known = known;
+    }
+    if (document.activeElement !== select || select.value.startsWith('__')) select.value = choice.value;
+  }
+  $('new_chat_model_row').hidden = (chats.model?.choices || []).length < 2;
+  // What the chosen model is for, in plain words ("Fast, for everyday questions.").
+  const said = (chats.model?.hints || {})[chats.model?.value || ''] || '';
+  $('new_chat_model_hint').textContent = said ? said[0].toUpperCase() + said.slice(1) + '.' : '';
+  $('new_chat_model_hint').hidden = !said;
+}
+if ($('new_chat_agent')) {
+  for (const [id, key] of NEW_CHATS)
+    $(id).addEventListener('change', () => command('new_chats', {key: key === 'rest' ? 'rest_minutes' : key, value: $(id).value}));
+  const render = window.steedUI.render;
+  window.steedUI.render = next => { const done = render(next); syncNewChats(next); return done; };
+}
+
 // Agents → How much agents ask first: the mode (YOLO asks you first, in
 // Steed), with what the chosen one means right below it. The menu always
 // shows what is set (or the choice YOLO's confirmation is asking about):

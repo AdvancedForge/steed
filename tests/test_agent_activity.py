@@ -70,14 +70,57 @@ class ActivityTests(unittest.TestCase):
             "took 2 actions (1 form sent); downloaded 1 file; asked you for help 1 time",
         )
         self.assertEqual(
-            activity.permissions_line(day), "Asked 2 times: 1 allowed, 1 refused"
+            activity.permissions_line(day), "Asked you 2 times: 1 allowed, 1 refused"
         )
         self.assertEqual(activity.usage_line(day), "14k tokens, $0.25 (where reported)")
         self.assertEqual(activity.usage_line(days[1]), "")
         self.assertEqual(
             activity.totals_line(days),
-            "2 conversations and tasks: read 2 pages, took 2 actions, asked for "
+            "2 conversations and tasks: read 2 pages, took 2 actions, asked you for "
             "permission 2 times (1 refused), used 14k tokens ($0.25 reported).",
+        )
+
+    def test_only_questions_you_were_asked_count_as_asked(self):
+        # Round 13 (ai): "asked for permission 4 times (1 refused)" when the
+        # person was asked 3 times and refused nothing: one grant Read public
+        # sites allowed by itself, and one step Steed refused on its own (a
+        # private window's page outside what was allowed).
+        chat = self.store.create("Codex conversation").task_id
+        self.record(chat, "grant.requested", grant_id="tab", scope={})
+        self.record(chat, "grant.approved", grant_id="tab")
+        self.record(chat, "tab_read.requested", request_id="r")
+        self.record(chat, "tab_read.approved", request_id="r")
+        self.record(chat, "grant.requested", grant_id="public", scope={})
+        self.record(chat, "grant.approved", grant_id="public")
+        self.record(chat, "permission.auto_approved", grant_id="public", mode="public")
+        self.record(chat, "permission.denied", reason="origin_out_of_scope")
+        # An approval saved earlier answers without asking; one you save now
+        # ("Always on this site") was your answer.
+        self.record(chat, "grant.requested", grant_id="saved", scope={})
+        self.record(chat, "grant.approved", grant_id="saved", reason="saved_approval:x")
+        self.record(chat, "grant.requested", grant_id="now", scope={})
+        self.record(chat, "permission.remembered", rule_id="y", mode="global")
+        self.record(chat, "grant.approved", grant_id="now", reason="saved_approval:y")
+        day = activity.summarize(self.store, date.today())[0]
+        self.assertEqual(
+            (
+                day.permissions_asked,
+                day.permissions_approved,
+                day.permissions_refused,
+                day.permissions_auto,
+                day.permissions_blocked,
+            ),
+            (3, 3, 0, 2, 1),
+        )
+        self.assertEqual(
+            activity.permissions_line(day),
+            "Asked you 3 times: 3 allowed; 2 requests allowed by your settings; "
+            "Steed stopped 1 step it wasn't allowed to take",
+        )
+        self.assertEqual(
+            activity.totals_line([day]),
+            "1 conversation or task: read 1 page, took 0 actions, asked you for "
+            "permission 3 times, Steed stopped 1 step it wasn't allowed.",
         )
 
     def test_pages_you_attach_count_as_read(self):

@@ -37,8 +37,10 @@ class AgentPromptSizeTests(unittest.TestCase):
             "browser.read_tab",
             "read on with offset",
             "a message says they handed you tabs",
-            "controlled_tabs above 0",
             "browser.request_control",
+            # Round 13: its answer lists the tabs, no browser.tabs call after;
+            # and no browser.context detour (a whole request, 13,934 tokens).
+            "its answer lists them",
             "grant.request",
             "profile='private'",
             # Round 9: a whole long page went back for one link.
@@ -51,6 +53,7 @@ class AgentPromptSizeTests(unittest.TestCase):
             self.assertIn(words, bound.instructions)
         # Outside agents (no chat of Steed's) keep the whole guide.
         plain = agent_mcp.create_server("/nonexistent")
+        self.assertNotIn("controlled_tabs", bound.instructions)
         self.assertGreater(len(plain.instructions), 4 * len(bound.instructions))
         self.assertIn("Discovery is already enabled", plain.instructions)
 
@@ -79,10 +82,27 @@ class AgentPromptSizeTests(unittest.TestCase):
         for argument in read_tab.input_schema["properties"]:
             self.assertIn(f"{argument}:", said)
         self.assertIn("without looking them up", said)
+        # Round 13 (ai): Codex guessed the other tools' arguments (6 refused
+        # calls in two turns, 3 with a request_id they don't take): each tool
+        # it is told of with exactly the arguments it takes, all the required
+        # ones, and none it doesn't.
+        import re
+
+        short_names = said.replace(f"tools.mcp__{provider.server_name}__steed_", "")
+        named = re.findall(r"(\w+)\(\{([^}]*)\}\)", short_names)
+        by_name = {t.name: t for t in TOOLS}
+        self.assertGreaterEqual(len(named), 12)
+        for short, arguments in named:
+            tool = by_name[f"steed_{short}"]
+            given = {a.split(":")[0].strip() for a in arguments.split(",") if a.strip()}
+            with self.subTest(tool=short):
+                self.assertLessEqual(given, set(tool.input_schema["properties"]))
+                if short != "browser_read_tab":
+                    self.assertLessEqual(set(tool.input_schema["required"]), given)
         # Printed whole, an answer is escaped twice: the rest of everyday's
         # PCMag page was 13,220 characters for 6,576 of Steed's answer.
         self.assertIn("text(r.content[0].text)", said)
-        self.assertLess(len(said), 400)
+        self.assertLess(len(said), 1_000)
         # And it goes with each chat Codex starts.
         sent = []
         provider._request = lambda method, params, _then: sent.append(params)
@@ -184,7 +204,8 @@ class AgentPromptSizeTests(unittest.TestCase):
             "steed_page_navigate",
             {"session_id": "s", "url": "https://en.wikipedia.org/wiki/Canada"},
         )
-        self.assertIn("snapshot_id is required", said)
+        # Its snapshot is the latest page.inspect's when left out (round 13).
+        self.assertIn("target_id is required", said)
         self.assertIn("to open an address use session.navigate", said)
         said = called("steed_session_open", {"profile": "private", "grant_id": "g"})
         self.assertIn("grant_id is not one of its arguments", said)
