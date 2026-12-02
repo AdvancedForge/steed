@@ -873,8 +873,11 @@ chat's), and Steed remembers it per agent (`agent_models` in
 - Each model says in a few words what it is for, where Steed knows it: Claude
   Code's (**Fable · most capable, slowest, uses the most**, **Haiku · fastest,
   uses the least**…) and what Codex says of each of its own ("Fast and
-  affordable model for easier tasks"). By the message box the list shows
-  them while it is open, and the chosen model's name once closed.
+  affordable model for easier tasks"). Each model list (by the message box,
+  under **Start a chat**, and in Settings and tools) shows them while it is
+  open, and the chosen model's name once closed, so it reads whole at the
+  sidebar's width ("GPT-6.1 Terra (default)"); pointing at it shows what the
+  chosen one is for.
 
 Models you added yourself (On this computer, With your API key) are one model
 each, chosen in Agents → Models. The quick helpers (Help me write, Find a Page

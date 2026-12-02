@@ -2238,7 +2238,7 @@ class HtmlAgentTests(unittest.TestCase):
                 lambda: self.value(
                     sidebar,
                     "!$('welcome').hidden && [...$('welcome-model').options]"
-                    ".some(o => o.textContent.startsWith('Fable · '))",
+                    ".some(o => o.title.startsWith('Fable · '))",
                 )
             )
             fits = self.value(
@@ -2250,14 +2250,80 @@ class HtmlAgentTests(unittest.TestCase):
                   return [box.right <= inside + 0.5, box.right <= document.documentElement.clientWidth,
                     getComputedStyle(pick).textOverflow]; })()""",
             )
-        # Cut short in the closed box; the whole hint shows in the open list.
+        # Cut short in the closed box if ever too long for it.
         self.assertEqual(fits, [True, True, "ellipsis"])
+
+    def test_the_start_panels_model_reads_whole_at_the_sidebars_width(self):
+        # Walk r10a: the start-a-chat model menu read "GPT-6.1 Terra
+        # (default) · Efficient mod…". The closed box has the model's name;
+        # what each is for shows in the open list, and on hover.
+        from services import agent_models
+
+        window, sidebar = self.loaded()
+        agent_models.remember_list(
+            window.config,
+            "codex",
+            [
+                (
+                    "gpt-6.1-terra",
+                    "GPT-6.1 Terra",
+                    "Efficient model for everyday tasks and quick questions.",
+                ),
+                ("gpt-6.2-sol", "GPT-6.2-Sol", "Frontier model for complex work."),
+            ],
+            "gpt-6.1-terra",
+        )
+        with patch.object(
+            sidebar,
+            "_agent_choices",
+            return_value=[("codex", "Codex"), ("claude", "Claude Code")],
+        ):
+            sidebar.set_agent("codex")
+            sidebar._publish()
+            self.wait_for(
+                lambda: self.value(
+                    sidebar,
+                    "!$('welcome').hidden && !$('welcome-model-row').hidden"
+                    " && $('welcome-model').options.length > 2",
+                )
+            )
+            seen = self.value(
+                sidebar,
+                """(() => { const pick = $('welcome-model'), style = getComputedStyle(pick);
+                  const pen = document.createElement('canvas').getContext('2d');
+                  pen.font = style.font;
+                  const room = pick.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+                  const shown = pick.selectedOptions[0].textContent;
+                  const fits = pen.measureText(shown).width <= room;
+                  pick.dispatchEvent(new MouseEvent('mousedown'));
+                  const open = [...pick.options].map(o => o.textContent);
+                  pick.dispatchEvent(new Event('blur'));
+                  return [shown, fits, open, pick.selectedOptions[0].textContent, pick.title]; })()""",
+            )
+        self.assertEqual(
+            seen,
+            [
+                "GPT-6.1 Terra (default)",
+                True,
+                [
+                    "GPT-6.1 Terra (default) · Efficient model for everyday tasks and"
+                    " quick questions",
+                    "GPT-6.2 Sol · Frontier model for complex work",
+                    "Other model…",
+                ],
+                "GPT-6.1 Terra (default)",
+                "Model: GPT-6.1 Terra (default) · Efficient model for everyday tasks"
+                " and quick questions",
+            ],
+        )
 
     def test_models_say_what_they_are_for(self):
         from services import agent_models
 
         window, sidebar = self.loaded()
-        texts = "id => [...$(id).options].map(o => o.textContent)"
+        # Each choice with what it is for (shown in the open list, and on
+        # hover; the closed box has the name).
+        texts = "id => [...$(id).options].map(o => o.title)"
         with patch.object(
             sidebar,
             "_agent_choices",

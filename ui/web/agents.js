@@ -597,10 +597,11 @@ function agentOptions(agents) {
   return nodes;
 }
 
-// A list cut short still says, on hover, what is chosen in full.
+// A list cut short still says, on hover, what is chosen in full (a model
+// with what it is for).
 function showChosen(id, prefix = "") {
   const chosen = $(id).selectedOptions[0];
-  $(id).title = chosen ? prefix + chosen.textContent : "";
+  $(id).title = chosen ? prefix + (chosen.title || chosen.textContent) : "";
 }
 
 function renderAgents(next) {
@@ -664,6 +665,9 @@ function renderAgents(next) {
   for (const id of ["model", "welcome-model"]) {
     if ($(id).dataset.key !== modelsKey) {
       $(id).replaceChildren(...current.models.map(([value, label]) => modelOption(label, value, (current.hints || {})[value])));
+      // The name in the closed box, what each is for in the open list
+      // (round 10: "GPT-6.1 Terra (default) · Efficient mod…" cut short).
+      namesOnly($(id), false);
       $(id).dataset.key = modelsKey;
     }
     $(id).value = next.new_model || "";
@@ -1011,7 +1015,12 @@ document.addEventListener("keydown", event => {
 document.addEventListener("pointerdown", event => {
   if (chatsOpen && !event.target.closest?.("#rail-body, #chats-toggle")) setChatsOpen(false);
 });
-$("model").addEventListener("change", () => command("model", {value: $("model").value}));
+$("model").addEventListener("change", () => { namesOnly($("model"), false); command("model", {value: $("model").value}); });
+// Models' lists: what each is for while the list is open, the name once one is chosen.
+for (const id of ["model", "welcome-model"]) {
+  for (const kind of ["mousedown", "keydown"]) $(id).addEventListener(kind, () => namesOnly($(id), true));
+  $(id).addEventListener("blur", () => namesOnly($(id), false));
+}
 // A model chosen, typing goes on in the message box, not in the list.
 $("chat-model").addEventListener("change", () => { namesOnly($("chat-model"), false); command("chat_model", {value: $("chat-model").value}); if (!composer.disabled) composer.focus(); });
 for (const kind of ["mousedown", "keydown"]) $("chat-model").addEventListener(kind, () => namesOnly($("chat-model"), true));
@@ -1060,7 +1069,7 @@ $("decline-page").addEventListener("click", () => {
 // page that changed meanwhile) is the one offered.
 document.documentElement.addEventListener("pointerenter", () => command("page_check"));
 composer.addEventListener("focus", () => command("page_check"));
-$("welcome-model").addEventListener("change", () => command("model", {value: $("welcome-model").value}));
+$("welcome-model").addEventListener("change", () => { namesOnly($("welcome-model"), false); command("model", {value: $("welcome-model").value}); });
 for (const id of ["agent", "welcome-agent", "chat-agent"]) $(id).addEventListener("change", () => {
   if ($(id).value === "__add") {
     $(id).value = $(id).dataset.current || "";
