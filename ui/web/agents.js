@@ -723,7 +723,7 @@ window.steedUI = {focus() {
   // A refusal with nothing to check has only Dismiss.
   visible("failure-details", !!next.failure?.action);
   $("failure-details").dataset.action = next.failure?.action || "receipts";
-  $("failure-details").textContent = next.failure?.action === "permissions" ? "Check Permissions" : "Check Receipts";
+  $("failure-details").textContent = next.failure?.action === "permissions" ? "Check Permissions" : "See what it did";
   visible("attention", next.usable && (next.pending > 0 || next.requests > 0));
   visible("pending", next.usable && next.pending > 0); text("pending", `Review ${next.pending} approval${next.pending === 1 ? "" : "s"}`);
   visible("agent-requests", next.usable && next.requests > 0); text("agent-requests", `Answer the agent (${next.requests})`);

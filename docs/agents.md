@@ -1302,14 +1302,17 @@ an editable local draft; Send stays disabled until a connected task is available
 Reloading the interface or reconnecting never resends messages automatically.
 
 The **Last tool failure** card says in plain words what Steed refused or could
-not do and the next step. **Check Permissions** and **Check Receipts** open the
+not do and the next step. **Check Permissions** and **See what it did** open the
 selected task's details; a refusal with nothing to check (an agent trying to
-read one of Steed's own pages, a tab that isn't a website, an incognito tab, or
-anything while agents are paused) says so and offers only Dismiss, which hides
-that event locally until another failure. A refusal Steed has no words for says
-that Steed couldn't do one thing the agent asked and that the agent was told
-why. Diagnostics contain no request values, raw exceptions or credentials.
-Uncertain input outcomes direct you to inspect the website/receipts before
+read one of Steed's own pages, asking for tabs with only Steed's pages open, a
+tab that isn't a website, an incognito tab, or anything while agents are
+paused) says so and offers only Dismiss, which hides that event locally until
+another failure. A refusal Steed has no words for says what was refused, by the
+tool the agent used ("Steed didn't let the agent use your tabs", "…read your
+tab", "…use one of your apps"), that the agent was told why and can try another
+way; only for an app, where something may have gone through, does it offer
+**See what it did**. Diagnostics contain no request values, raw exceptions or
+credentials. Uncertain input outcomes direct you to check the website before
 another attempt.
 
 For an interrupted or ended conversation, choose **Carry on in another chat…**:

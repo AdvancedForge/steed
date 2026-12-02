@@ -82,12 +82,12 @@ _GUIDANCE = {
     ),
     "native_input_timeout": (
         "Input outcome is uncertain",
-        "Check the website and Receipts before another attempt; input may already have reached the site.",
+        "Check the website before another attempt; the input may already have reached it.",
         "receipts",
     ),
     "native_input_unavailable": (
         "Input could not be confirmed",
-        "Inspect a fresh screenshot and Receipts before retrying; part of the action may have reached the site.",
+        "Check a fresh screenshot before trying again; part of the action may have reached the site.",
         "receipts",
     ),
     "capture_unavailable": (
@@ -158,12 +158,71 @@ _GUIDANCE = {
         "Nothing an agent asks Steed to do runs until you resume agents.",
         None,
     ),
+    "no_shareable_tabs": (
+        "No website tab to hand over",
+        "Steed's own pages (New Tab, Settings, Memory…) can't be handed to an "
+        "agent. Open the website, then ask again. Nothing was changed.",
+        None,
+    ),
+    "other_profile": (
+        "This chat belongs to another profile",
+        "To hand it tabs, switch to a window of the profile it started in, then "
+        "ask again. Nothing was changed.",
+        None,
+    ),
+    "access_blocked": (
+        "Your Agent permissions don't allow this",
+        "You set this to Never. Change it in Agent permissions if you want "
+        "agents to do it. Nothing was changed.",
+        None,
+    ),
 }
-# Any other refusal: what is known for sure, calmly.
+# What the agent was trying to do, in words, by the tool it called (any
+# other refusal names this): "Steed didn't let the agent use your tabs".
+_DOING = {
+    "browser.request_control": "use your tabs",
+    "browser.tabs": "use your tabs",
+    "session.adopt": "use your tab",
+    "browser.read_tab": "read your tab",
+    "grant.request": "open a site",
+    "session.open": "open a page",
+    "session.navigate": "go to a page",
+    "signin.request": "sign in for you",
+    "reading.search": "search what you've read",
+    "worker.run": "run code",
+}
+_DOING_BY_PREFIX = (
+    ("page.", "work on a page"),
+    ("session.", "work on a page"),
+    ("app.", "use one of your apps"),
+    ("library.", "use your files"),
+    ("workspace.", "use its files"),
+    ("artifact.", "use its files"),
+)
+
+
+def doing(command):
+    """What a tool does, in a few plain words."""
+    if command in _DOING:
+        return _DOING[command]
+    return next(
+        (words for prefix, words in _DOING_BY_PREFIX if command.startswith(prefix)),
+        "do one thing it asked",
+    )
+
+
+# Any other refusal: what is known for sure, calmly; for an app, where to see
+# whether a change went through (no "Receipts" jargon).
 _UNKNOWN = (
-    "Steed couldn't do one thing the agent asked",
-    "The agent was told why and can try another way. If it was changing "
-    "something in one of your apps, Receipts shows what came of it.",
+    "Steed didn't let the agent {doing}",
+    "It was told why and can try another way. Nothing else is needed from you.",
+    None,
+)
+_UNKNOWN_APP = (
+    "Steed didn't let the agent {doing}",
+    "It was told why and can try another way. If it was sending or changing "
+    "something in one of your apps, See what it did shows whether it went "
+    "through.",
     "receipts",
 )
 
@@ -251,7 +310,10 @@ def latest_failure(store, task_id, dismissed=0):
         return None
     if code in AGENT_RECOVERS:
         return None
-    title, guidance, action = _GUIDANCE.get(code, _UNKNOWN)
+    title, guidance, action = _GUIDANCE.get(
+        code, _UNKNOWN_APP if command.startswith("app.") else _UNKNOWN
+    )
+    title = title.format(doing=doing(command))
     return {
         "sequence": row["sequence"],
         "code": code if code in _GUIDANCE else "operation_failed",
