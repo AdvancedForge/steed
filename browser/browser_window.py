@@ -1263,7 +1263,8 @@ class BrowserWindow(QMainWindow):
         close_window_action = QAction("Close Window", self)
         close_window_action.setShortcut(QKeySequence("Ctrl+Shift+W"))
         close_window_action.triggered.connect(self.close)
-        general_menu.addAction(close_window_action)
+        # With New Window and Close Tab (Tools had no room for it).
+        tabs_menu.addAction(close_window_action)
         new_window_action = QAction("New Window", self)
         new_window_action.setShortcut(QKeySequence("Ctrl+N"))
         new_window_action.triggered.connect(self.new_window)

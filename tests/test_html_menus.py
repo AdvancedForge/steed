@@ -781,6 +781,45 @@ class HtmlMenuTests(unittest.TestCase):
         self.wait_for(lambda: root.closed and tools.closed)
         self.assertIsNone(window._html_menu)
 
+    def test_tools_fits_and_shows_each_item_once(self):
+        # ☰ → Tools scrolled at 460 px with Quit Steed half hidden at its
+        # foot, and Bitwarden, Sync, Dictation and Search Keywords were
+        # buried under Tools → More Tools (power review, round 10). Tools is
+        # as tall as its rows (within the screen), leaves out what the ☰
+        # menu shows itself, and has those four in it.
+        from ui.html_menu import ROW, SEPARATOR
+
+        window = self.window()
+        QTest.mouseClick(window.address_bar.menu_btn, Qt.MouseButton.LeftButton)
+        self.wait_for(lambda: window._html_menu is not None)
+        root = window._html_menu
+        self.ready(root)
+        self.click_row(root, "Tools")
+        self.wait_for(lambda: root.child is not None)
+        tools = root.child
+        self.ready(tools)
+        labels = self.value(
+            tools,
+            "[...document.querySelectorAll('nav > *')].map(n => n.tagName === 'HR'"
+            " ? '---' : n.querySelector('.label').textContent)",
+        )
+        for item in ("Bitwarden…", "Sync…", "Dictation", "Search Keywords…"):
+            self.assertIn(item, labels)
+        for item in ("More Tools", "Print…", "Settings…", "Downloads…", "Quit Steed"):
+            self.assertNotIn(item, labels)
+        self.assertNotEqual(labels[0], "---")
+        self.assertNotIn(
+            "---", [a for a, b in zip(labels, labels[1:], strict=False) if a == b]
+        )
+        needed = 92 + sum(SEPARATOR if label == "---" else ROW for label in labels)
+        screen = tools.screen().availableGeometry()
+        self.assertEqual(tools.height(), min(needed, screen.height() - 16))
+        self.assertTrue(screen.contains(tools.geometry()))
+        # The Qt menu keeps them all (the top menu bar).
+        general = [a.text() for a in window._layout_menus["general"].actions()]
+        self.assertIn("Print…", general)
+        self.assertIn("Quit Steed", general)
+
     def click_row(self, host, text):
         self.value(
             host,

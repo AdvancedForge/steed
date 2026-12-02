@@ -12,7 +12,7 @@ from ui.html_surface import HtmlSurface
 from ui.menu_layout import ICONS, label
 
 # A compact popup: rows and separators in pixels (see menu.css).
-WIDTH, ROW, SEPARATOR, MAX_HEIGHT = 290, 31, 11, 460
+WIDTH, ROW, SEPARATOR = 290, 31, 11
 # A panel grows to fit its longest label and shortcut, up to this.
 MAX_WIDTH = 440
 # The ☰ menu itself is as tall as its rows (up to the screen): it holds
@@ -24,7 +24,15 @@ ZOOM_STEPS = {"zoom-out": -1, "zoom-reset": 0, "zoom-in": 1}
 
 class HtmlMenu(QDialog):
     def __init__(
-        self, menu, owner, anchor, *, context=False, beside=None, trigger=None
+        self,
+        menu,
+        owner,
+        anchor,
+        *,
+        context=False,
+        beside=None,
+        trigger=None,
+        parent_menu=None,
     ):
         super().__init__(owner, Qt.WindowType.Popup | Qt.WindowType.FramelessWindowHint)
         self.owner = owner
@@ -41,7 +49,7 @@ class HtmlMenu(QDialog):
         self.stack = [menu]
         self.closed = False
         # A sub-menu panel and the panel it came from.
-        self.child = self.parent_menu = None
+        self.child, self.parent_menu = None, parent_menu
         # Opened from the keyboard (→ or Enter on its row): its first row
         # takes the keyboard, as in other menus.
         self.focus_first = False
@@ -200,9 +208,10 @@ class HtmlMenu(QDialog):
         )
 
     def _height(self, menu):
-        """Just tall enough for the menu's rows (it scrolls past MAX_HEIGHT)."""
-        visible = [a for a in menu.actions() if a.isVisible()]
-        rows = sum(SEPARATOR if a.isSeparator() else ROW for a in visible)
+        """Just tall enough for the menu's rows, up to the screen's height
+        (placed to fit on it): Tools, scrolling at 460 px, hid half of Quit
+        Steed at its foot (power review, round 10)."""
+        rows = sum(SEPARATOR if a.isSeparator() else ROW for a in self._shown(menu))
         if self._root():
             chrome = 16  # All rows: no title or footer.
         elif self.context_menu and len(self.stack) == 1:
@@ -210,7 +219,30 @@ class HtmlMenu(QDialog):
             chrome = 48 if self.stack[0].property("steed_titled") else 16
         else:
             chrome = 92
-        return min(ROOT_MAX_HEIGHT if self._root() else MAX_HEIGHT, rows + chrome)
+        return min(ROOT_MAX_HEIGHT, rows + chrome)
+
+    def _shown(self, menu):
+        """The menu's items as this panel shows them. A section of the ☰
+        menu leaves out what the ☰ menu shows itself (Print, Settings,
+        Downloads and Quit Steed in Tools): each once, and Tools fits."""
+        above = set()
+        parent = self.parent_menu
+        if parent is not None and parent._root() and menu is self.stack[0]:
+            above = {
+                id(action)
+                for action in parent.stack[0].actions()
+                if not action.isSeparator() and action.menu() is None
+            }
+        shown = []
+        for action in menu.actions():
+            if not action.isVisible() or id(action) in above:
+                continue
+            if action.isSeparator() and (not shown or shown[-1].isSeparator()):
+                continue
+            shown.append(action)
+        while shown and shown[-1].isSeparator():
+            shown.pop()
+        return shown
 
     def _zoom_percent(self):
         """The zoom of the page in front, for the ☰ menu's zoom row."""
@@ -279,9 +311,7 @@ class HtmlMenu(QDialog):
             if not sip.isdeleted(action)
         }
         actions, rows = {}, []
-        for action in menu.actions():
-            if not action.isVisible():
-                continue
+        for action in self._shown(menu):
             token = old.get(id(action), token_hex(12))
             actions[token] = action
             zoom = bool(action.property("steed_zoom"))
@@ -436,10 +466,14 @@ class HtmlMenu(QDialog):
             self.child.close()
         anchor = QPoint(self.geometry().right() + 4, top)
         child = HtmlMenu(
-            menu, self.owner, anchor, context=self.context_menu, beside=self.geometry()
+            menu,
+            self.owner,
+            anchor,
+            context=self.context_menu,
+            beside=self.geometry(),
+            parent_menu=self,
         )
         child.trigger = self.trigger
-        child.parent_menu = self
         if keyboard:
             child.focus_first = True
             child.reload()

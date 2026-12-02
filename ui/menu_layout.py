@@ -11,11 +11,19 @@ from PyQt6.QtWidgets import QMenu
 GROUPS = {
     "general": (
         ("Print…",),
-        ("Settings…", "Customize New Tab…", "Layout Settings…", "Keyboard Shortcuts…"),
-        ("Passwords…", "Downloads…", "Extensions"),
-        ("Import from Another Browser…", "Clear Browsing Data…"),
-        # What power users reach for, a level up from More Tools.
-        ("User Scripts & Styles…", "Ad Blocking…", "Website Permissions…"),
+        (
+            "Settings…",
+            "Customize New Tab…",
+            "Layout Settings…",
+            "Keyboard Shortcuts…",
+            "Search Keywords…",
+        ),
+        # Bitwarden, Sync, Dictation and Search Keywords were buried under
+        # More Tools (power review, round 10): each beside its kind.
+        ("Passwords…", "Fill Login", "Bitwarden…", "Downloads…", "Extensions"),
+        ("Import from Another Browser…", "Sync…", "Clear Browsing Data…"),
+        # What power users reach for.
+        ("User Scripts & Styles…", "Ad Blocking…", "Website Permissions…", "Dictation"),
     ),
     "tabs": (
         (
@@ -24,6 +32,7 @@ GROUPS = {
             "Restore Closed Tab",
             "Reopen Closed Window",
             "Close Tab",
+            "Close Window",
         ),
         ("Back", "Forward", "Reload", "Home"),
         ("Tab Groups", "Saved Groups", "Workspaces"),
@@ -91,16 +100,7 @@ PALETTE_ONLY = {
 # each menu keeps what people reach for, and every command stays in the
 # command palette and keeps its shortcut.
 SUBMENUS = {
-    "general": (
-        (
-            "More Tools",
-            (
-                ("Bitwarden…", "Fill Login", "Dictation"),
-                ("Sync…", "Search Keywords…"),
-            ),
-        ),
-        ("Help", (("Welcome to Steed", "Crash Log…"),)),
-    ),
+    "general": (("Help", (("Welcome to Steed", "Crash Log…"),)),),
     "tabs": (
         (
             "More Tab Tools",

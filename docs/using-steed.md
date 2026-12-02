@@ -348,10 +348,13 @@ shortcut, and Reader View's Exit button, show the one the command has now.
 
 The menu bar has six categories, in this order:
 
-- **Tools:** Settings, Keyboard Shortcuts, Passwords, Downloads, Extensions,
-  importing from another browser, clearing browsing data, User Scripts & Styles,
-  Ad Blocking and Website Permissions; More Tools (Bitwarden, Fill Login,
-  Dictation, Sync, Search Keywords), Help and Quit.
+- **Tools:** Print; Settings, Keyboard Shortcuts and Search Keywords;
+  Passwords, Fill Login, Bitwarden, Downloads and Extensions; importing from
+  another browser, Sync and clearing browsing data; User Scripts & Styles, Ad
+  Blocking, Website Permissions and Dictation; Help and Quit (Close Window is
+  under Tabs). Opened from the ☰ menu it leaves out what the ☰ menu shows
+  itself (Print, Settings, Downloads, Quit), and every panel is as tall as its
+  rows, moved up to fit on the screen rather than scrolling.
 - **Profile:** Create, switch, manage, rename or delete profiles, open private
   browsing and use Quick Switch shortcuts. **Manage Profiles…** shows them all
   in Settings → Profile. **Open Profile in New Window** opens any profile in a
@@ -1287,7 +1290,7 @@ searches Wikipedia, and the suggestion list leads with that search. Built in:
 `w` Wikipedia, `gh` GitHub, `yt` YouTube, `r` Reddit, `so` Stack Overflow,
 `maps` OpenStreetMap, `ddg` DuckDuckGo, `g` Google, `pypi` PyPI. They are
 listed under the search engine in **Settings → General** (search Settings for
-"keyword"); **Edit search keywords…** there (also Tools → More Tools → Search
+"keyword"); **Edit search keywords…** there (also Tools → Search
 Keywords…) adds your own search with a keyword (a keyword of 1–12 letters or
 digits, a name, and an `https://` address with `{q}` where the search text
 goes; up to 50), changes one (select it, edit it below, **Save Keyword**; a
@@ -1363,7 +1366,7 @@ filling a login with it has not been checked on a real desktop yet. 1Password's
 extension has not been tried (it also needs the 1Password app or account to
 pair with). Manage Extensions says the same. Without either extension you can
 import their exports into Steed's Passwords, or unlock your Bitwarden vault
-with Tools → More Tools → **Bitwarden…** so Steed fills its logins (see Passwords).
+with Tools → **Bitwarden…** so Steed fills its logins (see Passwords).
 
 **What works.** Qt WebEngine 6.11 runs content scripts, popups and background
 service workers, but gives extensions only part of Chrome's APIs (`alarms`,
@@ -1503,7 +1506,7 @@ every start, and Steed switches back on the ones you left on
 (`extensions.json`). Incognito windows have none, and no puzzle button.
 
 **Sync.** Extensions from the Chrome Web Store sync with your other computers
-(Tools → More Tools → Sync…): each computer downloads and installs the ones another
+(Tools → Sync…): each computer downloads and installs the ones another
 added, removes the ones another removed and follows switching on and off,
 without asking again. A download that fails is tried again at the next sync or
 start. Extensions added from a folder or file stay on their computer.
@@ -1516,7 +1519,7 @@ does not expose the builder's constructor, so `browser/webengine.py` calls Qt's 
 
 ### Sync between computers
 
-**Tools → More Tools → Sync…** keeps your computers in step through a folder you choose
+**Tools → Sync…** keeps your computers in step through a folder you choose
 that reaches all of them: one kept in step by Syncthing, Nextcloud or Dropbox,
 or a USB stick. Nothing goes to a Steed server. It syncs **bookmarks**, **saved
 groups**, the **reading list** (with its offline articles) and your **search
@@ -1884,7 +1887,7 @@ incognito, and not while your passwords are locked; in a private session it
 uses the logins of the window you used last, not counting incognito windows.
 A cloud agent's sign-in always asks.
 
-**Bitwarden.** Tools → More Tools → **Bitwarden…** unlocks your Bitwarden vault for this
+**Bitwarden.** Tools → **Bitwarden…** unlocks your Bitwarden vault for this
 run (Steed uses the Bitwarden command line, `bw`; sign in to it once in a
 terminal with `bw login`). Its logins for a site then work like Steed's own
 saved logins, for agents' sign-ins and for routines, filled by Steed so no
@@ -1917,7 +1920,7 @@ for a passkey (WebAuthn "conditional" requests, which Chrome answers from the
 username field's autofill), Steed shows a bar, **Sign in to example.com with a
 saved passkey?**; **Choose…** lists your accounts, and the bar goes when you
 switch tabs, the page moves on or the site cancels. Passkeys sync with your
-other computers along with passwords (Tools → More Tools → Sync…, with the sync
+other computers along with passwords (Tools → Sync…, with the sync
 passphrase), sealed in the sync folder. Not possible here: using a passkey from
 a phone by QR code (that needs Bluetooth and Google's relay).
 
@@ -2146,7 +2149,7 @@ Only the tabs you tick are shared, and nothing is sent until you send it.
 ### Dictation
 
 Speak instead of typing, anywhere in Steed. Press `Ctrl+Shift+Space` (or
-**Tools → More Tools → Dictation → Dictate**) and talk; press it again to finish, or hold
+**Tools → Dictation → Dictate**) and talk; press it again to finish, or hold
 it while you talk and let go. A pill at the bottom of the window shows the
 microphone level and, on this computer, the words as they are recognized;
 `Escape` cancels. The text goes where the cursor was:
