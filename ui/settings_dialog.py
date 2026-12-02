@@ -221,6 +221,7 @@ class SettingsDialog(QDialog):
             "ua_warning": user_agent_mismatch(self._draft["user_agent_override"]),
             "keys": self._keys(),
             "tab_position": self._tab_position(),
+            "density": self._density(),
             "browser_colours": self._browser_colours(),
             "accent": self._accent(),
             "bookmarks_bar": self._bookmarks_bar(),
@@ -331,6 +332,32 @@ class SettingsDialog(QDialog):
         from browser.layout_preferences import preferences_from_config
 
         return preferences_from_config(self.config).tabs["position"]
+
+    def _density(self):
+        """Compact, Comfortable or Airy (Style → Tabs & toolbar too): the
+        rows and spacing of the toolbar, tabs, menus and Steed's pages."""
+        from browser.layout_preferences import preferences_from_config
+
+        return preferences_from_config(self.config).density
+
+    def _set_density(self, density):
+        from browser.layout_preferences import (
+            DENSITIES,
+            LayoutConflict,
+            preferences_from_config,
+        )
+
+        if density not in DENSITIES or self.manager is None:
+            raise ValueError("Choose Compact, Comfortable or Airy.")
+        saved = preferences_from_config(self.config)
+        edited = saved.copy()
+        edited.set_density(density)
+        try:
+            self.manager.registry.commit_layout(edited, base=saved)
+        except LayoutConflict:
+            raise ValueError(
+                "The layout changed in another window. Choose again."
+            ) from None
 
     def _set_tab_position(self, position):
         from browser.layout_preferences import LayoutConflict, preferences_from_config
@@ -777,6 +804,7 @@ class SettingsDialog(QDialog):
             "edit": {"key", "value", "version"},
             "set": {"key", "value", "version"},
             "tab_position": {"position"},
+            "density": {"value"},
             "browser_colours": {"value"},
             "accent": {"value"},
             "bookmarks_bar": {"value"},
@@ -839,6 +867,9 @@ class SettingsDialog(QDialog):
                         QTimer.singleShot(0, lambda: turned(on))
             elif action == "tab_position":
                 self._set_tab_position(command["position"])
+                self._notice = "Saved."
+            elif action == "density":
+                self._set_density(command["value"])
                 self._notice = "Saved."
             elif action == "browser_colours":
                 self._set_browser_colours(command["value"])

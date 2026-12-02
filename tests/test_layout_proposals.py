@@ -302,7 +302,7 @@ class LayoutProposalTests(unittest.TestCase):
         self.app.processEvents()
         dialog = self.registry.task_approvals.dialog
         self.assertIsInstance(dialog, LayoutReviewDialog)
-        self.assertIn("Control spacing: compact", dialog.changes.toPlainText())
+        self.assertIn("Density: compact", dialog.changes.toPlainText())
         dialog.apply_button.click()
         self.app.processEvents()
         self.assertEqual(first.layout_preferences.density, "compact")

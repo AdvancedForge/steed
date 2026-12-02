@@ -452,8 +452,10 @@ of its own), or use **View → Reset Layout** to return to today's defaults. The
   hidden, the default, that is where people see it).
   Today's order is the default.
 - Place the agent sidebar on the left or right and remember its width.
-- Choose compact or comfortable control spacing.
-- **Tabs** (on the `steed:style` page, **Tabs & toolbar**, with control spacing
+- Choose a density: Compact, Comfortable or Airy (Settings → View → Density
+  too), for the toolbar, tabs, menus and Steed's pages
+  ([design system](design-system.md#density)).
+- **Tabs** (on the `steed:style` page, **Tabs & toolbar**, with density
   and browser text; its Layout section keeps button and menu order): put the tab strip at the top or bottom, or as a vertical list on the
   left or right (160–480 px wide; drag the inner edge to resize, saved for every
   window). Choose a style (Rounded, Pills, Underline,

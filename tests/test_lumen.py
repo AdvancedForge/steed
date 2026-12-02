@@ -138,8 +138,15 @@ class EditableTests(unittest.TestCase):
         self.assertIn("--steed-font: system-ui", system)
         self.assertNotIn("Mona", system)
         root = Path(__file__).parents[1]
+        # --font-ui (root.css) is the typeface token every page uses.
+        self.assertIn(
+            "--font-ui: var(--steed-font", (root / "ui/web/root.css").read_text()
+        )
         for name in ("ui/web/lumen.css", "ui/web/tabs.css", "ui/web/menu.css"):
-            self.assertIn("var(--steed-font", (root / name).read_text())
+            text = (root / name).read_text()
+            self.assertTrue(
+                "var(--steed-font" in text or "var(--font-ui)" in text, name
+            )
 
     def test_an_agent_patches_only_the_lumen_keys_it_names(self):
         import json

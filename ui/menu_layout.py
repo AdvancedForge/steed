@@ -276,6 +276,14 @@ ICONS = {
     "Browsing History…": "clock",
     "Search What You've Read…": "search",
     "View Cookies…": "cookie",
+    # The ☰ menu's rows all have one (icons on every row of a panel, or none).
+    "New Incognito Window": "incognito",
+    "Tools": "wrench",
+    "Profile": "user",
+    "Tabs": "tab",
+    "View": "panel",
+    "Bookmarks and History": "bookmarks",
+    "Agents": "spark",
 }
 
 

@@ -2022,6 +2022,13 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -2;
 body.scrim::after { content: ""; position: fixed; inset: 0; z-index: -1;
   background: linear-gradient(#0000004d, #00000026 40%, #00000066); }
 body.scrim { color: #fff; }
+/* Light mode keeps New Tab light: the photo (or a dark colour) under a pale
+   scrim with dark text, as the rest of the light browser (it stayed dark
+   navy beside a white sidebar: design review). At its thinnest, 62% white
+   keeps the text 4.5:1 over even a black photo. */
+:root:not([data-theme=dark]) body.scrim::after {
+  background: linear-gradient(#ffffffbf, #ffffff9e 40%, #ffffffc7); }
+:root:not([data-theme=dark]) body.scrim { color: var(--ink); }
 .corner { position: fixed; top: 14px; right: 18px; display: flex; gap: 8px; align-items: center; z-index: 5; }
 .corner .icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
   color: inherit; background: color-mix(in srgb, var(--surface) 35%, transparent); backdrop-filter: blur(6px); }
@@ -2035,6 +2042,7 @@ main.simple { margin: 0 auto; width: min(640px, 100% - 48px); text-align: center
 .wordmark { font-size: clamp(56px, 9vw, 88px); font-weight: 750; letter-spacing: -3px; margin: 0 0 22px;
   line-height: 1; }
 body.scrim .wordmark { text-shadow: 0 2px 24px #0006; }
+:root:not([data-theme=dark]) body.scrim .wordmark { text-shadow: 0 2px 24px #ffffffb3; }
 .search { display: flex; align-items: center; height: 54px; padding: 0 22px; border-radius: 27px;
   background: var(--surface); border: 1px solid var(--border); box-shadow: 0 6px 28px #0000002a; }
 .search:focus-within { border-color: var(--accent); }
@@ -2682,7 +2690,7 @@ def newtab_menu(extra="", open_=False, agents=True):
         + extra
         + links
         + '<a href="steed://style/">Style</a><hr>'
-        + '<a href="steed://settings/">Open in Settings ↗</a></div></details>'
+        + '<a href="steed://settings/">Open in Settings</a></div></details>'
     )
 
 

@@ -1236,23 +1236,23 @@ class ManagementPageTests(unittest.TestCase):
         self.wait_for(
             lambda: self.value(host, f"!!document.querySelector('{bookmark}')")
         )
-        places = []
-        with patch(
-            "PyQt6.QtWidgets.QMenu.popup", lambda menu, point, *_: places.append(point)
-        ):
-            # A right-click on the row, as the page gets it.
-            x, y = self.value(
-                host,
-                f"(() => {{ const row = document.querySelector('{bookmark}');"
-                " const box = row.getBoundingClientRect();"
-                " const x = Math.round(box.left + 40), y = Math.round(box.top + 5);"
-                " row.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true,"
-                " button: 2, clientX: x, clientY: y})); return [x, y]; })()",
-            )
-            self.wait_for(lambda: places)
-        # Where the click was on the screen, not the screen's corner.
-        self.assertEqual(places[0], host.surface.view.mapToGlobal(QPoint(x, y)))
+        # A right-click on the row, as the page gets it.
+        x, y = self.value(
+            host,
+            f"(() => {{ const row = document.querySelector('{bookmark}');"
+            " const box = row.getBoundingClientRect();"
+            " const x = Math.round(box.left + 40), y = Math.round(box.top + 5);"
+            " row.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true,"
+            " button: 2, clientX: x, clientY: y})); return [x, y]; })()",
+        )
+        # Steed's menu, where the click was on the screen (not its corner).
+        self.wait_for(lambda: window._html_menu is not None)
+        self.assertIs(window._html_menu.stack[0], host.source.menu)
+        self.assertEqual(
+            window._html_menu.anchor, host.surface.view.mapToGlobal(QPoint(x, y))
+        )
         self.assertIn("Edit…", [a.text() for a in host.source.menu.actions()])
+        window._html_menu.close()
 
     def test_html_permission_review_requires_an_explicit_user_click(self):
         self.window()

@@ -3,6 +3,7 @@ browser bars, and the layout (the address bar's buttons, the menus' order, the
 agent sidebar, quick-action panels and saved layouts), which had a page of its
 own until round 9."""
 
+from copy import deepcopy
 from secrets import token_hex
 from uuid import uuid4
 
@@ -65,6 +66,10 @@ class StylePage(QWidget):
         self.error = ""
         self.notice = ""
         self.disposed = False
+        # A personality's one undo: what was saved before it began, and how
+        # many times it has changed the look (the page refills its fields).
+        self.personality_undo = None
+        self.personality_revision = 0
         self.surface = HtmlSurface("style", self, label="appearance")
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -196,8 +201,88 @@ class StylePage(QWidget):
                 "keys": keys_by_label(
                     self.window, ("Compact Mode", "Show Top Menu Bar")
                 ),
+                "personality": self._personality_state(),
             }
         )
+
+    def _personality_state(self):
+        from ui import personality
+
+        chosen = self.base.get("personality") or {}
+        boldness, airiness = personality.MIDDLE
+        return {
+            "boldness": chosen.get("boldness", boldness),
+            "airiness": chosen.get("airiness", airiness),
+            "presets": {name: list(axes) for name, axes in personality.PRESETS.items()},
+            "undo": self.personality_undo is not None,
+            "revision": self.personality_revision,
+        }
+
+    def _personality(self, command):
+        """Calm ↔ Bold and Dense ↔ Airy set the page card's light, shadow,
+        space and corners (Style's own fields), the density (Settings →
+        View's), and the tokens of the accent, lines, glass and motion, at
+        once; the first change of a run keeps what was there for one undo."""
+        from ui import personality
+
+        boldness, airiness = command.get("boldness"), command.get("airiness")
+        if (
+            set(command)
+            != {"context", "sequence", "action", "boldness", "airiness", "all_profiles"}
+            or type(boldness) is not int
+            or type(airiness) is not int
+            or not (0 <= boldness <= 100 and 0 <= airiness <= 100)
+            or type(command["all_profiles"]) is not bool
+        ):
+            raise ValueError("Choose a personality.")
+        profile = self.manager.current_profile_name
+        if self.personality_undo is None:
+            self.personality_undo = {
+                "page_style": deepcopy(self.window.config.get("page_style")),
+                "private": deepcopy(self.styles.private),
+                "layout": self.layout_base.copy(),
+            }
+        values = dict(self.base)
+        values["lumen"] = {**self.base["lumen"], **personality.card(boldness, airiness)}
+        values["personality"] = (
+            {}
+            if (boldness, airiness) == personality.MIDDLE
+            else {"boldness": boldness, "airiness": airiness}
+        )
+        self.styles.save(
+            profile, values, all_profiles=command["all_profiles"], expected=self.base
+        )
+        self.base = self.styles.get(profile)
+        self.notice = "Personality set. Undo puts back the look you had."
+        density = personality.density(airiness)
+        if density != self.layout_base.density:
+            edited = self.layout_base.copy()
+            edited.set_density(density)
+            self._commit_layout((self.layout_base, edited))
+        self.personality_revision += 1
+
+    def _personality_undone(self):
+        """The one undo: every value as it was before the personality."""
+        from browser.layout_preferences import LayoutConflict
+
+        saved = self.personality_undo
+        if saved is None:
+            raise ValueError("Nothing to undo.")
+        self.personality_undo = None
+        self.window.config.set("page_style", saved["page_style"])
+        self.styles.private = saved["private"]
+        if saved["layout"].to_dict() != self.layout_base.to_dict():
+            try:
+                self.manager.registry.commit_layout(
+                    saved["layout"], base=self.layout_base
+                )
+            except LayoutConflict:
+                pass  # Another window's layout since: it stays.
+        self.layout_base = preferences_from_config(self.window.config)
+        self.styles.changed.emit()
+        self.base = self.styles.get(self.manager.current_profile_name)
+        self.personality_revision += 1
+        self.notice = "The look you had is back."
 
     def _colours(self, profile):
         """Where the browser's colours come from: the New Tab photo (warm
@@ -269,6 +354,14 @@ class StylePage(QWidget):
                 return
             if action == "named":
                 self._named(command)
+                self.publish()
+                return
+            if action == "personality":
+                self._personality(command)
+                self.publish()
+                return
+            if action == "personality_undo":
+                self._personality_undone()
                 self.publish()
                 return
             if action == "open":

@@ -521,10 +521,16 @@ class HistoryDialog(HtmlSettingsDialog):
         menu.addAction("Copy Address", self.copy_selected)
         menu.addSeparator()
         menu.addAction("Remove from History", self.remove_selected)
-        menu.popup(
-            self.items.viewport().mapToGlobal(pos) if pos is not None else QCursor.pos()
-        )
+        from ui.html_menu import show_context_menu
+
         self.menu = menu
+        show_context_menu(
+            menu,
+            self,
+            self.items.viewport().mapToGlobal(pos)
+            if pos is not None
+            else QCursor.pos(),
+        )
 
 
 def short_address(url, room=64):

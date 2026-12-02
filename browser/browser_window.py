@@ -1978,8 +1978,13 @@ class BrowserWindow(QMainWindow):
         # Steed's own ☰ menu (its zoom row, Quit last), not the Qt menu: a
         # QMenu here was cut off below Tabs on a laptop screen.
         self.address_bar.menu_btn.clicked.connect(self._show_browser_menu)
-        self.address_bar.workspace_btn.setMenu(self.workspaces_menu)
-        self.address_bar.profile_btn.setMenu(self._layout_menus["profile"])
+        from ui.html_menu import attach
+
+        # Steed's menu under it, as every menu (setMenu showed a Qt one).
+        attach(self.address_bar.workspace_btn, self.workspaces_menu, self)
+        # The profile menu is Steed's menu too (a Qt one here was the small
+        # square style, and didn't take the keyboard: design review).
+        attach(self.address_bar.profile_btn, self._layout_menus["profile"], self)
         self._show_profile_button()
         # A window opened incognito has no extensions to show either.
         self.address_bar.show_extensions(not self.profile_manager.is_search_profile())
@@ -2842,6 +2847,14 @@ class BrowserWindow(QMainWindow):
         )
         self.address_bar.apply_density(preferences.density)
         self.tab_bar.apply_density(preferences.density)
+        if getattr(self, "_shown_density", None) not in (None, preferences.density):
+            # Steed's pages take the new density (root.css's tokens) at once.
+            from ui.html_surface import HtmlSurface
+
+            for surface in self.findChildren(HtmlSurface):
+                if surface.ready and not surface.disposed:
+                    surface.publish(surface._state, force=True)
+        self._shown_density = preferences.density
         self.tab_bar.apply_appearance(preferences.tabs)
         self._place_tab_strip(preferences.tabs["position"])
         self._apply_sidebar_layout()
@@ -7628,7 +7641,6 @@ class BrowserWindow(QMainWindow):
             return
         tab = media.tab
         menu = QMenu(self)
-        menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         menu.addAction("Pause" if media.playing else "Play", media.toggle)
         muted = tab.page().isAudioMuted()
         menu.addAction(
@@ -7643,7 +7655,13 @@ class BrowserWindow(QMainWindow):
             menu.addAction("Close Mini Player", mini.close)
         self.media_menu = menu
         button = self.address_bar.media_btn
-        menu.popup(button.mapToGlobal(button.rect().bottomLeft()))
+        # Steed's menu, as every other (a Qt menu here was a second style).
+        self._show_html_menu(
+            menu,
+            button.mapToGlobal(button.rect().bottomLeft()),
+            context=True,
+            trigger=button,
+        )
 
     def open_mini_player(self, tab=None):
         """Float a tab's video in a small window that stays on top."""

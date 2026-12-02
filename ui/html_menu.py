@@ -11,8 +11,13 @@ from ui.html_dialog import place_popup
 from ui.html_surface import HtmlSurface
 from ui.menu_layout import ICONS, label
 
-# A compact popup: rows and separators in pixels (see menu.css).
-WIDTH, ROW, SEPARATOR = 290, 31, 11
+# A compact popup: rows and separators in pixels (menu.css: --row-menu),
+# inside 6 pixels of padding.
+WIDTH, ROW, SEPARATOR = 290, 32, 11
+# Row heights by density (root.css --row-menu): Compact, Comfortable, Airy.
+ROWS = {"compact": 28, "comfortable": ROW, "airy": 38}
+# The panel's corners (menu.css: --radius-card).
+RADIUS = 14
 # A panel grows to fit its longest label and shortcut, up to this.
 MAX_WIDTH = 440
 # The ☰ menu itself is as tall as its rows (up to the screen): it holds
@@ -20,6 +25,80 @@ MAX_WIDTH = 440
 ROOT_MAX_HEIGHT = 760
 # The ☰ menu's zoom row: its buttons, and the step each takes.
 ZOOM_STEPS = {"zoom-out": -1, "zoom-reset": 0, "zoom-in": 1}
+
+
+def behind(popup, owner, fill):
+    """What a window shows behind a frameless popup (its corners, outside
+    its rounded panel), and a frosted copy for inside it. Rounded panels
+    without asking the desktop for see-through windows (not every desktop
+    draws one)."""
+    from PyQt6.QtGui import QColor, QPainter, QPixmap
+
+    from ui.chrome_style import blurred
+
+    backdrop = QPixmap(popup.size())
+    backdrop.fill(QColor(fill))
+    area = QRect(owner.mapFromGlobal(popup.pos()), popup.size())
+    shown = area.intersected(owner.rect())
+    if not shown.isEmpty():
+        painter = QPainter(backdrop)
+        painter.drawPixmap(shown.topLeft() - area.topLeft(), owner.grab(shown))
+        painter.end()
+    return backdrop, blurred(backdrop)
+
+
+def paint_rounded(popup, backdrop, frosted, radius=None):
+    """Paint behind(): the window's own corners, frosted glass in the
+    rounded panel (its page draws the panel's tint over it)."""
+    from PyQt6.QtCore import QRectF
+    from PyQt6.QtGui import QPainter, QPainterPath
+
+    radius = RADIUS if radius is None else radius
+    painter = QPainter(popup)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.drawPixmap(0, 0, backdrop)  # The corners: what is behind.
+    shape = QPainterPath()
+    shape.addRoundedRect(
+        QRectF(popup.rect()).adjusted(0.5, 0.5, -0.5, -0.5), radius, radius
+    )
+    painter.setClipPath(shape)
+    painter.drawPixmap(0, 0, frosted)
+    painter.end()
+
+
+def browser_window_of(widget):
+    """The browser window a widget is in (the one that shows Steed's
+    menus), or None for a widget on its own."""
+    while widget is not None and not hasattr(widget, "_show_html_menu"):
+        widget = widget.parentWidget()
+    return widget
+
+
+def show_context_menu(menu, widget, point):
+    """A right-click menu (a History row's, a download's, a Steed page's
+    Copy and Select All) at point, on the screen: Steed's one menu
+    component in a browser window (it was a small square Qt menu: design
+    review), else a Qt menu. Returns what shows it."""
+    window = browser_window_of(widget)
+    modal = QApplication.activeModalWidget()
+    if window is None or (modal is not None and modal is not window):
+        # A modal dialog blocks the window's own popups: a Qt menu, beside it.
+        menu.popup(point)
+        return menu
+    return window._show_html_menu(menu, point, context=True)
+
+
+def attach(button, menu, window):
+    """A toolbar button that opens menu under it as Steed's menu (in place
+    of QPushButton.setMenu's Qt menu); a press on it again closes it."""
+
+    def show():
+        window._show_html_menu(
+            menu, button.mapToGlobal(button.rect().bottomLeft()), trigger=button
+        )
+
+    button.clicked.connect(show)
+    return show
 
 
 class HtmlMenu(QDialog):
@@ -65,19 +144,14 @@ class HtmlMenu(QDialog):
         self.glass = bool(chrome.get("glass") or chrome.get("lumen"))
         self.motion = bool(chrome.get("glide"))
         self.backdrop = self.frosted = None
-        if self.glass:
-            # Rounded glass without asking the desktop for see-through
-            # windows: paintEvent draws what is behind (a snapshot of the
-            # browser), frosted inside the rounded shape, and the page draws
-            # its tint over it.
-            self.setStyleSheet("QDialog QWidget { background: transparent; }")
-            self.surface.transparent = True
-            body.setContentsMargins(0, 0, 0, 0)
-        else:
-            body.setContentsMargins(1, 1, 1, 1)
-            border = self._colors().get("border")
-            if border:  # The 1px margin is the menu's border, in the toolbar's colour.
-                self.setStyleSheet(f"QDialog {{ background: {border}; }}")
+        # Every menu is the same rounded panel (menu.css), glass or not: a
+        # square one with a 1px Qt border was a second menu style. Rounded
+        # without asking the desktop for see-through windows: paintEvent
+        # draws what is behind (a snapshot of the browser), frosted inside
+        # the rounded shape, and the page draws the panel over it.
+        self.setStyleSheet("QDialog QWidget { background: transparent; }")
+        self.surface.transparent = True
+        body.setContentsMargins(0, 0, 0, 0)
         body.addWidget(self.surface)
         self.timer = QTimer(self)
         self.timer.setInterval(150)
@@ -131,54 +205,32 @@ class HtmlMenu(QDialog):
 
     def _snapshot(self):
         """What the browser window shows behind this panel, and a frosted copy."""
-        from PyQt6.QtCore import QRect
-        from PyQt6.QtGui import QColor, QPainter, QPixmap
-
-        from ui.chrome_style import blurred
-
-        backdrop = QPixmap(self.size())
-        backdrop.fill(QColor(self._colors().get("menu", "#202020")))
-        owner = self.owner
-        area = QRect(owner.mapFromGlobal(self.pos()), self.size())
-        shown = area.intersected(owner.rect())
-        if not shown.isEmpty():
-            painter = QPainter(backdrop)
-            painter.drawPixmap(shown.topLeft() - area.topLeft(), owner.grab(shown))
-            painter.end()
-        self.backdrop, self.frosted = backdrop, blurred(backdrop)
+        self.backdrop, self.frosted = behind(
+            self, self.owner, self._colors().get("menu", "#202020")
+        )
 
     def showEvent(self, event):
-        if self.glass:
-            self._snapshot()
+        self._snapshot()
         super().showEvent(event)
         # The menu has the keyboard (Escape, the arrow keys, Enter) as soon
         # as it shows, not only once clicked.
         self.surface.focus_content()
-        if self.motion:
-            from ui.lumen import open_window
+        from ui.lumen import FADE_MS, POPOVER_MS, open_window
 
-            open_window(self)
+        # Its page grows from where it was opened (menu.css); the window
+        # fades in with it. Less motion: a short fade, nothing moves.
+        open_window(self, rise=0, duration=POPOVER_MS if self.motion else FADE_MS)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        if self.glass and self.isVisible():
+        if self.isVisible():
             self._snapshot()
             self.update()
 
     def paintEvent(self, event):
-        if not self.glass or self.backdrop is None:
+        if self.backdrop is None:
             return super().paintEvent(event)
-        from PyQt6.QtCore import QRectF
-        from PyQt6.QtGui import QPainter, QPainterPath
-
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.drawPixmap(0, 0, self.backdrop)  # The corners: what is behind.
-        shape = QPainterPath()
-        shape.addRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 14, 14)
-        painter.setClipPath(shape)
-        painter.drawPixmap(0, 0, self.frosted)
-        painter.end()
+        paint_rounded(self, self.backdrop, self.frosted)
 
     def _root(self):
         """This is the ☰ menu itself (no title or footer: it is all rows)."""
@@ -190,7 +242,9 @@ class HtmlMenu(QDialog):
         """Just tall enough for the menu's rows, up to the screen's height
         (placed to fit on it): Tools, scrolling at 460 px, hid half of Quit
         Steed at its foot (power review, round 10)."""
-        rows = sum(SEPARATOR if a.isSeparator() else ROW for a in self._shown(menu))
+        preferences = getattr(self.owner, "layout_preferences", None)
+        row = ROWS.get(getattr(preferences, "density", ""), ROW)
+        rows = sum(SEPARATOR if a.isSeparator() else row for a in self._shown(menu))
         if self._root():
             chrome = 16  # All rows: no title or footer.
         elif self.context_menu and len(self.stack) == 1:
@@ -353,8 +407,22 @@ class HtmlMenu(QDialog):
                     self.owner.profile_manager.current_profile_name
                 ),
                 "focus_first": self.focus_first,
+                # Where it was opened from, in its own pixels: it grows from
+                # there (a dropdown from its button, a right-click menu from
+                # the pointer, a sub-menu from its row).
+                "origin": self._origin(),
             }
         )
+
+    def _origin(self):
+        anchor = self.anchor
+        if anchor is None:
+            return [0, 0]
+        point = anchor - self.pos()
+        return [
+            max(0, min(self.width(), point.x())),
+            max(0, min(self.height(), point.y())),
+        ]
 
     def _image(self, action):
         """An action's own icon as a small PNG (data: address), or ""."""

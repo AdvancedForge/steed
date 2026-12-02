@@ -518,7 +518,7 @@ class TabStrip(QWidget):
 
     def _row_height(self):
         height = ROW_HEIGHTS[self.appearance["size"]]
-        return height - 4 if self.density == "compact" else height
+        return height + {"compact": -4, "airy": 6}.get(self.density, 0)
 
     def _resize(self):
         layout = self.layout()

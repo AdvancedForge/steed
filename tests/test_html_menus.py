@@ -63,6 +63,41 @@ class HtmlMenuTests(unittest.TestCase):
             f"document.querySelector({json.dumps('[data-control=' + chr(34) + key + chr(34) + ']')}).click(); true",
         )
 
+    def test_a_modal_dialog_dims_the_window_behind_it(self):
+        # The New Skill dialog had no scrim (design review): a modal dialog
+        # dims and blurs the window behind it (40% black) and casts its
+        # shadow there; one that isn't modal (a bubble) dims nothing.
+        from PyQt6.QtGui import QColor
+
+        from ui.html_dialog import Scrim
+
+        window = self.window()
+        before = window.grab().toImage()
+        source = QDialog(window)
+        source.setWindowTitle("New Skill")
+        QVBoxLayout(source).addWidget(QLineEdit())
+        source.setWindowModality(Qt.WindowModality.ApplicationModal)
+        host = self.present(source, window)
+        scrims = [s for s in window.findChildren(Scrim) if s.isVisible()]
+        self.assertEqual(len(scrims), 1)
+        scrim = scrims[0]
+        self.assertEqual(scrim.geometry(), window.rect())
+        shown = scrim.grab().toImage()
+        point = QPoint(window.width() // 2, window.height() - 12)
+        was = QColor(before.pixel(point)).valueF()
+        now = QColor(shown.pixel(point)).valueF()
+        self.assertAlmostEqual(now, was * 0.6, delta=0.08)
+        host.reject()
+        self.wait_for(
+            lambda: not any(s.isVisible() for s in window.findChildren(Scrim))
+        )
+        bubble = QDialog(window)
+        bubble.setWindowTitle("Saved")
+        QVBoxLayout(bubble).addWidget(QPushButton("Done"))
+        other = self.present(bubble, window)
+        self.assertFalse(any(s.isVisible() for s in window.findChildren(Scrim)))
+        other.reject()
+
     def test_a_dialog_is_named_from_its_first_frame(self):
         # On a busy engine the page draws seconds before it can show what the
         # dialog holds: meanwhile it has the dialog's own name and says it is
@@ -1088,6 +1123,207 @@ class HtmlMenuTests(unittest.TestCase):
             True,
         )
         popup.close()
+
+    def test_every_menu_is_one_component(self):
+        # Three menu styles (design reviews): rounded page menus, small square
+        # ones, native-looking ones. Every menu is one panel: 14 corners, 6
+        # inside, 32 px rows with a 10-corner highlight, shortcuts in the
+        # tertiary text, a 12 px chevron, 28 px zoom buttons, and icons on
+        # every row of a panel or on none, glass or not.
+        window = self.window()
+        window.address_bar.colors = {
+            k: v
+            for k, v in window.address_bar.colors.items()
+            if k not in ("glass", "lumen")
+        }
+        root = window._show_html_menu(
+            window.browser_menu, window.mapToGlobal(QPoint(300, 60))
+        )
+        self.ready(root)
+        self.assertTrue(root.surface.transparent)  # Rounded, not a square box.
+        style = "getComputedStyle(document.querySelector({})).{}"
+
+        def css(host, selector, name):
+            return self.value(host, style.format(json.dumps(selector), name))
+
+        self.assertEqual(css(root, "body", "borderTopLeftRadius"), "14px")
+        self.assertEqual(css(root, "body", "paddingLeft"), "6px")
+        self.assertEqual(css(root, "body", "paddingRight"), "6px")
+        self.assertEqual(css(root, "nav button", "height"), "32px")
+        self.assertEqual(css(root, "nav button", "borderTopLeftRadius"), "10px")
+        tertiary = self.value(
+            root,
+            "(() => { const p = document.createElement('span');"
+            " p.style.color = 'var(--text-tertiary)'; document.body.append(p);"
+            " const c = getComputedStyle(p).color; p.remove(); return c; })()",
+        )
+        self.assertEqual(css(root, ".shortcut", "color"), tertiary)
+        self.assertEqual(css(root, ".shortcut", "fontVariantNumeric"), "tabular-nums")
+        # Every ☰ row has an icon; its sub-menus a 12 px chevron icon.
+        self.assertTrue(
+            self.value(
+                root, "document.getElementById('items').classList.contains('icons')"
+            )
+        )
+        self.assertEqual(
+            self.value(
+                root,
+                "[...document.querySelectorAll('nav button .icon')].filter(i => getComputedStyle(i).display === 'none').length",
+            ),
+            0,
+        )
+        self.assertEqual(
+            self.value(
+                root,
+                "getComputedStyle(document.querySelector('nav button svg.arrow')).width",
+            ),
+            "12px",
+        )
+        self.assertNotIn(
+            "›", self.value(root, "document.getElementById('items').textContent")
+        )
+        for button in ("zoom-out", "zoom-in"):
+            size = self.value(
+                root,
+                f"(b => [b.offsetWidth, b.offsetHeight])(document.querySelector('.{button}'))",
+            )
+            self.assertGreaterEqual(min(size), 28, button)
+        root.close()
+        # A panel whose rows don't all have icons shows none.
+        tabs = window._show_html_menu(
+            window._layout_menus["tabs"], window.mapToGlobal(QPoint(300, 60))
+        )
+        self.ready(tabs)
+        shown = self.value(
+            tabs,
+            "[...document.querySelectorAll('nav button:not(.zoom-row button) .icon')]"
+            ".map(i => getComputedStyle(i).display !== 'none')",
+        )
+        self.assertIn(len(set(shown)), (1,))
+        rows = self.value(
+            tabs, "state.rows.filter(r => !r.separator).map(r => !!(r.icon || r.image))"
+        )
+        self.assertEqual(shown[0], all(rows))
+        tabs.close()
+
+    def test_rows_media_and_page_menus_are_steeds_menu(self):
+        # History rows had small square Qt menus, and so did downloads,
+        # bookmarks, the media button and Steed's pages' Copy menu (design
+        # reviews): every one is Steed's menu now.
+        from types import SimpleNamespace
+
+        from ui.html_menu import HtmlMenu
+        from ui.management_pages import HistoryDialog
+
+        window = self.window()
+
+        def shown(menu):
+            self.wait_for(lambda: window._html_menu is not None)
+            popup = window._html_menu
+            self.assertIsInstance(popup, HtmlMenu)
+            self.assertIs(popup.stack[0], menu)
+            self.ready(popup)
+            popup.close()
+            self.wait_for(lambda: window._html_menu is None)
+
+        history = window.history
+        history.record("https://one.test/", "One")
+        dialog = HistoryDialog(history, window, lambda *_: None)  # The window's.
+        dialog.items.selectRow(1)
+        dialog.items.setCurrentCell(1, 1)
+        dialog.row_menu()
+        shown(dialog.menu)
+        # The media button's menu.
+        tab = window.tabs[window.current_tab_index]
+        media = SimpleNamespace(
+            alive=lambda: True,
+            window=window,
+            tab=tab,
+            playing=True,
+            toggle=lambda: None,
+            show=lambda: None,
+        )
+        with patch("ui.media_controls.controller", return_value=media):
+            window._show_media_menu()
+        shown(window.media_menu)
+        # A Steed page's own right-click menu (Copy, Select All).
+        window._open_settings("general")
+        settings = window.settings_dialog
+        self.wait_for(lambda: settings.surface.ready)
+        settings.surface._context_menu(QPoint(40, 40))
+        self.wait_for(lambda: settings.surface.context_menu is not None)
+        shown(settings.surface.context_menu)
+        # The workspace button's menu opens under it.
+        window.address_bar.workspace_btn.show()
+        window.address_bar.workspace_btn.click()
+        shown(window.workspaces_menu)
+
+    def test_menus_grow_from_where_they_were_opened(self):
+        # State changes snapped (design reviews): a menu grows from where it
+        # was opened, on the motion tokens (190 ms, --ease-enter, from .96),
+        # and the window fades in with it; less motion is a short fade.
+        from PyQt6.QtWidgets import QMenu
+
+        from ui import lumen
+
+        window = self.window()
+
+        def menu():
+            found = QMenu(window)
+            for text in ("Back", "Reload", "Inspect"):
+                found.addAction(text)
+            return found
+
+        point = window.mapToGlobal(QPoint(420, 260))
+        popup = window._show_html_menu(menu(), point, context=True)
+        self.ready(popup)
+        self.wait_for(
+            lambda: self.value(
+                popup, "document.documentElement.classList.contains('motion')"
+            )
+        )
+        style = "getComputedStyle(document.body)"
+        self.assertEqual(self.value(popup, f"{style}.animationName"), "popover-in")
+        self.assertEqual(self.value(popup, f"{style}.animationDuration"), "0.19s")
+        self.assertEqual(
+            self.value(popup, f"{style}.animationTimingFunction"),
+            "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        )
+        x, y = (point - popup.pos()).x(), (point - popup.pos()).y()
+        self.assertEqual(
+            self.value(popup, f"{style}.transformOrigin"),
+            f"{max(0, min(popup.width(), x))}px {max(0, min(popup.height(), y))}px",
+        )
+        animation = popup._opening
+        self.assertEqual(animation.duration(), lumen.POPOVER_MS)
+        self.assertEqual(animation.easingCurve().type().name, "BezierSpline")
+        popup.close()
+        # Less motion (Motion: Minimal): the window only fades, briefly, and
+        # nothing grows.
+        window.address_bar.colors = {**window.address_bar.colors, "glide": False}
+        popup = window._show_html_menu(menu(), point, context=True)
+        self.ready(popup)
+        self.assertEqual(popup._opening.duration(), lumen.FADE_MS)
+        self.assertEqual(self.value(popup, f"{style}.animationName"), "none")
+        popup.close()
+
+    def test_settings_links_in_menus_have_no_outside_arrow(self):
+        # "Open in Settings ↗" read as a link out of Steed, but Settings is a
+        # tab in the same window (design review): no ↗ on in-window links.
+        window = self.window()
+        popup = window._show_html_menu(
+            window._layout_menus["tabs"], window.mapToGlobal(QPoint(300, 120))
+        )
+        self.ready(popup)
+        self.assertEqual(
+            self.value(popup, "document.getElementById('open-settings').textContent"),
+            "Open in Settings",
+        )
+        popup.close()
+        html = window.profile_manager.registry.start_pages.render(
+            window.profile_manager.current_profile_name, "newtab"
+        ).decode()
+        self.assertNotIn("Open in Settings ↗", html)
 
     def test_menus_over_pages_are_solid_enough_to_read(self):
         # The tab menu's see-through glass let the page behind show through

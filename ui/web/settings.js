@@ -75,6 +75,7 @@ window.steedUI = {render(next) {
     version = next.draft_version;
   }
   if ($('tab_position') && document.activeElement !== $('tab_position')) $('tab_position').value = next.tab_position;
+  if ($('density') && next.density) $('density').value = next.density;
   if ($('browser_colours') && document.activeElement !== $('browser_colours')) $('browser_colours').value = next.browser_colours;
   if ($('browser_colours')) $('browser_colours').disabled = next.private;
   accent(next.accent);
@@ -128,7 +129,10 @@ window.steedUI = {render(next) {
     const wanted = typeof next.intent === 'string' && next.intent.startsWith('find:') ? $(next.intent.slice(5)) : null;
     if (wanted && wanted.closest('[data-panel]')) {
       for (let fold = wanted.closest('details'); fold; fold = fold.parentElement?.closest('details')) fold.open = true;
-      found = wanted.closest('.toggle-row') || wanted.closest('.settings-card') || wanted;
+      // The ring goes on its card when the card holds this setting alone,
+      // else on its row (rounded) inside the card.
+      const card = wanted.closest('.settings-card'), row = wanted.closest('.toggle-row');
+      found = card && card.querySelectorAll('.toggle-row').length <= 1 ? card : row || card || wanted;
       requestAnimationFrame(() => wanted.focus({preventScroll: true}));
     }
   }
@@ -145,6 +149,7 @@ for (const field of fields) {
   field.addEventListener('change', () => command('set', {key: field.dataset.pref, value: value(), version: ++version}));
 }
 $('tab_position').addEventListener('change', () => command('tab_position', {position: $('tab_position').value}));
+$('density').addEventListener('change', () => command('density', {value: $('density').value}));
 $('browser_colours').addEventListener('change', () => command('browser_colours', {value: $('browser_colours').value}));
 // View → Accent colour: Automatic, one of Steed's, or your own; at once.
 function accent(value) {

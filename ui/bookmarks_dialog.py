@@ -434,10 +434,16 @@ class BookmarksDialog(HtmlSettingsDialog):
         )
         menu.addSeparator()
         menu.addAction("Remove", self.remove)
-        menu.popup(
-            self.items.viewport().mapToGlobal(pos) if pos is not None else QCursor.pos()
-        )
+        from ui.html_menu import show_context_menu
+
         self.menu = menu
+        show_context_menu(
+            menu,
+            self,
+            self.items.viewport().mapToGlobal(pos)
+            if pos is not None
+            else QCursor.pos(),
+        )
 
     def selected(self):
         item = self.items.currentItem()
