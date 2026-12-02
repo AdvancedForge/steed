@@ -537,6 +537,12 @@ class ReaderTests(unittest.TestCase):
             ),
             "true",
         )
+        # The panel's own layout stays Qt's (the choices have a name of their
+        # own, not QWidget.layout).
+        from PyQt6.QtWidgets import QVBoxLayout
+
+        self.assertIsInstance(panel.layout(), QVBoxLayout)
+        self.assertEqual(panel.type_choices(), ("sans", 68))
         narrow = self.js(page, f"parseFloat({reader}.maxWidth)")
         self.js(
             page, "document.querySelector('.widths [data-width=\"80\"]').click(); true"

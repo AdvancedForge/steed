@@ -339,8 +339,9 @@ class ReaderPanel(QWidget):
             size if type(size) is int and size in FONT_SIZES else 19,
         )
 
-    def layout(self):
-        """The typeface and the line length (in characters)."""
+    def type_choices(self):
+        """The typeface and the line length (in characters). (Not layout():
+        that is QWidget's, and the panel has one.)"""
         config = self.window.config
         font, width = config.get("reader_font", "serif"), config.get("reader_width", 68)
         return (
@@ -395,7 +396,7 @@ class ReaderPanel(QWidget):
         if self.disposed:
             return
         theme, size = self.options()
-        font, width = self.layout()
+        font, width = self.type_choices()
         show = bool(self.window.config.get("reader_images", True))
         self.surface.publish(
             {
