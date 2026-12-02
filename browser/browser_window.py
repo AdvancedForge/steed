@@ -4122,6 +4122,16 @@ class BrowserWindow(QMainWindow):
             # What you had typed in an empty chat it replaced came along: it
             # stays yours, after this text or back once this text is sent.
             carried = getattr(sidebar, "draft", "")
+            hold = getattr(sidebar, "hold_message", None)
+            if send and hold is not None:
+                # Shown at once as your message, sending, while the chat
+                # connects, and sent once it has (round 13, ai: the question
+                # sat in the message box under "Connecting to Codex…", as if
+                # nothing had happened); what you had typed stays in the box.
+                self._chat_now_about(task, about)
+                providers.hold(task)
+                hold(task, text)
+                return task
             # Sent once the chat connects; meanwhile the message box shows
             # your words, never the pages attached (their raw text: power
             # review, round 11).

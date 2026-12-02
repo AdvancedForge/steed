@@ -3020,6 +3020,18 @@ class AgentSidebar(QDockWidget):
         self._publish()
         return True
 
+    def hold_message(self, task_id, text):
+        """A message for a chat still connecting (Ask Agent, "@" in the
+        address bar, a routine): shown at once as yours, sending, and sent
+        once the chat is connected; the message box keeps what you typed."""
+        if not isinstance(text, str) or not text.strip():
+            return False
+        self._held_sends[task_id] = (text, -1)
+        self._publish()
+        if task_id in self.service.external_tasks:
+            self.refresh()  # Connected already: it goes now.
+        return True
+
     def _hold_send(self, text, version):
         """A message sent while its chat still connects (a new chat, another
         agent just chosen) waits, shown as sending, and goes once the chat is
@@ -3057,6 +3069,9 @@ class AgentSidebar(QDockWidget):
                     self._send_now(text, version=version)
                 elif link != "connecting":
                     del self._held_sends[task_id]
+                    if version == -1 and not self.draft_of(task_id).strip():
+                        # Held for you (hold_message): back in the box.
+                        self.set_draft_for(task_id, text)
             elif connected:
                 del self._held_sends[task_id]
                 try:

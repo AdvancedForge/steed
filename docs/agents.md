@@ -649,7 +649,10 @@ chat would start with (not yet to change), never the old agent's model.
 Your unsent draft comes along, even what you type while it starts (the
 keyboard goes to the new chat's message box, and choosing a model there hands
 it back too, so typing straight away isn't lost in the list; a message sent
-while the chat still connects shows as sending and goes once it is), and the
+while the chat still connects shows as sending and goes once it is; so does a
+question from Ask Agent, "@" in the address bar or a routine that starts a new
+chat, rather than waiting in the message box under "Connecting to Codex…" as
+if nothing had happened, round 13), and the
 chat you leave keeps going, or closes if nothing was sent in it (or if Steed
 already runs as many chats as it can: the question says it closes to make
 room, and one still replying stops and closes, rather than Steed asking you

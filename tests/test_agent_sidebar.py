@@ -553,6 +553,40 @@ class AgentSidebarTests(unittest.TestCase):
         sidebar.select_task(starting)
         self.assertEqual(sidebar.state["draft"], "")
 
+    def test_a_question_for_a_new_chat_shows_as_sent_while_it_connects(self):
+        # Round 13 (ai): an "@" question put a new chat on "Connecting to
+        # Codex…" with the question sitting in the message box, as if nothing
+        # had happened. It shows at once as your message, sending, and goes
+        # once the chat is connected; what you had typed stays in the box.
+        window, sidebar = self.sidebar()
+        starting = self.command("task.create", objective="Codex conversation").task_id
+        sidebar.refresh()
+        sidebar.select_task(starting)
+        sidebar.set_draft("Half a thought")
+        providers = self.registry.agent_providers
+        with (
+            patch.object(sidebar, "start_chat", return_value=starting),
+            patch.object(providers, "hold") as hold,
+            patch.object(window, "_chat_about", return_value=False),
+        ):
+            task = window.agent_message(
+                "What does this PDF say?", send=True, new_chat=True
+            )
+        self.assertEqual(task, starting)
+        hold.assert_called_once_with(starting)
+        self.assertEqual(sidebar.state["held"], "What does this PDF say?")
+        self.assertEqual(sidebar.draft, "Half a thought")
+        self.assertEqual(self.service.messages.read(starting)["messages"], [])
+        self.service.external_connection(starting, True)
+        self.wait_for(
+            lambda: (
+                [m["text"] for m in self.service.messages.read(starting)["messages"]]
+                == ["What does this PDF say?"]
+            )
+        )
+        self.assertEqual(sidebar.draft, "Half a thought")
+        self.assertIsNone(sidebar.state["held"])
+
     def test_two_messages_for_new_chats_each_get_their_own(self):
         window, sidebar = self.sidebar()
         providers = self.registry.agent_providers
