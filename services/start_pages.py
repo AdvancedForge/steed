@@ -2159,7 +2159,23 @@ body.scrim .top-sites .name { text-shadow: 0 1px 6px #0009; }
 .top-sites .pin svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 .top-sites li.pinned .pin svg { fill: currentColor; }
 .top-sites li:hover .pin, .top-sites li:focus-within .pin, .top-sites li.pinned .pin { opacity: 1; }
-.top-sites-empty { margin: 22px 0 0; font-size: 13.5px; opacity: .8; }
+/* No sites yet: six ghost tiles where they will appear, a gentle shimmer
+   passing over them (a lonely line of text said so: design review,
+   2026-12-02). Still with less motion. */
+.top-sites.ghosts { gap: 12px 8px; cursor: default; }
+.ghost-tile { display: flex; flex-direction: column; align-items: center; gap: 11px; width: 88px; }
+.ghost-tile > span { position: relative; display: block; overflow: hidden; border: 1px solid var(--glass-edge);
+  background: color-mix(in srgb, var(--glass-fill) 55%, transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)); }
+.ghost-tile .face { width: 52px; height: 52px; border-radius: var(--radius-card); }
+.ghost-tile .label { width: 46px; height: 8px; border-radius: var(--radius-full); }
+/* The shimmer moves (on the compositor), then rests a while. */
+.ghost-tile > span::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(105deg, transparent 20%, color-mix(in srgb, var(--sheen) 30%, transparent) 50%, transparent 80%); }
+@keyframes ghost-shimmer { from { transform: translateX(-100%); } 55%, to { transform: translateX(100%); } }
+html:not([data-effects=minimal]) .ghost-tile > span::after {
+  animation: ghost-shimmer 3.2s var(--ease-enter) calc(var(--i) * 140ms) infinite; }
 .top-sites .letter img { width: 28px; height: 28px; border-radius: 6px; }
 /* No icon known: its letter on a colour from its name. */
 .top-sites .letter.initial { color: hsl(var(--hue) 55% 30%);
@@ -2686,8 +2702,16 @@ def top_sites_row(settings, entries, private, icons=None):
     hidden = set(settings.get("hidden_sites", ())) | {site for site, _ in pinned}
     found = top_sites(entries, hidden, TOP_SITES - len(pinned))
     if not found and not pinned:
+        # Six ghost tiles where they will appear (shimmering, by CSS).
+        said = "The sites you visit most will appear here."
+        ghosts = "".join(
+            f'<span class="ghost-tile" style="--i: {number}"><span class="face">'
+            '</span><span class="label"></span></span>'
+            for number in range(6)
+        )
         return (
-            '<p class="top-sites-empty">The sites you visit most will appear here.</p>'
+            f'<div class="top-sites ghosts" role="img" aria-label="{said}"'
+            f' title="{said}">{ghosts}</div>'
         )
     icons = icons or {}
 

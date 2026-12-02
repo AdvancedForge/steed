@@ -200,10 +200,11 @@ class SimpleNewTabTests(unittest.TestCase):
         # rows of top sites lifted it. As in Chrome, the search box and the
         # errands under it stay put; the sites only add rows below.
         history = self.window.history
+        # Where they are laid out (offsetTop): not the focused box's lift or
+        # its arrival, which come and go.
         places = (
-            "[Math.round(document.querySelector('.search').getBoundingClientRect().top),"
-            " Math.round(document.querySelector('.errands')?.getBoundingClientRect()"
-            ".top ?? -1)]"
+            "[document.querySelector('.search').offsetTop,"
+            " document.querySelector('.errands')?.offsetTop ?? -1]"
         )
 
         def where():
@@ -682,6 +683,37 @@ class SimpleNewTabTests(unittest.TestCase):
             (saved["top_sites"], saved["errands"], saved["hidden_sites"]),
             (True, False, ["news.example"]),
         )
+
+    def test_until_you_visit_sites_six_ghost_tiles_wait_for_them(self):
+        # "The sites you visit most will appear here." was a lonely line of
+        # text (design review, 2026-12-02): six ghost tiles show what will
+        # fill in, a gentle shimmer passing over them (none with less motion).
+        said = "The sites you visit most will appear here."
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        ghosts = (
+            "(() => { const row = document.querySelector('.top-sites.ghosts');"
+            " if (!row) return null; const tiles = [...row.querySelectorAll("
+            "'.ghost-tile')]; return [row.getAttribute('role'),"
+            " row.getAttribute('aria-label'), row.innerText.trim(), tiles.length,"
+            " tiles.every(t => t.querySelector('.face').offsetWidth >= 48),"
+            " getComputedStyle(tiles[0].querySelector('.face'), '::after')"
+            ".animationName]; })()"
+        )
+        self.assertEqual(
+            self.js(tab, ghosts), ["img", said, "", 6, True, "ghost-shimmer"]
+        )
+        # With less motion they stay still.
+        self.window.config.set("visual_effects", "minimal")
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        self.assertEqual(self.js(tab, ghosts)[5], "none")
+        # Your sites take their place.
+        self.window.history.record("https://news.example/a", "News")
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        self.assertIsNone(self.js(tab, ghosts))
+        self.assertTrue(self.js(tab, "!!document.querySelector('.top-sites .site')"))
 
     def test_a_top_site_can_be_pinned_first_and_unpinned(self):
         # New Tab's tiles were only recent history, with no way to keep a

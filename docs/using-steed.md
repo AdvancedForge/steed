@@ -737,8 +737,8 @@ up). In the panel you can choose:
 
 - **Top sites** (on; Welcome's AI question leaves them on whatever you
   answer): your most visited sites under the search box, from your history,
-  up to eight; until you have visited some, a line says they will appear
-  there. A site
+  up to eight; until you have visited some, six ghost tiles stand where they
+  will appear, a gentle shimmer passing over them (still with less motion). A site
   counts every visit to any of its pages, and its editions are one site
   (en.wikipedia.org and m.wikipedia.org count for wikipedia.org); its tile
   opens the front page of the edition you visit most and is named as people
