@@ -607,8 +607,9 @@ two chats at once): your next message there starts it again."). Round 12's
 question came over Summarise my tabs' own dialog (a dialog over a dialog) and
 a chat had to close. Only when no chat waiting could carry on like that (none
 saved, or one holds a tab you handed it) does Steed ask, in one short
-question and never over another dialog (Summarise my tabs and Compare close
-before the chat starts), which chat waiting for you to close, by name
+question and never over another dialog (Summarise my tabs and Compare step
+out of sight while the chat starts, and come back saying why when none could),
+which chat waiting for you to close, by name
 (**Close “Plan a trip”**, the one used longest ago, is the default: Enter), or
 **Cancel** (Escape) to start nothing. The closed chat stays in the list, and
 **Continue this chat** picks it up later when its conversation was saved. A
