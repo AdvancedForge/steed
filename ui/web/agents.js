@@ -515,7 +515,7 @@ function messageNode(log, previous, message, agentName) {
     node.append(heading, body);
     if (message.role !== "user") {
       // Under a reply: Copy (its words, and as shown: a table pastes as
-      // one), Retry (the latest only), Show on page (when it quotes the
+      // one), Retry (the latest only), Highlight on page (when it quotes the
       // page) and Save as note (round 14, design: Copy was the only one).
       const tools = document.createElement("div");
       tools.className = "message-tools";
@@ -527,7 +527,7 @@ function messageNode(log, previous, message, agentName) {
       };
       tools.append(action("copy", "Copy", "Copy this reply"),
         action("retry", "Retry", "Ask it again: a message of yours asks for a fresh answer"),
-        action("show", "Show on page", "Light up the words it quotes, on the page"),
+        action("show", "Highlight on page", "Light up the words it quotes, on the page"),
         action("note", "Save as note", "Keep this reply in your file library's Notes folder"));
       node.append(tools);
     }
@@ -594,7 +594,7 @@ function messageNode(log, previous, message, agentName) {
     const tools = node.querySelector(".message-tools");
     // Retry under the latest reply only, while the chat can take a message.
     tools.querySelector(".reply-retry").hidden = !(message.id === latestReply && state?.active && !state?.replying);
-    // Show on page: when it quotes a page this chat has, word for word.
+    // Highlight on page: when it quotes a page this chat has, word for word.
     node.pageQuotes = message.page_quotes || [];
     tools.querySelector(".reply-show").hidden = !node.pageQuotes.length;
     markQuotes(node);
@@ -605,11 +605,11 @@ function messageNode(log, previous, message, agentName) {
   log.append(node);
 }
 
-// Show on page (round 14, both design reviews: answers that link back to
+// Highlight on page (round 14, both design reviews: answers that link back to
 // the passage, which glows on the page): the words a reply quotes from a page
 // this chat has (Steed matched them word for word) are marked in it; pointed
 // at (on the page you're on) or clicked, the page scrolls to them and they
-// glow in the agent's colour. Show on page goes through them in turn.
+// glow in the agent's colour. Highlight on page goes through them in turn.
 let hovered = null, hoverTimer = null;
 const plainWords = text => text.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim().toLowerCase();
 function markQuotes(node) {

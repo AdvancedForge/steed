@@ -240,6 +240,10 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertEqual(
             self.value(sidebar, "document.querySelectorAll('.on-page').length"), 1
         )
+        self.assertEqual(
+            self.value(sidebar, "document.querySelector('.reply-show').textContent"),
+            "Highlight on page",
+        )
         found = []
 
         def glowing():

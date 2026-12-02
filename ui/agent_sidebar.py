@@ -161,7 +161,7 @@ def how_much(end, total):
 
 
 # Words a reply quotes from a page this chat has (sent with a message, or
-# read with Steed's page reader): "Show on page" lights them up there (round
+# read with Steed's page reader): "Highlight on page" lights them up there (round
 # 14, both design reviews). Conservative: a quote block, or words in quotation
 # marks, at least QUOTE_MIN characters, found word for word (spacing, case and
 # curly quotes aside) in the page's text.
@@ -1622,7 +1622,7 @@ class AgentSidebar(QDockWidget):
 
     def _with_page_quotes(self, task_id, messages):
         """Each finished reply's passages quoted word for word from a page
-        this chat has (page_quotes), for Show on page."""
+        this chat has (page_quotes), for Highlight on page."""
         replies = [
             m for m in messages if m["role"] == "agent" and m["state"] == "complete"
         ]
@@ -1642,7 +1642,7 @@ class AgentSidebar(QDockWidget):
             if cache[key]:
                 message["page_quotes"] = cache[key]
 
-    # Show on page: the passage lit up where it is, in the agent's colour (a
+    # Highlight on page: the passage lit up where it is, in the agent's colour (a
     # soft glow that fades), and scrolled into view. Steed's own script world:
     # the page can neither see nor change it. It finds the words with spacing,
     # case and curly quotes aside, as page_quotes matched them.
@@ -1697,7 +1697,7 @@ class AgentSidebar(QDockWidget):
 })"""
 
     def highlight_on_page(self, text, address):
-        """Show on page: the passage lit up in the tab showing that page in
+        """Highlight on page: the passage lit up in the tab showing that page in
         this window (the one you're on first), switched to; a page no longer
         open opens in a new tab and lights up once loaded. True once asked."""
         import json
