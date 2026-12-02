@@ -1526,7 +1526,9 @@ class HtmlMenuTests(unittest.TestCase):
                 "[...document.querySelectorAll('nav button')].find(b => "
                 "b.textContent.includes('Watches')).title",
             ),
-            "Steed checks a page and tells you when it changes (a price, a reply)",
+            # With an example (ui/terms.py; design reviews: no example).
+            "Steed checks a page and tells you when it changes, like a kettle "
+            "dropping under £40",
         )
         # The same words a new chat says of it (one place says what each is
         # for: round 9 read Watches, Automations, Errands and Agent Activity

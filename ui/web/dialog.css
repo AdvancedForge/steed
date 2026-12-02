@@ -305,3 +305,18 @@ button.control[data-resting="true"]:focus-visible { outline: none; }
    something to act on (a row chosen, text written), instead of greying out
    a row of actions on an empty page. */
 button.control:disabled:not([data-keep="true"]) { display: none; }
+/* An empty page's picture of the thing in use (ui/terms.py, dialog.js's
+   PICTURES), in the page's own colours. */
+.control.picture { margin: 12px auto 4px; max-width: 320px; text-align: center; }
+.control.picture svg { display: block; width: 240px; height: 120px; margin: 0 auto 8px; }
+.control.picture figcaption { color: var(--text-secondary); font-size: var(--text-sm); }
+.control.picture .p-card { fill: var(--raised); stroke: var(--line-strong); }
+.control.picture .p-soft { fill: var(--accent-soft); }
+.control.picture .p-accent { fill: var(--accent-fill); }
+.control.picture .p-line { fill: color-mix(in srgb, var(--ink) 14%, transparent); }
+.control.picture .p-agent { fill: var(--agent-soft); stroke: color-mix(in srgb, var(--agent) 40%, transparent); }
+.control.picture .p-stroke, .control.picture .p-spark { fill: none; stroke: var(--accent-text); stroke-width: 1.6;
+  stroke-linecap: round; stroke-linejoin: round; }
+.control.picture text { font-family: var(--font-ui); font-size: var(--text-xs); fill: var(--text-secondary); }
+.control.picture text.strong { font-size: var(--text-sm); font-weight: var(--weight-label); fill: var(--text-primary); }
+.control.picture text.accent { font-weight: var(--weight-label); fill: var(--accent-text); }

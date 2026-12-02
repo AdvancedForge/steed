@@ -8,6 +8,8 @@ them. Anything not named here keeps its place at the end, before Exit.
 from PyQt6 import sip
 from PyQt6.QtWidgets import QMenu
 
+from ui import terms
+
 GROUPS = {
     # Tools: at most about seven items to a group, each group one kind (17
     # in one list, Bitwarden and Sync beside Customize New Tab: design
@@ -179,7 +181,7 @@ AGENT_PLACES = (
     (
         "Watches…",
         "Watches",
-        "Steed checks a page and tells you when it changes (a price, a reply)",
+        terms.tip("watches"),
     ),
     (
         "Automations",
@@ -214,13 +216,14 @@ TIPS = {
     "What Can My Assistant Do?": "A short tour of what your assistant can do here",
     "Skills": "Instructions you use often, saved to run in one go (type / in the chat)",
     "Automations": _place_tip("Automations"),
-    "Agent Dashboards": "Dashboards your agent keeps up to date, beside the page",
+    # Steed's own words, each with an example (ui/terms.py; design reviews).
+    "Agent Dashboards": terms.tip("panels"),
     # The names alone didn't say what these are (power review).
-    "Your Pages…": "Pages of your own at steed:name (dashboards, launchers, small "
-    "tools), made by you or your agent",
-    "Packs…": "Your pages, skills and automations in one file, to share, or to "
-    "add someone else's after seeing every item",
-    "App Panel": "Show your panel apps, small HTML apps of your own, beside the page",
+    "Your Pages…": terms.tip("pages"),
+    "Packs…": terms.tip("packs"),
+    "App Panel": "Show your panel apps: "
+    + terms.tip("apps")[0].lower()
+    + terms.tip("apps")[1:],
     "Website Chats": "Use a chatbot website (ChatGPT, Claude, Gemini…) in the "
     "chat sidebar",
     "Add an Assistant…": "Connect another assistant: a model, a coding agent or "

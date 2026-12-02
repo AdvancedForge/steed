@@ -106,7 +106,7 @@ class StartPageTests(unittest.TestCase):
         # Incognito says what it is under the search box instead.
         page = self.pages.render("search", "newtab").decode()
         self.assertNotIn('class="profile-note"', page)
-        self.assertIn("You’re incognito", page)
+        self.assertIn("Nothing from this window is saved.", page)
 
     def test_fresh_global_welcome_newtab_and_separate_home(self):
         self.assertEqual(self.window.profile_manager.current_profile_name, "global")

@@ -233,6 +233,18 @@ class TokenTests(unittest.TestCase):
                 values = theme(dark, page_colors(tint, dark))
                 self.check_text_roles(values, f"{tint} {'dark' if dark else 'light'}")
 
+    def test_incognito_is_a_theme_of_its_own_that_reads(self):
+        # Design reviews: incognito a full theme (a plum canvas, its cards,
+        # lines and accent), not a tint on the background.
+        from services.page_style import DEFAULTS, INCOGNITO_COLORS, incognito_style
+
+        self.assertEqual(incognito_style(DEFAULTS)["colors"], INCOGNITO_COLORS)
+        values = theme(True, INCOGNITO_COLORS)
+        self.check_text_roles(values, "incognito")
+        canvas = resolve(values, "var(--canvas)")
+        self.assertGreater(canvas[2], canvas[1])  # Plum: more blue and red
+        self.assertGreater(canvas[0], canvas[1])  # than green.
+
     def test_steeds_overlay_is_the_one_root_css_draws(self):
         from ui.chrome_style import overlay_of
 
@@ -371,6 +383,24 @@ class TypeTests(unittest.TestCase):
             r"radius: (?!10px|14px)\d+px",
         )
 
+    def test_the_agent_panel_takes_the_shared_tokens(self):
+        # Phase A gave the sidebar values of its own (an agent hue, radii,
+        # motion) to map onto the tokens: none of them stays.
+        css = re.sub(r"/\*.*?\*/", "", (WEB / "agents.css").read_text(), flags=re.S)
+        for name in (
+            "--agent-hue",
+            "--agent-glow",
+            "--chip-radius",
+            "--control-radius",
+            "--menu-radius",
+            "--motion-quick",
+            "--motion-standard",
+        ):
+            self.assertNotIn(name, css)
+        for token in ("--agent", "--radius-chip", "--radius-card", "--motion-micro"):
+            self.assertIn(f"var({token})", css)
+        self.assertNotRegex(css, r"font-size:\s*1[0-1](\.\d+)?px")
+
     def test_no_text_smaller_than_the_scale(self):
         # The "Saved." line under Settings was about 10 px (design review).
         sheets = [
@@ -390,6 +420,8 @@ class TypeTests(unittest.TestCase):
             "features.css",
             "passwords.css",
             "userscripts.css",
+            "agents.css",
+            "reader.css",
         ]
         small = {
             name: [size for size in font_sizes((WEB / name).read_text()) if size < 12]

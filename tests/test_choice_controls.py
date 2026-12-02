@@ -41,10 +41,10 @@ class ChoiceControlTests(unittest.TestCase):
         self.assertGreater(counts[0], 10)
         self.assertEqual(counts[1], counts[0])
         self.assertEqual(counts[2], 0)  # Out of sight, of Tab and of screen readers.
-        # The agent panel keeps its own (it styles them itself).
+        # No page keeps the desktop's own, the agent panel included (round 14).
         from ui.html_surface import NATIVE_SELECT_PAGES
 
-        self.assertIn("agents", NATIVE_SELECT_PAGES)
+        self.assertEqual(NATIVE_SELECT_PAGES, frozenset())
 
     def test_a_segmented_control_chooses_with_a_click_and_the_arrows(self):
         window, dialog = self.loaded(section="general")

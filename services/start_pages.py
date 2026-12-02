@@ -937,7 +937,7 @@ class StartPages(QObject):
     def render_missing(self, profile, name):
         """Steed's own page for a steed:name that isn't one (a page of yours
         since removed, a mistyped name), in Steed's colours, light or dark,
-        pointing to Settings → Everything, where every Steed page is listed:
+        pointing to Settings → All pages, where every Steed page is listed:
         not Chromium's white "This site can't be reached" (power review,
         round 10)."""
         styles = self.registry.page_style
@@ -952,9 +952,9 @@ class StartPages(QObject):
             + "</style></head><body><main><h1>There is no steed:"
             + escape(name)
             + " page</h1><p>Steed's own pages are all listed in Settings, under"
-            + " Everything, and the pages you made under Your pages.</p><p>"
+            + " All pages, and the pages you made under Your pages.</p><p>"
             + '<a class="button" href="steed://everything/">Open Settings → '
-            + "Everything</a></p></main></body></html>"
+            + "All pages</a></p></main></body></html>"
         ).encode()
 
     def render_app(self, profile, identity):
@@ -1112,13 +1112,19 @@ class StartPages(QObject):
                 sections=self.sections(profile, state) if classic else None,
             )
         from services.welcome_questions import answers
+        from ui import personality
 
+        dark = styles.dark(profile)
+        look = styles.get(profile)
+        colors = {**styles.base_palette(profile, dark), **styles.own_colors(profile)}
         body = welcome_steps(
             state["settings"]["background"],
-            styles.get(profile)["glass"],
+            look["glass"],
             installed_assistants(),
             answers(self.registry.config),
             agents=agent_features(self.registry.config),
+            look=personality.named(look.get("personality") or {}),
+            looks=welcome_look_styles(colors, dark),
         )
         css = (
             Path(__file__).resolve().parents[1] / "ui" / "assets" / "start_page.css"
@@ -1592,21 +1598,33 @@ ASSISTANT_CARDS = (
 )
 
 
+# Coding agents Welcome can connect at once, by the names it finds them by.
+READY_AGENTS = {"Codex": "codex", "Claude Code": "claude"}
+
+
 def assistant_cards(ready=()):
-    """Links into each setup; ready names what is already on this computer."""
+    """Links into each setup; ready names what is already on this computer,
+    each first as a card that connects it at once (a chat in the sidebar,
+    and Welcome done)."""
+    connect = "".join(
+        f'<a class="answer connect" href="steed://action/welcome-agent?name={key}">'
+        + welcome_art("agent.connect")
+        + f'<span class="answer-label">Connect {escape(name)}</span>'
+        '<span class="answer-caption">On this computer, ready now</span></a>'
+        for name, key in READY_AGENTS.items()
+        if name in ready
+    )
     cards = "".join(
         f'<a class="assistant" href="steed://action/assistant?kind={kind}">'
         f"<strong>{escape(title)}</strong><span>{escape(text)}</span></a>"
         for kind, title, text in ASSISTANT_CARDS
     )
-    note = (
-        f'<p class="ready">Already on this computer: {escape(" and ".join(ready))}. '
-        + ("Choose one" if len(ready) > 1 else "Choose it")
-        + " in the agent panel.</p>"
-        if ready
-        else ""
+    if not connect:
+        return f'<div class="assistants">{cards}</div>'
+    return (
+        f'<div class="answers two ready">{connect}</div>'
+        f'<p class="also">Or another way:</p><div class="assistants">{cards}</div>'
     )
-    return f'<div class="assistants">{cards}</div>{note}'
 
 
 def installed_assistants():
@@ -1619,40 +1637,168 @@ def installed_assistants():
     ]
 
 
+# Welcome's four dots: where you are of the look, a few questions, your
+# things and your agent. Each screen belongs to one (data-dot).
+WELCOME_DOTS = (
+    ("look", "Look"),
+    ("you", "You"),
+    ("bring", "Your things"),
+    ("agent", "Agent"),
+)
+# Line pictures for Welcome's choices (24 px boxes, drawn in the accent).
+WELCOME_ART = {
+    "ai.daily": "M10 4l1.6 4.4L16 10l-4.4 1.6L10 16l-1.6-4.4L4 10l4.4-1.6z"
+    "M18 3v4M16 5h4M18 15v4M16 17h4",
+    "ai.sometimes": "M10 4l1.6 4.4L16 10l-4.4 1.6L10 16l-1.6-4.4L4 10l4.4-1.6zM18 15v4M16 17h4",
+    "ai.rarely": "M12 7l1.2 3.3 3.3 1.2-3.3 1.2L12 16l-1.2-3.3-3.3-1.2 3.3-1.2z",
+    "ai.never": "M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5"
+    "h-11A2.5 2.5 0 0 1 4 17.5zM4 9h16M7 6.5h.01M9.5 6.5h.01",
+    "weight.full": "M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5",
+    "weight.balanced": "M12 4l9 5-9 5-9-5zM3 14l9 5 9-5",
+    "weight.light": "M20 4C13 4 9 9 9 15v5M9 15c3.5 0 6.5-1.5 8.5-4M9 11c2.5 0 4.5-.8 6-2M4 20l5-5",
+    "notify.desktop": "M3 5h18v11H3zM8 20h8M12 16v4M16 8.5h2",
+    "notify.steed": "M3 5h18v14H3zM12.5 12.5h6v4h-6z",
+    "notify.needs_me": "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0M12 8v3.5M12 13.5h.01",
+    "notify.off": "M6 16v-5a6 6 0 0 1 9.5-4.9M18 11v5l2 2H8M10 20.5a2 2 0 0 0 4 0M3 3l18 18",
+    "ads.lists": "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5",
+    "ads.starter": "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 3v18",
+    "ads.off": "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM4 4l16 16",
+    "bring.browser": "M3 5h18v14H3zM3 9h18M12 11.5v5M9.5 14l2.5 2.5 2.5-2.5",
+    "bring.file": "M6 3h8l4 4v14H6zM14 3v4h4M10 11v6l2-1.5 2 1.5v-6z",
+    "agent.connect": "M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0zM12 16v5",
+}
+
+
+def welcome_art(name):
+    """One of Welcome's line pictures, as inline SVG."""
+    return (
+        '<svg class="art" viewBox="0 0 24 24" aria-hidden="true">'
+        f'<path d="{WELCOME_ART[name]}"/></svg>'
+    )
+
+
+# Welcome's looks: Steed's own and Style's four personalities
+# (ui/personality.py), each with what it does in a few words.
+WELCOME_LOOKS = (
+    ("own", "Steed's own", "Balanced, as Steed comes"),
+    ("calm", "Calm", "Softer colour, slower motion, more room"),
+    ("bold", "Bold", "Vivid accent, crisp lines, quick"),
+    ("minimal", "Minimal", "Quiet and compact"),
+    ("rich", "Rich", "Vivid and airy, deep glass"),
+)
+# What every look's card sets, so each draws in its own (not the page's).
+LOOK_DEFAULTS = {
+    "--radius-control": "10px",
+    "--radius-card": "14px",
+    "--line-strong": "var(--border)",
+}
+
+
+def welcome_look_styles(colors=None, dark=False):
+    """Each look's tokens as an inline style, so its card shows it."""
+    from ui import personality
+
+    styles = {}
+    for name, _, _ in WELCOME_LOOKS:
+        axes = personality.MIDDLE if name == "own" else personality.PRESETS[name]
+        found = {**LOOK_DEFAULTS, **personality.declarations(*axes, colors, dark)}
+        if colors and colors.get("accent") and "--accent" not in found:
+            found["--accent"] = colors["accent"]
+        styles[name] = "; ".join(f"{key}: {value}" for key, value in found.items())
+    return styles
+
+
+def welcome_preview(background, glass):
+    """A small browser drawn in the page's own tokens, beside the look's
+    choices: a choice shows the page again in it (and the window takes it
+    on), so this changes with it. Its tabs take turns."""
+    page = "colour" if background == "color" else "photo"
+    return (
+        f'<div class="preview{" glass" if glass else ""} {page}" aria-hidden="true">'
+        '<div class="mini"><div class="mini-chrome">'
+        '<span class="mini-tabs"><i></i><i></i><i></i></span><span class="mini-plus"></span>'
+        '</div><div class="mini-bar"><span class="mini-address"></span></div>'
+        '<div class="mini-page"><span class="mini-mark">Steed<b>.</b></span>'
+        '<span class="mini-search"></span><span class="mini-chips"><i></i><i></i><i></i>'
+        "</span></div></div></div>"
+    )
+
+
+def welcome_looks(chosen, styles=None):
+    """The look screen's choices: each look a card drawn in its own tokens,
+    the chosen one marked; chosen: "own", a preset, or "" (your own mix)."""
+    styles = styles or welcome_look_styles()
+    return "".join(
+        f'<a class="answer look{" on" if name == chosen else ""}"'
+        f' aria-pressed="{str(name == chosen).lower()}"'
+        f' href="steed://action/welcome-look?personality={name}">'
+        f'<span class="look-art" style="{escape(styles[name])}"><i></i><i></i><i></i></span>'
+        f'<span class="look-text"><span class="answer-label">{escape(label)}</span>'
+        f'<span class="answer-caption">{escape(caption)}</span></span></a>'
+        for name, label, caption in WELCOME_LOOKS
+    )
+
+
+def welcome_screens():
+    """Welcome's question screens' ids, in order: #you, then one each."""
+    from services.welcome_questions import QUESTIONS
+
+    return ["you"] + [f"you-{key}" for key, _, _ in QUESTIONS[1:]]
+
+
 def welcome_questions(given):
-    """Welcome's quick questions, with what each answer sets."""
+    """Welcome's quick questions, one screen each (design reviews: one
+    large choice per screen): every answer a card with a picture and what it
+    sets in a few words; the whole of what it sets under them once chosen."""
     from html import escape
 
-    from services.welcome_questions import EFFECTS, QUESTIONS
+    from services.welcome_questions import CAPTIONS, EFFECTS, QUESTIONS
 
+    screens = welcome_screens()
     parts = []
-    for key, question, choices in QUESTIONS:
+    for index, (key, question, choices) in enumerate(QUESTIONS):
         chosen = given.get(key)
         options = "".join(
             f'<a class="answer{" on" if value == chosen else ""}"'
             f' aria-pressed="{str(value == chosen).lower()}"'
             f' href="steed://action/welcome-answer?q={key}&amp;a={value}">'
-            f"{escape(label)}</a>"
+            + welcome_art(f"{key}.{value}")
+            + f'<span class="answer-label">{escape(label)}</span>'
+            f'<span class="answer-caption">{escape(CAPTIONS[key][value])}</span></a>'
             for value, label in choices
         )
-        # Always there (empty until answered), so answering never moves the
-        # questions below it.
+        back = "#look-new-tab" if index == 0 else "#" + screens[index - 1]
+        on = "#" + screens[index + 1] if index + 1 < len(screens) else "#bring"
+        # Always there (empty until answered), so answering never moves
+        # anything below it.
         said = (
             f'<p class="sets">{escape(EFFECTS[key][chosen][4]) if chosen else ""}</p>'
         )
         parts.append(
-            f'<h2 class="choice">{escape(question)}</h2>'
-            f'<div class="answers" role="group" aria-label="{escape(question)}">'
+            f'<section id="{screens[index]}" class="step question" data-dot="2"'
+            f' aria-labelledby="q-{key}">'
+            f'<p class="eyebrow">Question {index + 1} of {len(QUESTIONS)} · '
+            "answer any, or none</p>"
+            f'<h1 id="q-{key}">{escape(question)}</h1>'
+            f'<div class="answers" role="group" aria-labelledby="q-{key}">'
             f"{options}</div>{said}"
+            f'<div class="actions"><a class="back" href="{back}">Back</a>'
+            f'<a class="button" href="{on}">Next</a></div></section>'
         )
     return "".join(parts)
 
 
-def welcome_steps(background, glass, ready=(), given=None, agents=True):
-    """Getting started in four calm steps, one idea each: the look, a few
-    questions, your things from another browser, your agent (or, with agent
-    features off, how to bring them back). No script: the address's
-    #fragment picks the step (and survives the page being shown again)."""
+def welcome_steps(
+    background, glass, ready=(), given=None, agents=True, look="own", looks=None
+):
+    """Getting started, one large choice per screen, under four dots: the
+    look (a personality, then New Tab's background, beside a live preview), a
+    few questions (one each), your things from another browser, your agent
+    (or, with agent features off, how to bring them back). look: the chosen
+    personality ("own", a preset, "" for your own mix); looks: each one's
+    tokens (welcome_look_styles). No script:
+    the address's #fragment picks the screen (and survives the page being
+    shown again); Steed's own script world slides them (WELCOME_SLIDES)."""
 
     def tile(label, href, kind, on):
         state = " on" if on else ""
@@ -1663,23 +1809,43 @@ def welcome_steps(background, glass, ready=(), given=None, agents=True):
             f'<span class="tile-label">{label}{chosen}</span></a>'
         )
 
+    dots = "".join(
+        f'<li><a class="pip" href="#{place}" title="{name}">'
+        f'<span class="sr-only">{name}, step {number} of {len(WELCOME_DOTS)}'
+        "</span></a></li>"
+        for number, (place, name) in enumerate(
+            (
+                (place, "Agent (optional)" if place == "agent" and agents else name)
+                for place, name in WELCOME_DOTS
+            ),
+            1,
+        )
+    )
     return (
         '<div class="onboard">'
-        # First in the page (and beside the step names on every step): the
-        # way past all of it, with Steed's defaults (all three reviewers
-        # missed a small "Skip the tour" in the corner).
+        # First in the page (and beside the dots on every screen): the way
+        # past all of it, with Steed's defaults (all three reviewers missed a
+        # small "Skip the tour" in the corner).
+        '<div class="onboard-top">'
+        '<ol class="progress" aria-label="Getting started">' + dots + "</ol>"
         '<a class="skip" href="steed://action/start" title="Start browsing now with '
-        "Steed's defaults. Welcome stays in Settings → Everything.\">"
-        "I'll explore myself</a>"
-        '<ol class="steps" aria-label="Getting started">'
-        '<li><a href="#look">Look</a></li><li><a href="#you">You</a></li>'
-        '<li><a href="#bring">Your things</a></li>'
-        f'<li><a href="#agent">{"Agent (optional)" if agents else "Agent"}</a></li>'
-        "</ol>"
-        '<section id="look" class="step"><h1>Welcome to Steed.</h1>'
-        "<p>First, how should it look? You can change it any time.</p>"
-        '<h2 class="choice">Background</h2>'
-        '<div class="tiles">'
+        "Steed's defaults. Welcome stays in Settings → All pages.\">"
+        "I'll explore myself</a></div>"
+        '<section id="look" class="step look" data-dot="1"><h1>Welcome to Steed.</h1>'
+        "<p>Choose a personality; Steed takes it on as you choose.</p>"
+        '<div class="split"><div><div class="looks" role="group" aria-label="Personality">'
+        + welcome_looks(look, looks)
+        + "</div>"
+        # Bring your own: every value one by one, in Style.
+        + '<p class="byo">'
+        + ("Yours: a mix of your own. " if look == "" else "")
+        + 'Every part of it is yours to change in <a href="steed://style/">Style</a>.</p>'
+        "</div>" + welcome_preview(background, glass) + "</div>"
+        '<div class="actions"><a class="button" href="#look-new-tab">Next</a></div>'
+        "</section>"
+        '<section id="look-new-tab" class="step look" data-dot="1"><h1>Your New Tab.</h1>'
+        "<p>A photo that changes now and then, or a calm colour.</p>"
+        '<div class="split"><div><div class="tiles">'
         + tile(
             "Photo",
             "steed://action/newtab-set?background=photo",
@@ -1700,28 +1866,32 @@ def welcome_steps(background, glass, ready=(), given=None, agents=True):
         '<span class="switch-text"><strong>Liquid glass</strong>'
         "<span>See-through bars and panels over the page</span></span>"
         '<span class="track"><span class="knob"></span></span>'
-        f'<span class="state">{"On" if glass else "Off"}</span></a>'
-        + '<div class="actions"><a class="button" href="#you">Next</a></div></section>'
-        '<section id="you" class="step"><h1>Four quick questions.</h1>'
-        "<p>So Steed starts out the way you like. Answer any, or none; "
-        "everything can be changed later in Settings.</p>"
+        f'<span class="state">{"On" if glass else "Off"}</span></a></div>'
+        + welcome_preview(background, glass)
+        + "</div>"
+        '<div class="actions"><a class="back" href="#look">Back</a>'
+        '<a class="button" href="#you">Next</a></div></section>'
         + welcome_questions(given or {})
-        + '<div class="actions"><a class="button" href="#bring">Next</a></div></section>'
-        '<section id="bring" class="step"><h1>Bring your things.</h1>'
-        "<p>Bookmarks and history from another browser on this computer, or "
-        "a bookmarks file you exported from any browser. Passwords come from "
-        "a file you export there.</p>"
-        '<div class="actions"><a class="button" href="steed://action/import">'
-        "Import from a browser…</a>"
-        '<a class="button secondary" href="steed://action/import-file">'
-        "Import a bookmarks file…</a></div>"
+        + '<section id="bring" class="step" data-dot="3"><h1>Bring your things.</h1>'
+        "<p>Bookmarks and history from another browser, or a file you exported.</p>"
+        '<div class="answers two">'
+        '<a class="answer" href="steed://action/import">'
+        + welcome_art("bring.browser")
+        + '<span class="answer-label">Import from a browser…</span>'
+        '<span class="answer-caption">Chrome, Firefox and others on this computer'
+        "</span></a>"
+        '<a class="answer" href="steed://action/import-file">'
+        + welcome_art("bring.file")
+        + '<span class="answer-label">Import a bookmarks file…</span>'
+        '<span class="answer-caption">Exported from any browser; passwords come'
+        " from a file too</span></a></div>"
         # The agent step is skipped on its own: browsing starts here.
-        '<div class="actions then"><a class="button secondary" '
-        'href="steed://action/start">Start browsing</a>'
+        f'<div class="actions"><a class="back" href="#{welcome_screens()[-1]}">Back</a>'
+        '<a class="button secondary" href="steed://action/start">Start browsing</a>'
         + (
-            '<a class="later" href="#agent">Next: an assistant (optional)</a>'
+            '<a class="button" href="#agent">Next: an assistant (optional)</a>'
             if agents
-            else '<a class="later" href="#agent">Next</a>'
+            else '<a class="button" href="#agent">Next</a>'
         )
         + "</div></section>"
         + (
@@ -1734,28 +1904,58 @@ def welcome_steps(background, glass, ready=(), given=None, agents=True):
 
 
 AGENT_STEP = (
-    '<section id="agent" class="step"><h1>Bring an assistant, or don\'t.</h1>'
-    "<p>Steed works fully without one. If you would like help, any assistant "
-    "you like works here and gets the same tools. How much it asks first is "
-    "yours to choose in Settings → Agents; at first it asks before it uses "
-    "your own tabs or sign-ins, presses a button or sends a form, and reading "
-    "public websites in a private window doesn't ask. Codex and Claude Code "
-    "can also search the web with their own tools, outside Steed (Agent "
-    "permissions turns that off).</p>"
+    '<section id="agent" class="step" data-dot="4">'
+    "<h1>Bring an assistant, or don't.</h1>"
+    "<p>Steed works fully without one, and it asks you before it acts.</p>"
+    # The whole of what asks first, one click away (one sentence a step).
+    '<details class="more"><summary>What asks first?</summary>'
+    "<p>At first it asks before it uses your own tabs or sign-ins, presses a "
+    "button or sends a form; reading public websites in a private window "
+    "doesn't ask. How much it asks first is yours to choose in Settings → "
+    "Agents. Codex and Claude Code can also search the web with their own "
+    "tools, outside Steed (Agent permissions turns that off).</p></details>"
 )
+# Skipping it is a choice you can see (design review): Set up later starts
+# browsing; the Agents menu and the agent panel's Add an assistant wait.
 AGENT_ACTIONS = (
-    '<div class="actions"><a class="button" href="steed://action/start">Start browsing</a>'
-    '<a class="button secondary" href="steed://action/agents">Open the agent panel</a>'
-    '<a class="button secondary" href="#tour">What can it do?</a></div></section>'
+    '<div class="actions"><a class="back" href="#bring">Back</a>'
+    '<a class="button secondary" href="#tour">What can it do?</a>'
+    '<a class="button later" href="steed://action/start"'
+    ' title="Start browsing; the Agents menu connects one whenever you like.">'
+    "Set up later</a></div></section>"
 )
 # Agent features off (Never, a plain browser): the way back, not assistants.
 PLAIN_STEP = (
-    '<section id="agent" class="step"><h1>A plain browser.</h1>'
-    "<p>Agent features are off: no Agents menu, agent sidebar or errands. "
-    "Settings → Agents → Agent features brings them back whenever you like.</p>"
-    '<div class="actions"><a class="button" href="steed://action/start">Start browsing</a>'
+    '<section id="agent" class="step" data-dot="4"><h1>A plain browser.</h1>'
+    "<p>Settings → Agents → Agent features brings agents back whenever you like.</p>"
+    '<div class="actions"><a class="back" href="#bring">Back</a>'
+    '<a class="button" href="steed://action/start">Start browsing</a>'
     "</div></section>"
 )
+# Steed's own script world (the page runs none) slides Welcome's screens:
+# forward from the right, back from the left. A screen shown again (an
+# answer reloads the page) doesn't move.
+WELCOME_SLIDES = """(() => {
+  if (window.steedWelcomeSlides) return true;
+  window.steedWelcomeSlides = true;
+  const order = [...document.querySelectorAll('.onboard .step')].map(step => step.id);
+  const place = hash => Math.max(0, order.indexOf(decodeURIComponent(hash).replace(/^#/, '')));
+  const toward = (from, to) => {
+    document.documentElement.dataset.slide = place(to) < place(from) ? 'back' : 'next';
+  };
+  // A link (Next, Back, a dot): said before the screen changes.
+  let clicked = null;
+  document.addEventListener('click', event => {
+    const link = event.target.closest && event.target.closest('a[href^="#"]');
+    if (link && link.hash !== location.hash) { clicked = link.hash; toward(location.hash, link.hash); }
+  }, true);
+  // The browser's Back and Forward: said as it changes.
+  addEventListener('hashchange', event => {
+    if (clicked !== location.hash) toward(new URL(event.oldURL).hash, location.hash);
+    clicked = null;
+  });
+  return true;
+})()"""
 
 # Welcome → What can it do? (also Agents → What Can My Assistant Do?): the
 # few things worth knowing, each where you find it, in short sentences
@@ -1769,6 +1969,7 @@ TOUR = (
     ),
     (
         "Hand it errands",
+        "Errands are jobs you hand it in one click, like Watch a price. "
         "Right-click → Ask Agent ▸ fills in forms and pulls out facts. New "
         "Tab suggests a few too: if you don't see them, turn them on in its "
         "Customize → More options → Suggestions.",
@@ -1793,15 +1994,14 @@ TOUR = (
     ),
 )
 AGENT_TOUR = (
-    '<section id="tour" class="step"><h1>What your assistant can do.</h1>'
-    "<p>Five things worth knowing. Everything else waits in the Agents menu.</p>"
+    '<section id="tour" class="step" data-dot="4"><h1>What your assistant can do.</h1>'
+    "<p>Five things worth knowing; the rest waits in the Agents menu.</p>"
     '<dl class="tour">'
     + "".join(f"<dt>{title}</dt><dd>{text}</dd>" for title, text in TOUR)
     + "</dl>"
     # The last step: the way out is here, not a page back.
-    '<div class="actions"><a class="button" href="steed://action/start">'
-    "Start browsing</a>"
-    '<a class="button secondary" href="#agent">Back</a></div></section>'
+    '<div class="actions"><a class="back" href="#agent">Back</a>'
+    '<a class="button" href="steed://action/start">Start browsing</a></div></section>'
 )
 
 
@@ -2196,8 +2396,18 @@ body.scrim .wordmark { text-shadow: 0 2px 24px #0006; }
 .errands svg { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--accent-text); stroke-width: 2;
   stroke-linecap: round; stroke-linejoin: round; }
 .credit { position: fixed; left: 16px; bottom: 12px; font-size: 12px; color: inherit; opacity: .8; text-decoration: none; }
-.incognito-note { margin: 18px auto 0; max-width: 520px; font-size: 14px; line-height: 1.5; opacity: .85; }
-.incognito-note strong { display: block; font-size: 16px; }
+/* Incognito: one line, and what is kept behind a disclosure (design reviews:
+   five centred lines were an explanation, not a design). */
+.incognito-note { margin: 18px auto 0; max-width: 520px; text-align: center; }
+.incognito-note .incognito-line { margin: 0; font-size: var(--text-md); font-weight: var(--weight-label); }
+.incognito-kept { margin-top: 6px; }
+.incognito-kept summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; list-style: none;
+  font-size: var(--text-sm); font-weight: var(--weight-label); opacity: .8; }
+.incognito-kept summary::-webkit-details-marker { display: none; }
+.incognito-kept summary::after { content: "›"; transition: transform var(--motion-micro) var(--ease-enter); }
+.incognito-kept[open] summary::after { transform: rotate(90deg); }
+.incognito-kept summary:hover { opacity: 1; }
+.incognito-kept p { margin: 8px 0 0; font-size: var(--text-sm); line-height: 1.5; opacity: .85; }
 .credit:hover { opacity: 1; text-decoration: underline; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
 .customize { position: relative; }
@@ -2443,100 +2653,195 @@ html[data-effects=balanced] .wordmark, html[data-effects=balanced] .search { ani
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 """
 
-# Welcome: one step at a time (the #fragment chooses; #look first).
+# Welcome: one screen at a time (the #fragment chooses; #look first), under
+# four dots, sliding sideways between screens (WELCOME_SLIDES). Every value
+# from the design tokens (root.css).
 ONBOARD_CSS = """
 body.onboarding header nav, body.onboarding .browser-menu, body.onboarding footer { display: none; }
-.onboard { position: relative; max-width: 620px; margin: 3vh auto 0; padding: 0 24px 40px; }
-/* No sideways jump when a step is long enough to scroll. */
+.onboard { position: relative; max-width: 860px; margin: 2vh auto 0; padding: 0 24px 40px; --slide: 36px; }
+html[data-effects=minimal] .onboard { --slide: 0px; }
+/* No sideways jump when a screen is long enough to scroll. */
 html:has(body.onboarding) { scrollbar-gutter: stable; }
-.steps { list-style: none; display: flex; gap: 8px; padding: 0; margin: 0 0 26px; }
-.steps a { display: block; padding: 6px 14px; border-radius: 999px; color: var(--muted); text-decoration: none;
-  font-size: 13px; font-weight: 600; border: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
-.onboard:not(:has(.step:target)) .steps li:nth-child(1) a,
-.onboard:has(#look:target) .steps li:nth-child(1) a, .onboard:has(#you:target) .steps li:nth-child(2) a,
-.onboard:has(#bring:target) .steps li:nth-child(3) a,
-.onboard:has(#agent:target) .steps li:nth-child(4) a { color: var(--ink); background: var(--soft); border-color: transparent; }
-/* A step opens at the top of the page, not scrolled to its heading. */
+/* Four dots (Look, You, Your things, Agent) and the way out. */
+.onboard-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 30px; }
+.progress { list-style: none; display: flex; align-items: center; gap: 0; padding: 0; margin: 0 0 0 -4px; }
+.progress .pip { display: flex; align-items: center; justify-content: center; min-width: 20px; height: 32px; padding: 0 4px;
+  border-radius: var(--radius-full); text-decoration: none; }
+.progress .pip::before { content: ""; width: 8px; height: 8px; border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+  transition: width var(--motion-panel) var(--ease-enter), background-color var(--motion-micro) var(--ease-enter); }
+.progress .pip:hover::before { background: color-mix(in srgb, var(--ink) 45%, transparent); }
+.progress .pip:focus-visible { outline: var(--focus-ring); outline-offset: 0; }
+/* Where you are: a longer dot in the accent; the ones behind you, half. */
+.onboard:not(:has(.step:target)) .progress li:nth-child(1) .pip::before,
+.onboard:has([data-dot="1"]:target) .progress li:nth-child(1) .pip::before,
+.onboard:has([data-dot="2"]:target) .progress li:nth-child(2) .pip::before,
+.onboard:has([data-dot="3"]:target) .progress li:nth-child(3) .pip::before,
+.onboard:has([data-dot="4"]:target) .progress li:nth-child(4) .pip::before { width: 26px; background: var(--accent-fill); }
+.onboard:has([data-dot="2"]:target) .progress li:nth-child(-n+1) .pip::before,
+.onboard:has([data-dot="3"]:target) .progress li:nth-child(-n+2) .pip::before,
+.onboard:has([data-dot="4"]:target) .progress li:nth-child(-n+3) .pip::before {
+  background: color-mix(in srgb, var(--accent) 45%, transparent); }
+/* A screen opens at the top of the page, not scrolled to its heading. */
 .step { display: none; scroll-margin-top: 100vh; }
 .step:target, .onboard:not(:has(.step:target)) #look { display: block; }
+/* Forward slides in from the right, back from the left (Steed's script
+   world says which); shown again after an answer, a screen stays put. */
+@keyframes slide-next { from { opacity: 0; transform: translateX(var(--slide)); } }
+@keyframes slide-back { from { opacity: 0; transform: translateX(calc(var(--slide) * -1)); } }
+html[data-slide=next] .step:target { animation: slide-next var(--motion-panel) var(--ease-enter) both; }
+html[data-slide=back] .step:target { animation: slide-back var(--motion-panel) var(--ease-enter) both; }
 .step h1 { margin: 0 0 10px; }
+.step.question h1 { font-size: var(--text-2xl); line-height: 1.15; }
+.step p { font-size: var(--text-lg); max-width: 46ch; color: var(--text-secondary); }
+.step .eyebrow { margin: 0 0 8px; font-size: var(--text-xs); font-weight: var(--weight-label); color: var(--text-tertiary); }
 .tour { margin: 18px 0 8px; max-width: 52ch; }
-.tour dt { font-weight: 650; margin-top: 14px; }
-.tour dd { margin: 2px 0 0; color: var(--muted); }
-.step p { font-size: 17px; max-width: 46ch; }
-.step h2.choice { margin: 20px 0 0; font-size: 14px; color: var(--muted); font-weight: 600; }
+.tour dt { font-weight: var(--weight-label); margin-top: 14px; }
+.tour dd { margin: 2px 0 0; color: var(--text-secondary); }
+/* One large choice: cards with a picture, a name and what it does. */
+.step .answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 22px 0 6px; }
+.step .answers.two { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); max-width: 560px; }
+.step .answer { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 128px;
+  padding: 16px; border-radius: var(--radius-card); text-decoration: none; color: var(--text-primary); background: var(--raised);
+  border: 1px solid var(--line-strong); box-shadow: var(--elevation-1);
+  transition: border-color var(--motion-micro) var(--ease-enter), transform var(--motion-micro) var(--ease-enter),
+    box-shadow var(--motion-micro) var(--ease-enter), background-color var(--motion-micro) var(--ease-enter); }
+.step .answer:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line-strong)); transform: translateY(-2px); }
+.step .answer:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.step .answer .art { width: 30px; height: 30px; margin-bottom: 10px; fill: none; stroke: var(--accent-text); stroke-width: 1.6;
+  stroke-linecap: round; stroke-linejoin: round; }
+.step .answer-label { font-size: var(--text-md); font-weight: var(--weight-label); }
+.step .answer-caption { font-size: var(--text-sm); line-height: 1.4; color: var(--text-secondary); }
+.step .answer.on { border-color: var(--accent-fill); background: color-mix(in srgb, var(--accent) 8%, var(--raised));
+  box-shadow: 0 0 0 1px var(--accent-fill), 0 14px 30px -20px var(--accent-fill); }
+.step .answer.on::after { content: "✓"; position: absolute; top: 12px; right: 12px; display: grid; place-items: center;
+  width: 22px; height: 22px; border-radius: var(--radius-full); background: var(--accent-fill); color: var(--on-accent);
+  font-size: var(--text-xs); font-weight: var(--weight-display); }
+.step p.sets { font-size: var(--text-sm); line-height: 1.45; color: var(--text-secondary); margin: 10px 0 0;
+  max-width: 64ch; min-height: 2.9em; }
 .step .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 12px 0 8px; max-width: 460px; }
-.step .tile { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--ink); font-weight: 600; font-size: 14px; }
+.step .tile { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--text-primary);
+  font-weight: var(--weight-label); font-size: var(--text-sm); }
 .step .tile-label { display: flex; align-items: center; gap: 8px; }
-.step .chosen { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px;
-  background: var(--accent); color: var(--on-accent); }
-.step .tile-art { display: block; aspect-ratio: 16 / 9; border-radius: 16px; border: 2px solid transparent;
-  background: var(--surface); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent);
-  transition: border-color .2s, transform .35s cubic-bezier(.34, 1.45, .64, 1); }
+.step .chosen { font-size: var(--text-xs); font-weight: var(--weight-label); padding: 2px 9px; border-radius: var(--radius-full);
+  background: var(--accent-fill); color: var(--on-accent); }
+.step .tile-art { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: var(--radius-card); border: 2px solid transparent;
+  background: var(--raised); box-shadow: inset 0 0 0 1px var(--line-subtle);
+  transition: border-color var(--motion-micro) var(--ease-enter), transform var(--motion-micro) var(--ease-enter); }
 .step .tile:hover .tile-art { transform: translateY(-3px); }
 /* The chosen background: a ring in the accent colour and a check. */
-.step .tile .tile-art { position: relative; }
-.step .tile.on .tile-art { border-color: var(--bg);
-  box-shadow: 0 0 0 3px var(--accent), 0 14px 30px -18px var(--accent); }
+.step .tile.on .tile-art { border-color: var(--bg); box-shadow: 0 0 0 3px var(--accent-fill), 0 14px 30px -18px var(--accent-fill); }
 .step .tile.on .tile-art::after { content: "✓"; position: absolute; top: 10px; right: 10px; display: grid;
-  place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--on-accent);
-  font-size: 15px; font-weight: 800; }
+  place-items: center; width: 26px; height: 26px; border-radius: var(--radius-full); background: var(--accent-fill);
+  color: var(--on-accent); font-size: var(--text-md); font-weight: var(--weight-display); }
 .step .tile:not(.on) .tile-art { opacity: .78; }
 .step .tile:not(.on):hover .tile-art { opacity: 1; }
-.step .assistants { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px;
-  margin: 18px 0 6px; max-width: 620px; }
-.step .assistant { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 16px;
-  text-decoration: none; color: var(--ink); background: var(--surface);
-  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent); transition: border-color .2s, transform .35s cubic-bezier(.34, 1.45, .64, 1); }
-.step .assistant:hover { border-color: var(--accent); transform: translateY(-2px); }
-.step .assistant strong { font-size: 14.5px; }
-.step .assistant span { font-size: 12.5px; color: var(--muted); }
-.step .ready { font-size: 14px; color: var(--muted); }
-.step .switch { display: flex; align-items: center; gap: 14px; max-width: 460px; margin-top: 18px; padding: 12px 16px;
-  border-radius: 16px; text-decoration: none; color: var(--ink); background: var(--surface);
-  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
-.step .switch-text { display: flex; flex-direction: column; gap: 2px; flex: 1; }
-.step .switch-text span { font-size: 13px; color: var(--muted); }
-.step .track { position: relative; width: 44px; height: 26px; border-radius: 999px; flex: none;
-  background: color-mix(in srgb, var(--ink) 18%, transparent); transition: background-color .2s; }
-.step .knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
-  background: var(--surface); box-shadow: 0 1px 3px #0005; transition: left .3s cubic-bezier(.34, 1.45, .64, 1); }
-.step .switch.on .track { background: var(--accent); }
-.step .switch.on .knob { left: 21px; }
-.step .switch .state { width: 2.2em; font-size: 13px; font-weight: 600; color: var(--muted); }
-.step .switch.on .state { color: var(--ink); }
-.step .answers { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
-.step .answer { padding: 9px 16px; border-radius: 999px; text-decoration: none; color: var(--ink);
-  font-size: 14px; font-weight: 600; background: var(--surface);
-  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent); transition: border-color .2s, background-color .2s; }
-.step .answer:hover { border-color: var(--accent); }
-.step .answer.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-.step p.sets { font-size: 13.5px; line-height: 1.45; color: var(--muted); margin: 6px 0 0;
-  max-width: 64ch; min-height: 2.9em; }
 .step .tile.photo .tile-art { background: linear-gradient(160deg, #f3a66b, #6a4c93 60%, #1d3557); }
 /* What Colour gives you: New Tab's own soft wash (FALLBACK_GRADIENT). */
 .step .tile.colour .tile-art { background: radial-gradient(circle at 20% 15%, #dfe9ff 0, transparent 55%),
   radial-gradient(circle at 85% 80%, #f3e3f7 0, transparent 50%), #eef2f8; }
-.step .tile.glass .tile-art { background: linear-gradient(135deg, color-mix(in srgb, #fff 35%, transparent), color-mix(in srgb, #fff 8%, transparent)),
-  linear-gradient(160deg, #577590, #f3722c); }
-.step .actions { display: flex; gap: 10px; margin-top: 26px; flex-wrap: wrap; }
-/* A step's own way on (Next, Start browsing) stays at the foot of the window
-   however long the step, on a band of the page's colour: at 1280×800 two
-   reviewers scrolled to find Next (r11). */
+.step .assistants { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px;
+  margin: 18px 0 6px; }
+.step .assistant { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: var(--radius-card);
+  text-decoration: none; color: var(--text-primary); background: var(--raised); border: 1px solid var(--line-strong);
+  transition: border-color var(--motion-micro) var(--ease-enter), transform var(--motion-micro) var(--ease-enter); }
+.step .assistant:hover { border-color: var(--accent-fill); transform: translateY(-2px); }
+.step .assistant strong { font-size: var(--text-md); }
+.step .assistant span { font-size: var(--text-sm); color: var(--text-secondary); }
+.step .ready { font-size: var(--text-sm); color: var(--text-secondary); }
+.step .answers.ready { margin-top: 18px; }
+.step .answer.connect { min-height: 0; border-color: color-mix(in srgb, var(--agent) 40%, var(--line-strong));
+  background: color-mix(in srgb, var(--agent) 7%, var(--raised)); }
+.step .answer.connect .art { stroke: var(--agent); }
+.step .answer.connect:hover { border-color: var(--agent); }
+.step p.also { margin: 18px 0 0; font-size: var(--text-sm); font-weight: var(--weight-label); }
+.step .actions .button.later { background: var(--raised); color: var(--text-primary); border-color: var(--line-strong); }
+.step .actions .button.later:hover { border-color: var(--accent-fill); }
+.step details.more { margin: -4px 0 4px; }
+.step details.more summary { width: fit-content; cursor: pointer; color: var(--accent-text); font-size: var(--text-sm);
+  font-weight: var(--weight-label); }
+.step details.more p { margin: 6px 0 0; font-size: var(--text-sm); max-width: 64ch; }
+.step .switch { display: flex; align-items: center; gap: 14px; max-width: 460px; margin-top: 18px; padding: 12px 16px;
+  border-radius: var(--radius-card); text-decoration: none; color: var(--text-primary); background: var(--raised);
+  border: 1px solid var(--line-strong); }
+.step .switch-text { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.step .switch-text span { font-size: var(--text-sm); color: var(--text-secondary); }
+.step .track { position: relative; width: 44px; height: 26px; border-radius: var(--radius-full); flex: none;
+  background: color-mix(in srgb, var(--ink) 18%, transparent); transition: background-color var(--motion-micro) var(--ease-enter); }
+.step .knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: var(--radius-full);
+  background: var(--knob); box-shadow: var(--elevation-1); transition: left var(--motion-popover) var(--ease-enter); }
+.step .switch.on .track { background: var(--accent-fill); }
+.step .switch.on .knob { left: 21px; }
+.step .switch .state { width: 2.2em; font-size: var(--text-sm); font-weight: var(--weight-label); color: var(--text-secondary); }
+.step .switch.on .state { color: var(--text-primary); }
+/* The look: its choices on the left, a small live browser on the right. */
+.step.look .split { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: start; margin-top: 18px; }
+@media (max-width: 760px) { .step.look .split { grid-template-columns: minmax(0, 1fr); } .step .preview { display: none; } }
+.looks { display: grid; gap: 6px; }
+.step .answer.look { flex-direction: row; align-items: center; gap: 14px; min-height: 0; padding: 7px 44px 7px 10px; }
+.step .answer.look .look-text { display: flex; flex-direction: column; gap: 2px; }
+.step .answer.look.on::after { top: 50%; transform: translateY(-50%); }
+/* Each look drawn in its own tokens: corners, lines and accent. */
+.look-art { flex: none; display: grid; grid-template-rows: 7px 7px 1fr; gap: 4px; width: 58px; height: 42px; padding: 6px;
+  box-sizing: border-box; border-radius: var(--radius-control); background: var(--canvas); border: 1px solid var(--line-strong); }
+.look-art i:nth-child(1) { border-radius: var(--radius-control); background: var(--raised); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.look-art i:nth-child(2) { width: 62%; border-radius: var(--radius-full); background: var(--accent); }
+.look-art i:nth-child(3) { border-radius: calc(var(--radius-card) / 2); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.step p.byo { margin: 14px 0 0; font-size: var(--text-sm); }
+.step p.byo a { color: var(--accent-text); font-weight: var(--weight-label); }
+/* The live preview: the page's own tokens, New Tab's background and glass;
+   its tabs take turns. */
+.step .preview { position: sticky; top: 24px; }
+.mini { overflow: hidden; border-radius: var(--radius-card); background: var(--canvas); border: 1px solid var(--line-strong);
+  box-shadow: var(--elevation-2); }
+.mini-chrome { display: flex; align-items: center; gap: 8px; padding: 8px 10px 0; background: var(--raised); }
+.mini-tabs { position: relative; display: flex; gap: 4px; }
+.mini-tabs i, .mini-tabs::before { width: 54px; height: 16px; border-radius: calc(var(--radius-control) - 3px) calc(var(--radius-control) - 3px) 0 0; }
+.mini-tabs i { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.mini-tabs::before { content: ""; position: absolute; left: 0; top: 0; background: var(--canvas);
+  box-shadow: inset 0 2px 0 var(--accent); animation: mini-tabs 7.5s var(--ease-enter) infinite; }
+@keyframes mini-tabs { 0%, 28% { transform: none; } 33%, 61% { transform: translateX(58px); }
+  66%, 94% { transform: translateX(116px); } 100% { transform: none; } }
+html[data-effects=minimal] .mini-tabs::before { animation: none; }
+.mini-plus { width: 12px; height: 12px; border-radius: var(--radius-full); background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.mini-bar { padding: 6px 10px 8px; background: var(--canvas); border-bottom: 1px solid var(--line-subtle); }
+.mini-address { display: block; height: 14px; border-radius: var(--radius-control); background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line-strong); }
+.mini-page { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 34px 18px 38px; }
+.preview.photo .mini-page { background: linear-gradient(160deg, #f3a66b, #6a4c93 60%, #1d3557); color: #fff; }
+.preview.colour .mini-page { color: var(--ink); background: radial-gradient(circle at 20% 15%, #dfe9ff 0, transparent 55%),
+  radial-gradient(circle at 85% 80%, #f3e3f7 0, transparent 50%), #eef2f8; }
+:root[data-theme=dark] .preview.colour .mini-page { background: radial-gradient(circle at 20% 15%, #1f2d4d 0, transparent 55%),
+  radial-gradient(circle at 85% 80%, #3a2348 0, transparent 50%), #12151c; }
+.mini-mark { font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-xl); letter-spacing: -.02em; }
+.mini-mark b { color: var(--accent); }
+.preview.photo .mini-mark b { color: inherit; }
+.mini-search { width: 80%; height: 24px; border-radius: var(--radius-full); background: color-mix(in srgb, var(--raised) 90%, transparent);
+  box-shadow: var(--elevation-1), inset 0 0 0 1px var(--line-subtle); }
+.mini-chips { display: flex; gap: 6px; }
+.mini-chips i { width: 46px; height: 14px; border-radius: var(--radius-full); background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.preview.photo .mini-chips i { background: color-mix(in srgb, #fff 28%, transparent); }
+/* Liquid glass: the bars let the page through. */
+.preview.glass.photo .mini { background: linear-gradient(160deg, #f3a66b, #6a4c93 60%, #1d3557); }
+.preview.glass .mini-chrome, .preview.glass .mini-bar { background: color-mix(in srgb, var(--raised) 42%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(var(--glass-saturate)); backdrop-filter: blur(12px) saturate(var(--glass-saturate)); }
+.preview.glass .mini-page { background: transparent; }
+.preview.glass.colour .mini { background: radial-gradient(circle at 20% 15%, #dfe9ff 0, transparent 55%), #eef2f8; }
+:root[data-theme=dark] .preview.glass.colour .mini { background: radial-gradient(circle at 20% 15%, #1f2d4d 0, transparent 55%), #12151c; }
+/* Each screen's way on: Back on the left, the next step on the right, at
+   the foot of the window however long the screen, on a band of the page's
+   colour (at 1280×800 two reviewers scrolled to find Next, r11). */
+.step .actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 28px; flex-wrap: wrap; }
 .step > .actions:last-of-type { position: sticky; bottom: 0; z-index: 2; padding: 16px 0 18px;
   margin-bottom: -18px; background: linear-gradient(to bottom, transparent, var(--bg) 16px); }
-/* Beside the step names, so it is in reach on every step: a button you
-   see, not a small link in the corner. */
-.onboard .skip { position: absolute; top: 0; right: 24px; padding: 6px 14px; border-radius: 999px;
-  color: var(--ink); font-size: 13px; font-weight: 600; text-decoration: none; background: var(--surface);
-  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
-.onboard .skip:hover { border-color: var(--accent); }
-.step .actions.then { align-items: center; margin-top: 14px; }
-.step .later { color: var(--muted); font-size: 14px; font-weight: 600; }
-.step .later:hover { color: var(--ink); }
-@keyframes step-in { from { opacity: 0; transform: translateY(10px); } }
-html:not([data-effects=minimal]) .step:target, html:not([data-effects=minimal]) .onboard:not(:has(.step:target)) #look {
-  animation: step-in .45s cubic-bezier(.22, 1, .36, 1); }
+.step .actions .back { margin-right: auto; padding: 8px 4px; color: var(--text-secondary); font-size: var(--text-sm);
+  font-weight: var(--weight-label); text-decoration: none; }
+.step .actions .back:hover { color: var(--text-primary); }
+/* Beside the dots, so it is in reach on every screen: a button you see,
+   not a small link in the corner. */
+.onboard .skip { padding: 6px 14px; border-radius: var(--radius-full); color: var(--text-primary); font-size: var(--text-sm);
+  font-weight: var(--weight-label); text-decoration: none; background: var(--raised); border: 1px solid var(--line-strong); }
+.onboard .skip:hover { border-color: var(--accent-fill); }
 """
 
 # Lumen for Welcome and the classic start pages: the same type, lit cards
@@ -2663,12 +2968,14 @@ def incognito_bookmarks(title):
     )
 
 
+# Under incognito's search box: one line, and the rest when asked.
 INCOGNITO_NOTE = (
-    '<p class="incognito-note"><strong>You’re incognito</strong>'
+    '<div class="incognito-note"><p class="incognito-line">'
+    "Nothing from this window is saved.</p>"
+    '<details class="incognito-kept"><summary>What’s kept?</summary><p>'
     "Steed keeps no history of what you open here, and forgets its cookies"
-    " and site data when you close your last incognito window. "
-    + INCOGNITO_WHY
-    + "</p>"
+    " and site data when you close your last incognito window. Files you"
+    " download stay where you save them. " + INCOGNITO_WHY + "</p></details></div>"
 )
 
 

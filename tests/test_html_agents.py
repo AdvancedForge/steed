@@ -1761,6 +1761,58 @@ class HtmlAgentTests(unittest.TestCase):
             self.wait_for(lambda: change.called)
         change.assert_called_once_with(sidebar.state["task_id"], "haiku")
 
+    def test_the_agent_and_model_lists_are_steeds_own(self):
+        # Round 14 (design): the panel's agent, model and spending lists were
+        # the desktop's own (bright OS blue, square) in the glass sidebar.
+        window, sidebar = self.loaded()
+        providers = window.profile_manager.registry.agent_providers
+        self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        with (
+            patch.object(sidebar, "chat_agent", return_value="claude"),
+            patch.object(providers, "chat_model", return_value="sonnet", create=True),
+            patch.object(providers, "set_chat_model", create=True) as change,
+        ):
+            sidebar.refresh()
+            pick = "document.getElementById('chat-model')"
+            self.wait_for(lambda: self.value(sidebar, f"!{pick}.hidden"))
+            self.assertEqual(
+                self.value(
+                    sidebar,
+                    "[...document.querySelectorAll('select')]"
+                    ".filter(s => !s.classList.contains('steed-enhanced'))"
+                    ".map(s => s.id)",
+                ),
+                [],
+            )
+            control = f"window.steedControls.controlOf({pick})"
+            self.assertEqual(
+                self.value(sidebar, f"{control}.getAttribute('role')"), "combobox"
+            )
+            self.assertEqual(self.value(sidebar, f"{control}.textContent"), "Sonnet")
+            # Opened: each model by name, with what it is for under it.
+            self.value(sidebar, f"{control}.click(); true")
+            listbox = "document.querySelector('.steed-list')"
+            self.wait_for(lambda: self.value(sidebar, f"!!{listbox}"))
+            rows = dict(
+                self.value(
+                    sidebar,
+                    f"[...{listbox}.querySelectorAll('[role=option]')].map(r =>"
+                    " [r.querySelector('.steed-list-title').textContent,"
+                    " r.querySelector('.steed-list-detail')?.textContent || ''])",
+                )
+            )
+            self.assertIn("Haiku", rows)
+            self.assertTrue(rows["Haiku"])
+            self.value(
+                sidebar,
+                f"[...{listbox}.querySelectorAll('[role=option]')].find(r =>"
+                " r.querySelector('.steed-list-title').textContent === 'Haiku')"
+                ".click(); true",
+            )
+            self.wait_for(lambda: change.called)
+        change.assert_called_once_with(sidebar.state["task_id"], "haiku")
+
     def test_choosing_the_chats_agent_or_model_hands_typing_to_the_message_box(
         self,
     ):
@@ -1872,16 +1924,18 @@ class HtmlAgentTests(unittest.TestCase):
             sidebar.refresh()
             pick = "document.getElementById('chat-model')"
             self.wait_for(lambda: self.value(sidebar, f"!{pick}.hidden"))
-            fits = """(id => { const s = document.getElementById(id), st = getComputedStyle(s);
-              const c = document.createElement('canvas').getContext('2d'); c.font = st.font;
-              return c.measureText(s.selectedOptions[0].text).width
-                + parseFloat(st.paddingLeft) + parseFloat(st.paddingRight) <= s.clientWidth + 1; })"""
+            # Measured on each list's control (Steed's glass list, controls.js).
+            fits = """(id => { const b = window.steedControls.controlOf(document.getElementById(id));
+              const t = b && b.querySelector('.steed-select-text');
+              return !!t && b.offsetWidth > 0 && t.textContent.length > 0
+                && t.scrollWidth <= t.clientWidth + 1; })"""
             self.wait_for(lambda: self.value(sidebar, f"{fits}('chat-agent')"))
             self.wait_for(lambda: self.value(sidebar, f"{fits}('chat-model')"))
             # One row: the agent, its model and Send, as for Claude Code.
-            row = """['chat-agent', 'chat-model', 'send'].map(id =>
-              Math.round(document.getElementById(id).getBoundingClientRect().top
-                + document.getElementById(id).getBoundingClientRect().height / 2))"""
+            row = """['chat-agent', 'chat-model', 'send'].map(id => {
+              const e = document.getElementById(id);
+              const box = (window.steedControls.controlOf(e) || e).getBoundingClientRect();
+              return Math.round(box.top + box.height / 2); })"""
             middles = self.value(sidebar, row)
             self.assertLessEqual(max(middles) - min(middles), 2, middles)
         # Claude Code's default beside "Claude Code" read "Claude Code'…"
@@ -1951,10 +2005,11 @@ class HtmlAgentTests(unittest.TestCase):
             self.wait_for(
                 lambda: self.value(sidebar, "state.new_agent === 'acp:gemini'")
             )
-            fits = """(id => { const s = document.getElementById(id), st = getComputedStyle(s);
-              const c = document.createElement('canvas').getContext('2d'); c.font = st.font;
-              return c.measureText(s.selectedOptions[0].text).width
-                + parseFloat(st.paddingLeft) + parseFloat(st.paddingRight) <= s.clientWidth + 1; })"""
+            # Measured on each list's control (Steed's glass list, controls.js).
+            fits = """(id => { const b = window.steedControls.controlOf(document.getElementById(id));
+              const t = b && b.querySelector('.steed-select-text');
+              return !!t && b.offsetWidth > 0 && t.textContent.length > 0
+                && t.scrollWidth <= t.clientWidth + 1; })"""
             self.wait_for(lambda: self.value(sidebar, f"{fits}('welcome-agent')"))
             self.wait_for(lambda: self.value(sidebar, f"{fits}('welcome-model')"))
             # And on hover, whatever the width: the select and each option.
@@ -2404,6 +2459,53 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertTrue(sent["text"].startswith("Which result is best?"), sent["text"])
         self.assertIn("[Attached tab: kettles at DuckDuckGo", sent["text"])
         self.wait_for(lambda: self.value(sidebar, "$('suggestions').hidden"))
+
+    def test_a_chat_started_from_welcome_opens_on_a_handshake_then_one_question(
+        self,
+    ):
+        # Design review: when an agent connects from Welcome, a short
+        # handshake card (the agent and Steed meeting), then the first
+        # suggested question, instead of the usual three.
+        window, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        self.assertTrue(self.value(sidebar, "$('handshake').hidden"))
+        with patch.object(sidebar, "chat_agent", return_value="codex"):
+            with patch.object(
+                sidebar, "_agent_choices", return_value=[("codex", "Codex")]
+            ):
+                sidebar.greet(task)
+                self.wait_for(lambda: not self.value(sidebar, "$('handshake').hidden"))
+                self.assertEqual(
+                    self.value(sidebar, "$('handshake-text').textContent"),
+                    "Codex is connected to Steed. Try this first:",
+                )
+                self.assertEqual(
+                    self.value(sidebar, "$('handshake-initial').textContent"), "C"
+                )
+                self.assertTrue(self.value(sidebar, "$('suggestions').hidden"))
+                self.assertFalse(self.value(sidebar, "$('handshake-ask').hidden"))
+                # While it connects: the line between them runs, no question yet.
+                self.value(
+                    sidebar,
+                    "(() => { window.connected = structuredClone(state);"
+                    " const next = structuredClone(state); next.active = false;"
+                    " window.steedUI.render(next); return true; })()",
+                )
+                self.assertEqual(
+                    self.value(sidebar, "$('handshake-text').textContent"),
+                    "Connecting Codex to Steed…",
+                )
+                self.assertTrue(self.value(sidebar, "$('handshake-ask').hidden"))
+                self.value(sidebar, "window.steedUI.render(window.connected); true")
+                self.wait_for(
+                    lambda: not self.value(sidebar, "$('handshake-ask').hidden")
+                )
+                self.value(sidebar, "$('handshake-ask').click(); true")
+                self.wait_for(lambda: self.service.messages.read(task)["messages"])
+        (sent,) = self.service.messages.read(task)["messages"]
+        self.assertEqual(sent["text"], "What can you do in Steed?")
+        self.wait_for(lambda: self.value(sidebar, "$('handshake').hidden"))
 
     def test_a_new_chats_question_has_room_above_the_ways_to_ask(self):
         # Round 9 (ai): with another chat going, the centred question took a
@@ -3114,63 +3216,54 @@ class HtmlAgentTests(unittest.TestCase):
                     " && $('welcome-model').options.length > 2",
                 )
             )
-            seen = self.value(
-                sidebar,
-                """(() => { const pick = $('welcome-model'), style = getComputedStyle(pick);
-                  const pen = document.createElement('canvas').getContext('2d');
-                  pen.font = style.font;
-                  const room = pick.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-                  const shown = pick.selectedOptions[0].textContent;
-                  const fits = pen.measureText(shown).width <= room;
-                  pick.dispatchEvent(new MouseEvent('mousedown'));
-                  const open = [...pick.options].map(o => o.textContent);
-                  pick.dispatchEvent(new Event('blur'));
-                  return [shown, fits, open, pick.selectedOptions[0].textContent, pick.title]; })()""",
+            control = "window.steedControls.controlOf($('welcome-model'))"
+            self.wait_for(
+                lambda: (
+                    self.value(sidebar, f"{control}.textContent")
+                    == "GPT-6.1 Terra (default)"
+                )
             )
+            fits = self.value(
+                sidebar,
+                f"(b => {{ const t = b.querySelector('.steed-select-text');"
+                f" return t.scrollWidth <= t.clientWidth + 1; }})({control})",
+            )
+            self.value(sidebar, f"{control}.click(); true")
+            rows = (
+                "[...document.querySelectorAll('.steed-list [role=option]')].map(r =>"
+                " [r.querySelector('.steed-list-title').textContent,"
+                " r.querySelector('.steed-list-detail')?.textContent || ''])"
+            )
+            self.wait_for(lambda: len(self.value(sidebar, rows)) == 3)
+            seen = [
+                self.value(sidebar, f"{control}.textContent"),
+                fits,
+                self.value(sidebar, rows),
+                self.value(sidebar, "$('welcome-model').title"),
+            ]
         self.assertEqual(
             seen,
             [
                 "GPT-6.1 Terra (default)",
                 True,
                 [
-                    # In plain words (round 12), from what Codex says of each.
-                    "GPT-6.1 Terra (default) · quick and light",
-                    "GPT-6.2 Sol · the largest: careful and slower, uses the most",
-                    "Other model…",
+                    # In plain words (round 12), from what Codex says of each,
+                    # under each name in the open list.
+                    ["GPT-6.1 Terra (default)", "quick and light"],
+                    ["GPT-6.2 Sol", "the largest: careful and slower, uses the most"],
+                    ["Other model…", ""],
                 ],
-                "GPT-6.1 Terra (default)",
                 "Model: GPT-6.1 Terra (default) · quick and light",
             ],
         )
-        # Opened, the box keeps its place (the long words don't push Model
-        # onto a line of its own) and, closed without a choice (Escape, a
-        # click outside the list: the list hears nothing), reads whole again
-        # once the pointer is back on the page.
+        # Opened, the box keeps its place: the list lies over the page, so
+        # the hints never push Model onto a line of its own.
         line = (
-            "Math.abs($('welcome-model').getBoundingClientRect().top"
+            f"Math.abs({control}.getBoundingClientRect().top"
             " - $('welcome-model-row').querySelector('label')"
             ".getBoundingClientRect().top) < 20"
         )
         self.assertTrue(self.value(sidebar, line))
-        self.value(
-            sidebar,
-            "$('welcome-model').dispatchEvent(new MouseEvent('mousedown')); true",
-        )
-        self.assertTrue(self.value(sidebar, line))
-        self.assertIn(
-            "·", self.value(sidebar, "$('welcome-model').selectedOptions[0].text")
-        )
-        until = time.monotonic() + 0.5
-        self.wait_for(lambda: time.monotonic() > until)
-        self.value(
-            sidebar,
-            "document.body.dispatchEvent(new PointerEvent('pointermove', {bubbles: true}));"
-            " true",
-        )
-        self.assertEqual(
-            self.value(sidebar, "$('welcome-model').selectedOptions[0].text"),
-            "GPT-6.1 Terra (default)",
-        )
 
     def test_models_say_what_they_are_for(self):
         from services import agent_models
@@ -3250,7 +3343,8 @@ class HtmlAgentTests(unittest.TestCase):
                 self.value(sidebar, hint + ".textContent"),
                 "Fast and light, uses the least.",
             )
-        # By the message box: the name, and the hints while its list is open.
+        # By the message box: the name, and the hints in the open list
+        # (Steed's glass list: each name over what it is for).
         names = self.value(
             sidebar,
             """(() => { const next = structuredClone(state);
@@ -3259,17 +3353,21 @@ class HtmlAgentTests(unittest.TestCase):
               next.chat_model_hints = {haiku: "fastest, uses the least"};
               next.chat_agent = next.agents[0]?.id || "";
               window.steedUI.render(next);
-              const pick = $('chat-model'), shut = [...pick.options].map(o => o.textContent);
-              pick.dispatchEvent(new MouseEvent('mousedown'));
-              const open = [...pick.options].map(o => o.textContent);
-              pick.dispatchEvent(new Event('blur'));
-              return [shut, open, [...pick.options].map(o => o.textContent)]; })()""",
+              const pick = $('chat-model');
+              return [...pick.options].map(o => o.textContent); })()""",
         )
+        self.assertEqual(names, ["Sonnet", "Haiku"])
+        control = "window.steedControls.controlOf($('chat-model'))"
+        self.wait_for(lambda: self.value(sidebar, f"{control}.textContent") == "Sonnet")
+        self.value(sidebar, f"{control}.click(); true")
+        rows = (
+            "[...document.querySelectorAll('.steed-list [role=option]')].map(r =>"
+            " [r.querySelector('.steed-list-title').textContent,"
+            " r.querySelector('.steed-list-detail')?.textContent || ''])"
+        )
+        self.wait_for(lambda: self.value(sidebar, rows))
         self.assertEqual(
-            names,
-            [
-                ["Sonnet", "Haiku"],
-                ["Sonnet", "Haiku · fastest, uses the least"],
-                ["Sonnet", "Haiku"],
-            ],
+            self.value(sidebar, rows),
+            [["Sonnet", ""], ["Haiku", "fastest, uses the least"]],
         )
+        self.assertEqual(self.value(sidebar, f"{control}.textContent"), "Sonnet")

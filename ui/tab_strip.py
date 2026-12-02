@@ -321,6 +321,8 @@ class TabStrip(QWidget):
         self.collapsed = set()
         self.content_height = 0
         self.chrome = {"toolbar": "", "dark": False, "glass": False}
+        # An incognito window's strip: its New Tabs wear the mask.
+        self.private = False
         # The shortcuts of New Tab and Search Tabs now, for the buttons' tips.
         self.keys = {}
         layout = QHBoxLayout(self)
@@ -512,6 +514,12 @@ class TabStrip(QWidget):
             self.chrome = chrome
             self.refresh()
 
+    def set_private(self, private: bool) -> None:
+        """An incognito window's strip: its New Tabs wear the mask."""
+        if bool(private) != self.private:
+            self.private = bool(private)
+            self.refresh()
+
     def set_light(self, light: dict | None) -> None:
         """Lumen: the window's light field ({"base", "glows", "origin",
         "size", "motion"}), which the strip paints behind its tabs."""
@@ -618,6 +626,7 @@ class TabStrip(QWidget):
                 "chrome": self._chrome_shown(),
                 "content_height": self.content_height,
                 "keys": self.keys,
+                "private": self.private,
             }
         )
 

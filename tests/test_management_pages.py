@@ -46,6 +46,31 @@ class ManagementPageTests(unittest.TestCase):
         self.ready(host)
         return window, tab, host
 
+    def test_steeds_own_things_say_what_they_are_and_show_one_while_empty(self):
+        # Design reviews: Watches, Your pages, Packs, Agent dashboards and
+        # Panel apps came with no example; each page says what it is with
+        # one, and while empty shows a small picture of one in use.
+        from ui import terms
+
+        for page, key in (
+            ("watches", "watches"),
+            ("pages", "pages"),
+            ("packs", "packs"),
+            ("panels", "panels"),
+        ):
+            window, tab, host = self.opened(page)
+            figure = "document.querySelector('figure.picture')"
+            self.wait_for(lambda f=figure, h=host: self.value(h, f"!!{f}"))
+            self.assertTrue(self.value(host, f"!!{figure}.querySelector('svg rect')"))
+            self.assertEqual(
+                self.value(host, f"{figure}.querySelector('figcaption').textContent"),
+                terms.TERMS[key][3],
+            )
+            self.assertIn(terms.line(key), self.value(host, "document.body.innerText"))
+        window, tab, host = self.opened("apps")
+        self.wait_for(lambda: not self.value(host, "$('empty').hidden"))
+        self.assertTrue(self.value(host, "!!document.querySelector('#empty svg')"))
+
     def test_a_bookmark_dragged_onto_a_folder_moves_into_it(self):
         # Everyday review, round 12: the manager was a flat list. Folders sit
         # beside the bookmarks, and a bookmark dragged onto one moves there.
@@ -688,7 +713,8 @@ class ManagementPageTests(unittest.TestCase):
         self.assertIsNone(other.workspace_name)
         self.assertEqual(window.address_bar.address_input.text(), "about:blank")
         # A steed: name that is no page: Steed's own page in Steed's
-        # colours, dark when Steed is, leading to Settings → Everything.
+        # colours, dark when Steed is, leading to Settings → All pages (its
+        # name since round 14).
         window.profile_manager.registry.page_style.set_dark(True)
         window._navigate_to_url("steed:nosuchpage")
         proxy = type("Host", (), {"surface": type("S", (), {"page": other.page()})})
@@ -707,6 +733,10 @@ class ManagementPageTests(unittest.TestCase):
         self.assertNotEqual(
             self.value(proxy, "getComputedStyle(document.body).backgroundColor"),
             "rgb(255, 255, 255)",
+        )
+        self.assertEqual(
+            self.value(proxy, "document.querySelector('a.button').textContent"),
+            "Open Settings → All pages",
         )
         self.value(proxy, "document.querySelector('a.button').click(); true")
         self.wait_for(lambda: window.tabs[window.current_tab_index] is tab)

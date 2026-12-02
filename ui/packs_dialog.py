@@ -78,9 +78,10 @@ class PacksDialog(HtmlSettingsDialog):
         self.registry = registry
         self.profile = window.profile_manager.current_profile_name
         layout = QVBoxLayout(self)
+        from ui import terms
+
         intro = QLabel(
-            "Your pages, skills and automations in one file, to keep or share. "
-            "No logins, history or settings go in it."
+            terms.line("packs") + " No logins, history or settings go in it."
         )
         intro.setWordWrap(True)
         intro.setProperty("role", "note")
@@ -107,6 +108,9 @@ class PacksDialog(HtmlSettingsDialog):
                     text += " (includes text a step types: check it first)"
                 self.items.addItem(_checkable(text, (section, key), False))
         layout.addWidget(self.items, 1)
+        # What a pack holds, in a picture (the page makes one: it has none
+        # of its own to list).
+        layout.addWidget(terms.picture("packs"))
         self.status = QLabel("")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)

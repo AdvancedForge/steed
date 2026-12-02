@@ -9,26 +9,43 @@ profile. Existing Default data remains an ordinary profile you can rename or
 archive through Profile; it is not deleted. Older Default startup selections
 become Global, while other explicitly selected profiles are preserved.
 
-`steed:welcome` is a short tour in four steps, one idea each: how Steed looks
-(a photo or colour background, marked **Chosen**, and a **Liquid glass**
-switch; both apply as you choose), four quick questions, bringing
+`steed:welcome` is a short tour in four steps, shown as four dots at the top
+(the current one longer, in the accent; each a link back), one large choice
+a screen with a one-sentence intro, sliding sideways from one screen to the
+next (back slides the other way; an answer leaves the screen where it is):
+how Steed looks (a personality first: **Steed's own**, **Calm**, **Bold**,
+**Minimal** or **Rich**, each card drawn in its own look, beside a small live
+browser in the page's colours whose tabs take turns; a choice applies at
+once, so the page, Steed's other pages and the bars take it on as you pick,
+and Style → Personality has every part of it one by one; then New Tab's
+photo or colour background, marked **Chosen**, and a **Liquid glass**
+switch, beside the same preview), four quick questions,
+one a screen, bringing
 your bookmarks, history and passwords from another browser (or from a
 bookmarks file you exported: **Import a bookmarks file…**), and bringing an
-assistant, or not: Steed works fully without one, and five cards (on this
-computer, with your API key, a coding agent, a chatbot website, a cloud agent)
-open each setup directly, noting any coding agent already installed. **A coding
+assistant, or not: Steed works fully without one (**What asks first?** opens
+what it asks before doing). A coding agent already on this computer is a
+card of its own, **Connect Codex** or **Connect Claude Code**: it starts a
+chat with it in the sidebar at once and ends Welcome (New Tab in its place);
+that chat opens on a short handshake, the agent's mark and Steed's joined by
+a line that runs while it connects, then one question to start with (**What
+can you do in Steed?**). Five more cards (on this computer, with your API
+key, a coding agent, a chatbot website, a cloud agent) open each setup
+directly, and **Set up later** starts browsing without one. **A coding
 agent** picks Codex or Claude Code for the sidebar's chats, whichever is
 installed (asking which when both are); **Use another agent…** there adds any
 other agent by its name and the command that starts it. Every
-step can be skipped: **I'll explore myself**, beside the step names on every
-step, starts browsing with Steed's defaults; *Your things* ends with **Start
+step can be skipped: **I'll explore myself**, beside the dots on every
+screen, starts browsing with Steed's defaults; *Your things* ends with **Start
 browsing**, so the agent step is a choice after it (**Next: an assistant
 (optional)**); and Settings → All pages → Welcome takes it again. A
 step's own buttons (Next, Start browsing) stay at the foot of the window
 when the step is longer than it, so none is below the fold.
 
-The questions are optional, and each answer sets a few defaults at once and
-says which under it (all can be changed later):
+The questions are optional, each on its own screen ("Question 2 of 4") with
+its answers as cards: a line picture, the answer, and what it sets in a few
+words. Each answer sets a few defaults at once and says all of them under
+the cards (all can be changed later):
 
 | Question | Answer | Sets |
 |---|---|---|
@@ -341,7 +358,7 @@ both as they were, all in the one dialog. A shortcut holds Ctrl, Alt or Meta
 Enter saves the keys pressed and Escape cancels, neither becoming the
 shortcut. Changes apply to every
 window and are kept in `config.json` (`shortcuts`). Tooltips that name a
-shortcut, and Reader View's Exit button, show the one the command has now.
+shortcut, and Reader View's × (Exit reader), show the one the command has now.
 - `Ctrl+W`: Close current tab; closing a window's last tab closes the window (and
   quits Steed if it was the last one, keeping its tabs for next start)
 - `Alt+Left` / `Alt+Right`, or the mouse's back/forward side buttons: Back / Forward
@@ -789,7 +806,10 @@ In the panel you can choose:
   box until you type; *Hidden* leaves it empty over the picture. The box is
   nearly solid and frosted (smoked glass with Liquid glass), so the hint
   reads at 4.5:1 or more over any photo, white or black. Incognito's
-  box always says it. **All New Tab settings…** has the same switch.
+  box always says it, and under it one line, *Nothing from this window is
+  saved.*, with **What's kept?** opening the rest (no history, cookies and
+  site data gone with the last incognito window, downloads stay, no
+  extensions, whose bookmarks). **All New Tab settings…** has the same switch.
 - **Show settings button**: *Shown*, Customize in the corner, or *Hidden*,
   a bare corner: ☰ → Tools → **Customize New Tab…** opens the same panel in
   place (on New Tab it always does; elsewhere it opens All New Tab
@@ -1718,8 +1738,8 @@ first. Saving a page again refreshes it and marks it unread. Each profile keeps
 its own list (up to 500 pages) in `reading_list.json`; incognito keeps none.
 
 In reader view (also when reading offline), select text in a paragraph and
-press **Highlight** (grey until words are selected; clicked without a
-selection, it says what to do); click a highlight to add or change its note
+press **Highlight** (it shows in the toolbar once words are selected, as
+in Chrome and Firefox); click a highlight to add or change its note
 or to remove it. Highlights are kept per article in `reader_notes.json` (incognito: while
 reading only). **Export as E-book…** in the Reading List puts every article
 kept for offline reading into one EPUB file, a chapter each.
@@ -1825,13 +1845,22 @@ star; it shows when a page reads as an article, by the same check Firefox
 uses; while the page is in Reader View it becomes a **Reader** pill in the
 accent colour, and a click on the pill leaves) shows the current page's
 article as plain, calm text over the tab: site name, title, author, an estimated reading time,
-then headings, paragraphs, lists, quotes, code and captions. Footnote markers
+then headings, paragraphs, lists, quotes, code and pictures. A caption goes
+under its picture and shows only with it (not while the picture is still on
+its way, nor with pictures turned off); one with no picture beside it is left
+out. Footnote markers
 (a raised link to a note, "[2]", "[citation needed]") are left out so their
-numbers never run into the words; the notes themselves stay. **A− / A+** change
-the text size (14–30 px) and **Colours: Match theme / Light / Sepia / Dark** the colours;
-both are remembered. **Match theme** (the default) takes its colours from the New
+numbers never run into the words; the notes themselves stay. The toolbar is
+a few small groups, each saying what it does when pointed at: the text size
+(**A−**, the size, **A+**; 14–30 px), the colours as four swatches (**Match
+theme**, **Light**, **Sepia**, **Dark**), the typeface (**Serif**, a book face,
+or **Sans**, Steed's own; your own serif through Style's CSS,
+`--steed-serif-font`), the line length (**Narrow**, **Medium** or **Wide**: about
+60, 68 or 80 characters; any from 45 to 100 as `reader_width` in
+steed:config), and **Pictures**; all are remembered. **Match theme** (the default) takes its colours from the New
 Tab photo and sets the text on a frosted card over a soft blur of it, with a
-glass toolbar (light or dark with the theme; plain colours without a photo). **F9**, **Esc** or **Exit reader** returns to the page, as does
+glass toolbar (light or dark with the theme; plain colours without a photo). **F9**, **Esc**, the **×** at the toolbar's end or the
+lit book in the address bar returns to the page, as does
 following a link in the tab. A link left focused on the page (Find's Escape
 focuses the match) loses its focus when reader view opens, so a site's
 preview of a focused link (Wikipedia's) doesn't open on the way back.
@@ -1875,7 +1904,7 @@ no network access, so nothing from the site runs or loads there.
 Images the article shows at a useful size (up to 30) are downloaded by Steed
 itself, without cookies, then given to the reader page as inline data: at most
 2 MB each and 12 MB per article, and only PNG, JPEG, GIF, WebP or AVIF as
-recognised from the file's own bytes (never SVG). **Images** in the reader's
+recognised from the file's own bytes (never SVG). **Pictures** in the reader's
 toolbar turns them off and on; the choice is remembered. Pages with less than about 400 characters of article text say
 "Reader view found no article on this page".
 

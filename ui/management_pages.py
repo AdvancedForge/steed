@@ -141,12 +141,18 @@ class WatchesDialog(HtmlSettingsDialog):
         how.setWordWrap(True)
         how.setProperty("role", "warning")
         body.addWidget(how)
+        from ui import terms
+
         body.addWidget(
             QLabel(
-                "To add one, right-click a page (or a part you selected) and "
+                terms.line("watches")
+                + " To add one, right-click a page (or a part you selected) and "
                 "choose Watch with Agent."
             )
         )
+        # Until there is one: what one looks like in use.
+        self.picture = terms.picture("watches")
+        body.addWidget(self.picture)
         self.items = QTableWidget(0, 8)
         self.items.setProperty(
             "empty", "No watches yet. Right-click a page and choose Watch with Agent."
@@ -233,6 +239,7 @@ class WatchesDialog(HtmlSettingsDialog):
     def refresh(self):
         selected = self.selected()
         self.items.setRowCount(0)
+        self.picture.setVisible(not self.service.list())
         # Now: only once a watch has a value to show (a price, a part's text).
         self.items.setColumnHidden(
             2, not any(w.get("now") for w in self.service.list())

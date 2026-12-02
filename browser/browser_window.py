@@ -2261,6 +2261,10 @@ class BrowserWindow(QMainWindow):
         self.tab_bar.set_chrome(
             colors["toolbar"], dark, glass, colors["accent"], colors, sorted(chosen)
         )
+        # Incognito's New Tabs wear its mask in the tab strip.
+        set_private = getattr(self.tab_bar, "set_private", None)
+        if set_private is not None:
+            set_private(self.profile_manager.is_search_profile())
         previous = getattr(self, "_shown_colors", None)
         self._shown_colors = colors
         fade = (
@@ -9977,6 +9981,12 @@ class BrowserWindow(QMainWindow):
                 webengine.run_script(
                     tab.page(), LIGHT_DISMISS, world=webengine.STEED_WORLD
                 )
+            elif action_page(tab.url()) == "welcome":  # On any of its #screens.
+                from services.start_pages import WELCOME_SLIDES
+
+                webengine.run_script(
+                    tab.page(), WELCOME_SLIDES, world=webengine.STEED_WORLD
+                )
             if (
                 page_name(tab.url()) == "newtab"
                 and not self.profile_manager.registry.start_pages.state(
@@ -13716,6 +13726,45 @@ class BrowserWindow(QMainWindow):
         self._settings_applied()
         registry.start_pages.changed.emit(profile)  # The page shows the answer.
 
+    def _welcome_agent(self, tab, agent):
+        """Welcome's Connect: the agent for new chats, a chat with it in the
+        sidebar that opens on a handshake and a first question, and Welcome
+        done (New Tab in its place). Not set up after all: its setup."""
+        self._show_agent_panel()
+        sidebar = self.agent_sidebar
+        if sidebar is None:
+            return
+        if agent not in dict(sidebar._agent_choices()):
+            sidebar._assistant_chosen("coding", None)
+            return
+        sidebar.set_agent(agent)
+        task = sidebar.start_chat(agent)
+        if task is None:
+            return
+        sidebar.greet(task)
+        if not self.profile_manager.is_search_profile():
+            self.config.set("welcome_completed", True)
+        self._navigate_tab_to_url(tab, NEW_TAB)
+
+    def _welcome_look(self, name):
+        """Welcome's look: Steed's own or one of Style's four personalities,
+        at once (the page, and Steed's other pages and bars, take it on)."""
+        from ui import personality
+
+        axes = personality.MIDDLE if name == "own" else personality.PRESETS.get(name)
+        if axes is None:
+            return
+        registry = self.profile_manager.registry
+        try:
+            personality.apply(
+                registry,
+                self.config,
+                self.profile_manager.current_profile_name,
+                *axes,
+            )
+        except ValueError as error:
+            self.status_bar.showMessage(str(error), 5000)
+
     def _start_page_action(self, tab, url):
         if self._closing or tab not in self.tabs or action_page(tab.url()) is None:
             return
@@ -13793,6 +13842,21 @@ class BrowserWindow(QMainWindow):
             and [key for key, _ in params] == ["q", "a"]
         ):
             self._welcome_answer(params[0][1], params[1][1])
+        elif (
+            action == "welcome-agent"
+            and action_page(tab.url()) == "welcome"
+            and len(params) == 1
+            and params[0][0] == "name"
+            and params[0][1] in ("codex", "claude")
+        ):
+            self._welcome_agent(tab, params[0][1])
+        elif (
+            action == "welcome-look"
+            and action_page(tab.url()) == "welcome"
+            and len(params) == 1
+            and params[0][0] == "personality"
+        ):
+            self._welcome_look(params[0][1])
         elif action == "newtab-set" and params:
             if params in ([("glass", "1")], [("glass", "0")]):
                 pages.keep_open.add(profile)

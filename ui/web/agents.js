@@ -711,6 +711,21 @@ function renderSuggestions(next, shown) {
     return chip;
   }));
 }
+function renderHandshake(next, shown) {
+  visible("handshake", shown);
+  if (!shown) return;
+  const name = next.handshake, ready = !!next.active;
+  text("handshake-initial", name.trim().charAt(0).toUpperCase());
+  $("handshake").classList.toggle("connected", ready);
+  text("handshake-text", ready ? `${name} is connected to Steed. Try this first:` : `Connecting ${name} to Steed…`);
+  visible("handshake-ask", ready && !!next.can_draft);
+}
+$("handshake-ask").addEventListener("click", () => {
+  if (composer.disabled) return;
+  composer.value = $("handshake-ask").textContent;
+  command("draft", {value: composer.value, version: ++draftVersion});
+  send();
+});
 $("suggestion-list").addEventListener("click", event => {
   const chip = event.target.closest?.(".suggestion");
   if (!chip || composer.disabled) return;
@@ -822,19 +837,16 @@ function option(label, value) {
   item.title = label;
   return item;
 }
-// A model, with a few words on what it is for where Steed knows them
-// ("Haiku · fastest, uses the least").
+// A model: its name in the box, and in the open list (Steed's glass list,
+// controls.js) what it is for under it, where Steed knows ("Haiku" over
+// "fastest, uses the least"); the whole of both on hover.
 function modelOption(label, value, hint, name) {
-  const item = option(hint ? `${label} · ${hint}` : label, value);
-  item.dataset.name = name || label;
+  const shown = name || label;
+  const item = option(shown, value);
+  item.title = hint ? `${label} · ${hint}` : label;
+  const detail = [shown !== label ? label : "", hint || ""].filter(Boolean).join(" · ");
+  if (detail) item.dataset.detail = detail;
   return item;
-}
-// By the message box there is room for the model's name only: the hints
-// show while its list is open, and the name once one is chosen.
-function namesOnly(select, open) {
-  for (const item of select.options) {
-    if (item.dataset.name) item.textContent = open ? item.title : item.dataset.name;
-  }
 }
 
 // Assistants grouped by where they run, then a way to add another.
@@ -893,7 +905,6 @@ function renderAgents(next) {
     const key = JSON.stringify([models, hints, names]);
     if ($("chat-model").dataset.key !== key) {
       $("chat-model").replaceChildren(...models.map(([value, label]) => modelOption(label, value, hints[value], names[value])));
-      namesOnly($("chat-model"), false);
       $("chat-model").dataset.key = key;
     }
     $("chat-model").value = next.chat_model || "";
@@ -925,7 +936,6 @@ function renderAgents(next) {
       $(id).replaceChildren(...current.models.map(([value, label]) => modelOption(label, value, (current.hints || {})[value])));
       // The name in the closed box, what each is for in the open list
       // (round 10: "GPT-6.1 Terra (default) · Efficient mod…" cut short).
-      namesOnly($(id), false);
       $(id).dataset.key = modelsKey;
     }
     $(id).value = next.new_model || "";
@@ -1112,9 +1122,13 @@ window.steedUI = {focus() {
   // ask (and how a page goes along), one under the other.
   const fresh = next.messages.length === 0 && !(next.earlier || []).length;
   visible("intro", fresh);
-  visible("empty-chat", fresh);
-  visible("ways", fresh && !next.ended);
-  renderSuggestions(next, fresh && !next.ended && !!next.can_draft);
+  // Started from Welcome: the agent and Steed meet, then one question to
+  // start with (design review), instead of the usual three.
+  const greeting = fresh && !next.ended && !!next.handshake;
+  renderHandshake(next, greeting);
+  visible("empty-chat", fresh && !greeting);
+  visible("ways", fresh && !next.ended && !greeting);
+  renderSuggestions(next, fresh && !next.ended && !!next.can_draft && !greeting);
   // And what else agents do for you, and where, in a few words each (the
   // Agents menu's tooltips say the same).
   // Folded to one line, so a new chat isn't a wall of words; the empty
@@ -1371,39 +1385,7 @@ document.addEventListener("keydown", event => {
   $("chat-more").querySelector("summary").focus();
 });
 // A model chosen, typing goes on in the message box, not in the list.
-$("chat-model").addEventListener("change", () => { namesOnly($("chat-model"), false); command("chat_model", {value: $("chat-model").value}); if (!composer.disabled) composer.focus(); });
-// Models' lists: what each is for while the list is open, the name again
-// once it closes: a model chosen, the list left, or (Escape, a click outside
-// the list, which tell the list nothing) the pointer or a key back on the page.
-for (const id of ["chat-model", "welcome-model"]) {
-  const pick = $(id);
-  let armed = false;
-  const shut = () => {
-    armed = false;
-    namesOnly(pick, false);
-    pick.style.flex = pick.style.width = pick.style.minWidth = "";
-    document.removeEventListener("pointermove", later, true);
-    document.removeEventListener("keyup", later, true);
-  };
-  const later = () => { if (armed) shut(); };
-  for (const kind of ["mousedown", "keydown"]) pick.addEventListener(kind, () => {
-    // The box keeps its size while the longer words show (they would push
-    // it wider, and Model onto a line of its own); the names size it again
-    // once it closes.
-    const width = pick.getBoundingClientRect().width;
-    if (width && !pick.style.width) {
-      pick.style.flex = `0 0 ${width}px`;
-      pick.style.width = `${width}px`;
-      pick.style.minWidth = "0";
-    }
-    namesOnly(pick, true);
-    armed = false;
-    setTimeout(() => { armed = true; }, 300);
-    document.addEventListener("pointermove", later, true);
-    document.addEventListener("keyup", later, true);
-  });
-  for (const kind of ["change", "blur"]) pick.addEventListener(kind, shut);
-}
+$("chat-model").addEventListener("change", () => { command("chat_model", {value: $("chat-model").value}); if (!composer.disabled) composer.focus(); });
 for (const id of ["usage-cost-ask"]) $(id).addEventListener("change", () => {
   const value = $(id).value;
   // Other amount… asks for yours; until then the list shows the one chosen.
@@ -1417,7 +1399,8 @@ $("usage").addEventListener("click", () => setUsageOpen(!usageOpen));
 // Like the chat list, the details fold away with a click anywhere else or
 // Escape (the keyboard goes back to the line).
 document.addEventListener("pointerdown", event => {
-  if (usageOpen && !event.target.closest?.("#usage-wrap")) setUsageOpen(false);
+  // (The spending list opens over the page, outside it: choosing there keeps it.)
+  if (usageOpen && !event.target.closest?.("#usage-wrap, .steed-list")) setUsageOpen(false);
 });
 document.addEventListener("keydown", event => {
   if (!usageOpen || event.key !== "Escape" || event.defaultPrevented) return;
@@ -1441,7 +1424,7 @@ $("decline-page").addEventListener("click", () => {
 // page that changed meanwhile) is the one offered.
 document.documentElement.addEventListener("pointerenter", () => command("page_check"));
 composer.addEventListener("focus", () => command("page_check"));
-$("welcome-model").addEventListener("change", () => { namesOnly($("welcome-model"), false); command("model", {value: $("welcome-model").value}); });
+$("welcome-model").addEventListener("change", () => command("model", {value: $("welcome-model").value}));
 for (const id of ["welcome-agent", "chat-agent"]) $(id).addEventListener("change", () => {
   if ($(id).value === "__add") {
     $(id).value = $(id).dataset.current || "";

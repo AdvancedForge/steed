@@ -67,8 +67,12 @@ it; as text it is moved just far enough to read (`--accent-text`, written by
 `services.page_style.PageStyle.css`). Never use OS blue: every highlight is
 the accent.
 
-Incognito is a theme built from the same roles: a plum canvas and a violet
-accent (`services.page_style.incognito_style`).
+Incognito is a full theme built from the same roles: its own palette
+(`INCOGNITO_COLORS` in `services/page_style.py`: a deep plum canvas and
+cards, violet lines and a violet accent, every text role 4.5:1 on it) for
+Steed's pages in an incognito window, the plum toolbar and violet focus ring
+in the chrome (`services.page_style.incognito_style`), and its mask on the
+tab strip's New Tabs (the toolbar badge's glyph, `TabStrip.set_private`).
 
 Light and dark reach every surface: Steed's pages, menus, dialogs, the
 command palette (the menus' glass panel) and New Tab, whose photo (or a dark
@@ -212,7 +216,10 @@ every Steed page, turn each one into:
   option), and labels like "Full: a glow in each site's colour" shown as a
   name over what it does. ↓ ↑ Enter or Space open it; ↓ ↑ Home End Page Up
   and Page Down move; letters jump (type-ahead); Enter or Space choose;
-  Escape closes without choosing (and goes no further); Tab leaves.
+  Escape closes without choosing (and goes no further); Tab leaves. An
+  option's `data-detail` is a line under its name in the open list only
+  (the agent panel's models: "Haiku" in the box, "fast and light, uses the
+  least" under it while choosing).
 
 A page that runs no script (New Tab's customize panel) writes the same
 segmented control as links: `<div class="steed-segmented" role="radiogroup"
@@ -226,9 +233,10 @@ and events are what the page's code and tests use. Setting `select.value`
 (or `selectedIndex`, or an option's `selected`), replacing its options,
 or disabling or hiding it shows in the control; a choice in the control
 sets the select and fires `input` and `change` as a person's would.
-`<select data-control="segmented">` or `"list"` picks one by hand;
-`<html data-selects="native">` leaves a page's selects alone (the agent
-panel's, for now: `NATIVE_SELECT_PAGES` in `ui/html_surface.py`);
+`<select data-control="segmented">` or `"list"` picks one by hand (the
+agent panel's agent, model and spending lists are lists, as small pills by
+the message box); `<html data-selects="native">` leaves a page's selects
+alone (`NATIVE_SELECT_PAGES` in `ui/html_surface.py`, empty now);
 `window.steedControls.enhance(select)` turns one on by hand.
 
 ### Buttons
@@ -250,6 +258,18 @@ settings that follow its scope control). The words are drawn from
 `data-words`, so a page's search and a label's own text never count them.
 A group of fields (Style's colours, the toolbar's buttons) has one, on its
 heading.
+
+### Steed's own words, and pictures for empty pages
+
+Steed's names for its own things (Errands, Packs, Your pages, Panel apps,
+Watches, Agent dashboards) each come with a one-line example, kept in one
+place (`ui/terms.py`) and said where people meet them: the thing's page,
+its card in Settings → All pages and its menu's tooltip. While the page
+has none of them yet (Packs: always), it shows a small picture of one in
+use: `terms.picture(key)` is a label Steed's pages draw from their own fixed
+pictures (`PICTURES` in `ui/web/dialog.js`, by name; Panel apps' page has its
+own), in the page's colours (`--raised`, `--line-strong`, `--accent-soft`,
+`--agent-soft`), with what it shows under it.
 
 ### Dialogs
 
@@ -307,5 +327,8 @@ It follows the page's scope (this profile, or every profile with the box at
 the bottom), like the rest of Style. Agents can propose one too:
 `{"personality": {"boldness": 80, "airiness": 30}}` in a style patch
 (`style_guide()`). Not yet: the browser's own toolbar accent keeps its colour
-(only Steed's pages take the personality's accent), and Welcome doesn't offer
-it yet.
+(only Steed's pages take the personality's accent). Welcome's first screen
+offers the four presets and Steed's own as cards, each drawn in its own
+tokens (`welcome_look_styles` in `services/start_pages.py`), beside a small
+browser in the page's; a choice applies through `ui.personality.apply`
+(Style's own Personality keeps its one undo).

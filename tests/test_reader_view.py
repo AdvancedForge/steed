@@ -488,6 +488,129 @@ class ReaderTests(unittest.TestCase):
             self.js(page, "document.getElementById('hint').textContent"),
         )
 
+    def test_the_bar_is_a_size_stepper_colour_swatches_and_choices(self):
+        # Design reviews: nine equal pills (A−, A+, four colours, Images,
+        # Highlight, Exit reader) grouped into a size stepper, a segmented
+        # theme, a pictures toggle; Highlight once words are selected; a
+        # typeface and a line length (60-80 characters); Exit a × (and the
+        # address bar's reader button).
+        tab = self.open()
+        panel = self.reader(tab)
+        page = panel.surface.page
+        groups = self.js(
+            page,
+            "[...document.querySelectorAll('.reader-bar .group')].map(g =>"
+            " [g.getAttribute('role'),"
+            " g.getAttribute('aria-label') || g.getAttribute('aria-labelledby'),"
+            " g.querySelectorAll('button').length])",
+        )
+        self.assertEqual(
+            groups,
+            [
+                ["group", "Text size", 2],
+                ["radiogroup", "themes-label", 4],
+                ["radiogroup", "Typeface", 2],
+                ["radiogroup", "Line length", 3],
+            ],
+        )
+        self.assertEqual(
+            self.js(page, "document.getElementById('size').textContent"), "19"
+        )
+        self.assertEqual(
+            self.js(page, "document.getElementById('close').textContent.trim()"), ""
+        )
+        self.assertEqual(
+            self.js(
+                page, "document.getElementById('images').getAttribute('aria-pressed')"
+            ),
+            "true",
+        )
+        reader = "getComputedStyle(document.querySelector('.reader'))"
+        serif = self.js(page, f"{reader}.fontFamily")
+        self.js(page, "document.querySelector('.fonts [data-font=sans]').click(); true")
+        self.wait(lambda: self.window.config.get("reader_font") == "sans")
+        self.wait(lambda: self.js(page, f"{reader}.fontFamily") != serif)
+        self.assertEqual(
+            self.js(
+                page,
+                "document.querySelector('.fonts [data-font=sans]').getAttribute('aria-checked')",
+            ),
+            "true",
+        )
+        # The panel's own layout stays Qt's (the choices have a name of their
+        # own, not QWidget.layout).
+        from PyQt6.QtWidgets import QVBoxLayout
+
+        self.assertIsInstance(panel.layout(), QVBoxLayout)
+        self.assertEqual(panel.type_choices(), ("sans", 68))
+        narrow = self.js(page, f"parseFloat({reader}.maxWidth)")
+        self.js(
+            page, "document.querySelector('.widths [data-width=\"80\"]').click(); true"
+        )
+        self.wait(lambda: self.window.config.get("reader_width") == 80)
+        self.wait(lambda: self.js(page, f"parseFloat({reader}.maxWidth)") > narrow)
+        panel.command(
+            {
+                "context": panel.context,
+                "sequence": panel.sequence + 1,
+                "action": "width",
+                "width": 7,
+            }
+        )
+        self.assertEqual(self.window.config.get("reader_width"), 80)  # Not one of them.
+        # Highlight: not there until words in the article are selected.
+        highlight = "document.getElementById('highlight').hidden"
+        self.assertTrue(self.js(page, highlight))
+        self.js(
+            page,
+            "(() => { const p = document.querySelector('#body p');"
+            " const r = document.createRange(); r.setStart(p.firstChild, 0);"
+            " r.setEnd(p.firstChild, 5); getSelection().removeAllRanges();"
+            " getSelection().addRange(r); return true; })()",
+        )
+        self.wait(lambda: not self.js(page, highlight))
+
+    def test_a_caption_shows_only_with_its_picture(self):
+        # Design reviews: the article opened on an orphan caption ("External
+        # anatomy of a horse") whose picture had not come, or was hidden.
+        tab = self.open()
+        panel = self.reader(tab)
+        page = panel.surface.page
+        blocks = [
+            {"type": "caption", "text": "An orphan caption"},
+            {"type": "p", "text": PARAGRAPH},
+            {"type": "img", "text": "Horse", "src": "https://example.com/h.png"},
+            {"type": "caption", "text": "Anatomy of a horse"},
+            {"type": "caption", "text": "Before its picture"},
+            {"type": "img", "text": "Foal", "src": "https://example.com/f.png"},
+        ]
+        dot = (
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAA"
+            "DUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+        )
+        show = (
+            "(images => { const next = structuredClone(state); next.context = 'c';"
+            f" next.article = {{...next.article, blocks: {json.dumps(blocks)}}};"
+            " next.images = images; next.show_images = true;"
+            " window.steedUI.render(next); return true; })"
+        )
+        self.js(page, f"{show}({{}})")
+        body = "document.getElementById('body')"
+        self.assertNotIn("orphan", self.js(page, f"{body}.textContent"))
+        self.assertEqual(
+            self.js(
+                page,
+                "[...document.querySelectorAll('#body figure')].map(f =>"
+                " [f.hidden, f.querySelector('figcaption')?.textContent || ''])",
+            ),
+            [[True, "Anatomy of a horse"], [True, "Before its picture"]],
+        )
+        self.assertNotIn("Anatomy", self.js(page, f"{body}.innerText"))
+        # Its picture comes: the caption with it, under it.
+        self.js(page, f"{show}({{2: {json.dumps(dot)}}})")
+        self.wait(lambda: "Anatomy of a horse" in self.js(page, f"{body}.innerText"))
+        self.assertNotIn("Before its picture", self.js(page, f"{body}.innerText"))
+
     def test_a_link_preview_does_not_come_back_after_reader_view(self):
         # Find's Escape left a link focused; leaving reader view (F9) gave
         # the page its keyboard back, and Wikipedia's link preview, which
@@ -521,10 +644,8 @@ class ReaderTests(unittest.TestCase):
         tab = self.open()
         panel = self.reader(tab)
 
-        def label():
-            return self.js(
-                panel.surface.page, "document.getElementById('close').textContent"
-            )
+        def label():  # The × at the bar's end, by its name.
+            return self.js(panel.surface.page, "document.getElementById('close').title")
 
         self.assertEqual(label(), "Exit reader (F9)")
         shortcuts.change(self.window, "Reader View", "Ctrl+Alt+R")
