@@ -207,8 +207,14 @@ class HtmlAgentTests(unittest.TestCase):
             self.value(sidebar, "$('activity-title').textContent"),
             "The agent stopped to free memory",
         )
-        with patch.object(sidebar, "_wake_and_send", return_value=True) as wake:
+        # It couldn't start again (no room, say): your message comes back.
+        with patch.object(sidebar, "_wake_and_send", return_value=False) as wake:
             self.input(sidebar, "Where were we?")
+            self.click(sidebar, "send")
+            self.wait_for(lambda: wake.called)
+        self.wait_for(lambda: self.value(sidebar, "composer.value") == "Where were we?")
+        self.assertTrue(self.value(sidebar, "!pendingSend"))
+        with patch.object(sidebar, "_wake_and_send", return_value=True) as wake:
             self.click(sidebar, "send")
             self.wait_for(lambda: wake.called)
         # While it starts again, what you sent shows as sending.

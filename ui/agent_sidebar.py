@@ -2627,7 +2627,16 @@ class AgentSidebar(QDockWidget):
         if self._private or self._detached:
             return False
         if self.state.get("rested"):
-            return self._wake_and_send(text)
+            if self._wake_and_send(text):
+                return True
+            # Not started again: the page puts the message back in the box.
+            self._send_result = {
+                "context": self._context,
+                "version": self._draft_versions.get(self._task_id, 0),
+                "sent": False,
+            }
+            self._publish()
+            return False
         current = self._draft_versions.get(self._task_id, 0)
         if not self.state.get("active") and self._hold_send(text, version):
             return True
