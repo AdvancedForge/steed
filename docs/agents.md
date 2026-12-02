@@ -119,8 +119,9 @@ words are never cut. Only what you attach is shared.
 chip reads **part sent: 7,012 of 214,503 characters**, and the agent is told
 to read on before answering when the question needs more of the page (a
 comparison, something further down) and how (`browser.read_tab` with an
-offset and the page's address; a page you sent in the chat is read without
-asking again). Every agent Steed runs, and outside ones through Steed's MCP
+offset and the page's address; a page you sent in the chat, or one showing
+in a tab you handed to it, such as a page it opened there itself, is read by
+its address without asking again). Every agent Steed runs, and outside ones through Steed's MCP
 server, is told the same: answer about a page from the text it read, and
 what the page doesn't cover (what a word means, how two things differ) from
 general knowledge, saying plainly that part isn't from the page.

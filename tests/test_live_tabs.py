@@ -805,6 +805,42 @@ class LiveTabsTests(unittest.TestCase):
         finally:
             providers.chats.pop(task, None)
 
+    def test_a_page_the_agent_opened_in_its_tab_reads_by_its_address(self):
+        # Round 9 walk: the agent opened Horse_gait in the tab it was handed,
+        # then browser.read_tab with that address was refused (page_not_shared).
+        from services.agent_errors import AgentRequestError
+
+        window, view = self.window()
+        task, _, session = self.share(window)
+        client = self.service.client(task)
+
+        def call(name, **arguments):
+            future = client.submit(name, **arguments)
+            self.wait_for(future.done)
+            return future.result()
+
+        self.page_fixtures["/gait"] = (
+            b"<meta charset=utf-8><title>Horse gait</title><p>A tolt is smooth.</p>"
+        )
+        gait = self.origin + "/gait"
+        call("session.navigate", session_id=session, url=gait)
+        self.wait_for(
+            lambda: view.title() == "Horse gait" and not view.page().isLoading()
+        )
+        call("browser.read_tab", request_id="r1", url=gait)
+        self.wait_for(
+            lambda: (
+                call("browser.read_tab_status", request_id="r1")["state"] == "answered"
+            )
+        )
+        answer = call("browser.read_tab_status", request_id="r1")
+        self.assertIn("A tolt is smooth.", answer["text"])
+        self.assertEqual(self.service.tab_reading.pending(task), [])
+        # A page it neither holds nor was sent is still not its to read.
+        with self.assertRaises(AgentRequestError) as refused:
+            call("browser.read_tab", request_id="r2", url=self.origin + "/elsewhere")
+        self.assertEqual(refused.exception.code, "page_not_shared")
+
     def test_a_private_window_request_does_not_end_the_tab_you_handed_over(self):
         # Round 8 (everyday): with the Guardian handed over, the agent asked
         # for theguardian.com in a private window; approved without a popup,
