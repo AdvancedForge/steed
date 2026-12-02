@@ -594,10 +594,13 @@ class AddressBar(QWidget):
         button = self.profile_btn
         button.setText("Incognito" if private else title)
         if private:
+            from services.start_pages import INCOGNITO_WHY
+
             button.setIcon(icon("incognito", "#efe6ff", 18))
             button.setToolTip(
                 "Incognito window: Steed keeps no history here and forgets its"
-                " cookies and site data when you close your incognito windows"
+                " cookies and site data when you close your incognito windows.\n"
+                + INCOGNITO_WHY
             )
         else:
             from services.start_pages import PROFILES_EXPLAINED

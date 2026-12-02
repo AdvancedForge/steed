@@ -237,6 +237,18 @@ class WindowTests(unittest.TestCase):
         page = Path(__file__).parents[1] / "ui" / "web" / "settings.html"
         self.assertIn(PROFILES_EXPLAINED, page.read_text())
 
+    def test_incognito_says_why_extensions_and_profiles_are_missing(self):
+        # The incognito window dropped the extensions and profile buttons
+        # without a word (round 8, power).
+        from services.start_pages import INCOGNITO_NOTE, INCOGNITO_WHY
+
+        window = self.window
+        window._switch_to_profile("search")
+        bar = window.address_bar
+        self.assertFalse(bar.buttons["extensions"].isVisibleTo(window))
+        self.assertIn(INCOGNITO_WHY, bar.profile_btn.toolTip())
+        self.assertIn("Extensions don't run here", INCOGNITO_NOTE)
+
     def test_the_tab_menu_keeps_close_in_reach(self):
         self.window._new_tab(url="about:blank")
         with patch.object(self.window, "_show_html_menu") as shown:

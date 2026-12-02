@@ -2266,10 +2266,18 @@ body.glass .card p, body.glass .card .arrow, body.glass .section-actions { color
 """
 
 
+# Why an incognito window has no extensions or profile buttons: it belongs
+# to no profile, and extensions (each installed in a profile) don't run here.
+INCOGNITO_WHY = (
+    "Extensions don't run here, and it belongs to none of your profiles, so "
+    "their buttons aren't shown."
+)
 INCOGNITO_NOTE = (
     '<p class="incognito-note"><strong>You’re incognito</strong>'
     "Steed keeps no history of what you open here, and forgets its cookies"
-    " and site data when you close your last incognito window.</p>"
+    " and site data when you close your last incognito window. "
+    + INCOGNITO_WHY
+    + "</p>"
 )
 
 # One-click starts for your assistant (steed://action/errand?name=…).
