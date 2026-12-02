@@ -37,6 +37,13 @@ MIN_ARTICLE = 400  # characters; less is not an article
 # "photo": colours from the New Tab photo, over a soft blur of it (default).
 THEMES = ("photo", "light", "sepia", "dark")
 FONT_SIZES = range(14, 31)
+# A book face (the default) or Steed's own; your own serif: Style's CSS
+# (--steed-serif-font).
+FONTS = ("serif", "sans")
+# The bar's line lengths, in characters: Narrow, Medium (the default), Wide.
+# Any other from 45 to 100 in steed:config (reader_width).
+WIDTHS = (60, 68, 80)
+WIDTH_RANGE = range(45, 101)
 # Footnote markers are dropped, so their numbers never run into the words
 # ("consoles.1", "(~2%).23"): a raised link to a note, a bracketed mark
 # ("[2]", "[citation needed]"), and a note's link back ("^", "↩").
@@ -332,6 +339,15 @@ class ReaderPanel(QWidget):
             size if type(size) is int and size in FONT_SIZES else 19,
         )
 
+    def layout(self):
+        """The typeface and the line length (in characters)."""
+        config = self.window.config
+        font, width = config.get("reader_font", "serif"), config.get("reader_width", 68)
+        return (
+            font if font in FONTS else "serif",
+            width if type(width) is int and width in WIDTH_RANGE else 68,
+        )
+
     def _dark(self):
         manager = self.window.profile_manager
         return manager.registry.page_style.dark(manager.current_profile_name)
@@ -379,6 +395,7 @@ class ReaderPanel(QWidget):
         if self.disposed:
             return
         theme, size = self.options()
+        font, width = self.layout()
         show = bool(self.window.config.get("reader_images", True))
         self.surface.publish(
             {
@@ -391,6 +408,8 @@ class ReaderPanel(QWidget):
                 "show_images": show,
                 "theme": theme,
                 "size": size,
+                "font": font,
+                "width": width,
                 "dark": theme == "dark" or (theme == "photo" and self._dark()),
                 **(self.photo_look() if theme == "photo" else {}),
                 "highlights": self.notes.highlights(self.notes_url),
@@ -419,6 +438,14 @@ class ReaderPanel(QWidget):
                 self.fetch_images()
         elif action == "theme" and command.get("theme") in THEMES:
             config.set("reader_theme", command["theme"])
+        elif action == "font" and command.get("font") in FONTS:
+            config.set("reader_font", command["font"])
+        elif (
+            action == "width"
+            and type(command.get("width")) is int
+            and command["width"] in WIDTHS
+        ):
+            config.set("reader_width", command["width"])
         elif action == "highlight":
             try:
                 block, start, end = (

@@ -503,6 +503,13 @@ SETTINGS = (
       )),
     S("reader_font_size", "int", 19, "Reader View's text size, in pixels.",
       low=14, high=30),
+    S("reader_font", "choice", "serif", "Reader View's typeface.",
+      choices=_module_choices(
+          "ui.reader_view", "FONTS", {"serif": "Serif", "sans": "Sans"},
+      )),
+    S("reader_width", "int", 68,
+      "Reader View's line length, in characters (the bar offers 60, 68 and 80).",
+      low=45, high=100),
     S("reader_images", "bool", True,
       "Show an article's pictures in Reader View (fetched without cookies)."),
     # Read Aloud

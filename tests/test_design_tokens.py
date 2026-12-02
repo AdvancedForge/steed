@@ -409,6 +409,7 @@ class TypeTests(unittest.TestCase):
             "passwords.css",
             "userscripts.css",
             "agents.css",
+            "reader.css",
         ]
         small = {
             name: [size for size in font_sizes((WEB / name).read_text()) if size < 12]

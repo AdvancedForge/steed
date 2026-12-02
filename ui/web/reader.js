@@ -3,6 +3,8 @@ const $ = id => document.getElementById(id);
 // dark), and wiring it made every click set the colours back (Sepia and Dark
 // did nothing: everyday review, round 9).
 const themeButtons = [...document.querySelectorAll('.themes button[data-theme]')];
+const fontButtons = [...document.querySelectorAll('.fonts button[data-font]')];
+const widthButtons = [...document.querySelectorAll('.widths button[data-width]')];
 let state = null, bridge = null, sequence = 0, context = null;
 function command(action, extra = {}) {
   if (!bridge || !state) return;
@@ -106,14 +108,15 @@ function openNote(span) {
   $('note-text').focus();
 }
 function closeNote() { noting = null; $('note-editor').hidden = true; }
-// Highlight is greyed until words are selected, and says so when clicked
-// (a greyed button that did nothing puzzled the AI review, round 9).
+// Highlight shows once words in the article are selected (a greyed button
+// puzzled the AI review, round 9, and the design reviews); a click without
+// any still says how.
 let hintTimer = null;
 function hint(text) {
   $('hint').textContent = text; $('hint').hidden = false;
   clearTimeout(hintTimer); hintTimer = setTimeout(() => { $('hint').hidden = true; }, 4000);
 }
-document.addEventListener('selectionchange', () => { $('highlight').setAttribute('aria-disabled', String(!selected())); });
+document.addEventListener('selectionchange', () => { $('highlight').hidden = !selected(); });
 $('highlight').onmousedown = event => event.preventDefault();  // Keeps the selection.
 $('highlight').onclick = () => {
   const span = selected();
@@ -144,7 +147,12 @@ window.steedUI = {render(next) {
   if (backdrop) root.setProperty('--reader-photo', `url("${backdrop}")`); else root.removeProperty('--reader-photo');
   document.documentElement.classList.toggle('reader-photo', !!backdrop);
   document.documentElement.style.setProperty('--reader-size', next.size + 'px');
+  document.documentElement.style.setProperty('--reader-width', next.width + 'ch');
+  document.documentElement.dataset.face = next.font;  // Not data-font: the bar's buttons are.
+  $('size').textContent = String(next.size);
   for (const button of themeButtons) button.setAttribute('aria-checked', String(button.dataset.theme === next.theme));
+  for (const button of fontButtons) button.setAttribute('aria-checked', String(button.dataset.font === next.font));
+  for (const button of widthButtons) button.setAttribute('aria-checked', String(Number(button.dataset.width) === next.width));
   // One article per reader page; settings changes keep the reading position.
   if (shown !== next.context) { shown = next.context; marked = ''; render(next.article); }
   paintHighlights(next.highlights || []);
@@ -156,7 +164,8 @@ window.steedUI = {render(next) {
     else if (image.src) image.parentElement.hidden = false;
   }
   $('images').setAttribute('aria-pressed', String(next.show_images));
-  $('close').textContent = next.exit_key ? `Exit reader (${next.exit_key})` : 'Exit reader';
+  const exit = next.exit_key ? `Exit reader (${next.exit_key})` : 'Exit reader';
+  $('close').title = exit; $('close').setAttribute('aria-label', exit);
   return true;
 }};
 $('smaller').onclick = () => command('size', {step: -1});
@@ -164,6 +173,8 @@ $('larger').onclick = () => command('size', {step: 1});
 $('close').onclick = () => command('close');
 $('images').onclick = () => command('images', {show: !state.show_images});
 for (const button of themeButtons) button.onclick = () => command('theme', {theme: button.dataset.theme});
+for (const button of fontButtons) button.onclick = () => command('font', {font: button.dataset.font});
+for (const button of widthButtons) button.onclick = () => command('width', {width: Number(button.dataset.width)});
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape') return;
   event.preventDefault();
