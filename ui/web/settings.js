@@ -33,7 +33,7 @@ function renderProfiles(profiles) {
     }
     const help = document.createElement('p'); help.className = 'help'; help.textContent = profile.reason || 'Separate accounts, cookies and saved tabs.';
     const buttons = document.createElement('div'); buttons.className = 'inline-actions';
-    for (const [label, action, allowed] of [['Switch', 'switch', !profile.current], ['New window', 'open_window', true], ['Rename', 'rename_form', profile.can_mutate], ['Archive', 'archive', profile.can_mutate]]) {
+    for (const [label, action, allowed] of [['Switch', 'switch', !profile.current], ['New window', 'open_window', true], ['Rename', 'rename_form', profile.can_mutate], ['Delete', 'archive', profile.can_mutate]]) {
       const button = document.createElement('button'); button.textContent = label; button.dataset.action = action; button.dataset.profile = profile.id; button.dataset.unavailable = String(!allowed); button.disabled = !allowed; buttons.append(button);
     }
     row.append(header, help, buttons); list.append(row);
@@ -93,7 +93,7 @@ window.steedUI = {render(next) {
   // The bar only says something: what was saved, or that typing is saved
   // when you leave the field.
   document.body.classList.toggle('settings-clean', !next.dirty && !next.review && !next.error && !notice);
-  text('profile-intent', {rename: 'Choose an inactive profile below, then select Rename.', archive: 'Choose an inactive profile below, then select Archive.', switch: 'Switch here or use the Profile quick-switch shortcuts.'}[next.intent] || '');
+  text('profile-intent', {rename: 'Choose an inactive profile below, then select Rename.', archive: 'Choose an inactive profile below, then select Delete. Its data is kept, so it can be recovered.', switch: 'Switch here or use the Profile quick-switch shortcuts.'}[next.intent] || '');
   for (const b of document.querySelectorAll('[data-destination]')) b.dataset.unavailable = String(!next.window_links);
   $('create-profile').dataset.unavailable = String(!next.profiles_available);
   $('customize-newtab').dataset.unavailable = String(!next.window_links || next.private);
@@ -102,9 +102,9 @@ window.steedUI = {render(next) {
   document.querySelector('.settings-shell').inert = !!next.review;
   if (next.review) {
     const rename = next.review.kind === 'rename';
-    text('review-title', rename ? `Rename “${next.review.source}”?` : `Archive “${next.review.source}”?`);
-    text('review-description', rename ? `The new name will be “${next.review.name}”. This keeps the profile's browsing data and existing identity.` : 'Its folder will move to deleted_profiles in the browser data directory and can be recovered. Other profiles are kept. This action happens immediately.');
-    text('confirm-review', rename ? 'Rename profile' : 'Archive profile');
+    text('review-title', rename ? `Rename “${next.review.source}”?` : `Delete “${next.review.source}”?`);
+    text('review-description', rename ? `The new name will be “${next.review.name}”. This keeps the profile's browsing data and existing identity.` : 'It leaves your profiles at once. Its data (history, cookies, passwords, extensions) is kept: its folder moves to deleted_profiles in Steed\'s data folder, so it can be recovered. Other profiles are not touched.');
+    text('confirm-review', rename ? 'Rename profile' : 'Delete profile');
     if (reviewId !== next.review.id) $('cancel-review').focus();
   }
   reviewId = next.review?.id || null;

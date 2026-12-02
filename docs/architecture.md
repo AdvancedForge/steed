@@ -366,7 +366,7 @@ the last working rules.
 - Google account sign-in was reported working on October 1, 2026; restart persistence, third-party sign-in, and the broader desktop acceptance checklist remain pending. Google can reject embedded browsers independently of the user-agent override.
 - Global-cookie inheritance intentionally preserves unknown/local ownership and excludes partitioned identities; it is not full browser-session synchronization. With `global_cookie_sharing_apply_on_startup` disabled, sharing stays inactive until you switch profile or opt a site back in.
 - Ad blocking requires downloading full lists for broad coverage and does not enable scriptlets or resource redirects.
-- Active profiles must be switched away from in every window before rename/archive. Archived profile data is recoverable under `~/.custom_browser/deleted_profiles/`.
+- Active profiles must be switched away from in every window before rename/delete. A deleted profile's data is kept and recoverable under `~/.custom_browser/deleted_profiles/` (Settings and the Profile menu both say Delete, and that its data is kept).
 - Tab sessions are saved per profile; the most recently saved window supplies that profile's restored session.
 - A window always keeps at least one tab, so the final tab cannot be closed or restored.
 - Remembered website approvals affect future requests; forgetting cannot guarantee

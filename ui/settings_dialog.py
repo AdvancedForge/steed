@@ -336,7 +336,7 @@ class SettingsDialog(QDialog):
 
     def _block_reason(self, name):
         if name in ("global", "search"):
-            return "Built-in profiles cannot be renamed or archived."
+            return "Built-in profiles cannot be renamed or deleted."
         if name == self.config.default_profile:
             return (
                 "Choose another startup profile before renaming or archiving this one."
@@ -605,7 +605,10 @@ class SettingsDialog(QDialog):
             success = f"Renamed {name} to {review['name']}."
         else:
             ok = self.manager.delete_profile(name)
-            success = f"Archived {name}. It can be recovered from deleted_profiles in the browser data directory."
+            success = (
+                f"Deleted {name}. Its data is kept in deleted_profiles in Steed's "
+                "data folder, so it can be recovered."
+            )
         if not ok:
             raise ValueError(
                 "The profile is still in use, its name is unavailable, or its files could not be changed. Switch other windows and agent views away, then try again."

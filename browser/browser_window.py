@@ -1535,7 +1535,7 @@ class BrowserWindow(QMainWindow):
             (
                 manage_profiles,
                 "All your profiles in Settings: switch, open one in a new window, "
-                "rename or archive",
+                "rename or delete (its data is kept)",
             ),
             (
                 self.profile_windows_menu.menuAction(),
@@ -1546,6 +1546,11 @@ class BrowserWindow(QMainWindow):
                 new_profile_window,
                 "Make a new profile and open it in a window of its own; this "
                 "window keeps its profile",
+            ),
+            (
+                delete_profile_action,
+                "Delete a profile in Settings; its data is kept, so it can be "
+                "recovered",
             ),
         ):
             action.setStatusTip(text)

@@ -2181,11 +2181,14 @@ one Steed starts with), as Settings → Profile does. In **Open Profile in New
 Window** the window's own is marked "(this window's profile)". Style → Layout
 can hide it.
 
-Rename and archive show a review with the exact profile and proposed change.
-Archiving moves its complete directory to `deleted_profiles` for recovery.
-Built-in profiles cannot be renamed or archived; profiles in use by windows or
-agents must be released first. To rename/archive the startup profile, choose
-another startup profile first. These actions, like every change in Settings,
+Rename and Delete show a review with the exact profile and proposed change.
+**Delete** (the same in Settings → Profile and the Profile menu's **Delete
+Profile…**) takes the profile out of your profiles but keeps its data: its
+complete directory moves to `deleted_profiles` in Steed's data folder, so it
+can be recovered, and the review and the menu say so. Built-in profiles
+cannot be renamed or deleted; profiles in use by windows or agents must be
+released first. To rename or delete the startup profile, choose another
+startup profile first. These actions, like every change in Settings,
 happen immediately.
 
 ### Incognito

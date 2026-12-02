@@ -9,6 +9,7 @@ from unittest.mock import patch
 import test_task_profiles as fixtures
 from PyQt6 import sip
 from PyQt6.QtCore import QPoint, QRect, Qt
+from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import QDialog
 
 from browser.browser_window import BrowserWindow
@@ -1382,14 +1383,37 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertIn("Renamed", self.manager.list_profiles())
 
     def test_archive_is_reviewed_and_recoverable(self):
-        _, dialog = self.loaded(section="profile")
+        window, dialog = self.loaded(section="profile")
         marker = self.manager.get_profile_path("work") / "synthetic-marker"
         marker.write_text("recover me")
+        # One word for one thing: the profile menu's Delete Profile… is
+        # Settings' Delete, and both say the data is kept (Settings said
+        # Archive: power, round 9).
+        token = self.profile_row(dialog, "work")["id"]
+        row = (
+            f'document.querySelector(\'[data-profile="{token}"]'
+            " button[data-action=archive]').textContent"
+        )
+        self.assertEqual(self.value(dialog, row), "Delete")
+        menu = next(
+            a for a in window.findChildren(QAction) if a.text() == "Delete Profile…"
+        )
+        self.assertIn("data is kept", menu.statusTip())
         self.profile_click(dialog, "work", "archive")
         self.wait_for(lambda: dialog.state["review"] is not None)
         self.assertTrue(marker.exists())
+        said = self.value(
+            dialog,
+            "[...['review-title', 'review-description', 'confirm-review']]"
+            ".map(id => document.getElementById(id).textContent)",
+        )
+        self.assertEqual(said[0], "Delete “work”?")
+        self.assertIn("data (history, cookies, passwords, extensions) is kept", said[1])
+        self.assertEqual(said[2], "Delete profile")
+        self.assertNotIn("rchive", " ".join(said))
         self.click(dialog, "confirm-review")
         self.wait_for(lambda: "work" not in self.manager.list_profiles())
+        self.assertIn("Its data is kept", dialog.state["notice"])
         recovered = list(
             (self.config.config_dir / "deleted_profiles").glob(
                 "work-*/synthetic-marker"
@@ -1410,7 +1434,7 @@ class HtmlSettingsTests(unittest.TestCase):
         old_storage.mkdir(parents=True, exist_ok=True)
         (old_storage / "late-engine-fixture").write_text("old identity")
         self.assertNotIn("work", self.manager.list_profiles())
-        with self.assertRaisesRegex(ValueError, "renamed or archived"):
+        with self.assertRaisesRegex(ValueError, "renamed or deleted"):
             self.registry.get("work")
         self.assertTrue(self.manager.create_profile("work"))
         fresh = self.registry.get("work")
