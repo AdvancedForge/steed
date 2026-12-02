@@ -42,6 +42,9 @@
 .workspace .options summary { padding: 12px 10px 8px; font-size: 12px; }
 .workspace .options-content { padding: 0 10px 10px; max-height: none; min-height: 0; }
 .workspace #model-control select { margin-bottom: 8px; }
+/* What the chosen model is for ("Fast, for everyday questions."), under it. */
+.workspace .model-hint { margin: -4px 0 8px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.workspace .welcome .model-hint { margin: 0; max-width: 380px; }
 .workspace #model-control .link-button { margin-bottom: 4px; }
 .workspace .cost-ask select { margin-bottom: 8px; }
 /* A chat's cost: one short line; its details open below it on a click. */

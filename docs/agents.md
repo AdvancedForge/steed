@@ -964,14 +964,21 @@ chat's), and Steed remembers it per agent (`agent_models` in
   keeps its own).
 - **Other model…** on any of them takes a model name you type (the agent must
   know it).
-- Each model says in a few words what it is for, where Steed knows it: Claude
-  Code's (**Fable · most capable, slowest, uses the most**, **Haiku · fastest,
-  uses the least**…) and what Codex says of each of its own ("Fast and
-  affordable model for easier tasks"). Each model list (by the message box,
-  under **Start a chat**, and in Settings and tools) shows them while it is
-  open, and the chosen model's name once closed, so it reads whole at the
-  sidebar's width ("GPT-6.1 Terra (default)"); pointing at it shows what the
-  chosen one is for.
+- Each model says in a few plain words what it is for, where Steed knows it,
+  in the same words for every agent: **the largest: careful and slower, uses
+  the most** (Fable, Codex's "most capable" model), **careful and slower, uses
+  more** (Opus), **fast, for everyday questions** (Sonnet, Codex's "go-to"
+  model), **quick and light** (Codex's "efficient" model), **fast and light,
+  uses the least** (Haiku, Codex's "fast and affordable" one), with **older;**
+  before them for a previous generation. Codex's are read from what it says
+  of each of its models; one that fits none keeps Codex's own words. Each
+  model list (by the message box, under **Start a chat**, and in Settings and
+  tools) shows them while it is open, and the chosen model's name once
+  closed, so it reads whole at the sidebar's width ("GPT-6.1 Terra
+  (default)"); under **Start a chat** and in Settings and tools the chosen
+  one's words show under it ("Quick and light."), without opening the list
+  (round 12, ai: the names alone said nothing of which is fast, cheap or
+  careful); pointing at the one by the message box shows what it is for.
 
 Models you added yourself (On this computer, With your API key) are one model
 each, chosen in Agents → Models. The quick helpers (Help me write, Find a Page

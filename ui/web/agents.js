@@ -688,7 +688,7 @@ function renderAgents(next) {
   // Chats are off (private browsing, or unavailable): nothing offers to
   // start one, so no agent, model or other way in shows either.
   visible("more-ways", next.available);
-  if (!current) { visible("welcome-model-row", false); return; }
+  if (!current) { for (const id of ["welcome-model-row", "welcome-model-hint", "model-hint"]) visible(id, false); return; }
   $("agent").value = current.id;
   $("welcome-agent").value = current.id;
   showChosen("agent"); showChosen("welcome-agent", "Agent: ");
@@ -706,6 +706,12 @@ function renderAgents(next) {
     // In Settings and tools it is the one new chats start with (the open
     // chat's is the one by the message box); under Start, the new chat's.
     showChosen(id, id === "model" ? "Model for new chats: " : "Model: ");
+    // What the chosen model is for, in plain words, under it: seen without
+    // opening the list (round 12, ai: "GPT-6.1 Terra (default)", Astra and
+    // Fable said nothing of which is fast, cheap or careful).
+    const said = (current.hints || {})[next.new_model || ""] || "";
+    text(`${id}-hint`, said ? said[0].toUpperCase() + said.slice(1) + "." : "");
+    visible(`${id}-hint`, !!said && current.models.length > 1 && (id === "model" || next.available));
   }
   visible("model-row", current.models.length > 1);
   visible("welcome-model-row", next.available && current.models.length > 1);

@@ -164,6 +164,65 @@ class ChoiceTests(unittest.TestCase):
         self.assertFalse([label for label in labels if re.search(r"\d-[A-Z]", label)])
         self.assertEqual(agent_models.display_name("gpt-6.2-sol"), "gpt-6.2-sol")
 
+    def test_each_model_says_what_it_is_for_in_plain_words(self):
+        # Round 12 (ai): "GPT-6.1 Terra (default)", Astra, Fable: nothing said
+        # which is fast, cheap or careful. What Codex says of its models (its
+        # model/list, as kept), in the same plain words as Claude's aliases.
+        config = Config()
+        remember_list(
+            config,
+            "codex",
+            [
+                (
+                    "gpt-6.2-sol",
+                    "GPT-6.2-Sol",
+                    "Fast, go-to model for coding and everyday work",
+                ),
+                (
+                    "gpt-6.2-astra",
+                    "GPT-6.2-Astra",
+                    "Our most capable model for complex coding and professional work",
+                ),
+                (
+                    "gpt-6.1-terra",
+                    "GPT-6.1 Terra",
+                    "Efficient model that excels at visual understanding and agentic tasks",
+                ),
+                (
+                    "gpt-6-luna",
+                    "GPT-6-Luna",
+                    "Fast and affordable model for easier tasks",
+                ),
+                (
+                    "gpt-6-astra",
+                    "GPT-6-Astra",
+                    "Previous generation model for complex coding and research",
+                ),
+                ("gpt-5.6-luna", "GPT-5.6-Luna", "Legacy fast model for simpler tasks"),
+                ("gpt-x", "GPT-X", "Experimental preview"),
+            ],
+            "gpt-6.1-terra",
+        )
+        with patch.object(agent_models, "codex_configured_model", return_value=None):
+            hints = agent_models.hints(config, "codex")
+        self.assertEqual(
+            hints,
+            {
+                "gpt-6.2-sol": "fast, for everyday questions",
+                "gpt-6.2-astra": "the largest: careful and slower, uses the most",
+                "gpt-6.1-terra": "quick and light",
+                "gpt-6-luna": "fast and light, uses the least",
+                "gpt-6-astra": "older; careful and slower, uses more",
+                "gpt-5.6-luna": "older; fast and light, uses the least",
+                "gpt-x": "Experimental preview",  # Its own words, when none fit.
+                "": "quick and light",  # The default's, by its entry.
+            },
+        )
+        self.assertEqual(
+            agent_models.hints(config, "claude")["fable"],
+            "the largest: careful and slower, uses the most",
+        )
+
     def test_broken_settings_are_ignored(self):
         config = Config(
             agent_models={"codex": "bad name!"},

@@ -2678,14 +2678,13 @@ class HtmlAgentTests(unittest.TestCase):
                 "GPT-6.1 Terra (default)",
                 True,
                 [
-                    "GPT-6.1 Terra (default) · Efficient model for everyday tasks and"
-                    " quick questions",
-                    "GPT-6.2 Sol · Frontier model for complex work",
+                    # In plain words (round 12), from what Codex says of each.
+                    "GPT-6.1 Terra (default) · quick and light",
+                    "GPT-6.2 Sol · the largest: careful and slower, uses the most",
                     "Other model…",
                 ],
                 "GPT-6.1 Terra (default)",
-                "Model: GPT-6.1 Terra (default) · Efficient model for everyday tasks"
-                " and quick questions",
+                "Model: GPT-6.1 Terra (default) · quick and light",
             ],
         )
         # Opened, the box keeps its place (the long words don't push Model
@@ -2738,13 +2737,33 @@ class HtmlAgentTests(unittest.TestCase):
                     self.value(sidebar, f"({texts})('welcome-model')")
                     == [
                         "Claude Code's default",
-                        "Fable · most capable, slowest, uses the most",
-                        "Opus · very capable, uses more",
-                        "Sonnet · fast and capable, for everyday work",
-                        "Haiku · fastest, uses the least",
+                        # Plain words, the same for every agent (round 12,
+                        # ai: the names said nothing of fast, cheap, careful).
+                        "Fable · the largest: careful and slower, uses the most",
+                        "Opus · careful and slower, uses more",
+                        "Sonnet · fast, for everyday questions",
+                        "Haiku · fast and light, uses the least",
                         "Other model…",  # Your own, as before.
                     ]
                 )
+            )
+            # The one chosen says what it is for under it, without opening
+            # the list.
+            hint = "document.getElementById('welcome-model-hint')"
+            self.assertTrue(self.value(sidebar, hint + ".hidden"))  # Not known.
+            sidebar.set_model("haiku")
+            self.wait_for(
+                lambda: (
+                    self.value(sidebar, hint + ".textContent")
+                    == "Fast and light, uses the least."
+                )
+            )
+            self.assertFalse(self.value(sidebar, hint + ".hidden"))
+            self.assertEqual(
+                self.value(
+                    sidebar, "document.getElementById('model-hint').textContent"
+                ),
+                "Fast and light, uses the least.",
             )
             # Codex's: what Codex says of each.
             agent_models.remember_list(
@@ -2766,16 +2785,21 @@ class HtmlAgentTests(unittest.TestCase):
             )
             sidebar.set_agent("codex")
             sidebar._publish()
+            # In the same plain words, from what Codex says of each.
             self.wait_for(
                 lambda: (
-                    "GPT-6 Astra · Frontier intelligence for the most demanding work"
+                    "GPT-6 Astra · the largest: careful and slower, uses the most"
                     in self.value(sidebar, f"({texts})('model')")
                 )
             )
             # The default once, with what it is for.
             self.assertIn(
-                "GPT-6 Luna (default) · Fast and affordable model for easier tasks",
+                "GPT-6 Luna (default) · fast and light, uses the least",
                 self.value(sidebar, f"({texts})('model')"),
+            )
+            self.assertEqual(
+                self.value(sidebar, hint + ".textContent"),
+                "Fast and light, uses the least.",
             )
         # By the message box: the name, and the hints while its list is open.
         names = self.value(
