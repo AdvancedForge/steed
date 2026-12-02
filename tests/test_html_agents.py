@@ -260,9 +260,10 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(lambda: glowing()[0] == 0)
         # The page no longer has those words: Steed says so.
         tab.setHtml(
-            "<title>Horse</title><p>Changed.</p>", QUrl("https://horses.example/horse")
+            "<title>Horse, changed</title><p>Changed.</p>",
+            QUrl("https://horses.example/horse"),
         )
-        self.wait_for(lambda: tab.title() == "Horse")
+        self.wait_for(lambda: tab.title() == "Horse, changed")
         sidebar.highlight_on_page(
             "Horses are able to sleep both standing up and lying down",
             "https://horses.example/horse",
