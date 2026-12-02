@@ -1,4 +1,4 @@
-"""Sync between computers through a folder you choose (Tools → More Tools → Sync…).
+"""Sync between computers through a folder you choose (Tools → Import and Sync → Sync…).
 
 Each computer writes its own file, <folder>/steed-sync/device-<id>.json, and
 reads the others'; a folder kept in step by Syncthing, Nextcloud, Dropbox or a
@@ -582,7 +582,7 @@ class SyncService(QObject):
         }
 
     def run(self):
-        """Sync now; returns the status shown in Tools → More Tools → Sync…."""
+        """Sync now; returns the status shown in Tools → Import and Sync → Sync…."""
         folder = self.folder
         if folder is None or self._running:
             return self.status

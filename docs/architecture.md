@@ -447,7 +447,7 @@ future work. Implementation order and status live in [ROADMAP.md](../ROADMAP.md)
 
 Layout settings change the presentation of the browser chrome and nothing else.
 They are a section of the Style page (`steed:style`; `steed:layout` and
-**Tools → Layout Settings…** open Style there; until round 9 Layout was a page
+**Tools → Customize → Layout Settings…** open Style there; until round 9 Layout was a page
 of its own), or use **View → Reset Layout** to return to today's defaults. The first milestone covers manual editing:
 
 - Show, hide and reorder the address bar buttons (Back, Forward, Reload, Home,
@@ -554,7 +554,7 @@ both disk and in-memory settings on failure.
 
 ### Native quick-action panels and browser text — implemented
 
-Open **Style → Layout → Quick-action panels** (Tools → Layout Settings… opens
+Open **Style → Layout → Quick-action panels** (Tools → Customize → Layout Settings… opens
 it there) and click **Add a panel**. Set a name, above or below the page and a
 plain or accent look; tick one to eight actions and use ↑ and ↓ to arrange
 them. Add up to two panels. Each change is saved for all windows as you make it

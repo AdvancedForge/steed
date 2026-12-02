@@ -111,7 +111,7 @@ class ProfileRegistry(QObject):
         from browser import secure_dns
 
         secure_dns.apply(config)
-        # Bitwarden, once unlocked in Steed (Tools → More Tools → Bitwarden…).
+        # Bitwarden, once unlocked in Steed (Tools → Import and Sync → Bitwarden…).
         self.bitwarden = None
         from browser.passkeys import Passkeys
 

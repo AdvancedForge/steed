@@ -1,4 +1,4 @@
-"""Settings → General → Search keywords (also Tools → More Tools → Search
+"""Settings → General → Search keywords (also Tools → Customize → Search
 Keywords…): built-in and your own address bar keywords, to add, change or
 remove."""
 

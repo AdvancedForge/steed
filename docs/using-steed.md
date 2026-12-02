@@ -81,7 +81,7 @@ opens `steed:config`, every setting Steed keeps by its name, for advanced use
 (see [Configuration](configuration.md)). A typed `data:` or `view-source:` address opens as typed, spaces and
 all, as in Chrome (never searched, nor sent ahead as suggestions).
 
-Open **Tools → Customize New Tab**, or click Customize on a built-in page:
+Open **Tools → Customize → Customize New Tab**, or click Customize on a built-in page:
 
 - Check and drag sections to choose their presence and order: search, local
   background image, bookmarks, recently closed tabs, recent visits and news.
@@ -100,7 +100,7 @@ Open **Tools → Customize New Tab**, or click Customize on a built-in page:
   page. Both pages save together. The copied source is limited to 256 KB.
   Inline CSS/JavaScript and embedded data/blob images work. External resources
   cannot be loaded directly; ordinary links and HTTP(S) search-form navigation
-  still work. Tools → Customize New Tab remains available even when your
+  still work. Tools → Customize → Customize New Tab remains available even when your
   replacement has no Customize link.
 - For dashboards, a custom page can ask Steed for data with `fetch()`:
   `steed://newtab/api/fetch?url=<encoded https address>` (web data, no cookies,
@@ -319,7 +319,7 @@ There is no general-purpose HTML app capability bridge in this milestone.
 - `Ctrl+Shift+U`: Read the selection or the article aloud (again: stop)
 - `Ctrl+Shift+F`: Search what you've read
 
-Every shortcut can be changed: **Tools → Keyboard Shortcuts…** (also Settings →
+Every shortcut can be changed: **Tools → Customize → Keyboard Shortcuts…** (also Settings →
 General → Keyboard shortcuts, and Settings → Everything; searching Settings for
 "shortcut", "keys" or "hotkey" finds it) lists every
 command with its shortcut; **Change…** (press the new keys), **No shortcut**,
@@ -375,10 +375,12 @@ shortcut, and Reader View's Exit button, show the one the command has now.
 
 The menu bar has six categories, in this order:
 
-- **Tools:** Print; Settings, Keyboard Shortcuts and Search Keywords;
-  Passwords, Fill Login, Bitwarden, Downloads and Extensions; importing from
-  another browser, Sync and clearing browsing data; User Scripts & Styles, Ad
-  Blocking, Website Permissions and Dictation; Help and Quit (Close Window is
+- **Tools:** at most about seven items to a group, each group one kind:
+  Print and Settings; Passwords, Fill Login, Downloads, Ad Blocking, Website
+  Permissions, User Scripts & Styles and Clear Browsing Data; Extensions and
+  Dictation; then **Customize ▸** (Customize New Tab, Layout Settings,
+  Keyboard Shortcuts, Search Keywords), **Import and Sync ▸** (Import from
+  Another Browser, Sync, Bitwarden), Help and Quit (Close Window is
   under Tabs). Opened from the ☰ menu it leaves out what the ☰ menu shows
   itself (Print, Settings, Downloads, Quit), and every panel is as tall as its
   rows, moved up to fit on the screen rather than scrolling.
@@ -757,7 +759,7 @@ closes either, as a popup closes. In the panel you can choose:
   Customize New Tab is the first row of the menu and opens the same panel in
   place (the gear stays when the New Tab ☰ menu is turned off in Style).
 
-**More options…** (also Tools → Customize New Tab…) opens the full dialog
+**More options…** (also Tools → Customize → Customize New Tab…) opens the full dialog
 with the classic sections, a feed, a custom colour and your own HTML.
 
 ### Your own steed: pages
@@ -1411,7 +1413,7 @@ space). **Complete addresses as you type** in Settings turns it off.
 
 ### Importing from another browser
 
-**Tools → Import from Another Browser…** (also **Settings → General → Import
+**Tools → Import and Sync → Import from Another Browser…** (also **Settings → General → Import
 from another browser**, and Import in Settings → Everything) lists the Chrome, Chromium, Brave,
 Edge, Vivaldi and Firefox profiles on this computer (including Snap and Flatpak
 installs, by each browser's own profile names) and imports into the current
@@ -1629,7 +1631,7 @@ every start, and Steed switches back on the ones you left on
 (`extensions.json`). Incognito windows have none, and no puzzle button.
 
 **Sync.** Extensions from the Chrome Web Store sync with your other computers
-(Tools → Sync…): each computer downloads and installs the ones another
+(Tools → Import and Sync → Sync…): each computer downloads and installs the ones another
 added, removes the ones another removed and follows switching on and off,
 without asking again. A download that fails is tried again at the next sync or
 start. Extensions added from a folder or file stay on their computer.
@@ -1642,7 +1644,7 @@ does not expose the builder's constructor, so `browser/webengine.py` calls Qt's 
 
 ### Sync between computers
 
-**Tools → Sync…** keeps your computers in step through a folder you choose
+**Tools → Import and Sync → Sync…** keeps your computers in step through a folder you choose
 that reaches all of them: one kept in step by Syncthing, Nextcloud or Dropbox,
 or a USB stick. Nothing goes to a Steed server. It syncs **bookmarks**, **saved
 groups**, the **reading list** (with its offline articles) and your **search
@@ -2056,7 +2058,7 @@ for a passkey (WebAuthn "conditional" requests, which Chrome answers from the
 username field's autofill), Steed shows a bar, **Sign in to example.com with a
 saved passkey?**; **Choose…** lists your accounts, and the bar goes when you
 switch tabs, the page moves on or the site cancels. Passkeys sync with your
-other computers along with passwords (Tools → Sync…, with the sync
+other computers along with passwords (Tools → Import and Sync → Sync…, with the sync
 passphrase), sealed in the sync folder. Not possible here: using a passkey from
 a phone by QR code (that needs Bluetooth and Google's relay).
 

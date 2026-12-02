@@ -1,4 +1,4 @@
-"""Tools → Import from Another Browser…: bookmarks, history and open tabs,
+"""Tools → Import and Sync → Import from Another Browser…: bookmarks, history and open tabs,
 and how to bring passwords (browsers only hand them out as an exported file)."""
 
 from PyQt6.QtWidgets import (

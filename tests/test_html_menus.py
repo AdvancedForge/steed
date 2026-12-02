@@ -872,7 +872,9 @@ class HtmlMenuTests(unittest.TestCase):
         # foot, and Bitwarden, Sync, Dictation and Search Keywords were
         # buried under Tools → More Tools (power review, round 10). Tools is
         # as tall as its rows (within the screen), leaves out what the ☰
-        # menu shows itself, and has those four in it.
+        # menu shows itself, and has those four in it or in a sub-menu named
+        # for their kind. It had 17 items in one list, Bitwarden and Sync
+        # beside Customize New Tab (design review): at most seven a group.
         from ui.html_menu import ROW, SEPARATOR
 
         window = self.window()
@@ -889,8 +891,25 @@ class HtmlMenuTests(unittest.TestCase):
             "[...document.querySelectorAll('nav > *')].map(n => n.tagName === 'HR'"
             " ? '---' : n.querySelector('.label').textContent)",
         )
-        for item in ("Bitwarden…", "Sync…", "Dictation", "Search Keywords…"):
-            self.assertIn(item, labels)
+        groups = "\n".join(labels).split("\n---\n")
+        self.assertLessEqual(max(len(group.split("\n")) for group in groups), 7)
+        self.assertLessEqual(len([label for label in labels if label != "---"]), 11)
+        self.assertIn("Dictation", labels)
+        kinds = {
+            "Customize": (
+                "Customize New Tab…",
+                "Keyboard Shortcuts…",
+                "Search Keywords…",
+            ),
+            "Import and Sync": ("Import from Another Browser…", "Sync…", "Bitwarden…"),
+        }
+        menus = {a.text(): a.menu() for a in window._layout_menus["general"].actions()}
+        for kind, items in kinds.items():
+            self.assertIn(kind, labels)
+            inside = [a.text() for a in menus[kind].actions()]
+            for item in items:
+                self.assertIn(item, inside)
+                self.assertNotIn(item, labels)
         for item in ("More Tools", "Print…", "Settings…", "Downloads…", "Quit Steed"):
             self.assertNotIn(item, labels)
         self.assertNotEqual(labels[0], "---")
@@ -1486,7 +1505,10 @@ class HtmlMenuTests(unittest.TestCase):
         self.wait_for(lambda: window._html_menu is not None)
         menu = window._html_menu
         self.ready(menu)
-        self.click_row(menu, "Keyboard Shortcuts…")
+        self.click_row(menu, "Customize")
+        self.wait_for(lambda: menu.child is not None)
+        self.ready(menu.child)
+        self.click_row(menu.child, "Keyboard Shortcuts…")
         self.wait_for(lambda: bool(window._html_dialogs))
         self.wait_for(
             lambda: (

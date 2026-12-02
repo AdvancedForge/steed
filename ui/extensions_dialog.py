@@ -43,7 +43,7 @@ class ExtensionsDialog(HtmlSettingsDialog):
             "Password managers: Bitwarden's extension installs and runs here, but "
             "filling logins with it has not been checked yet. 1Password's has not "
             "been tried. Steed's own Passwords can import from either, and "
-            "Tools → More Tools → Bitwarden… fills logins straight from your Bitwarden "
+            "Tools → Import and Sync → Bitwarden… fills logins straight from your Bitwarden "
             "vault."
         )
         managers.setWordWrap(True)
