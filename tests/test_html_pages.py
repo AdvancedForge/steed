@@ -36,6 +36,30 @@ class HtmlPageTests(unittest.TestCase):
         self.wait_for(lambda: self.value(controller, "!!state"))
         return window, tab, controller
 
+    def test_the_colour_swatches_show_the_colours_in_use(self):
+        # Navy and blue defaults showed over the brown theme the New Tab
+        # photo gave the pages (power, round 9): each swatch shows what the
+        # pages wear.
+        from services.page_style import palette
+
+        window, _, controller = self.loaded()
+        styles = controller.styles
+        pages = window.profile_manager.registry.start_pages
+        dark = styles.dark("global")
+        with patch.object(pages, "theme_tint", return_value="#8a5a3c"):
+            in_use = styles.base_palette("global", dark)
+            controller.publish()
+            self.wait_for(
+                lambda: (
+                    self.value(controller, "$('color-bg') && $('color-bg').value")
+                    == in_use["bg"]
+                )
+            )
+        self.assertNotEqual(in_use["bg"], palette(dark)["bg"])
+        self.assertEqual(
+            self.value(controller, "$('color-surface').value"), in_use["surface"]
+        )
+
     def test_style_page_sets_tab_and_toolbar_style_for_every_window(self):
         from browser.layout_preferences import preferences_from_config
 

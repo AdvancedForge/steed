@@ -27,8 +27,12 @@ function inEffect(token) {
   probe.fillStyle = '#000000'; probe.fillStyle = raw;
   return /^#[0-9a-f]{6}$/i.test(probe.fillStyle) ? probe.fillStyle : '';
 }
-let paletteCss = null;
+let paletteCss = null, paletteShown = null;
+// Each swatch shows the colour in use: yours, your CSS's, or the page's own
+// (the New Tab photo's while pages match the browser), never a default the
+// page doesn't wear.
 function paletteFields() {
+  paletteShown = JSON.stringify(state.palettes);
   const base = {...state.palettes[$('theme').value]};
   if ($('accent').value !== state.defaults.accent) { base.accent = $('accent').value; base['accent-hover'] = $('accent').value; }
   const grid = $('palette-fields'); grid.replaceChildren();
@@ -279,7 +283,8 @@ window.steedUI = {render(next) {
   if (context !== next.context) { context = next.context; sequence = 0; fill(next.values); $('all_profiles').checked = false; baseline = null; }
   guide(); chromeFields(); document.documentElement.dataset.theme = next.dark ? 'dark' : 'light';
   // Your CSS changed (applied here or elsewhere): the colours it sets follow.
-  if ((next.values.css || '') !== paletteCss) paletteFields();
+  // So do the page's own colours (a new photo).
+  if ((next.values.css || '') !== paletteCss || JSON.stringify(next.palettes) !== paletteShown) paletteFields();
   // Show newly saved values unless the user is in the middle of editing them.
   if (!layoutDirty && JSON.stringify(next.layout.values) !== layoutShown) { layoutFields(next.layout); layoutFrom = next.layout.values; baseline = null; }
   named();

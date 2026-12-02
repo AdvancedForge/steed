@@ -37,7 +37,7 @@ from browser.tab_appearance import (
     VALUE_LABELS,
     default_tabs,
 )
-from services.page_style import CHROME_FIELDS, DEFAULTS, palette, style_guide
+from services.page_style import CHROME_FIELDS, DEFAULTS, style_guide
 from services.start_pages import profile_title
 from ui.html_surface import HtmlSurface
 
@@ -173,7 +173,11 @@ class StylePage(QWidget):
                 "values": self.base,
                 "defaults": DEFAULTS,
                 "guide": style_guide(),
-                "palettes": {"light": palette(), "dark": palette(True)},
+                # The colours in use, the browser's (the photo's) among them.
+                "palettes": {
+                    "light": self.styles.base_palette(profile, False),
+                    "dark": self.styles.base_palette(profile, True),
+                },
                 "chrome_fields": CHROME_FIELDS,
                 "chrome_auto": self._automatic_colors(),
                 "profile": "Incognito · temporary for this session"

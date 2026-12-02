@@ -389,6 +389,19 @@ class PageStyle(QObject):
                 self.private = None
         self.changed.emit()
 
+    def base_palette(self, profile, dark):
+        """The page colours before your own, as Steed's pages show them: the
+        light or dark palette with your accent and, while pages match the
+        browser, its colours (the New Tab photo's). Style's swatches start
+        from these: they showed navy defaults over a brown theme."""
+        value = self.get(profile)
+        colors = palette(dark)
+        if value["accent"] != DEFAULTS["accent"]:
+            colors["accent"] = colors["accent-hover"] = value["accent"]
+        matched = self._photo_css(profile, value, dark)
+        colors.update(re.findall(r"--([\w-]+):\s*(#[0-9a-fA-F]{6})", matched))
+        return {key: colors[key] for key in COLOR_FIELDS if key in colors}
+
     def own_colors(self, profile):
         """The page colours you chose: the palette's fields, then what your
         own CSS sets at :root (last on the pages, so it wins here too).

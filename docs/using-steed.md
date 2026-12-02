@@ -1140,7 +1140,8 @@ these colours** fixes them all as they are now, so a new photo no longer
 changes the browser; **All automatic** undoes that. The New Tab page uses
 your fixed toolbar and accent too. Save changes saves, per profile (or for
 all profiles). Page colours (backgrounds, cards and text inside Steed's own
-pages) are the separate *Theme colors* above them. By default Steed's pages
+pages) are the separate *Theme colors* above them; each swatch shows the
+colour the pages wear now (yours, your CSS's, or the photo's). By default Steed's pages
 (New Tab, Welcome, Settings, Style and the other built-in pages) take their
 colours from the photo too; turn off *Steed pages take their colours from the
 New Tab photo* in Style to keep the plain theme. Theme colors you pick and
