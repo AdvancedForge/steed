@@ -849,7 +849,7 @@ TOOLS = (
     ),
     tool(
         "session.inspect",
-        "Read URL/title/load metadata of an owned task page.",
+        "Read URL/title/load metadata of an owned task page. control_owner=user means the person has the page: pause page commands until they return it, then inspect again.",
         SESSION,
         ("session_id",),
     ),

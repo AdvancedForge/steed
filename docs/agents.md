@@ -818,7 +818,17 @@ the first request of a chat went from about 61,000 characters to about 34,000.
 **All of Claude Code's (skills, subagents, workflows)** runs it as it is in a
 terminal. **Your own list…** takes its tool names, separated by commas (add
 `Skill` for your skills, `Agent` for subagents); its tool search is always
-kept, since without it every Steed tool's description would go in each request. Steed's own tools are pre-allowed in Claude Code
+kept, since without it every Steed tool's description would go in each request.
+
+What Steed tells its own chats is short for the same reason: the Steed
+connection's guide for a chat (`CHAT_INSTRUCTIONS` in `agent_mcp.py`: which
+tool is for what, waiting for decisions, asking the person, page text being
+data) is about 1,200 characters, against about 7,000 for outside agents (Claude
+Code used to cut that one at about 4,100, and Codex adds it to every Steed
+tool's description it looks up); Claude Code's and Codex's own instructions
+from Steed are about 1,300 and 1,600 (`CHAT_BASICS` in
+`services/agent_provider.py`). Each tool's description says what it needs.
+`tests/test_agent_prompt_size.py` keeps them within those sizes. Steed's own tools are pre-allowed in Claude Code
 because Steed authorizes each capability itself; starting another task and the
 conversation-reply tool are disabled. When Claude Code asks permission for one of
 its own tools (for example Bash or a file edit), Steed shows the request: **Allow
