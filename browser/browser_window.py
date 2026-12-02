@@ -362,6 +362,14 @@ class BrowserPage(webengine.Page):
         return True
 
 
+def _settle_in_its_window(tab):
+    """A long load's second look, by the window the tab is in by then (a tab
+    can move to another window while it loads)."""
+    window = getattr(tab, "browser_window", None)
+    if window is not None and not sip.isdeleted(window):
+        window._settle_load(tab)
+
+
 def _load_redirect_afresh(page, url) -> bool:
     """A site redirecting to an address Steed would change (tracking removed,
     HTTPS first) loads that address afresh, which the request filter then
@@ -11897,10 +11905,8 @@ class BrowserWindow(QMainWindow):
         if timer is None:
             timer = QTimer(tab)
             timer.setSingleShot(True)
-            # The window the tab is in by then (tabs move between windows).
-            timer.timeout.connect(lambda: tab.settle_owner._settle_load(tab))
+            timer.timeout.connect(lambda: _settle_in_its_window(tab))
             tab.settle_timer = timer
-        tab.settle_owner = self
         timer.start(LOAD_SETTLE_MS)
 
     def _settle_load(self, tab):

@@ -364,6 +364,20 @@ class EndlessLoadTests(unittest.TestCase):
         self.assertEqual(tab.url().path(), "/again")
         self.assertFalse(window.tab_bar.records[index]["loading"])
 
+    def test_a_long_load_settles_in_the_window_its_tab_moved_to(self):
+        window = self.window
+        with patch("browser.browser_window.LOAD_SETTLE_MS", 600):
+            tab = window._new_tab(url=self.origin + "/moved", return_tab=True)
+            window._new_tab(url="about:blank")
+            self.wait(lambda: tab.title() == "Endless")
+            window._move_tab_to_new_window(tab)
+            other = tab.browser_window
+            self.assertIsNot(other, window)
+            self.addCleanup(other.close)
+            self.wait(lambda: tab.load_settled)
+        self.assertTrue(tab.page().isLoading())
+        self.assertFalse(other.tab_bar.records[other.tabs.index(tab)]["loading"])
+
 
 if __name__ == "__main__":
     unittest.main()
