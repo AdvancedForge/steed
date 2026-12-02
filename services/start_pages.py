@@ -1961,14 +1961,16 @@ body.glass .browser-menu .customize summary.row { color: inherit; }
 .top-sites { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 8px; list-style: none;
   margin: 26px auto 0; padding: 0; max-width: 640px; }
 .top-sites li { position: relative; }
-.top-sites .site { display: flex; flex-direction: column; align-items: center; gap: 7px; width: 72px;
+.top-sites .site { display: flex; flex-direction: column; align-items: center; gap: 7px; width: 88px;
   color: inherit; text-decoration: none; font-size: 12.5px; }
 .top-sites .letter { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px;
   font-size: 21px; font-weight: 700; color: var(--ink); background: color-mix(in srgb, var(--surface) 82%, transparent);
   border: 1px solid color-mix(in srgb, var(--border) 60%, transparent); backdrop-filter: blur(10px);
   box-shadow: 0 10px 26px -16px #000a; transition: transform .3s cubic-bezier(.34, 1.45, .64, 1); }
 .top-sites .site:hover .letter, .top-sites .site:focus-visible .letter { transform: translateY(-2px); }
-.top-sites .name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A name reads whole ("DuckDuckGo", "Hacker News"): two lines before it is cut. */
+.top-sites .name { max-width: 100%; text-align: center; line-height: 1.25; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 body.scrim .top-sites .name { text-shadow: 0 1px 6px #0009; }
 .top-sites .remove { position: absolute; top: -6px; right: 4px; display: grid; place-items: center; width: 20px; height: 20px;
   border-radius: 50%; font-size: 13px; line-height: 1; color: var(--ink); background: var(--surface); text-decoration: none;
@@ -2318,24 +2320,63 @@ def site_name(site):
     return labels[-2] if len(labels) > 1 else site
 
 
+# A language's or a phone's version of a site (en.wikipedia.org,
+# m.youtube.com) is the same site: one tile.
+EDITION = re.compile(r"[a-z]{2}|m|mobile")
+
+
+def site_group(site):
+    """The site a host's visits count for: en.wikipedia.org and
+    m.wikipedia.org count for wikipedia.org (bbc.co.uk stays itself)."""
+    labels = site.split(".")
+    while (
+        len(labels) > 2
+        and EDITION.fullmatch(labels[0])
+        and not (len(labels) == 3 and len(labels[-1]) == 2 and len(labels[-2]) <= 3)
+    ):
+        labels = labels[1:]
+    return ".".join(labels)
+
+
 def top_sites(entries, hidden=(), count=TOP_SITES):
     """Your most visited sites, from history: [(site, address)], the site
     with the most visits to its pages first (the latest visit breaks ties).
-    Each opens at its front page."""
-    sites = {}
+    A site's editions are one site (wikipedia.org and en.wikipedia.org were
+    two tiles); each opens at the front page of the one you visit most."""
+    sites, hosts = {}, {}
     for entry in entries:
-        site = site_host(entry.url)
-        if not site or site in hidden:
+        host = site_host(entry.url)
+        site = site_group(host) if host else ""
+        if not site or site in hidden or host in hidden:
             continue
-        visits, latest, address = sites.get(site, (0, 0.0, ""))
-        scheme = QUrl(entry.url).scheme()
-        sites[site] = (
-            visits + entry.visits,
-            max(latest, entry.time),
-            address or f"{scheme}://{QUrl(entry.url).host()}/",
-        )
+        visits, latest = sites.get(site, (0, 0.0))
+        sites[site] = (visits + entry.visits, max(latest, entry.time))
+        known = hosts.setdefault(site, {})
+        front = f"{QUrl(entry.url).scheme()}://{QUrl(entry.url).host()}/"
+        known[front] = known.get(front, 0) + entry.visits
     ranked = sorted(sites.items(), key=lambda item: (-item[1][0], -item[1][1]))
-    return [(site, address) for site, (_, _, address) in ranked[:count]]
+    return [(site, max(hosts[site], key=hosts[site].get)) for site, _ in ranked[:count]]
+
+
+def site_title(site, entries):
+    """A site's name for its tile, as people know it: the site's own way of
+    writing it in its pages' titles ("DuckDuckGo", "Wikipedia"), or its front
+    page's short title ("Hacker News"), else its short name capitalised."""
+    short = site_name(site)
+    pages = [
+        e for e in entries if site_host(e.url) and site_group(site_host(e.url)) == site
+    ]
+    wanted = re.compile(rf"(?<![\w]){re.escape(short)}(?![\w])", re.IGNORECASE)
+    for entry in sorted(pages, key=lambda e: -e.visits):
+        found = wanted.search(entry.title or "")
+        if found and not found.group().islower():
+            return found.group()
+    for entry in pages:
+        if QUrl(entry.url).path() in ("", "/"):
+            first = re.split(r" [-|—·:] ", (entry.title or "").strip())[0]
+            if 0 < len(first) <= 24:
+                return first
+    return short[:1].upper() + short[1:]
 
 
 def top_sites_row(settings, entries, private, icons=None):
@@ -2351,8 +2392,9 @@ def top_sites_row(settings, entries, private, icons=None):
         )
     icons = icons or {}
 
-    def face(site):
-        data = icons.get(site, "")
+    def face(site, address):
+        # Its icon, as the site or the edition it opens showed it.
+        data = icons.get(site) or icons.get(site_host(address), "")
         if isinstance(data, str) and data.startswith("data:image/png;base64,"):
             return f'<img src="{escape(data, quote=True)}" alt="">'
         return escape(site_name(site)[0].upper())
@@ -2360,8 +2402,8 @@ def top_sites_row(settings, entries, private, icons=None):
     tiles = "".join(
         f'<li><a class="site" href="{escape(address, quote=True)}"'
         f' title="{escape(site)}" data-site="{escape(site, quote=True)}">'
-        f'<span class="letter" aria-hidden="true">{face(site)}</span>'
-        f'<span class="name">{escape(site_name(site))}</span></a>'
+        f'<span class="letter" aria-hidden="true">{face(site, address)}</span>'
+        f'<span class="name">{escape(site_title(site, entries))}</span></a>'
         f'<a class="remove" href="steed://action/topsite-remove?{urlencode({"site": site})}"'
         f' title="Remove {escape(site)} from top sites"'
         f' aria-label="Remove {escape(site)} from top sites">×</a></li>'

@@ -622,7 +622,11 @@ closes either, as a popup closes. In the panel you can choose:
   answer): your most visited sites under the search box, from your history,
   up to eight; until you have visited some, a line says they will appear
   there. A site
-  counts every visit to any of its pages, and its tile opens its front page;
+  counts every visit to any of its pages, and its editions are one site
+  (en.wikipedia.org and m.wikipedia.org count for wikipedia.org); its tile
+  opens the front page of the edition you visit most and is named as people
+  know it (the site's own spelling in its titles, "DuckDuckGo", or its front
+  page's short title, "Hacker News", on up to two lines);
   a tile shows the site's icon once a tab of the site has shown it (kept in
   the profile's `site_icons.json`, forgotten with the site's history; not in
   incognito), its first letter until then;

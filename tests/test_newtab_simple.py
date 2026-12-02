@@ -547,7 +547,7 @@ class SimpleNewTabTests(unittest.TestCase):
         self.assertIn('href="https://news.example/"', html)
         self.assertLess(html.index("news.example"), html.index("docs.example"))
         self.assertIn('aria-label="Remove news.example from top sites"', html)
-        self.assertIn('<span class="name">news</span>', html)  # Its short name.
+        self.assertIn('<span class="name">News</span>', html)  # Its short name.
         # Removing one leaves it out (its history stays); none in incognito.
         tab = self.window._new_tab(url="steed:newtab", return_tab=True)
         self.loaded(tab)
@@ -578,6 +578,46 @@ class SimpleNewTabTests(unittest.TestCase):
             (saved["top_sites"], saved["errands"], saved["hidden_sites"]),
             (True, False, ["news.example"]),
         )
+
+    def test_top_sites_are_one_tile_per_site_with_a_name_people_know(self):
+        # Everyday review: wikipedia.org and en.wikipedia.org were two tiles,
+        # and tiles read as cut-off bare domains ("duckduck…").
+        from browser.browsing_history import HistoryEntry
+        from services.start_pages import site_group, top_sites, top_sites_row
+
+        entries = [
+            HistoryEntry(
+                "https://en.wikipedia.org/wiki/Horse", "Horse - Wikipedia", 9.0, 3
+            ),
+            HistoryEntry("https://www.wikipedia.org/", "Wikipedia", 8.0, 1),
+            HistoryEntry(
+                "https://duckduckgo.com/?q=bbc+news", "bbc news at DuckDuckGo", 7.0, 2
+            ),
+            HistoryEntry("https://news.ycombinator.com/", "Hacker News", 6.0, 2),
+            HistoryEntry("https://m.youtube.com/watch?v=1", "Video - YouTube", 5.0, 1),
+            HistoryEntry("https://www.bbc.co.uk/news", "Home - BBC News", 4.0, 1),
+            HistoryEntry("https://archlinux.org/", "Arch Linux", 3.0, 1),
+        ]
+        self.assertEqual(
+            [site_group(s) for s in ("en.wikipedia.org", "bbc.co.uk", "m.youtube.com")],
+            ["wikipedia.org", "bbc.co.uk", "youtube.com"],
+        )
+        found = top_sites(entries)
+        # One Wikipedia, opening the edition you read most.
+        self.assertEqual(found[0], ("wikipedia.org", "https://en.wikipedia.org/"))
+        self.assertEqual([site for site, _ in found].count("wikipedia.org"), 1)
+        self.assertIn(("youtube.com", "https://m.youtube.com/"), found)
+        row = top_sites_row({"top_sites": True}, entries, False)
+        names = [
+            part.split("</span>")[0] for part in row.split('<span class="name">')[1:]
+        ]
+        self.assertEqual(
+            names,
+            ["Wikipedia", "DuckDuckGo", "Hacker News", "YouTube", "BBC", "Arch Linux"],
+        )
+        # Hiding the site hides every edition of it.
+        hidden = top_sites(entries, {"wikipedia.org"})
+        self.assertNotIn("wikipedia.org", [site for site, _ in hidden])
 
     def test_top_sites_show_the_sites_icons_when_known(self):
         from unittest.mock import patch
