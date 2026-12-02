@@ -436,6 +436,49 @@ class BrowserTests(unittest.TestCase):
         self.assertTrue(window.closed_tabs.available(profile))
         self.assertTrue(window.restore_tab_action.isEnabled())
 
+    def test_an_unreachable_site_shows_a_warning_and_a_quiet_scheme(self):
+        # Design review, 2026-12-02: on an unreachable domain the address bar
+        # still showed https:// and a lock. A warning sign takes the lock's
+        # place and the scheme is drawn quieter while the page is an error.
+        window = self.window
+        bar, field = window.address_bar, window.address_bar.address_input
+        tab = window._new_tab(self.origin + "/with-icon", return_tab=True)
+        self.wait_for(lambda: tab.title() == "With icon" and not tab.is_loading)
+        self.assertEqual(bar.site_kind, "unlocked")
+        gone = "http://127.0.0.1:1/nothing-here"
+        tab.setUrl(QUrl(gone))
+        self.wait_for(lambda: tab.url().toString() == gone and not tab.is_loading)
+        self.wait_for(lambda: bar.site_kind == "warning")
+        self.assertEqual(field.quiet_prefix, len("http://"))
+        self.assertIn("couldn't load", bar.site_action.toolTip())
+        # Drawn: the scheme in the quiet colour, the site in ink.
+        field.clearFocus()
+        field.show_start()
+        image = field.grab().toImage()
+        start = field.cursorRect().center().x()
+        scheme = field.fontMetrics().horizontalAdvance("http://")
+
+        def darkest(left, right):
+            return min(
+                image.pixelColor(x, y).lightness()
+                for x in range(left, right)
+                for y in range(image.height())
+            )
+
+        self.assertGreater(
+            darkest(start + 1, start + scheme - 1),
+            darkest(start + scheme + 2, start + scheme + 60) + 40,
+        )
+        # Another tab and back: still said; a page that loads puts it right.
+        window._switch_tab(0)
+        self.assertNotEqual(bar.site_kind, "warning")
+        window._switch_tab(window.tabs.index(tab))
+        self.assertEqual(bar.site_kind, "warning")
+        tab.setUrl(QUrl(self.origin + "/with-icon"))
+        self.wait_for(lambda: tab.title() == "With icon" and not tab.is_loading)
+        self.assertEqual(bar.site_kind, "unlocked")
+        self.assertEqual(field.quiet_prefix, 0)
+
     def test_closed_tab_profile_isolation(self):
         self.window._new_tab(self.local_page)
         self.window._close_tab(1)

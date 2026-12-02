@@ -1823,7 +1823,9 @@ toolbar turns them off and on; the choice is remembered. Pages with less than ab
 ### Site settings
 
 Click the lock (or open-lock) icon at the start of the address bar for the
-current site's menu:
+current site's menu. On a page that couldn't load (an unreachable site, a
+refused connection) a warning sign takes the lock's place and the address's
+`https://` is drawn faintly, so an error page never looks like a secure site:
 
 - **Allow JavaScript**, **Allow autoplay with sound**, **Allow pop-ups and new
   windows** — on by default. Turning one off reloads the page so it applies.

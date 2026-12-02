@@ -6158,6 +6158,7 @@ class BrowserWindow(QMainWindow):
             self.address_bar.set_url(
                 display_url(cur.url()), self._asked_address(cur, cur.url())
             )
+            self.address_bar.set_failed(getattr(cur, "load_error", False))
         self._update_history_buttons()
         self._update_window_title(cur.url())
         if follow:
@@ -8806,6 +8807,7 @@ class BrowserWindow(QMainWindow):
             tab.load_started_at = monotonic()
         tab.load_progress = 0
         tab.site_answered = False  # Until a load fails with the site's own page.
+        tab.load_error = False  # Until it fails (_load_failed).
         tab.cosmetic_early = False  # Ads hidden once the page shows, not at its end.
         self._clear_crash_panel(tab)
         self._navigation_event(tab, "onBeforeNavigate")
@@ -9137,6 +9139,11 @@ class BrowserWindow(QMainWindow):
         browser, rather than leave a bare error."""
         if self._closing or sip.isdeleted(tab) or tab not in self.tabs:
             return
+        if code < 0 and code != webengine.ABORTED:
+            # The engine's error page shows: the address bar says so.
+            tab.load_error = True
+            if tab is self._current_browser_tab() and not tab.workspace_name:
+                self.address_bar.set_failed(True)
         if code > 0:
             # The site answered with a page of its own (a 403 or 503 with its
             # check, as Cloudflare's "Just a moment…"): that page shows, as in
@@ -9217,6 +9224,7 @@ class BrowserWindow(QMainWindow):
         ):
             # Committed by now: the star counts what it was asked for.
             self.address_bar.set_requested(self._asked_address(tab, tab.url()))
+            self.address_bar.set_failed(not ok and getattr(tab, "load_error", False))
         if ok:
             self._focus_committed(tab)  # No title came: it committed by now.
         else:

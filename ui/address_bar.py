@@ -389,6 +389,47 @@ class AddressInput(QLineEdit):
             if not self.hasSelectedText():
                 self.selectAll()
 
+    # A page that couldn't load: its address's scheme is drawn in quiet
+    # instead of ink (inks: (ink, quiet)), as its "https://" beside a lock
+    # read as a secure site (design review, 2026-12-02). AddressBar.set_failed.
+    quiet_prefix = 0
+    inks = ("", "")
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        count, text = self.quiet_prefix, self.text()
+        ink, quiet = (QColor(color) for color in self.inks)
+        if (
+            not count
+            or not ink.isValid()
+            or not quiet.isValid()
+            or text != self.page_url
+            or self.hasSelectedText()
+        ):
+            return
+        from PyQt6.QtGui import QPainter
+
+        # Where the scheme is drawn, from where the caret is.
+        metrics = self.fontMetrics()
+        caret = self.cursorRect().center().x()
+        start = caret - metrics.horizontalAdvance(text[: self.cursorPosition()])
+        width = metrics.horizontalAdvance(text[:count])
+        area = self.contentsRect()
+        box = QRect(start, area.top(), width, area.height()).intersected(area)
+        if box.isEmpty():
+            return
+        # Each glyph's ink becomes the quiet colour and the field around it
+        # stays as it is, on any fill (lighter ink on a light field, darker
+        # on a dark one).
+        painter = QPainter(self)
+        painter.setCompositionMode(
+            QPainter.CompositionMode.CompositionMode_Lighten
+            if ink.lightness() < quiet.lightness()
+            else QPainter.CompositionMode.CompositionMode_Darken
+        )
+        painter.fillRect(box, quiet)
+        painter.end()
+
     def focusOutEvent(self, event):
         super().focusOutEvent(event)
         if event.reason() != Qt.FocusReason.PopupFocusReason:
@@ -1170,14 +1211,33 @@ class AddressBar(QWidget):
             url = ""
         self.address_input.show_page_url(url)
         self.requested_url = requested
-        scheme = QUrl(url).scheme()
-        kind = {"https": "lock", "http": "unlocked", "steed": "internal"}.get(
-            scheme, "search"
+        self.set_failed(False)
+        self._update_star()
+
+    def set_failed(self, failed: bool) -> None:
+        """Whether the page shown couldn't load (an error page): a warning
+        sign in place of the lock, and the address's scheme quieter. On an
+        unreachable site the bar showed https:// and a lock as if all was
+        well (design review, 2026-12-02)."""
+        field = self.address_input
+        scheme = QUrl(field.page_url).scheme()
+        failed = failed and scheme in ("http", "https")
+        field.quiet_prefix = (
+            len(scheme) + 3
+            if failed and field.page_url.startswith(scheme + "://")
+            else 0
+        )
+        field.update()
+        kind = (
+            "warning"
+            if failed
+            else {"https": "lock", "http": "unlocked", "steed": "internal"}.get(
+                scheme, "search"
+            )
         )
         if kind != self.site_kind:
             self.site_kind = kind
             self._update_site_icon()
-        self._update_star()
 
     def set_requested(self, requested: str) -> None:
         """The address the page shown was asked for (known once it loaded)."""
@@ -1191,14 +1251,24 @@ class AddressBar(QWidget):
             "unlocked": "Connection is not encrypted. Click for this site's settings",
             "internal": "Steed page",
             "search": "Search or enter an address",
+            "warning": "This page couldn't load. Click for this site's settings",
         }
-        color = "#c4683c" if self.site_kind == "unlocked" else self.colors["muted"]
+        color = (
+            "#c4683c"
+            if self.site_kind in ("unlocked", "warning")
+            else self.colors["muted"]
+        )
         self.site_action.setIcon(icon(self.site_kind, color, 16))
         self.site_action.setToolTip(tips[self.site_kind])
 
     def apply_style(self, colors) -> None:
         """Repaint the toolbar to match the tab strip's colours."""
         self.colors = colors
+        # The quiet scheme of a page that couldn't load: fainter than muted.
+        self.address_input.inks = (
+            colors["ink"],
+            mix(colors["muted"], colors.get("field") or colors["toolbar"], 0.35),
+        )
         self.setStyleSheet(toolbar_stylesheet(colors, self.density))
         self._apply_glide(colors)
         self.completer.popup().setStyleSheet(popup_stylesheet(colors))
