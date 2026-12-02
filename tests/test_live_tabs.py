@@ -700,6 +700,40 @@ class LiveTabsTests(unittest.TestCase):
             window.live_label.text().startswith("Codex is using this tab."),
         )
 
+    def test_the_banner_says_when_the_agent_is_done_and_when_it_works_again(self):
+        # Round 8 (ai): the banner stayed after the reply without saying why.
+        # Control stays until Take Back; the banner says the agent is done.
+        window, _ = self.window()
+        task, _, _ = self.share(window)
+        providers = self.registry.agent_providers
+        providers.agent_names[task] = "Claude Code"
+        state = {"state": "thinking", "queued": 0, "agent": "Claude Code"}
+        with unittest.mock.patch.object(
+            providers, "activity", lambda task_id: dict(state)
+        ):
+            window._refresh_live_control()
+            self.assertTrue(
+                window.live_label.text().startswith("Claude Code is using this tab")
+            )
+            state["state"] = "ready"
+            providers.replied.emit(task)
+            self.assertEqual(
+                window.live_label.text(),
+                "Claude Code is done · Take Back, or ask it something else",
+            )
+            self.assertTrue(window.live_bar.isVisible())  # Still its tab.
+            # Asked something else: it works again, and says so.
+            state["state"] = "thinking"
+            providers.changed.emit()
+            self.assertTrue(
+                window.live_label.text().startswith("Claude Code is using this tab")
+            )
+            state["state"] = "ready"
+            providers.changed.emit()
+            self.assertTrue(
+                window.live_label.text().startswith("Claude Code is using this tab")
+            )
+
     def test_approval_preserves_original_page_state_and_normal_scripts(self):
         window, view = self.window()
         page, profile, parent = view.page(), view.page().profile(), view.parent()

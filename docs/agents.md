@@ -1062,6 +1062,9 @@ yourself, then hand the page back. The banner above the tab says so too.
    tools on the same page, with the existing login, document state, JavaScript,
    cookies and ordinary background network activity.
 5. A bar above the page names the agent using it ("Codex is using this tab").
+   Control stays after its reply, until you take it back: once the reply is
+   done the bar says so ("Codex is done · Take Back, or ask it something
+   else"), and goes back to "using this tab" when you ask it something else.
    **Take Back** removes
    that tab's authority immediately, including during pending input or loading.
    The agent cannot re-adopt it without a new explicit handoff. Address-bar

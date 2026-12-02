@@ -1828,6 +1828,9 @@ class BrowserWindow(QMainWindow):
         self.live_bar.hide()
         layout.addWidget(self.live_bar)
         self._live_tasks = None
+        # Chats whose reply finished while they hold tabs here: the banner
+        # says they are done (control stays until Take Back).
+        self._agents_done = set()
         # Tab container
         self.tab_container = QWidget()
         self.tab_container.setObjectName("SteedPages")
@@ -5662,7 +5665,26 @@ class BrowserWindow(QMainWindow):
         service.changed.connect(self._refresh_live_control)
         self._refresh_live_control()
 
+    def _follow_agent_replies(self):
+        """The banner says when the agent is done, and again when it works:
+        it follows the chats' replies as well as their access."""
+        providers = self.profile_manager.registry._agent_providers
+        if providers is not None and getattr(self, "_banner_providers", None) is not (
+            providers
+        ):
+            self._banner_providers = providers
+            providers.changed.connect(self._refresh_live_control)
+            providers.replied.connect(self._agent_replied)
+
+    def _agent_replied(self, task_id):
+        if not self._closing:
+            self._agents_done.add(task_id)
+            self._refresh_live_control()
+
     def _refresh_live_control(self):
+        if self._closing:
+            return
+        self._follow_agent_replies()
         tab = self.tabs[self.current_tab_index] if self.tabs else None
         service = self._live_tasks
         session_id = (
@@ -5676,9 +5698,16 @@ class BrowserWindow(QMainWindow):
             self.live_label.setText(self._live_control_text(service, snapshot.task_id))
 
     def _live_control_text(self, service, task_id):
-        """Who is using the tab, in words: "Codex is using this tab…"."""
+        """Who is using the tab, in words: "Codex is using this tab…", or once
+        its reply is done (control stays until Take Back): "Codex is done ·
+        Take Back, or ask it something else"."""
         providers = self.profile_manager.registry._agent_providers
         name = providers.agent_names.get(task_id) if providers is not None else None
+        activity = providers.activity(task_id) if providers is not None else None
+        if activity is None or activity["state"] != "ready" or activity["queued"]:
+            self._agents_done.discard(task_id)  # Working again.
+        elif name and task_id in self._agents_done:
+            return f"{name} is done · Take Back, or ask it something else"
         if name:
             who = f"{name} is using this tab"
         else:
@@ -5716,6 +5745,8 @@ class BrowserWindow(QMainWindow):
         if self.workspace_agents() == "never":
             raise ValueError("Agents are not allowed in this workspace.")
         service = self.profile_manager.registry.tasks
+        # Handed over anew: "using this tab" until its next reply is done.
+        self._agents_done.discard(task_id)
         if tabs is not None:
             tabs = list(tabs)
         elif whole_profile:
