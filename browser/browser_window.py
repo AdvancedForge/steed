@@ -3174,6 +3174,21 @@ class BrowserWindow(QMainWindow):
         page = tab.page()
         link = request.linkUrl() if request is not None else QUrl()
         media = request.mediaUrl() if request is not None else QUrl()
+        beside = next(
+            (a for a in menu.actions() if label(a) == "Open Link in New Window"), None
+        )
+        if (
+            beside is not None
+            and link.scheme() in ("http", "https")
+            and self.profile_manager.current_profile_name != "search"
+        ):
+            # As in Chrome (the everyday review missed it, round 10).
+            private = QAction("Open Link in Incognito Window", menu)
+            address = link.toString()
+            private.triggered.connect(lambda: self.open_in_incognito(address))
+            actions = menu.actions()
+            after = actions.index(beside) + 1
+            menu.insertAction(actions[after] if after < len(actions) else None, private)
         editable = request is not None and request.isContentEditable()
         selection = (request.selectedText() or "").strip() if request else ""
         navigation = [
@@ -4728,6 +4743,33 @@ class BrowserWindow(QMainWindow):
         webengine.run_script(
             tab.page(), script(new_tab), shown, world=webengine.STEED_WORLD
         )
+
+    def open_in_incognito(self, url):
+        """Open Link in Incognito Window: a new tab in front in the
+        incognito window already open, else a new incognito window, as in
+        Chrome."""
+        if self._closing or not url:
+            return None
+        target = next(
+            (
+                w
+                for w in QApplication.topLevelWidgets()
+                if isinstance(w, BrowserWindow)
+                and not w._closing
+                and not w.app_url
+                and w.profile_manager.current_profile_name == "search"
+            ),
+            None,
+        )
+        if target is None:
+            target = self._open_window("search", states=[])
+            if target is not None and target.tabs:
+                target._navigate_tab_to_url(target.tabs[0], url)
+            return target
+        target._new_tab(url=url, index=len(target.tabs))
+        target.raise_()
+        target.activateWindow()
+        return target
 
     def open_in_background(self, tab, url):
         """A new tab beside tab, leaving tab in front."""

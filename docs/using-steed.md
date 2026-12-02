@@ -412,8 +412,9 @@ The menu bar has six categories, in this order:
   Shortcuts, where each can take a key. A page's right-click menu starts with
   the usual items, as in Chrome: Back, Forward, Reload, Save Page As…, Print…
   and Select All on a page; Copy and Search for “…” over a selection (no Copy
-  without one, as in Chrome); Open Link in New Tab or Window, Save Link As… and
-  Copy Link Address over a link; Save, Copy and Copy Address over an image.
+  without one, as in Chrome); Open Link in New Tab, New Window or Incognito
+  Window (a new tab in the incognito window already open, else a new one),
+  Save Link As… and Copy Link Address over a link; Save, Copy and Copy Address over an image.
   Your agent's items come together under one **Ask Agent ▸** after them (Help
   Me Write stays first in a text field), and View Page Source and Inspect
   last.

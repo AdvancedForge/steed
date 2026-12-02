@@ -959,16 +959,71 @@ class TabStripTests(unittest.TestCase):
         )
         link, submenus = menu_at(QPoint(40, 150))
         self.assertEqual(
-            [item for item in link if item != "---"][:4],
+            [item for item in link if item != "---"][:5],
             [
                 "Open Link in New Tab",
                 "Open Link in New Window",
+                "Open Link in Incognito Window",
                 "Save Link As…",
                 "Copy Link Address",
             ],
         )
         self.assertNotIn("Back", link)
         self.assertEqual(submenus["Ask Agent"][0], "About This Link")
+
+    def test_open_link_in_incognito_window(self):
+        # The link menu lacked it (everyday review, round 10). As in Chrome:
+        # the link opens in an incognito window, a new one or, when one is
+        # open, a new tab there.
+        from PyQt6.QtCore import QPoint, Qt, QUrl
+        from PyQt6.QtTest import QTest
+
+        tab = self.window._new_tab(url="about:blank", return_tab=True)
+        loaded = []
+        tab.loadFinished.connect(loaded.append)
+        tab.setHtml(
+            "<a href='https://example.com/private' style='position:absolute;"
+            "left:20px;top:20px;font-size:30px'>A link</a>",
+            QUrl("https://doc.test/"),
+        )
+        self.wait(lambda: bool(loaded))
+        target = tab.focusProxy() or tab
+        QTest.mouseClick(
+            target,
+            Qt.MouseButton.RightButton,
+            Qt.KeyboardModifier.NoModifier,
+            QPoint(40, 45),
+        )
+        self.wait(lambda: self.window._html_menu is not None)
+        popup = self.window._html_menu
+        self.wait(lambda: popup.surface.ready and popup.actions)
+        item = next(
+            a
+            for a in popup.actions.values()
+            if a.text() == "Open Link in Incognito Window"
+        )
+        popup.close()
+        item.trigger()
+        incognito = next(
+            w
+            for w in self.window._child_windows
+            if w.profile_manager.current_profile_name == "search"
+        )
+        self.addCleanup(incognito.close)
+        self.wait(
+            lambda: (
+                incognito.tabs
+                and incognito._tab_url(incognito.tabs[-1])
+                == "https://example.com/private"
+            )
+        )
+        count = len(incognito.tabs)
+        # Again: a new tab in that window, not another window.
+        self.assertIs(
+            self.window.open_in_incognito("https://example.com/two"), incognito
+        )
+        self.assertEqual(len(incognito.tabs), count + 1)
+        self.assertIs(incognito.tabs[incognito.current_tab_index], incognito.tabs[-1])
 
     def js_in(self, surface, code):
         results = []
