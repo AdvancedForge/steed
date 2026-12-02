@@ -257,6 +257,35 @@ overrides keyed by the stable profile identity. Renaming a profile preserves its
 style; creating another profile with an archived name does not inherit its
 override. A complete backup retains this configuration and the profile identity.
 
+### Every setting by name (`steed:config`)
+
+`steed:config` is Steed's `about:config`, for advanced use: every setting Steed
+keeps in `config.json`, by its name, in one searchable list (Settings is the
+normal place to change them). Each row has the setting's value, its default,
+its type (on/off, a number with its range, a choice, text, a list, or a
+structured value changed on its own page), a line on what it does, and a link
+to its switch in Settings or to the page that changes it. A setting that
+differs from its default is in bold and marked modified; **Show modified only**
+lists just those, and **Reset** puts one back to its default. A value is
+changed in place: a switch or a choice at once, a number or text when you leave
+the field or press Enter, a list one item per line. It is checked as Settings
+checks it (a value that doesn't fit is refused, with the reason on its row) and
+applied as Settings applies a change; a setting that takes effect only after a
+restart says so.
+
+Not listed: keys, tokens and passwords (Steed keeps them in the desktop's
+keyring and each profile's password vault, never in `config.json`; an entry
+that looks like one is left out all the same), entries this version of Steed
+doesn't use, and per-profile settings, which live on their own pages (Style,
+Start pages, Website permissions; the page links to them). Steed's own records
+(the window's size, tips seen, Welcome's answers, the previous layout…) are
+under a folded **Steed's own records**, read-only.
+
+It is the last entry of Settings → Everything ("Every setting by name").
+`browser/config_settings.py` describes each setting once, for this page and
+for agents; a test fails when the code reads a `config.json` key it doesn't
+describe, so a new setting gets its row.
+
 ### Configuration Options
 
 - `default_profile`: Default profile to use on startup

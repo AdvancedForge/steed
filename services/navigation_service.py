@@ -54,11 +54,10 @@ def local_address(text: str) -> bool:
 TYPED_SCHEMES = ("data:", "view-source:")
 
 
-# Other browsers' settings pages. Until about:config is a page of its own (the
-# user's call), they open Steed's Settings with its search ready: typed, it
-# had turned the tab into a blank about:blank#blocked (power review, round 9).
+# Other browsers' settings pages open Steed's Settings with its search ready:
+# typed, about:config had turned the tab into a blank about:blank#blocked
+# (power review, round 9).
 SETTINGS_ADDRESSES = (
-    "about:config",
     "about:preferences",
     "about:settings",
     "chrome://settings",
@@ -68,11 +67,20 @@ SETTINGS_ADDRESSES = (
 
 
 def settings_address(text) -> bool:
-    """Another browser's address for its settings (about:config…)."""
+    """Another browser's address for its settings (about:preferences…)."""
     text = (text or "").strip().lower() if isinstance(text, str) else ""
     return any(
         text == address or text.startswith((address + "/", address + "#"))
         for address in SETTINGS_ADDRESSES
+    )
+
+
+def config_address(text) -> bool:
+    """about:config (with a filter, as Firefox's takes one): Steed's own
+    every-setting page, steed:config (the user's call, round 13)."""
+    text = (text or "").strip().lower() if isinstance(text, str) else ""
+    return text == "about:config" or text.startswith(
+        ("about:config/", "about:config#", "about:config?")
     )
 
 

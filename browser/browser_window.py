@@ -1178,6 +1178,14 @@ class BrowserWindow(QMainWindow):
         settings_action.setShortcut(QKeySequence("Ctrl+,"))
         settings_action.triggered.connect(self._open_settings)
         general_menu.addAction(settings_action)
+        # Steed's about:config: found in the command palette (">config"),
+        # kept out of the menu (menu_layout.PALETTE_ONLY); Settings →
+        # Everything lists it too.
+        config_action = QAction("Every Setting by Name (steed:config)…", self)
+        config_action.triggered.connect(
+            lambda: self._new_tab(url="steed:config", return_tab=True)
+        )
+        general_menu.addAction(config_action)
         style_action = QAction("Page Style…", self)
         style_action.triggered.connect(self._open_page_style)
         view_menu.addAction(style_action)
@@ -6538,10 +6546,18 @@ class BrowserWindow(QMainWindow):
             self.ask_typed(tab, url_text)
             self.address_bar.set_url(display_url(tab.url()))
             return
-        from services.navigation_service import extensions_address, settings_address
+        from services.navigation_service import (
+            config_address,
+            extensions_address,
+            settings_address,
+        )
 
+        if config_address(url_text):
+            # about:config: Steed's own, every setting by name.
+            self._navigate_tab_to_url(tab, "steed:config")
+            return
         if settings_address(url_text):
-            # about:config and the like: Steed's Settings, its search ready.
+            # about:preferences and the like: Settings, its search ready.
             self._navigate_tab_to_url(tab, "steed:settings")
             if self.settings_dialog is not None:
                 self.settings_dialog.open_section("general", intent="search")
@@ -12060,6 +12076,10 @@ class BrowserWindow(QMainWindow):
             from ui.apps_page import AppsPage
 
             controller = panel = AppsPage(self)
+        elif name == "config":
+            from ui.config_page import ConfigPage
+
+            controller = panel = ConfigPage(self)
         else:
             from ui.html_dialog import HtmlDialog, HtmlSettingsDialog
             from ui.management_pages import controller as create_controller

@@ -535,22 +535,29 @@ class ManagementPageTests(unittest.TestCase):
 
     def test_other_browsers_settings_addresses_open_settings_with_its_search(self):
         # about:config typed in the address bar turned the tab into a blank
-        # about:blank#blocked, with no word (power review, round 9). Until a
-        # full editor is decided on, it opens Settings, its search ready.
-        from services.navigation_service import settings_address
+        # about:blank#blocked, with no word (power review, round 9). Other
+        # browsers' settings addresses open Settings, its search ready; and
+        # about:config is Steed's own every-setting page, steed:config (the
+        # user's call, round 13).
+        from services.navigation_service import config_address, settings_address
 
         for address in (
-            "about:config",
+            "about:preferences",
             "about:preferences#privacy",
             "chrome://settings/cookies",
-            " About:Config ",
+            " About:Preferences ",
         ):
             self.assertTrue(settings_address(address), address)
+            self.assertFalse(config_address(address), address)
+        for address in ("about:config", " About:Config ", "about:config?filter=tab"):
+            self.assertTrue(config_address(address), address)
+            self.assertFalse(settings_address(address), address)
         for address in ("about:blank", "about:configure", "https://about.config/"):
             self.assertFalse(settings_address(address), address)
+            self.assertFalse(config_address(address), address)
         window = self.window()
         tab = window._new_tab(url="about:blank", return_tab=True)
-        window._navigate_to_url("about:config")
+        window._navigate_to_url("about:preferences")
         self.wait_for(lambda: tab.workspace_name == "settings")
         host = window.settings_dialog
         self.ready(host)
@@ -561,12 +568,24 @@ class ManagementPageTests(unittest.TestCase):
         # ready; the tab typed in is left as it was, never blank.
         other = window._new_tab(url="about:blank", return_tab=True)
         self.value(host, "document.getElementById('settings-content').focus(); true")
-        window._navigate_to_url("about:preferences")
+        window._navigate_to_url("chrome://settings")
         self.wait_for(lambda: window.tabs[window.current_tab_index] is tab)
         self.wait_for(
             lambda: self.value(host, "document.activeElement?.id") == "settings-search"
         )
         self.assertNotIn("blocked", other.url().toString())
+        # about:config: every setting by name, in a tab of its own.
+        window._switch_tab(window.tabs.index(other))
+        window._navigate_to_url("about:config")
+        self.wait_for(lambda: other.workspace_name == "config")
+        self.assertEqual(window.address_bar.address_input.text(), "steed:config")
+        self.assertEqual(tab.workspace_name, "settings")
+        # Typed again elsewhere: that tab shows, the other left as it was.
+        third = window._new_tab(url="about:blank", return_tab=True)
+        window._navigate_to_url("about:config")
+        self.wait_for(lambda: window.tabs[window.current_tab_index] is other)
+        self.assertNotIn("blocked", third.url().toString())
+        self.assertIsNone(third.workspace_name)
 
     def test_steed_everything_extensions_and_a_steed_page_that_isnt_one(self):
         # steed:everything gave Chromium's white "This site can't be reached

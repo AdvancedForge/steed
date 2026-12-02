@@ -274,11 +274,15 @@ class TaskService(QObject):
                 "signin.status": lambda task_id, request_id: self._layout_action(
                     self.signin.status, task_id, request_id
                 ),
-                "settings.capabilities": lambda task_id: self._layout_action(
-                    lambda: (
-                        self._active(task_id),
-                        self.settings_proposals.capabilities(),
-                    )[1]
+                "settings.capabilities": lambda task_id, setting=None, search=None: (
+                    self._layout_action(
+                        lambda: (
+                            self._active(task_id),
+                            self.settings_proposals.capabilities(
+                                setting=setting, search=search
+                            ),
+                        )[1]
+                    )
                 ),
                 "settings.propose": lambda task_id, request_id, **document: (
                     self._layout_action(

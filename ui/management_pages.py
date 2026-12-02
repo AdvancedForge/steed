@@ -53,6 +53,7 @@ TITLES = {
     "userscripts": "User scripts",
     "access": "Agent permissions",
     "apps": "Panel apps",
+    "config": "Every setting",
 }
 
 

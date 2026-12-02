@@ -256,6 +256,58 @@ class CommandPaletteTests(unittest.TestCase):
             native.hide()
             native.deleteLater()
 
+    def test_config_and_about_config_find_every_setting_by_name(self):
+        # steed:config (Steed's about:config) is in no menu: the palette
+        # finds it by ">config" and "about:config", and opens it.
+        palette = self.opened()
+
+        def titles(text):
+            self.js(
+                palette,
+                "(() => { const q = document.getElementById('query'); q.value = "
+                + repr(text)
+                + "; q.dispatchEvent(new Event('input')); return true; })()",
+            )
+            return self.js(
+                palette,
+                "[...document.querySelectorAll('#results li .title')]"
+                ".map(t => t.textContent)",
+            )
+
+        name = "Every Setting by Name (steed:config)…"
+        self.assertEqual(titles(">config")[0], name)
+        self.assertEqual(titles("about:config")[0], name)
+        self.assertEqual(titles(">settings")[0], "Settings…")
+        self.assertNotIn(
+            name,
+            [
+                a.text()
+                for a in self.window._layout_menus["general"].actions()
+                if a.isVisible()
+            ],
+        )
+        titles(">config")
+        self.js(
+            palette,
+            "document.getElementById('query').dispatchEvent("
+            "new KeyboardEvent('keydown', {key: 'Enter'})); true",
+        )
+        self.wait(
+            lambda: (
+                self.window.tabs[self.window.current_tab_index].workspace_name
+                == "config"
+            )
+        )
+        from ui.command_palette import NativeCommandPalette
+
+        native = NativeCommandPalette(self.window)
+        try:
+            native.present(">config")
+            self.assertTrue(native.results.item(0).text().startswith(name))
+        finally:
+            native.hide()
+            native.deleteLater()
+
     def test_at_says_with_this_page_only_where_a_page_goes_with_it(self):
         # On New Tab the rows read "Ask Claude Code: “…” · Your assistant
         # answers, with this page", but New Tab has no page to send.

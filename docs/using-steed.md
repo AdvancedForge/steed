@@ -74,10 +74,11 @@ in **Tools → Settings**; Home uses the first setting, while Ctrl+T uses the
 second. Saved sessions continue to restore normally. The earlier double-colon
 spellings are accepted as aliases; the address bar shows one colon. On New Tab
 itself the address bar is empty, ready to type in, as in Chrome and Firefox.
-Other browsers' settings addresses (`about:config`, `about:preferences`,
-`chrome://settings`) open Steed's Settings with its search box ready (in
-the Settings tab when there is one); every setting can be found there by its
-words. A typed `data:` or `view-source:` address opens as typed, spaces and
+Other browsers' settings addresses (`about:preferences`, `chrome://settings`)
+open Steed's Settings with its search box ready (in the Settings tab when
+there is one); every setting can be found there by its words. `about:config`
+opens `steed:config`, every setting Steed keeps by its name, for advanced use
+(see [Configuration](configuration.md)). A typed `data:` or `view-source:` address opens as typed, spaces and
 all, as in Chrome (never searched, nor sent ahead as suggestions).
 
 Open **Tools → Customize New Tab**, or click Customize on a built-in page:
@@ -522,7 +523,8 @@ The menu bar has six categories, in this order:
 - **Command palette and tab keys:** Ctrl+Shift+P (or ☰ → Command Palette…) opens a palette that runs any
   menu command or jumps to any open tab of this profile, in any window, by
   typing part of its name (`>` shows only commands, `%` only tabs, as
-  Firefox's address bar does). `@` asks your agent, as in the address bar:
+  Firefox's address bar does). `>config` or `about:config` finds Every
+  Setting by Name (`steed:config`), which is in no menu. `@` asks your agent, as in the address bar:
   "@question" offers one row per assistant, "@codex question" asks Codex, and
   Enter sends it with the current page when that is a web page (the rows say
   "with this page" only then: on New Tab or Steed's own pages the question goes
