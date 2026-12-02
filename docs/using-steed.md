@@ -797,9 +797,13 @@ reopens it where it was.
 The icon at the start of the address bar opens the site's menu: whether the
 connection is secure, **Certificate…** (who it was issued to and by, when it
 expires and its SHA-256 fingerprint, fetched again from the site), how the
-page is protected ("12 ads and trackers blocked", counted since the page
-loaded; "Ad blocking is off for this site" for a site you excepted; and
-"Fingerprinting protection on" while Resist fingerprinting is on), this
+page is protected, as Firefox's shield says it: **Block ads and trackers
+here**, a switch for this site (off, nothing is blocked on the site's pages,
+what they load from other hosts included, and the page loads again; the site
+joins the sites to leave alone on the Ad blocking page), then "12 ads and
+trackers blocked", counted since the page loaded ("Ad blocking is off for
+this site" while it is off), and "Fingerprinting protection on" while Resist
+fingerprinting is on), this
 site's JavaScript, autoplay, pop-ups and text enlarging, **Allow third-party
 cookies**, its zoom, **Always Open in Profile**, **Forget Site When Tabs
 Close**, **Clear Data for This Site…** and **Website Permissions…**.

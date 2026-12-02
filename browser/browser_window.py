@@ -7182,7 +7182,18 @@ class BrowserWindow(QMainWindow):
             menu.addAction("Certificate…").triggered.connect(
                 lambda: self._show_certificate(name, tab.url().port(443))
             )
-        # How this page is protected, as Firefox's shield says it.
+        # How this page is protected, as Firefox's shield says it, with its
+        # switch: ad blocking on this site, on or off (the page loads again).
+        blocker = self.adblock
+        if blocker.applies_now():
+            here = menu.addAction("Block ads and trackers here")
+            here.setCheckable(True)
+            here.setChecked(not blocker.host_excluded(tab.url().host().lower()))
+            here.setStatusTip(
+                "Off: nothing is blocked on this site's pages, for a site that "
+                "doesn't work with blocking. The page loads again."
+            )
+            here.toggled.connect(lambda on: self._set_site_adblock(tab, on))
         for line in self._protection_lines(tab):
             menu.addAction(line).setEnabled(False)
         menu.addSeparator()
@@ -7259,6 +7270,35 @@ class BrowserWindow(QMainWindow):
         self.site_menu = menu
         field = self.address_bar.address_input
         self._show_html_menu(menu, field.mapToGlobal(field.rect().bottomLeft()))
+
+    def _set_site_adblock(self, tab, on):
+        """The site menu's switch: blocking on this site's pages, or the site
+        on the list of sites to leave alone (Settings → Ad blocking shows
+        it); the page loads again with it."""
+        from browser.privacy import site_of
+
+        host = tab.url().host().lower()
+        if not host:
+            return
+        sites = [
+            site
+            for site in self.config.get("adblock_exceptions", []) or []
+            if isinstance(site, str) and site.strip()
+        ]
+        if on:
+            # Whatever entry covered it (the site, or a parent domain).
+            sites = [site for site in sites if not self._covers(site, host)]
+        elif not any(self._covers(site, host) for site in sites):
+            sites.append(site_of(host))
+        self.config.set("adblock_exceptions", sorted(set(sites)))
+        self.adblock.refresh_settings()
+        if not sip.isdeleted(tab) and tab in self.tabs:
+            tab.reload()
+
+    @staticmethod
+    def _covers(site, host):
+        site = site.strip().lower().lstrip(".")
+        return host == site or host.endswith("." + site)
 
     def _protection_lines(self, tab):
         """The site menu's protection lines: ads and trackers blocked on the

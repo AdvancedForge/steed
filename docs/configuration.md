@@ -308,7 +308,8 @@ this off for instant closing, at the cost of such sign-outs.
   the key is missing). A site allowed from the site menu keeps them:
   `"third_party_cookies": "allow"` in the profile's `site_settings.json`
 - `adblock_enabled`: Enable network blocking and cosmetic filtering
-- `adblock_exceptions`: Host names excluded from filtering
+- `adblock_exceptions`: Sites left alone: nothing is blocked on their pages (or
+  their subdomains'), what those pages load from other hosts included
 
 The same directory also holds browser-managed state, which is not configuration:
 `downloads.json`, `filter_lists.json`, `global_cookie_deletions.json`, `site_permissions.json`, `retired_profiles.json`, the

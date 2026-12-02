@@ -17,15 +17,28 @@ from browser.browser_window import BrowserWindow
 from browser.site_settings import SiteSettings, site_key
 
 PAGE = b"<title>static</title><script>document.title = 'scripted'</script>"
+# A page whose script comes from another host (localhost), as trackers do.
+TRACKED = (
+    b"<title>waiting</title><script>const s = document.createElement('script');"
+    b"s.src = 'http://localhost:' + location.port + '/tracker.js';"
+    b"s.onload = () => { document.title = 'tracked'; };"
+    b"s.onerror = () => { document.title = 'blocked'; };"
+    b"document.head.append(s);</script>"
+)
 
 
 class Page(BaseHTTPRequestHandler):
     def do_GET(self):
+        body, kind = PAGE, "text/html"
+        if self.path == "/tracked":
+            body = TRACKED
+        elif self.path == "/tracker.js":
+            body, kind = b"window.tracker = true;", "text/javascript"
         self.send_response(200)
-        self.send_header("Content-Type", "text/html")
-        self.send_header("Content-Length", str(len(PAGE)))
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(body)))
         self.end_headers()
-        self.wfile.write(PAGE)
+        self.wfile.write(body)
 
     def log_message(self, *args):
         pass
@@ -201,6 +214,41 @@ class WindowTests(unittest.TestCase):
         self.assertNotIn("Fingerprinting protection on", shown)
         self.window.config.update({"adblock_enabled": False})
         self.assertIn("Ad blocking is off", lines())
+
+    def test_the_site_menus_switch_turns_ad_blocking_off_for_the_site(self):
+        # aboutamazon.com: "17 ads and trackers blocked", greyed, and no way
+        # to let one site through short of turning blocking off everywhere.
+        from browser.ad_blocker import FilterEngine
+
+        self.window.config.update({"adblock_enabled": True, "adblock_exceptions": []})
+        self.window.adblock.engine = FilterEngine(["||localhost^$third-party"])
+        tab = self.window._new_tab(
+            url=f"http://127.0.0.1:{self.port}/tracked", return_tab=True
+        )
+        self.wait(lambda: tab.title() == "blocked")
+        self.window._switch_tab(self.window.tabs.index(tab))
+
+        def switch():
+            self.window._show_site_menu()
+            menu = self.window.site_menu
+            menu.close()
+            return next(
+                action
+                for action in menu.actions()
+                if action.text() == "Block ads and trackers here"
+            )
+
+        here = switch()
+        self.assertTrue(here.isCheckable() and here.isEnabled() and here.isChecked())
+        here.setChecked(False)
+        # The site is left alone, with what its pages load from other hosts,
+        # and the page loads again.
+        self.assertEqual(self.window.config.get("adblock_exceptions"), ["127.0.0.1"])
+        self.wait(lambda: tab.title() == "tracked")
+        self.assertFalse(switch().isChecked())
+        switch().setChecked(True)
+        self.assertEqual(self.window.config.get("adblock_exceptions"), [])
+        self.wait(lambda: tab.title() == "blocked")
 
     def test_no_item_of_the_site_menu_is_cut_off(self):
         from ui.interface_mode import native

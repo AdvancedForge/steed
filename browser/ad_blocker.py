@@ -178,10 +178,17 @@ class FilterInterceptor(webengine.RequestFilter):
         if request.main_frame:
             # A page loads: its count starts again (the site menu's figure).
             self.service.page_started(request_url.toString())
+        # A site left alone is one whose pages are not filtered, as uBlock
+        # Origin's and Firefox's per-site switches do: what its pages load
+        # from other hosts too (checked by the request's host alone, the
+        # site menu's switch left aboutamazon.com's trackers blocked).
         # Exception match on the host string directly; no QUrl per request.
-        if self.service.host_excluded(request_url.host()):
+        page = request.page
+        if self.service.host_excluded(page.host()) or self.service.host_excluded(
+            request_url.host()
+        ):
             return
-        source = request.page.toString()
+        source = page.toString()
         # The filter lists' names for two of the kinds.
         resource = {"main_frame": "document", "sub_frame": "subdocument"}.get(
             request.resource, request.resource
