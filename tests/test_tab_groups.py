@@ -86,6 +86,41 @@ class GroupTests(unittest.TestCase):
         self.assertEqual(members, list(range(members[0], members[-1] + 1)))
         self.assertEqual(len(members), 3)
 
+    def test_folding_a_group_hides_all_its_tabs_as_in_chrome(self):
+        # Everyday review, round 12: clicking a group's chip only showed
+        # "1 tab ▸"; the group's first tab stayed in the strip, so a group of
+        # one did not fold at all.
+        window = self.window
+        strip = window.tab_bar
+        group, (member,) = self.grouped("News", ["about:blank"])
+        after = window._new_tab(url="about:blank", return_tab=True)
+        window._switch_tab(window.tabs.index(member))
+        strip.group_toggle_requested.emit("News")  # A click on its chip.
+        self.assertTrue(group.collapsed)
+        self.assertFalse(strip.is_tab_visible(window.tabs.index(member)))
+        # The tab in front was in it: the next tab after the group shows.
+        self.assertIs(window.tabs[window.current_tab_index], after)
+        self.assertIn("News", strip.records_groups())  # Its chip stays.
+        # Clicked again, it opens.
+        strip.group_toggle_requested.emit("News")
+        self.assertFalse(group.collapsed)
+        self.assertTrue(strip.is_tab_visible(window.tabs.index(member)))
+        # Chosen another way while folded (tab search, Ctrl+1…): it opens.
+        window.toggle_group(group.group_id)
+        window._switch_tab(window.tabs.index(member))
+        self.assertFalse(group.collapsed)
+        self.assertTrue(strip.is_tab_visible(window.tabs.index(member)))
+        # Every tab in the group: folding it opens a new tab to show.
+        for tab in list(window.tabs):
+            if tab is not member:
+                window._set_tab_group_existing(window.tabs.index(tab), "News")
+        count = len(window.tabs)
+        window.toggle_group(group.group_id)
+        self.assertEqual(len(window.tabs), count + 1)
+        shown = [i for i in range(len(window.tabs)) if strip.is_tab_visible(i)]
+        self.assertEqual(shown, [window.current_tab_index])
+        self.assertIsNone(window.tabs[window.current_tab_index].group_id)
+
     def test_a_new_group_is_named_and_coloured_from_the_tab_in_one_box(self):
         # Everyday review, round 8: the first group took right-click → Add Tab
         # to Group → New Group… → a name box with no colour.

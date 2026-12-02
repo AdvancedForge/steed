@@ -419,7 +419,11 @@ The menu bar has six categories, in this order:
   colours, the first group taking the accent, or one of nine). A group's chip
   wears the strip's colours with the group's as a tint, an edge and a dot;
   folded away, it shows how many tabs it holds, an arrow, and its tabs as a
-  stack behind it. Right-click a tab for New Tab to the
+  stack behind it. As in Chrome, a click on the chip folds the group away,
+  every tab of it (folding the tab in front shows the next tab after the
+  group, else the one before, or a new tab when there is no other), and
+  another click opens it; choosing one of its tabs another way (tab search,
+  `Ctrl`+1…) opens it too. Right-click a tab for New Tab to the
   Right, Reload, Duplicate, Pin/Unpin, Mute, Copy Link Address, Add to New
   Group / Add to Group (once there are groups) / Remove from
   Group, Move Tab to Window, Close, Close Other Tabs, Close Tabs to the Right and

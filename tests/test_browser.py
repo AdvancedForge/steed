@@ -223,6 +223,11 @@ class BrowserTests(unittest.TestCase):
         groups.aboutToShow.emit()
         actions["Collapse / Expand Current Group"].trigger()
         self.assertTrue(group.collapsed)
+        # Folded away with the window's only tab: a new tab shows instead,
+        # as in Chrome; choosing the grouped tab again opens its group.
+        self.assertIsNot(self.window.tabs[self.window.current_tab_index], current)
+        self.window._switch_tab(self.window.tabs.index(current))
+        self.assertFalse(group.collapsed)
         actions["Remove Current Tab from Group"].trigger()
         self.assertIsNone(current.group_id)
         groups.aboutToShow.emit()
@@ -432,7 +437,8 @@ class BrowserTests(unittest.TestCase):
         group_id = window.tabs[1].group_id
         window.rename_group(group_id, "Renamed")
         window.toggle_group(group_id)
-        self.assertTrue(window.tab_bar.is_tab_visible(1))
+        # Folded away, every tab of it, as in Chrome.
+        self.assertFalse(window.tab_bar.is_tab_visible(1))
         self.assertFalse(window.tab_bar.is_tab_visible(2))
         window.move_group(group_id)
         self.assertEqual(window.tabs[0].group_id, group_id)

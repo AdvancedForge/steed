@@ -5815,8 +5815,8 @@ class BrowserWindow(QMainWindow):
                 self._set_pinned(tab, True)
             if state.keep_loaded:
                 self._set_keep_loaded(tab, True)
-            # A collapsed group hides all but its first tab; restoring into one
-            # would keep the new tab invisible, so expand it deliberately.
+            # A collapsed group hides its tabs; restoring into one would
+            # keep the new tab invisible, so expand it deliberately.
             group = self.tab_manager.groups.get(state.group_id)
             if group is not None and group.collapsed:
                 group.collapsed = False
@@ -5909,6 +5909,17 @@ class BrowserWindow(QMainWindow):
         ):
             self._leave_fullscreen()
         self.current_tab_index = index
+        folded = (
+            self.tab_manager.groups.get(self.tabs[index].group_id)
+            if self.tab_manager is not None and self.tabs[index].group_id
+            else None
+        )
+        if folded is not None and folded.collapsed:
+            # A tab of a folded group chosen (tab search, Ctrl+1…, a link
+            # to it): its group opens, as in Chrome.
+            folded.collapsed = False
+            self.tab_manager.save_groups()
+            self._sync_tab_group_labels()
         # What was typed for the tab being left: its suggestions go with it.
         if previous is not self.tabs[index]:
             self.address_bar.close_suggestions()
@@ -10515,17 +10526,17 @@ class BrowserWindow(QMainWindow):
         self.tab_bar.available_groups = [
             group.name for group in self.tab_manager.groups.values()
         ]
-        seen = set()
         visible_indices = []
         for i, tab in enumerate(self.tabs):
             self.tab_bar.set_tab_group(i, tab.group)
             group = self.tab_manager.groups.get(tab.group_id)
-            visible = not (group and group.collapsed and group.group_id in seen)
+            # A folded group shows only its chip, as in Chrome (it kept its
+            # first tab, so folding a group of one changed nothing but the
+            # chip: everyday review, round 12).
+            visible = not (group and group.collapsed)
             self.tab_bar.set_tab_visible(i, visible)
             if visible:
                 visible_indices.append(i)
-            if group:
-                seen.add(group.group_id)
         self.tab_bar.set_collapsed_groups(
             group.name for group in self.tab_manager.groups.values() if group.collapsed
         )
@@ -10536,8 +10547,21 @@ class BrowserWindow(QMainWindow):
                 if group.color in GROUP_COLORS
             }
         )
-        if self.tabs and self.current_tab_index not in visible_indices:
-            self._switch_tab(visible_indices[0])
+        if (
+            self.tabs
+            and visible_indices
+            and self.current_tab_index not in visible_indices
+        ):
+            # The nearest tab shown, after it first.
+            self._switch_tab(
+                min(
+                    visible_indices,
+                    key=lambda i: (
+                        i < self.current_tab_index,
+                        abs(i - self.current_tab_index),
+                    ),
+                )
+            )
         if dirty:
             # Only write when something actually changed: this runs on every
             # label refresh, and an fsync per navigation is needless I/O.
@@ -10998,10 +11022,35 @@ class BrowserWindow(QMainWindow):
             )
 
     def toggle_group(self, group_id):
+        """Fold a group away (all its tabs, as in Chrome) or open it again.
+        Folding the group of the tab in front shows the nearest tab outside
+        it first, the next one after the group, else the one before; with
+        no other tab, a new one."""
         group = self.tab_manager.groups[group_id]
+        if not group.collapsed and 0 <= self.current_tab_index < len(self.tabs):
+            if self.tabs[self.current_tab_index].group_id == group_id:
+                outside = self._nearest_tab_outside(group_id)
+                if outside is None:
+                    self._new_tab(index=len(self.tabs))
+                else:
+                    self._switch_tab(outside)
         group.collapsed = not group.collapsed
         self.tab_manager.save_groups()
         self._sync_tab_group_labels()
+
+    def _nearest_tab_outside(self, group_id):
+        """The index of the tab nearest the current one that is shown and
+        not in group_id, after it first; None if there is none."""
+        current = self.current_tab_index
+
+        def shown(i):
+            tab = self.tabs[i]
+            group = self.tab_manager.groups.get(tab.group_id)
+            return tab.group_id != group_id and not (group and group.collapsed)
+
+        after = [i for i in range(current + 1, len(self.tabs)) if shown(i)]
+        before = [i for i in range(current - 1, -1, -1) if shown(i)]
+        return (after or before or [None])[0]
 
     def _toggle_current_tab_group(self):
         if 0 <= self.current_tab_index < len(self.tabs):
