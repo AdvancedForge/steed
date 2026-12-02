@@ -187,22 +187,58 @@ function edited() { layoutDirty = true; updateDirty(); }
 // A button's edit (↑, ↓, a panel added or removed) is saved at once, as a
 // choice is (autosave).
 function done() { edited(); autosave(); }
-// ↑ and ↓ beside each row move it; the moved row keeps the keyboard.
-function moves(list, index, redraw, name, focusId) {
-  const wrap = document.createElement('span'); wrap.className = 'moves';
-  for (const [text, offset, label] of [['↑', -1, 'Move up'], ['↓', 1, 'Move down']]) {
-    const button = document.createElement('button');
-    button.type = 'button'; button.textContent = text; button.setAttribute('aria-label', label + ': ' + name);
-    button.disabled = index + offset < 0 || index + offset >= list.length;
-    button.onclick = () => {
-      [list[index], list[index + offset]] = [list[index + offset], list[index]];
-      redraw(); done();
-      const again = document.querySelector('[data-row="' + focusId + '"] [aria-label="' + label + ': ' + name + '"]');
-      if (again && !again.disabled) again.focus();
-    };
-    wrap.append(button);
+// Each row moves by its handle: drag it, or press ↑ or ↓ (Home, End) on it
+// (design reviews, 2026-12-02: 24 px ↑ and ↓ buttons were fiddly). The moved
+// row keeps the keyboard.
+function grip() {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('aria-hidden', 'true');
+  for (const [x, y] of [[5.5, 3.5], [10.5, 3.5], [5.5, 8], [10.5, 8], [5.5, 12.5], [10.5, 12.5]]) {
+    const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    dot.setAttribute('cx', x); dot.setAttribute('cy', y); dot.setAttribute('r', 1.4); svg.append(dot);
   }
-  return wrap;
+  return svg;
+}
+function moves(list, index, redraw, name, focusId) {
+  const handle = document.createElement('button');
+  handle.type = 'button'; handle.className = 'drag-handle';
+  handle.setAttribute('aria-label', 'Move ' + name); handle.title = 'Drag to move, or press ↑ or ↓';
+  handle.setAttribute('aria-describedby', 'reorder-help');
+  handle.append(grip());
+  const refocus = () => document.querySelector('[data-row="' + focusId + '"] .drag-handle')?.focus();
+  const moveTo = to => {
+    to = Math.max(0, Math.min(list.length - 1, to));
+    if (to === index) return;
+    list.splice(to, 0, list.splice(index, 1)[0]);
+    redraw(); done(); refocus();
+  };
+  handle.addEventListener('keydown', event => {
+    const to = {ArrowUp: index - 1, ArrowDown: index + 1, Home: 0, End: list.length - 1}[event.key];
+    if (to === undefined) return;
+    event.preventDefault(); moveTo(to);
+  });
+  handle.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    const row = handle.closest('li'), parent = row.parentElement;
+    try { handle.setPointerCapture(event.pointerId); } catch (error) { /* A synthetic pointer. */ }
+    row.classList.add('dragging');
+    const follow = moved => {
+      const rows = [...parent.children].filter(other => other !== row);
+      const after = rows.find(other => { const box = other.getBoundingClientRect(); return moved.clientY < box.top + box.height / 2; });
+      parent.insertBefore(row, after || null);
+    };
+    const drop = () => {
+      handle.removeEventListener('pointermove', follow); handle.removeEventListener('pointerup', drop);
+      handle.removeEventListener('pointercancel', drop);
+      row.classList.remove('dragging');
+      const to = [...parent.children].indexOf(row);
+      if (to !== index) moveTo(to); else refocus();
+    };
+    handle.addEventListener('pointermove', follow); handle.addEventListener('pointerup', drop);
+    handle.addEventListener('pointercancel', drop);
+  });
+  return handle;
 }
 function renderToolbar() {
   const target = $('toolbar-list'), labels = state.layout.toolbar_labels; target.replaceChildren();
@@ -220,7 +256,7 @@ function renderToolbar() {
       };
       label.append(box, document.createTextNode(labels[name]));
     }
-    row.append(label, moves(order, index, renderToolbar, labels[name], 'toolbar-' + name)); target.append(row);
+    row.append(moves(order, index, renderToolbar, labels[name], 'toolbar-' + name), label); target.append(row);
   });
 }
 function renderMenus() {
@@ -228,7 +264,7 @@ function renderMenus() {
   layoutEdit.menus.forEach((name, index) => {
     const row = document.createElement('li'), label = document.createElement('span');
     row.dataset.row = 'menu-' + name; label.textContent = labels[name];
-    row.append(label, moves(layoutEdit.menus, index, renderMenus, labels[name], 'menu-' + name)); target.append(row);
+    row.append(moves(layoutEdit.menus, index, renderMenus, labels[name], 'menu-' + name), label); target.append(row);
   });
 }
 function renderPanels() {
@@ -265,7 +301,7 @@ function renderPanels() {
           note.textContent = ''; panel.actions = chosen; edited();
         };
         label.append(check, document.createTextNode(names[name]));
-        row.append(label, moves(panel.order, index, () => { panel.actions = panel.order.filter(n => panel.actions.includes(n)); draw(); }, names[name], 'panel-' + number + '-' + name));
+        row.append(moves(panel.order, index, () => { panel.actions = panel.order.filter(n => panel.actions.includes(n)); draw(); }, names[name], 'panel-' + number + '-' + name), label);
         list.append(row);
       });
     };

@@ -34,10 +34,16 @@ body { display: flex; flex-direction: column; overflow: hidden; }
 /* Layout: rows that move with ↑ and ↓, and a box each shows or hides. */
 .style-shell h3 { font-size: 14px; margin: 18px 0 8px; color: var(--ink); }
 .order-list { list-style: none; padding: 0; margin: 0 0 8px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
-.order-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 3px 6px 3px 12px; border-top: 1px solid var(--border); font-size: 14px; color: var(--ink); }
+.order-list li { display: flex; align-items: center; justify-content: flex-start; gap: 8px; padding: 3px 12px 3px 6px; border-top: 1px solid var(--border); font-size: 14px; color: var(--ink); }
 .order-list li:first-child { border-top: 0; }
 .order-list label { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 14px; font-weight: 500; } .order-list label.fixed { color: var(--muted); }
-.moves { display: flex; gap: 4px; } .style-shell .moves button { min-width: 30px; min-height: 26px; height: 26px; padding: 0 6px; border-radius: 7px; font-size: 13px; line-height: 1; }
+/* A row's handle: drag it, or ↑ and ↓ on it. */
+.style-shell .drag-handle { display: grid; place-items: center; flex: none; width: 28px; height: 28px; min-height: 0; padding: 0;
+  border: 0; border-radius: var(--radius-chip); background: none; box-shadow: none; color: var(--text-tertiary); cursor: grab; touch-action: none; }
+.style-shell .drag-handle:hover:enabled { color: var(--text-primary); background: color-mix(in srgb, var(--ink) 8%, transparent); border: 0; }
+.drag-handle svg { width: 16px; height: 16px; fill: currentColor; }
+.order-list li.dragging { position: relative; z-index: 1; background: var(--accent-soft); box-shadow: var(--elevation-2); }
+.order-list li.dragging .drag-handle { cursor: grabbing; }
 .grid.three { grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin-bottom: 12px; }
 .grid label { display: block; font-size: 13px; margin-bottom: 4px; }
 .grid select, .grid input[type=text] { width: 100%; }

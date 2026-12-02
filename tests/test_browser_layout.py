@@ -210,12 +210,14 @@ class BrowserLayoutTests(unittest.TestCase):
         stored = LayoutPreferences(self.config.get("layout"))
         self.assertEqual(stored.density, "compact")
         self.assertEqual(stored.hidden_toolbar, ["back"])
-        # Buttons and menus move with ↑ and ↓; the sidebar takes a side.
+        # Buttons and menus move with ↑ and ↓ on their handles; the sidebar
+        # takes a side.
+        up = "new KeyboardEvent('keydown', {key: 'ArrowUp', bubbles: true})"
         self.save(
             page,
-            "document.querySelector('[data-row=toolbar-home] [aria-label^=\"Move up\"]')"
-            ".click(); document.querySelector('[data-row=menu-agents]"
-            " [aria-label^=\"Move up\"]').click(); $('sidebar-side').value = 'left';"
+            f"document.querySelector('[data-row=toolbar-home] .drag-handle')"
+            f".dispatchEvent({up}); document.querySelector('[data-row=menu-agents]"
+            f" .drag-handle').dispatchEvent({up}); $('sidebar-side').value = 'left';"
             " $('sidebar-side').dispatchEvent(new Event('change'))",
         )
         stored = LayoutPreferences(self.config.get("layout"))
@@ -237,10 +239,14 @@ class BrowserLayoutTests(unittest.TestCase):
         stored = LayoutPreferences(self.config.get("layout"))
         self.assertEqual(stored.hidden_toolbar, ["back"])
         self.assertTrue(self.value(page, "$('dirty').hidden"))
-        # A move with ↑ keeps the keyboard on its button as it is saved.
-        up = '[data-row=toolbar-home] [aria-label^="Move up"]'
+        # A move with ↑ keeps the keyboard on its handle as it is saved.
+        up = "[data-row=toolbar-home] .drag-handle"
         self.value(page, f"document.querySelector('{up}').focus(); true")
-        self.value(page, f"document.querySelector('{up}').click(); true")
+        self.value(
+            page,
+            f"document.querySelector('{up}').dispatchEvent(new KeyboardEvent("
+            "'keydown', {key: 'ArrowUp', bubbles: true})); true",
+        )
         self.wait_for(
             lambda: (
                 LayoutPreferences(self.config.get("layout")).toolbar_order.index("home")
@@ -256,6 +262,38 @@ class BrowserLayoutTests(unittest.TestCase):
                 " document.activeElement.closest('[data-row]').dataset.row"
                 " === 'toolbar-home'",
             )
+        )
+
+    def test_rows_move_by_dragging_their_handle(self):
+        # Design reviews (2026-12-02): 24 px ↑ and ↓ buttons were fiddly. A
+        # handle on each row: drag it (or press ↑ or ↓ on it).
+        window = self.window()
+        page = self.style(window)
+        self.assertEqual(
+            self.value(page, "document.querySelectorAll('.moves').length"), 0
+        )
+        handle = "document.querySelector('[data-row=toolbar-home] .drag-handle')"
+        self.assertEqual(
+            self.value(page, f"{handle}.getAttribute('aria-label')"), "Move Home"
+        )
+        # Drag Home above the first row.
+        self.value(
+            page,
+            f"(() => {{ const h = {handle}; const top = h.closest('ol')"
+            ".firstElementChild.getBoundingClientRect().top;"
+            " const at = (type, y) => h.dispatchEvent(new PointerEvent(type,"
+            " {bubbles: true, button: 0, pointerId: 7, clientY: y}));"
+            " at('pointerdown', h.getBoundingClientRect().top);"
+            " at('pointermove', top + 1); at('pointerup', top + 1); return true; })()",
+        )
+        self.wait_for(
+            lambda: (
+                LayoutPreferences(self.config.get("layout")).toolbar_order[0] == "home"
+            )
+        )
+        self.assertEqual(
+            self.value(page, "document.querySelector('#toolbar-list li').dataset.row"),
+            "toolbar-home",
         )
 
     def test_the_agent_sidebar_docks_to_the_configured_side(self):

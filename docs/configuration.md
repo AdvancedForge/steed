@@ -218,7 +218,7 @@ rest follows Apply to.
    session and cannot sync outward.
 5. **Layout** (once a page of its own; `steed:layout` and Tools → Layout
    Settings… now open Style there): show, hide and reorder the address bar's
-   buttons with ↑ and ↓ (the ☰ button and the address field move but never
+   buttons by dragging a row's handle (or ↑ and ↓ on it, Home and End too) (the ☰ button and the address field move but never
    hide), reorder the menus, put the agent sidebar left or right and set its
    width, add up to two **Quick-action panels**, and keep **Saved layouts** (save
    what is saved now under a name, use one at once, delete one, import or export

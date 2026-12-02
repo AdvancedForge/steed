@@ -557,8 +557,8 @@ both disk and in-memory settings on failure.
 
 Open **Style → Layout → Quick-action panels** (Tools → Layout Settings… opens
 it there) and click **Add a panel**. Set a name, above or below the page and a
-plain or accent look; tick one to eight actions and use ↑ and ↓ to arrange
-them. Add up to two panels. Each change is saved for all windows as you make it
+plain or accent look; tick one to eight actions and drag their handles (or press ↑ and ↓ on one)
+to arrange them. Add up to two panels. Each change is saved for all windows as you make it
 (round 12: Style's Save, when the rest of Settings saves at once, read as
 saved when it wasn't), and Reset removes panels while retaining named presets.
 The Browser text selector provides normal or 15% larger menu, toolbar, tab,
