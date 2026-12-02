@@ -1562,9 +1562,35 @@ class AgentSidebar(QDockWidget):
                 }
             )
         notes += self._reads_out_of_sight(task_id, name, said)
+        notes += self._stopped_replies(task_id, name)
         return [
             {key: value for key, value in m.items() if key != "sequence"}
             for m in sorted(messages + notes, key=lambda m: m["sequence"])
+        ]
+
+    def _stopped_replies(self, task_id, name):
+        """A line where Steed stopped a reply whose agent kept being refused
+        the same thing (the runaway guard): what it kept asking for."""
+        from services.agent_providers import RUNAWAY_EVENT
+        from services.conversation_health import runaway_line
+
+        events = self.service.store.recent_events(
+            task_id, limit=20, kinds=(RUNAWAY_EVENT,)
+        )
+        return [
+            {
+                "id": f"stopped-{event.sequence}",
+                "role": "note",
+                "text": runaway_line(
+                    name,
+                    str(event.payload.get("command", "")),
+                    str(event.payload.get("code", "")),
+                ),
+                "state": "complete",
+                "delivery": "",
+                "sequence": event.sequence,
+            }
+            for event in events
         ]
 
     def _reads_out_of_sight(self, task_id, name, said):

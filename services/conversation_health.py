@@ -211,6 +211,33 @@ def doing(command):
     )
 
 
+# A reply stopped for asking the same thing again and again (the runaway
+# guard): what it kept asking for, in words.
+_KEPT_ASKING = {
+    "action_out_of_scope": "to {doing} without the permission for it",
+    "origin_out_of_scope": "to {doing} on a site it wasn't given",
+    "invalid_scope": "access asked for in a way Steed can't grant",
+    "invalid_request": "a request Steed couldn't make sense of",
+    "invalid_app_scope": "an app tool that isn't set up",
+    "access_blocked": "something your Agent permissions don't allow",
+    "session_not_owned": "a page it no longer has",
+    "approval_required": "to {doing} without asking you first",
+    "agents_paused": "to {doing} while agents are paused",
+    "user_control_active": "to {doing} while you have the tab",
+}
+
+
+def runaway_line(name, command, code):
+    """The chat's line for a reply Steed stopped: "Codex kept asking for
+    something Steed can't give (to work on a page without the permission for
+    it), so Steed stopped its reply." """
+    why = _KEPT_ASKING.get(code, "to {doing}").format(doing=doing(command))
+    return (
+        f"{name} kept asking for something Steed can't give ({why}), so Steed "
+        "stopped its reply. Ask again, or say what to do instead."
+    )
+
+
 # Any other refusal: what is known for sure, calmly; for an app, where to see
 # whether a change went through (no "Receipts" jargon).
 _UNKNOWN = (

@@ -200,8 +200,15 @@ class AgentGatewayTests(unittest.TestCase):
         task = self.service._create("Synthetic population question")
         socket = self.bound_connection(self.gateway.bind_task(task.task_id))
         session = self.approved_session(socket, task.task_id)
+        answered = []
+        self.service.call_answered.connect(lambda *call: answered.append(call))
         error = self.call(socket, "page.inspect", session_id=session)["error"]
         self.assertEqual(error["code"], "action_out_of_scope")
+        # A chat's runaway guard hears of it (AgentProviders).
+        self.wait_for(lambda: answered)
+        self.assertEqual(
+            answered, [(task.task_id, "page.inspect", "action_out_of_scope")]
+        )
         self.assertIn("page.inspect needs the read action", error["message"])
         self.assertIn("(it has attach, inspect, navigate)", error["message"])
         self.assertIn("with read added to actions", error["message"])

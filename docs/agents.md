@@ -765,6 +765,16 @@ first response, then nothing at all came back for minutes (its session log
 shows no reasoning, text or error); Codex itself only retries a silent
 stream after five minutes, so Steed says so sooner.
 
+A reply whose agent is refused the same Steed call three times in a row (no
+success of that call between; a page still loading or changed doesn't count)
+is stopped, with a line in the chat where it happened: "Codex kept asking for
+something Steed can't give (to work on a page without the permission for it),
+so Steed stopped its reply. Ask again, or say what to do instead." The chat
+stays and your next message starts a new reply. It is a runaway guard, not a
+spending limit (the spending question stays **Don't ask** unless you choose an
+amount): round 12's Codex chat was refused page.inspect again and again (its
+grant lacked `read`) and went from 214k to 970k tokens with no answer.
+
 When the agent is not signed in (Claude Code's "Not logged in · Please run
 /login", Codex's expired sign-in, an ACP agent's "authentication required"),
 the card says so, **Claude Code isn't signed in**, with how to sign in: run

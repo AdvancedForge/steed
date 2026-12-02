@@ -95,6 +95,9 @@ class TaskService(QObject):
     agents_paused_changed = pyqtSignal(bool)
     user_message_sent = pyqtSignal(str, object)
     conversation_cleared = pyqtSignal(str)
+    # An agent's call through its connection was answered (task id, command,
+    # refusal code; "" when it was done): a chat's runaway guard counts them.
+    call_answered = pyqtSignal(str, str, str)
 
     def __init__(
         self,

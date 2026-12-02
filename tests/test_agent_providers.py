@@ -655,6 +655,49 @@ class AgentProviderTests(unittest.TestCase):
             self.messages(task)[-1]["text"], "Synthetic reply: And another thing"
         )
 
+    def test_a_reply_refused_the_same_call_again_and_again_is_stopped(self):
+        # Round 12 (ai): Codex was refused page.inspect again and again and the
+        # chat went from 214k to 970k tokens with no answer. A runaway guard
+        # (not a spending limit): the same call refused three times in a row
+        # in one reply stops the reply, and the chat says why.
+        task = self.chat("interruptible")
+        self.send("Find Canada's population on Wikipedia")
+        self.wait_for(
+            lambda: any(
+                "Partial answer" in m["text"]
+                for m in self.messages(task)
+                if m["role"] == "agent"
+            )
+        )
+        answered = self.service.call_answered
+        answered.emit(task, "page.inspect", "action_out_of_scope")
+        answered.emit(task, "page.inspect", "")  # Done once: counted afresh.
+        answered.emit(task, "page.inspect", "action_out_of_scope")
+        answered.emit(task, "grant.request", "invalid_scope")  # Another call.
+        answered.emit(task, "page.inspect", "page_not_ready")  # Passes by itself.
+        answered.emit(task, "page.inspect", "session_not_owned")
+        for _ in range(20):
+            self.app.processEvents()
+        self.assertIsNotNone(self.manager.chats[task]["current"])  # Two so far.
+        answered.emit(task, "page.inspect", "action_out_of_scope")
+        self.wait_for(lambda: self.manager.chats[task]["current"] is None)
+        self.assertIn(task, self.manager.chats)  # The chat stays.
+        self.sidebar.refresh()
+        (line,) = [
+            m for m in self.sidebar.state["messages"] if m["id"].startswith("stopped-")
+        ]
+        self.assertEqual(line["role"], "note")
+        self.assertEqual(
+            line["text"],
+            "Codex kept asking for something Steed can't give (to work on a page "
+            "without the permission for it), so Steed stopped its reply. Ask "
+            "again, or say what to do instead.",
+        )
+        # The next reply starts with nothing counted.
+        self.send("Try once more")
+        self.complete(task)
+        self.assertEqual(self.manager.chats[task]["refused"], {})
+
     def test_a_reply_that_goes_quiet_says_so_and_retry_asks_again(self):
         # Round 11 (power): "Codex is thinking…" for 40+ seconds, its last
         # update time unchanged, no error, timeout or retry. The stream from

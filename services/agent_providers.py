@@ -53,6 +53,27 @@ def rest_minutes(config):
     return value
 
 
+# A runaway guard, not a spending limit: the same Steed call refused this
+# many times in a row within one reply stops the reply, with a line in the
+# chat (round 12, ai: Codex was refused page.inspect again and again, and the
+# chat went from 214k to 970k tokens with no answer).
+RUNAWAY_REFUSALS = 3
+# Refusals that pass by themselves (a page still loading or changed, another
+# call still under way): not counted.
+PASSING_REFUSALS = frozenset(
+    {
+        "stale_snapshot",
+        "stale_capture",
+        "page_not_ready",
+        "request_in_progress",
+        "request_queue_full",
+        "request_queue_timeout",
+        "native_input_timeout",
+    }
+)
+# The journal's record of a reply stopped by the guard: {"command", "code"}.
+RUNAWAY_EVENT = "reply.stopped_refused"
+
 # Chats Steed runs at once. One nothing was sent in yet does not hold a place.
 CHAT_LIMIT = 2
 LIMIT_MESSAGE = (
@@ -182,6 +203,9 @@ class AgentProviders(QObject):
         self.service.user_message_sent.connect(self._send)
         self.service.conversation_cleared.connect(self._clear)
         self.service.changed.connect(self._check_tasks)
+        answered = getattr(self.service, "call_answered", None)
+        if answered is not None:
+            answered.connect(self._call_answered)
         paused = getattr(self.service, "agents_paused_changed", None)
         if paused is not None:
             paused.connect(self._agents_paused)
@@ -1067,6 +1091,31 @@ class AgentProviders(QObject):
         except (RuntimeError, ValueError, OSError):
             return False
 
+    def _call_answered(self, task_id, command, code):
+        """A Steed call of a chat's agent was answered (code "": done). The
+        same call refused RUNAWAY_REFUSALS times in a row in one reply stops
+        the reply, with a line in the chat saying what it kept asking for."""
+        chat = self.chats.get(task_id)
+        if chat is None or chat["current"] is None or code in PASSING_REFUSALS:
+            return
+        refused = chat.setdefault("refused", {})
+        if not code:
+            refused.pop(command, None)
+            return
+        refused[command] = refused.get(command, 0) + 1
+        if refused[command] < RUNAWAY_REFUSALS or chat.get("runaway"):
+            return
+        chat["runaway"] = True
+        try:
+            self.service.store.record_event(
+                task_id, RUNAWAY_EVENT, {"command": command[:64], "code": code[:64]}
+            )
+        except (sqlite3.Error, KeyError, ValueError):
+            pass
+        self.stop_reply(task_id)
+        self.service.changed.emit()
+        self.changed.emit()
+
     def retry(self, task_id):
         """Trusted UI only: stop a reply that went quiet and send its message
         again once it has stopped. A reply that doesn't stop within
@@ -1344,6 +1393,8 @@ class AgentProviders(QObject):
             QTimer.singleShot(0, lambda: self._next(task_id))
             return
         chat["current"] = message
+        # Each reply starts with no refusals counted (the runaway guard).
+        chat["refused"], chat["runaway"] = {}, False
         chat["sent_at"] = chat["used_at"] = time.time()
         if not self.quiet_timer.isActive():
             self.quiet_timer.start()
