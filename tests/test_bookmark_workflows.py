@@ -266,12 +266,94 @@ class BookmarkWorkflowTests(unittest.TestCase):
                 [b["title"] for b in self.pages.state("global")["bookmarks"]], ["One"]
             )
             dialog.search.clear()
-            dialog.folder.setCurrentIndex(dialog.folder.findData("Work"))
+            dialog.select_folder("Work")
             self.assertEqual(dialog.items.count(), 1)
             self.pages.add_bookmark(
                 "global", "https://three.example/", "Three", folder="Work"
             )
             self.assertEqual(dialog.items.count(), 2)
+        finally:
+            dialog.close()
+            dialog.deleteLater()
+
+    def test_the_manager_shows_folders_as_a_tree_and_sites_icons(self):
+        # Everyday review, round 12: a flat list with an "All folders" box,
+        # no folder tree and no site icons, so an imported folder was hard to
+        # see or reorganise. Folders sit on the left (one inside another under
+        # it), each bookmark has its site's icon, and one moves by dragging it
+        # onto a folder (or with Move to Folder).
+        self.pages.add_bookmark("global", "https://bbc.example/", "BBC", folder="News")
+        self.pages.add_bookmark(
+            "global", "https://papers.example/", "Papers", folder="Work / Research"
+        )
+        self.pages.add_bookmark("global", "https://loose.example/", "Loose")
+        dialog = BookmarksDialog(self.pages, "global")
+        try:
+            tree = dialog.folders
+
+            def shown(parent, depth=0):
+                rows = []
+                for i in range(parent.childCount()):
+                    item = parent.child(i)
+                    rows.append(("  " * depth) + item.text(0))
+                    if item.isExpanded():
+                        rows += shown(item, depth + 1)
+                return rows
+
+            self.assertEqual(
+                shown(tree.invisibleRootItem()),
+                [
+                    "All bookmarks (3)",
+                    "  News (1)",
+                    "  Work (1)",
+                    "    Research (1)",
+                    "  Unfiled (1)",
+                ],
+            )
+            self.assertEqual(dialog.items.count(), 3)  # All of them at first.
+            self.assertTrue(dialog.items.property("row_icons"))
+            self.assertTrue(
+                all(
+                    not dialog.items.item(i).icon().isNull()
+                    for i in range(dialog.items.count())
+                )
+            )
+            # A folder shows its bookmarks and those of the folders in it.
+            self.assertTrue(dialog.select_folder("Work"))
+            self.assertEqual(
+                [
+                    dialog.items.item(i).text().split("\n")[0]
+                    for i in range(dialog.items.count())
+                ],
+                ["Papers"],
+            )
+            self.assertTrue(dialog.select_folder(""))
+            self.assertEqual(
+                [
+                    dialog.items.item(i).text().split("\n")[0]
+                    for i in range(dialog.items.count())
+                ],
+                ["Loose"],
+            )
+            # Dropped on News, Loose moves there; the tree counts it.
+            dialog.select_folder(None)
+            loose = next(
+                dialog.items.item(i)
+                for i in range(dialog.items.count())
+                if dialog.items.item(i).text().startswith("Loose")
+            )
+            news = next(
+                tree.topLevelItem(0).child(i)
+                for i in range(tree.topLevelItem(0).childCount())
+                if tree.folder(tree.topLevelItem(0).child(i)) == "News"
+            )
+            tree.received.emit(news, loose)
+            folders = {
+                b["title"]: b["folder"] for b in self.pages.state("global")["bookmarks"]
+            }
+            self.assertEqual(folders["Loose"], "News")
+            self.assertIn("  News (2)", shown(tree.invisibleRootItem()))
+            self.assertIn("Moved “Loose” to News", dialog.status.text())
         finally:
             dialog.close()
             dialog.deleteLater()

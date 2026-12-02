@@ -15,12 +15,19 @@ from PyQt6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QPushButton,
+    QTreeWidget,
+    QTreeWidgetItem,
     QVBoxLayout,
+    QWidget,
 )
 
 from browser.bookmark_format import MAX_BOOKMARK_HTML_BYTES
 from ui.html_dialog import HtmlSettingsDialog, needs_rows, needs_selection
 from ui.prompts import MessageBox as QMessageBox
+
+# Nested folders are kept as one name, each level joined by this (as imports
+# from other browsers write them: "Work / Research").
+FOLDER_STEP = " / "
 
 
 def profile_identity(pages, profile):
@@ -121,6 +128,28 @@ class BookmarkList(QListWidget):
         super().mouseReleaseEvent(event)
 
 
+class FolderTree(QTreeWidget):
+    """The manager's folders, as in Chrome's: All bookmarks, each folder (a
+    folder inside another under it), then Unfiled. A bookmark dragged from
+    the list and dropped on one moves into it (received)."""
+
+    received = pyqtSignal(object, object)  # folder item, bookmark item
+
+    def folder(self, item=None):
+        """The folder of item (the current one): None for All bookmarks, ""
+        for Unfiled, else its name."""
+        item = item if item is not None else self.currentItem()
+        return item.data(0, Qt.ItemDataRole.UserRole) if item is not None else None
+
+
+def in_folder(bookmark, folder):
+    """Whether bookmark is in folder or a folder inside it (None: any)."""
+    if folder is None:
+        return True
+    own = bookmark.get("folder", "")
+    return own == folder or bool(folder) and own.startswith(folder + FOLDER_STEP)
+
+
 class BookmarksDialog(HtmlSettingsDialog):
     def __init__(
         self, pages, profile, parent=None, *, open_url=None, close_on_open=True
@@ -131,21 +160,32 @@ class BookmarksDialog(HtmlSettingsDialog):
         self.close_on_open = close_on_open
         self.profile_identity = profile_identity(pages, profile)
         self.setWindowTitle("Bookmarks")
-        self.resize(680, 480)
+        self.resize(820, 520)
         layout = QVBoxLayout(self)
-        filters = QHBoxLayout()
         self.search = QLineEdit()
         self.search.setPlaceholderText("Search names, addresses and folders")
         self.search.setAccessibleName("Search bookmarks")
         self.search.setClearButtonEnabled(True)
         self.search.setToolTip("Press Enter to open the first matching bookmark.")
-        self.folder = QComboBox()
-        self.folder.setAccessibleName("Bookmark folder")
-        filters.addWidget(self.search, 1)
-        filters.addWidget(self.folder)
-        layout.addLayout(filters)
+        layout.addWidget(self.search)
         self.search.setFocus()  # Opening Bookmarks lands here.
+        # Folders on the left, their bookmarks with their sites' icons on the
+        # right, as in Chrome's manager (a flat list with an "All folders"
+        # box: everyday review, round 12).
+        panes = QWidget()
+        panes.setProperty("role", "panes")
+        beside = QHBoxLayout(panes)
+        beside.setContentsMargins(0, 0, 0, 0)
+        self.folders = FolderTree()
+        self.folders.setHeaderLabels(["Folders"])
+        self.folders.setAccessibleName("Bookmark folders")
+        self.folders.setToolTip("Drag a bookmark onto a folder to move it there.")
+        self.folders.received.connect(self._dropped)
+        beside.addWidget(self.folders, 1)
         self.items = BookmarkList()
+        self.items.setProperty("row_icons", True)
+        self.items.setProperty("drags", True)
+        self.site_icons = {}
         self.items.setProperty(
             "empty", "No bookmarks yet. Press Ctrl+D on a page to keep it here."
         )
@@ -157,8 +197,8 @@ class BookmarksDialog(HtmlSettingsDialog):
         )
         self.items.setToolTip(
             "Use the arrow keys to select a bookmark, then Enter to open. "
-            "Middle-click or Ctrl+click opens one in a new tab. "
-            "Right-click one for more."
+            "Middle-click or Ctrl+click opens one in a new tab. Drag one onto "
+            "a folder to move it. Right-click one for more."
         )
         self.items.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.items.customContextMenuRequested.connect(self.row_menu)
@@ -167,7 +207,8 @@ class BookmarksDialog(HtmlSettingsDialog):
             shortcut.setContext(Qt.ShortcutContext.WidgetShortcut)
             shortcut.setEnabled(self.open_url is not None)
             shortcut.activated.connect(self.open_selected)
-        layout.addWidget(self.items)
+        beside.addWidget(self.items, 3)
+        layout.addWidget(panes)
         self.status = QLabel()
         self.status.setTextFormat(Qt.TextFormat.PlainText)
         self.status.setWordWrap(True)
@@ -203,7 +244,7 @@ class BookmarksDialog(HtmlSettingsDialog):
         layout.addWidget(buttons)
         self.search.textChanged.connect(self.filter_items)
         self.search.returnPressed.connect(self.open_first_match)
-        self.folder.currentIndexChanged.connect(self.filter_items)
+        self.folders.currentItemChanged.connect(lambda *_: self.filter_items())
         pages.changed.connect(self._changed)
         self.refresh()
 
@@ -222,33 +263,93 @@ class BookmarksDialog(HtmlSettingsDialog):
                 "Profile unavailable; reopen Bookmarks in the current profile."
             )
             return
-        selected = self.folder.currentData()
-        self.folder.blockSignals(True)
-        self.folder.clear()
-        self.folder.addItem("All folders", None)
-        self.folder.addItem("Unfiled", "")
-        for folder in sorted({b.get("folder", "") for b in self.bookmarks} - {""}):
-            self.folder.addItem(folder, folder)
-        self.folder.setCurrentIndex(max(0, self.folder.findData(selected)))
-        self.folder.blockSignals(False)
+        self.fill_folders()
         self.filter_items()
+
+    def fill_folders(self):
+        """All bookmarks, each folder under the one it is in, then Unfiled,
+        each with how many bookmarks it holds; the folder chosen and those
+        opened stay so."""
+        tree = self.folders
+        chosen = tree.folder()
+        opened, seen = set(), {None}
+        stack = [tree.invisibleRootItem()]
+        while stack:
+            parent = stack.pop()
+            for i in range(parent.childCount()):
+                item = parent.child(i)
+                seen.add(tree.folder(item))
+                if item.isExpanded():
+                    opened.add(tree.folder(item))
+                stack.append(item)
+        names = sorted(
+            {b.get("folder", "") for b in self.bookmarks} - {""}, key=str.casefold
+        )
+        tree.blockSignals(True)
+        tree.clear()
+
+        def count(folder):
+            return sum(in_folder(b, folder) for b in self.bookmarks)
+
+        def entry(parent, label, folder):
+            item = QTreeWidgetItem(parent, [f"{label} ({count(folder)})"])
+            item.setData(0, Qt.ItemDataRole.UserRole, folder)
+            return item
+
+        root = entry(tree, "All bookmarks", None)
+        made = {}
+        for name in names:
+            parts = name.split(FOLDER_STEP)
+            for depth in range(len(parts)):
+                path = FOLDER_STEP.join(parts[: depth + 1])
+                if path not in made:
+                    parent = made.get(FOLDER_STEP.join(parts[:depth]), root)
+                    made[path] = entry(parent, parts[depth], path)
+        unfiled = entry(root, "Unfiled", "")
+        root.setExpanded(True)
+        for path, item in made.items():
+            # Folders opened before stay open; new ones show their folders.
+            item.setExpanded(path in opened or path not in seen)
+        current = (
+            root
+            if chosen is None
+            else unfiled
+            if chosen == ""
+            else made.get(chosen, root)
+        )
+        tree.setCurrentItem(current)
+        tree.blockSignals(False)
+
+    def select_folder(self, folder):
+        """Show folder (None: all bookmarks, "": Unfiled)."""
+        stack = [self.folders.invisibleRootItem()]
+        while stack:
+            parent = stack.pop()
+            for i in range(parent.childCount()):
+                item = parent.child(i)
+                if self.folders.folder(item) == folder:
+                    self.folders.setCurrentItem(item)
+                    return True
+                stack.append(item)
+        return False
 
     def filter_items(self):
         previous = self.items.currentItem()
         identity = previous.data(Qt.ItemDataRole.UserRole) if previous else None
         self.items.clear()
-        query, folder = self.search.text().casefold().strip(), self.folder.currentData()
+        query, folder = self.search.text().casefold().strip(), self.folders.folder()
         for bookmark in self.bookmarks:
             # Two lines: the name, then the address and its folder.
             label = bookmark["title"] + "\n" + bookmark["url"]
             if bookmark.get("folder"):
                 label += "  ·  " + bookmark["folder"]
-            if (folder is not None and bookmark.get("folder", "") != folder) or (
+            if not in_folder(bookmark, folder) or (
                 query and query not in label.casefold()
             ):
                 continue
             item = QListWidgetItem(label)
             item.setData(Qt.ItemDataRole.UserRole, bookmark["id"])
+            item.setIcon(self.site_icon(bookmark["url"]))
             self.items.addItem(item)
             if bookmark["id"] == identity:
                 self.items.setCurrentItem(item)
@@ -256,6 +357,48 @@ class BookmarksDialog(HtmlSettingsDialog):
         self.status.setText(
             count if self.profile == "global" else f"{count} in this profile"
         )
+
+    def site_icon(self, url):
+        """The icon the site showed in a tab (kept for New Tab's top sites),
+        else a quiet globe, as in Chrome's manager."""
+        from services.start_pages import site_host
+        from ui.management_pages import globe_icon, png_icon
+
+        site = site_host(url)
+        if site not in self.site_icons:
+            data = ""
+            try:
+                data = self.pages.icons(self.profile).get(site, "")
+            except (AttributeError, OSError, ValueError):
+                pass
+            icon = png_icon(data)
+            self.site_icons[site] = globe_icon() if icon.isNull() else icon
+        return self.site_icons[site]
+
+    def _dropped(self, folder_item, bookmark_item):
+        """A bookmark dragged onto a folder: it moves there."""
+        if bookmark_item.listWidget() is not self.items:
+            return
+        folder = self.folders.folder(folder_item)
+        if folder is None:
+            return  # All bookmarks: it is already there.
+        self.move_to(bookmark_item.data(Qt.ItemDataRole.UserRole), folder)
+
+    def move_to(self, identity, folder):
+        """Move the bookmark identity into folder ("": Unfiled)."""
+        bookmark = next((b for b in self.bookmarks if b["id"] == identity), None)
+        if bookmark is None or bookmark.get("folder", "") == folder:
+            return
+        try:
+            check_profile(self.pages, self.profile, self.profile_identity)
+            self.pages.update_bookmark(
+                self.profile, identity, bookmark["url"], bookmark["title"], folder
+            )
+        except (OSError, ValueError) as error:
+            self.status.setText("Could not move the bookmark: " + str(error))
+            return
+        self.refresh()
+        self.status.setText(f"Moved “{bookmark['title']}” to {folder or 'Unfiled'}.")
 
     def row_menu(self, pos=None):
         """Right-click on a bookmark: open, edit, copy or remove it."""
@@ -275,6 +418,17 @@ class BookmarksDialog(HtmlSettingsDialog):
                 "Open in New Window", lambda: self.open_selected(how="window")
             )
         menu.addAction("Edit…", self.edit)
+        # Moving without dragging: the folders, as in the tree.
+        move = menu.addMenu("Move to Folder")
+        targets = sorted(
+            {b.get("folder", "") for b in self.bookmarks} - {""}, key=str.casefold
+        )
+        for target in [*targets, ""]:
+            action = move.addAction(
+                target or "Unfiled",
+                lambda target=target: self.move_to(bookmark["id"], target),
+            )
+            action.setEnabled(target != bookmark.get("folder", ""))
         menu.addAction(
             "Copy Address", lambda: QApplication.clipboard().setText(bookmark["url"])
         )
@@ -291,7 +445,7 @@ class BookmarksDialog(HtmlSettingsDialog):
         return next((b for b in self.bookmarks if b["id"] == identity), None)
 
     def add(self):
-        folder = self.folder.currentData() or ""
+        folder = self.folders.folder() or ""
         BookmarkDialog(self.pages, self.profile, self, folder=folder).exec()
         self.refresh()
 

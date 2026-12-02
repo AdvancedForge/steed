@@ -46,6 +46,51 @@ class ManagementPageTests(unittest.TestCase):
         self.ready(host)
         return window, tab, host
 
+    def test_a_bookmark_dragged_onto_a_folder_moves_into_it(self):
+        # Everyday review, round 12: the manager was a flat list. Folders sit
+        # beside the bookmarks, and a bookmark dragged onto one moves there.
+        window = self.window()
+        pages = window.profile_manager.registry.start_pages
+        profile = window.profile_manager.current_profile_name
+        pages.add_bookmark(profile, "https://bbc.example/", "BBC", folder="News")
+        pages.add_bookmark(profile, "https://loose.example/", "Loose")
+        window, tab, host = self.opened("bookmarks")
+        rows = "[...document.querySelectorAll('tr[draggable=true]')]"
+        self.wait_for(lambda: self.value(host, rows + ".length") == 2)
+        # Side by side: the folders on the left, the bookmarks beside them.
+        left, right = self.value(
+            host,
+            "[...document.querySelectorAll('[data-role=panes] .table-wrap')]"
+            ".map(t => { const b = t.getBoundingClientRect(); return [b.left, b.top]; })",
+        )
+        self.assertLess(left[0], right[0])
+        self.assertEqual(left[1], right[1])
+        dropped = self.value(
+            host,
+            "(() => { const loose = "
+            + rows
+            + ".find(r => r.textContent.includes('Loose'));"
+            " const folder = [...document.querySelectorAll('tbody tr')]"
+            ".find(r => !r.draggable && r.textContent.startsWith('News'));"
+            " if (!loose || !folder) return false;"
+            " const data = new DataTransfer();"
+            " const fire = (node, type) => node.dispatchEvent(new DragEvent(type,"
+            " {bubbles: true, cancelable: true, dataTransfer: data}));"
+            " fire(loose, 'dragstart'); fire(folder, 'dragover'); fire(folder, 'drop');"
+            " fire(loose, 'dragend'); return true; })()",
+        )
+        self.assertTrue(dropped)
+
+        def folder_of(title):
+            return next(
+                b["folder"]
+                for b in pages.state(profile)["bookmarks"]
+                if b["title"] == title
+            )
+
+        self.wait_for(lambda: folder_of("Loose") == "News")
+        self.wait_for(lambda: "News (2)" in self.value(host, "document.body.innerText"))
+
     def test_a_steed_page_stays_on_top_of_a_new_engine_surface(self):
         # After full screen the engine gives the tab a new drawing surface;
         # added last, it covered Steed's page, which showed as a blank page.

@@ -88,6 +88,15 @@ tr[aria-selected=true] { background: color-mix(in srgb, var(--accent) 22%, trans
 tbody tr { cursor: pointer; } tbody tr:hover { background: var(--row-hover); }
 tbody tr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .row-icon { width: 18px; height: 18px; margin-right: 9px; vertical-align: -4px; }
+/* Rows dragged (bookmarks) onto rows that take them (their folders). */
+tbody tr[draggable=true] { cursor: grab; }
+tbody tr.dragging { opacity: .5; }
+tbody tr.drop-into { background: color-mix(in srgb, var(--accent) 24%, transparent); box-shadow: inset 0 0 0 2px var(--accent); }
+/* Two lists side by side (the bookmark manager's folders and bookmarks). */
+.form-group[data-role=panes] > div { flex-wrap: nowrap; align-items: stretch; }
+.form-group[data-role=panes] > div > .table-wrap { margin: 0; max-height: min(62vh, 640px); }
+.form-group[data-role=panes] > div > .table-wrap:first-child { flex: 0 0 240px; width: 240px; }
+.form-group[data-role=panes] > div > .table-wrap:last-child { flex: 1; width: auto; }
 /* A heading over the rows under it (History's Today, Yesterday, a date). */
 tbody tr.row-heading { cursor: default; } tbody tr.row-heading:hover { background: none; }
 tr.row-heading th { position: static; padding: 16px 12px 6px; color: var(--ink); font-size: 13px; font-weight: 680;
