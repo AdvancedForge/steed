@@ -1,5 +1,15 @@
 let state = null, bridge = null, sequence = 0, context = null, seen = new Set(), placed = false;
 const nodes = new Map(), $ = id => document.getElementById(id);
+// The glyphs of empty lists (24 px line drawings in the page's ink).
+const EMPTY_GLYPHS = {
+  downloads: '<path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 19h14"/>',
+  history: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 2"/>',
+  bookmarks: '<path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.4l-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z"/>',
+  files: '<path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h4l2 2h7A1.5 1.5 0 0 1 20 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><path d="M12 11v5"/><path d="M9.5 13.5h5"/>',
+  skills: '<path d="m5 19 9-9"/><path d="m14 10 2-2"/><path d="M17 3v3"/><path d="M15.5 4.5h3"/><path d="M19.5 9v2"/><path d="M18.5 10h2"/><path d="M9 4v2"/><path d="M8 5h2"/>',
+  permissions: '<path d="M12 3.5 5 6.2v5c0 4.2 2.9 7.8 7 8.8 4.1-1 7-4.6 7-8.8v-5z"/><path d="m9 12 2 2 4-4"/>',
+  list: '<rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M8 10h8"/><path d="M8 14h5"/>',
+};
 // What a dragged row carries: its token, for the list it is dropped on.
 const ROW_TYPE = 'application/x-steed-row';
 function command(action, id, value, extra = {}) {
@@ -253,6 +263,22 @@ function update(entry, node) {
       button.onclick = () => command('page', node.id, direction); paging.append(button);
     }
     element.append(table, paging);
+    // Nothing in it yet: what goes here, with a glyph, and its main action.
+    if (!node.count && (node.empty_title || node.empty_action)) {
+      paging.hidden = true;
+      const empty = document.createElement('div'); empty.className = 'empty-state';
+      const glyph = document.createElement('div'); glyph.className = 'empty-glyph'; glyph.setAttribute('aria-hidden', 'true');
+      glyph.innerHTML = '<svg viewBox="0 0 24 24">' + (EMPTY_GLYPHS[node.empty_icon] || EMPTY_GLYPHS.list) + '</svg>';
+      empty.append(glyph);
+      if (node.empty_title) { const title = document.createElement('p'); title.className = 'empty-title'; title.textContent = node.empty_title; empty.append(title); }
+      if (node.empty) { const line = document.createElement('p'); line.className = 'empty-text'; line.textContent = node.empty; empty.append(line); }
+      if (node.empty_action) {
+        const button = document.createElement('button'); button.type = 'button'; button.className = 'empty-action';
+        button.textContent = node.empty_action; button.onclick = () => command('empty_action', node.id);
+        empty.append(button);
+      }
+      element.append(empty);
+    }
     if (restoreFocus) [...body.children].find(row => row.dataset.row === focusedRow)?.focus();
   }
 }

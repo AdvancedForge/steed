@@ -186,9 +186,11 @@ class BookmarksDialog(HtmlSettingsDialog):
         self.items.setProperty("row_icons", True)
         self.items.setProperty("drags", True)
         self.site_icons = {}
-        self.items.setProperty(
-            "empty", "No bookmarks yet. Press Ctrl+D on a page to keep it here."
-        )
+        self.items.setProperty("empty_title", "No bookmarks yet")
+        self.items.setProperty("empty", "Press Ctrl+D on a page to keep it here.")
+        self.items.setProperty("empty_icon", "bookmarks")
+        self.items.setProperty("empty_action", "Import bookmarks…")
+        self.items.empty_action = self.import_any
         self.items.open_as.connect(
             lambda item, how: self.open_url is not None and self.open_selected(how=how)
         )

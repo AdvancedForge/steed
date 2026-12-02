@@ -872,6 +872,48 @@ class ManagementPageTests(unittest.TestCase):
             lambda: [e.url for e in window.history.entries()] == ["https://one.test/a"]
         )
 
+    def test_empty_pages_say_what_goes_there_with_a_way_to_start(self):
+        # Design review: an empty page was one grey line in a box. It has a
+        # glyph, a title, a line and, where there is one, its first step.
+        window = self.window()
+        tab = window._new_tab(url="steed:downloads", return_tab=True)
+        host = tab.workspace_controller
+        self.ready(host)
+        if host.source.manager.records:
+            self.skipTest("Downloads from another test are listed")
+        state = "document.querySelector('.empty-state')"
+        self.wait_for(lambda: self.value(host, "!!" + state))
+        self.assertEqual(
+            self.value(host, state + ".querySelector('.empty-title').textContent"),
+            "Nothing downloaded yet",
+        )
+        self.assertTrue(self.value(host, "!!" + state + ".querySelector('svg')"))
+        self.assertFalse(
+            self.value(host, "!!document.querySelector('.table-paging:not([hidden])')")
+        )
+        with patch(
+            "ui.download_dialog.QDesktopServices.openUrl", return_value=True
+        ) as opened:
+            self.value(host, state + ".querySelector('button').click(); true")
+            self.wait_for(lambda: opened.called)
+        from browser import download_manager
+
+        self.assertEqual(
+            opened.call_args.args[0].toLocalFile(),
+            str(download_manager.download_folder()),
+        )
+        tab = window._new_tab(url="steed:history", return_tab=True)
+        host = tab.workspace_controller
+        self.ready(host)
+        self.wait_for(lambda: self.value(host, "!!" + state))
+        self.assertEqual(
+            self.value(
+                host, f"[...{state}.querySelectorAll('p')].map(p => p.textContent)"
+            ),
+            ["No history yet", "Pages you visit appear here, by day."],
+        )
+        self.assertFalse(self.value(host, f"!!{state}.querySelector('button')"))
+
     def test_closing_a_page_in_the_settings_tab_goes_back_to_settings(self):
         window, tab, host = self.opened("settings")
         self.from_settings(host, "tab-groups")

@@ -215,6 +215,22 @@ window with a lightly blurred copy of it under `--scrim` (black at 40%),
 and casts the dialog's `--elevation-3` shadow on it. Dialogs that aren't
 modal (a bookmark bubble, a website's question) dim nothing.
 
+### Lists and empty states
+
+Steed's pages draw a Qt list's rows (`ui/html_dialog.py`, `dialog.js`). A
+list can ask for more with properties: `row_actions` (up to four labels,
+with the list's `row_action(item, index)`) puts each row's actions in the
+row, seen as it is pointed at or has the keyboard, so nothing appears below
+the list or moves when a row is chosen; `variant` "timeline" draws History's
+days with a time spine and no column headings. A list with nothing in it
+says so with a glyph (`empty_icon`: downloads, history, bookmarks, files,
+skills, permissions, or a plain list), a title (`empty_title`), its line
+(`empty`) and, when there is one, its first step as the main button
+(`empty_action`, run by the list's `empty_action()`): "Nothing downloaded
+yet" with Open Downloads folder. A button's `tone` property says how it
+reads when its words would say otherwise ("neutral" for Clear history…,
+whose own step asks in red).
+
 ### Focus
 
 Every focusable thing shows one ring when the keyboard reaches it:

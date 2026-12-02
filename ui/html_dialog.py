@@ -806,8 +806,16 @@ class HtmlDialog(QDialog):
                 reorder=isinstance(widget, QListWidget)
                 and widget.dragDropMode()
                 == QAbstractItemView.DragDropMode.InternalMove,
-                # What an empty list says (its "empty" property).
+                # What an empty list says (its "empty" property), and its empty
+                # state's title, glyph ("downloads", "history", "bookmarks",
+                # "files", "skills", "permissions") and main action (a button
+                # running the list's empty_action).
                 empty=str(widget.property("empty") or "")[:200],
+                empty_title=str(widget.property("empty_title") or "")[:80],
+                empty_icon=str(widget.property("empty_icon") or "")[:20],
+                empty_action=str(widget.property("empty_action") or "")[:40]
+                if callable(getattr(widget, "empty_action", None))
+                else "",
                 # What each row offers as it is pointed at (History's Open,
                 # Copy address, Remove): the list's row_action(item, index).
                 row_actions=[
@@ -999,7 +1007,16 @@ class HtmlDialog(QDialog):
             ):
                 raise ValueError("This control is unavailable.")
             value = command.get("value")
-            if action == "page" and isinstance(
+            if action == "empty_action" and isinstance(
+                obj, (QListWidget, QTableWidget, QTreeWidget)
+            ):
+                # The main action of an empty list (Open Downloads folder).
+                if not obj.property("empty_action") or not callable(
+                    getattr(obj, "empty_action", None)
+                ):
+                    raise ValueError("This action is unavailable.")
+                obj.empty_action()
+            elif action == "page" and isinstance(
                 obj, (QListWidget, QTableWidget, QTreeWidget)
             ):
                 if type(value) is not int or value not in (-1, 1):

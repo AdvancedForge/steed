@@ -111,7 +111,7 @@ tbody tr:first-child.row-heading th { padding-top: 10px; }
 .table-wrap.empty .table-paging { justify-content: center; border-top: 0; padding: 26px 12px; }
 .table-wrap.empty .row-count { flex: none; font-size: var(--text-sm); }
 
-/* ---- Lists: row actions, timelines ---- */
+/* ---- Lists: row actions, empty states, timelines ---- */
 /* What a row offers, as it is pointed at or has the keyboard: in place,
    so nothing appears below or moves (History's Open, Copy, Remove). */
 td.row-actions { width: 1%; white-space: nowrap; text-align: right; padding-top: 0; padding-bottom: 0; vertical-align: middle; }
@@ -120,6 +120,17 @@ td.row-actions button { visibility: hidden; min-height: 26px; padding: 0 10px; m
 tbody tr:is(:hover, :focus-within, [aria-selected=true]) td.row-actions button { visibility: visible; }
 td.row-actions button:hover:enabled { background: var(--raised); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); border: 0; }
 td.row-actions button[data-tone=danger]:hover:enabled { color: var(--error); background: var(--error-bg); box-shadow: none; }
+/* Nothing in a list yet: a glyph, what goes here and its main action. */
+.empty-state { display: grid; justify-items: center; gap: 6px; padding: 40px 20px 36px; text-align: center; }
+.empty-glyph { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 8px; border-radius: var(--radius-card);
+  background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--line-subtle); }
+.empty-glyph svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.empty-title { margin: 0; font-size: var(--text-md); font-weight: var(--weight-label); color: var(--ink); }
+.empty-text { margin: 0; max-width: 46ch; font-size: var(--text-sm); color: var(--text-secondary); }
+.empty-state .empty-action { margin-top: 12px; min-height: 34px; padding: 6px 18px; border: 1px solid transparent; border-radius: var(--radius-control);
+  background: var(--accent); color: var(--on-accent); font-size: var(--text-sm); font-weight: var(--weight-label); }
+.empty-state .empty-action:hover:enabled { background: var(--accent-hover, var(--accent)); border-color: transparent; }
+.table-wrap.empty:has(.empty-state) { max-height: none; }
 /* History's timeline: its days, each page at its time on a spine, with its
    site's icon, title and site; no column headings, no lines between rows. */
 table[data-variant=timeline] td { border-bottom: 0; vertical-align: middle; }

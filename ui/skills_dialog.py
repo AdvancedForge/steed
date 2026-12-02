@@ -175,7 +175,11 @@ class SkillsDialog(HtmlSettingsDialog):
         intro.setProperty("role", "note")
         layout.addWidget(intro)
         self.list = QListWidget()
-        self.list.setProperty("empty", "No skills yet. Make one with New skill….")
+        self.list.setProperty("empty_title", "No skills yet")
+        self.list.setProperty(
+            "empty", "Something you ask your assistant often, run in one go."
+        )
+        self.list.setProperty("empty_icon", "skills")
         self.list.itemDoubleClicked.connect(lambda _: self.edit())
         layout.addWidget(self.list, 1)
         row = QHBoxLayout()
