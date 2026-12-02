@@ -819,6 +819,9 @@ def last_used_window(registry):
 
 # How long "↓ Done" shows after a download, and the downloads icon after it.
 DOWNLOAD_DONE_MS = 5000
+# A status message that tells the person something is not replaced by a
+# page's loading progress (or "Ready") for this long.
+STATUS_TELL_MS = 4000
 # Media paused this long (seconds) shows its play icon alone in the toolbar.
 MEDIA_PAUSED_QUIET = 120
 DOWNLOADS_ICON_MS = 60 * 60 * 1000
@@ -2136,6 +2139,8 @@ class BrowserWindow(QMainWindow):
 
         self.status_overlay = StatusOverlay(self)
         self.status_bar.messageChanged.connect(self.status_overlay.show_message)
+        self.status_bar.messageChanged.connect(self._status_said)
+        self._told = ("", 0.0)
         self.status_bar.addPermanentWidget(self.auto_approval_notice)
         # Permission and download signals are connected per tab in _new_tab
 
@@ -9274,6 +9279,25 @@ class BrowserWindow(QMainWindow):
             ):
                 self.adblock.apply_cosmetic(tab)
 
+    def _status_said(self, text):
+        """When the status line last said something (its text, the time)."""
+        self._told = (text or "", monotonic())
+
+    def _status_telling(self):
+        """Whether the status line is telling the person something (not
+        loading progress or "Ready") said in the last STATUS_TELL_MS: the
+        page's progress waits rather than replace it at once (a profile
+        switch's "Global's tabs are kept… (Ctrl+Shift+1)" went in an instant
+        under New Tab's "Loading… 0%")."""
+        text, at = getattr(self, "_told", ("", 0.0))
+        return (
+            bool(text)
+            and not text.startswith("Loading…")
+            and text != "Ready"
+            and self.status_bar.currentMessage() == text
+            and monotonic() - at < STATUS_TELL_MS / 1000
+        )
+
     def _on_load_progress(self, tab: BrowserTab, progress: int):
         tab.load_progress = max(0, min(100, progress))
         if (
@@ -9288,7 +9312,8 @@ class BrowserWindow(QMainWindow):
             tab.cosmetic_early = True
             self.adblock.apply_cosmetic(tab)
         if not self._closing and self.tabs and tab == self.tabs[self.current_tab_index]:
-            if progress < 100:  # 100 can come after the load has finished.
+            # 100 can come after the load has finished.
+            if progress < 100 and not self._status_telling():
                 self.status_bar.showMessage(f"Loading… {progress}%")
             self._update_loading_indicator()
 
@@ -9794,9 +9819,10 @@ class BrowserWindow(QMainWindow):
             self._update_history_buttons()
             if ok or not getattr(tab, "quiet_stop", False):
                 answered = ok or getattr(tab, "site_answered", False)
-                self.status_bar.showMessage(
-                    "Ready" if answered else "Error loading page"
-                )
+                if not (answered and self._status_telling()):
+                    self.status_bar.showMessage(
+                        "Ready" if answered else "Error loading page"
+                    )
             self.find_bar.page_loaded()
             self._update_loading_indicator()
         tab.quiet_stop = False

@@ -152,6 +152,30 @@ class BrowserLayoutTests(unittest.TestCase):
         self.assertTrue(bar.reader_action.isVisible())
         self.assertEqual(field.textMargins().right(), 0)
 
+    def test_a_status_message_is_not_replaced_by_loading_progress_at_once(self):
+        # Switching profile, "Global's tabs are kept… (Ctrl+Shift+1)" went in
+        # an instant under New Tab's "Loading… 0%": a message that tells the
+        # person something stays a few seconds; progress and "Ready" wait.
+        from unittest.mock import patch
+
+        from browser import browser_window
+
+        window = self.window()
+        window.show()
+        tab = window.tabs[window.current_tab_index]
+        said = "Global's 3 tabs are kept for this window: switch back (Ctrl+Shift+1)"
+        window.status_bar.showMessage(said, 8000)
+        window._on_load_progress(tab, 0)
+        window._on_load_progress(tab, 40)
+        self.assertEqual(window.status_bar.currentMessage(), said)
+        later = browser_window.monotonic() + browser_window.STATUS_TELL_MS / 1000 + 1
+        with patch.object(browser_window, "monotonic", return_value=later):
+            window._on_load_progress(tab, 60)
+        self.assertEqual(window.status_bar.currentMessage(), "Loading… 60%")
+        # Progress never holds up progress.
+        window._on_load_progress(tab, 80)
+        self.assertEqual(window.status_bar.currentMessage(), "Loading… 80%")
+
     def test_a_new_window_starts_on_todays_defaults(self):
         window = self.window()
         self.assertEqual(
