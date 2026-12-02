@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 import test_task_profiles as fixtures
 from PyQt6.QtCore import QUrl
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QLabel
 
 from browser.browser_window import BrowserWindow
 from ui.web_chat import WebChatPromptDialog
@@ -144,6 +144,23 @@ class WebChatTests(unittest.TestCase):
             window._dock_web_chat()
         self.assertIs(window.web_chat_dock.view, view)
         self.assertIs(window.tabs[window.current_tab_index], here)
+
+    def test_the_chat_sidebar_says_what_it_is_in_plain_words(self):
+        # Round 9 (ai): its header said "Website sign-in · MCP access is
+        # separate. Preview instructions here; send in the website."
+        from services.start_pages import profile_title
+
+        window = self.window()
+        self.chat(window)
+        window._dock_web_chat()
+        dock = window.web_chat_dock
+        words = " ".join(label.text() for label in dock.controls.findChildren(QLabel))
+        self.assertNotIn("MCP", words)
+        self.assertIn("It can't use your tabs", words)
+        self.assertIn("you check and send yourself", words)
+        self.assertLessEqual(len(dock.note.text().split()), 20)
+        name = window.profile_manager.current_profile_name
+        self.assertIn("Profile: " + profile_title(name), dock.status.text())
 
     def test_the_website_chats_menu_opens_them_in_the_chat_sidebar(self):
         from unittest.mock import patch as patched
