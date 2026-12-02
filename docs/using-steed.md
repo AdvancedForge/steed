@@ -1136,8 +1136,10 @@ pages or the browser still win, and the matching can be turned off. Page
 colours you choose, as Theme colors or in your own CSS at `:root` (for
 example `:root { --bg: #16181d; --surface: #1f232a; --accent: #5ab0ff; }`),
 colour the browser too: the window, the tab strip and the toolbar take
-`--bg` and the accent, with light text when the background is dark. A rule
-for one page (`.search { --bg: … }`) stays on that page.
+`--bg` and the accent, with light text when the background is dark. Setting
+`--accent` alone also sets the accent's hover (`--accent-hover`) and the text
+on accent buttons (`--on-accent`) to match, unless your CSS sets those too. A
+rule for one page (`.search { --bg: … }`) stays on that page.
 
 Whatever the photo, what is worked out from it stays readable. Light pages
 take a pale wash of the photo's colour; dark pages and the dark toolbar take
@@ -1307,7 +1309,9 @@ Steed runs Chrome extensions (Manifest V3). Each profile has its own
 extensions, as each has its own sign-ins: one added in Work is not in Global.
 The question before adding says which profile it goes in, Manage Extensions
 says whose extensions it lists, and the puzzle menu of a profile with none
-says so ("No extensions in Global: each profile has its own"). The puzzle
+says so ("No extensions in Global: each profile has its own"). A new profile
+can start with the extensions of the window it is made from (Settings →
+Profile → New profile, **Add this window's extensions too**). The puzzle
 button in the toolbar
 (also **Tools → Extensions**) lists the switched-on extensions with their
 icons; choosing one opens its popup under the button, at the size its page
@@ -1328,7 +1332,11 @@ your search engine yet, so only the parts of it that need them won't work"),
 with **Add Anyway** and Cancel. uBlock Origin Lite, for one, asks for user
 scripts: its built-in lists still block, and only its custom filters need
 them. Cancel (or a failed download) leaves the bar offering the extension
-again. You can also paste a store address, or add an
+again. Once it is added, pages you opened before don't have it until they load
+again (as in Chrome): the bar says so and offers **Reload N Tabs**, the open
+tabs of this profile it runs on (its content scripts' sites, or with none the
+sites it may use; not the store's own pages). One added from a file says the
+same in the status bar. You can also paste a store address, or add an
 unpacked folder, a `.zip` or a `.crx` file in Manage Extensions. Manifest V2
 extensions are refused (current Chrome no longer runs them either). The store's
 signature on a `.crx` is not checked.
@@ -2214,7 +2222,22 @@ Extension pages (popups, options and background pages) don't get this yet.
 1. Go to **Profile → New Profile** to open the HTML settings/profile workspace.
 2. Enter a name under **New profile** and choose **Create and open in a new
    window**. The new profile opens in a window of its own; the window you were
-   in keeps its tabs.
+   in keeps its tabs. **Start with this window's look** (on unless you turn it
+   off) gives it the style of the window you made it from (its colours, your
+   CSS, glass, New Tab's background and whether the browser takes the photo's
+   colours); off, it starts with Steed's. Either way, change it later in Style.
+   **Add this window's extensions too** (shown when this window's profile has
+   any, and on unless you turn it off) adds the same extensions to the new
+   profile, on or off, pinned and limited to sites as here; their settings and
+   sign-ins stay in this profile, since each profile has its own extensions.
+   **New Profile in New Window** (`Ctrl+Alt+N`) starts it alike, with the
+   extensions, and its status bar names them. Tabs, layout and spacing are the
+   same in every profile already.
+
+   Steed's colours follow the New Tab photo, which changes now and then (the
+   first one arrives a moment after the first New Tab), so a window can take on
+   a new tint; **Style → Colours** (or Settings → View) chooses neutral greys
+   instead.
 3. Use **Switch** or **New window** beside a profile, or the existing quick-switch
    shortcuts. Reopening a profile menu action reuses this window's workspace.
 
@@ -2260,8 +2283,11 @@ profiles' style, with the same purple light whatever the site, and an
 Its New Tab has its own colour instead of your profiles' photo and says what
 incognito keeps. Extensions don't run in incognito (each is installed in a
 profile, and there is no per-extension "allow in incognito" yet), and an
-incognito window belongs to none of your profiles, so it shows neither the
-extensions nor the profile button: its New Tab and the badge's tooltip say so. A style you save in Style while incognito replaces this until
+incognito window uses none of your profiles' history or sign-ins, so it shows
+neither the extensions nor the profile button. Bookmarks are the exception, as
+in Chrome: its bookmarks bar shows those of the profile you opened it from, and
+Ctrl+D saves there. Its New Tab says so, and the badge's tooltip (and the
+bookmarks bar's) names that profile. A style you save in Style while incognito replaces this until
 the incognito session ends.
 
 **Profile → Quick Switch** lists existing profiles immediately at startup,

@@ -78,6 +78,49 @@ class HtmlPageTests(unittest.TestCase):
             )
             self.assertNotEqual(window.address_bar.colors["toolbar"], "#1e1e1e")
 
+    def test_one_status_line_after_a_save_and_a_new_change(self):
+        # "Unsaved changes" showed under the last "Saved for this profile…",
+        # two lines that grew the bar and moved Save changes again (power,
+        # round 10): a new change makes the saved line go.
+        window, _, controller = self.loaded()
+        where = "(r => [r.x, r.y, r.width])($('save').getBoundingClientRect())"
+        self.wait_for(lambda: self.value(controller, "$('dirty').hidden") is True)
+        before = self.value(controller, where)
+        # (A setting that leaves the window's own bars as they are.)
+        self.value(controller, "$('newtab_menu').click(); $('save').click(); true")
+        self.wait_for(
+            lambda: self.value(
+                controller,
+                "!$('notice').hidden && $('notice').textContent !== 'Saving…'",
+            )
+        )
+        self.assertEqual(self.value(controller, where), before)
+        self.value(controller, "$('newtab_menu').click(); true")  # A new change.
+        self.wait_for(lambda: self.value(controller, "$('dirty').hidden") is False)
+        shown = "getComputedStyle($(%r)).display"
+        self.assertEqual(self.value(controller, shown % "notice"), "none")
+        self.assertEqual(self.value(controller, shown % "dirty"), "block")
+        self.assertEqual(self.value(controller, where), before)
+
+    def test_your_own_accent_reaches_the_hover_of_accent_buttons(self):
+        # ":root { --accent: #ff7a1a; }" made Save changes orange, but blue
+        # again under the pointer (power, round 10): the hover follows it.
+        window, _, controller = self.loaded()
+        styles = controller.styles
+        styles.save(
+            "global", {**styles.get("global"), "css": ":root { --accent: #ff7a1a; }"}
+        )
+        hover = "getComputedStyle(document.documentElement).getPropertyValue('--accent-hover').trim()"
+        self.wait_for(lambda: self.value(controller, hover) == "#ff7a1a")
+        # Your own hover (or text colour) stays yours.
+        from services.page_style import with_own_css
+
+        mine = (
+            ":root { --accent: #ff7a1a; --accent-hover: #cc5500; --on-accent: #000; }"
+        )
+        self.assertEqual(with_own_css(mine), mine)
+        self.assertEqual(with_own_css(""), "")
+
     def test_the_colour_swatches_show_the_colours_in_use(self):
         # Navy and blue defaults showed over the brown theme the New Tab
         # photo gave the pages (power, round 9): each swatch shows what the

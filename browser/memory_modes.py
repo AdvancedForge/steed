@@ -443,6 +443,15 @@ def _page_pids():
     return pids
 
 
+def _lifecycle(tab):
+    """A tab's state as you see it (BrowserTab.lifecycle): one of Steed's
+    pages has its own, its empty page under it gone."""
+    from browser import webengine
+
+    found = getattr(tab, "lifecycle", None)
+    return found() if callable(found) else webengine.tab_state(tab.page())
+
+
 def usage(windows):
     """Live memory figures for steed:memory; None where /proc is unavailable.
 
@@ -493,7 +502,7 @@ def usage(windows):
         profile = profile_title(window.profile_manager.current_profile_name)
         profiles.add(profile)
         for tab in window.tabs:
-            tabs[webengine.tab_state(tab.page())] += 1
+            tabs[_lifecycle(tab)] += 1
             pid = webengine.renderer_pid(tab.page())
             if pid not in pss or getattr(tab, "workspace_name", None):
                 continue  # Unloaded, or one of Steed's own pages.
@@ -580,7 +589,7 @@ def can_unload(window, tab, asked=True) -> bool:
         tab in window.tabs
         and window.tabs.index(tab) != window.current_tab_index
         and not window._tab_keeps_running(tab)
-        and webengine.tab_state(page) != webengine.UNLOADED
+        and _lifecycle(tab) != webengine.UNLOADED
         and not getattr(tab, "unloading", False)
         and getattr(tab, "unload_failures", 0) < 3
         and (asked or webengine.lightest_state(page) != webengine.ACTIVE)

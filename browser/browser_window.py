@@ -380,6 +380,18 @@ def _seen_icons(profile) -> dict:
 class BrowserTab(webengine.View):
     """Represents a single browser tab."""
 
+    # The empty page under one of Steed's own pages, let go while that page is
+    # shown (ui/page_sleep.release_under): never seen, it kept a view's drawing
+    # and a page process of its own.
+    page_released = False
+
+    def showEvent(self, event):
+        if self.page_released:
+            # Shown, the engine would load the empty page again: it stays gone.
+            QWidget.showEvent(self, event)
+            return
+        super().showEvent(event)
+
     def __init__(
         self, profile, parent=None, window=None, initial_qurl: QUrl | None = None
     ):
@@ -548,6 +560,15 @@ class BrowserTab(webengine.View):
     def _tab_state_changed(self, state):
         if state == webengine.UNLOADED:
             self._engine_icon = False
+
+    def lifecycle(self):
+        """The tab's state as you see it (ACTIVE, FROZEN or UNLOADED): with the
+        empty page under one of Steed's pages let go, that page's own."""
+        if self.page_released:
+            surface = getattr(self.workspace_controller, "surface", None)
+            asleep = getattr(surface, "asleep", False)
+            return webengine.UNLOADED if asleep else webengine.ACTIVE
+        return webengine.tab_state(self.page())
 
     def cover_while_waking(self):
         """An unloaded tab coming back: the page as you last saw it, with a
@@ -4701,16 +4722,28 @@ class BrowserWindow(QMainWindow):
                 "That name is taken or cannot be used. Choose another name.",
             )
             return
+        # As this window looks, with its extensions (Settings → Profile offers
+        # Steed's look and none instead).
+        here = self.profile_manager.current_profile_name
+        self.profile_manager.start_like(clean, here)
+        added = self.profile_manager.copy_extensions(clean, here)
         self._update_profile_shortcuts()
-        self._pop_out_profile_named(clean)
+        window = self._pop_out_profile_named(clean)
+        if added and window is not None:
+            window.status_bar.showMessage(
+                f"{clean} has {profile_title(here)}'s extensions: "
+                + ", ".join(added)
+                + ". Each profile has its own; their settings stay there.",
+                10000,
+            )
 
     def _pop_out_profile_named(self, profile: str):
         try:
             self.profile_manager.registry.check_user_profile(profile)
         except ValueError as error:
             QMessageBox.warning(self, "Profile in use", str(error))
-            return
-        self._open_window(profile)
+            return None
+        return self._open_window(profile)
 
     def link_hints(self, new_tab=False):
         """Letters on the links you can see; typing one follows it."""
@@ -4857,7 +4890,15 @@ class BrowserWindow(QMainWindow):
         if bar is None or bar.isHidden():
             return
         source = self._bookmarks_profile()
-        bar.can_import = not self.profile_manager.is_search_profile()
+        private = self.profile_manager.is_search_profile()
+        bar.can_import = not private
+        # Incognito shows the bookmarks of the profile it came from: say whose.
+        bar.setToolTip(
+            f"{profile_title(source)}'s bookmarks: the profile this incognito"
+            " window was opened from"
+            if private and source
+            else ""
+        )
         try:
             bookmarks = (
                 self.profile_manager.registry.start_pages.state(source).get(
@@ -5090,6 +5131,7 @@ class BrowserWindow(QMainWindow):
                 here if here != "search" else getattr(self, "_before_incognito", None)
             )
             win._refresh_bookmarks_bar()
+            win._show_profile_button()  # Its badge names whose bookmarks.
         # Free a closed pop-out now instead of when its opener closes.
         win.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         # The size of the window it came from, as in other browsers: opened at
@@ -5129,10 +5171,13 @@ class BrowserWindow(QMainWindow):
         if bar is None:
             return
         name = self.profile_manager.current_profile_name
+        private = name == "search"
+        source = self._bookmarks_profile() if private else None
         bar.show_profile(
             profile_title(name),
-            private=name == "search",
+            private=private,
             shown=len(self.profile_manager.list_profiles()) > 1,
+            bookmarks=profile_title(source) if source else "",
         )
 
     def _update_profile_shortcuts(self):
@@ -5343,7 +5388,7 @@ class BrowserWindow(QMainWindow):
         if current:
             tab.workspace_back = [*getattr(tab, "workspace_back", []), current][-50:]
         tab.workspace_forward = []
-        self._detach_workspace(tab)
+        self._detach_workspace(tab, keep_page=False)
         self._embed_workspace(tab, name)
         self._schedule_tab_save()
 
@@ -5360,7 +5405,7 @@ class BrowserWindow(QMainWindow):
         name = steps.pop()
         setattr(tab, source, steps)
         setattr(tab, other, [*getattr(tab, other, []), tab.workspace_name])
-        self._detach_workspace(tab)
+        self._detach_workspace(tab, keep_page=False)
         self._embed_workspace(tab, name)
         self._focus_tab_content(tab, field=True)
         self._schedule_tab_save()
@@ -5599,7 +5644,8 @@ class BrowserWindow(QMainWindow):
                 touched.last_active = monotonic()
         # A frozen tab resumes; an unloaded one reloads its page (showing it
         # as you last saw it meanwhile); a restored one loads for the first time.
-        if not self.tabs[index].load_pending():
+        # The empty page under one of Steed's pages stays let go.
+        if not self.tabs[index].page_released and not self.tabs[index].load_pending():
             if webengine.tab_state(self.tabs[index].page()) == webengine.UNLOADED:
                 self.tabs[index].cover_while_waking()
             webengine.wake(self.tabs[index].page())
@@ -5662,6 +5708,9 @@ class BrowserWindow(QMainWindow):
                 or t is beside
                 or bool(self.web_chat_dock and self.web_chat_dock.view is t)
             )
+        if self.tabs[index].page_released:
+            # Its Steed page woke as it was shown: no longer marked unloaded.
+            self._on_tab_lifecycle(self.tabs[index])
         # Update address bar and navigation buttons
         cur = self.tabs[index]
         self._update_page_actions()
@@ -6187,7 +6236,7 @@ class BrowserWindow(QMainWindow):
                 host = tab.workspace_controller
                 if getattr(getattr(host, "source", None), "page_unavailable", False):
                     name = tab.workspace_name
-                    self._detach_workspace(tab)
+                    self._detach_workspace(tab, keep_page=False)
                     self._embed_workspace(tab, name)
                 else:
                     host.surface.reload()
@@ -6587,7 +6636,7 @@ class BrowserWindow(QMainWindow):
 
         tab = self.tabs[index]
         notes = []
-        state = webengine.tab_state(tab.page()) if tab.page() is not None else None
+        state = tab.lifecycle() if tab.page() is not None else None
         # Which setting did it, and how to keep a tab running.
         if state == webengine.FROZEN:
             notes.append(
@@ -8000,9 +8049,7 @@ class BrowserWindow(QMainWindow):
 
     def _on_tab_lifecycle(self, tab):
         if not self._closing and tab in self.tabs:
-            self.tab_bar.set_tab_state(
-                self.tabs.index(tab), lifecycle=webengine.tab_state(tab.page())
-            )
+            self.tab_bar.set_tab_state(self.tabs.index(tab), lifecycle=tab.lifecycle())
 
     def _set_keep_loaded(self, tab, keep):
         """Exempt one tab from freezing and unloading, and wake it if needed."""
@@ -9121,10 +9168,10 @@ class BrowserWindow(QMainWindow):
             lightest = webengine.lightest_state(page)
             if webengine.deeper(wanted, lightest):
                 wanted = lightest
-            if webengine.deeper(wanted, webengine.tab_state(page)):
+            if webengine.deeper(wanted, tab.lifecycle()):
                 if wanted == webengine.UNLOADED:
                     self._discard_tab(tab)
-                else:
+                elif not tab.page_released:  # Steed's pages unload, not freeze.
                     webengine.set_tab_state(page, wanted)
 
     def _discard_tab(self, tab):
@@ -10703,7 +10750,7 @@ class BrowserWindow(QMainWindow):
         window = tab.browser_window
         window.permission_bubbles.page_gone(tab.page())
         window.devtools.close(tab)
-        window._detach_workspace(tab)
+        window._detach_workspace(tab, keep_page=False)  # It closes.
         window._return_agent_sidebar(tab)
         if window.web_chat_dock and window.web_chat_dock.view is tab:
             window.web_chat_dock.release()
@@ -11389,6 +11436,11 @@ class BrowserWindow(QMainWindow):
         self._update_zoom()
         self._update_loading_indicator()
         self._update_history_buttons()
+        from ui import page_sleep
+
+        # The empty page under it goes once it has loaded (a web page that
+        # Back returns to stays).
+        page_sleep.release_under(self, tab)
 
     def _settings_from_page(self, tab):
         """A Steed page's Settings link: Settings at the section that lists
@@ -11407,11 +11459,17 @@ class BrowserWindow(QMainWindow):
             self.settings_dialog.open_section(section)
         self._focus_tab_content(home, field=True)
 
-    def _detach_workspace(self, tab):
+    def _detach_workspace(self, tab, keep_page=True):
+        """keep_page: the tab's own page is needed again (False when another
+        of Steed's pages takes this one's place, or the tab closes)."""
         controller = tab.workspace_controller
         name = tab.workspace_name
         if name is None:
             return
+        if keep_page:
+            from ui import page_sleep
+
+            page_sleep.keep_under(tab)
         if self.find_bar._page is controller.surface.page:
             self.find_bar.set_page(None)
         tab.workspace_name = tab.workspace_controller = tab.native_panel = None

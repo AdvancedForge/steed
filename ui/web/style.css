@@ -56,4 +56,10 @@ fieldset.panel legend { font-weight: 650; color: var(--ink); padding: 0 6px; }
 .named-row label { min-width: 72px; font-size: 13px; } .named-row select, .named-row input { flex: 1; min-width: 160px; }
 .actions.start { justify-content: flex-start; margin-top: 10px; }
 .apply-bar #dirty { display: block; color: var(--warning); } .apply-bar #dirty[hidden] { display: none; }
+/* One line at a time: "Unsaved changes" under the last "Saved…" made two,
+   and the bar grew under the pointer again (power, round 10). A new change
+   makes what was saved old news; an error says more than either. */
+.apply-bar #dirty:not([hidden]) ~ #notice { display: none; }
+.apply-bar .apply-status:has(#error:not([hidden])) #dirty { display: none; }
+.apply-bar .apply-status > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #layout-section details { margin-top: 18px; }

@@ -995,6 +995,38 @@ class ProfileManager(QObject):
         self.registry.profiles_updated.emit()
         return True
 
+    def start_like(self, name, source, *, look=True):
+        """A new profile starts as the window it was made from looks (a Work
+        profile opened plain beside a customised window, then turned to the
+        photo's red: power, round 10): its style (colours, your CSS, glass,
+        bars) and New Tab's background and colours. Tabs, layout and spacing
+        are every profile's already; incognito's look is its own. Returns
+        whether anything was copied."""
+        name, source = sanitize_profile_name(name), sanitize_profile_name(source or "")
+        if not look or not source or "search" in (name, source) or name == source:
+            return False
+        if source not in self.list_profiles() or name not in self.list_profiles():
+            return False
+        copied = self.registry.page_style.copy(source, name)
+        pages = self.registry.start_pages
+        settings = pages.state(source)["settings"]
+        if settings != pages.state(name)["settings"]:
+            # Its own top sites: none hidden yet.
+            pages.configure(name, {**settings, "hidden_sites": []})
+            copied = True
+        return copied
+
+    def copy_extensions(self, name, source):
+        """A new profile gets the extensions of the window it was made from
+        (each profile has its own: Dark Reader added in Global was missing
+        from a new Work profile with no word why: power, round 10)."""
+        name, source = sanitize_profile_name(name), sanitize_profile_name(source or "")
+        if not source or "search" in (name, source) or name == source:
+            return []
+        if source not in self.list_profiles() or name not in self.list_profiles():
+            return []
+        return self.registry.extensions.copy_to(source, name)
+
     def switch_to_profile(self, name, startup=False):
         name = sanitize_profile_name(name)
         leaving_private = self.current_profile_name == "search" and name != "search"

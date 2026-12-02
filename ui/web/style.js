@@ -296,7 +296,7 @@ window.steedUI = {render(next) {
     requestAnimationFrame(() => { const part = $(next.section + '-section'); if (part) part.scrollIntoView({block: 'start'}); });
   }
   $('profile').textContent = next.scope;
-  for (const key of ['error', 'notice']) { $(key).textContent = next[key]; $(key).hidden = !next[key]; }
+  for (const key of ['error', 'notice']) { $(key).textContent = next[key]; $(key).title = next[key] || ''; $(key).hidden = !next[key]; }
   $('conflict').hidden = !next.external_changes;
   $('all_profiles').disabled = next.private;
   if (next.ack >= sequence) busy = false;

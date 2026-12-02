@@ -1,8 +1,10 @@
 """Adding extensions: what they ask for, the store download and its page bar."""
 
+from PyQt6 import sip
 from PyQt6.QtCore import QObject, Qt, QUrl, pyqtSignal
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMessageBox, QPushButton
 
+from browser.extension_build import runs_on
 from browser.extensions import icon_from, inspect, missing_words, store_id
 from ui.prompts import MessageBox
 
@@ -39,6 +41,42 @@ def profile_note(window) -> str:
         f"\n\nIt goes in your {title} profile only: each profile has its own "
         "extensions."
     )
+
+
+# Extensions never run on the Chrome Web Store's own pages.
+STORE_HOSTS = ("chromewebstore.google.com", "chrome.google.com")
+
+
+def tabs_it_runs_on(window, entry) -> list:
+    """The open tabs (this profile's, in every window) an extension just added
+    runs on. A page loaded before it was added doesn't have it until it loads
+    again, as in Chrome: Dark Reader left Hacker News white until F5 (power,
+    round 10). Unloaded tabs load afresh anyway."""
+    from PyQt6.QtWidgets import QApplication
+
+    from browser import webengine
+
+    extensions = window.profile_manager.registry.extensions
+    manifest = extensions.bridges.manifest(entry) or {}
+    profile = window.profile_manager.current_profile_name
+    found = []
+    for other in QApplication.topLevelWidgets():
+        manager = getattr(other, "profile_manager", None)
+        if (
+            manager is None
+            or getattr(other, "_closing", True)
+            or manager.current_profile_name != profile
+        ):
+            continue
+        for tab in getattr(other, "tabs", []):
+            url = tab.url()
+            if (
+                url.host() not in STORE_HOSTS
+                and webengine.tab_state(tab.page()) != webengine.UNLOADED
+                and runs_on(manifest, url.toString())
+            ):
+                found.append(tab)
+    return found
 
 
 def confirm(window, details) -> bool:
@@ -83,7 +121,9 @@ class ExtensionInstaller(QObject):
         self.extensions = window.profile_manager.registry.extensions
         self.extensions.downloaded.connect(self._downloaded)
         self.extensions.failed.connect(self._failed)
+        self.extensions.changed.connect(self._changed)
         self.waiting = set()  # (profile, store id) this window asked for
+        self.adding = {}  # (profile, id) -> name, added from a file
 
     @property
     def profile(self):
@@ -106,12 +146,33 @@ class ExtensionInstaller(QObject):
             self.say("Not added.")
             return False
         try:
-            self.extensions.install(self.profile, path, store=store)
+            added = self.extensions.install(self.profile, path, store=store)
         except (OSError, ValueError) as error:
             self.say(str(error))
             return False
         self.say(f"Adding {details['name']}…")
+        if store is None:
+            # From a file: no store bar to offer the reload, so say it here.
+            self.adding[(self.profile, added)] = details["name"]
         return True
+
+    def _changed(self, profile):
+        """A file's extension installed: the tabs it needs a reload in."""
+        for key in [k for k in self.adding if k[0] == profile]:
+            entry = next(
+                (e for e in self.extensions.installed(profile) if e["id"] == key[1]),
+                None,
+            )
+            if entry is None:
+                continue
+            name = self.adding.pop(key)
+            count = len(tabs_it_runs_on(self.window, entry))
+            if count and profile == self.profile:
+                self.say(
+                    f"{name} is added. Reload the {count} tab"
+                    f"{'s' if count != 1 else ''} you opened before (F5) to use"
+                    " it there."
+                )
 
     def add_store(self, text) -> bool:
         """Download from a Chrome Web Store address or id, then add_path."""
@@ -177,6 +238,14 @@ class StoreBar(QFrame):
         self.pin.clicked.connect(self._pin)
         self.pin.hide()
         row.addWidget(self.pin)
+        # Just added: the tabs open before, where it runs only after a reload.
+        self.stale = []
+        self.reload = QPushButton(self)
+        self.reload.setProperty("primary", True)
+        self.reload.setAutoDefault(False)
+        self.reload.clicked.connect(self._reload)
+        self.reload.hide()
+        row.addWidget(self.reload)
         close = QPushButton("✕", self)
         close.setAccessibleName("Close")
         close.setAutoDefault(False)
@@ -204,8 +273,15 @@ class StoreBar(QFrame):
         pinned = pinnable and entry["id"] in {
             e["id"] for e in extensions.pinned(profile)
         }
+        self.stale = [t for t in self.stale if not sip.isdeleted(t)] if added else []
+        count = len(self.stale)
+        self.reload.setText(f"Reload {count} Tab{'s' if count != 1 else ''}")
+        self.reload.setVisible(bool(count))
         self.label.setText(
-            "This extension is added to Steed. Its button is on the toolbar."
+            "This extension is added to Steed. Tabs you opened before need a "
+            f"reload to use it ({count} open where it runs)."
+            if count
+            else "This extension is added to Steed. Its button is on the toolbar."
             if pinned
             else "This extension is added to Steed. Pin its button to the toolbar,"
             " or find it under the puzzle button."
@@ -245,6 +321,23 @@ class StoreBar(QFrame):
 
     def _refresh(self, *_):
         self.add.setEnabled(True)
+        wanted, self.extension_id = self.extension_id, None
+        extensions = self.window.profile_manager.registry.extensions
+        profile = self.window.profile_manager.current_profile_name
+        entry = extensions.from_store(profile, wanted) if wanted else None
+        # Added just now: the open pages it runs on, to reload.
+        self.stale = tabs_it_runs_on(self.window, entry) if entry else []
+        self.update_for(self.url)
+
+    def _reload(self):
+        for tab in self.stale:
+            if not sip.isdeleted(tab):
+                tab.reload()
+        self.window.status_bar.showMessage(
+            f"Reloaded {len(self.stale)} tab{'s' if len(self.stale) != 1 else ''}.",
+            4000,
+        )
+        self.stale = []
         self.extension_id = None
         self.update_for(self.url)
 

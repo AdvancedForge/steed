@@ -1360,6 +1360,67 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertEqual(self.config.get("home_page"), "about:blank")
         self.assertIn("Research", window.profile_manager.list_profiles())
 
+    def test_a_new_profile_starts_with_this_windows_look_or_steeds(self):
+        # A Work profile opened with Steed's look beside a window with its own
+        # colours and CSS, then took the photo's red (power, round 10).
+        window, dialog = self.loaded(section="profile")
+        registry = window.profile_manager.registry
+        here = window.profile_manager.current_profile_name
+        mine = {
+            **registry.page_style.get(here),
+            "css": ":root { --accent: #ff7a1a; }",
+            "glass": True,
+        }
+        registry.page_style.save(here, mine)
+        registry.start_pages.set_from_page(here, [("match_theme", "0")])
+        self.assertTrue(
+            self.value(dialog, "document.getElementById('new-profile-look').checked")
+        )
+        for name, look in (("Alike", True), ("Plain", False)):
+            with self.subTest(look=look):
+                self.value(
+                    dialog,
+                    f"document.getElementById('new-profile-name').value = '{name}';"
+                    f" document.getElementById('new-profile-look').checked = {str(look).lower()};"
+                    " document.getElementById('create-profile').click(); true",
+                )
+                self.wait_for(
+                    lambda n=name: n in window.profile_manager.list_profiles()
+                )
+                self.wait_for(lambda: dialog.state["notice"].startswith("Created"))
+                self.windows.append(window._child_windows[-1])
+                style = registry.page_style.get(name)
+                settings = registry.start_pages.state(name)["settings"]
+                if look:
+                    self.assertEqual(style["css"], mine["css"])
+                    self.assertTrue(style["glass"])
+                    self.assertFalse(settings["match_theme"])  # Neutral greys.
+                    self.assertIn("with this window's look", dialog.state["notice"])
+                else:
+                    self.assertEqual(style["css"], "")
+                    self.assertTrue(settings["match_theme"])
+                    self.assertNotIn("look", dialog.state["notice"])
+        # Its window wears it.
+        child = window._child_windows[-2]
+        self.assertEqual(child.profile_manager.current_profile_name, "Alike")
+        # The card says what profiles share and what the colours follow.
+        card = self.value(
+            dialog,
+            "document.getElementById('create-profile').closest('.settings-card')"
+            ".textContent",
+        )
+        self.assertIn("Tabs, layout and spacing are the same in every profile", card)
+        self.assertIn("New Tab's photo", card)
+        # Profile → New Profile in New Window (Ctrl+Alt+N) starts alike too.
+        from browser import browser_window
+
+        with patch.object(
+            browser_window.QInputDialog, "getText", return_value=("Quick", True)
+        ):
+            window._new_profile_window()
+        self.windows.append(window._child_windows[-1])
+        self.assertEqual(registry.page_style.get("Quick")["css"], mine["css"])
+
     def test_profile_switch_and_new_window_keep_shared_engine_ownership(self):
         window, dialog = self.loaded(section="profile")
         self.profile_click(dialog, "work", "switch")

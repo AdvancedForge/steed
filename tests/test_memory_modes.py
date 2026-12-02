@@ -1012,6 +1012,53 @@ class MemoryModeTests(unittest.TestCase):
         self.assertFalse(surface.asleep)
         self.assertGreater(webengine.renderer_pid(surface.page), 0)
 
+    def test_the_empty_page_under_a_steed_page_goes_at_once(self):
+        # Each of Steed's pages in a tab is drawn over an empty page that kept
+        # a view's drawing in Steed's own process (about 12 MB with software
+        # drawing) and a page process: Settings, Memory and Style were three
+        # of "Steed itself" (power, round 10). It goes as soon as the page is
+        # shown, stays gone in front and back, and returns when the tab
+        # leaves for a website.
+        from browser import webengine
+
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        surface = tab.workspace_controller.surface
+        self.wait(lambda: surface.ready)
+        self.wait(lambda: webengine.tab_state(tab.page()) == webengine.UNLOADED)
+        self.assertTrue(tab.page_released)
+        self.assertEqual(webengine.renderer_pid(tab.page()), 0)
+        self.assertEqual(tab.url().toString(), "steed:memory")
+        # The tab strip shows it as Memory is: running, not unloaded.
+        records = self.window.tab_bar.records
+        self.settle(0.5)
+        self.assertEqual(records[self.window.tabs.index(tab)]["lifecycle"], "active")
+        self.assertTrue(surface.isVisible())  # Steed's page itself is shown.
+        other = self.window._new_tab(url="about:blank#other", return_tab=True)
+        self.window._switch_tab(self.window.tabs.index(tab))
+        self.settle(1)
+        self.assertEqual(webengine.tab_state(tab.page()), webengine.UNLOADED)
+        self.assertEqual(webengine.renderer_pid(tab.page()), 0)
+        # Another of Steed's pages in its place: it stays gone.
+        self.window._show_workspace_in(tab, "downloads")
+        self.settle(0.5)
+        self.assertTrue(tab.page_released)
+        self.assertEqual(webengine.renderer_pid(tab.page()), 0)
+        # A closed one is not loaded again on its way out.
+        closing = self.window._new_tab(url="steed:history", return_tab=True)
+        self.wait(lambda: closing.page_released)
+        page = closing.page()
+        with patch.object(webengine, "wake", wraps=webengine.wake) as woken:
+            self.window._close_tab(self.window.tabs.index(closing))
+        self.assertFalse(any(c.args[0] is page for c in woken.call_args_list))
+        # Left for a website, the tab's own page is back and loads it.
+        self.window._navigate_tab_to_url(tab, "about:blank#web")
+        self.wait(lambda: tab.page().url().toString() == "about:blank#web")
+        self.assertFalse(tab.page_released)
+        self.assertIsNone(tab.workspace_name)
+        self.assertEqual(webengine.tab_state(tab.page()), webengine.ACTIVE)
+        self.assertTrue(tab.page().isVisible())
+        self.assertIn(other, self.window.tabs)
+
     def test_a_sleeping_steed_page_closes_cleanly(self):
         # Closed while asleep (its tab, or the window with it), a Steed page
         # goes before its private profile, as an awake one does.

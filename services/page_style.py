@@ -187,6 +187,23 @@ def root_colors(css):
     return found
 
 
+def with_own_css(css):
+    """Your own CSS as pages get it: when it sets --accent alone, the hover
+    and the text on accent buttons follow it (Save changes went back to the
+    old blue under the pointer: power, round 10), unless it sets them too."""
+    if not css:
+        return ""
+    from ui.contrast import text_on
+
+    accent = root_colors(css).get("accent")
+    follow = []
+    if accent and "accent-hover" not in root_colors(css):
+        follow.append(f"--accent-hover: {accent};")
+    if accent and "--on-accent" not in css:
+        follow.append(f"--on-accent: {text_on(accent)};")
+    return (":root { " + " ".join(follow) + " }\n" if follow else "") + css
+
+
 def palette(dark=False):
     source = ROOT_CSS.read_text(encoding="utf-8")
     blocks = re.findall(
@@ -389,6 +406,18 @@ class PageStyle(QObject):
                 self.private = None
         self.changed.emit()
 
+    def copy(self, source, target):
+        """target takes source's own style, when it has one: a new profile
+        starts as the window it was made from looks. False when source uses
+        the style every profile shares (target already does too)."""
+        if "search" in (source, target):
+            return False
+        overrides = self._document().get("profiles")
+        if not isinstance(overrides, dict) or self._key(source) not in overrides:
+            return False
+        self.save(target, self.get(source))
+        return True
+
     def base_palette(self, profile, dark):
         """The page colours before your own, as Steed's pages show them: the
         light or dark palette with your accent and, while pages match the
@@ -474,7 +503,7 @@ class PageStyle(QObject):
             + lumen_css(value)
             + self._photo_css(profile, value, dark)
             + (":root {" + colors + "}\n" if colors else "")
-            + (value["css"] if own else "")
+            + (with_own_css(value["css"]) if own else "")
         )
 
     def _photo_css(self, profile, value, dark=None):
