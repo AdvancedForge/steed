@@ -166,12 +166,15 @@ one Steed comes with."). It starts at This profile only each time the page
 opens; Every profile saves what you change as the style every profile shares,
 and new ones get. Each setting's badge says which profiles it applies to, in
 Settings' words: Light or dark, Tabs & toolbar and Layout are always every
-profile's; Colours (the photo's or neutral greys) always this profile's; the
-rest follows Apply to.
+profile's; Browser colours (from the background or neutral greys) always this
+profile's; the rest follows Apply to. Beside the page (at its top in a narrow
+window), a **mini window** stays in view as you scroll and shows the page card
+as you set it: its corners, the space around it, its shadow and its light, and
+the glass bars. Every slider shows its value at the end of its track.
 
 1. Choose a base theme and edit individual **Theme colours** for backgrounds,
    cards, text, borders, hover states, accents and feedback. **Restore base palette
-   colours** removes color overrides. Optionally edit root CSS (up to 16,000 characters).
+   colours** removes colour overrides. Optionally edit root CSS (up to 16,000 characters).
    All Steed pages start with `ui/web/root.css` and inherit this profile's overrides:
    New Tab, Welcome, Settings, Style, the management pages (History, Bookmarks…),
    the agent sidebar, and the tab strip, menus and command palette, which are
@@ -192,14 +195,11 @@ rest follows Apply to.
    Browsing History, Downloads, Manage Bookmarks and Settings, then all six
    browser menus. **Ctrl+Shift+M** toggles the
    top menu. Unsafe agent auto-approval remains marked on ☰ when enabled.
-3. Enable the loading indicator below the address bar, choose its color/height
-   (1–10 px), and optionally show a percentage. The default is a 3 px bar using
+3. Enable the loading indicator below the address bar, choose its colour and
+   height (a slider, 1–10 px), and optionally show a percentage. The default is a 3 px bar using
    Qt WebEngine's loading estimate. The percentage option uses an 18 px row for
    legibility. Progress follows the selected website tab and clears on completion,
    stop or failure; it is hidden for maintained workspaces and fullscreen video.
-   Beside the page (at its top in a narrow window), a **mini window** stays in
-   view as you scroll and shows the page card as you set it: its corners, the
-   space around it, its shadow and its light, and the glass bars.
 4. Everything on the page saves as you change it, for the profiles Apply to
    says: **Tabs & toolbar** (tab position, style and size, density and
    browser text) and **Layout** (below) always apply to every window and
