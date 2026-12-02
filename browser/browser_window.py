@@ -6366,10 +6366,18 @@ class BrowserWindow(QMainWindow):
             self.ask_typed(tab, url_text)
             self.address_bar.set_url(display_url(tab.url()))
             return
-        from services.navigation_service import extensions_address, settings_address
+        from services.navigation_service import (
+            config_address,
+            extensions_address,
+            settings_address,
+        )
 
+        if config_address(url_text):
+            # about:config: Steed's own, every setting by name.
+            self._navigate_tab_to_url(tab, "steed:config")
+            return
         if settings_address(url_text):
-            # about:config and the like: Steed's Settings, its search ready.
+            # about:preferences and the like: Settings, its search ready.
             self._navigate_tab_to_url(tab, "steed:settings")
             if self.settings_dialog is not None:
                 self.settings_dialog.open_section("general", intent="search")

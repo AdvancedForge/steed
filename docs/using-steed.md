@@ -74,10 +74,11 @@ in **Tools → Settings**; Home uses the first setting, while Ctrl+T uses the
 second. Saved sessions continue to restore normally. The earlier double-colon
 spellings are accepted as aliases; the address bar shows one colon. On New Tab
 itself the address bar is empty, ready to type in, as in Chrome and Firefox.
-Other browsers' settings addresses (`about:config`, `about:preferences`,
-`chrome://settings`) open Steed's Settings with its search box ready (in
-the Settings tab when there is one); every setting can be found there by its
-words. A typed `data:` or `view-source:` address opens as typed, spaces and
+Other browsers' settings addresses (`about:preferences`, `chrome://settings`)
+open Steed's Settings with its search box ready (in the Settings tab when
+there is one); every setting can be found there by its words. `about:config`
+opens `steed:config`, every setting Steed keeps by its name, for advanced use
+(see [Configuration](configuration.md)). A typed `data:` or `view-source:` address opens as typed, spaces and
 all, as in Chrome (never searched, nor sent ahead as suggestions).
 
 Open **Tools → Customize New Tab**, or click Customize on a built-in page:
