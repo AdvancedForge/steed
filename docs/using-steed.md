@@ -712,8 +712,8 @@ In the panel you can choose:
   the background; a minimal Classic page leaves out the name. Once you have
   more than one profile, both layouts say which one the window uses
   (**Profile: Work**, top left; its tooltip says what that means).
-- **Errands under the search box** (shown): three one-click starts for your
-  assistant, as glass chips with an icon each that read on any photo. **Watch a price** asks which page has the price (one of your
+- **Suggestions** (shown): three one-click errands for your assistant under
+  the search box, as glass chips with an icon each that read on any photo. **Watch a price** asks which page has the price (one of your
   tabs, the last one you used first, or an address pasted in the **Or paste a
   web address** box under them, always there; an address typed there is the
   page, and choosing a tab instead clears it), then opens the
@@ -762,9 +762,10 @@ In the panel you can choose:
   nearly solid and frosted (smoked glass with Liquid glass), so the hint
   reads at 4.5:1 or more over any photo, white or black. Incognito's
   box always says it. **All New Tab settings…** has the same switch.
-- **Settings button**: the gear as its own button, or *In the ☰ menu*, where
-  Customize New Tab is the first row of the menu and opens the same panel in
-  place (the gear stays when the New Tab ☰ menu is turned off in Style).
+- **Show settings button**: *Shown*, the gear as its own button, or *Hidden*,
+  where Customize New Tab is the first row of the ☰ menu and opens the same
+  panel in place (the gear stays when the New Tab ☰ menu is turned off in
+  Style). **All New Tab settings…** has the same switch.
 
 **More options…** (also Tools → Customize New Tab…) opens the full dialog
 with the classic sections, a feed, a custom colour and your own HTML.

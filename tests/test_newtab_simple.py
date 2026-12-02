@@ -1094,10 +1094,10 @@ class SimpleNewTabTests(unittest.TestCase):
                 "Photo",
                 "New photo every",
                 "Browser colours",
-                "Errands under the search box",
+                "Suggestions",
                 "Hint in the search box",
                 "Layout",
-                "This button",
+                "Show settings button",
             ],
         )
         for label, role, radios, checked, height, radius in found["groups"]:

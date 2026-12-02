@@ -134,11 +134,10 @@ class StartPageDialog(HtmlSettingsDialog):
         self.match_theme = QCheckBox("Browser colours follow the photo or image")
         self.match_theme.setChecked(settings["match_theme"])
         page.addRow("", self.match_theme)
-        self.gear_in_menu = QCheckBox(
-            "Put Customize inside the ☰ menu (no gear button)"
-        )
-        self.gear_in_menu.setChecked(settings["gear_in_menu"])
-        page.addRow("", self.gear_in_menu)
+        # As New Tab's panel says it: hidden, Customize is in the ☰ menu.
+        self.settings_button = QCheckBox("Show settings button")
+        self.settings_button.setChecked(not settings["gear_in_menu"])
+        page.addRow("", self.settings_button)
         self.top_sites = QCheckBox("Show your most visited sites under the search box")
         self.top_sites.setChecked(settings["top_sites"])
         page.addRow("", self.top_sites)
@@ -327,7 +326,7 @@ class StartPageDialog(HtmlSettingsDialog):
                     "photo_folder": self.photo_folder,
                     "photo_style": self.photo_style.currentData(),
                     "match_theme": self.match_theme.isChecked(),
-                    "gear_in_menu": self.gear_in_menu.isChecked(),
+                    "gear_in_menu": not self.settings_button.isChecked(),
                 },
                 self.html_drafts["newtab"] if self.html_enabled["newtab"] else "",
                 welcome_html=self.html_drafts["welcome"]

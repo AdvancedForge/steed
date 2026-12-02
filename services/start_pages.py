@@ -1757,8 +1757,8 @@ TOUR = (
     (
         "Hand it errands",
         "Right-click → Ask Agent ▸ fills in forms and pulls out facts. New "
-        "Tab has errands too: if you don't see them, turn them on in its gear "
-        "→ More options → Errands under the search box.",
+        "Tab suggests a few too: if you don't see them, turn them on in its "
+        "Customize → More options → Suggestions.",
     ),
     (
         "It asks you first",
@@ -2004,9 +2004,9 @@ def customize_panel(
     )
     errands = settings.get("errands", True)
     more.append(
-        segmented(
-            "Errands under the search box", "errands", shown, "1" if errands else "0"
-        )
+        # "Errands under the search box" didn't say what they were (design
+        # review, 2026-12-02).
+        segmented("Suggestions", "errands", shown, "1" if errands else "0")
     )
     hint = settings.get("search_hint", True)
     more.append(
@@ -2022,10 +2022,12 @@ def customize_panel(
     )
     if menu_available:
         more.append(
+            # Hidden, Customize is in the ☰ menu ("This button: On its own /
+            # In the ☰ menu" didn't say which button: design review).
             segmented(
-                "This button",
+                "Show settings button",
                 "gear_in_menu",
-                (("0", "On its own"), ("1", "In the ☰ menu")),
+                (("0", "Shown"), ("1", "Hidden")),
                 "1" if in_menu else "0",
             )
         )
