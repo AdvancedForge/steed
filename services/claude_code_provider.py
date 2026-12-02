@@ -41,13 +41,14 @@ OWN_WEB_TOOLS = ("WebSearch", "WebFetch")
 # What Claude Code brings to a Steed chat (Settings and tools → Claude Code's
 # tools; config claude_code_tools). Every one of its tools is described in
 # every request a turn makes, and a page question makes several: its tools
-# for files, commands and the web are what a browser chat uses, not its
-# skills, subagents, workflows and wake-ups (about 40% of what each request
-# carried before Steed asked a thing). "all" keeps everything; a list is
-# your own choice of its tool names.
+# for files and the web are what a browser chat uses, not its skills,
+# subagents, workflows and wake-ups (about 40% of what each request carried
+# before Steed asked a thing), nor its shell: in a browser chat Bash only
+# ever asked the person to allow a raw command line (round 9: jq and python
+# over a page read Steed had sent whole). "all" keeps everything; a list is
+# your own choice of its tool names (Bash among them if you like).
 CLAUDE_TOOLS = "claude_code_tools"
 BROWSING_TOOLS = (
-    "Bash",
     "Read",
     "Edit",
     "Write",

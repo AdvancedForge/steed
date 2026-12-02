@@ -131,15 +131,24 @@ class ClaudeCodeProviderTests(unittest.TestCase):
             driver.deleteLater()
             return arguments
 
-        # By default: its tools for files, commands and the web, and its tool
-        # search (without which every Steed tool's description goes in each
+        # By default: its tools for files and the web, and its tool search
+        # (without which every Steed tool's description goes in each
         # request); not its skills, subagents, workflows or wake-ups, which
-        # every request of a page question carried.
+        # every request of a page question carried, nor its shell (round 9:
+        # a browser chat asked the person to allow jq and python command
+        # lines).
         lean = launched("browsing")
         tools = lean[lean.index("--tools") + 1].split(",")
-        for name in ("Bash", "Read", "Edit", "Write", "WebSearch", "ToolSearch"):
+        for name in ("Read", "Grep", "Edit", "Write", "WebSearch", "ToolSearch"):
             self.assertIn(name, tools)
-        for name in ("Agent", "Skill", "Workflow", "ScheduleWakeup", "CronCreate"):
+        for name in (
+            "Bash",
+            "Agent",
+            "Skill",
+            "Workflow",
+            "ScheduleWakeup",
+            "CronCreate",
+        ):
             self.assertNotIn(name, tools)
         self.assertIn("--disable-slash-commands", lean)
         # Its own web search turned off: not brought either.

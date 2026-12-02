@@ -864,11 +864,16 @@ permission rules stay in effect.
 `config.json`) chooses what Claude Code brings to new chats. Each of its tools
 is described in every request a turn makes, and one page question can make
 several. **What a browser chat needs (costs less)**, the default, keeps its
-tools for files, commands and the web (Bash, Read, Edit, Write, Glob, Grep,
-NotebookEdit, WebSearch, WebFetch, AskUserQuestion, TodoWrite) and its tool
-search, and leaves out its skills, subagents, workflows and wake-ups
+tools for files and the web (Read, Edit, Write, Glob, Grep, NotebookEdit,
+WebSearch, WebFetch, AskUserQuestion, TodoWrite) and its tool search, and
+leaves out its skills, subagents, workflows and wake-ups
 (`--tools …` and `--disable-slash-commands`): measured against a stand-in API,
 the first request of a chat went from about 61,000 characters to about 34,000.
+It leaves out Bash too, so a browser chat never asks you to allow a command
+line (round 9: Claude Code asked to run jq and python to search a page Steed
+had sent it whole); its Read and Grep still read what it saved. Choose **All**
+or **Your own list…** with Bash in it to let a chat run commands (each asks,
+or **Allow all commands for this chat**).
 **All of Claude Code's (skills, subagents, workflows)** runs it as it is in a
 terminal. **Your own list…** takes its tool names, separated by commas (add
 `Skill` for your skills, `Agent` for subagents); its tool search is always
