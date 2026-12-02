@@ -145,6 +145,11 @@ td.row-actions button[data-tone=danger]:hover:enabled { color: var(--error); bac
   background: var(--accent); color: var(--on-accent); font-size: var(--text-sm); font-weight: var(--weight-label); }
 .empty-state .empty-action:hover:enabled { background: var(--accent-hover, var(--accent)); border-color: transparent; }
 .table-wrap.empty:has(.empty-state) { max-height: none; }
+/* A list that takes files dropped on it (the File library): empty, a dashed
+   2px zone; lit in the accent while files are over the page. */
+.table-wrap.drop-zone.empty { border: 2px dashed var(--line-strong); }
+body.dropping .table-wrap.drop-zone { border: 2px dashed var(--accent); background: var(--accent-soft);
+  transition: background var(--motion-micro), border-color var(--motion-micro); }
 /* History's timeline: its days, each page at its time on a spine, with its
    site's icon, title and site; no column headings, no lines between rows. */
 table[data-variant=timeline] td { border-bottom: 0; vertical-align: middle; }

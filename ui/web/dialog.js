@@ -68,7 +68,7 @@ function update(entry, node) {
   const element = entry.element;
   element.dataset.footer = !!node.footer;
   element.className = 'control ' + (node.kind === 'group' ? 'form-group' : node.kind === 'label' ? 'form-label' : node.kind === 'table' ? 'table-wrap' : node.kind);
-  if (node.kind === 'table') element.classList.toggle('empty', !node.count);
+  if (node.kind === 'table') { element.classList.toggle('empty', !node.count); element.classList.toggle('drop-zone', !!node.drop_files); }
   element.disabled = !node.enabled;
   if (node.role) element.dataset.role = node.role; else delete element.dataset.role;
   if (node.kind === 'image') {
@@ -313,6 +313,8 @@ window.steedUI = {render(next) {
   state = next; document.documentElement.dataset.theme = next.dark ? 'dark' : 'light';
   document.body.classList.toggle('workspace-page', !!next.workspace);
   document.body.classList.toggle('compact-page', !!next.compact);
+  // Files are being dragged over a page that takes them (File library).
+  document.body.classList.toggle('dropping', !!next.dropping);
   document.querySelector('.dialog-header').hidden = next.header === false;
   document.body.dataset.page = next.workspace || 'dialog';
   // One page design: Steed's pages are a centred column, without a sidebar;

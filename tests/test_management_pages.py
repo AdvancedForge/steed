@@ -994,6 +994,84 @@ class ManagementPageTests(unittest.TestCase):
         )
         site_settings.clear("a.example")
 
+    def test_the_file_library_names_its_folder_and_takes_files_from_its_empty_state(
+        self,
+    ):
+        # Design review: an unlabelled, empty dropdown came first, and the
+        # empty library said "Add files" with no add button; no drag and drop.
+        import tempfile
+        from pathlib import Path
+
+        from PyQt6.QtCore import QMimeData, QPointF, Qt
+        from PyQt6.QtGui import QDragEnterEvent, QDropEvent
+
+        window, tab, host = self.opened("library")
+        source = host.source
+        if source.folders.count():
+            self.skipTest("Library folders from another test are kept")
+        self.assertTrue(source.folder_label.isHidden())
+        self.assertTrue(source.folders.isHidden())
+        state = "document.querySelector('.empty-state')"
+        self.wait_for(lambda: self.value(host, "!!" + state))
+        self.assertEqual(
+            self.value(host, state + ".querySelector('.empty-title').textContent"),
+            "No files yet",
+        )
+        self.assertEqual(
+            self.value(
+                host,
+                "getComputedStyle(document.querySelector('.table-wrap.drop-zone'))"
+                ".borderTopStyle",
+            ),
+            "dashed",
+        )
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        first = Path(folder.name) / "notes.txt"
+        first.write_text("Synthetic notes")
+        with patch(
+            "ui.file_library.QFileDialog.getOpenFileNames",
+            return_value=([str(first)], ""),
+        ):
+            self.value(host, state + ".querySelector('button').click(); true")
+            self.wait_for(lambda: source.files.topLevelItemCount() == 1)
+        # A first folder was made for it, now named above its list.
+        self.assertEqual(source.folders.currentText(), "My files")
+        self.assertFalse(source.folder_label.isHidden())
+        self.assertIn("Folder", self.value(host, "document.body.innerText"))
+        # Files dropped on the page are added the same way.
+        second = Path(folder.name) / "plan.txt"
+        second.write_text("Synthetic plan")
+        data = QMimeData()
+        data.setUrls([QUrl.fromLocalFile(str(second))])
+        view = host.surface.view
+        target = view.focusProxy() or view
+        point = QPointF(40, 40)
+        enter = QDragEnterEvent(
+            point.toPoint(),
+            Qt.DropAction.CopyAction,
+            data,
+            Qt.MouseButton.NoButton,
+            Qt.KeyboardModifier.NoModifier,
+        )
+        QApplication.sendEvent(target, enter)
+        self.assertTrue(enter.isAccepted())
+        self.wait_for(
+            lambda: self.value(host, "document.body.classList.contains('dropping')")
+        )
+        drop = QDropEvent(
+            point,
+            Qt.DropAction.CopyAction,
+            data,
+            Qt.MouseButton.NoButton,
+            Qt.KeyboardModifier.NoModifier,
+        )
+        QApplication.sendEvent(target, drop)
+        self.wait_for(lambda: source.files.topLevelItemCount() == 2)
+        self.wait_for(
+            lambda: not self.value(host, "document.body.classList.contains('dropping')")
+        )
+
     def test_closing_a_page_in_the_settings_tab_goes_back_to_settings(self):
         window, tab, host = self.opened("settings")
         self.from_settings(host, "tab-groups")

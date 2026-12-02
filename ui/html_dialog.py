@@ -10,6 +10,7 @@ from secrets import token_hex
 from PyQt6 import sip
 from PyQt6.QtCore import (
     QBuffer,
+    QEvent,
     QIODevice,
     QItemSelectionModel,
     QPoint,
@@ -113,6 +114,13 @@ class HtmlPresentation:
 
 class HtmlSettingsDialog(HtmlPresentation, QDialog):
     """A settings/review controller with maintained HTML presentation."""
+
+
+def dropped_files(mime):
+    """The local files a drag carries (none for links or text)."""
+    if mime is None or not mime.hasUrls():
+        return []
+    return [url.toLocalFile() for url in mime.urls() if url.isLocalFile()]
 
 
 def page_frame(owner):
@@ -314,6 +322,11 @@ class HtmlDialog(QDialog):
         self.surface.command.connect(self.command)
         self.surface.reloading.connect(self.reload)
         self.surface.drawn.connect(self._take_keyboard)
+        # A page that takes files dropped on it (the File library's
+        # files_dropped): Steed reads their paths; the page never sees them.
+        self.dropping = False
+        if callable(getattr(source, "files_dropped", None)):
+            self.surface.drawn.connect(self._watch_drops)
         self.surface.failed.connect(self._page_failed)
         self.surface.close_requested.connect(self._close_from_fallback)
         source.finished.connect(self.source_done)
@@ -422,6 +435,34 @@ class HtmlDialog(QDialog):
             or self.surface.fallback.isAncestorOf(focus)
         ):
             self.surface.view.setFocus(Qt.FocusReason.ActiveWindowFocusReason)
+
+    def _watch_drops(self):
+        view = self.surface.view
+        for widget in (view, view.focusProxy()):
+            if widget is not None:
+                widget.removeEventFilter(self)
+                widget.installEventFilter(self)
+
+    def eventFilter(self, watched, event):
+        kind = event.type()
+        if kind in (QEvent.Type.DragEnter, QEvent.Type.DragMove, QEvent.Type.Drop):
+            paths = dropped_files(event.mimeData())
+            if paths and not self.closed and not sip.isdeleted(self.source):
+                event.setDropAction(Qt.DropAction.CopyAction)
+                event.accept()
+                self._drop_hint(kind != QEvent.Type.Drop)
+                if kind == QEvent.Type.Drop:
+                    self.source.files_dropped(paths)
+                return True
+        elif kind == QEvent.Type.DragLeave:
+            self._drop_hint(False)
+        return super().eventFilter(watched, event)
+
+    def _drop_hint(self, on):
+        """Files are over the page: its drop zone lights up (dialog.css)."""
+        if self.dropping != on:
+            self.dropping = on
+            self.publish(force=True)
 
     def _page_failed(self, _reason):
         """Its page failed: a dialog of its own offers Close (Enter or
@@ -826,6 +867,9 @@ class HtmlDialog(QDialog):
                 # A list drawn its own way ("timeline": History's days, with
                 # a time spine and no column headings).
                 variant=str(widget.property("variant") or "")[:20],
+                # It takes files dropped on the page (its dialog's
+                # files_dropped): a dashed zone, lit while files are over it.
+                drop_files=bool(widget.property("drop_files")),
                 # Rows that open somewhere (bookmarks): a middle-click or
                 # Ctrl+click opens one in a new tab ("open" with how).
                 opens=hasattr(widget, "open_as"),
@@ -921,6 +965,7 @@ class HtmlDialog(QDialog):
                 "dark": self.owner.profile_manager.registry.page_style.dark(
                     self.owner.profile_manager.current_profile_name
                 ),
+                "dropping": self.dropping,
             },
             force=force,
         )
