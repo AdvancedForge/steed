@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from uuid import uuid4
@@ -92,6 +93,9 @@ class ClosedTab:
     # (Settings' section), the pages shown in place before and after the one
     # it showed, and those left at places in its Back and Forward.
     steed: dict = field(default_factory=dict)
+    # When it closed (time.time()): Ctrl+Shift+T reopens whichever of the
+    # closed tabs and windows closed last, as in Chrome.
+    closed_at: float = field(default_factory=time.time)
 
 
 class ClosedTabHistory:
@@ -120,6 +124,11 @@ class ClosedTabHistory:
     def available(self, profile: str) -> bool:
         return bool(self._profiles.get(profile))
 
+    def last(self, profile: str) -> ClosedTab | None:
+        """The tab Ctrl+Shift+T would reopen, left in the list."""
+        history = self._profiles.get(profile)
+        return history[-1] if history else None
+
     def entries(self, profile: str) -> list[ClosedTab]:
         return list(reversed(self._profiles.get(profile, [])))
 
@@ -135,8 +144,14 @@ class ClosedTabHistory:
 
 
 # Open windows per session file, shared by every window in this process. Keys are
-# window IDs; "saved:N" keys hold saved windows nobody has reopened yet.
+# window IDs; "saved:N" keys hold saved windows nobody has reopened yet;
+# "away:ID" keys hold the tabs of a window that switched to another profile,
+# kept in this profile's session until it (or another window) shows them.
 _OPEN: dict[str, dict[str, list[TabState]]] = {}
+# When each "away:ID" entry left its window (time.time()), by session file.
+_AWAY_AT: dict[str, dict[str, float]] = {}
+# Entries that are not a live window of this process.
+NOT_LIVE = ("saved:", "kept:", "away:")
 
 
 def _scroll(value) -> list[float] | None:
@@ -294,9 +309,73 @@ class TabManager(QObject):
     def others_open(self) -> bool:
         """Whether another live window already shows this profile."""
         return any(
-            key != self.window_id and not key.startswith(("saved:", "kept:"))
+            key != self.window_id and not key.startswith(NOT_LIVE)
             for key in self._windows()
         )
+
+    def _rename(self, old: str, new: str) -> None:
+        """An entry under another key, in its place in the session."""
+        windows = self._windows()
+        renamed = {
+            (new if key == old else key): value for key, value in windows.items()
+        }
+        windows.clear()
+        windows.update(renamed)
+
+    def park(self) -> int:
+        """The window shows another profile now: its tabs stay in this
+        profile's session, kept for when it switches back (or for this
+        profile's next window, or the next start), never dropped (a window of
+        10 tabs was lost switching back and forth: power review, round 13).
+        Returns how many tabs were kept."""
+        if self.private:
+            return 0
+        windows = self._windows()
+        states = windows.get(self.window_id)
+        if not states:
+            windows.pop(self.window_id, None)
+            return 0
+        key = f"away:{self.window_id}"
+        self._rename(self.window_id, key)
+        _AWAY_AT.setdefault(str(self.tabs_file), {})[key] = time.time()
+        self._write()
+        return len(states)
+
+    def take_parked(self) -> list[TabState] | None:
+        """This window's tabs, kept when it switched away: its own again
+        (None when none are kept, or another window has shown them since)."""
+        key = f"away:{self.window_id}"
+        windows = self._windows()
+        if key not in windows:
+            return None
+        _AWAY_AT.get(str(self.tabs_file), {}).pop(key, None)
+        states = list(windows[key])
+        self._rename(key, self.window_id)
+        self.tab_states = states
+        return states
+
+    def kept_windows(self) -> list[tuple[str, list[TabState], float]]:
+        """Windows of this profile kept in its session but shown nowhere:
+        those switched to another profile ("away:ID", with when) and those
+        from the last session not reopened yet ("saved:N", time 0)."""
+        times = _AWAY_AT.get(str(self.tabs_file), {})
+        return [
+            (key, list(states), times.get(key, 0.0))
+            for key, states in self._windows().items()
+            if states
+            and key.startswith(("away:", "saved:"))
+            and key != f"away:{self.window_id}"
+        ]
+
+    def take_kept(self, key: str) -> list[TabState] | None:
+        """A kept window's tabs, to open in a window of their own."""
+        if not key.startswith(("away:", "saved:")):
+            return None
+        states = self._windows().pop(key, None)
+        _AWAY_AT.get(str(self.tabs_file), {}).pop(key, None)
+        if states is not None:
+            self._write()
+        return states
 
     def save_tabs(self, states: list[TabState]) -> None:
         self.tab_states = list(states)
@@ -318,8 +397,11 @@ class TabManager(QObject):
         """First window of a profile: own the first saved window, hold the rest."""
         windows = self.get_saved_windows()
         open_windows = self._windows()
-        for key in [k for k in open_windows if k.startswith(("saved:", "kept:"))]:
+        # The file holds every kept window (those switched away included):
+        # they are this window's and the saved ones' now.
+        for key in [k for k in open_windows if k.startswith(NOT_LIVE)]:
             del open_windows[key]
+        _AWAY_AT.pop(str(self.tabs_file), None)
         for index, states in enumerate(windows[1:], 1):
             open_windows[f"saved:{index}"] = states
         if windows:

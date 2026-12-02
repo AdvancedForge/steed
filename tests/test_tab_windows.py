@@ -68,6 +68,9 @@ class TabWindowTests(unittest.TestCase):
         self.windows.append(child)
         self.assertEqual(child.profile_manager.current_profile_name, "Work")
         self.assertEqual(root.profile_manager.current_profile_name, before)
+        # The new window says so (it opens in front of this one).
+        (toast,) = child._toasts
+        self.assertEqual(toast.title.text(), "Work opened in a new window")
         root._fill_profile_windows_menu()
         labels = [a.text() for a in root.profile_windows_menu.actions() if a.text()]
         self.assertIn("Work", labels)

@@ -339,7 +339,8 @@ shortcut, and Reader View's Exit button, show the one the command has now.
 - `Ctrl+Shift+T`: Restore the most recently closed tab for this profile, with
   its Back and Forward pages; one of Steed's pages comes back where it was
   (Settings at its section, Style at Layout if it was there, a page shown in
-  the Settings tab with Back to Settings)
+  the Settings tab with Back to Settings); or, as in Chrome, the window that
+  closed (or switched to another profile) after it
 - `Ctrl+Shift+N`: Open search profile in a separate window (incognito)
 - `Ctrl+Alt+N`: Make a new profile and open it in a separate window
 - `Ctrl+Shift+0`: Switch the current window to search profile
@@ -2367,7 +2368,10 @@ Extension pages (popups, options and background pages) don't get this yet.
 1. Go to **Profile → New Profile** to open the HTML settings/profile workspace.
 2. Enter a name under **New profile** and choose **Create and open in a new
    window** (or press Enter in the name, as in a dialog). The new profile opens in a window of its own; the window you were
-   in keeps its tabs. **Start with this window's look** (on unless you turn it
+   in keeps its tabs, and the new window says so at its top right (click the
+   note to bring your other window forward). **Create and switch this
+   window** shows the new profile in this window instead; its tabs are kept
+   for when you switch back (see 3). **Start with this window's look** (on unless you turn it
    off) gives it the style of the window you made it from (its colours, your
    CSS, glass, New Tab's background and whether the browser takes the photo's
    colours); off, it starts with Steed's. Either way, change it later in Style.
@@ -2376,7 +2380,8 @@ Extension pages (popups, options and background pages) don't get this yet.
    profile, on or off, pinned and limited to sites as here; their settings and
    sign-ins stay in this profile, since each profile has its own extensions.
    **New Profile in New Window** (`Ctrl+Alt+N`) starts it alike, with the
-   extensions, and its status bar names them. Tabs, layout and spacing are the
+   extensions, in a new window that says so, and its status bar names them.
+   **Profile → New Profile…** opens this form. Tabs, layout and spacing are the
    same in every profile already.
 
    Steed's colours follow the New Tab photo, which changes now and then (the
@@ -2385,11 +2390,25 @@ Extension pages (popups, options and background pages) don't get this yet.
    instead.
 3. Use **Switch** or **New window** beside a profile, or the existing quick-switch
    shortcuts. Reopening a profile menu action reuses this window's workspace.
+   Switching this window keeps the tabs it leaves: they stay in that
+   profile's session for this window, and switching back brings them back,
+   even while another window shows that profile (a status line says how
+   many were kept and the keys that switch back). Until then they are never
+   dropped: Steed quitting keeps them, and they come back as a window of
+   their own the next time that profile opens its session. Switching to a
+   profile another window already shows starts this window with a new tab,
+   and a note at the top right says that profile's tabs are in the other
+   window (click it to bring that window forward).
 
 With more than one profile, the toolbar shows the window's profile (its letter
-and name) at the right; clicking it opens the Profile menu, and hovering it says
+and name) at the right; clicking it opens the Profile menu (it has the
+keyboard: the arrow keys move, Escape closes it, and a window shortcut such as
+Ctrl+Shift+1 closes it and runs, as in the ☰ menu and the menu bar's menus), and hovering it says
 what profiles are (each keeps its own sign-ins, history and tabs; Global is the
-one Steed starts with), as Settings → Profile does. In **Open Profile in New
+profile Steed comes with, whichever profile it starts with), as Settings →
+Profile, its Global row, Style's first line and New Tab's "Profile: Global" do,
+in the same words. Settings' footer says changes are for every profile unless
+a setting says "This profile only" (View's Colours and Accent colour). In **Open Profile in New
 Window** the window's own is marked "(this window's profile)". Style → Layout
 can hide it.
 
@@ -2420,7 +2439,8 @@ Incognito is a special profile that:
 Open it with **Profile → New Incognito Window** (`Ctrl+Shift+N`), or turn this
 window incognito with **Profile → Switch to Incognito** (`Ctrl+Shift+0`). In
 incognito the same item reads **Leave Incognito** and takes the window back to
-the profile it was using.
+the profile it was using, and the menu leaves out Rename and Delete Profile…,
+which never apply to incognito (Manage Profiles… still has them).
 
 An incognito window looks like no other: dark and purple whatever your
 profiles' style, with the same purple light whatever the site, and an
@@ -2476,7 +2496,12 @@ keeping the last 20. **Tabs → More Tab Tools → Session History…** lists th
 their tabs; **Open** brings an entry back in new windows (tabs load when
 selected, and tab groups the entry used return with their colours), **Delete**
 removes it. **Tabs → Reopen Closed Window** brings back the last closed window.
-Reopened closed windows leave the list; sessions stay. Stored in
+**Tabs → Recently Closed Windows** lists this profile's windows that are shown
+nowhere, newest first, each with its first tab and how many more: those closed
+while another window stayed open, those whose window switched to another
+profile ("switched to Work"; their tabs stay in this profile's session), and
+those from the last session not reopened yet; choosing one opens it in a new
+window. Reopened closed windows leave the list; sessions stay. Stored in
 `<profile>/session_history.json`; incognito keeps none.
 
 Right-click a group's label for **Colour** (blue, red, yellow, green, teal,
@@ -2501,7 +2526,7 @@ Incognito windows do not save groups.
   loads, with a second try half a second later for pages that build their
   content late) and stable tab/group identities. Typed form text and the
   back/forward list are not written to disk
-- `Ctrl+Shift+T` restores recently closed tabs for the current profile (up to 50, not saved across restart)
+- `Ctrl+Shift+T` restores recently closed tabs for the current profile (up to 50, not saved across restart); as in Chrome, when a window closed (or switched to another profile) after the last closed tab, it brings back that window instead
 
 ## Cookies and global sharing
 
@@ -2521,7 +2546,7 @@ Incognito windows do not save groups.
   WebEngine's cookie filter can't tell partitioned (CHIPS) cookies apart, so
   the block refuses those too, which Chrome's own setting lets through
 - **Use your Global profile's sign-ins in your other profiles** copies the
-  Global profile's cookies (Global is the profile Steed starts with, as its
+  Global profile's cookies (Global is the profile Steed comes with, as its
   tooltip says) into your other profiles when you switch to one (or all the time), and **Also
   when Steed starts** does it as Steed opens a profile too. A new install starts
   with **Never: each profile keeps its own sign-ins**; Steed from before keeps

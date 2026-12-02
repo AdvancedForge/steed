@@ -95,6 +95,9 @@ LOAD_SETTLE_MS = 10_000
 
 # Enough to merge a redirect chain or a SPA's boot sequence into one write.
 TAB_SAVE_DEBOUNCE_MS = 750
+# The notes a window shows about its profile (a new profile's window, a
+# profile open in another window): gone when the window switches again.
+PROFILE_NOTE = "profile"
 AGENT_CONNECT_MS = 60000  # A new chat's text waits this long to be sent.
 # Ad blocking's hiding: once a page has loaded this far, and again this long
 # after it finished (for ads added late).
@@ -883,6 +886,9 @@ class BrowserWindow(QMainWindow):
         self.setup_window()
         self.setup_menus()
         self.setup_ui()
+        # With one of its menus open (the profile button's), the window's
+        # shortcuts close it and run.
+        self._keys_through_menus()
         self.apply_dark_mode()
         # Manual layout is presentation only and is shared by every window.
         self.layout_preferences = preferences_from_config(self.config)
@@ -942,6 +948,8 @@ class BrowserWindow(QMainWindow):
             self._restore_tabs(reopen_windows=True)
         else:
             self._new_tab(url=self._startup_page())
+        # Ctrl+Shift+T can bring back a window closed before (no tab yet).
+        self._closed_tabs_changed()
         self._newtab_hover_timer.start()
         QTimer.singleShot(0, lambda: not self._closing and self._watch_alerts())
         if app_url:
@@ -1017,6 +1025,10 @@ class BrowserWindow(QMainWindow):
         reopen_window = QAction("Reopen Closed Window", self)
         reopen_window.triggered.connect(self.reopen_closed_window)
         tabs_menu.addAction(reopen_window)
+        # This profile's windows shown nowhere: closed, switched to another
+        # profile, or from the last session; any can come back.
+        self.closed_windows_menu = tabs_menu.addMenu("Recently Closed Windows")
+        self.closed_windows_menu.aboutToShow.connect(self._fill_closed_windows_menu)
         topics_action = QAction("Group My Recent History into Topics…", self)
         topics_action.triggered.connect(self.history_topics)
         tabs_menu.addAction(topics_action)
@@ -1666,14 +1678,9 @@ class BrowserWindow(QMainWindow):
         search_profile_action.setShortcut(QKeySequence("Ctrl+Shift+0"))
         search_profile_action.triggered.connect(self.toggle_incognito)
         profile_menu.addAction(search_profile_action)
-        # In incognito the same item (and shortcut) takes you back.
-        profile_menu.aboutToShow.connect(
-            lambda: self.incognito_action.setText(
-                "Leave Incognito"
-                if self.profile_manager.current_profile_name == "search"
-                else "Switch to Incognito"
-            )
-        )
+        self.rename_profile_action = rename_profile_action
+        self.delete_profile_action = delete_profile_action
+        profile_menu.aboutToShow.connect(self._profile_menu_showing)
         # Quick shortcuts submenu
         self.profile_shortcuts_menu = QMenu("Quick Switch", self)
         profile_menu.addMenu(self.profile_shortcuts_menu)
@@ -4947,19 +4954,33 @@ class BrowserWindow(QMainWindow):
             self._switch_to_profile("search")
 
     def _switch_to_profile(self, profile_name: str):
+        """Show profile_name in this window; returns how many of the old
+        profile's tabs are kept for switching back (0: none, or incognito's)."""
         self._workspace_store = None  # Workspaces belong to each profile.
         self.workspace = "Main"
         try:
             self.profile_manager.registry.check_user_profile(profile_name)
         except ValueError as error:
             QMessageBox.warning(self, "Profile in use", str(error))
-            return
+            return 0
         self.find_bar.close_find(clear_query=True)
         self.find_bar.set_page(None)
-        # Save current tabs, then leave that profile's session.
+        # Notes about the profile it showed are old news now.
+        from ui.notifications import dismiss_toasts
+
+        dismiss_toasts(self, PROFILE_NOTE)
+        # Save current tabs, then leave that profile's session: they stay in
+        # it, kept for when this window switches back.
+        leaving = self.profile_manager.current_profile_name
+        kept = 0
         if self.tab_manager:
             self._save_current_tabs()
-            self.tab_manager.release()
+            if self._only_new_tabs(self.tab_manager.tab_states):
+                # Nothing to come back to (as Chrome keeps no closed window
+                # of New Tabs alone): not listed as a window to reopen.
+                self.tab_manager.release()
+            else:
+                kept = self.tab_manager.park()
         # Switch profile
         self.profile_manager.switch_to_profile(profile_name)
         # Reinitialize managers for new profile
@@ -4970,8 +4991,98 @@ class BrowserWindow(QMainWindow):
         self.tabs.clear()
         self.tab_bar.clear_all_tabs()
         # Restore tabs for new profile
-        self._restore_tabs()
-        self.restore_tab_action.setEnabled(self.closed_tabs.available(profile_name))
+        shown = self._restore_tabs()
+        self._closed_tabs_changed()
+        self._profile_menu_showing()
+        if shown == "beside":
+            self._say_open_beside(profile_name)
+        if kept:
+            self._profile_windows_changed(leaving)
+            keys = self._quick_switch_keys(leaving)
+            many = kept != 1
+            self.status_bar.showMessage(
+                f"{profile_title(leaving)}'s {kept} tab{'s' * many} "
+                + ("are" if many else "is")
+                + " kept for this window: switch back"
+                + (f" ({keys})" if keys else "")
+                + (" to see them again." if many else " to see it again."),
+                8000,
+            )
+        return kept
+
+    @staticmethod
+    def _only_new_tabs(states):
+        """Whether a window's tabs are New Tabs, Welcome and blank pages alone."""
+        from services.start_pages import NEW_TAB, page_name
+
+        return all(
+            state.url in ("", "about:blank", NEW_TAB, "steed:welcome")
+            or page_name(QUrl(state.url)) is not None
+            for state in states
+        )
+
+    def _profile_menu_showing(self):
+        """In incognito the same item (and shortcut) takes you back, and
+        Rename and Delete, which never apply to it, are not offered (design
+        review, 2026-12-02); Manage Profiles… still has them."""
+        private = self.profile_manager.current_profile_name == "search"
+        self.incognito_action.setText(
+            "Leave Incognito" if private else "Switch to Incognito"
+        )
+        self.rename_profile_action.setVisible(not private)
+        self.delete_profile_action.setVisible(not private)
+
+    def _keys_through_menus(self, menu=None):
+        """The window's shortcuts work while its Qt menus are open (menu and
+        its sub-menus, or every menu the window has)."""
+        from ui.menu_keys import MenuKeys
+
+        keys = getattr(self, "_menu_keys", None)
+        if keys is None:
+            keys = self._menu_keys = MenuKeys(self)
+        menus = [menu] if menu is not None else []
+        for found in (menu if menu is not None else self).findChildren(QMenu):
+            menus.append(found)
+        for each in menus:
+            keys.install(each)
+
+    def _say_open_beside(self, profile):
+        """Switched to a profile another window shows: its tabs are there,
+        and a click brings that window forward (one opened over this one
+        looked like this window having lost them: power review, round 13)."""
+        others = self._same_profile_windows()
+        if not others:
+            return
+        from ui.notifications import show_toast
+
+        other = others[-1]
+
+        def show():
+            if sip.isdeleted(other) or other._closing:
+                return
+            if other.isMinimized():
+                other.showNormal()
+            other.raise_()
+            other.activateWindow()
+
+        show_toast(
+            self,
+            f"{profile_title(profile)} is open in another window too",
+            "Its tabs are there; this window starts with a new tab. "
+            "Click to show that window.",
+            on_click=show,
+            about=PROFILE_NOTE,
+        )
+
+    def _quick_switch_keys(self, profile):
+        """The keys that switch this window to profile ("Ctrl+Shift+1"), or ""."""
+        title = profile_title(profile)
+        for action in self.profile_shortcuts_menu.actions():
+            if action.text() == title and not action.shortcut().isEmpty():
+                return action.shortcut().toString(
+                    QKeySequence.SequenceFormat.NativeText
+                )
+        return ""
 
     def _create_profile(self):
         self._open_settings("profile", intent="create")
@@ -5026,6 +5137,7 @@ class BrowserWindow(QMainWindow):
         added = self.profile_manager.copy_extensions(clean, here)
         self._update_profile_shortcuts()
         window = self._pop_out_profile_named(clean)
+        self._opened_new_profile(window, clean)
         if added and window is not None:
             window.status_bar.showMessage(
                 f"{clean} has {profile_title(here)}'s extensions: "
@@ -5033,6 +5145,31 @@ class BrowserWindow(QMainWindow):
                 + ". Each profile has its own; their settings stay there.",
                 10000,
             )
+
+    def _opened_new_profile(self, window, name):
+        """A new profile's window, opened over this one, says so: one in front
+        of this window looked like this window switching and losing its tabs
+        (power review, round 13). A click brings this window forward."""
+        if window is None:
+            return
+        from ui.notifications import show_toast
+
+        def show():
+            if sip.isdeleted(self) or self._closing:
+                return
+            if self.isMinimized():
+                self.showNormal()
+            self.raise_()
+            self.activateWindow()
+
+        here = profile_title(self.profile_manager.current_profile_name)
+        show_toast(
+            window,
+            f"{profile_title(name)} opened in a new window",
+            f"Your {here} window is still open with its tabs. Click to show it.",
+            on_click=show,
+            about=PROFILE_NOTE,
+        )
 
     def _pop_out_profile_named(self, profile: str):
         try:
@@ -5918,18 +6055,41 @@ class BrowserWindow(QMainWindow):
 
     def _closed_tabs_changed(self):
         """Reopen Closed Tab (Ctrl+Shift+T) follows the profile's closed tabs
-        in each of its windows: a tab closed in one can be reopened from any."""
+        and windows in each of its windows: a tab closed in one can be
+        reopened from any, and a closed window when no tab closed since."""
         available = self.closed_tabs.available(
             self.profile_manager.current_profile_name
-        )
+        ) or (self._window_to_reopen() is not None)
         for window in (self, *self._same_profile_windows()):
             window.restore_tab_action.setEnabled(available)
+
+    def _profile_windows_changed(self, profile):
+        """A window of profile closed or switched away: its other windows'
+        Ctrl+Shift+T can bring it back now."""
+        for window in QApplication.topLevelWidgets():
+            if (
+                isinstance(window, BrowserWindow)
+                and window is not self
+                and not sip.isdeleted(window)
+                and not window._closing
+                and window.profile_manager.current_profile_name == profile
+            ):
+                window._closed_tabs_changed()
+                return
 
     def _close_current_tab(self):
         self._close_tab(self.current_tab_index)
 
     def _restore_closed_tab(self, tab_id=None):
         profile = self.profile_manager.current_profile_name
+        if not isinstance(tab_id, str):
+            # As in Chrome: whichever closed last, a tab or a window (one
+            # switched to another profile too: its tabs left this profile).
+            window = self._window_to_reopen()
+            last = self.closed_tabs.last(profile)
+            if window is not None and (last is None or window["when"] > last.closed_at):
+                self.reopen_window_entry(window["id"])
+                return
         closed = (
             self.closed_tabs.pop_id(profile, tab_id)
             if isinstance(tab_id, str)
@@ -7675,7 +7835,9 @@ class BrowserWindow(QMainWindow):
             )
             if name == "global":
                 # Which profile Global is (it puzzled people: round 11).
-                empty.setStatusTip("Global is the profile Steed starts with.")
+                from services.start_pages import GLOBAL_EXPLAINED
+
+                empty.setStatusTip(GLOBAL_EXPLAINED)
                 empty.setToolTip(empty.statusTip())
         if menu.actions():
             menu.addSeparator()
@@ -9453,12 +9615,17 @@ class BrowserWindow(QMainWindow):
         if self.profile_manager.is_search_profile():
             self._new_tab()
             return
+        parked = self.tab_manager.take_parked()
+        if parked:
+            # This window's own tabs, kept when it switched away.
+            self._restore_states(parked)
+            return
         if self.tab_manager.others_open():
             # Another window already shows this profile's session; a second
             # window starts fresh instead of duplicating every saved tab.
             self._new_tab()
             self._save_current_tabs()
-            return
+            return "beside"
         windows = self.tab_manager.claim_saved()
         self._restore_states(windows[0] if windows else None)
         if reopen_windows:
@@ -10975,19 +11142,112 @@ class BrowserWindow(QMainWindow):
         return [self._open_window(profile, states) for states in entry["windows"]]
 
     def reopen_closed_window(self):
+        entry = self._window_to_reopen()
+        if entry is None:
+            self.status_bar.showMessage("No closed windows to reopen.", 4000)
+            return []
+        return self.reopen_window_entry(entry["id"])
+
+    def closed_windows(self):
+        """This profile's windows shown nowhere, newest first (Tabs → Recently
+        Closed Windows): closed while another stayed open, switched to another
+        profile (their tabs kept in this profile's session), or from the last
+        session and not reopened yet. Each is {id, why, when, tabs}."""
+        if self.tab_manager is None or self.tab_manager.private or self.app_url:
+            return []
+        from datetime import datetime
+
+        found = []
         history = self._session_history()
-        closed = next(
+        for entry in history.entries() if history is not None else []:
+            if entry["kind"] != "closed_window":
+                continue
+            try:
+                when = datetime.fromisoformat(entry["saved_at"]).timestamp()
+            except ValueError:
+                when = 0.0
+            found.append(
+                {
+                    "id": "closed:" + entry["id"],
+                    "why": "closed",
+                    "when": when,
+                    "tabs": [s for w in entry["windows"] for s in w],
+                }
+            )
+        for key, states, when in self.tab_manager.kept_windows():
+            why = "away" if key.startswith("away:") else "saved"
+            found.append({"id": key, "why": why, "when": when, "tabs": states})
+        found.sort(key=lambda entry: entry["when"], reverse=True)
+        return found
+
+    def _window_to_reopen(self):
+        """The window Ctrl+Shift+T and Reopen Closed Window bring back: the
+        last closed, or switched to another profile (not the last session's,
+        which Recently Closed Windows lists)."""
+        return next((e for e in self.closed_windows() if e["why"] != "saved"), None)
+
+    def reopen_window_entry(self, entry_id):
+        """Open a window of Recently Closed Windows; it leaves the list."""
+        if entry_id.startswith("closed:"):
+            opened = self.restore_session_entry(entry_id.removeprefix("closed:"))
+        else:
+            states = self.tab_manager.take_kept(entry_id) if self.tab_manager else None
+            profile = self.profile_manager.current_profile_name
+            opened = [self._open_window(profile, states)] if states else []
+        self._closed_tabs_changed()
+        return opened
+
+    def _window_with_id(self, window_id):
+        return next(
             (
-                e
-                for e in (history.entries() if history else [])
-                if e["kind"] == "closed_window"
+                w
+                for w in QApplication.topLevelWidgets()
+                if isinstance(w, BrowserWindow)
+                and not sip.isdeleted(w)
+                and not w._closing
+                and w.browser_window_id == window_id
             ),
             None,
         )
-        if closed is None:
-            self.status_bar.showMessage("No closed windows to reopen.", 4000)
-            return []
-        return self.restore_session_entry(closed["id"])
+
+    def _closed_window_label(self, entry):
+        """ "Horse - Wikipedia and 9 more · switched to Work"."""
+        tabs = entry["tabs"]
+        shown = next((s for s in tabs if s.active), tabs[0])
+        title = " ".join((shown.title or "New Tab").split())
+        title = title if len(title) <= 40 else title[:39] + "…"
+        if len(tabs) > 1:
+            title += f" and {len(tabs) - 1} more"
+        if entry["why"] == "away":
+            window = self._window_with_id(entry["id"].removeprefix("away:"))
+            why = (
+                "switched to "
+                + profile_title(window.profile_manager.current_profile_name)
+                if window is not None
+                else "its window switched profile"
+            )
+        elif entry["why"] == "saved":
+            why = "from your last session"
+        else:
+            from datetime import datetime
+
+            when = datetime.fromtimestamp(entry["when"])
+            today = when.date() == datetime.now().date()
+            why = "closed " + when.strftime("%H:%M" if today else "%b %d %H:%M")
+        return f"{title} · {why}"
+
+    def _fill_closed_windows_menu(self):
+        menu = self.closed_windows_menu
+        menu.clear()
+        entries = self.closed_windows()[:20]
+        for entry in entries:
+            action = menu.addAction(self._closed_window_label(entry))
+            action.setToolTip("\n".join(s.title or s.url for s in entry["tabs"][:15]))
+            action.triggered.connect(
+                lambda _=False, key=entry["id"]: self.reopen_window_entry(key)
+            )
+        if not entries:
+            menu.addAction("No closed windows").setEnabled(False)
 
     def _open_session_history(self):
         from ui.session_history_dialog import SessionHistoryDialog
@@ -11584,6 +11844,8 @@ class BrowserWindow(QMainWindow):
             # Kept for next start when quitting, or when it is the profile's
             # last window; otherwise it is a closed window (Reopen Closed Window).
             self.tab_manager.release(keep=self._keep_session or not others_open)
+            if others_open and not self._keep_session:
+                self._profile_windows_changed(self.profile_manager.current_profile_name)
 
         from ui.task_watch import TaskWatchDialog
 
@@ -11852,6 +12114,7 @@ class BrowserWindow(QMainWindow):
                 menu.aboutToHide.connect(
                     menu.deleteLater, Qt.ConnectionType.QueuedConnection
                 )
+            self._keys_through_menus(menu)
             menu.popup(anchor)
             return menu
         popup = HtmlMenu(

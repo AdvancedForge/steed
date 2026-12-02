@@ -100,7 +100,9 @@ class StartPageTests(unittest.TestCase):
             self.pages.configure("global", {**settings, "layout": layout})
             page = self.pages.render("global", "newtab").decode()
             self.assertIn(">Profile: Global</p>", page)
-            self.assertIn('title="This window uses your Global profile', page)
+            self.assertIn(
+                'title="This window uses Global, the one Steed comes with', page
+            )
         # Incognito says what it is under the search box instead.
         page = self.pages.render("search", "newtab").decode()
         self.assertNotIn('class="profile-note"', page)

@@ -843,6 +843,30 @@ class HtmlMenuTests(unittest.TestCase):
         self.wait_for(lambda: root.closed and tools.closed)
         self.assertIsNone(window._html_menu)
 
+    def test_a_shifted_digit_from_a_keyboard_runs_its_shortcut(self):
+        # A keyboard sends Ctrl+Shift+2 as Ctrl+Shift+@ with the 2 key's code:
+        # with the menu open, Ctrl+Shift+2 still switches to the second profile.
+        from PyQt6.QtCore import QEvent
+        from PyQt6.QtGui import QKeyEvent
+
+        window = self.window()
+        second = window.profile_manager.quick_switch_profiles()[1]
+        QTest.mouseClick(window.address_bar.menu_btn, Qt.MouseButton.LeftButton)
+        self.wait_for(lambda: window._html_menu is not None)
+        root = window._html_menu
+        event = QKeyEvent(
+            QEvent.Type.KeyPress,
+            Qt.Key.Key_At,
+            Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier,
+            11,
+            0x40,
+            0,
+            "@",
+        )
+        self.assertTrue(root._shortcut(event))
+        self.wait_for(lambda: window.profile_manager.current_profile_name == second)
+        self.assertTrue(root.closed)
+
     def test_tools_fits_and_shows_each_item_once(self):
         # ☰ → Tools scrolled at 460 px with Quit Steed half hidden at its
         # foot, and Bitwarden, Sync, Dictation and Search Keywords were

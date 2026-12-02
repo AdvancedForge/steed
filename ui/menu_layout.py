@@ -31,6 +31,7 @@ GROUPS = {
             "New Window",
             "Restore Closed Tab",
             "Reopen Closed Window",
+            "Recently Closed Windows",
             "Close Tab",
             "Close Window",
         ),

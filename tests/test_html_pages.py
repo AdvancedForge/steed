@@ -422,9 +422,15 @@ class HtmlPageTests(unittest.TestCase):
         scope = "$('profile').textContent"
         self.wait_for(lambda: "Global" in self.value(controller, scope))
         said = self.value(controller, scope)
-        self.assertIn("Styling the Global profile", said)
-        self.assertIn("apply to Global only", said)
-        self.assertIn("Tabs & toolbar and Layout apply to every profile", said)
+        # What Global is, in one phrase, and the same words for which
+        # profiles as Settings ("This profile only", "Every profile"): design
+        # reviews, 2026-12-02.
+        self.assertIn(
+            "Colours, your CSS, bars and page look: this profile only "
+            "(Global, the one Steed comes with).",
+            said,
+        )
+        self.assertIn("Light or dark, Tabs & toolbar and Layout: every profile.", said)
         self.assertNotIn("global", said)
         self.assertIn(
             "in this profile",

@@ -39,7 +39,7 @@ from browser.tab_appearance import (
     default_tabs,
 )
 from services.page_style import CHROME_FIELDS, DEFAULTS, style_guide
-from services.start_pages import profile_title
+from services.start_pages import SCOPE_EVERY, SCOPE_THIS, profile_named, profile_title
 from ui.html_surface import HtmlSurface
 
 # The parts of the page a link can open at (steed:layout opens Layout).
@@ -320,16 +320,15 @@ class StylePage(QWidget):
         """Which profiles what you change here applies to: your colours, CSS
         and bars are this profile's own (the power reviewer could not tell
         whether the accent was every profile's or this one's)."""
+        every = f"Light or dark, Tabs & toolbar and Layout: {SCOPE_EVERY.lower()}."
         if profile == "search":
             return (
-                "Styling incognito windows until this incognito session ends. "
-                "Light or dark, Tabs & toolbar and Layout apply to every profile."
+                "Colours, your CSS, bars and page look: incognito windows only, "
+                "until they close. " + every
             )
-        title = profile_title(profile)
         return (
-            f"Styling the {title} profile: colours, your CSS, bars and the page "
-            f"look apply to {title} only, or to every profile with the box at the "
-            "bottom. Light or dark, Tabs & toolbar and Layout apply to every profile."
+            "Colours, your CSS, bars and page look: "
+            f"{SCOPE_THIS.lower()} ({profile_named(profile)}). " + every
         )
 
     def command(self, command):

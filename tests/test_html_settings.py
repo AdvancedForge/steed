@@ -1550,7 +1550,7 @@ class HtmlSettingsTests(unittest.TestCase):
         )
         self.assertEqual(
             self.value(dialog, label + ".querySelector('.term').title"),
-            "The profile Steed starts with",
+            "Global is the profile Steed comes with.",
         )
         # The profile list's Global too.
         named = (
@@ -1558,7 +1558,22 @@ class HtmlSettingsTests(unittest.TestCase):
             ".filter(s => s.textContent === 'Global').map(s => s.title).join('|')"
         )
         self.wait_for(lambda: self.value(dialog, named))
-        self.assertEqual(self.value(dialog, named), "The profile Steed starts with")
+        self.assertEqual(
+            self.value(dialog, named), "Global is the profile Steed comes with."
+        )
+        # Its row says what it is, and the footer says which profiles
+        # Settings' changes are for, as View's per-profile settings do.
+        helps = "[...document.querySelectorAll('#profile-list .help')].map(p => p.textContent)"
+        self.assertIn(
+            "The profile Steed comes with: it can't be renamed or deleted.",
+            self.value(dialog, helps),
+        )
+        footer = "document.querySelector('.settings-footer small').textContent"
+        self.assertIn(
+            "unless a setting says this profile only", self.value(dialog, footer)
+        )
+        colours = "document.querySelector('#browser_colours ~ .help').textContent"
+        self.assertTrue(self.value(dialog, colours).startswith("This profile only:"))
 
     def test_a_new_install_shares_no_sign_ins_until_you_choose(self):
         window, dialog = self.loaded(section="privacy")
@@ -1611,6 +1626,11 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertEqual(
             dialog.state["notice"], "Created Research and opened it in a new window."
         )
+        # The new window says it is one, in front of this one (power review,
+        # round 13: it looked like this window switching and losing its tabs).
+        (toast,) = child._toasts
+        self.assertEqual(toast.title.text(), "Research opened in a new window")
+        self.assertIn("Global window is still open", toast.body.text())
         self.assertIn("Research", window.profile_manager.list_profiles())
         self.assertEqual(
             dialog.state["preferences"]["home_page"], "https://not-saved.example.test/"
@@ -1618,6 +1638,39 @@ class HtmlSettingsTests(unittest.TestCase):
         dialog.reject()
         self.assertEqual(self.config.get("home_page"), "about:blank")
         self.assertIn("Research", window.profile_manager.list_profiles())
+
+    def test_create_and_switch_this_window_keeps_its_tabs_for_switching_back(self):
+        window, dialog = self.loaded(section="profile")
+        window._new_tab(url="https://example.org/kept", index=len(window.tabs))
+        tabs = [t.url().toString() or t.pending_url.toString() for t in window.tabs]
+        self.value(
+            dialog,
+            "document.getElementById('new-profile-name').value = 'Research'; true",
+        )
+        self.click(dialog, "create-profile-here")
+        self.wait_for(lambda: window.profile_manager.current_profile_name == "Research")
+        self.assertEqual(window._child_windows, [])
+        self.assertIn("Global's", window.status_bar.currentMessage())
+        self.assertIn("Global's tabs are kept", dialog.state["notice"])
+        window._switch_to_profile("global")
+        self.assertEqual(
+            [t.url().toString() or t.pending_url.toString() for t in window.tabs],
+            tabs,
+        )
+
+    def test_creating_in_this_incognito_window_claims_no_tabs_kept(self):
+        window, dialog = self.loaded(section="profile")
+        window._switch_to_profile("search")
+        self.wait_for(lambda: dialog.state.get("private"))
+        self.value(
+            dialog,
+            "document.getElementById('new-profile-name').value = 'Research'; true",
+        )
+        self.click(dialog, "create-profile-here")
+        self.wait_for(lambda: window.profile_manager.current_profile_name == "Research")
+        self.assertEqual(
+            dialog.state["notice"], "Created Research and switched this window to it."
+        )
 
     def test_enter_in_a_new_profiles_name_creates_it(self):
         # Power review, round 12: Enter in the name did nothing; Create was
