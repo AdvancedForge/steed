@@ -1038,7 +1038,9 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   press Enter: it goes straight to your agent (the chat shown, as a follow-up;
   with none, a new chat with the agent for new chats) with the page's title, address
   and as much of its text as fits in one message (8 KiB), trimmed with a note
-  when the page has more. Typing it is your say-so for the page in front of
+  when the page has more. While a new chat connects, its message box holds
+  only your question (the page goes with it once it is connected); the same
+  for Summarise my tabs. Typing it is your say-so for the page in front of
   you, so no popup asks; your other tabs go only if you attach them (or the
   agent asks to read one, which asks). Tabs you attach with `@` in a message share that
   room the same way. A sleeping tab is woken to be read (an unloaded one loads

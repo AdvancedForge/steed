@@ -102,6 +102,29 @@ class CollabTests(unittest.TestCase):
         )
         return tabs
 
+    def test_a_connecting_chats_message_box_shows_your_words_not_the_pages(self):
+        # Round 11 (power): an "@" question in a chat still connecting put
+        # the page's raw text in the message box; Summarise did the same.
+        from ui.page_text import attached_pages
+
+        message = attached_pages(
+            "How long does it boil?",
+            [("Kettle A", "https://shop.test/a", "The steel kettle boils fast.")],
+        )
+        with patch.object(self.service, "send_message") as send:
+            task = self.window.agent_message(message, send=True)
+            self.assertEqual(self.sidebar.drafts, ["How long does it boil?"])
+            send.assert_not_called()
+            self.service.external_tasks.add(task)
+            try:
+                self.wait(lambda: send.called)
+            finally:
+                self.service.external_tasks.discard(task)
+        # The page goes with it once connected, and the box empties.
+        send.assert_called_once_with(task, message)
+        self.assertIn("The steel kettle boils fast.", message)
+        self.assertEqual(self.sidebar.drafts[-1], "")
+
     def test_a_new_chat_gets_the_message_once_it_is_connected(self):
         with patch.object(self.service, "send_message") as send:
             task = self.window.agent_message("Check the kettle.", send=True)
@@ -151,7 +174,7 @@ class CollabTests(unittest.TestCase):
             self.assertEqual(
                 self.window.agent_message("Brief", send=True, new_chat=True), "fresh"
             )
-        later.assert_called_once_with("fresh", "Brief", keep="")
+        later.assert_called_once_with("fresh", "Brief", keep="", shown="Brief")
         # No agent could start one: nothing is sent to the open conversation.
         self.sidebar._task_id = "open-task"
         self.sidebar.start_chat = lambda: None

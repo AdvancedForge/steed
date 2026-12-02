@@ -517,6 +517,26 @@ class AskAgentTests(unittest.TestCase):
         ):
             self.assertIsNone(self.window.ask_agent(self.tab, page=""))
 
+    def test_at_in_a_new_chat_still_connecting_shows_only_your_question(self):
+        # Round 11 (power, shot 129): the box filled with "[This page: …]"
+        # and the page's text while Codex connected.
+        with patch.object(self.service, "send_message") as send:
+            self.window._navigate_tab_to_url(self.tab, "@ summarize this")
+            self.wait(lambda: self.sidebar.drafts)  # Once the page is read.
+            self.assertEqual(self.sidebar.drafts, ["summarize this"])
+            send.assert_not_called()
+            self.service.external_tasks.add("new-task")
+            try:
+                self.wait(lambda: send.called)
+            finally:
+                self.service.external_tasks.discard("new-task")
+        send.assert_called_once_with(
+            "new-task",
+            "summarize this\n\n[This page: Tide pools — https://example.org/tides]\n"
+            "Anemones and crabs.",
+        )
+        self.assertEqual(self.sidebar.drafts[-1], "")
+
     def test_at_sends_the_tab_the_question_names(self):
         # Round 10 (everyday): "@ Using my RTINGS tab, list the top 3…" sent
         # the Guardian page in front, and the agent answered from an earlier

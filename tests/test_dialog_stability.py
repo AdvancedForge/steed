@@ -23,7 +23,7 @@ from browser import webengine
 from browser.browser_window import BrowserWindow
 from ui import html_surface
 from ui.agent_sidebar import AgentSidebar
-from ui.compare_tabs import CompareDialog
+from ui.compare_tabs import SUMMARISE, CompareDialog
 from ui.html_surface import _LocalPage
 from ui.prompts import MessageBox
 
@@ -60,6 +60,9 @@ class TwoChatsWaiting:
 
     def draft_of(self, task):
         return self.drafts[-1] if self.drafts else ""
+
+    def set_draft_for(self, task, text, prepared=False):
+        return self.set_draft(text, prepared=prepared)
 
     def focus_composer(self):
         pass
@@ -158,8 +161,18 @@ class SummariseTabsTests(unittest.TestCase):
         # The chat waiting longest closed, and the summary went to a new one.
         self.assertEqual(sidebar.closed, ["horse"])
         self.wait_for(lambda: host.closed)
-        self.assertTrue(sidebar.drafts[-1].startswith("Summarise each of these"))
-        self.assertIn("[Attached tab: Pizza order — ", sidebar.drafts[-1])
+        # Its message box shows the request; the pages go once it connects.
+        self.assertEqual(sidebar.drafts[-1], SUMMARISE)
+        with patch.object(self.service, "send_message") as send:
+            self.service.external_tasks.add("summary")
+            try:
+                self.wait_for(lambda: send.called)
+            finally:
+                self.service.external_tasks.discard("summary")
+        task, message = send.call_args.args
+        self.assertEqual(task, "summary")
+        self.assertTrue(message.startswith(SUMMARISE))
+        self.assertIn("[Attached tab: Pizza order — ", message)
 
 
 class GiveTabControlTests(unittest.TestCase):

@@ -260,6 +260,19 @@ def named_tabs(question, tabs, current=None):
     return named[:3]
 
 
+# Where the pages attached to a message start (attached_pages' "[label:
+# title — address]" lines, as the chat shows them as chips).
+ATTACHMENT = re.compile(r"\n*\[(?:Attached tab|This page)(?::[^\]\n]*)?\]\n")
+
+
+def request_part(message):
+    """A message without the pages attached to it: your words, as the
+    message box shows them while a new chat connects (the pages' text, and
+    the notes for the agent on reading on, go only to the agent)."""
+    found = ATTACHMENT.search(str(message or ""))
+    return message if found is None else message[: found.start()]
+
+
 def _cut(text, size):
     """At most size bytes of text's UTF-8, ending on a whole character."""
     return text.encode()[: max(0, size)].decode("utf-8", "ignore")
