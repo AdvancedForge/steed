@@ -213,9 +213,19 @@ function keptChip(name, color, members, collapsed) {
   return chip;
 }
 const pinnedRow = element("div", "pinned-row");
-const inlineNew = element("button", "new-tab", "+");
+const inlineNew = element("button", "new-tab");
 inlineNew.type = "button"; inlineNew.id = "new-inline";
 inlineNew.setAttribute("aria-label", "New tab");
+// A real button: a + icon, and in side tabs its words (it read as plain text).
+function newTabFace(button) {
+  const plus = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  plus.setAttribute("viewBox", "0 0 24 24"); plus.setAttribute("aria-hidden", "true");
+  plus.setAttribute("class", "plus");
+  plus.innerHTML = '<path d="M12 5v14M5 12h14"/>';
+  button.replaceChildren(plus, element("span", "label", "New tab"));
+}
+newTabFace(inlineNew);
+newTabFace($("new-end"));
 
 function groupChip(name, color, members, collapsed) {
   const chip = element("button", "group-chip");

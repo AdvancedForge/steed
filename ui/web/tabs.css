@@ -199,11 +199,19 @@ button:hover:enabled { background: none; border-color: transparent; }
 .vertical .group-chip:hover:enabled { background: var(--soft); filter: none; }
 
 /* ---- New tab, drag feedback ---- */
-.new-tab { flex: none; width: 28px; height: 28px; margin: 0 2px 4px; display: grid; place-items: center; font-size: 19px; font-weight: 400; color: var(--muted); border-radius: 8px; }
+.new-tab { flex: none; width: 28px; height: 28px; margin: 0 2px 4px; display: grid; place-items: center; font-size: 19px; font-weight: 400; color: var(--muted); border-radius: 8px;
+  transition: background-color var(--motion-micro, 120ms), color var(--motion-micro, 120ms); }
+.new-tab .plus { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.new-tab .label { display: none; }
 .pos-bottom .new-tab { margin: 4px 2px 0; }
 .style-pill.horizontal .new-tab { margin: 0 2px; }
-.vertical .new-tab { display: flex; align-items: center; width: 100%; height: var(--row); justify-content: flex-start; padding-left: 12px; margin: 2px 0 0; }
-.vertical .new-tab::after { content: "New tab"; font-size: 12.5px; margin-left: 10px; }
+/* Side tabs: a row like a tab's, its + in a small rounded box, its words. */
+.vertical .new-tab { display: flex; align-items: center; gap: 10px; width: 100%; height: var(--row); justify-content: flex-start;
+  padding-left: 8px; margin: 2px 0 0; border-radius: var(--radius-control, 10px); font-size: 12.5px; }
+.vertical .new-tab .plus { box-sizing: border-box; width: 22px; height: 22px; padding: 3px; border-radius: var(--radius-chip, 6px);
+  border: 1px solid var(--border); }
+.vertical .new-tab .label { display: block; }
+.vertical .new-tab:hover:enabled .plus { border-color: var(--tab-accent); color: var(--tab-accent); }
 .new-tab:hover:enabled { background: var(--soft); color: var(--ink); }
 .tab.dragging { opacity: .45; }
 .group-chip.drop-into { outline: 2px solid var(--tab-accent); outline-offset: 2px; }
@@ -363,7 +371,7 @@ html.lumen.motion .tab.entering { animation: tab-in .34s var(--stride); }
   .vertical .group-chip .group-count { display: none; }
   .vertical .pinned-row { justify-content: center; }
   .vertical .new-tab { justify-content: center; padding: 0; }
-  .vertical .new-tab::after { content: none; }
+  .vertical .new-tab .label { display: none; }
   .vertical .tail { flex-direction: column; gap: 4px; }
   .vertical .count { display: none; }
   .vertical .all-tabs { flex: none; width: 32px; padding: 0; justify-content: center; }

@@ -1101,6 +1101,31 @@ class TabStripTests(unittest.TestCase):
                 )
                 self.wait(lambda: self.js(measure) >= 4.5, timeout=3)
 
+    def test_the_new_tab_button_is_a_real_button_with_a_plus(self):
+        # In side tabs "New tab" read as plain text (design review): a +
+        # icon in a small box, its words, and a hover.
+        from browser.layout_preferences import LayoutPreferences
+
+        preferences = LayoutPreferences()
+        preferences.set_tabs({"position": "left"})
+        self.window.profile_manager.registry.commit_layout(preferences)
+        button = "document.getElementById('new-inline')"
+        self.wait(
+            lambda: self.js(
+                f"!!{button} && {button}.isConnected && !!document.querySelector"
+                "('.strip.vertical') && getComputedStyle("
+                f"{button}.querySelector('.label')).display === 'block'"
+            )
+        )
+        self.assertTrue(self.js(f"!!{button}.querySelector('svg.plus path')"))
+        self.assertEqual(self.js(f"{button}.innerText.trim()"), "New tab")
+        self.assertNotEqual(
+            self.js(
+                f"getComputedStyle({button}.querySelector('.plus')).borderTopWidth"
+            ),
+            "0px",
+        )
+
     def test_tab_right_click_menu_is_an_html_popup(self):
         from PyQt6.QtCore import QPoint
 
