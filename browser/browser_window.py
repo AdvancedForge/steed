@@ -5949,12 +5949,12 @@ class BrowserWindow(QMainWindow):
             if 0 <= self.current_tab_index < len(self.tabs)
             else None
         )
-        # The keyboard was in the tab being left (Ctrl+Tab, Ctrl+H from a
-        # page…): it goes to the one shown, not to whatever Qt picks next
-        # once that tab hides (the tab strip).
         if self._opened_run is not None and self._opened_run[0] is not self.tabs[index]:
             # Another tab chosen: tabs opened next go beside it afresh.
             self._opened_run = None
+        # The keyboard was in the tab being left (Ctrl+Tab, Ctrl+H from a
+        # page…): it goes to the one shown, not to whatever Qt picks next
+        # once that tab hides (the tab strip).
         held = self.focusWidget()
         follow = (
             previous is not None
