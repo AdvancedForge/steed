@@ -334,6 +334,18 @@ class AttachedPagesTests(unittest.TestCase):
         request = "Which one? " * 750
         self.assertEqual(attached_pages(request, pages), request.strip())
 
+    def test_the_request_part_leaves_out_the_pages(self):
+        from ui.page_text import attached_pages, request_part
+
+        pages = [("Horse", "https://en.example/Horse", "Horses graze.")]
+        for request in ("How fast?", "Line one\n\nLine two [with brackets]"):
+            with self.subTest(request=request):
+                message = attached_pages(request, pages)
+                self.assertEqual(request_part(message), request)
+                own = attached_pages(request, [(*pages[0], "This page")])
+                self.assertEqual(request_part(own), request)
+        self.assertEqual(request_part("No pages here."), "No pages here.")
+
     def test_a_page_cut_short_says_how_much_went_and_where_to_read_on(self):
         from ui.page_text import attached_pages, sendable
 

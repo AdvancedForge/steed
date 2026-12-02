@@ -910,8 +910,34 @@ _INJECTION = {
 }
 
 
+# A script's answer being given right now (run_script's callback): see
+# answering().
+_answering = [0]
+
+
+def answering() -> bool:
+    """Whether a script's answer is being given right now. The engine gave it
+    from inside one of its own tasks and runs nothing else until it returns:
+    a modal dialog that waits for you there can't be one of Steed's HTML
+    dialogs, whose page would never load (round 11: Summarise my tabs froze
+    the browser on "Close a chat?"). Such a dialog is shown natively."""
+    return _answering[0] > 0
+
+
+def _answer(callback):
+    def give(value):
+        _answering[0] += 1
+        try:
+            callback(value)
+        finally:
+            _answering[0] -= 1
+
+    return give
+
+
 def run_script(target, source: str, callback=None, *, world: int):
-    """Run JavaScript in a page or one of its frames; callback gets the result.
+    """Run JavaScript in a page or one of its frames; callback gets the result
+    (inside the engine's own task: see answering()).
 
     The world is required: running Steed's code where the page can reach it, or
     the page's code where it cannot, is a choice to make each time.
@@ -919,7 +945,7 @@ def run_script(target, source: str, callback=None, *, world: int):
     if callback is None:
         target.runJavaScript(source, world)
     else:
-        target.runJavaScript(source, world, callback)
+        target.runJavaScript(source, world, _answer(callback))
 
 
 def run_in(target, source: str, *arguments):

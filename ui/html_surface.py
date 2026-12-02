@@ -20,6 +20,7 @@ from PyQt6.QtCore import (
 )
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (
+    QHBoxLayout,
     QLabel,
     QMenu,
     QPushButton,
@@ -74,6 +75,46 @@ SETTINGS_LINK = """(() => {
 })()"""
 
 
+# What people call each of Steed's surfaces (its label), in what it says
+# when its page fails; one with a title (a dialog's) is called by that.
+NAMES = {
+    "agent": "The agents panel",
+    "settings": "Settings",
+    "tab strip": "The tab strip",
+    "command palette": "The command palette",
+    "browser menu": "This menu",
+    "memory": "Memory",
+    "appearance": "Style",
+    "passwords": "Passwords",
+    "apps": "Apps",
+    "access": "Agent access",
+    "features": "Features",
+    "reader": "Reader view",
+    "userscripts": "User scripts",
+}
+# Why a page failed, in words: what a failed page says after its name.
+FAILURES = {
+    "timeout": "its page took too long to load",
+    "load": "its page didn't load",
+    "render": "its page hit an error",
+    "crashed": "its page crashed",
+    "abnormal": "its page crashed",
+    "killed": "its page was stopped, perhaps to free memory",
+    "normal": "its page was closed",
+}
+# How long a page that can be closed (a dialog's) loads before its Close
+# button shows beside "Loading…".
+SLOW_MS = 3000
+
+
+def failure_text(name, reason, opened=False):
+    """What a surface says when its page fails: "Settings couldn't open:
+    its page didn't load." (opened: it had shown, so it "stopped")."""
+    why = FAILURES.get(reason, FAILURES["load"])
+    happened = "stopped" if opened else "couldn't open"
+    return f"{name} {happened}: {why}."
+
+
 class _NoNetwork(webengine.RequestFilter):
     def filter(self, request):
         # setHtml uses a data document. All assets are bundled inline; there is
@@ -123,6 +164,10 @@ class HtmlSurface(QWidget):
 
     command = pyqtSignal(dict)
     reloading = pyqtSignal()
+    # Its page failed (FAILURES' reason): it shows what failed and Try again.
+    failed = pyqtSignal(str)
+    # Its Close button (closable) was pressed.
+    close_requested = pyqtSignal()
     # Its Settings link (show_settings_link) was clicked.
     settings_requested = pyqtSignal()
     # The page has drawn in place of its "Loading…" placeholder.
@@ -152,6 +197,11 @@ class HtmlSurface(QWidget):
         self.command_limit = command_limit
         self.ready = False
         self.disposed = False
+        # Why its page failed last (FAILURES), "" while it hasn't.
+        self.failure = ""
+        # It has shown its page since it last loaded (a failure then says
+        # it "stopped" rather than "couldn't open").
+        self.opened = False
         # A link back into Settings above its title (a page on its own).
         self.settings_link = False
         # Put to sleep while hidden (Memory saver): no page process until
@@ -181,10 +231,20 @@ class HtmlSurface(QWidget):
         self.notice.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.notice.setStyleSheet("color: #8a93a6; font-size: 13px;")
         layout.addWidget(self.notice)
-        self.retry = QPushButton("Reload interface", self.fallback)
+        buttons = QHBoxLayout()
+        buttons.addStretch()
+        self.retry = QPushButton("Try again", self.fallback)
         self.retry.clicked.connect(self.reload)
         self.retry.hide()
-        layout.addWidget(self.retry, alignment=Qt.AlignmentFlag.AlignHCenter)
+        buttons.addWidget(self.retry)
+        # A way out of a page that doesn't come (closable: a dialog's).
+        self.closable = False
+        self.close_button = QPushButton("Close", self.fallback)
+        self.close_button.clicked.connect(self.close_requested)
+        self.close_button.hide()
+        buttons.addWidget(self.close_button)
+        buttons.addStretch()
+        layout.addLayout(buttons)
         layout.addStretch()
         self.stack.addWidget(self.fallback)
         self.view = webengine.View(self)
@@ -243,12 +303,18 @@ class HtmlSurface(QWidget):
             self._dispatch, Qt.ConnectionType.QueuedConnection
         )
         self.page.renderProcessTerminated.connect(
-            lambda *_: self.asleep or self._failed()
+            lambda status, _code: (
+                self.asleep or self._failed(webengine.crash_reason(status))
+            )
         )
         self.page.loadFinished.connect(self._loaded)
         self.timeout = QTimer(self)
         self.timeout.setSingleShot(True)
-        self.timeout.timeout.connect(self._failed)
+        self.timeout.timeout.connect(lambda: self._failed("timeout"))
+        # Still loading after a while: a closable one shows its Close button.
+        self.slow = QTimer(self)
+        self.slow.setSingleShot(True)
+        self.slow.timeout.connect(self._slow)
         self.reload()
 
     @property
@@ -293,12 +359,16 @@ class HtmlSurface(QWidget):
             return
         self.asleep = False
         self.ready = False
+        self.failure = ""
+        self.opened = False
         self.generation = token_hex(16)
         self._last_payload = None
         self.reloading.emit()
         self.stack.setCurrentWidget(self.fallback)
         self.notice.setText("Loading…")
         self.retry.hide()
+        self.close_button.hide()
+        self.slow.start(SLOW_MS)
         assets = Path(__file__).parent / "web"
         library = QFile(":/qtwebchannel/qwebchannel.js")
         if not library.open(QIODevice.OpenModeFlag.ReadOnly):
@@ -378,7 +448,17 @@ class HtmlSurface(QWidget):
 
     def _loaded(self, ok):
         if not ok:
-            self._failed()
+            self._failed("load")
+
+    def _slow(self):
+        """Still loading: a page that can be closed offers its Close button
+        (Escape closes it too), rather than "Loading…" with no way out."""
+        if (
+            not self.disposed
+            and self.closable
+            and self.stack.currentWidget() is not self.view
+        ):
+            self.close_button.show()
 
     def _ready(self, generation):
         if self.disposed or generation != self.generation:
@@ -444,6 +524,8 @@ class HtmlSurface(QWidget):
                     first = self.stack.currentWidget() is not self.view
                     self.stack.setCurrentWidget(self.view)
                     self.fallback.hide()  # Not left under the page.
+                    self.opened = True
+                    self.slow.stop()
                     if first:
                         self.drawn.emit()
                     wanted, self._focus_pending = self._focus_pending, None
@@ -461,7 +543,7 @@ class HtmlSurface(QWidget):
                             self._match_background,
                         )
                 else:
-                    self._failed()
+                    self._failed("render")
 
         dark = state.get("dark", False)
         # The placeholder wears the page's colour, never a grey flash; on see-
@@ -596,10 +678,12 @@ class HtmlSurface(QWidget):
             return False
         self.ready = False
         self.timeout.stop()
+        self.slow.stop()
         self._scroll_back = scroll
         self.stack.setCurrentWidget(self.fallback)
         self.notice.setText("Loading…")
         self.retry.hide()
+        self.close_button.hide()
         # Shown again, the engine loads the document it had: this lets it.
         self.page.loading_document = True
         return True
@@ -644,17 +728,29 @@ class HtmlSurface(QWidget):
             self.notice.setText("Switching profile…")
             self.retry.hide()
 
-    def _failed(self):
+    @property
+    def name(self):
+        """What people call this page, in what it says when it fails."""
+        if self.title:
+            return f"“{self.title}”"
+        return NAMES.get(self.label, f"This {self.label} page")
+
+    def _failed(self, reason="load"):
+        """Its page failed (FAILURES' reason): say so in plain words, with
+        Try again (and Close, for one that can be closed); nothing is sent
+        again on its own."""
         if self.disposed:
             return
         self.ready = False
+        self.failure = reason if reason in FAILURES else "load"
         self.timeout.stop()
+        self.slow.stop()
         self.stack.setCurrentWidget(self.fallback)
-        self.notice.setText(
-            f"The {self.label} interface could not load. Browsing and running tasks are unaffected. "
-            "Reload the interface to reconnect; sent messages are not replayed."
-        )
+        self.fallback.show()
+        self.notice.setText(failure_text(self.name, self.failure, self.opened))
         self.retry.show()
+        self.close_button.setVisible(self.closable)
+        self.failed.emit(self.failure)
 
     def dispose(self):
         """Destroy the page before its private engine profile, on the Qt thread."""
@@ -665,6 +761,7 @@ class HtmlSurface(QWidget):
         self._last_payload = None
         self.ready = False
         self.timeout.stop()
+        self.slow.stop()
         self.page.setWebChannel(None)
         sip.delete(self.view)
         sip.delete(self.profile)

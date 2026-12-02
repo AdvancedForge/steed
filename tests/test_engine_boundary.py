@@ -285,6 +285,20 @@ class ScriptAndActionTests(unittest.TestCase):
         )
         self.wait(lambda: self.page.title() == "no callback")
 
+    def test_a_scripts_answer_says_it_is_being_given(self):
+        # Inside the answer the engine runs nothing else (a modal dialog's
+        # page would never load), so Steed's modal dialogs ask natively then.
+        seen = []
+        webengine.run_script(
+            self.page,
+            "6 * 7",
+            lambda value: seen.append((value, webengine.answering())),
+            world=webengine.PAGE_WORLD,
+        )
+        self.wait(lambda: seen)
+        self.assertEqual(seen, [(42, True)])
+        self.assertFalse(webengine.answering())
+
     def test_profile_scripts_find_and_view(self):
         webengine.add_profile_script(
             self.profile, "test-mark", "document.documentElement.dataset.m = 1"

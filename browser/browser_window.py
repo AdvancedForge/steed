@@ -4004,16 +4004,22 @@ class BrowserWindow(QMainWindow):
             # What you had typed in an empty chat it replaced came along: it
             # stays yours, after this text or back once this text is sent.
             carried = getattr(sidebar, "draft", "")
+            # Sent once the chat connects; meanwhile the message box shows
+            # your words, never the pages attached (their raw text: power
+            # review, round 11).
+            from ui.page_text import request_part
+
+            shown = request_part(text) if send else text
             # A draft for you to finish: Enter adds to it until you type.
             if send or not carried.strip():
-                sidebar.set_draft(text, prepared=not send)
+                sidebar.set_draft(shown, prepared=not send)
             elif text.strip():
                 sidebar.set_draft(f"{text.rstrip()}\n\n{carried}", prepared=True)
             self._chat_now_about(task, about)
             if send:
                 # Taken from now on: no other new chat reuses it meanwhile.
                 providers.hold(task)
-                self._send_when_ready(task, text, keep=carried)
+                self._send_when_ready(task, text, keep=carried, shown=shown)
             else:
                 self._type_in_chat(sidebar)
             return task
@@ -4055,23 +4061,27 @@ class BrowserWindow(QMainWindow):
         if focus is not None:
             focus()
 
-    def _send_when_ready(self, task, text, waited=0, keep=""):
+    def _send_when_ready(self, task, text, waited=0, keep="", shown=None):
         """Send text to a chat that is still connecting (up to a minute);
-        if it never connects, the text stays in the chat as a draft. Once
-        sent, the chat's draft is keep (what you had typed there). A draft
-        you changed meanwhile is yours: it waits for you to send it, so
-        nothing goes twice or before you are done."""
+        meanwhile the chat's draft is shown (text without its attached
+        pages), which stays if it never connects. Once sent, the chat's
+        draft is keep (what you had typed there). A draft you changed
+        meanwhile is yours: it waits for you to send it, so nothing goes
+        twice or before you are done."""
         if self._closing:
             return
+        shown = text if shown is None else shown
         service = self.profile_manager.registry.tasks
         sidebar = self.agent_sidebar
-        if sidebar is not None and sidebar.draft_of(task) != text:
+        if sidebar is not None and sidebar.draft_of(task) != shown:
             return
         if task not in service.external_tasks:
             if waited < AGENT_CONNECT_MS:
                 QTimer.singleShot(
                     250,
-                    lambda: self._send_when_ready(task, text, waited + 250, keep),
+                    lambda: self._send_when_ready(
+                        task, text, waited + 250, keep, shown
+                    ),
                 )
             return
         try:
@@ -4520,9 +4530,28 @@ class BrowserWindow(QMainWindow):
         sidebar = self.agent_sidebar
         if sidebar is None:
             return None
-        if not sidebar.state.get("can_delegate"):
-            sidebar.start_chat()
-        return sidebar.delegate_tabs()
+        if sidebar.state.get("can_delegate"):
+            return sidebar.delegate_tabs()
+        task = sidebar.start_chat()
+        if task is not None:
+            # A new chat connects first: the popup comes once it can take a
+            # tab (walk r11a: from the palette with no chat open, a chat
+            # started and nothing asked).
+            self._delegate_when_ready(task)
+        return None
+
+    def _delegate_when_ready(self, task, waited=0):
+        """Give tab control… in a chat still connecting, once it is
+        connected (up to a minute), unless you went to another chat."""
+        sidebar = self.agent_sidebar
+        if self._closing or sidebar is None or sidebar._task_id != task:
+            return
+        if sidebar.state.get("can_delegate"):
+            sidebar.delegate_tabs()
+        elif waited < AGENT_CONNECT_MS:
+            QTimer.singleShot(
+                250, lambda: self._delegate_when_ready(task, waited + 250)
+            )
 
     def _ask_about_current_page(self):
         """Agents → Ask About This Page: the page goes with your question, as
@@ -11394,8 +11423,15 @@ class BrowserWindow(QMainWindow):
         return popup
 
     def _present_dialog(self, dialog, *, modal=True, force_html=False):
-        from ui.html_dialog import HtmlDialog
+        from ui.html_dialog import HtmlDialog, HtmlPresentation
 
+        if modal and webengine.answering():
+            # Inside a page script's answer the engine runs nothing else, so
+            # a modal dialog's own page would never load: it shows natively
+            # (webengine.answering), and can always be answered.
+            if isinstance(dialog, HtmlPresentation):
+                return super(HtmlPresentation, dialog).exec()
+            return dialog.exec()
         host = getattr(dialog, "_html_host", None)
         if host is None or sip.isdeleted(host) or host.closed:
             host = HtmlDialog(dialog, self, anchor=self._menu_anchor)

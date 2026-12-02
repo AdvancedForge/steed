@@ -766,7 +766,9 @@ Python validates commands against the current document and selected conversation
 all browser/task authority remains in the existing services. User/agent-editable
 start pages and remote websites do not receive this bridge.
 
-If the interface fails to load or its renderer exits, **Reload interface** restores
+If the interface fails to load or its renderer exits, the panel says so in plain
+words ("The agents panel couldn't open: its page didn't load.", or "stopped: its
+page crashed" once it had shown), and **Try again** restores
 the selected conversation and local draft received by the controller. It does not
 replay sent messages, start another task, or repeat browser/app actions. Browser
 windows retain independent unsent drafts. Private-profile changes immediately
@@ -1036,7 +1038,9 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   press Enter: it goes straight to your agent (the chat shown, as a follow-up;
   with none, a new chat with the agent for new chats) with the page's title, address
   and as much of its text as fits in one message (8 KiB), trimmed with a note
-  when the page has more. Typing it is your say-so for the page in front of
+  when the page has more. While a new chat connects, its message box holds
+  only your question (the page goes with it once it is connected); the same
+  for Summarise my tabs. Typing it is your say-so for the page in front of
   you, so no popup asks; your other tabs go only if you attach them (or the
   agent asks to read one, which asks). Tabs you attach with `@` in a message share that
   room the same way. A sleeping tab is woken to be read (an unloaded one loads

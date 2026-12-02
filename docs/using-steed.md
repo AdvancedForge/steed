@@ -2163,12 +2163,16 @@ doesn't ask a second time. **Settings → Agents → Quick jobs use** picks
 another (a model you added, Codex, Claude Code), or goes back to **Your
 sidebar agent**. It gets only the question, with no browser access.
 
-**Tabs → Compare Tabs with Agent…** lists the window's web pages with the
-current tab (and the split-view tab) ticked; tick two to six. Their visible
-text (an equal share each of one message, leaving room for your question)
-goes into a draft message in the agent sidebar, ready for your question
-("which one fits a small kitchen?").
-Only the tabs you tick are shared, and nothing is sent until you send it.
+**Tabs → Compare Tabs with Agent…** (or right-click → **Ask Agent ▸ Compare
+with Other Tabs…**) lists the window's web pages with the current tab (and the
+split-view tab) ticked; tick two to six. The agent sidebar's message box then
+reads "Compare these tabs: ", ready for your question ("which one fits a small
+kitchen?"), with the tabs attached as chips (× leaves one out). Their visible
+text goes with your message when you send it, sharing the room one message
+has, and only the agent sees it: the box and the chat show the chips, not the
+pages' text. A chat about another page is left to itself and a new one starts,
+as for Ask Agent. Only the tabs you tick are shared, and nothing is sent until
+you send it.
 
 ### Dictation
 
