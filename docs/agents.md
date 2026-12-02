@@ -163,6 +163,9 @@ of your open tabs), **In the address bar** (start with `@` to ask about the
 page you're on without opening the sidebar first) and **On a page**
 (right-click, or select words first, and choose **Ask Agent About…**: it comes
 to the sidebar for you to finish). The list goes once the chat has a message.
+The question, a line on where your other chat went (when one keeps going),
+and the list sit in one left-aligned column above the message box, so a
+longer question never runs into the list.
 
 **Skills.** Things you ask your assistant often, kept to run in one go:
 **Agents → Skills** lists them (each is also in the command palette), and

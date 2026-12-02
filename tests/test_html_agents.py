@@ -1479,6 +1479,55 @@ class HtmlAgentTests(unittest.TestCase):
             lambda: self.value(sidebar, "document.getElementById('ways').hidden")
         )
 
+    def test_a_new_chats_question_has_room_above_the_ways_to_ask(self):
+        # Round 9 (ai): with another chat going, the centred question took a
+        # second line and ran into the left-aligned tips under it.
+        window, sidebar = self.loaded()
+        self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        window.resizeDocks([sidebar], [320], Qt.Orientation.Horizontal)
+        self.wait_for(lambda: self.value(sidebar, "innerWidth <= 340"))
+        self.value(
+            sidebar,
+            "const next = structuredClone(state); next.others_live = 1;"
+            " window.steedUI.render(next); true",
+        )
+        self.wait_for(lambda: self.value(sidebar, "!$('others-note').hidden"))
+        found = self.value(
+            sidebar,
+            """(() => {
+              const box = id => $(id).getBoundingClientRect();
+              const question = box('empty-chat'), note = box('others-note');
+              const ways = box('ways'), compose = box('compose');
+              return {question: [question.left, question.top, question.bottom],
+                      note: [note.left, note.top, note.bottom],
+                      ways: [ways.left, ways.top, ways.bottom],
+                      compose: compose.top,
+                      align: getComputedStyle($('empty-chat')).textAlign,
+                      note_text: $('others-note').textContent,
+                      question_text: $('empty-chat').textContent};
+            })()""",
+        )
+        # The question, then what became of your other chat, then the ways to
+        # ask, each under the one before with room between, in one column.
+        self.assertEqual(found["question_text"], "What would you like to work on?")
+        self.assertEqual(
+            found["note_text"], "Your other chat keeps going in the chat list."
+        )
+        self.assertLessEqual(found["question"][2], found["note"][1], found)
+        self.assertGreaterEqual(found["ways"][1] - found["note"][2], 8, found)
+        self.assertLessEqual(abs(found["question"][0] - found["ways"][0]), 1, found)
+        self.assertLessEqual(abs(found["note"][0] - found["ways"][0]), 1, found)
+        self.assertIn(found["align"], ("left", "start"))
+        # All of it above the message box.
+        self.assertLessEqual(found["ways"][2], found["compose"], found)
+        # Sending the first message: the bubble shows, the ways go at once.
+        self.value(
+            sidebar,
+            "composer.value = 'How fast can a horse run?'; send(); true",
+        )
+        self.wait_for(lambda: self.value(sidebar, "$('intro').hidden"))
+
     def test_the_chat_list_says_what_a_green_dot_means(self):
         _, sidebar = self.loaded()
         first = self.connect_task(sidebar, "Codex: Kettles")

@@ -68,7 +68,7 @@ function renderSending(next) {
     sendingNode.append(heading, body);
   }
   $("messages").append(sendingNode);
-  visible("empty-chat", false);
+  visible("intro", false); visible("empty-chat", false);
   text("activity-title", "Sending…");
   visible("progress", true);
   $("activity-dot").classList.add("working");
@@ -791,12 +791,14 @@ window.steedUI = {focus() {
   text("switch-to", next.switch_to ? `Use ${next.switch_to.name} instead` : "");
   $("ended-new").classList.toggle("primary", !next.can_continue);
   renderMessages(next, switched);
-  visible("empty-chat", next.messages.length === 0 && !(next.earlier || []).length);
-  // A new chat says the three ways to ask, and how a page goes along.
-  visible("ways", next.messages.length === 0 && !(next.earlier || []).length && !next.ended);
-  // A new chat says where the one you left went.
-  text("empty-chat", "What would you like to work on?" + (next.others_live
-    ? `\n${next.others_live === 1 ? "Your other chat keeps" : "Your other chats keep"} going in the chat list.` : ""));
+  // A new chat: its question, where the chat you left went, and the ways to
+  // ask (and how a page goes along), one under the other.
+  const fresh = next.messages.length === 0 && !(next.earlier || []).length;
+  visible("intro", fresh);
+  visible("empty-chat", fresh);
+  visible("ways", fresh && !next.ended);
+  text("others-note", next.others_live ? `${next.others_live === 1 ? "Your other chat keeps" : "Your other chats keep"} going in the chat list.` : "");
+  visible("others-note", !!next.others_live);
   if (next.error && !switched) carryTo = null;  // No new chat came of it.
   // You cancelled switching agent: nothing to carry.
   if (next.switches_cancelled !== switchesCancelled) { switchesCancelled = next.switches_cancelled; carryTo = null; }
