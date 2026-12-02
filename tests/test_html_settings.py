@@ -1052,6 +1052,41 @@ class HtmlSettingsTests(unittest.TestCase):
         self.wait_for(lambda: self.value(dialog, "$('day_cost_alert').value") == "20")
         page.deleteLater()
 
+    def test_spending_chooses_when_a_long_chat_says_so(self):
+        # Round 13 (the user's call): a one-time note in a chat that passes
+        # a size, 250k tokens until you choose; a list, Never, or your own.
+        window, dialog = self.loaded(section="agents")
+        self.assertEqual(self.value(dialog, "$('long_chat_note').value"), "250000")
+        self.assertEqual(
+            self.value(
+                dialog, "[...$('long_chat_note').options].map(o => o.textContent)"
+            ),
+            [
+                "Never",
+                "100k tokens",
+                "250k tokens",
+                "500k tokens",
+                "1.0M tokens",
+                "Other amount…",
+            ],
+        )
+        self.choose(dialog, "long_chat_note", "0")
+        self.wait_for(lambda: window.config.get("agent_long_chat_note") == 0)
+        with patch("ui.prompts.InputDialog.getText", return_value=("300k", True)):
+            self.choose(dialog, "long_chat_note", "__other")
+            self.wait_for(lambda: window.config.get("agent_long_chat_note") == 300000)
+        self.wait_for(
+            lambda: self.value(dialog, "$('long_chat_note').value") == "300000"
+        )
+        self.assertIn(
+            "300k tokens (yours)", self.value(dialog, "$('long_chat_note').textContent")
+        )
+        with patch("ui.prompts.InputDialog.getText", return_value=("lots", True)):
+            self.native_command(dialog, "spending", kind="note", value="__other")
+        self.assertIn("number of tokens", dialog.state["error"])
+        self.assertEqual(window.config.get("agent_long_chat_note"), 300000)
+        window.config.set("agent_long_chat_note", 250000)
+
     def test_search_finds_settings_by_their_words_in_every_section(self):
         window, dialog = self.loaded()
         box = "document.getElementById('settings-search')"

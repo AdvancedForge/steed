@@ -10,7 +10,14 @@ from browser import search_keywords
 from browser.config import DEFAULT_SEARCH_ENGINE, Config
 from browser.utils import sanitize_profile_name
 from browser.webengine import user_agent_mismatch
-from services.agent_activity import COST_MOST, OTHER_AMOUNT, set_spending, spending
+from services.agent_activity import (
+    COST_MOST,
+    OTHER_AMOUNT,
+    long_chat_choices,
+    set_long_chat_note,
+    set_spending,
+    spending,
+)
 from ui.html_surface import HtmlSurface
 
 DEFAULTS = {
@@ -212,7 +219,12 @@ class SettingsDialog(QDialog):
             "default_browser": self._default_browser,
             # Agents → Spending: ask before a chat passes an amount, and a
             # day's alert (the same two as on Agent activity).
-            "spending": spending(self.config),
+            # And the note in a chat that passes a size (long_chat_choices).
+            "spending": {
+                **spending(self.config),
+                "note": long_chat_choices(self.config)["value"],
+                "note_choices": long_chat_choices(self.config)["choices"],
+            },
             # General → Search keywords: [[keyword, name, yours]].
             "search_keywords": [
                 [keyword, name, yours]
@@ -315,7 +327,22 @@ class SettingsDialog(QDialog):
         )
 
     def _set_spending(self, kind, value):
-        """One of the two amounts, from its list or typed (Other amount…)."""
+        """One of the two amounts, from its list or typed (Other amount…), or
+        the size a chat passes before its note ("note")."""
+        if kind == "note":
+            if value == OTHER_AMOUNT:
+                from ui.prompts import InputDialog
+
+                value, ok = InputDialog.getText(
+                    self.window,
+                    "Your own size",
+                    "A number of tokens, such as 300k or 2M:",
+                )
+                if not ok:
+                    return
+            if not set_long_chat_note(self.config, value):
+                raise ValueError("Choose a number of tokens, such as 300k or 2M.")
+            return
         if value == OTHER_AMOUNT:
             from ui.prompts import InputDialog
 

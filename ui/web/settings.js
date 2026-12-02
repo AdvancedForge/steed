@@ -290,11 +290,13 @@ if ($('link_rules')) {
 // (the same two as on Agent activity). A chat's "Ask me before it passes an
 // amount…" opens Settings here.
 let spendingIntent = null;
+// And the size a chat passes before its one-time note ("note").
+const SPENDING = [['chat_cost_ask', 'chat'], ['day_cost_alert', 'day'], ['long_chat_note', 'note']];
 function syncSpending(next) {
   const spending = next?.spending;
   if (!spending || !$('chat_cost_ask')) return;
-  for (const [id, kind] of [['chat_cost_ask', 'chat'], ['day_cost_alert', 'day']]) {
-    const select = $(id), choices = spending[kind + '_choices'], key = JSON.stringify(choices);
+  for (const [id, kind] of SPENDING) {
+    const select = $(id), choices = spending[kind + '_choices'] || [], key = JSON.stringify(choices);
     if (select.dataset.known !== key) {
       select.replaceChildren(...choices.map(([value, label]) => new Option(label, value)));
       select.dataset.known = key;
@@ -308,7 +310,7 @@ function syncSpending(next) {
   spendingIntent = next.intent_revision;
 }
 if ($('chat_cost_ask')) {
-  for (const [id, kind] of [['chat_cost_ask', 'chat'], ['day_cost_alert', 'day']])
+  for (const [id, kind] of SPENDING)
     $(id).addEventListener('change', () => command('spending', {kind, value: $(id).value}));
   const render = window.steedUI.render;
   window.steedUI.render = next => { const done = render(next); syncSpending(next); return done; };

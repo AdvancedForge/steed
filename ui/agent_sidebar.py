@@ -12,6 +12,7 @@ from services.agent_activity import (
     billed_words,
     chat_cost_ask,
     chat_total,
+    tokens_text,
     usage_line,
     usage_parts,
 )
@@ -1560,9 +1561,36 @@ class AgentSidebar(QDockWidget):
                 }
             )
         notes += self._reads_out_of_sight(task_id, name, said)
+        notes += self._long_chat_line(task_id)
         return [
             {key: value for key, value in m.items() if key != "sequence"}
             for m in sorted(messages + notes, key=lambda m: m["sequence"])
+        ]
+
+    def _long_chat_line(self, task_id):
+        """Once, where the chat passed the size you chose (250k tokens until
+        you choose): a quiet line that long tasks read it all again at each
+        step, with New chat beside it. Never a limit or a question."""
+        from services.agent_activity import long_chat_note, long_chat_passed
+
+        tokens = long_chat_note(self._config())
+        try:
+            passed = long_chat_passed(self.service.store, task_id, tokens)
+        except _ERRORS:
+            passed = None
+        if passed is None:
+            return []
+        return [
+            {
+                "id": f"long-{passed}",
+                "role": "note",
+                "text": f"This chat has used {tokens_text(tokens)}. Long tasks "
+                "re-read the whole chat each step; a new chat starts small.",
+                "state": "complete",
+                "delivery": "",
+                "sequence": passed,
+                "new_chat": True,
+            }
         ]
 
     def _reads_out_of_sight(self, task_id, name, said):

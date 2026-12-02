@@ -147,6 +147,66 @@ def set_spending(config, kind, value):
     return True
 
 
+# A quiet line in a chat once it passes this many tokens (the user's call,
+# 2026-12-02): long tasks read the whole chat again at each step, and a new
+# chat starts small. Said once, where the chat passed it; never a limit or a
+# question (the spending ask stays Never). 0: never. Settings → Agents →
+# Spending; config agent_long_chat_note.
+LONG_CHAT = "agent_long_chat_note"
+LONG_CHAT_TOKENS = 250_000
+LONG_CHAT_CHOICES = (0, 100_000, 250_000, 500_000, 1_000_000)
+LONG_CHAT_MOST = 10_000_000
+
+
+def long_chat_note(config):
+    """How many tokens a chat passes before its note, or 0 for never."""
+    value = config.get(LONG_CHAT, LONG_CHAT_TOKENS) if config is not None else 0
+    return value if type(value) is int and 0 <= value <= LONG_CHAT_MOST else 0
+
+
+def long_chat_choices(config):
+    """The note's amount now and its choices, as [value, label] pairs."""
+    now = long_chat_note(config)
+    choices = [
+        [str(value), tokens_text(value) if value else "Never"]
+        for value in LONG_CHAT_CHOICES
+    ]
+    if now not in LONG_CHAT_CHOICES:
+        choices.append([str(now), f"{tokens_text(now)} (yours)"])
+    return {"value": str(now), "choices": choices + [[OTHER_AMOUNT, "Other amount…"]]}
+
+
+def set_long_chat_note(config, value):
+    """Set it from a choice ("250000") or one you typed ("300k", "1.5M
+    tokens"); False for anything else."""
+    if not isinstance(value, str):
+        return False
+    text = value.strip().lower().removesuffix("tokens").strip().replace(",", "")
+    scale = {"k": 1_000, "m": 1_000_000}.get(text[-1:], 1)
+    try:
+        amount = round(float(text[:-1] if scale > 1 else text) * scale)
+    except ValueError:
+        return False
+    if amount not in LONG_CHAT_CHOICES and not 0 < amount <= LONG_CHAT_MOST:
+        return False
+    config.set(LONG_CHAT, amount)
+    return True
+
+
+def long_chat_passed(store, task_id, tokens):
+    """Where this chat passed tokens (the journal sequence of the agent's
+    report that took it past them), or None while it hasn't."""
+    if not tokens:
+        return None
+    total = TaskDay("", "")
+    events = store.recent_events(task_id, limit=1000, kinds=("agent.usage",))
+    for event in sorted(events, key=lambda e: e.sequence):
+        add_usage(total, event.payload)
+        if total.tokens >= tokens:
+            return event.sequence
+    return None
+
+
 def chat_cost(store, task_id):
     """What the agent reported this chat cost so far, in US dollars."""
     total = TaskDay("", "")

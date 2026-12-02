@@ -464,6 +464,14 @@ function messageNode(log, previous, message, agentName) {
       link.title = "Approvals → Steps: each page it opened, in order";
       line.append(" ", link);
     }
+    if (message.new_chat) {
+      // A long chat's one-time note: a new chat is a click away.
+      const link = document.createElement("button");
+      link.type = "button"; link.className = "link-button note-link";
+      link.dataset.action = "new_chat"; link.textContent = "New chat";
+      link.title = "Start a new chat, which reads only what you send it";
+      line.append(" ", link);
+    }
     log.append(node);
     return;
   }

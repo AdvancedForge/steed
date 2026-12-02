@@ -1257,6 +1257,55 @@ class HtmlAgentTests(unittest.TestCase):
         self.click(sidebar, "send")
         self.wait_for(lambda: not self.value(sidebar, shown))
 
+    def test_a_long_chat_says_so_once_with_new_chat_beside_it(self):
+        # Round 13 (the user's call): past about 250k tokens, one quiet line
+        # where the chat passed it, never a limit or a question; a new chat
+        # is a click away.
+        window, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        notes = (
+            "[...document.querySelectorAll('.message.note')].map(n => n.textContent)"
+        )
+
+        def report(tokens):
+            self.service.store.record_event(
+                task, "agent.usage", {"input_tokens": tokens, "agent": "Codex"}
+            )
+            self.service.changed.emit()
+
+        report(200000)
+        self.wait_for(lambda: self.value(sidebar, "state.usage") == "200k tokens")
+        self.assertEqual(self.value(sidebar, notes), [])
+        report(60000)
+        said = (
+            "This chat has used 250k tokens. Long tasks re-read the whole chat "
+            "each step; a new chat starts small. New chat"
+        )
+        self.wait_for(lambda: self.value(sidebar, notes) == [said])
+        # Once: more of it says nothing more.
+        report(400000)
+        self.wait_for(lambda: self.value(sidebar, "state.usage") == "660k tokens")
+        self.assertEqual(self.value(sidebar, notes), [said])
+        # Its New chat starts one.
+        with patch.object(sidebar, "start_chat") as started:
+            self.value(
+                sidebar,
+                "document.querySelector('.message.note [data-action=new_chat]')"
+                ".click(); true",
+            )
+            self.wait_for(lambda: started.called)
+        # Your size, or never.
+        window.config.set("agent_long_chat_note", 0)
+        sidebar.refresh()
+        self.wait_for(lambda: self.value(sidebar, notes) == [])
+        window.config.set("agent_long_chat_note", 100000)
+        sidebar.refresh()
+        self.wait_for(
+            lambda: self.value(sidebar, notes) == [said.replace("250k", "100k")]
+        )
+        window.config.set("agent_long_chat_note", 250000)
+
     def test_the_cost_line_says_who_pays(self):
         # Round 10 (everyday): "This chat: about $0.35 · 77k tokens" made
         # every question feel like it cost money, and nothing said who pays.

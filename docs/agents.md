@@ -1921,6 +1921,15 @@ out from the agents' own reports in the task journal, again when a reply ends
 (and at most every 20 seconds otherwise). Agent activity has the same per day
 and week.
 
+**A long chat says so, once.** When a chat passes 250k tokens, one quiet line
+appears where it did: "This chat has used 250k tokens. Long tasks re-read the
+whole chat each step; a new chat starts small." with **New chat** beside it.
+It is never a limit or a question (the spending ask stays Don't ask), and it
+isn't said again however long the chat grows. **Say so in a chat once it
+passes** (Settings → Agents → Spending; `agent_long_chat_note` in
+`config.json`) chooses the size: 100k, 250k (the default), 500k or 1M tokens,
+Never, or **Other amount…** of your own ("300k", "2M").
+
 **Settings → Agents → Spending** is the one place for both amounts: **Ask me
 before a chat passes** and **Tell me when a day passes**, each with Never, the
 amounts above or **Other amount…** of your own up to $1,000. Agent activity
