@@ -701,7 +701,8 @@ In the panel you can choose:
 - **New photo every**: tab, hour, 6 hours or day, or **New photo** now.
 - **Browser colours**: *From the background* (the default) tints the tab
   strip, toolbar and highlights with the photo's (or your image's) main
-  colour, in light and dark mode; *Steed's own* keeps Steed's usual ones.
+  colour, in light and dark mode; *Neutral greys* keeps Steed's usual ones
+  (the same choice, in the same words, as Settings → View and Style).
   Custom colours set in Style always win.
 - **Layout**: Simple (above) or Classic: the same page (the name, the
   search box, the background and its colours, the Customize button) with your

@@ -23,7 +23,7 @@ from browser.config import agent_features
 from browser.utils import load_json, save_json
 from services.command_broker import require_owner_thread
 from services.page_api import PageApi, api_endpoint
-from services.page_style import ROOT_CSS
+from services.page_style import BROWSER_COLOURS, BROWSER_COLOURS_LABEL, ROOT_CSS
 
 # The choice controls every Steed page shares (docs/design-system.md#choices).
 CONTROLS_CSS = ROOT_CSS.with_name("controls.css")
@@ -2042,11 +2042,13 @@ def customize_panel(settings, open_=False, glass=False, photo=None, more_open=Fa
             )
         )
     match = settings["match_theme"]
+    # In the words Settings → View and Style use for the same setting.
+    colours = dict(BROWSER_COLOURS)
     more.append(
         segmented(
-            "Browser colours",
+            BROWSER_COLOURS_LABEL,
             "match_theme",
-            (("1", "From the background"), ("0", "Steed's own")),
+            (("1", colours["photo"]), ("0", colours["neutral"])),
             "1" if match else "0",
         )
     )

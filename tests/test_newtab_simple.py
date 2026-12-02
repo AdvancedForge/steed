@@ -1100,6 +1100,17 @@ class SimpleNewTabTests(unittest.TestCase):
                 "Show settings button",
             ],
         )
+        # Browser colours in the words Settings → View and Style use.
+        from services.page_style import BROWSER_COLOURS
+
+        self.assertEqual(
+            self.js(
+                tab,
+                "[...document.querySelectorAll('[aria-labelledby=nt-match_theme] > a')]"
+                ".map(a => a.textContent)",
+            ),
+            [label for _, label in BROWSER_COLOURS],
+        )
         for label, role, radios, checked, height, radius in found["groups"]:
             with self.subTest(label):
                 self.assertEqual((role, radios, checked), ("radiogroup", True, 1))

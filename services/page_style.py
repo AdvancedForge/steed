@@ -141,6 +141,24 @@ def lumen_settings(value):
 
 
 # Every colour of the browser around pages (see ui.chrome_style.chrome_colors).
+# The settings Settings → View and Style both show, in the same words (one
+# home each; the other is an exact mirror: docs/configuration.md, "Where each
+# setting lives"). Browser colours: from New Tab's background (its photo or
+# colour) or neutral greys, whatever it is.
+BROWSER_COLOURS_LABEL = "Browser colours"
+BROWSER_COLOURS = (("photo", "From the background"), ("neutral", "Neutral greys"))
+# Accent colour: Automatic (the colours' own), one of these, or your own.
+ACCENT_LABEL = "Accent colour"
+ACCENTS = (
+    ("#355ed6", "Blue"),
+    ("#7c3aed", "Purple"),
+    ("#0d9488", "Teal"),
+    ("#16a34a", "Green"),
+    ("#ea580c", "Orange"),
+    ("#db2777", "Pink"),
+    ("#dc2626", "Red"),
+)
+
 CHROME_FIELDS = {
     "toolbar": "Toolbar and current tab",
     "strip": "Tab strip background",
