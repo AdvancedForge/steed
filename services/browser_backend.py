@@ -996,6 +996,12 @@ class QtBrowserBackend(QObject):
         network.ready.add_done_callback(ready)
         return result
 
+    def latest_snapshot(self, session_id):
+        """The snapshot_id of a session's latest page.inspect, or "" for none."""
+        state = self.inspector._states.get(session_id)
+        snapshot = getattr(state, "snapshot", None)
+        return getattr(snapshot, "snapshot_id", "") or ""
+
     def inspect_target(self, session_id, snapshot_id, target_id):
         session, validate = self._read_context(session_id)
         return self.inspector.target(

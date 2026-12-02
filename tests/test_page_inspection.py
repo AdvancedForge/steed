@@ -536,6 +536,32 @@ class PageInspectionTests(unittest.TestCase):
                 )
         dispatch.assert_not_called()
 
+    def test_a_link_follows_without_its_snapshot_id_from_the_latest_inspect(self):
+        # Round 13 (ai): Codex left snapshot_id out of page.navigate and the
+        # refused call cost a request (17k tokens, 6.5 s). A target_id names
+        # its link in the page's latest snapshot; an older one is still stale.
+        task_id, _, session_id, page = self.session()
+        self.load(session_id, page, '<a href="/next">Next</a>')
+        snapshot = self.inspect(task_id, session_id)
+        link = snapshot.frames[0].targets[0]
+        with patch.object(self.service.backend, "inspect_target") as checked:
+            checked.side_effect = PageInspectionError("fixture")
+            with self.assertRaises(PageInspectionError):
+                self.command(
+                    "page.navigate",
+                    task_id=task_id,
+                    session_id=session_id,
+                    target_id=link.target_id,
+                )
+        checked.assert_called_once_with(
+            session_id, snapshot.snapshot_id, link.target_id
+        )
+        from services.agent_tools import TOOLS
+
+        tool = next(t for t in TOOLS if t.command == "page.navigate")
+        self.assertEqual(tool.input_schema["required"], ["session_id", "target_id"])
+        tool.validate({"session_id": session_id, "target_id": link.target_id})
+
     def test_target_navigation_needs_read_and_navigate_and_rejects_cross_task(self):
         task_id, _, session_id, page = self.session()
         self.load(session_id, page)

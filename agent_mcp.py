@@ -100,7 +100,7 @@ CALL_EXAMPLES = {
     'profile: "private", actions: ["navigate", "inspect", "read"]}}',
     "steed_session_open": '{profile: "private"} (an approved grant applies by itself)',
     "steed_session_navigate": '{session_id, url: "https://example.com/page"}',
-    "steed_page_navigate": "{session_id, snapshot_id, target_id} from page.inspect "
+    "steed_page_navigate": "{session_id, target_id} from page.inspect "
     "(it follows a link; to open an address use session.navigate)",
     "steed_browser_read_tab": '{request_id: "a new id"} (and offset, url to read on)',
 }

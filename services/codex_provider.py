@@ -89,7 +89,7 @@ def calling_steed(server):
         "({request_id}), browser_tabs({}), session_adopt({tab_id});"
         " grant_request({scope}), session_open({profile}), session_navigate"
         "({session_id, url}), page_inspect({session_id, find}), page_navigate"
-        "({session_id, snapshot_id, target_id}), page_act({session_id,"
+        "({session_id, target_id}), page_act({session_id,"
         " snapshot_id, target_id, operation}), page_fill({session_id,"
         " snapshot_id, fields}). Print an answer as text(r.content[0].text):"
         " the whole result is twice the size."

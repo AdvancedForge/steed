@@ -2703,7 +2703,14 @@ class TaskService(QObject):
         source.add_done_callback(completed)
         return result
 
-    def _follow_link(self, task_id, session_id, snapshot_id, target_id):
+    def _follow_link(self, task_id, session_id, target_id, snapshot_id=None):
+        # A target_id names its link in the page's latest snapshot: without
+        # snapshot_id it is that one's (round 13, ai: Codex left it out and
+        # the refused call cost a request, 17k tokens and 6.5 s). A link from
+        # an older snapshot is still refused as stale.
+        if snapshot_id is None:
+            latest = getattr(self.backend, "latest_snapshot", None)
+            snapshot_id = latest(session_id) if latest is not None else ""
         result = self._navigate_target(task_id, session_id, snapshot_id, target_id)
         self._note_step(
             task_id,

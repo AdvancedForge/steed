@@ -204,7 +204,8 @@ class AgentPromptSizeTests(unittest.TestCase):
             "steed_page_navigate",
             {"session_id": "s", "url": "https://en.wikipedia.org/wiki/Canada"},
         )
-        self.assertIn("snapshot_id is required", said)
+        # Its snapshot is the latest page.inspect's when left out (round 13).
+        self.assertIn("target_id is required", said)
         self.assertIn("to open an address use session.navigate", said)
         said = called("steed_session_open", {"profile": "private", "grant_id": "g"})
         self.assertIn("grant_id is not one of its arguments", said)
