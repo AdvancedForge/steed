@@ -727,7 +727,7 @@ class HtmlSettingsTests(unittest.TestCase):
         words = self.value(
             dialog, "document.querySelector('[data-panel=agents]').textContent"
         )
-        for name in ("Access & Permissions", "Task permissions", "Local Agent Access"):
+        for name in ("Agent permissions", "Task permissions", "Local Agent Access"):
             self.assertIn(name, words)
         # Everything names the page for what it is.
         self.assertIn(

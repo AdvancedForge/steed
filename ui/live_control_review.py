@@ -6,6 +6,7 @@ from PyQt6.QtWidgets import QDialog, QLabel
 
 from services.live_control import resolve
 from services.task_policy import MAX_SHARED_TABS
+from ui import permission_prompt
 from ui.tab_control import TabControl, agent_label, tab_list, ticked
 
 
@@ -50,6 +51,14 @@ class LiveControlDialog(TabControl):
             intro = (self.tabs_note, self.tab_list)
         self.build(config, intro)
         self.allow_button, self.deny_button = self.give_button, self.cancel_button
+        self.choices = permission_prompt.site_choices(
+            self.layout(),
+            service=service,
+            task_id=record.task_id,
+            hosts=[v.url().host() for v in self.offered],
+            allow=lambda: self.decide(True),
+            deny=lambda: self.decide(False),
+        )
         self.update_text()
         self.finished.connect(
             lambda result: (

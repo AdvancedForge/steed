@@ -168,6 +168,18 @@ def everyday(scope):
 PUBLIC_READING = frozenset({"read", "navigate", "inspect", "scroll", "attach", "live"})
 
 
+def reading_only(scope):
+    """Opening and reading sites, nothing more: no forms, files or apps."""
+    return (
+        bool(scope.origins)
+        and set(scope.actions) <= PUBLIC_READING
+        and not scope.connector_permissions
+        and not scope.download_destinations
+        and not scope.upload_sources
+        and not scope.upload_origins
+    )
+
+
 def public_reading(scope):
     """Reading public websites in a private window, without your sign-ins:
     what agents may do without a popup unless you chose Ask every time."""

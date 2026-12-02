@@ -255,15 +255,28 @@ class TabReading:
             "state": "awaiting_approval",
             "created": time.time(),
         }
+        public = everyday_origin(entry["url"])
+        # Your mode and site rules: Never refuses, Always ask and a site
+        # set to Ask every time ask, Read everything and YOLO read at once.
+        verdict, how = self.service.agent_verdict(
+            task_id, hosts=[view.url().host()], reading=True, signed_in=True
+        )
+        if verdict == "deny":
+            raise self.service.refuse(task_id, how)
         self.requests[key] = entry
         remote = self.service.always_asks(task_id)
-        public = everyday_origin(entry["url"])
-        if not remote and (
-            (policy == "always" and public)
-            or self.service.auto_approve_requests
-            or self.shared(task_id, address, reading_on=offset > 0)
-            # A tab you handed to this chat: it may read it already.
-            or self.service.live_tabs.handed(task_id, view)
+        if (
+            verdict == "approve"
+            or (verdict is None and not remote and policy == "always" and public)
+            or (
+                not remote
+                and (
+                    # A page you sent in this chat, or a tab you handed to
+                    # it: your own choice, read without asking again.
+                    self.shared(task_id, address, reading_on=offset > 0)
+                    or self.service.live_tabs.handed(task_id, view)
+                )
+            )
         ):
             self._answer(entry)
         else:

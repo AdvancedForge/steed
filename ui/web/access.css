@@ -19,4 +19,9 @@
 .pressure { background: var(--surface); border: 1px solid var(--accent); border-radius: 12px; padding: 12px 16px; color: var(--ink) !important; }
 .code { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; overflow-x: auto; font-size: 12px; white-space: pre; }
 .warning { color: var(--ink) !important; border-left: 3px solid var(--accent); padding-left: 10px; }
-.area-text { font-size: 14px; }
+.area-text { font-size: 14px; }.axis.modes { grid-template-columns: repeat(4, 1fr); }
+.site-add { display: flex; gap: 8px; align-self: start; } .site-add select { flex: 1; }
+.add-site input { width: 100%; font: inherit; background: var(--bg); color: var(--ink); border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; margin-top: 6px; box-sizing: border-box; }
+.site-row .site-actions { display: flex; gap: 8px; align-self: start; } .site-row .site-actions select { flex: 1; }
+.starter { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 6px; }
+@media (max-width: 640px) { .axis.modes { grid-template-columns: 1fr 1fr; } }

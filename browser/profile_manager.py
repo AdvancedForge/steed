@@ -309,6 +309,12 @@ class ProfileRegistry(QObject):
                 connections=self.app_connections,
             )
             self.app_connections.task_service = self._tasks
+            from browser import access_levels
+
+            # YOLO, chosen (and confirmed) before: on again from the start.
+            self._tasks.auto_approve_requests = (
+                access_levels.agent_mode(self.config) == "yolo"
+            )
             self.task_approvals = TaskApprovalQueue(self, self._tasks)
             from ui.handoff_prompt import HandoffPrompt
 

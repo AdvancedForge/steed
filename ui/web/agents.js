@@ -665,7 +665,7 @@ window.steedUI = {focus() {
   visible("welcome-start-row", next.available && next.has_provider);
   text("welcome-copy", next.private ? "Agent chats are off in private browsing. Switch to a regular profile to chat." : next.available ? "Ask for anything. It keeps working while you browse." : "Agent chats are unavailable. Open Connection setup from the Agents menu to check your connection.");
   visible("welcome-note", !next.private);
-  text("welcome-note", next.yolo ? "Agent requests are approved automatically. Turn it off in Access & permissions to review access." : "Only what you send is shared. You choose what it may do.");
+  text("welcome-note", next.yolo ? "YOLO: agents don't ask first (sites set to ask still do). Change it in Settings → Agents." : `Only what you send is shared. Asking first: ${next.mode || "Read public sites"} (Settings → Agents).`);
   visible("new-chat", next.available && next.has_provider);
   visible("task-picker", next.available && next.tasks.length > 0);
   visible("chats-toggle", next.available && next.tasks.length > 0);

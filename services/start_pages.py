@@ -1569,11 +1569,12 @@ def welcome_steps(background, glass, ready=(), given=None, agents=True):
 AGENT_STEP = (
     '<section id="agent" class="step"><h1>Bring an assistant, or don\'t.</h1>'
     "<p>Steed works fully without one. If you would like help, any assistant "
-    "you like works here and gets the same tools. It asks you before it uses "
-    "your own tabs or sign-ins, presses a button or sends a form; reading "
+    "you like works here and gets the same tools. How much it asks first is "
+    "yours to choose in Settings → Agents; at first it asks before it uses "
+    "your own tabs or sign-ins, presses a button or sends a form, and reading "
     "public websites in a private window doesn't ask. Codex and Claude Code "
-    "can also search the web with their own tools, outside Steed (Access & "
-    "Permissions turns that off).</p>"
+    "can also search the web with their own tools, outside Steed (Agent "
+    "permissions turns that off).</p>"
 )
 AGENT_ACTIONS = (
     '<div class="actions"><a class="button" href="steed://action/start">Start browsing</a>'
@@ -1609,11 +1610,12 @@ TOUR = (
         "It asks you first",
         "Before it uses your own tabs or sign-ins, presses a button, sends a "
         "form or uses a file, a popup asks. Reading public websites in a "
-        "private window, without your sign-ins, doesn't ask (Access & "
-        "Permissions → Ask every time brings the popup back). Codex and Claude "
-        "Code also search the web with their own tools, outside Steed, unless "
-        "you turn that off there. When a page needs you (a captcha, a code), "
-        "it hands the page over and waits.",
+        "private window, without your sign-ins, doesn't ask. Settings → Agents "
+        "→ How much agents ask first changes that: Always ask, Read public "
+        "sites (this), Read everything or YOLO; Agent permissions gives a site "
+        "its own rule. Codex and Claude Code also search the web with their "
+        "own tools, outside Steed, unless you turn that off there. When a page "
+        "needs you (a captcha, a code), it hands the page over and waits.",
     ),
     (
         "Keep an eye on things",

@@ -1299,7 +1299,7 @@ class BrowserWindow(QMainWindow):
         self.pause_agents_action.toggled.connect(self._toggle_agents_paused)
         agents_menu.addAction(self.pause_agents_action)
         self.auto_approval_notice = QLabel(
-            "Agent requests approved automatically", self
+            "YOLO: agents don't ask (sites set to ask still do)", self
         )
         # A warning pill in the status bar (bar_stylesheet styles it).
         self.auto_approval_notice.setObjectName("WarningNotice")
@@ -4073,42 +4073,112 @@ class BrowserWindow(QMainWindow):
         if hasattr(self, "address_bar"):
             # Paused: its own pill beside the menu says so, with Resume.
             self.address_bar.show_paused(paused)
-            self.address_bar.set_menu_badge("⚠ Auto-approve" if enabled else "")
+            self.address_bar.set_menu_badge("⚠ YOLO" if enabled else "")
             self.address_bar.menu_btn.setToolTip(
-                "Browser menu · unsafe agent auto-approval is enabled"
+                "Browser menu · YOLO: agents don't ask first"
                 if enabled
                 else "Browser menu"
             )
 
     def _toggle_auto_approval(self, enabled):
-        if (
-            enabled
-            and QMessageBox.warning(
-                self,
-                "Enable unsafe agent auto-approval?",
-                "This automatically approves Steed requests from every connected agent, "
-                "across profiles, for this browser run. Agents can take control of tabs, "
-                "send or change account data, run generated packages and apply page/layout changes "
-                "without another approval. This may be unsafe: websites and agent output can "
-                "contain malicious instructions.\n\nOnly enable this for agents you trust. "
-                "You can turn it off in Access & permissions; Take Back and Cancel still work. It does not "
-                "connect accounts, enable library folders, bypass validation or replay uncertain effects.",
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.No,
+        """Approve All Agent Requests (palette): YOLO on, or back to the mode
+        you had before it."""
+        if enabled:
+            self.set_agent_mode("yolo")
+        else:
+            from browser import access_levels
+
+            before = self.config.get("agent_mode_before_yolo", "")
+            self.set_agent_mode(
+                before
+                if before in access_levels.MODES and before != "yolo"
+                else "public"
             )
-            != QMessageBox.StandardButton.Yes
-        ):
-            self._refresh_auto_approval()
-            return
+
+    def _confirm_yolo(self):
+        """YOLO, said once in plain words before it is on: "on", "clear" (on,
+        and the starter list of sites that ask is removed) or None."""
+        from browser import access_levels
+
+        asking = [
+            r for r in access_levels.site_rules(self.config) if r["rule"] == "ask"
+        ]
+        starters = [r for r in asking if r["starter"]]
+        box = QMessageBox(self)
+        box.setWindowTitle("Let agents do everything without asking?")
+        box.setTextFormat(Qt.TextFormat.PlainText)
+        box.setText(
+            "In YOLO, nothing asks: agents may use your tabs, press buttons, send "
+            "forms, sign in and download files, in every chat. Websites and what "
+            "agents read can contain harmful instructions, so turn it on only for "
+            "agents you trust.\n\n"
+            "The bar above a tab an agent uses stays, with Take Back, and Pause All "
+            "Agents stops everything. Your saved passwords are never handed to "
+            "agents: Steed types them in itself.\n\n"
+            "Your site rules still apply: sites set to Never stay off, and "
+            + (
+                f"{len(asking)} sites set to Ask every time still ask"
+                + (
+                    f" ({len(starters)} from the starter list: banking, payments, "
+                    "health, email and password sites)"
+                    if starters
+                    else ""
+                )
+                + "."
+                if asking
+                else "none are set to Ask every time."
+            )
+        )
+        on = box.addButton("Turn on YOLO", QMessageBox.ButtonRole.AcceptRole)
+        clear = (
+            box.addButton(
+                "Turn on and remove the starter list",
+                QMessageBox.ButtonRole.DestructiveRole,
+            )
+            if starters
+            else None
+        )
+        cancel = box.addButton("Cancel", QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(cancel)
+        box.exec()
+        clicked = box.clickedButton()
+        box.deleteLater()
+        if clicked is None:
+            return None
+        return "on" if clicked is on else "clear" if clicked is clear else None
+
+    def set_agent_mode(self, mode):
+        """Settings → Agents and Agent permissions: how much agents ask
+        first. YOLO is confirmed once in plain words. True once set."""
+        from browser import access_levels
+
+        if mode not in access_levels.MODES:
+            raise ValueError(
+                "Choose Always ask, Read public sites, Read everything or YOLO."
+            )
+        current = access_levels.agent_mode(self.config)
+        if mode == "yolo" and current != "yolo":
+            answer = self._confirm_yolo()
+            if answer is None:
+                self._refresh_auto_approval()
+                return False
+            if answer == "clear":
+                access_levels.clear_starters(self.config)
+            self.config.set("agent_mode_before_yolo", current)
+        access_levels.set_agent_mode(self.config, mode)
+        registry = self.profile_manager.registry
         try:
-            self.profile_manager.registry.tasks.set_auto_approval(enabled)
+            registry.tasks.set_auto_approval(mode == "yolo")
         except (RuntimeError, ValueError, sqlite3.Error, OSError):
             QMessageBox.warning(
                 self,
-                "Agent approvals",
-                "The permission mode could not be changed; check Task Permissions and journal status.",
+                "Agent permissions",
+                "The mode was saved, but running chats couldn't be told; check "
+                "Approvals.",
             )
+        registry.settings_changed.emit()
         self._refresh_auto_approval()
+        return True
 
     def _open_agent_tab(self):
         if self.agent_tab in self.tabs:
@@ -7131,6 +7201,8 @@ class BrowserWindow(QMainWindow):
             action.triggered.connect(
                 lambda _=False, name_=name_: self.set_site_profile(host, name_)
             )
+        if not self.profile_manager.is_search_profile():
+            self._add_agent_site_menu(menu, tab.url().host() or host)
         # Short enough for the menu's width (the longer name was cut off).
         forget = menu.addAction("Forget Site When Tabs Close")
         forget.setStatusTip(
@@ -7153,6 +7225,44 @@ class BrowserWindow(QMainWindow):
         self.site_menu = menu
         field = self.address_bar.address_input
         self._show_html_menu(menu, field.mapToGlobal(field.rect().bottomLeft()))
+
+    def _add_agent_site_menu(self, menu, host):
+        """The site icon's Agents on This Site: Follow the mode, Ask every
+        time, Don't ask or Never (a site rule over your mode, as Agent
+        permissions lists them)."""
+        from browser import access_levels
+
+        try:
+            site = access_levels.clean_site(host)
+        except ValueError:
+            return
+        entry = access_levels.site_entry(self.config, site)
+        chosen = entry["rule"] if entry is not None else "mode"
+        mode = access_levels.MODES[access_levels.agent_mode(self.config)][0]
+        agents = menu.addMenu("Agents on This Site")
+        for rule, label in access_levels.SITE_RULES.items():
+            text = f"{label} ({mode})" if rule == "mode" else label
+            if rule == chosen and entry is not None and entry["site"] != site:
+                text += " · from your list"
+            action = agents.addAction(text)
+            action.setCheckable(True)
+            action.setChecked(rule == chosen)
+            action.triggered.connect(
+                lambda _=False, rule=rule: self._set_agent_site_rule(site, rule)
+            )
+
+    def _set_agent_site_rule(self, site, rule):
+        from browser import access_levels
+
+        if rule == "mode":
+            access_levels.remove_site(self.config, site)
+            if access_levels.site_entry(self.config, site) is not None:
+                # A word on the list (*bank*) still speaks for it: this site
+                # gets its own rule, to follow the mode.
+                access_levels.set_site_rule(self.config, site, "mode")
+        else:
+            access_levels.set_site_rule(self.config, site, rule)
+        self.profile_manager.registry.settings_changed.emit()
 
     def _show_certificate(self, host, port=443):
         """The site's certificate: who it was issued to and by, and when it

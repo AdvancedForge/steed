@@ -44,6 +44,50 @@ def details(dialog, layout, *, shown=False):
     return button, inner
 
 
+def site_choices(layout, *, service, task_id, hosts, allow, deny):
+    """Under Allow and Deny, choices that also answer next time: Always on
+    this site and Never on this site (a site rule, over your mode), and Deny
+    everything from this chat (until a new chat). Returns the buttons by
+    name ("always", "never", "chat")."""
+    from browser import access_levels
+
+    config = getattr(getattr(service, "profiles", None), "config", None)
+    sites = []
+    for host in hosts:
+        try:
+            site = access_levels.clean_site(host or "")
+        except ValueError:
+            continue
+        if site not in sites:
+            sites.append(site)
+    row = QHBoxLayout()
+    buttons = {}
+
+    def rule(value, then):
+        for site in sites:
+            access_levels.set_site_rule(config, site, value)
+        then()
+
+    if sites and config is not None:
+        where = "this site" if len(sites) == 1 else "these sites"
+        buttons["always"] = QPushButton(f"Always on {where}")
+        buttons["always"].clicked.connect(lambda: rule("allow", allow))
+        buttons["never"] = QPushButton(f"Never on {where}")
+        buttons["never"].clicked.connect(lambda: rule("never", deny))
+    buttons["chat"] = QPushButton("Deny everything from this chat")
+
+    def deny_chat():
+        service.deny_chat(task_id)
+        deny()
+
+    buttons["chat"].clicked.connect(deny_chat)
+    for button in buttons.values():
+        button.setAutoDefault(False)
+        row.addWidget(button)
+    layout.addLayout(row)
+    return buttons
+
+
 def decision(layout, allow=ALLOW, deny=DENY):
     """Allow (the main button) then Deny (the default, for Enter)."""
     row = QHBoxLayout()

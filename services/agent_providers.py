@@ -766,9 +766,10 @@ class AgentProviders(QObject):
             return
         self._report(task_id)
         lookup = own_lookup(payload)
-        if lookup is not None and self._public_lookups():
+        if lookup is not None and self._public_lookups(task_id, lookup):
             # The agent's own web search, or its fetch of a public page: no
-            # sign-ins go with it, so it follows "Don't ask for public sites".
+            # sign-ins go with it, so it is reading public sites (your mode
+            # and site rules decide, as for Steed's private windows).
             chat["driver"].respond(
                 request_id, {"permissions": payload["params"]["permissions"]}
             )
@@ -786,12 +787,29 @@ class AgentProviders(QObject):
         self.requested.emit(task_id, request_id, payload)
         self.changed.emit()
 
-    def _public_lookups(self):
-        """Whether reading public sites goes without a popup (the default)."""
+    def _public_lookups(self, task_id, lookup):
+        """Whether the agent's own search or fetch of a public page goes
+        without a popup: as reading public sites in a private window (your
+        mode and site rules decide)."""
+        from urllib.parse import urlsplit
+
         from browser import access_levels
 
         config = getattr(self.registry, "config", None)
-        return access_levels.public_sites(config) == "dont_ask"
+        always_asks = getattr(self.service, "always_asks", None)
+        if task_id in getattr(self.service, "denied_chats", ()) or (
+            always_asks is not None and always_asks(task_id)
+        ):
+            return False
+        host = urlsplit(lookup["url"]).hostname if "url" in lookup else None
+        site = access_levels.sites_rule(config, [host]) if host and config else None
+        if site in ("never", "ask"):
+            return False
+        return (
+            site == "allow"
+            or access_levels.agent_mode(config) != "ask"
+            or bool(getattr(self.service, "auto_approve_requests", False))
+        )
 
     def _resolve_request(self, task_id, request_id):
         chat = self.chats.get(task_id)

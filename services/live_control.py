@@ -165,6 +165,19 @@ def request(service, task_id, request_id, selection="current_tab"):
         # tab you had in front of you last, as Give tab control offers.
         view, _ = offered_tab(window)
         views = [view] if is_website(view) else []
+    config = getattr(service.profiles, "config", None)
+    if config is not None and views:
+        from browser import access_levels
+
+        # A site you set to Never is never offered to an agent.
+        allowed = [
+            v
+            for v in views
+            if access_levels.site_rule(config, v.url().host()) != "never"
+        ]
+        if not allowed:
+            raise service.refuse(task_id, "site_never")
+        views = allowed
     if not views:
         raise AgentRequestError(
             "no_shareable_tabs",
@@ -172,6 +185,15 @@ def request(service, task_id, request_id, selection="current_tab"):
             "pages (New Tab, Settings, Memory…) can't be shared. Ask them to "
             "open the website, or to attach the page to their message.",
         )
+    verdict, how = (
+        ("mine", "")
+        if already_yours(service, task_id, views)
+        else service.agent_verdict(
+            task_id, hosts=[v.url().host() for v in views], reading=True, signed_in=True
+        )
+    )
+    if verdict == "deny":
+        raise service.refuse(task_id, how)
     record = ControlRequest(
         task_id,
         request_id,
@@ -188,7 +210,7 @@ def request(service, task_id, request_id, selection="current_tab"):
         "browser.control_requested",
         {"request_id": request_id, "selection": selection},
     )
-    if already_yours(service, task_id, views):
+    if verdict == "mine":
         # You handed these tabs to this conversation already: no second ask,
         # and buttons stay as you chose then.
         resolve(
@@ -197,8 +219,10 @@ def request(service, task_id, request_id, selection="current_tab"):
             approve=True,
             send_forms=presses_buttons(service, task_id),
         )
-    elif service.auto_approve_requests and not service.always_asks(task_id):
-        resolve(service, record, approve=True)
+    elif verdict == "approve":
+        # YOLO, or sites you trust: it may press buttons too. Read
+        # everything: it reads and fills in, and you press buttons yourself.
+        resolve(service, record, approve=True, send_forms=how in ("yolo", "site"))
     service.changed.emit()
     return record.payload()
 

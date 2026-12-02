@@ -29,17 +29,52 @@ and the command palette still finds each item under *Agents › Agent Settings*
 Access…), with its shortcut. Pointing at an item
 says what it does.
 
+**How much agents ask first** (Settings → Agents, and at the top of
+**Access & Permissions**) is one choice of four:
+
+- **Always ask**: a popup before every site, tab, button and form (your
+  capabilities' Always, saved approvals and app account access don't skip it).
+- **Read public sites** (the default): reading public websites in a private
+  window, without your sign-ins, doesn't ask; your own tabs and signed-in
+  profiles, pressing buttons, sending forms, signing in and downloads ask.
+- **Read everything**: reading doesn't ask, your own open tabs and signed-in
+  profiles included (an agent asking for your tabs gets them to read and fill
+  in; you press buttons and send forms yourself); pressing buttons, sending
+  forms, signing in and downloads ask.
+- **YOLO**: nothing asks: agents may use your tabs, press buttons, send forms,
+  sign in and download. Choosing it asks once, in plain words, what it means
+  and that your site rules still apply, and offers to remove the starter list
+  with it. The bar above a tab an agent uses and Take Back stay, Pause All
+  Agents stops everything, and your saved passwords are never handed over
+  (Steed types them in itself). It stays on after a restart; the status bar
+  and the ☰ button say so.
+
+A site can have its own rule, which goes before the mode: **Ask every time**
+(asks even in YOLO), **Don't ask** (trusted: no popup even in Always ask),
+**Never** (agents can't open, read or be handed it, in any mode) or **Follow
+the mode**. A starter list asks about banking, payments, health, email,
+password and account sites (sites with *bank*, *paypal*, *health*, *login*,
+*account*… in their name, the words history's topics and describe-it search
+already leave out, and mail.google.com, outlook, proton.me, 1password.com and
+the like) until you remove it. Manage the list in Access & Permissions (add a
+site, change or remove one, **Remove the starter list**), from the site icon
+beside the address (**Agents on This Site**), or in a popup: **Always on this
+site** and **Never on this site** answer and set the rule. A popup's **Deny
+everything from this chat** declines what that chat asks for now and from then
+on, without popups, until you start a new chat. Incognito tabs are never
+handed to agents, in any mode. Turning agent features off, Pause All Agents
+and a capability set to Never stay the ways to keep agents out entirely.
+
 Three places say what agents may do, and Settings → Agents lists them (a
 search for "permissions" there finds them beside the website ones):
-**Access & Permissions** (Settings calls it *Agent permissions*) sets, for each
-thing agents can do, never, ask you or always (reading public websites in a
-private window, without your sign-ins, doesn't ask unless you choose **Ask
-every time** there; **Agents' own web search** there is on by default:
-Codex and Claude Code search the web and read pages with their own tools,
-outside Steed and without your sign-ins, and Claude Code's searches follow
-the public-sites choice; Off starts their chats without those tools (Codex
-with `web_search = "disabled"`, Claude Code with `--disallowedTools WebSearch
-WebFetch`), so lookups go through Steed); **Task Permissions** lists the
+**Access & Permissions** (Settings calls it *Agent permissions*) holds the
+mode and the site list above and sets, for each thing agents can do, never,
+ask you (the mode decides) or always; **Agents' own web search** there is on
+by default: Codex and Claude Code search the web and read pages with their own
+tools, outside Steed and without your sign-ins, and Claude Code's searches
+follow the mode and site rules as reading public sites does; Off starts their
+chats without those tools (Codex with `web_search = "disabled"`, Claude Code
+with `--disallowedTools WebSearch WebFetch`), so lookups go through Steed); **Task Permissions** lists the
 approvals you gave each chat or task while it ran, with its steps and
 receipts, and takes them back; **Enable Local Agent Access** lets agent
 programs outside Steed (in an editor or terminal) connect for this run, still
@@ -368,13 +403,13 @@ timeouts may leave an uncertain outcome and must never trigger automatic replay.
 
 ### Unsafe automatic agent approval (YOLO mode)
 
-It is not in the menus, one click away: open **Agents → Access &
-Permissions…** (`steed:access`), choose **Turn on…** under **Approve every agent
-request (unsafe)** and explicitly confirm the warning. This affects every
-connected agent and profile for the current browser run. The status bar and
-sidebar mark the mode; it is off again after restarting Steed. Agents cannot
-enable it through MCP. **Turn off** on the same page disables it without another
-confirmation.
+YOLO is the fourth mode of **How much agents ask first** (Settings → Agents, or
+Access & Permissions; the command palette's Approve All Agent Requests turns
+it on too), after a plain-words confirmation. It affects every connected agent
+and profile and stays chosen after a restart. The status bar, the ☰ button and
+the sidebar mark it. Agents cannot enable it through MCP. Choosing another mode
+turns it off without another confirmation. Sites set to Ask every time still
+ask (the popup queue leaves them for you), as do cloud agents' requests.
 
 While enabled, Steed automatically resolves permission grants, tab takeover,
 generated-worker execution, connector recipe installation, account payload

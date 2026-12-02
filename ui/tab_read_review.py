@@ -2,6 +2,8 @@
 sentence on what it gets, the details on request, then Allow or Deny (the
 pattern every agent permission uses, ui.permission_prompt)."""
 
+from urllib.parse import urlsplit
+
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QLabel, QVBoxLayout
 
@@ -43,9 +45,8 @@ class TabReadReviewDialog(HtmlSettingsDialog):
             f"It gets the page's title, address and up to {TEXT_LIMIT:,} "
             "characters of its text, which Steed doesn't keep. What you typed "
             "into forms is left out.\n"
-            "Whether Steed asks first is up to you, in Access & permissions → "
-            "Read and browse pages: Ask every time, Always for public websites, "
-            "or Never."
+            "Whether Steed asks first is up to you: Settings → Agents → How much "
+            "agents ask first, and a rule for each site in Agent permissions."
         )
         exact.setWordWrap(True)
         exact.setProperty("role", "note")
@@ -56,6 +57,14 @@ class TabReadReviewDialog(HtmlSettingsDialog):
         self.allow_button, self.deny_button = permission_prompt.decision(layout)
         self.allow_button.clicked.connect(self.apply)
         self.deny_button.clicked.connect(self.decline)
+        self.choices = permission_prompt.site_choices(
+            layout,
+            service=service,
+            task_id=request.task_id,
+            hosts=[urlsplit(request.url).hostname],
+            allow=self.apply,
+            deny=self.decline,
+        )
 
     def _decide(self, approve):
         try:
