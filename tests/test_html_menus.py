@@ -63,6 +63,41 @@ class HtmlMenuTests(unittest.TestCase):
             f"document.querySelector({json.dumps('[data-control=' + chr(34) + key + chr(34) + ']')}).click(); true",
         )
 
+    def test_a_modal_dialog_dims_the_window_behind_it(self):
+        # The New Skill dialog had no scrim (design review): a modal dialog
+        # dims and blurs the window behind it (40% black) and casts its
+        # shadow there; one that isn't modal (a bubble) dims nothing.
+        from PyQt6.QtGui import QColor
+
+        from ui.html_dialog import Scrim
+
+        window = self.window()
+        before = window.grab().toImage()
+        source = QDialog(window)
+        source.setWindowTitle("New Skill")
+        QVBoxLayout(source).addWidget(QLineEdit())
+        source.setWindowModality(Qt.WindowModality.ApplicationModal)
+        host = self.present(source, window)
+        scrims = [s for s in window.findChildren(Scrim) if s.isVisible()]
+        self.assertEqual(len(scrims), 1)
+        scrim = scrims[0]
+        self.assertEqual(scrim.geometry(), window.rect())
+        shown = scrim.grab().toImage()
+        point = QPoint(window.width() // 2, window.height() - 12)
+        was = QColor(before.pixel(point)).valueF()
+        now = QColor(shown.pixel(point)).valueF()
+        self.assertAlmostEqual(now, was * 0.6, delta=0.08)
+        host.reject()
+        self.wait_for(
+            lambda: not any(s.isVisible() for s in window.findChildren(Scrim))
+        )
+        bubble = QDialog(window)
+        bubble.setWindowTitle("Saved")
+        QVBoxLayout(bubble).addWidget(QPushButton("Done"))
+        other = self.present(bubble, window)
+        self.assertFalse(any(s.isVisible() for s in window.findChildren(Scrim)))
+        other.reject()
+
     def test_a_dialog_is_named_from_its_first_frame(self):
         # On a busy engine the page draws seconds before it can show what the
         # dialog holds: meanwhile it has the dialog's own name and says it is

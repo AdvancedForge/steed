@@ -182,3 +182,20 @@ sets the select and fires `input` and `change` as a person's would.
 `<html data-selects="native">` leaves a page's selects alone (the agent
 panel's, for now: `NATIVE_SELECT_PAGES` in `ui/html_surface.py`);
 `window.steedControls.enhance(select)` turns one on by hand.
+
+### Dialogs
+
+A modal dialog (one you must answer before going back to the window, such
+as New Skill) dims the window behind it: `ui.html_dialog.Scrim` covers the
+window with a lightly blurred copy of it under `--scrim` (black at 40%),
+and casts the dialog's `--elevation-3` shadow on it. Dialogs that aren't
+modal (a bookmark bubble, a website's question) dim nothing.
+
+### Focus
+
+Every focusable thing shows one ring when the keyboard reaches it:
+`--focus-ring` at `--focus-offset`, which follows the element's own corners
+(a 10-corner button gets a 12-corner ring). Text fields light their edge in
+`--accent-fill` with an `--accent-glow` halo instead. A setting the command
+palette jumps to wears the ring on its card (or on its own row, rounded, in
+a card of several) with a 1.2 s glow as it arrives.
