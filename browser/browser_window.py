@@ -131,6 +131,9 @@ CHROME_NAMES = {
 
 # The floating find box's widest, about Chrome's.
 FIND_BOX_WIDTH = 400
+# The agent's banner at the foot of the page: at most this wide, so it stays
+# a small pill (its words wrap rather than spread across the page).
+LIVE_BAR_WIDTH = 640
 
 # Ask Agent ▸ in the page menu: ready-made requests, in the person's words.
 FILL_FORM = (
@@ -1879,9 +1882,11 @@ class BrowserWindow(QMainWindow):
         # The floating box moved to the left, off the match it covered.
         self._find_box_left = False
         layout.addWidget(self.find_bar)
-        # Who is using the tab, with Take Back: a banner over the top of the
-        # page, not a bar above it, so handing a tab over never moves the
-        # page under the pointer (everyday, round 9).
+        # Who is using the tab, with Take Back: a small pill over the foot of
+        # the page, as Claude in Chrome shows it, not a bar above it, so
+        # handing a tab over never moves the page under the pointer
+        # (everyday, round 9), nor covers a site's header (its Donate link:
+        # walk, round 10).
         self.live_bar = QFrame(self)
         self.live_bar.setObjectName("AgentControlBar")
         self.live_bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
@@ -2508,7 +2513,7 @@ class BrowserWindow(QMainWindow):
                 sheet.replace("QFrame#PasswordBar", "QFrame#AgentControlBar")
                 + "QFrame#AgentControlBar { border: 1px solid "
                 + colors["accent"]
-                + "; border-radius: 12px; }"
+                + "; border-radius: 16px; }"
             )
 
     def _fade_stop(self):
@@ -6308,14 +6313,14 @@ class BrowserWindow(QMainWindow):
         bar.raise_()
 
     def _place_live_bar(self):
-        """The banner of the agent using this tab: over the top of the
-        pages, in the middle, as wide as its words need (the page under it
-        stays where it is)."""
+        """The banner of the agent using this tab: a pill over the foot of
+        the pages, in the middle, as wide as its words need up to
+        LIVE_BAR_WIDTH (the page under it stays where it is)."""
         bar = getattr(self, "live_bar", None)
         area = getattr(self, "tab_container", None)
         if bar is None or area is None or bar.isHidden():
             return
-        room = max(200, area.width() - 24)
+        room = max(200, min(LIVE_BAR_WIDTH, area.width() - 24))
         layout = bar.layout()
         margins = layout.contentsMargins()
         button = self.take_back_button.sizeHint().width()
@@ -6329,9 +6334,17 @@ class BrowserWindow(QMainWindow):
             if layout.hasHeightForWidth()
             else bar.sizeHint().height()
         )
-        bar.resize(width, max(height, bar.minimumSizeHint().height()))
-        bar.move(area.mapTo(self, QPoint((area.width() - width) // 2, 8)))
+        height = max(height, bar.minimumSizeHint().height())
+        bar.resize(width, height)
+        bar.move(
+            area.mapTo(
+                self, QPoint((area.width() - width) // 2, area.height() - height - 12)
+            )
+        )
         bar.raise_()
+        overlay = getattr(self, "status_overlay", None)
+        if overlay is not None:
+            overlay._place()  # Its notes go above the pill.
 
     def _keep_find_box_off_match(self, page, text, case, active, total):
         """As Chrome's find box does, move out of the way of the match you

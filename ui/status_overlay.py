@@ -78,9 +78,14 @@ class StatusOverlay(QObject):
             QApplication.instance().installEventFilter(self)
 
     def _place(self):
+        bottom = self.window.height() - 16
+        # Above the pill of an agent using the tab, never over its Take Back.
+        live = getattr(self.window, "live_bar", None)
+        if live is not None and not live.isHidden():
+            bottom = min(bottom, live.geometry().top() - 8)
         self.label.move(
             max(8, (self.window.width() - self.label.width()) // 2),
-            self.window.height() - self.label.height() - 16,
+            bottom - self.label.height(),
         )
 
     def eventFilter(self, watched, event):

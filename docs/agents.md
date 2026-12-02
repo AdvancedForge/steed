@@ -1203,9 +1203,10 @@ harmless button from one that sends something, and withholds them together.
 `steed_browser_tabs` reports `may_press_buttons: false` for such tabs; the
 agent fills the form in and calls `steed_browser_ask_person` with reason
 `confirm` and the button as its target, so you check the form and press it
-yourself, then hand the page back. The banner over the tab says so too: it
-sits over the top of the page, in the middle, with Take Back, so handing a tab
-over never moves the page under the pointer.
+yourself, then hand the page back. The banner over the tab says so too: a
+small pill over the foot of the page, in the middle, with Take Back (as
+Claude in Chrome shows it), so handing a tab over never moves the page under
+the pointer nor covers a site's header; Steed's own notes show above it.
 4. The agent calls `steed_browser_tabs` to discover only those shared tabs and
    `steed_session_adopt` to obtain/reuse their session IDs. The selected tabs are
    also adopted automatically on approval. It uses the normal inspection/action
