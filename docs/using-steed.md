@@ -2403,7 +2403,7 @@ Extension pages (popups, options and background pages) don't get this yet.
 With more than one profile, the toolbar shows the window's profile (its letter
 and name) at the right; clicking it opens the Profile menu (it has the
 keyboard: the arrow keys move, Escape closes it, and a window shortcut such as
-Ctrl+Shift+1 closes it and runs, as in every Steed menu), and hovering it says
+Ctrl+Shift+1 closes it and runs, as in the ☰ menu and the menu bar's menus), and hovering it says
 what profiles are (each keeps its own sign-ins, history and tabs; Global is the
 profile Steed comes with, whichever profile it starts with), as Settings →
 Profile, its Global row, Style's first line and New Tab's "Profile: Global" do,
