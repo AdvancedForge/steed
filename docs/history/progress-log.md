@@ -7,6 +7,49 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**What the twelfth reviews found — December 2, 2026.** The three users rated
+Steed 6, 6 and 6.5 out of 10, with no crashes (the power review ran twice:
+the reviewers' sign-in hit its weekly limit the first time). Fixed:
+- *Your calls*: steed:config lists every setting Steed keeps by name (123),
+  each with its value, default, type and a line on what it does, editable
+  with a type check and reset, searchable, with "Show modified only"; about:
+  config opens it, and agents can read any setting and propose a change in
+  the usual review popup (not the ones about how Steed treats agents). Every
+  known way to save tokens was checked against Anthropic's and OpenAI's docs:
+  Steed's page tools skip Claude Code's tool search, browser chats leave out
+  other MCP servers, auto memory and Codex's extras (settings bring them
+  back), Steed's tools keep one name so the cache carries between chats,
+  quick jobs send only their prompt (a Claude Code quick job 22k → 3.5k
+  tokens), a wrong call is answered with how to call the tool; a three-
+  question page chat costs 11–24% less. A chat says once when it passes
+  250k tokens (a setting); the plan's name shows wherever usage does, as
+  the agent reports it ("on your Claude Max plan"), or "plan not reported".
+  Opt-in settings for thinking less and shorter replies.
+- *Agents*: a request to browse without naming a site is refused before any
+  popup (Codex had asked for "about:blank" and spent 970k tokens failing);
+  refusals name the missing permission; a reply refused the same thing three
+  times is stopped and says so; "@" about another page starts a new chat; at
+  two chats the one used longest ago rests instead of asking; Watch a price
+  takes a pasted address; models carry plain hints; reads say how far down
+  the page; a calmer sidebar with a ⋯ menu.
+- *Pages*: Back from a website returns to the Steed page it replaced (it
+  went to about:blank since round 11); a reopened Settings tab comes back at
+  its section; the Memory page holds still under the pointer; reader view
+  keeps words like "/vɪm/" whole; Settings → View has the accent colour, a
+  plain link to Style and the bookmarks bar's three choices; Style saves as
+  you change it, your own CSS with Save CSS.
+- *Browsing*: middle-clicked links line up in click order; side tabs say
+  Below; side tabs show where a group ends and folding a group hides all its
+  tabs; a tab dropped on a group's tab joins it; the bookmarks manager has a
+  folder tree with site icons and drag to move; the bookmarks bar shows
+  always, on New Tab only or never; the paused media pill settles to an
+  icon; the download button keeps its size; Enter submits small dialogs.
+- *Power*: fingerprint protection now reaches the frames a page makes
+  (Browserleaks' canvas test read Chrome's own canvas through an empty
+  frame), and the setting says what test sites will show; an extension's
+  "Adding…" ends when it is added; an agent reading a page runs the article
+  extractor once instead of twice.
+
 **What the eleventh reviews found — December 2, 2026.** The first run
 stopped when the reviewers' own Claude sign-in hit its usage limit; rerun
 after the reset, the three users rated Steed 6, 3 and 6. The 3: Summarise my
