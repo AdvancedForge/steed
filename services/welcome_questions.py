@@ -1,8 +1,10 @@
 """Welcome's four quick questions: how often you use AI (never: a plain
-browser, with agent features off), more features or a lighter Steed, how you like notifications, and how much to block ads. Each is optional, each answer
-sets a few defaults (said under the question, so nothing is hidden), and all
-of them can be changed later in Settings. The answers are kept in
-config.json as welcome_answers.
+browser, with agent features off), more features or a lighter Steed, how you
+like notifications, and how much to block ads. Each is optional and has a
+screen of its own; each answer is a card that says in a few words what it
+sets (CAPTIONS), and in full under the cards once chosen, so nothing is
+hidden; all of them can be changed later in Settings. The answers are kept
+in config.json as welcome_answers.
 """
 
 QUESTIONS = (
@@ -45,6 +47,33 @@ QUESTIONS = (
         ),
     ),
 )
+
+# What each answer sets, in a few words, on its card (the whole of it shows
+# under the cards once chosen).
+CAPTIONS = {
+    "ai": {
+        "daily": "Agents first, errands on New Tab",
+        "sometimes": "Agents there when you want them",
+        "rarely": "No errands, no agent notifications",
+        "never": "No agent features at all",
+    },
+    "weight": {
+        "full": "Tabs stay loaded, every effect on",
+        "balanced": "Tabs unused for 4 hours unload",
+        "light": "Tabs sleep sooner, fewer effects",
+    },
+    "notify": {
+        "desktop": "Desktop notifications",
+        "steed": "A note in Steed's corner",
+        "needs_me": "Only what needs you",
+        "off": "No notifications",
+    },
+    "ads": {
+        "lists": "EasyList and EasyPrivacy",
+        "starter": "Steed's short list, on now",
+        "off": "Ads and trackers load",
+    },
+}
 
 # question -> answer -> (settings, New Tab errands, Agents menu first,
 # memory mode, what the page says it set).

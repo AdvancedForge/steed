@@ -294,10 +294,9 @@ class WindowImportTests(unittest.TestCase):
         self.assertIn("*.html", pick.call_args.args[3])
         self.assertEqual(dialog.status.text(), "Imported 2 bookmarks.")
         # Welcome's step offers the same, through the same file chooser.
-        self.assertIn(
-            'href="steed://action/import-file">Import a bookmarks file…',
-            welcome_steps("photo", False),
-        )
+        found = welcome_steps("photo", False).split('href="steed://action/import-file"')
+        self.assertEqual(len(found), 2)
+        self.assertIn("Import a bookmarks file…", found[1].split("</a>")[0])
         tab = self.window.tabs[self.window.current_tab_index]
         tab.setUrl(QUrl("steed://welcome/#bring"))
         end = time.monotonic() + WAIT_SECONDS

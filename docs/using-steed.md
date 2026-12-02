@@ -9,9 +9,13 @@ profile. Existing Default data remains an ordinary profile you can rename or
 archive through Profile; it is not deleted. Older Default startup selections
 become Global, while other explicitly selected profiles are preserved.
 
-`steed:welcome` is a short tour in four steps, one idea each: how Steed looks
-(a photo or colour background, marked **Chosen**, and a **Liquid glass**
-switch; both apply as you choose), four quick questions, bringing
+`steed:welcome` is a short tour in four steps, shown as four dots at the top
+(the current one longer, in the accent; each a link back), one large choice
+a screen with a one-sentence intro, sliding sideways from one screen to the
+next (back slides the other way; an answer leaves the screen where it is):
+how Steed looks (a photo or colour background, marked **Chosen**, and a
+**Liquid glass** switch; both apply as you choose), four quick questions,
+one a screen, bringing
 your bookmarks, history and passwords from another browser (or from a
 bookmarks file you exported: **Import a bookmarks file…**), and bringing an
 assistant, or not: Steed works fully without one, and five cards (on this
@@ -20,15 +24,17 @@ open each setup directly, noting any coding agent already installed. **A coding
 agent** picks Codex or Claude Code for the sidebar's chats, whichever is
 installed (asking which when both are); **Use another agent…** there adds any
 other agent by its name and the command that starts it. Every
-step can be skipped: **I'll explore myself**, beside the step names on every
-step, starts browsing with Steed's defaults; *Your things* ends with **Start
+step can be skipped: **I'll explore myself**, beside the dots on every
+screen, starts browsing with Steed's defaults; *Your things* ends with **Start
 browsing**, so the agent step is a choice after it (**Next: an assistant
 (optional)**); and Settings → Everything → Welcome takes it again. A
 step's own buttons (Next, Start browsing) stay at the foot of the window
 when the step is longer than it, so none is below the fold.
 
-The questions are optional, and each answer sets a few defaults at once and
-says which under it (all can be changed later):
+The questions are optional, each on its own screen ("Question 2 of 4") with
+its answers as cards: a line picture, the answer, and what it sets in a few
+words. Each answer sets a few defaults at once and says all of them under
+the cards (all can be changed later):
 
 | Question | Answer | Sets |
 |---|---|---|

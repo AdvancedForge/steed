@@ -9632,6 +9632,12 @@ class BrowserWindow(QMainWindow):
                 webengine.run_script(
                     tab.page(), LIGHT_DISMISS, world=webengine.STEED_WORLD
                 )
+            elif action_page(tab.url()) == "welcome":  # On any of its #screens.
+                from services.start_pages import WELCOME_SLIDES
+
+                webengine.run_script(
+                    tab.page(), WELCOME_SLIDES, world=webengine.STEED_WORLD
+                )
             if (
                 page_name(tab.url()) == "newtab"
                 and not self.profile_manager.registry.start_pages.state(

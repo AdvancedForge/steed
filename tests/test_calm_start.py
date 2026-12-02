@@ -48,13 +48,48 @@ class PieceTests(unittest.TestCase):
         bring = page.split('id="bring"')[1].split("</section>")[0]
         self.assertIn('href="steed://action/start">Start browsing', bring)
         self.assertIn("an assistant (optional)", bring)
-        self.assertIn(">Agent (optional)</a>", page)
+        self.assertIn('title="Agent (optional)"', page)
         plain = welcome_steps("photo", glass=False, agents=False)
         self.assertIn("I'll explore myself", plain)
         self.assertNotIn("(optional)", plain)
         self.assertIn("newtab-set?glass=1", page)  # Glass is off: turns it on.
         self.assertIn("newtab-set?glass=0", welcome_steps("photo", glass=True))
         self.assertNotIn("<script", page)
+
+    def test_welcome_is_one_large_choice_a_screen_under_four_dots(self):
+        # Design reviews: each question its own screen of illustrated
+        # choices, a 4-dot progress, one sentence per step.
+        import re
+        from html import escape
+
+        from services.start_pages import welcome_screens
+        from services.welcome_questions import CAPTIONS, QUESTIONS
+
+        page = welcome_steps("photo", glass=False)
+        dots = re.findall(r'<a class="pip" href="#(\w+)"', page)
+        self.assertEqual(dots, ["look", "you", "bring", "agent"])
+        screens = dict(re.findall(r'<section id="([\w-]+)"[^>]*data-dot="(\d)"', page))
+        self.assertEqual(
+            list(screens), ["look", *welcome_screens(), "bring", "agent", "tour"]
+        )
+        self.assertEqual({screens[s] for s in welcome_screens()}, {"2"})
+        for (key, question, choices), screen in zip(
+            QUESTIONS, welcome_screens(), strict=True
+        ):
+            body = page.split(f'<section id="{screen}"')[1].split("</section>")[0]
+            self.assertIn(question, body)
+            self.assertEqual(body.count("<h1"), 1)
+            # Every answer a card with a picture and a few words.
+            self.assertEqual(body.count('<svg class="art"'), len(choices))
+            for value, _ in choices:
+                self.assertIn(f"q={key}&amp;a={value}", body)
+                self.assertIn(escape(CAPTIONS[key][value]), body)
+        # Next leads through them to Your things.
+        last = page.split(f'<section id="{welcome_screens()[-1]}"')[1]
+        self.assertIn('href="#bring">Next</a>', last.split("</section>")[0])
+        # One sentence under each step's heading.
+        for intro in re.findall(r"</h1><p>(.*?)</p>", page):
+            self.assertEqual(len(re.findall(r"[.!?](\s|$)", intro)), 1, intro)
 
     def test_welcome_shows_what_is_chosen(self):
         page = welcome_steps("color", glass=True)
@@ -319,11 +354,13 @@ class TipTests(unittest.TestCase):
             return out[0]
 
         self.wait(lambda: js("innerHeight") > 400)
-        for step in ("look", "you", "bring", "agent", "tour"):
+        from services.start_pages import welcome_screens
+
+        for step in ("look", *welcome_screens(), "bring", "agent", "tour"):
             tab.setUrl(QUrl(f"steed://welcome/#{step}"))  # As Next does.
             self.wait(lambda step=step: js(f"location.hash === '#{step}'"))
             js("scrollTo(0, 0); true")
-            # Once the step has slid in (it rises 10 px as it shows).
+            # Once the screen has slid in.
             self.wait(
                 lambda: js(
                     "document.getAnimations().every(a => a.playState !== 'running')"
@@ -338,12 +375,54 @@ class TipTests(unittest.TestCase):
             top, bottom, height, page = box
             self.assertGreaterEqual(top, 0, (step, box))
             self.assertLessEqual(bottom, height + 1, (step, box))
-        # A long step still scrolls (the questions): its buttons stay put.
+        # One question a screen: none needs scrolling at 1280×800.
         tab.setUrl(QUrl("steed://welcome/#you"))
         self.wait(lambda: js("location.hash === '#you'"))
-        self.assertGreater(
+        self.assertLessEqual(
             js("document.documentElement.scrollHeight"), js("innerHeight")
         )
+
+    def test_welcome_slides_between_screens_but_not_when_an_answer_shows(self):
+        # Design reviews: a short horizontal slide between steps. Forward
+        # comes in from the right, Back from the left; an answer (which
+        # shows the page again) leaves the screen where it is.
+        window = self.window
+        tab = window._new_tab(url="steed:welcome", return_tab=True)
+        self.wait(lambda: tab.url().host() == "welcome" and not tab.page().isLoading())
+        # Shown once more and loaded: Steed's script world has its slides.
+        loaded = []
+        tab.loadFinished.connect(loaded.append)
+        tab.reload()
+        self.wait(lambda: loaded)
+
+        def js(source):
+            out = []
+            tab.page().runJavaScript(source, out.append)
+            self.wait(lambda: bool(out))
+            return out[0]
+
+        def slide(screen):
+            return js(
+                f"getComputedStyle(document.getElementById('{screen}')).animationName"
+            )
+
+        js("document.querySelector('#look .actions .button').click(); true")
+        self.wait(lambda: js("location.hash") == "#you")
+        self.assertEqual(slide("you"), "slide-next")
+        js("document.querySelector('#you .actions .back').click(); true")
+        self.wait(lambda: js("location.hash") == "#look")
+        self.assertEqual(slide("look"), "slide-back")
+        js("document.querySelector('#look .actions .button').click(); true")
+        self.wait(lambda: js("location.hash") == "#you")
+        loaded.clear()
+        window._start_page_action(
+            tab, QUrl("steed://action/welcome-answer?q=ai&a=rarely")
+        )
+        self.wait(
+            lambda: loaded and js("document.querySelectorAll('.answer.on').length")
+        )
+        self.assertEqual(js("location.hash"), "#you")
+        self.assertEqual(slide("you"), "none")
 
     def test_welcome_reads_as_one_page_on_every_step(self):
         from services.start_pages import assistant_cards, display_url

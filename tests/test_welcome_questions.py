@@ -22,10 +22,14 @@ class Config(dict):
 
 class PieceTests(unittest.TestCase):
     def test_every_answer_says_what_it_sets(self):
+        from services.welcome_questions import CAPTIONS
+
         for key, _, choices in QUESTIONS:
             self.assertEqual({value for value, _ in choices}, set(EFFECTS[key]))
             for value, _ in choices:
                 self.assertTrue(EFFECTS[key][value][4].endswith("."))
+                # And in a few words on its card.
+                self.assertLessEqual(len(CAPTIONS[key][value].split()), 7)
 
     def test_the_page_offers_them_and_marks_what_you_chose(self):
         page = welcome_steps("photo", glass=False)
