@@ -2024,20 +2024,14 @@ class TaskService(QObject):
                 return existing
         held = self.live_tabs.controlled(task_id)
         live = self._grants.get(task_id)
-        if held and live is not None and live[1].scope.profile != scope.profile:
-            # A task has one access at a time: approving this would end the
-            # tabs the person handed it (round 8: a private window, approved
-            # without a popup, closed the person's tab without a word).
-            raise AgentRequestError(
-                "tabs_in_hand",
-                f"The person handed you {len(held)} tab(s) of theirs, and a new "
-                "access request would end that. Work in those tabs: "
-                "browser.tabs lists them, and session.navigate follows links "
-                "on their sites. For a button or form they keep, call "
-                "browser.ask_person. For a page elsewhere, use your own web "
-                "tools if you have them, or ask the person to press Take Back "
-                "first.",
-            )
+        # A task has one access at a time: approving this would give back the
+        # tabs the person handed it. So it always asks, in one popup that
+        # says so (round 8: a private window, approved without a popup, ended
+        # the person's tab without a word; round 10: refused instead, the
+        # agent asked them to "take back the shared tab" in its own words).
+        gives_back = bool(
+            held and live is not None and live[1].scope.profile != scope.profile
+        )
         for existing in current:
             if existing.status == "requested":
                 raise AgentRequestError(
@@ -2061,6 +2055,8 @@ class TaskService(QObject):
                 # Recovered work, cloud agents, Always ask and a site set to
                 # Ask every time always ask afresh.
                 automatic = None
+            elif gives_back and how != "yolo":
+                automatic = None  # Their tabs would come back: they decide.
             elif verdict == "approve" or decision == "approve":
                 automatic = {}
             elif rule is not None:

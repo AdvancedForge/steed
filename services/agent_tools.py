@@ -788,7 +788,7 @@ TOOLS = (
     ),
     tool(
         "grant.request",
-        "Request reviewed access. Exact repeats return the same grant. A changed scope requests replacement; old sessions close only once the replacement is approved. Poll grant.list. Minimal browser scope: origins=[https://example.com], profile=private, actions=[navigate,inspect,read,attach,live]. Hostname network access is inferred and reviewed.",
+        "Request reviewed access. Exact repeats return the same grant. A changed scope requests replacement; old sessions close only once the replacement is approved. While you hold tabs the person handed you, other access (a private window for other sites) always asks them, and approving it gives their tabs back. Poll grant.list. Minimal browser scope: origins=[https://example.com], profile=private, actions=[navigate,inspect,read,attach,live]. Hostname network access is inferred and reviewed.",
         {"scope": SCOPE},
         ("scope",),
     ),

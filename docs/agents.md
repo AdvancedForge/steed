@@ -422,10 +422,13 @@ message from the sidebar starts with a line saying so ("[Steed: the person
 handed you control of this tab…]", with each tab's title and address and
 whether it may press buttons), and with another when they are taken back, so
 it works in those tabs instead of opening a private window. While it holds
-them, a request for access in another profile (a private window) is refused
-with `tabs_in_hand` rather than ending the tabs the person gave, and the agent
-is told to work in them, to call `steed_browser_ask_person` for a button the
-person keeps, or to ask them to press Take Back first;
+them, a request for access in another profile (a private window for other
+sites) always asks the person, even where Read public sites would not, in one
+popup that says the tab comes back to them ("Codex stops using your tab
+“best hiking boots”: it comes back to you"); refused, the tabs stay the
+agent's; allowed, they come back and the chat says why (only YOLO answers it
+without asking). Steed keeps one access per chat, so a private read beside
+held tabs means giving them back;
 `steed_browser_context` reports them as `controlled_tabs`, and a control request for them is approved at
 once with the existing grant, without a second popup. A popup already open when
 they were handed over still applies its own **Buttons and forms** choice. A chat

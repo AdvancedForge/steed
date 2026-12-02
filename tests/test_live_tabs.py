@@ -904,45 +904,62 @@ class LiveTabsTests(unittest.TestCase):
             call("browser.read_tab", request_id="r2", url=self.origin + "/elsewhere")
         self.assertEqual(refused.exception.code, "page_not_shared")
 
-    def test_a_private_window_request_does_not_end_the_tab_you_handed_over(self):
+    def test_a_private_window_request_beside_your_tab_asks_you_once(self):
         # Round 8 (everyday): with the Guardian handed over, the agent asked
         # for theguardian.com in a private window; approved without a popup,
         # it replaced the tab's access and the banner vanished without a word.
-        from services.agent_errors import AgentRequestError
+        # Round 10 (ai): refused instead, Codex asked the person to "take
+        # back the shared tab so I can request access". Now one popup asks,
+        # saying the tab comes back; Read public sites alone doesn't answer.
+        from PyQt6.QtWidgets import QLabel
 
+        from browser import access_levels
+        from ui.task_approval import TaskApprovalDialog
+
+        self.assertEqual(
+            access_levels.agent_mode(self.service.profiles.config), "public"
+        )
         window, view = self.window()
         task, grant, session = self.share(window)
-        with self.assertRaises(AgentRequestError) as refused:
-            self.command(
-                "grant.request",
-                task_id=task,
-                scope={
-                    "origins": ["https://www.theguardian.com"],
-                    "profile": "private",
-                    "actions": ["navigate", "inspect", "read", "attach", "live"],
-                },
+        scope = {
+            "origins": ["https://www.theguardian.com"],
+            "profile": "private",
+            "actions": ["navigate", "inspect", "read", "attach", "live"],
+        }
+        asked = self.command("grant.request", task_id=task, scope=scope)
+        self.assertEqual(asked.status, "requested")
+        dialog = TaskApprovalDialog(self.service, self.service.store.get(task), asked)
+        try:
+            said = " ".join(label.text() for label in dialog.findChildren(QLabel))
+            self.assertIn(
+                "stops using your tab “" + view.title()[:60] + "”: it comes back "
+                "to you.",
+                said,
             )
-        self.assertEqual(refused.exception.code, "tabs_in_hand")
-        self.assertIn("browser.tabs", str(refused.exception))
-        # The tab is still the agent's, under the access you gave.
+        finally:
+            dialog.deleteLater()
+        # Until you answer, and if you refuse, the tab stays the agent's.
+        self.assertEqual(self.service.backend.live_session(view), session)
+        self.service.deny_grant(task, asked.grant_id)
         self.assertEqual(self.service.backend.live_session(view), session)
         self.assertEqual(self.service.live_tabs.granted(task), grant.grant_id)
         self.assertTrue(window.live_bar.isVisible())
-        self.assertEqual(
-            [g.status for g in self.service.store.grants(task)], ["approved"]
+        # Allowed, the tab comes back to you and the chat says why.
+        again = self.command("grant.request", task_id=task, scope=scope)
+        self.assertEqual(again.status, "requested")
+        self.service.approve_grant(task, again.grant_id)
+        self.assertIsNone(self.service.backend.live_session(view))
+        (returned,) = self.service.store.recent_events(
+            task, limit=1, kinds=("session.live_returned",)
         )
-        # Once you take it back, the agent may ask for other access again.
-        window._take_back_tab(view)
-        receipt = self.command(
+        self.assertEqual(returned.payload["reason"], "replaced")
+        # With no tab in hand, Read public sites lets it read without asking.
+        other = self.command(
             "grant.request",
             task_id=task,
-            scope={
-                "origins": ["https://www.theguardian.com"],
-                "profile": "private",
-                "actions": ["navigate", "inspect", "read", "attach", "live"],
-            },
+            scope={**scope, "origins": ["https://example.org"]},
         )
-        self.assertIn(receipt.status, ("requested", "approved"))
+        self.assertEqual(other.status, "approved")
 
     def test_the_chat_says_why_a_tab_you_handed_over_is_yours_again(self):
         # Round 8 (everyday): the banner vanished without a word.
