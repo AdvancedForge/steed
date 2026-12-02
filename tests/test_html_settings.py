@@ -972,13 +972,10 @@ class HtmlSettingsTests(unittest.TestCase):
         display = f"getComputedStyle({more}).display"
         self.assertEqual(self.value(dialog, display), "none")
         self.assertEqual(self.value(dialog, top), before)
-        # More shows the rest, and leaves the switch as it was.
+        # Its ⓘ shows the rest, and leaves the switch as it was.
         toggle = f"{row}.querySelector('.more-toggle')"
         self.assertEqual(self.value(dialog, f"{toggle}.textContent"), "")
-        self.assertEqual(
-            self.value(dialog, f"getComputedStyle({toggle}, '::after').content"),
-            '"More"',
-        )
+        self.assertTrue(self.value(dialog, f"!!{toggle}.querySelector('svg')"))
         self.value(dialog, f"{toggle}.click(); true")
         self.assertNotEqual(self.value(dialog, display), "none")
         self.assertEqual(self.value(dialog, f"{toggle}.ariaExpanded"), "true")
@@ -986,6 +983,37 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertFalse(dialog.state["preferences"]["resist_fingerprinting"])
         self.value(dialog, f"{toggle}.click(); true")
         self.assertEqual(self.value(dialog, display), "none")
+
+    def test_details_open_from_a_quiet_info_icon_not_a_blue_more(self):
+        # Design reviews (2026-12-02): every description ended with a blue
+        # "More", and More options were blue too. A quiet ⓘ at the end of the
+        # line opens a setting's details; More options is a grey disclosure.
+        window, dialog = self.loaded(section="privacy")
+        toggle = "document.querySelector('label[for=strip_tracking] .more-toggle')"
+        self.assertEqual(self.value(dialog, f"{toggle}.ariaLabel"), "More about this")
+        self.assertEqual(
+            self.value(dialog, f"getComputedStyle({toggle}, '::after').content"),
+            "none",
+        )
+        accent = self.value(
+            dialog,
+            "getComputedStyle(document.documentElement).getPropertyValue('--accent')"
+            ".trim()",
+        )
+        colour = (
+            "(n => { const c = document.createElement('canvas').getContext('2d');"
+            " c.fillStyle = getComputedStyle(n).color; return c.fillStyle; })(%s)"
+        )
+        self.assertNotEqual(self.value(dialog, colour % toggle), accent)
+        summary = "document.querySelector('.card-more > summary')"
+        self.assertNotEqual(self.value(dialog, colour % summary), accent)
+        self.assertEqual(
+            self.value(dialog, f"getComputedStyle({summary}, '::after').content"),
+            '""',
+        )
+        # Opened, it says so in the accent's soft tint.
+        self.value(dialog, f"{toggle}.click(); true")
+        self.assertEqual(self.value(dialog, f"{toggle}.ariaExpanded"), "true")
 
     def test_rarely_used_fields_wait_behind_more_options(self):
         # Too much text (all three reviewers, round 8): the cookie banner card

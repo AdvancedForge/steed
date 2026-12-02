@@ -307,13 +307,22 @@ document.addEventListener('keydown', event => {
 });
 new QWebChannel(qt.webChannelTransport, channel => { bridge = channel.objects.interface; bridge.ready(STEED_GENERATION); });
 
-// A setting's details: behind a small More after its line, opened with a
-// click (never by pointing at it). Its label is drawn by CSS, so searching
-// and the line's text never count it.
+// A setting's details: behind a quiet ⓘ after its line, opened with a click
+// (never by pointing at it). It was a blue "More" after every line (design
+// reviews, 2026-12-02); an icon has no words for search or the line to count.
+function infoIcon() {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+  for (const d of ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 11v5', 'M12 7.5h.01']) {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', d); svg.append(path);
+  }
+  return svg;
+}
 for (const more of document.querySelectorAll('.more')) {
   const toggle = document.createElement('button');
-  toggle.type = 'button'; toggle.className = 'more-toggle';
+  toggle.type = 'button'; toggle.className = 'more-toggle'; toggle.title = 'More about this';
   toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-label', 'More about this');
+  toggle.append(infoIcon());
   more.after(toggle);
 }
 document.addEventListener('click', event => {

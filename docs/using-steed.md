@@ -64,9 +64,9 @@ click; Customize New Tab shows the background as three pictures (photo, colour,
 your image) and what goes with the one chosen, with the rest under *More
 options*; the agent sidebar shows one way to start (others under *Other ways
 to start*); Settings shows each explanation as one quiet line, the rest
-behind its **More** (a click: pointing at a setting never changes the page,
-so nothing moves under the pointer), and shows its Save bar only when
-something changed. **Settings → All pages** lists every
+behind a quiet **ⓘ** at the end of the line (a click: pointing at a setting
+never changes the page, so nothing moves under the pointer); rarely used
+fields wait behind a grey **More options** disclosure. **Settings → All pages** lists every
 Steed page as a site map: the six you open most from Settings first (**Most
 used**: History, Bookmarks, Downloads, Passwords, Style and Ad blocking until
 you have opened some), then every page grouped (browsing, privacy and

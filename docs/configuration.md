@@ -28,8 +28,8 @@ matching settings show in their sections and work there, a card of many
 switches shows just the matching ones, and the pages under All pages are found too.
 Enter, or a section's name in the results, opens that section at the match.
 Each setting says what it does in one plain line; the details (what is sent
-where, the exceptions) show when you point at the setting, move to it with the
-keyboard, or search. Agent features is the exception: what happens to watches
+where, the exceptions) open from the quiet **ⓘ** at the end of the line, and
+show whole while you search. Agent features is the exception: what happens to watches
 and automations when it is off (those that use an agent pause, and Steed asks
 about the others) is always said in full. Agents links open the existing conversation or
 connection setup; opening them does not grant browser access.
