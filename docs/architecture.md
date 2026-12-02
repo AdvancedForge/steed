@@ -258,7 +258,8 @@ frozen and unloaded; sign-in sharing, on or off (with sharing off, or no
 profile but Global, it says so: the cookie inspectors then only read cookies for
 the cookie list), with its inspectors working and resting; and how much of the computer's memory is free — then the tabs using the most (each page's
 renderer process, read from `/proc`; tabs of one site that share a process are
-listed together, incognito tabs without their titles), each with **Unload**,
+listed together, incognito tabs without their titles, each with its profile
+when windows of more than one profile are open), each with **Unload**,
 and **Free memory now**. That unloads every background tab except those that
 must keep running (above), including tabs that opened another or were opened by
 one, which the engine's advice (and so the timed unloading and low memory)

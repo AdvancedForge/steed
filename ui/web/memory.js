@@ -68,6 +68,12 @@ function heavy(data) {
   for (const group of groups) {
     const item = document.createElement('li'), name = document.createElement('span'), size = document.createElement('strong');
     name.className = 'names'; name.textContent = group.names.join(', '); name.title = group.names.join('\n');
+    // With windows of more than one profile open, which one the tab is in.
+    if (data.profiles > 1 && group.profile) {
+      const profile = document.createElement('small'); profile.className = 'profile'; profile.textContent = group.profile;
+      name.prepend(profile, ' ');
+      name.title = group.profile + ': ' + name.title;
+    }
     // Being unloaded (the site saves its state first): its figure is about to go.
     size.textContent = group.unloading ? 'Unloading…' : group.mb + ' MB';
     item.append(name, size);

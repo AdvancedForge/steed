@@ -659,6 +659,74 @@ class MemoryModeTests(unittest.TestCase):
         self.window._switch_tab(self.window.tabs.index(first))
         self.wait(lambda: said(first) == "served")
 
+    def test_the_memory_page_says_each_tabs_profile_and_keeps_rows_steady(self):
+        # Tabs of Global and Work windows read as one list, and opening one
+        # figure's card stretched every card in its row (power, round 9).
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        from browser import webengine
+
+        class Pages(BaseHTTPRequestHandler):
+            def do_GET(self):
+                body = f"<title>Page {self.path}</title><p>{self.path}".encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Pages)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        base = f"http://127.0.0.1:{server.server_port}"
+        mine = self.window._new_tab(url=base + "/mine", return_tab=True)
+        self.assertTrue(self.window.profile_manager.create_profile("Work"))
+        other = BrowserWindow()
+        other.show()
+        self.addCleanup(other.close)
+        other._switch_to_profile("Work")
+        work = other._new_tab(url=base + "/work", return_tab=True)
+        self.wait(lambda: mine.title() == "Page /mine" and work.title() == "Page /work")
+        self.wait(lambda: webengine.renderer_pid(work.page()) > 0)
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        page = tab.workspace_controller
+        self.wait(lambda: page.surface.ready)
+        usage = memory_modes.usage(page.windows())
+        self.assertEqual(usage["profiles"], 2)
+        profiles = {group["names"][0]: group["profile"] for group in usage["heavy"]}
+        self.assertEqual(profiles["Page /work"], "Work")
+        page.publish()
+        self.wait(lambda: "Work" in self.page_text(page, "heavy"))
+        # Only one profile open: no labels.
+        other.close()
+        self.settle(0.3)
+        self.assertEqual(memory_modes.usage(page.windows())["profiles"], 1)
+
+        def heights():
+            out = []
+            page.surface.page.runJavaScript(
+                "[...document.querySelectorAll('#usage .stat')]"
+                ".map(card => Math.round(card.getBoundingClientRect().height))",
+                out.append,
+            )
+            self.wait(lambda: out)
+            return out[0]
+
+        page.timer.stop()
+        page.publish()
+        self.settle(0.3)
+        before = heights()
+        page.surface.page.runJavaScript(
+            "document.querySelector('#usage details.stat').open = true"
+        )
+        self.wait(lambda: heights()[0] > before[0])
+        self.assertEqual(heights()[1:], before[1:])
+
     def test_unloading_tabs_gives_their_memory_back_to_the_system(self):
         # The engine keeps several MB in Steed's own process for each loaded
         # tab. Unloaded, that is freed, but the C heap keeps it until it is

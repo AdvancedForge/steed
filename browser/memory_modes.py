@@ -483,8 +483,15 @@ def usage(windows):
     # Which tabs use the most: each page runs in a process of its own, or
     # one it shares with other tabs of its site; those are listed together.
     heavy = {}
+    # Which profile each tab is in, said when tabs of more than one are
+    # listed (Global's and Work's tabs read as one list: power, round 9).
+    from services.start_pages import profile_title
+
+    profiles = set()
     for window in windows:
         private = window.profile_manager.is_search_profile()
+        profile = profile_title(window.profile_manager.current_profile_name)
+        profiles.add(profile)
         for tab in window.tabs:
             tabs[webengine.tab_state(tab.page())] += 1
             pid = webengine.renderer_pid(tab.page())
@@ -496,6 +503,9 @@ def usage(windows):
                     "pid": pid,
                     "mb": pss[pid] // 1024,
                     "names": [],
+                    # Tabs of one process are of one profile (profiles never
+                    # share a process).
+                    "profile": profile,
                     "unload": False,
                     "unloading": False,
                 },
@@ -529,6 +539,7 @@ def usage(windows):
         },
         "tabs": tabs,
         "heavy": sorted(heavy.values(), key=lambda group: -group["mb"])[:HEAVY_SHOWN],
+        "profiles": len(profiles),
         "inspectors": {
             "awake": sum(not s.sleeping for s in snapshots),
             "total": len(snapshots),
