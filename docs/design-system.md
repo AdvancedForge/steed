@@ -70,6 +70,13 @@ the accent.
 Incognito is a theme built from the same roles: a plum canvas and a violet
 accent (`services.page_style.incognito_style`).
 
+Light and dark reach every surface: Steed's pages, menus, dialogs, the
+command palette (the menus' glass panel) and New Tab, whose photo (or a dark
+colour) sits under a pale scrim with dark text in light mode and a dark
+scrim with white text in dark mode (62% white at its thinnest keeps text
+4.5:1 even over black). Steed's error page (round 15) gets the same tokens
+from `root.css`.
+
 ## Shapes
 
 | Token | Value | Use |
