@@ -949,7 +949,19 @@ class TaskService(QObject):
 
         self._usable()
         self._active(task_id)
-        return {"available": self.layouts.available, **layout_capabilities()}
+        found = {"available": self.layouts.available, **layout_capabilities()}
+        config = getattr(self.profiles, "config", None)
+        if config is not None:
+            from browser.layout_preferences import preferences_from_config
+
+            # What the person has now: a proposal starts from it, not from
+            # Steed's defaults (round 10 reset compact spacing that way).
+            found["now"] = preferences_from_config(config).to_dict()["layout"]
+            found["change_a_few"] = (
+                "settings.propose with layout naming only the values that "
+                'change, e.g. {"tabs": {"vertical_width": 200}}'
+            )
+        return found
 
     def _recipe_capabilities(self, task_id):
         import copy
