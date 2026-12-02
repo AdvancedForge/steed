@@ -3726,7 +3726,10 @@ class BrowserWindow(QMainWindow):
 
     def _suggestion_agents(self):
         """[(token, name)] for "@" in the address bar: the chat's agent
-        first, then every other one set up (none in incognito)."""
+        first, else the agent for new chats (the one chosen in setup), then
+        every other one set up (none in incognito). Round 11: a new profile's
+        window, with no chat open, listed Codex first, and Enter asked Codex
+        though Claude Code was chosen."""
         self._agent_keys = []
         if self._closing or self.profile_manager.current_profile_name == "search":
             return []
@@ -3744,7 +3747,8 @@ class BrowserWindow(QMainWindow):
         sidebar = self.agent_sidebar
         shown = getattr(sidebar, "_task_id", None)
         current = providers.chats.get(shown, {}).get("agent_key")
-        choices.sort(key=lambda choice: choice[0] != current)
+        chosen = self.config.get("new_chat_agent")
+        choices.sort(key=lambda choice: (choice[0] != current, choice[0] != chosen))
         found = []
         for key, name in choices:
             token = agent_token(name)

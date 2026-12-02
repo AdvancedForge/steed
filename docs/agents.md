@@ -1045,7 +1045,9 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   finishes; one that gives nothing by then goes with its title and address
   and a note that it couldn't be read, so a message never waits much longer
   than that. As soon as you type `@` the suggestions list your
-  assistants ("Ask Codex: “summarize this”", the chat's own agent first)
+  assistants ("Ask Codex: “summarize this”", the chat's own agent first,
+  else the agent for new chats, the one chosen in setup, even in a new
+  profile's window)
   instead of a web search, and nothing you type after `@` is sent to the
   search engine for suggestions. Name one to ask it (`@claude summarize this`,
   `@codex …`: the first word of its name): its chat is used, or a new one

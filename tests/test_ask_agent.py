@@ -593,6 +593,27 @@ class AskAgentTests(unittest.TestCase):
             "Agents are off in incognito", self.window.status_bar.currentMessage()
         )
 
+    def test_at_lists_the_agent_for_new_chats_first_with_no_chat_open(self):
+        # Round 11: a new profile's window, nothing open in its sidebar,
+        # listed Codex first though Claude Code was chosen in setup, so the
+        # palette's first row (Enter) asked Codex.
+        providers = self.registry.agent_providers
+        choices = [("codex", "Codex"), ("claude", "Claude Code")]
+        self.window.config.set("new_chat_agent", "claude")
+        with patch.object(providers, "agent_choices", return_value=choices):
+            self.assertEqual(
+                self.window._suggestion_agents(),
+                [("claude", "Claude Code"), ("codex", "Codex")],
+            )
+            # The open chat's agent still comes first.
+            sidebar = FakeSidebar()
+            sidebar._task_id = "open-chat"
+            with (
+                patch.object(self.window, "agent_sidebar", sidebar),
+                patch.dict(providers.chats, {"open-chat": {"agent_key": "codex"}}),
+            ):
+                self.assertEqual(self.window._suggestion_agents()[0], ("codex", "Codex"))
+
     def test_at_name_in_the_address_bar_asks_that_assistant(self):
         providers = self.registry.agent_providers
         choices = [("codex", "Codex"), ("claude", "Claude Code")]
