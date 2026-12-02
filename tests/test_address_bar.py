@@ -274,6 +274,17 @@ class ToolbarStyleTests(unittest.TestCase):
         )
         hint = self.bar.history_model.item(0).data(Qt.ItemDataRole.ToolTipRole)
         self.assertEqual(hint, "Your assistant answers, with this page")
+        # A question naming another tab says that one goes (round 10: "Using
+        # my RTINGS tab…" read "with this page" and sent the page in front).
+        self.bar.ask_pages_source = lambda question: (
+            "your rtings.com tab" if "RTINGS" in question else ""
+        )
+        self.rows("@ Using my RTINGS tab, list the top 3")
+        hint = self.bar.history_model.item(0).data(Qt.ItemDataRole.ToolTipRole)
+        self.assertEqual(hint, "Your assistant answers, with your rtings.com tab")
+        self.rows("@ summarize this")
+        hint = self.bar.history_model.item(0).data(Qt.ItemDataRole.ToolTipRole)
+        self.assertEqual(hint, "Your assistant answers, with this page")
         self.bar.set_url("")
         self.assertEqual(self.rows("@")[0], ("ask", "Ask Codex", "@codex"))
         hint = self.bar.history_model.item(0).data(Qt.ItemDataRole.ToolTipRole)

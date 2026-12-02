@@ -1776,6 +1776,7 @@ class BrowserWindow(QMainWindow):
         self.address_bar.tab_switch_requested.connect(self._switch_to_tab_key)
         self.address_bar.tab_source = self._suggestion_tabs
         self.address_bar.agent_source = self._suggestion_agents
+        self.address_bar.ask_pages_source = self.named_pages_words
         self.address_bar.back_requested.connect(self._go_back)
         self.address_bar.forward_requested.connect(self._go_forward)
         self.address_bar.reload_requested.connect(self._reload)
@@ -3694,10 +3695,12 @@ class BrowserWindow(QMainWindow):
         send=False,
         agent=None,
         follow_up=False,
+        tabs=(),
     ):
         """Bring your agent in on what you are looking at: a selection or link
         if given, else the page itself, whose text goes with your message so
-        the agent need not ask for the tab. Drafts the message in the sidebar
+        the agent need not ask for the tab (tabs: the ones a typed question
+        named, sent instead). Drafts the message in the sidebar
         for you to finish and send; with send (a typed "@" question) it goes
         at once. It goes to the chat shown when that chat is about this page
         (or nothing was sent in it yet), else to a new chat; follow_up (an
@@ -3754,21 +3757,37 @@ class BrowserWindow(QMainWindow):
                 )
         elif link:
             parts.append(f"About this link: {link}\n{source}")
-        elif web and send:
-            # A typed "@" question: send it with the page's text at once.
-            def got(body):
-                if self._closing:
+        elif send and (web or tabs):
+            # A typed "@" question: send it with the page's text at once (or
+            # the tabs it named, the page in front labelled as such).
+            sources = [t for t in tabs if t in self.tabs] or [tab]
+            pages = {}
+
+            def got(index, body):
+                if self._closing or index in pages:
+                    return
+                page = sources[index]
+                pages[index] = (
+                    (page.title() or "").strip() if page in self.tabs else "",
+                    page.url().toString() if page in self.tabs else "",
+                    body,
+                    "This page" if page is tab else "Attached tab",
+                )
+                if len(pages) < len(sources):
                     return
                 # Cut to fit one message, so it can always be sent; a page
                 # that could not be read in time goes with a note (body None).
                 message = attached_pages(
-                    "\n\n".join(parts), [(title, address, body)], label="This page"
+                    "\n\n".join(parts), [pages[i] for i in range(len(sources))]
                 )
                 self.agent_message(message, send=True, agent=agent, about=about)
 
             from ui.page_text import attached_pages, read_tab_text
 
-            read_tab_text(tab, self.config, got)
+            for index, page in enumerate(sources):
+                read_tab_text(
+                    page, self.config, lambda body, index=index: got(index, body)
+                )
             return None
         elif web:
             parts.append(f"About “{title}” (page attached)" if title else source)
@@ -3801,10 +3820,48 @@ class BrowserWindow(QMainWindow):
             and tab.url().scheme() in ("http", "https")
         )
 
+    def named_tabs(self, question, tab):
+        """The open web tabs an "@" question names, instead of the page in
+        front (tab): "Using my RTINGS tab…" sends that tab (round 10: the
+        Guardian in front went instead). The one in front goes too, first,
+        when it is named as well or as "this page". [] when the question
+        names no other tab."""
+        from ui.page_text import named_tabs
+
+        pages = [t for t in self.tabs if self.asks_with_page(t)]
+        keys = named_tabs(
+            question,
+            [(index, t.title(), t.url().toString()) for index, t in enumerate(pages)],
+            pages.index(tab) if tab in pages else None,
+        )
+        return [pages[key] for key in keys]
+
+    def named_pages_words(self, question):
+        """What goes with an "@" question, in words for its suggestion
+        ("your rtings.com tab", "this page and your bbc.com tab"), or "" when
+        it is the page in front, as always."""
+        from ui.address_bar import site_of
+
+        tab = self.tabs[self.current_tab_index] if self.tabs else None
+        named = self.named_tabs(question, tab)
+        if not named:
+            return ""
+        others = [
+            site_of(t.url().toString()) or "another" for t in named if t is not tab
+        ]
+        sites = " and ".join(dict.fromkeys(others)) if len(others) < 3 else ""
+        words = (
+            f"your {sites} tab{'s' if len(others) > 1 else ''}"
+            if sites
+            else f"{len(others)} of your tabs"
+        )
+        return ("this page and " if tab in named else "") + words
+
     def ask_typed(self, tab, text):
         """An "@" question typed in the address bar or the command palette:
-        "@question" asks your agent about this page, "@codex question" asks
-        Codex, and "@" alone starts a draft."""
+        "@question" asks your agent about this page (or about the tabs it
+        names: named_tabs), "@codex question" asks Codex, and "@" alone
+        starts a draft."""
         from ui.address_bar import ask_rows
 
         agent, question = None, text[1:].strip()
@@ -3820,7 +3877,12 @@ class BrowserWindow(QMainWindow):
             agent = dict(self._agent_keys).get(token)
         if question:
             return self.ask_agent(
-                tab, question=question, send=True, agent=agent, follow_up=True
+                tab,
+                question=question,
+                send=True,
+                agent=agent,
+                follow_up=True,
+                tabs=self.named_tabs(question, tab),
             )
         return self.ask_agent(tab, page="", agent=agent, follow_up=True)
 

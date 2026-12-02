@@ -298,11 +298,31 @@ class CommandPalette(QDialog):
             return None
         if window.profile_manager.current_profile_name == "search":
             return None
+        from ui.address_bar import site_of
+        from ui.page_text import COMMON_WORDS, plain_words, site_names
+
+        current = window.tabs[window.current_tab_index]
+        pages = [t for t in window.tabs if window.asks_with_page(t)]
+
+        def named_by(tab):
+            title, url = tab.title(), tab.url().toString()
+            names = site_names(title, url)
+            return {
+                "site": site_of(url),
+                "names": names,
+                "words": plain_words(f"{title} {' '.join(names)}"),
+            }
+
         return {
             "agents": [list(agent) for agent in window._suggestion_agents()],
             # Whether the page in front goes with the question (a web page;
             # New Tab and Steed's own pages have none).
-            "page": window.asks_with_page(window.tabs[window.current_tab_index]),
+            "page": window.asks_with_page(current),
+            # The web tabs a question can name instead ("Using my RTINGS
+            # tab…"), matched as BrowserWindow.named_tabs does.
+            "tabs": [named_by(t) for t in pages],
+            "current": pages.index(current) if current in pages else None,
+            "common": sorted(COMMON_WORDS),
         }
 
     def present(self, mode=""):

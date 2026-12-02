@@ -220,6 +220,85 @@ class PageTextTests(unittest.TestCase):
         self.assertIn("eleven percent", pdf_text(Site.PDF))
 
 
+class NamedTabsTests(unittest.TestCase):
+    """Round 10 (everyday): "@ Using my RTINGS tab, list the top 3…" from
+    the palette sent the Guardian page in front; a tab the question names
+    goes instead."""
+
+    TABS = [
+        (
+            0,
+            "best noise cancelling headphones 2026 at DuckDuckGo",
+            "https://duckduckgo.com/?q=best",
+        ),
+        (
+            1,
+            "The 6 Best Noise Cancelling Headphones of 2026 - RTINGS.com",
+            "https://www.rtings.com/headphones/reviews/best",
+        ),
+        (
+            2,
+            "BBC News - Breaking news, video and the latest",
+            "https://www.bbc.co.uk/news",
+        ),
+        (
+            3,
+            "Latest news, sport and opinion from the Guardian",
+            "https://www.theguardian.com/international",
+        ),
+    ]
+
+    def test_a_tab_is_known_by_its_sites_name(self):
+        from ui.page_text import site_names
+
+        self.assertEqual(site_names(*self.TABS[1][1:]), ["rtings", "rtings.com"])
+        self.assertEqual(site_names(*self.TABS[2][1:]), ["bbc", "bbc.co.uk"])
+        self.assertEqual(
+            site_names(*self.TABS[3][1:]),
+            ["guardian", "theguardian", "theguardian.com"],
+        )
+        self.assertEqual(
+            site_names("Horse - Wikipedia", "https://en.wikipedia.org/wiki/Horse"),
+            ["en.wikipedia.org", "wikipedia"],
+        )
+        # Words a question uses anyway are no site's name.
+        self.assertEqual(
+            site_names("Home - News", "https://news.example/"), ["news.example"]
+        )
+
+    def test_the_tab_a_question_names_goes_instead_of_the_page_in_front(self):
+        from ui.page_text import named_tabs
+
+        def named(question):
+            return named_tabs(question, self.TABS, current=3)
+
+        self.assertEqual(
+            named(
+                "Using my RTINGS tab, list the top 3 headphones with their battery life"
+            ),
+            [1],
+        )
+        self.assertEqual(named("what does the BBC say about it?"), [2])
+        self.assertEqual(named("is rtings.com's top pick the same?"), [1])
+        # By words of its title, called a tab.
+        self.assertEqual(
+            named("in my noise cancelling tab, which is cheapest?"), [0, 1]
+        )
+        # The page in front too, first, when the question names it as well.
+        self.assertEqual(named("compare this page with my RTINGS tab"), [3, 1])
+        self.assertEqual(named("does the Guardian agree with the BBC?"), [3, 2])
+        # Naming no other tab: the page in front goes, as always.
+        for question in (
+            "summarize this page in 3 bullets",
+            "What does the Guardian lead with?",
+            "which of these has the best comfort?",
+            "best headphones news today",
+            "in my other tab, what is the price?",
+        ):
+            with self.subTest(question=question):
+                self.assertEqual(named(question), [])
+
+
 class AttachedPagesTests(unittest.TestCase):
     """Pages sent with a message: always one message that can be sent."""
 

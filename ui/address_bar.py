@@ -422,6 +422,9 @@ class AddressBar(QWidget):
         self.tab_source = lambda: []
         # [(token, name)]: the assistants "@" offers ("@codex …" asks Codex).
         self.agent_source = lambda: []
+        # What goes with an "@" question when it names other tabs ("your
+        # rtings.com tab"), or "" for the page in front.
+        self.ask_pages_source = lambda _question: ""
         # Off with Settings → Agents → Agent features: "@…" is a search.
         self.ask_agents = True
         self.search_name = "the web"
@@ -940,6 +943,7 @@ class AddressBar(QWidget):
             # page goes with it; New Tab and Steed's own pages have none.
             page = self.site_kind in ("lock", "unlocked")
             for token, name, question in ask_rows(text, self.agent_source()):
+                pages = self.ask_pages_source(question) if question else ""
                 add(
                     "ask",
                     f"Ask {name}: “{question}”"
@@ -949,7 +953,13 @@ class AddressBar(QWidget):
                     else f"Ask {name}",
                     f"@{token} {question}".rstrip() if token else text,
                     hint="Your assistant answers"
-                    + (", with this page" if page else ""),
+                    + (
+                        f", with {pages}"
+                        if pages
+                        else ", with this page"
+                        if page
+                        else ""
+                    ),
                 )
             # Enter asks too; a question for your assistant is never sent
             # ahead to the search engine as you type.

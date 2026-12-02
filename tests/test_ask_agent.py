@@ -514,6 +514,66 @@ class AskAgentTests(unittest.TestCase):
         ):
             self.assertIsNone(self.window.ask_agent(self.tab, page=""))
 
+    def test_at_sends_the_tab_the_question_names(self):
+        # Round 10 (everyday): "@ Using my RTINGS tab, list the top 3…" sent
+        # the Guardian page in front, and the agent answered from an earlier
+        # message ("I didn't re-read the RTINGS tab").
+        rtings = self.window._new_tab(url="about:blank", return_tab=True)
+        rtings.setHtml(
+            "<title>The 6 Best Noise Cancelling Headphones - RTINGS.com</title>"
+            "<p>Sony WH-1000XM6: 31 hours.</p>",
+            QUrl("https://www.rtings.com/headphones"),
+        )
+        self.wait(lambda: rtings.url().host() == "www.rtings.com" and rtings.title())
+        self.window._switch_tab(self.window.tabs.index(self.tab))
+        self.wait(lambda: self.window.tabs[self.window.current_tab_index] is self.tab)
+        # Said where you type it, before you send.
+        self.assertEqual(
+            self.window.named_pages_words("Using my RTINGS tab, list the top 3"),
+            "your rtings.com tab",
+        )
+        self.assertEqual(self.window.named_pages_words("summarize this"), "")
+        self.service.external_tasks.add("connected-task")
+        self.sidebar._task_id = "connected-task"
+        sent = []
+        with patch.object(
+            self.service, "send_message", side_effect=lambda *a: sent.append(a)
+        ):
+            self.window._navigate_tab_to_url(
+                self.tab, "@ Using my RTINGS tab, list the top 3"
+            )
+            self.wait(lambda: sent)
+            # The tide pools in front go too when the question says so.
+            self.window._navigate_tab_to_url(
+                self.tab, "@ compare this page with my rtings tab"
+            )
+            self.wait(lambda: len(sent) == 2)
+            # Naming no other tab: the page in front, as always.
+            self.window._navigate_tab_to_url(self.tab, "@ summarize this")
+            self.wait(lambda: len(sent) == 3)
+        rtings_page = (
+            "[Attached tab: The 6 Best Noise Cancelling Headphones - RTINGS.com"
+            " — https://www.rtings.com/headphones]\nSony WH-1000XM6: 31 hours."
+        )
+        tides = (
+            "[This page: Tide pools — https://example.org/tides]\nAnemones and crabs."
+        )
+        self.assertEqual(
+            sent,
+            [
+                (
+                    "connected-task",
+                    "Using my RTINGS tab, list the top 3\n\n" + rtings_page,
+                ),
+                (
+                    "connected-task",
+                    f"compare this page with my rtings tab\n\n{tides}\n\n{rtings_page}",
+                ),
+                ("connected-task", f"summarize this\n\n{tides}"),
+            ],
+        )
+        self.service.external_tasks.discard("connected-task")
+
     def test_at_in_incognito_searches_your_words_and_says_agents_are_off(self):
         navigated = []
         with (
@@ -551,10 +611,16 @@ class AskAgentTests(unittest.TestCase):
                 send=True,
                 agent="claude",
                 follow_up=True,
+                tabs=[],
             )
             self.window._navigate_tab_to_url(self.tab, "@how fast?")
             ask.assert_called_with(
-                self.tab, question="how fast?", send=True, agent=None, follow_up=True
+                self.tab,
+                question="how fast?",
+                send=True,
+                agent=None,
+                follow_up=True,
+                tabs=[],
             )
             self.window._navigate_tab_to_url(self.tab, "@codex")
             ask.assert_called_with(self.tab, page="", agent="codex", follow_up=True)
@@ -571,6 +637,7 @@ class AskAgentTests(unittest.TestCase):
                 send=True,
                 agent=None,
                 follow_up=True,
+                tabs=[],
             )
             self.window._navigate_tab_to_url(self.tab, "@codex summarise this")
             ask.assert_called_with(
@@ -579,6 +646,7 @@ class AskAgentTests(unittest.TestCase):
                 send=True,
                 agent="codex",
                 follow_up=True,
+                tabs=[],
             )
         self.assertEqual(self.tab.url().toString(), "https://example.org/tides")
 
