@@ -107,8 +107,9 @@ FAILURES = {
 # button shows beside "Loading…".
 SLOW_MS = 3000
 # Pages whose <select>s stay the engine's own; every other page gets Steed's
-# choice controls (controls.js). The agent panel styles its own for now.
-NATIVE_SELECT_PAGES = frozenset({"agents"})
+# choice controls (controls.js). None now: the agent panel's agent, model and
+# spending lists are Steed's glass lists too (round 14).
+NATIVE_SELECT_PAGES = frozenset()
 
 
 def failure_text(name, reason, opened=False):

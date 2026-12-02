@@ -79,7 +79,7 @@
 .workspace .usage-ask { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 6px 0 0; }
 .workspace .usage-ask[hidden] { display: none; }
 .workspace .usage-ask label { margin: 0; font-size: var(--text-xs); color: var(--muted); }
-.workspace .usage-ask select { width: auto; min-height: 0; padding: 2px 6px; font-size: var(--text-xs); }
+.workspace .usage-ask .steed-select { width: auto; min-height: 26px; padding: 0 6px 0 8px; font-size: var(--text-xs); }
 
 /* The conversation column. */
 .workspace .chat { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
@@ -176,19 +176,17 @@
 .workspace .composer-box { display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 6px 6px 6px 4px;
   border-radius: 18px; }
 /* Under the text: the chat's agent (choose another for a new chat with it) and Send. */
-.workspace .composer-tools { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; min-width: 0; padding-left: 6px; }
+.workspace .composer-tools { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; min-width: 0; padding-left: 2px; }
 .workspace .composer-tools .send { margin-left: auto; }
-.workspace .agent-switch { width: auto; field-sizing: content; max-width: calc(100% - 48px); min-height: 28px; margin: 0; padding: 4px 21px 4px 9px;
-  border: 1px solid var(--border); border-radius: 999px; appearance: none; background-color: var(--surface); color: var(--ink);
-  font-size: var(--text-xs); text-overflow: ellipsis;
-  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
-  background-position: calc(100% - 13px) 52%, calc(100% - 9px) 52%; background-size: 4px 4px; background-repeat: no-repeat; }
-.workspace .agent-switch[hidden] { display: none; }
 /* The chat's agent and model share one row with Send, as for every agent:
-   the agent's name never shrinks, and a model too long for what is left is
-   shortened (its whole name shows when pointed at). */
-.workspace .composer-tools .agent-switch { flex: 0 1 auto; min-width: 0; }
-.workspace .composer-tools #chat-agent { flex-shrink: 0; }
+   Steed's glass lists (controls.js) as small pills. The agent's name never
+   shrinks; a model too long for what is left is shortened (its whole name
+   shows when pointed at, and in the open list). */
+.workspace .composer-tools .steed-select { flex: 0 1 auto; width: auto; min-width: 0; max-width: calc(100% - 48px);
+  min-height: 28px; margin: 0; padding: 0 5px 0 8px; gap: 2px; border-radius: var(--radius-full);
+  font-size: var(--text-xs); }
+.workspace .composer-tools .steed-select .steed-select-chevron { width: 10px; height: 10px; }
+.workspace .composer-tools [data-for=chat-agent] { flex-shrink: 0; }
 .workspace .composer-box textarea { min-height: 38px; max-height: 220px; padding: 9px 10px; resize: none; line-height: 1.45; }
 .workspace .composer-chips:not([hidden]) + textarea { padding-top: 6px; }
 .workspace .send { flex: none; display: grid; place-items: center; width: 36px; min-height: 36px; padding: 0; border-radius: 50%;
@@ -244,14 +242,11 @@
 .workspace .welcome .start-row .primary { flex: 1 1 120px; width: auto; max-width: none; margin: 0; }
 .workspace .welcome .model-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; max-width: 380px;
   margin-top: 8px; font-size: var(--text-sm); color: var(--muted); }
-/* Inside the panel: a model's hint ("Fable · most capable, slowest…") is cut
-   short in the closed box and shows whole in the open list. */
-.workspace .welcome .model-row .agent-pick { flex: 1 1 180px; max-width: 100%; }
-/* The agent's whole name shows: a long one takes a line of its own. */
-.workspace .welcome .agent-pick { flex: 1 1 auto; width: auto; max-width: 100%; text-overflow: ellipsis; border-radius: 999px; padding: 8px 34px 8px 14px; min-height: 38px;
-  appearance: none; border: 1px solid var(--border); background-color: var(--surface); color: var(--ink);
-  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
-  background-position: calc(100% - 19px) 52%, calc(100% - 14px) 52%; background-size: 5px 5px; background-repeat: no-repeat; }
+/* A new chat's agent and model: the agent's whole name shows (a long one
+   takes a line of its own); a model's hint is in the open list. */
+.workspace .welcome .steed-select { flex: 1 1 auto; width: auto; max-width: 100%; min-height: 38px; padding: 0 14px 0 16px;
+  border-radius: var(--radius-full); }
+.workspace .welcome .model-row .steed-select { flex: 1 1 180px; }
 .workspace .welcome .more-ways { display: flex; flex-wrap: wrap; gap: 4px 16px; max-width: 380px; }
 .workspace .welcome .more-ways button { width: auto; margin: 0; font-size: var(--text-sm); color: var(--accent); }
 .workspace .welcome .more-ways button:hover:enabled { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }

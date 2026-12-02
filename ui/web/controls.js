@@ -6,7 +6,7 @@
 // select.value or replaces its options and the control follows, and a choice
 // in the control sets the select and fires input and change as a person's
 // would. <select data-control="list|segmented"> picks one; <html
-// data-selects="native"> leaves a page's selects alone (the agent panel's).
+// data-selects="native"> leaves a page's selects alone.
 (() => {
   if (window.steedControls) return;
   const SEGMENTS = 4, SEGMENT_LABEL = 24, SEGMENT_TOTAL = 56;
@@ -187,7 +187,9 @@
       item.append(glyph(CHECK, 'steed-list-check'));
       const swatch = swatchOf(option);
       if (swatch) { const dot = document.createElement('span'); dot.className = 'steed-list-swatch'; dot.style.background = swatch; item.append(dot); }
-      const [title, detail] = parts(words(option));
+      // data-detail: a line under the name in the open list only (a model's
+      // name in the box, what it is for while choosing).
+      const [title, detail] = option.dataset.detail ? [words(option), option.dataset.detail] : parts(words(option));
       const lines = document.createElement('span'); lines.className = 'steed-list-text';
       const strong = document.createElement('span'); strong.className = 'steed-list-title'; strong.textContent = title; lines.append(strong);
       if (detail) { const small = document.createElement('span'); small.className = 'steed-list-detail'; small.textContent = detail; lines.append(small); }

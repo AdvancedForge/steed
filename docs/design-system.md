@@ -193,7 +193,10 @@ every Steed page, turn each one into:
   option), and labels like "Full: a glow in each site's colour" shown as a
   name over what it does. ↓ ↑ Enter or Space open it; ↓ ↑ Home End Page Up
   and Page Down move; letters jump (type-ahead); Enter or Space choose;
-  Escape closes without choosing (and goes no further); Tab leaves.
+  Escape closes without choosing (and goes no further); Tab leaves. An
+  option's `data-detail` is a line under its name in the open list only
+  (the agent panel's models: "Haiku" in the box, "fast and light, uses the
+  least" under it while choosing).
 
 Both are named by the select's `<label>` (`aria-labelledby`). The select
 stays in the page, hidden, as the source of truth: its id, value, options
@@ -201,9 +204,10 @@ and events are what the page's code and tests use. Setting `select.value`
 (or `selectedIndex`, or an option's `selected`), replacing its options,
 or disabling or hiding it shows in the control; a choice in the control
 sets the select and fires `input` and `change` as a person's would.
-`<select data-control="segmented">` or `"list"` picks one by hand;
-`<html data-selects="native">` leaves a page's selects alone (the agent
-panel's, for now: `NATIVE_SELECT_PAGES` in `ui/html_surface.py`);
+`<select data-control="segmented">` or `"list"` picks one by hand (the
+agent panel's agent, model and spending lists are lists, as small pills by
+the message box); `<html data-selects="native">` leaves a page's selects
+alone (`NATIVE_SELECT_PAGES` in `ui/html_surface.py`, empty now);
 `window.steedControls.enhance(select)` turns one on by hand.
 
 ### Dialogs
