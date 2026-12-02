@@ -2399,6 +2399,15 @@ class AgentSidebar(QDockWidget):
             self._attached = {}
         self._attached[task_id] = [tab]
 
+    def attach_tabs(self, task_id, tabs):
+        """Send these tabs' titles, addresses and text with the next message
+        in that chat, shown as chips by the message box (Compare with Other
+        Tabs); × leaves one out."""
+        if not hasattr(self, "_attached"):
+            self._attached = {}
+        self._attached[task_id] = list(tabs)
+        self._publish()
+
     def drop_attached(self, token):
         """× on a page Steed attached (Ask Agent About …): it stays behind."""
         tab = self._tab_tokens.get(token)

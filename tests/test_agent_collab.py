@@ -15,7 +15,8 @@ from test_ask_agent import FakeSidebar
 from browser.browser_window import BrowserWindow
 from services import agent_once
 from services.watches import then_prompt
-from ui.compare_tabs import CompareDialog, comparison
+from ui.agent_sidebar import AgentSidebar
+from ui.compare_tabs import COMPARE, CompareDialog
 from ui.desktop_notify import DesktopNotifier
 from ui.tab_organizer import OrganizeDialog, organize_prompt, parse_plan
 
@@ -43,14 +44,6 @@ class PartsTests(unittest.TestCase):
     def test_prompts_carry_only_what_is_needed(self):
         prompt = organize_prompt([("Flights\nto Oslo", "https://a.test/f")])
         self.assertIn("1. Flights to Oslo — https://a.test/f", prompt)
-        message = comparison(
-            [("A", "https://a.test/", "one\n\n\ntwo"), ("", "https://b.test/", "")]
-        )
-        self.assertIn("### 1. A\nhttps://a.test/\n\none\ntwo", message)
-        self.assertIn("### 2. https://b.test/", message)
-        self.assertTrue(message.endswith("\n\n"))  # Room for your question.
-        long = comparison([("A", "u", "x" * 50000)] * 2)
-        self.assertLess(len(long), 15000)
         watch = {"title": "Kettle", "url": "https://shop.test/k", "then": "buy it"}
         self.assertIn("I asked you to: buy it", then_prompt(watch, "It is $44."))
 
@@ -305,8 +298,11 @@ class CollabTests(unittest.TestCase):
         self.assertIn("Use any model", dialog.status.text())
         self.assertFalse(dialog.apply_button.isEnabled())
 
-    def test_compare_tabs_drafts_their_text_for_your_question(self):
-        self.pages(
+    def test_compare_tabs_attaches_them_to_a_clean_question(self):
+        # Round 11 (everyday): the message box filled with the pages' text
+        # and "call browser.read_tab…". The tabs go as chips; the box holds
+        # only the start of your question.
+        tabs = self.pages(
             ("Kettle A", "https://shop.test/a", "Steel, $40"),
             ("Kettle B", "https://shop.test/b", "Glass, $55"),
             ("Kettle C", "https://shop.test/c", "Copper, $90"),
@@ -318,14 +314,15 @@ class CollabTests(unittest.TestCase):
         for row in (0, 2):
             dialog.list.item(row).setCheckState(Qt.CheckState.Checked)
         dialog.list.item(1).setCheckState(Qt.CheckState.Unchecked)
-        with patch.object(BrowserWindow, "agent_message") as message:
+        with patch.object(self.service, "send_message") as send:
             dialog.compare()
-            self.wait(lambda: message.called)
-        text = message.call_args.args[0]
-        self.assertIn("Steel, $40", text)
-        self.assertIn("Copper, $90", text)
-        self.assertNotIn("Glass", text)  # Only the tabs you tick.
-        self.assertNotIn("send", message.call_args.kwargs)
+        send.assert_not_called()  # Nothing goes before you send it.
+        self.assertEqual(self.sidebar.drafts, [COMPARE])
+        self.assertEqual(self.sidebar.prepared, True)  # Yours to finish.
+        self.assertEqual(self.sidebar.focused, 1)
+        # Only the tabs you ticked, in the order of the tab strip.
+        self.assertEqual(self.sidebar.attached, [("new-task", [tabs[0], tabs[2]])])
+        self.assertEqual(dialog.result(), dialog.DialogCode.Accepted)
 
     def test_summarise_ticks_every_tab_and_sends_at_once(self):
         self.pages(
@@ -399,6 +396,67 @@ class CollabTests(unittest.TestCase):
         self.assertEqual(dialog.status.text(), "You already have two chats going.")
         self.assertFalse(dialog.result())
         dialog.reject()
+
+
+class CompareInChatTests(unittest.TestCase):
+    """Compare with Other Tabs in the real agent sidebar: chips and a clean
+    message box; the pages' text goes only when you send."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = application()
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        keep_directory(self.directory)
+        self.home = patch("pathlib.Path.home", return_value=Path(self.directory.name))
+        self.home.start()
+        self.window = BrowserWindow()
+        self.window.show()
+        self.service = self.window.profile_manager.registry.tasks
+
+    def tearDown(self):
+        self.window.close()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self.home.stop()
+
+    wait = CollabTests.wait
+    pages = CollabTests.pages
+
+    def test_the_message_box_shows_your_question_and_the_tabs_as_chips(self):
+        self.pages(
+            ("Kettle A", "https://shop.test/a", "Steel, $40"),
+            ("Kettle B", "https://shop.test/b", "Copper, $90"),
+        )
+        self.window._toggle_agent_sidebar(True)
+        sidebar = self.window.agent_sidebar
+        self.assertIsInstance(sidebar, AgentSidebar)
+        task = self.service._create("A connected chat").task_id
+        self.service.external_connection(task, True)
+        sidebar.refresh()
+        sidebar.select_task(task)
+        dialog = CompareDialog(self.window)
+        for row in range(2):
+            dialog.list.item(row).setCheckState(Qt.CheckState.Checked)
+        dialog.compare()
+        self.assertEqual(sidebar.draft, COMPARE)
+        tokens = sidebar.state["attached_pages"]
+        titles = {m["id"]: m["title"] for m in sidebar.state["mention_tabs"]}
+        self.assertEqual(sorted(titles[t] for t in tokens), ["Kettle A", "Kettle B"])
+        self.assertNotIn("Steel", sidebar.draft)
+        self.assertNotIn("read_tab", sidebar.draft)
+        # You finish the question and send: the pages go with it.
+        sidebar.set_draft(COMPARE + "which boils faster?")
+        sidebar.send_message()
+        self.wait(lambda: self.service.messages.read(task)["messages"])
+        (message,) = self.service.messages.read(task)["messages"]
+        text = message["text"]
+        self.assertTrue(text.startswith("Compare these tabs: which boils faster?"))
+        self.assertIn("[Attached tab: Kettle A — https://shop.test/a]", text)
+        self.assertIn("[Attached tab: Kettle B — https://shop.test/b]", text)
+        self.assertIn("Steel, $40", text)
+        self.assertIn("Copper, $90", text)
+        self.assertNotIn(task, sidebar._attached)  # Sent once.
 
 
 if __name__ == "__main__":

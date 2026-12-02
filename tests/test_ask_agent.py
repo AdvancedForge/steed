@@ -59,6 +59,9 @@ class FakeSidebar:
     def attach_quote(self, task_id, quote, words=""):
         self.quotes.append((task_id, quote, words))
 
+    def attach_tabs(self, task_id, tabs):
+        self.attached.append((task_id, list(tabs)))
+
 
 class Shop(BaseHTTPRequestHandler):
     """A product page, and an address that no longer exists (a 404 with the
