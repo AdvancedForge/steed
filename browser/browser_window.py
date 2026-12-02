@@ -428,6 +428,26 @@ class BrowserTab(webengine.View):
     # shown (ui/page_sleep.release_under): never seen, it kept a view's drawing
     # and a page process of its own.
     page_released = False
+    # Its empty page is loading again before the tab goes where it was sent
+    # (ui/page_sleep.keep_under); where it was sent waits (after_waking).
+    waking = False
+    after_waking = None
+
+    def setUrl(self, url):
+        if self.waking:
+            from ui import page_sleep
+
+            page_sleep.when_awake(self, lambda: webengine.View.setUrl(self, url))
+            return
+        super().setUrl(url)
+
+    def load(self, *request):
+        if self.waking:
+            from ui import page_sleep
+
+            page_sleep.when_awake(self, lambda: webengine.View.load(self, *request))
+            return
+        super().load(*request)
 
     def showEvent(self, event):
         if self.page_released:
@@ -6899,7 +6919,10 @@ class BrowserWindow(QMainWindow):
         if getattr(tab, "agent_panel", False):
             self._return_agent_sidebar(tab)
         history = tab.history()
-        history.goToItem(history.itemAt(target))
+        from ui import page_sleep
+
+        # Once an empty page that went has loaded again (page_sleep).
+        page_sleep.when_awake(tab, lambda: history.goToItem(history.itemAt(target)))
         shown = steed_history.at(tab, target)
         if shown is not None:
             # The Steed page kept there, at once: never the empty page.
@@ -9084,7 +9107,8 @@ class BrowserWindow(QMainWindow):
             self._update_loading_indicator()
 
     def _on_load_started(self, tab):
-
+        if tab.waking:
+            return  # Its empty page loading again (page_sleep.keep_under).
         tab.is_loading = True
         tab.load_settled = False
         self._watch_long_load(tab)
@@ -9480,8 +9504,8 @@ class BrowserWindow(QMainWindow):
         return self._present_dialog(dialog, modal=False)
 
     def _on_load_finished(self, tab: BrowserTab, ok: bool):
-        if self._closing or tab not in self.tabs:
-            return
+        if self._closing or tab not in self.tabs or tab.waking:
+            return  # Gone, or its empty page back (page_sleep.keep_under).
         if ok and self.config.get("remember_pages", False):
             QTimer.singleShot(2500, lambda: self._remember_page(tab))
         if ok and self.config.get("tab_previews", True) and not tab.workspace_name:

@@ -394,6 +394,50 @@ class ManagementPageTests(unittest.TestCase):
         profile = window.profile_manager.current_profile_name
         self.wait_for(lambda: site_host(address) in pages.icons(profile))
 
+    def test_a_website_typed_where_a_steed_page_was_finishes_loading_as_itself(self):
+        # Qt 6.11: the empty page under a Steed page is let go (unloaded);
+        # sent to a website after that, its load reported finishing as the
+        # old about:blank, never as the site, so what runs once a page has
+        # loaded (extensions' onCompleted, the password assistant, Reader
+        # View's check, focus) never ran for the first site typed into a
+        # former Settings tab.
+        type(self).page_fixtures = {
+            "/loaded": b"<html><head><title>Loaded</title></head>"
+            b"<body><p>Loaded</p></body></html>",
+        }
+        window, tab, host = self.opened("settings")
+        self.wait_for(lambda: tab.page_released)  # Its empty page went.
+        address = self.origin + "/loaded"
+        finished = []
+        events = []
+        loaded = []
+        real_event = window._navigation_event
+        real_loaded = window.password_assistant.page_loaded
+
+        def event(target, name, *rest):
+            if target is tab:
+                events.append((name, target.url().toString()))
+            return real_event(target, name, *rest)
+
+        def page_loaded(target, ok):
+            if target is tab:
+                loaded.append((ok, target.url().toString()))
+            return real_loaded(target, ok)
+
+        tab.loadFinished.connect(
+            lambda ok: finished.append((ok, tab.page().url().toString()))
+        )
+        with (
+            patch.object(window, "_navigation_event", event),
+            patch.object(window.password_assistant, "page_loaded", page_loaded),
+        ):
+            window._navigate_tab_to_url(tab, address)
+            self.wait_for(lambda: tab.title() == "Loaded")
+            self.wait_for(lambda: (True, address) in finished, timeout=8)
+            self.assertIn(("onCompleted", address), events)
+            self.assertIn((True, address), loaded)
+        self.assertTrue(tab.load_succeeded)
+
     def test_back_to_settings_left_for_a_website_finds_where_you_were(self):
         # Settings at a section, a page shown in its place (Watches), then a
         # website: Back finds Watches, Back again Settings at that section.
