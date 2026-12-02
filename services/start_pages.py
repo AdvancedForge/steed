@@ -2249,6 +2249,11 @@ html:has(body.onboarding) { scrollbar-gutter: stable; }
 .step .tile.glass .tile-art { background: linear-gradient(135deg, color-mix(in srgb, #fff 35%, transparent), color-mix(in srgb, #fff 8%, transparent)),
   linear-gradient(160deg, #577590, #f3722c); }
 .step .actions { display: flex; gap: 10px; margin-top: 26px; flex-wrap: wrap; }
+/* A step's own way on (Next, Start browsing) stays at the foot of the window
+   however long the step, on a band of the page's colour: at 1280×800 two
+   reviewers scrolled to find Next (r11). */
+.step > .actions:last-of-type { position: sticky; bottom: 0; z-index: 2; padding: 16px 0 18px;
+  margin-bottom: -18px; background: linear-gradient(to bottom, transparent, var(--bg) 16px); }
 /* Beside the step names, so it is in reach on every step: a button you
    see, not a small link in the corner. */
 .onboard .skip { position: absolute; top: 0; right: 24px; padding: 6px 14px; border-radius: 999px;

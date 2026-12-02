@@ -263,6 +263,48 @@ class TipTests(unittest.TestCase):
         window._navigate_to_url("http://127.0.0.1:9/")
         self.assertIsNone(window._tip)
 
+    def test_welcomes_buttons_are_in_view_on_every_step(self):
+        # At 1280×800 Next was below the fold on the questions and the agent
+        # step (ai and everyday reviews, r11): each step's way on stays in
+        # view at the foot of the window.
+        window = self.window
+        window.resize(1280, 800)
+        tab = window._new_tab(url="steed:welcome", return_tab=True)
+        self.wait(lambda: tab.url().host() == "welcome" and not tab.page().isLoading())
+
+        def js(source):
+            out = []
+            tab.page().runJavaScript(source, out.append)
+            self.wait(lambda: bool(out))
+            return out[0]
+
+        self.wait(lambda: js("innerHeight") > 400)
+        for step in ("look", "you", "bring", "agent", "tour"):
+            tab.setUrl(QUrl(f"steed://welcome/#{step}"))  # As Next does.
+            self.wait(lambda step=step: js(f"location.hash === '#{step}'"))
+            js("scrollTo(0, 0); true")
+            # Once the step has slid in (it rises 10 px as it shows).
+            self.wait(
+                lambda: js(
+                    "document.getAnimations().every(a => a.playState !== 'running')"
+                )
+            )
+            box = js(
+                "(() => { const row = [...document.querySelectorAll("
+                f"'#{step} > .actions')].pop(); const r = row.getBoundingClientRect();"
+                " return [r.top, r.bottom, innerHeight,"
+                " document.documentElement.scrollHeight]; })()"
+            )
+            top, bottom, height, page = box
+            self.assertGreaterEqual(top, 0, (step, box))
+            self.assertLessEqual(bottom, height + 1, (step, box))
+        # A long step still scrolls (the questions): its buttons stay put.
+        tab.setUrl(QUrl("steed://welcome/#you"))
+        self.wait(lambda: js("location.hash === '#you'"))
+        self.assertGreater(
+            js("document.documentElement.scrollHeight"), js("innerHeight")
+        )
+
     def test_welcome_reads_as_one_page_on_every_step(self):
         from services.start_pages import assistant_cards, display_url
 
