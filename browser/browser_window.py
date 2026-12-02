@@ -1160,6 +1160,14 @@ class BrowserWindow(QMainWindow):
         settings_action.setShortcut(QKeySequence("Ctrl+,"))
         settings_action.triggered.connect(self._open_settings)
         general_menu.addAction(settings_action)
+        # Steed's about:config: found in the command palette (">config"),
+        # kept out of the menu (menu_layout.PALETTE_ONLY); Settings →
+        # Everything lists it too.
+        config_action = QAction("Every Setting by Name (steed:config)…", self)
+        config_action.triggered.connect(
+            lambda: self._new_tab(url="steed:config", return_tab=True)
+        )
+        general_menu.addAction(config_action)
         style_action = QAction("Page Style…", self)
         style_action.triggered.connect(self._open_page_style)
         view_menu.addAction(style_action)

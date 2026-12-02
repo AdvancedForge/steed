@@ -41,6 +41,7 @@ KEYWORDS = {
     "Liquid Glass": "transparent translucent theme appearance",
     "Memory & Performance…": "task manager ram processes sleep unload tabs saver",
     "Settings…": "preferences options configuration",
+    "Every Setting by Name (steed:config)…": "about:config advanced preferences prefs",
     "Keyboard Shortcuts…": "keys hotkeys keybindings keymap",
     "Reader View": "reading mode article",
     "User Scripts & Styles…": "userchrome usercontent css greasemonkey",
