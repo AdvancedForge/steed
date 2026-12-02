@@ -217,10 +217,14 @@ class HtmlDialog(QDialog):
         self.surface = HtmlSurface(
             "dialog",
             self,
-            label="settings",
+            label="dialog",
             command_limit=650000,
             title=source.windowTitle(),
         )
+        # A dialog of its own can always be closed, whatever its page does:
+        # Close beside "Loading…" when the page is slow, and beside what
+        # failed when it fails (Escape closes it too).
+        self.surface.closable = not (workspace or embedded)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(1, 1, 1, 1)
         layout.addWidget(self.surface)
@@ -236,6 +240,8 @@ class HtmlDialog(QDialog):
         self.surface.command.connect(self.command)
         self.surface.reloading.connect(self.reload)
         self.surface.drawn.connect(self._take_keyboard)
+        self.surface.failed.connect(self._page_failed)
+        self.surface.close_requested.connect(self._close_from_fallback)
         source.finished.connect(self.source_done)
         self.sensitive_signal = None
         if getattr(source, "html_sensitive_updates", False):
@@ -265,6 +271,16 @@ class HtmlDialog(QDialog):
         super().showEvent(event)
         if hasattr(self, "surface") and not self.closed:
             self.publish()
+            if self.isWindow() and getattr(self.source, "takes_keyboard", True):
+                if self.surface.stack.currentWidget() is not self.surface.view:
+                    # Until its page shows, the keyboard waits here, where
+                    # Escape closes the dialog (a page that never comes
+                    # would take it and give nothing back).
+                    self.surface.setFocus(Qt.FocusReason.ActiveWindowFocusReason)
+                if self.isModal():
+                    # A modal dialog is the window you answer: what you
+                    # type goes to it, not to the window it blocks.
+                    self.activateWindow()
         # A dialog of its own (not a page in a tab) arrives like menus do.
         colors = getattr(getattr(self.owner, "address_bar", None), "colors", {})
         if (
@@ -288,8 +304,33 @@ class HtmlDialog(QDialog):
         ):
             return
         focus = QApplication.focusWidget()
-        if focus is None or not self.isAncestorOf(focus):
+        if (
+            focus is None
+            or not self.isAncestorOf(focus)
+            or focus is self.surface
+            or self.surface.fallback.isAncestorOf(focus)
+        ):
             self.surface.view.setFocus(Qt.FocusReason.ActiveWindowFocusReason)
+
+    def _page_failed(self, _reason):
+        """Its page failed: a dialog of its own offers Close (Enter or
+        Escape), beside Try again, rather than leaving a modal dialog
+        nothing can close (round 11: "Loading…", then "could not load",
+        and the whole window stuck)."""
+        if self.closed or not self.surface.closable:
+            return
+        button = self.surface.close_button
+        button.setDefault(True)
+        if self.isWindow() and getattr(self.source, "takes_keyboard", True):
+            button.setFocus(Qt.FocusReason.ActiveWindowFocusReason)
+
+    def _close_from_fallback(self):
+        if self.closed:
+            return
+        if self.on_close is not None:
+            self.on_close()
+        else:
+            self.reject()
 
     def _press_default(self):
         """Enter in a field also presses the dialog's default button (else
@@ -700,6 +741,8 @@ class HtmlDialog(QDialog):
         )
         from ui.management_pages import SHARED_PAGES
 
+        # What it is called if its page fails ("“Edit Bookmark” couldn't…").
+        self.surface.title = self.source.windowTitle()
         self.surface.publish(
             {
                 "context": self.context,
@@ -1042,6 +1085,15 @@ class HtmlDialog(QDialog):
         if event.key() == Qt.Key.Key_Escape and self.on_close is not None:
             self.on_close()
             event.accept()
+            return
+        if (
+            event.key() == Qt.Key.Key_F4
+            and event.modifiers() == Qt.KeyboardModifier.AltModifier
+            and self.isWindow()
+        ):
+            # The window's close, where no window manager takes Alt+F4.
+            event.accept()
+            self.close()
             return
         super().keyPressEvent(event)
 

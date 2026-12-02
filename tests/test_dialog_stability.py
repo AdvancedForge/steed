@@ -5,6 +5,8 @@ waiting, froze the whole browser: the "Close a chat?" question it asked
 showed "Loading…" and then "could not load", and nothing closed it.
 """
 
+import os
+import signal
 import tempfile
 import time
 import unittest
@@ -12,14 +14,17 @@ from pathlib import Path
 from unittest.mock import patch
 
 import test_live_tabs as live_fixture
-from PyQt6.QtCore import QCoreApplication, QEvent, QTimer, QUrl
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtCore import QCoreApplication, QEvent, Qt, QTimer, QUrl
+from PyQt6.QtTest import QTest
+from PyQt6.QtWidgets import QApplication, QDialog
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import webengine
 from browser.browser_window import BrowserWindow
+from ui import html_surface
 from ui.agent_sidebar import AgentSidebar
 from ui.compare_tabs import CompareDialog
+from ui.html_surface import _LocalPage
 from ui.prompts import MessageBox
 
 
@@ -220,6 +225,118 @@ class AskedInAnswerTests(WindowTests):
         self.wait(lambda: len(answered) == 2)
         self.assertEqual(answered, [True, "Close “Horse”"])
         self.assertFalse(webengine.answering())
+
+
+class FailingPageTests(WindowTests):
+    """A dialog whose page fails, crashes or never comes says what failed,
+    in plain words, and closes: with its Close button, Escape or the
+    window's close. The browser is never left under a modal dialog that
+    nothing closes."""
+
+    def asked(self, box, then):
+        """Ask box as a modal question; then(host) once its host is up
+        (inside the question's own wait), and the question's result. One
+        that nothing closes fails the test after a while, not hangs it."""
+        seen = []
+
+        def look():
+            host = getattr(box, "_html_host", None)
+            if host is None or not host.isVisible():
+                QTimer.singleShot(20, look)
+                return
+            seen.append(host)
+            then(host)
+
+        def give_up():
+            host = getattr(box, "_html_host", None)
+            if host is not None and not host.closed:
+                stuck.append(True)
+                host.reject()
+
+        stuck = []
+        limit = QTimer()
+        limit.setSingleShot(True)
+        limit.timeout.connect(give_up)
+        limit.start(10000)
+        QTimer.singleShot(0, look)
+        result = box.exec()
+        limit.stop()
+        self.assertEqual(stuck, [], "nothing closed the dialog")
+        self.assertEqual(len(seen), 1)
+        return seen[0], result
+
+    def test_a_dialog_whose_page_crashes_says_so_and_closes(self):
+        box = self.question()
+        box.show()
+        host = box._html_host
+        self.wait(lambda: host.surface.opened)
+        os.kill(host.surface.page.renderProcessPid(), signal.SIGKILL)
+        self.wait(lambda: host.surface.failure)
+        surface = host.surface
+        self.assertEqual(
+            surface.notice.text(),
+            "“Close a chat?” stopped: its page was stopped, perhaps to free memory.",
+        )
+        self.assertNotIn("interface", surface.notice.text())
+        self.assertIs(surface.stack.currentWidget(), surface.fallback)
+        self.assertTrue(surface.retry.isVisible())
+        self.assertEqual(surface.retry.text(), "Try again")
+        self.assertTrue(surface.close_button.isVisible())
+        # The keyboard is on Close (Enter presses it); Escape closes too.
+        self.assertIs(host.focusWidget(), surface.close_button)
+        self.assertTrue(surface.close_button.isDefault())
+        QTest.keyClick(surface.close_button, Qt.Key.Key_Escape)
+        self.assertTrue(host.closed)
+        self.assertFalse(box.isVisible())
+        self.assertIsNone(box.clickedButton())  # Cancel: nothing was chosen.
+
+    def test_a_modal_dialog_whose_page_fails_closes_with_its_button(self):
+        def fail(host):
+            host.surface.page.loadFinished.emit(False)
+            texts.append(host.surface.notice.text())
+            host.surface.close_button.click()
+
+        texts = []
+        host, result = self.asked(self.question(), fail)
+        self.assertEqual(
+            texts, ["“Close a chat?” couldn't open: its page didn't load."]
+        )
+        self.assertEqual(result, QDialog.DialogCode.Rejected)
+        self.assertTrue(host.closed)
+        self.assertIsNone(QApplication.activeModalWidget())
+
+    def test_a_modal_dialog_whose_page_never_comes_closes_with_escape(self):
+        # The round 11 freeze: "Loading…" for good. Close shows after a
+        # moment; Escape closes it at any time, and so does Alt+F4.
+        def stuck(host):
+            surface = host.surface
+            self.assertEqual(surface.notice.text(), "Loading…")
+            self.assertFalse(surface.close_button.isVisible())
+
+            def later():
+                shown.append(surface.close_button.isVisible())
+                QTest.keyClick(host.focusWidget() or host, Qt.Key.Key_Escape)
+
+            QTimer.singleShot(400, later)
+
+        shown = []
+        with (
+            patch.object(_LocalPage, "setHtml", lambda *_: None),
+            patch.object(html_surface, "SLOW_MS", 200),
+        ):
+            host, result = self.asked(self.question(), stuck)
+        self.assertEqual(shown, [True])
+        self.assertEqual(result, QDialog.DialogCode.Rejected)
+        self.assertIsNone(QApplication.activeModalWidget())
+        with patch.object(_LocalPage, "setHtml", lambda *_: None):
+            host, result = self.asked(
+                self.question(),
+                lambda host: QTest.keyClick(
+                    host, Qt.Key.Key_F4, Qt.KeyboardModifier.AltModifier
+                ),
+            )
+        self.assertTrue(host.closed)
+        self.assertIsNone(QApplication.activeModalWidget())
 
 
 if __name__ == "__main__":

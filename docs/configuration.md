@@ -109,6 +109,14 @@ rendering replacement state. Live task pages keep their separate website engine
 below HTML controls, without receiving the management bridge. Website-chat paste
 hides the presenter first, and closing the preview clears its private draft.
 
+A dialog whose page fails to load, crashes or never comes says what failed in
+plain words ("“Close a chat?” couldn't open: its page didn't load.", or
+"…stopped: its page crashed" once it had shown) with **Try again** and
+**Close**; a page still loading after three seconds shows **Close** beside
+"Loading…". Escape closes such a dialog at any time, and so does its window's
+close (Alt+F4 where no window manager takes it), so a modal dialog never holds
+the browser.
+
 OS file/directory pickers remain native. Startup failures and the emergency
 **Ctrl+Alt+Shift+R** appearance reset retain a native recovery path so broken CSS
 or an unavailable HTML engine cannot prevent recovery. Browser menus and browser
