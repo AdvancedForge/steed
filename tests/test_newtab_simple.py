@@ -1081,6 +1081,78 @@ class SimpleNewTabTests(unittest.TestCase):
         inside = f"{gear}.querySelector('.panel').click(); {gear}.open"
         self.wait(lambda: self.js(tab, f"{gear}.open = true; {inside}"))
 
+    def test_the_search_hint_reads_over_any_picture(self):
+        # The hint was pale grey on a busy photo, barely readable (design
+        # review, 2026-12-02): over a white or a black picture, in light or
+        # dark, with glass or not, it reads at 4.5:1 or more on the pill.
+        import base64
+        import re
+
+        from PyQt6.QtCore import QBuffer, QIODevice
+
+        from ui.contrast import contrast
+
+        styles = self.window.profile_manager.registry.page_style
+        hint = (
+            "(() => { const i = document.querySelector('.search input'),"
+            " s = getComputedStyle(i, '::placeholder'), r = document"
+            ".querySelector('.search').getBoundingClientRect(); return [s.color,"
+            " s.opacity, r.right, r.top + r.height / 2, innerWidth,"
+            " document.fonts.status]; })()"
+        )
+        found = {}
+        for shade in ("#ffffff", "#000000"):
+            picture = QImage(64, 64, QImage.Format.Format_RGB32)
+            picture.fill(QColor(shade))
+            buffer = QBuffer()
+            buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+            picture.save(buffer, "PNG")
+            data = "data:image/png;base64," + base64.b64encode(
+                bytes(buffer.data())
+            ).decode("ascii")
+            settings = self.pages.state("global")["settings"]
+            self.pages.configure(
+                "global", {**settings, "background": "image", "image": data}
+            )
+            for theme in ("light", "dark"):
+                for glass in (False, True):
+                    styles.save(
+                        "global",
+                        {**styles.get("global"), "theme": theme, "glass": glass},
+                    )
+                    tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+                    self.loaded(tab)
+                    self.wait(lambda tab=tab: self.js(tab, hint)[5] == "loaded")
+                    self.settle(1.0)  # The pill's arrival, and its glass.
+                    color, opacity, right, middle, width, _ = self.js(tab, hint)
+                    shot = tab.grab().toImage()
+                    scale = shot.width() / width
+                    # The pill's own colour, at its right end (nothing written).
+                    under = shot.pixelColor(
+                        int((right - 40) * scale), int(middle * scale)
+                    )
+                    red, green, blue, *alpha = (
+                        float(n) for n in re.findall(r"[\d.]+", color)
+                    )
+                    if color.startswith("color(srgb"):  # A mix: 0 to 1.
+                        red, green, blue = (255 * n for n in (red, green, blue))
+                    alpha = (alpha[0] if alpha else 1.0) * float(opacity)
+                    seen = QColor(
+                        *(
+                            round(alpha * part + (1 - alpha) * back)
+                            for part, back in (
+                                (red, under.red()),
+                                (green, under.green()),
+                                (blue, under.blue()),
+                            )
+                        )
+                    )
+                    found[(shade, theme, glass)] = round(
+                        contrast(seen.name(), under.name()), 2
+                    )
+        weak = {key: ratio for key, ratio in found.items() if ratio < 4.5}
+        self.assertEqual(weak, {}, found)
+
     def test_the_customize_panel_never_covers_the_search_box_or_chips(self):
         # The gear's panel opened over the search box and the errands you
         # were tuning (design review, 2026-12-02): it opens beside the page,

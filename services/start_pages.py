@@ -2199,7 +2199,11 @@ body.glass .search::before { content: ""; position: absolute; inset: 0; pointer-
   background-size: 100% 100%, 260% 100%; animation: steed-sheen 9s ease-in-out infinite; }
 @keyframes steed-sheen { 0%, 100% { background-position: 0 0, 120% 0; } 50% { background-position: 0 0, -20% 0; } }
 body.glass .search input { color: inherit; position: relative; }
-body.glass .search input::placeholder { color: inherit; opacity: .72; }
+body.glass .search input::placeholder { color: inherit; opacity: .86; }
+/* Glass, but smoked in the page's own colour under the gloss, so the hint
+   still reads over a white or black photo. */
+body.glass .search { background: linear-gradient(160deg, var(--glass), var(--glass-low)),
+  color-mix(in srgb, var(--canvas) 78%, transparent); }
 body.glass .wordmark { text-shadow: 0 1px 0 #ffffff59, 0 8px 32px #00000040; }
 body.glass .corner .icon:hover, body.glass .browser-menu > summary:hover { transform: scale(1.06); }
 body.glass .corner .icon, body.glass .browser-menu > summary { transition: transform .35s cubic-bezier(.25, 1.6, .45, 1); }
@@ -2232,16 +2236,19 @@ REFRACT_SVG = (
 LUMEN_CSS = """
 body { font-family: var(--steed-font, "Mona Sans", system-ui, sans-serif); font-weight: 450; -webkit-font-smoothing: antialiased; }
 .wordmark { font-family: var(--steed-display-font, "Mona Sans Expanded", "Mona Sans", system-ui, sans-serif); font-weight: 800; letter-spacing: -.035em; font-size: clamp(64px, 10vw, 112px); }
+/* A field is solid: the pill is the page's raised colour, nearly opaque and
+   frosted, so its hint reads at 4.5:1 over any photo, white or black (it
+   was pale grey on a busy one: design review, 2026-12-02). */
 .search { height: 58px; border-radius: 29px; border: 1px solid color-mix(in srgb, #fff 16%, transparent);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 78%, transparent), color-mix(in srgb, var(--surface) 62%, transparent));
-  backdrop-filter: blur(22px) saturate(1.4);
+  background: color-mix(in srgb, var(--raised) 88%, transparent);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent), 0 18px 50px -18px #000a;
   transition: box-shadow .4s cubic-bezier(.22, 1, .36, 1), border-color .3s, transform .5s cubic-bezier(.22, 1, .36, 1); }
 .search:focus-within { border-color: color-mix(in srgb, var(--accent) 70%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 26%, transparent), 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent),
     0 0 32px -14px var(--accent), 0 18px 50px -18px #000a; transform: translateY(-1px) scale(1.01); }
 .search input { font-weight: 500; }
-.search input::placeholder { color: var(--muted); font-weight: 450; }
+.search input::placeholder { color: var(--text-secondary); font-weight: 450; }
 .corner .icon, .browser-menu > summary { transition: background-color .2s, transform .35s cubic-bezier(.34, 1.45, .64, 1); }
 .corner .icon:hover, .browser-menu > summary:hover { transform: scale(1.08); }
 html:not([data-effects=minimal]) body::before { transition: background-image .9s ease; }

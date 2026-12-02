@@ -754,7 +754,9 @@ up). In the panel you can choose:
   settings); the pin again unpins one, and its × removes it. Not in incognito.
   **All New Tab settings…** has the same switch.
 - **Hint in the search box** (shown): *Search or enter a web address* in the
-  box until you type; *Hidden* leaves it empty over the picture. Incognito's
+  box until you type; *Hidden* leaves it empty over the picture. The box is
+  nearly solid and frosted (smoked glass with Liquid glass), so the hint
+  reads at 4.5:1 or more over any photo, white or black. Incognito's
   box always says it. **All New Tab settings…** has the same switch.
 - **Settings button**: the gear as its own button, or *In the ☰ menu*, where
   Customize New Tab is the first row of the menu and opens the same panel in
