@@ -706,7 +706,9 @@ up). In the panel you can choose:
   sections under the search box as cards, in your order: bookmarks, recently
   closed, recent visits, news. Classic's name is smaller and higher and its
   sites one row, so the cards fit a 1280×800 window; each card shows as many
-  rows as the window has room for (six there, every one on a tall screen). A Background image section makes your image
+  rows as the window has room for (six there, every one on a tall screen).
+  The Bookmarks card's **+** adds a bookmark and its **⋯** opens them all;
+  News's **↻** fetches it again (each named when you point at it). A Background image section makes your image
   the background; a minimal Classic page leaves out the name. Once you have
   more than one profile, both layouts say which one the window uses
   (**Profile: Work**, top left; its tooltip says what that means).

@@ -1138,7 +1138,8 @@ class StartPages(QObject):
                         "Bookmarks",
                         [(b["title"], b["url"]) for b in state["bookmarks"][:24]],
                         "Save a page with Ctrl+D.",
-                        ' <a href="steed://action/bookmark">Add</a> · <a href="steed://action/bookmarks">Manage all</a>',
+                        card_button("bookmark", "Add a bookmark", "add")
+                        + card_button("bookmarks", "Manage all bookmarks", "more"),
                     )
                 )
             elif module == "recent":
@@ -1538,7 +1539,7 @@ class StartPages(QObject):
             "News",
             items,
             status,
-            ' <a href="steed://action/refresh-news">Refresh</a>',
+            card_button("refresh-news", "Refresh the news", "refresh"),
             identifier="news",
         )
 
@@ -2495,9 +2496,19 @@ main.with-sections .top-sites { margin-top: 18px; max-width: none; flex-wrap: no
 .sections .card { padding: 18px 20px; border-radius: 20px; color: var(--ink);
   background: color-mix(in srgb, var(--surface) 86%, transparent); border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
   backdrop-filter: blur(22px) saturate(1.4); box-shadow: 0 18px 50px -24px #0008; }
-.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; }
 .section-head h2 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
-.section-actions { font-size: 13px; color: var(--muted); } .section-actions a { color: var(--accent); }
+/* A card's own actions: icon buttons, named on hover (underlined "Add ·
+   Manage all" links were squeezed into the header: design review,
+   2026-12-02). */
+.section-actions { display: flex; gap: 2px; margin-right: -6px; }
+.card-button { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-control);
+  color: var(--text-secondary);
+  transition: background-color var(--motion-micro) var(--ease-enter), color var(--motion-micro) var(--ease-enter); }
+.card-button:hover { background: var(--accent-soft); color: var(--text-primary); }
+.card-button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.card-button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round; }
 .card .links { list-style: none; margin: 10px -8px 0; padding: 0; }
 .card .links a { display: flex; justify-content: space-between; gap: 12px; padding: 7px 8px; border-radius: 10px;
   color: var(--ink); text-decoration: none; font-size: 14px; }
@@ -2508,8 +2519,8 @@ main.with-sections .top-sites { margin-top: 18px; max-width: none; flex-wrap: no
 body.glass .sections .card { color: inherit; background: var(--glass-panel); border-color: var(--glass-edge);
   backdrop-filter: blur(30px) saturate(200%); box-shadow: inset 0 1px 0 var(--glass-shine), 0 12px 36px #00000033; }
 body.glass.scrim .sections .card { background: #14182466; }
-body.glass .card .links a, body.glass .section-actions a { color: inherit; }
-body.glass .card p, body.glass .card .arrow, body.glass .section-actions { color: inherit; opacity: .8; }
+body.glass .card .links a, body.glass .card-button { color: inherit; }
+body.glass .card p, body.glass .card .arrow { color: inherit; opacity: .8; }
 """
 
 
@@ -2794,6 +2805,24 @@ def newtab_menu(extra="", open_=False, agents=True):
         + links
         + '<a href="steed://style/">Style</a><hr>'
         + '<a href="steed://settings/">Open in Settings</a></div></details>'
+    )
+
+
+# A card's icon buttons (+, ⋯, ↻).
+CARD_ICONS = {
+    "add": '<path d="M12 5v14M5 12h14"/>',
+    "more": '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/>'
+    '<circle cx="19" cy="12" r="1.2"/>',
+    "refresh": '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+}
+
+
+def card_button(action, label, icon):
+    """An icon button in a card's header: a Steed action, named on hover."""
+    return (
+        f'<a class="card-button" href="steed://action/{action}" title="{label}"'
+        f' aria-label="{label}"><svg viewBox="0 0 24 24" aria-hidden="true">'
+        f"{CARD_ICONS[icon]}</svg></a>"
     )
 
 

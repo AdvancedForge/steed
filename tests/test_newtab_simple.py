@@ -345,6 +345,44 @@ class SimpleNewTabTests(unittest.TestCase):
         for other in ("Your space.", "<header>", "<footer>"):
             self.assertNotIn(other, classic)
 
+    def test_card_headers_have_icon_buttons(self):
+        # "Add · Manage all" were underlined 13 px links squeezed into the
+        # Bookmarks card's header (design review, 2026-12-02): icon buttons
+        # (+, ⋯), named on hover and to screen readers; News's ↻ too.
+        settings = self.pages.state("global")["settings"]
+        self.pages.configure(
+            "global",
+            {
+                **settings,
+                "layout": "classic",
+                "modules": ["search", "bookmarks", "recent", "news"],
+            },
+        )
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        buttons = self.js(
+            tab,
+            "[...document.querySelectorAll('.section-actions a')].map(a => {"
+            " const r = a.getBoundingClientRect(); return [a.getAttribute("
+            "'aria-label'), a.title, a.getAttribute('href'), a.textContent.trim(),"
+            " !!a.querySelector('svg[aria-hidden=true]'), Math.round(r.width),"
+            " Math.round(r.height)]; })",
+        )
+        self.assertEqual(
+            buttons,
+            [
+                [label, label, "steed://action/" + action, "", True, 28, 28]
+                for label, action in (
+                    ("Add a bookmark", "bookmark"),
+                    ("Manage all bookmarks", "bookmarks"),
+                    ("Refresh the news", "refresh-news"),
+                )
+            ],
+        )
+        with patch.object(self.window, "_edit_bookmark") as add:
+            self.window._start_page_action(tab, QUrl("steed://action/bookmark"))
+        add.assert_called_once()
+
     def test_new_tab_arrives_quickly_and_never_blurred(self):
         self.window.config.set("visual_effects", "full")
         tab = self.window._new_tab(url="steed:newtab", return_tab=True)
