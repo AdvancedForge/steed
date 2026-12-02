@@ -187,6 +187,60 @@ class HtmlAgentTests(unittest.TestCase):
             ["Read by agent", True],
         )
 
+    def test_a_reply_has_copy_retry_and_save_as_note(self):
+        # Round 14 (design): "Copy" was the only action under a reply.
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        self.service.messages.post_user(task, "Three facts about horses?")
+        self.service.messages.post_agent(task, "agent_1", "They sleep standing.", 0)
+        self.service.messages.post_user(task, "And ponies?")
+        self.service.messages.post_agent(task, "agent_2", "**Ponies** are small.", 0)
+        sidebar.refresh()
+        tools = (
+            "[...document.querySelectorAll('.message.agent')].map(m =>"
+            " [...m.querySelectorAll('.message-tools button')]"
+            ".filter(b => !b.hidden).map(b => b.textContent))"
+        )
+        self.wait_for(
+            lambda: (
+                self.value(sidebar, tools)
+                == [["Copy", "Save as note"], ["Copy", "Retry", "Save as note"]]
+            )
+        )
+        # Retry asks again, as a message of yours.
+        self.value(
+            sidebar,
+            "document.querySelector('.reply-retry:not([hidden])').click(); true",
+        )
+        self.wait_for(lambda: len(self.service.messages.read(task)["messages"]) == 5)
+        self.assertEqual(
+            self.service.messages.read(task)["messages"][-1]["text"],
+            "Try that again: answer my last message afresh.",
+        )
+        # Save as note: in the file library's Notes folder, as Markdown.
+        self.value(
+            sidebar,
+            "[...document.querySelectorAll('.reply-note')][1].click(); true",
+        )
+        library = self.service.library
+        self.wait_for(lambda: any(f["name"] == "Notes" for f in library.folders()))
+        folder = next(f["id"] for f in library.folders() if f["name"] == "Notes")
+        (row,) = library.list(folder)["entries"]
+        self.assertTrue(row["path"].endswith(".md"), row)
+        import base64
+
+        saved = library.read(folder, row["path"], row["revision"])
+        self.assertIn(
+            "**Ponies** are small.", base64.b64decode(saved["data_base64"]).decode()
+        )
+        self.assertEqual(
+            self.value(
+                sidebar, "[...document.querySelectorAll('.reply-note')][1].textContent"
+            ),
+            "Saved to Notes",
+        )
+
     def test_part_of_a_page_says_how_much_and_send_all_reads_the_rest(self):
         # Round 14 (design): "part sent: 7,692 of 99,873 characters" read as
         # plumbing. It says how much in words ("read the first 8%"), the

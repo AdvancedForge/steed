@@ -141,6 +141,9 @@
 .workspace .copy-reply { min-height: 0; padding: 2px 6px; margin-left: -6px; border: 0; border-radius: 6px; background: none;
   box-shadow: none; color: var(--muted); font-size: 11.5px; font-weight: 600; cursor: pointer; }
 .workspace .copy-reply:hover:enabled { background: var(--soft); color: var(--ink); }
+.workspace .copy-reply[hidden] { display: none; }
+/* Quiet until the reply is pointed at (or the latest): they don't crowd the chat. */
+.workspace .message.agent:not(:hover):not(:focus-within):not(:last-of-type) .message-tools { opacity: .55; }
 .workspace .message-body p { margin: 0 0 .7em; }
 .workspace .message-body > :last-child { margin-bottom: 0; }
 .workspace .message-body :is(h3, h4, h5, h6) { margin: 1em 0 .4em; font-size: 14px; }

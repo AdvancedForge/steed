@@ -735,7 +735,12 @@ address when pointed at and opens in a new tab beside the one you are on; any
 other kind of link is shown, not followed. **Copy** under a reply (or **Copy Reply** when
 you right-click it) puts it on the clipboard twice over: as the agent wrote it
 (Markdown, for plain-text places) and as shown, so a table pastes as a table
-into a document or spreadsheet. Right-click elsewhere offers Copy and Select
+into a document or spreadsheet. Beside it (round 14, design: Copy was the
+only action), the latest reply has **Retry**, which sends a message of yours
+asking for a fresh answer (nothing is replayed behind your back), and every
+reply has **Save as note**, which keeps it as Markdown in the file library's
+**Notes** folder, named after the chat and the time (never overwriting; the
+folder is shared with agents only if you share it). Right-click elsewhere offers Copy and Select
 All, and in the message box Cut, Copy, Paste and Undo. The message box grows as you type; **Enter**
 sends and **Shift+Enter** starts a new line (**Ctrl+Enter** also sends), in a
 draft Steed put there for you (Ask Agent ▸ Extract This) as in one you

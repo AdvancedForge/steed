@@ -875,6 +875,7 @@ class AgentSidebar(QDockWidget):
             "drop_attached": {"value"},
             "open_link": {"value"},
             "send_all": {"value", "title"},
+            "save_note": {"value"},
         }
         operations = {
             "new_chat": self.start_chat,
@@ -921,6 +922,8 @@ class AgentSidebar(QDockWidget):
             # You came to type: the page you are on now, if it changed.
             "page_check": self._publish,
             "drop_carry": self.drop_carried,
+            # Under the latest reply: ask it again.
+            "retry_last": self.retry_last,
             "drop_quote": self.drop_quote,
         }
         if (
@@ -980,6 +983,8 @@ class AgentSidebar(QDockWidget):
             self.drop_attached(command["value"])
         elif action == "open_link" and isinstance(command["value"], str):
             self.open_link(command["value"])
+        elif action == "save_note" and isinstance(command["value"], str):
+            self.save_note(command["value"])
         elif (
             action == "send_all"
             and isinstance(command["value"], str)
@@ -2873,6 +2878,59 @@ class AgentSidebar(QDockWidget):
         if html and len(html) <= COPY_HTML_LIMIT:
             data.setHtml(html)
         QApplication.clipboard().setMimeData(data)
+        return True
+
+    # Retry under the latest reply: a message of yours asking again (the chat
+    # keeps what was said; nothing is replayed behind your back).
+    RETRY_TEXT = "Try that again: answer my last message afresh."
+    # Save as note: replies kept in the file library's Notes folder.
+    NOTES_FOLDER = "Notes"
+
+    def retry_last(self):
+        """Retry under the latest reply: asks again in the chat (round 14,
+        design: Copy was the only action under a reply). True once sent."""
+        if self._task_id is None or self.state.get("replying"):
+            return False
+        replies = [m for m in self.state.get("messages", ()) if m["role"] == "agent"]
+        if not replies:
+            return False
+        return self._send_now(self.RETRY_TEXT, version=-1)
+
+    def save_note(self, message_id):
+        """Save as note: a reply, as Markdown, in the file library's Notes
+        folder, named after the chat and the day (never overwriting). True
+        once saved."""
+        from datetime import datetime
+
+        text = next(
+            (
+                m["text"]
+                for m in self.state.get("messages", ())
+                if m["id"] == message_id and m["role"] == "agent"
+            ),
+            None,
+        )
+        library = getattr(self.service, "library", None)
+        if text is None or library is None or self._private:
+            return False
+        title = self._chat_title(self._task_id) if self._task_id else "Chat"
+        title = re.sub(r'[\\/:*?"<>|\n]+', " ", title).strip()[:60] or "Chat"
+        name = f"{title} {datetime.now().strftime('%Y-%m-%d %H-%M')}.md"
+        agent = self.state.get("agent_name") or "Agent"
+        body = f"# {title}\n\n{text}\n\n— {agent}, saved from Steed\n"
+        try:
+            folder = next(
+                (f["id"] for f in library.folders() if f["name"] == self.NOTES_FOLDER),
+                None,
+            ) or library.create_folder(self.NOTES_FOLDER)
+            path = library.available_path(folder, name)
+            library.import_files(folder, [(path, body.encode("utf-8"))])
+        except (*_ERRORS, KeyError) as error:
+            self._error = f"The note couldn't be saved ({error})."
+            self._publish()
+            return False
+        self._error = ""
+        self._publish()
         return True
 
     def send_all(self, address, title=""):

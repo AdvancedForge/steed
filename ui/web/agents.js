@@ -514,13 +514,20 @@ function messageNode(log, previous, message, agentName) {
     body.className = "message-body";
     node.append(heading, body);
     if (message.role !== "user") {
-      // Under a reply: Copy (its words, and as shown: a table pastes as one).
+      // Under a reply: Copy (its words, and as shown: a table pastes as
+      // one), Retry (the latest only), Show on page (when it quotes the
+      // page) and Save as note (round 14, design: Copy was the only one).
       const tools = document.createElement("div");
       tools.className = "message-tools";
-      const copy = document.createElement("button");
-      copy.type = "button"; copy.className = "copy-reply"; copy.textContent = "Copy";
-      copy.title = "Copy this reply";
-      tools.append(copy);
+      const action = (name, words, title) => {
+        const button = document.createElement("button");
+        button.type = "button"; button.className = `copy-reply reply-${name}`; button.textContent = words;
+        button.title = title; button.dataset.tool = name;
+        return button;
+      };
+      tools.append(action("copy", "Copy", "Copy this reply"),
+        action("retry", "Retry", "Ask it again: a message of yours asks for a fresh answer"),
+        action("note", "Save as note", "Keep this reply in your file library's Notes folder"));
       node.append(tools);
     }
   }
@@ -581,6 +588,12 @@ function messageNode(log, previous, message, agentName) {
       tick.textContent = "✓✓";
       body.append(tick);
     } else if (!read && tick) tick.remove();
+  }
+  if (!user) {
+    const tools = node.querySelector(".message-tools");
+    // Retry under the latest reply only, while the chat can take a message.
+    tools.querySelector(".reply-retry").hidden = !(message.id === latestReply && state?.active && !state?.replying);
+    tools.querySelector(".reply-note").hidden = !!message.earlier;
   }
   // A reply still arriving is copied once it is whole.
   node.classList.toggle("streaming", message.state === "streaming");
@@ -684,9 +697,11 @@ function toEnd() {
   visible("new-reply", false);
 }
 
+let latestReply = null;
 function renderMessages(next, reset) {
   const earlier = (next.earlier || []).map(m => ({...m, earlier: true}));
-  const key = JSON.stringify([earlier, next.messages, next.agent_name]);
+  const key = JSON.stringify([earlier, next.messages, next.agent_name, next.active, next.replying]);
+  latestReply = [...next.messages].reverse().find(m => m.role === "agent")?.id || null;
   if (key === messagesKey) return;
   messagesKey = key;
   const log = $("messages");
@@ -1218,7 +1233,14 @@ addEventListener("resize", () => { if (!$("compose").hidden) fitComposer(); });
 $("new-reply").addEventListener("click", toEnd);
 $("messages").addEventListener("click", event => {
   const button = event.target.closest(".copy-reply");
-  if (button) copyMessage(button.closest(".message"));
+  const node = button?.closest(".message");
+  if (button?.dataset.tool === "retry") command("retry_last");
+  else if (button?.dataset.tool === "note" && node) {
+    command("save_note", {value: node.dataset.id});
+    button.textContent = "Saved to Notes";
+    clearTimeout(button.reset);
+    button.reset = setTimeout(() => { button.textContent = "Save as note"; }, 2000);
+  } else if (button) copyMessage(node);
   openLink(event);
 });
 // A link in a reply, clicked (or middle-clicked): a new tab beside yours.
