@@ -600,8 +600,12 @@ class AddressBar(QWidget):
                 " cookies and site data when you close your incognito windows"
             )
         else:
+            from services.start_pages import PROFILES_EXPLAINED
+
             button.setIcon(avatar(title))
-            button.setToolTip(f"Profile: {title} · switch or manage profiles")
+            button.setToolTip(
+                f"Profile: {title} · switch or manage profiles\n{PROFILES_EXPLAINED}"
+            )
         button.setAccessibleName("Incognito" if private else f"Profile: {title}")
         button.setIconSize(QSize(18, 18))
         name = "IncognitoBadge" if private else "TextButton"

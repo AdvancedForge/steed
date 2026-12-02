@@ -114,6 +114,14 @@ def profile_title(name):
     return {"global": "Global", "search": "Incognito"}.get(name, name)
 
 
+# What profiles are, where they first appear (the profile button, Settings →
+# Profile): "Global" and "Global (this window)" went unexplained.
+PROFILES_EXPLAINED = (
+    "Each profile keeps its own sign-ins, history and tabs; Global is the one "
+    "Steed starts with."
+)
+
+
 def look(settings):
     """The settings New Tab is drawn with: on Classic, a Background image
     section (with an image chosen) is the background, as Your image is."""

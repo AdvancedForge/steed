@@ -2111,8 +2111,11 @@ Extension pages (popups, options and background pages) don't get this yet.
    shortcuts. Reopening a profile menu action reuses this window's workspace.
 
 With more than one profile, the toolbar shows the window's profile (its letter
-and name) at the right; clicking it opens the Profile menu. Layout Settings can
-hide it.
+and name) at the right; clicking it opens the Profile menu, and hovering it says
+what profiles are (each keeps its own sign-ins, history and tabs; Global is the
+one Steed starts with), as Settings → Profile does. In **Open Profile in New
+Window** the window's own is marked "(this window's profile)". Layout Settings
+can hide it.
 
 Rename and archive show a review with the exact profile and proposed change.
 Archiving moves its complete directory to `deleted_profiles` for recovery.

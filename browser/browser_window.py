@@ -4438,7 +4438,8 @@ class BrowserWindow(QMainWindow):
         current = self.profile_manager.current_profile_name
         for name in self.profile_manager.list_profiles():
             action = menu.addAction(
-                profile_title(name) + (" (this window)" if name == current else "")
+                profile_title(name)
+                + (" (this window's profile)" if name == current else "")
             )
             action.triggered.connect(
                 lambda _=False, n=name: self._pop_out_profile_named(n)

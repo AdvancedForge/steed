@@ -72,7 +72,7 @@ class TabWindowTests(unittest.TestCase):
         labels = [a.text() for a in root.profile_windows_menu.actions() if a.text()]
         self.assertIn("Work", labels)
         self.assertIn("Incognito", labels)
-        self.assertIn(profile_title(before) + " (this window)", labels)
+        self.assertIn(profile_title(before) + " (this window's profile)", labels)
         work = next(
             a for a in root.profile_windows_menu.actions() if a.text() == "Work"
         )
