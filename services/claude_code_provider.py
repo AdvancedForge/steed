@@ -119,6 +119,39 @@ SIGNIN_HELP = (
 )
 
 
+# Where Claude Code's credential came from (its init's apiKeySource): an
+# Anthropic API key (from the environment, a helper, or made by /login with a
+# Console account), or none: signed in with claude.ai (a Claude plan), unless
+# it is set to use another backend or a bearer token instead.
+API_KEY_SOURCES = frozenset({"ANTHROPIC_API_KEY", "apiKeyHelper", "/login managed key"})
+OTHER_BACKENDS = (
+    "CLAUDE_CODE_USE_BEDROCK",
+    "CLAUDE_CODE_USE_VERTEX",
+    "CLAUDE_CODE_USE_FOUNDRY",
+    "CLAUDE_CODE_USE_ANTHROPIC_AWS",
+    "CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD",
+    "CLAUDE_CODE_USE_MANTLE",
+    "ANTHROPIC_AUTH_TOKEN",
+    "ANTHROPIC_BASE_URL",
+)
+
+
+def claude_billing(init, environment=()):
+    """What Claude Code's use comes out of, from its init message: "claude_plan"
+    (no API key: signed in with claude.ai), "anthropic_api" (an API key), or
+    None when it can't be told (another backend, a bearer token, an older
+    Claude Code that doesn't say). Only the kind, never the key or account.
+    environment: the names set where it runs."""
+    source = init.get("apiKeySource")
+    if init.get("apiProvider") not in (None, "firstParty"):
+        return None
+    if source in API_KEY_SOURCES:
+        return "anthropic_api"
+    if source == "none" and not any(name in environment for name in OTHER_BACKENDS):
+        return "claude_plan"
+    return None
+
+
 def _clip(value):
     text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
     return text if len(text) <= PREVIEW_LIMIT else text[:PREVIEW_LIMIT] + "\n…"
@@ -150,6 +183,8 @@ class ClaudeCodeProvider(AgentProvider):
         self.interrupting = False
         self.session_id = None
         self.model_info = None
+        # What its use comes out of, as its init says (claude_billing).
+        self.billing = None
         self.process = QProcess(self)
         self.process.setReadChannel(QProcess.ProcessChannel.StandardOutput)
         parameters = QProcess.UnixProcessParameters()
@@ -435,6 +470,9 @@ class ClaudeCodeProvider(AgentProvider):
             ):
                 self.session_id = session
                 self.session_reported.emit(session)
+            self.billing = claude_billing(
+                value, self.process.processEnvironment().keys()
+            )
             model = runtime_name(value.get("model"))
             self._report_model(
                 {
@@ -508,7 +546,7 @@ class ClaudeCodeProvider(AgentProvider):
                 value.get("total_cost_usd"),
             )
             if report is not None:
-                self.usage_reported.emit(report)
+                self.usage_reported.emit({**report, **self._billed()})
             self.turn_done.emit()
 
     def _progress(self, message):
@@ -529,7 +567,11 @@ class ClaudeCodeProvider(AgentProvider):
             *(sum(call[i] for call in self.turn_calls.values()) for i in range(3))
         )
         if so_far is not None:
-            self.usage_progress.emit(so_far)
+            self.usage_progress.emit({**so_far, **self._billed()})
+
+    def _billed(self):
+        """What a usage report says its tokens come out of, when known."""
+        return {"billing": self.billing} if self.billing else {}
 
     def _note_text(self, item):
         if item not in self.turn_texts and len(self.turn_texts) < 256:

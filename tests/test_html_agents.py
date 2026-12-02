@@ -990,6 +990,67 @@ class HtmlAgentTests(unittest.TestCase):
         self.click(sidebar, "send")
         self.wait_for(lambda: not self.value(sidebar, shown))
 
+    def test_the_cost_line_says_who_pays(self):
+        # Round 10 (everyday): "This chat: about $0.35 · 77k tokens" made
+        # every question feel like it cost money, and nothing said who pays.
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+
+        def used(billing, cost):
+            for tokens in (50000, 8000):
+                self.service.store.record_event(
+                    task,
+                    "agent.usage",
+                    {
+                        "input_tokens": tokens,
+                        "agent": "Claude Code",
+                        **({"cost_usd": cost / 2} if cost else {}),
+                        **({"billing": billing} if billing else {}),
+                    },
+                )
+            self.service.changed.emit()
+
+        def line():
+            return self.value(sidebar, "$('usage').textContent")
+
+        def detail():
+            return self.value(sidebar, "$('usage-detail').textContent")
+
+        # On a Claude plan a question has no price of its own: the tokens
+        # count toward the plan, as Codex's line says it; what they would
+        # cost at API prices is in the details.
+        used("claude_plan", 0.16)
+        self.wait_for(lambda: line() == "This chat: 58k tokens on your Claude plan")
+        self.assertEqual(
+            detail(),
+            "About $0.16 at API prices, on your Claude plan: it counts toward its "
+            "usage limits, with no price per question. Steed charges nothing.",
+        )
+        self.assertIn("its usage limits", self.value(sidebar, "$('usage').title"))
+        # With an API key: the price, and whose key it is billed to.
+        used("anthropic_api", 0.16)
+        self.wait_for(
+            lambda: (
+                line()
+                == "This chat: about $0.32 · 116k tokens on your Anthropic API key"
+            )
+        )
+        self.assertEqual(
+            detail(),
+            "About $0.32 at API prices, on your Anthropic API key: billed to it as "
+            "you go. Steed charges nothing.",
+        )
+        # Codex with an API key reports tokens only: whose account, still.
+        used("openai_api", 0)
+        self.wait_for(
+            lambda: (
+                line()
+                == "This chat: about $0.32 (where reported) · 174k tokens on your "
+                "OpenAI API account"
+            )
+        )
+
     def test_codex_on_a_chatgpt_plan_says_so_beside_its_tokens(self):
         # Round 9 (ai): one question took Codex from 55k to 124k tokens, with
         # no dollar figure and no word on what that means. Codex reports no

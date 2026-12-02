@@ -74,6 +74,17 @@ def reply(text):
                 "subtype": "init",
                 "model": f"claude-{model}",
                 "session_id": session_id,
+                # Where its credential came from, as Claude Code says (an
+                # older one, the other modes here, doesn't).
+                **(
+                    {
+                        "apiKeySource": {"plan": "none", "apikey": "ANTHROPIC_API_KEY"}[
+                            mode
+                        ]
+                    }
+                    if mode in ("plan", "apikey")
+                    else {}
+                ),
             }
         )
     if mode == "signin":

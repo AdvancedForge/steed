@@ -180,18 +180,25 @@ def spent(store, today: date):
 
 
 # Where an agent's use comes out of, as the agent said (its usage reports'
-# "billing"), in words: Codex on a ChatGPT plan, or with an API key.
+# "billing"), in words: Codex on a ChatGPT plan or with an API key, Claude
+# Code on a Claude plan or with an API key.
 BILLING = {
     "chatgpt_plan": "your ChatGPT plan",
     "openai_api": "your OpenAI API account",
+    "claude_plan": "your Claude plan",
+    "anthropic_api": "your Anthropic API key",
 }
+# On a plan, a question has no price of its own: its tokens count toward the
+# plan's usage limits (a cost reported is what it would be at API prices).
+PLANS = frozenset({"chatgpt_plan", "claude_plan"})
 
 
 def used_words(name, day: TaskDay):
     """One assistant's use in plain words, in the unit it reported: "Claude
     Code $0.74", "Codex 276k tokens on your ChatGPT plan" (Steed never
-    prices tokens it was not given a price for)."""
-    if day.turns_with_cost:
+    prices tokens it was not given a price for). On a plan, tokens, as the
+    chat's line says it ("Claude Code 688k tokens on your Claude plan")."""
+    if day.turns_with_cost and day.billing not in PLANS:
         return f"{name} ${day.cost_usd:.2f}"
     billed = BILLING.get(day.billing)
     return f"{name} {tokens_text(day.tokens)} " + (
@@ -225,7 +232,9 @@ def spent_words(store, today: date):
 
     def each(agents):
         return ", ".join(
-            f"{name} ${day.cost_usd:.2f} ({tokens_text(day.tokens)})"
+            f"{used_words(name, day)} (${day.cost_usd:.2f} at API prices)"
+            if day.turns_with_cost and day.billing in PLANS
+            else f"{name} ${day.cost_usd:.2f} ({tokens_text(day.tokens)})"
             if day.turns_with_cost
             else used_words(name, day)
             for name, day in sorted(agents.items(), key=lambda item: -item[1].tokens)
@@ -310,9 +319,12 @@ def usage_parts(total: TaskDay):
         # from the agent's prompt cache, priced at about a tenth: why many
         # tokens can cost little, and a chat that reads big pages much.
         "cached": cached_text(total),
-        # No cost reported, on a plan: the tokens count toward its limits,
-        # and a question has no price of its own.
-        "plan": not total.turns_with_cost and total.billing == "chatgpt_plan",
+        # On a plan (a ChatGPT or Claude plan): the tokens count toward its
+        # limits, and a question has no price of its own (a cost reported is
+        # what it would be at API prices).
+        "plan": total.billing in PLANS,
+        # Whose account the line can name (BILLING): the agent said.
+        "billed": total.billing in BILLING,
     }
 
 

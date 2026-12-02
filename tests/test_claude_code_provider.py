@@ -290,6 +290,41 @@ class ClaudeCodeProviderTests(unittest.TestCase):
             },
         )
 
+    def test_claude_code_says_whose_account_its_use_comes_out_of(self):
+        # Round 10 (everyday): "This chat: about $0.35 · 77k tokens" with
+        # nothing on who pays. Claude Code's init says where its credential
+        # came from: none (signed in with claude.ai, a Claude plan), or an
+        # API key. Only the kind is kept, never the key or the account.
+        from services.claude_code_provider import claude_billing
+
+        for init, environment, billing in (
+            ({"apiKeySource": "none"}, (), "claude_plan"),
+            ({"apiKeySource": "none", "apiProvider": "firstParty"}, (), "claude_plan"),
+            ({"apiKeySource": "ANTHROPIC_API_KEY"}, (), "anthropic_api"),
+            ({"apiKeySource": "apiKeyHelper"}, (), "anthropic_api"),
+            ({"apiKeySource": "/login managed key"}, (), "anthropic_api"),
+            # Another backend or a bearer token: its own bill, not said.
+            ({"apiKeySource": "none", "apiProvider": "bedrock"}, (), None),
+            ({"apiKeySource": "none"}, ("CLAUDE_CODE_USE_VERTEX",), None),
+            ({"apiKeySource": "none"}, ("ANTHROPIC_AUTH_TOKEN",), None),
+            ({}, (), None),  # An older Claude Code that doesn't say.
+        ):
+            with self.subTest(init=init, environment=environment):
+                self.assertEqual(claude_billing(init, environment), billing)
+        with patch("services.claude_code_provider.OTHER_BACKENDS", ()):
+            task = self.chat(mode="plan")
+            self.service.send_message(task, "Count me")
+            self.agent_texts(task)
+            self.wait_for(
+                lambda: self.service.store.recent_events(task, kinds=("agent.usage",))
+            )
+        (event,) = self.service.store.recent_events(task, kinds=("agent.usage",))
+        self.assertEqual(event.payload["billing"], "claude_plan")
+        self.sidebar.refresh()
+        self.assertEqual(self.sidebar.state["billed"], "your Claude plan")
+        self.assertTrue(self.sidebar.state["usage_parts"]["plan"])
+        self.assertTrue(self.sidebar.state["usage_parts"]["billed"])
+
     def test_passing_the_daily_cost_limit_alerts_once(self):
         alerts = []
         self.manager.cost_alert.connect(lambda spent, limit: alerts.append(limit))

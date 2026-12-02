@@ -1747,8 +1747,14 @@ the assistants report count, so Codex and models Steed runs itself never
 trigger it.
 
 In the chat itself, the status card at the top says in one short line what
-its agent reported using so far in this chat ("This chat: about $0.16 · 58k
-tokens"); a click on it says the rest: whose account it comes out of ("About
+its agent reported using so far in this chat, and whose account it comes out
+of when the agent says. Claude Code says whether it is signed in with
+claude.ai or uses an API key (its `apiKeySource`; Steed keeps only which):
+on a Claude plan the line reads "This chat: 77k tokens on your Claude plan",
+as Codex's does on a ChatGPT plan, since a question there has no price of its
+own (the price at API rates is in the details); with an API key, "This chat:
+about $0.35 · 77k tokens on your Anthropic API key". An agent that doesn't say
+reads "This chat: about $0.16 · 58k tokens". A click on it says the rest: whose account it comes out of ("About
 $0.16 at API prices, on your own Claude account: your plan's limits, or your
 bill if you pay as you go. Steed charges nothing."), and **Ask me before it
 passes an amount…** while none is chosen; a click anywhere else, Escape,
@@ -1776,8 +1782,9 @@ question. Steed keeps only that kind of sign-in (from Codex's
 
 **Used so far.** Under the chat list, a line says what your agents have used
 today, all chats together, per assistant in what each reported ("Used today:
-Claude Code $0.74 · Codex 276k tokens on your ChatGPT plan"), and a second
-line the month's when it differs ("This month: …"). Dollars and tokens are
+Claude Code $0.74 · Codex 276k tokens on your ChatGPT plan"; on a plan, tokens
+as the chat's line says them: "Claude Code 688k tokens on your Claude plan"),
+and a second line the month's when it differs ("This month: …"). Dollars and tokens are
 never added together, and an assistant that reports tokens without saying
 what they come out of reads "(no price reported)". Pointing at it, and
 Settings and tools under the list, add each one's tokens and what the numbers

@@ -732,23 +732,29 @@ window.steedUI = {focus() {
   const tokens = used.tokens || next.usage;
   // A reply under way adds its cost when it ends: "+ …" until then.
   const more = used.pending ? " + …" : "";
-  // On a ChatGPT plan, Codex's tokens have no price of their own: the line
-  // says whose plan they count toward (Steed never estimates a cost).
-  const plan = !used.cost && used.plan;
-  text("usage", next.usage ? `This chat: ${used.cost ? `about ${used.cost}${used.partial ? " (where reported)" : ""}${more} · ` : ""}${tokens}${plan ? ` on ${next.billed}` : ""}` : "");
+  // Who pays, on the line itself when the agent said (round 10: "This
+  // chat: about $0.35" made every question feel like it cost money). On a
+  // plan (ChatGPT, Claude) a question has no price of its own: the line
+  // says whose plan the tokens count toward, and what they would cost at
+  // API prices is in the details (Steed never estimates a cost).
+  const plan = !!used.plan;
+  const whose = used.billed ? ` on ${next.billed}` : "";
+  const priced = used.cost && !plan ? `about ${used.cost}${used.partial ? " (where reported)" : ""}${more} · ` : "";
+  text("usage", next.usage ? `This chat: ${priced}${tokens}${whose}` : "");
   visible("usage", !!next.usage);
   // "In this chat": a new chat starts from nothing, so its line can be lower
   // than the last one's; cache reads say why many tokens can cost little.
   const cached = used.cached ? `${tokens} (${used.cached}). ` : "";
-  const priced = used.cost ? `About ${used.cost} at API prices${used.partial ? " (where reported)" : ""}${used.pending ? " before the reply under way (its cost comes when it ends)" : ""}, on ${next.billed}` : `${tokens} so far, on ${next.billed}`;
-  const limits = plan ? `they count toward its usage limits, with no price per question (${next.agent_name || "the agent"} reports tokens, not dollars, and Steed doesn't estimate one)` : "your plan's limits, or your bill if you pay as you go";
-  text("usage-detail", next.usage ? `${cached}${priced}: ${limits}. Steed charges nothing.` : "");
+  const atApi = used.cost ? `About ${used.cost} at API prices${used.partial ? " (where reported)" : ""}${used.pending ? " before the reply under way (its cost comes when it ends)" : ""}, on ${next.billed}` : `${tokens} so far, on ${next.billed}`;
+  const limits = plan ? `${used.cost ? "it counts" : "they count"} toward its usage limits, with no price per question${used.cost ? "" : ` (${next.agent_name || "the agent"} reports tokens, not dollars, and Steed doesn't estimate one)`}`
+    : used.billed ? "billed to it as you go" : "your plan's limits, or your bill if you pay as you go";
+  text("usage-detail", next.usage ? `${cached}${atApi}: ${limits}. Steed charges nothing.` : "");
   if (!next.usage) usageOpen = false;
   $("usage").setAttribute("aria-expanded", String(usageOpen));
   visible("usage-more", !!next.usage && usageOpen);
   // No amount to ask at yet, and this agent reports a cost: set one here.
   visible("ask-cost", !!used.cost && !next.cost_ask);
-  $("usage").title = next.usage ? `What ${next.agent_name || "the agent"} reported this chat used so far. It comes out of ${next.billed} (${plan ? "its usage limits" : "your plan's limits, or your bill if you pay as you go"}), not from Steed, which doesn't estimate it. Click for more.` : "";
+  $("usage").title = next.usage ? `What ${next.agent_name || "the agent"} reported this chat used so far. It comes out of ${next.billed} (${plan ? "its usage limits" : used.billed ? "billed as you go" : "your plan's limits, or your bill if you pay as you go"}), not from Steed, which doesn't estimate it. Click for more.` : "";
   // Past the amount you chose: the chat waits for your word.
   visible("cost-held", !!next.cost_held);
   text("cost-held-title", next.cost_held ? `This chat has used ${next.cost_held.spent}` : "");
