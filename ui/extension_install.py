@@ -312,8 +312,10 @@ class StoreBar(QFrame):
             if pinnable
             else "This extension is added to Steed."
             if added
-            else "Chrome's own button does not work here: add this extension to "
-            "Steed instead. Some extensions need Chrome features Steed lacks."
+            # The store's own notes are about Chrome; adding works all the same
+            # (they read as if it couldn't be added: power, round 11).
+            else "Add to Steed works here even when the store says “Item currently "
+            "unavailable” or “Switch to Chrome?”: those notes are for Chrome."
         )
         self.add.setVisible(not added)
         self.pin.setVisible(pinnable and not pinned)

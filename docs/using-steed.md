@@ -1360,7 +1360,9 @@ Web Store** and **Add from Chrome Web Store Link…**.
 
 **Finding and adding.** Browse the Chrome Web Store in a tab: on an
 extension's page a bar offers **Add to Steed** (the store's own "Add to
-Chrome" button needs Chrome). Steed downloads the extension from the address
+Chrome" button needs Chrome, and the bar says Add to Steed works even when the
+store shows "Item currently unavailable" or "Switch to Chrome?", which are
+about Chrome; Steed leaves Google's page as it is). Steed downloads the extension from the address
 Chrome itself uses, then shows what it is and asks, in one of Steed's own
 dialogs: its icon (small and crisp), "Add uBlock Origin Lite?", then first
 what it can do in plain words ("Read and change everything on all websites",

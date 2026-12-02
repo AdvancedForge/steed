@@ -702,6 +702,19 @@ class WindowTests(WindowBase):
         self.wait(lambda: not self.window.isVisible())
         self.assertTrue(self.window._closing)
 
+    def test_the_store_bar_says_add_to_steed_works_whatever_the_store_says(self):
+        # The store's page said "Switch to Chrome?" and "Item currently
+        # unavailable", yet adding uBlock Origin Lite worked (power, round
+        # 11): the bar says Add to Steed works all the same.
+        page = QUrl(f"https://chromewebstore.google.com/detail/test/{STORE_ID}")
+        bar = self.window.store_bar
+        bar.update_for(page)
+        text = bar.label.text()
+        self.assertIn("Add to Steed works here", text)
+        self.assertIn("“Item currently unavailable”", text)
+        self.assertIn("“Switch to Chrome?”", text)
+        self.assertTrue(bar.add.isVisibleTo(bar))
+
     def test_the_store_bar_offers_it_again_after_cancel_or_a_failed_download(self):
         Pages.store = {STORE_ID: crx(write_extension(self.root / "store"))}
         page = QUrl(f"https://chromewebstore.google.com/detail/test/{STORE_ID}")
