@@ -1219,7 +1219,9 @@ class StartPages(QObject):
                     f" --border: {accent}66;"
                     f" --soft: color-mix(in srgb, {accent} 28%, {toolbar}); }}"
                 )
-        return css + styles.get(profile)["css"], credit, scrim
+        from services.page_style import with_own_css
+
+        return css + with_own_css(styles.get(profile)["css"]), credit, scrim
 
     def assistant_ready(self) -> bool:
         """An assistant is set up: a model, a coding agent installed here, an

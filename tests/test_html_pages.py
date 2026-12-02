@@ -102,6 +102,25 @@ class HtmlPageTests(unittest.TestCase):
         self.assertEqual(self.value(controller, shown % "dirty"), "block")
         self.assertEqual(self.value(controller, where), before)
 
+    def test_your_own_accent_reaches_the_hover_of_accent_buttons(self):
+        # ":root { --accent: #ff7a1a; }" made Save changes orange, but blue
+        # again under the pointer (power, round 10): the hover follows it.
+        window, _, controller = self.loaded()
+        styles = controller.styles
+        styles.save(
+            "global", {**styles.get("global"), "css": ":root { --accent: #ff7a1a; }"}
+        )
+        hover = "getComputedStyle(document.documentElement).getPropertyValue('--accent-hover').trim()"
+        self.wait_for(lambda: self.value(controller, hover) == "#ff7a1a")
+        # Your own hover (or text colour) stays yours.
+        from services.page_style import with_own_css
+
+        mine = (
+            ":root { --accent: #ff7a1a; --accent-hover: #cc5500; --on-accent: #000; }"
+        )
+        self.assertEqual(with_own_css(mine), mine)
+        self.assertEqual(with_own_css(""), "")
+
     def test_the_colour_swatches_show_the_colours_in_use(self):
         # Navy and blue defaults showed over the brown theme the New Tab
         # photo gave the pages (power, round 9): each swatch shows what the

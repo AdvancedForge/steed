@@ -1136,8 +1136,10 @@ pages or the browser still win, and the matching can be turned off. Page
 colours you choose, as Theme colors or in your own CSS at `:root` (for
 example `:root { --bg: #16181d; --surface: #1f232a; --accent: #5ab0ff; }`),
 colour the browser too: the window, the tab strip and the toolbar take
-`--bg` and the accent, with light text when the background is dark. A rule
-for one page (`.search { --bg: … }`) stays on that page.
+`--bg` and the accent, with light text when the background is dark. Setting
+`--accent` alone also sets the accent's hover (`--accent-hover`) and the text
+on accent buttons (`--on-accent`) to match, unless your CSS sets those too. A
+rule for one page (`.search { --bg: … }`) stays on that page.
 
 Whatever the photo, what is worked out from it stays readable. Light pages
 take a pale wash of the photo's colour; dark pages and the dark toolbar take
