@@ -1896,7 +1896,9 @@ first, with Previous day and Next day. Each conversation or task gets one row:
 which assistant, when, the sites it visited, pages it read (counting pages you
 attached to a message: "read 2 pages you attached"), actions it took
 (and forms it sent), files it downloaded, how often it asked you for help or
-for permission (and how many you refused), and the tokens it used. A line at
+for permission (and how many you refused; requests your settings allowed
+without asking, and steps Steed stopped on its own because they weren't
+allowed, are counted apart), and the tokens it used. A line at
 the top adds the day up. Tokens come from each assistant's own app: Claude
 Code also reports a cost, Codex and models Steed runs itself report tokens
 only, and Steed never estimates a price. It is built from the task journal,
