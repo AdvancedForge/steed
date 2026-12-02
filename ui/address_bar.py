@@ -119,8 +119,9 @@ BUTTON_ICONS = {
     "menu": "menu",
 }
 
-# The media button's text at most (pixels): "⏸ " and the start of the title.
-MEDIA_TEXT_WIDTH = 120
+# The media button's text at most (pixels): the start of the title. It took
+# a big part of the toolbar at 120 (everyday review, r11).
+MEDIA_TEXT_WIDTH = 100
 # The key button says what it is: it was taken for agent permissions.
 PASSWORDS_TIP = "Passwords: fill, copy or save a login for this site"
 
@@ -670,7 +671,9 @@ class AddressBar(QWidget):
         """A media control: a pause (or play) icon first, then what plays,
         cut to a short width (the tooltip has it whole) so a long title
         never pushes the other buttons aside. A glyph before a cut title
-        ("▶ The Dreamer / 3…") didn't read as one (everyday review, r10)."""
+        ("▶ The Dreamer / 3…") didn't read as one (everyday review, r10).
+        Paused, it says so in a word: the title stayed as if still playing
+        (everyday review, r11)."""
         self.media_playing = playing
         self.media_btn.setIcon(
             icon("pause" if playing else "play", self.colors["ink"], 16)
@@ -678,7 +681,9 @@ class AddressBar(QWidget):
         self.media_btn.setIconSize(QSize(16, 16))
         self.media_btn.setText(
             self.media_btn.fontMetrics().elidedText(
-                text, Qt.TextElideMode.ElideRight, MEDIA_TEXT_WIDTH
+                text if playing else "Paused",
+                Qt.TextElideMode.ElideRight,
+                MEDIA_TEXT_WIDTH,
             )
         )
         self.media_btn.setToolTip(tooltip)

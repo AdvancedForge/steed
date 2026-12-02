@@ -191,8 +191,11 @@ class ToolbarStyleTests(unittest.TestCase):
         self.assertLess(width(button.text()), MEDIA_TEXT_WIDTH + 10)
         self.assertGreater(width(title), 2 * MEDIA_TEXT_WIDTH)
         self.assertEqual(button.toolTip(), "Playing: " + title)
+        # Paused, it says so in a word (the title stayed as if still playing:
+        # everyday review, r11); the tooltip names what.
         self.bar.show_media("Song", "Paused: Song", playing=False)
-        self.assertEqual(button.text(), "Song")
+        self.assertEqual(button.text(), "Paused")
+        self.assertEqual(button.toolTip(), "Paused: Song")
 
     def test_the_media_button_leads_with_a_pause_or_play_icon(self):
         # "▶ The Dreamer / 3…": a glyph before a cut-off title didn't read as

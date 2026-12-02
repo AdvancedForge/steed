@@ -1663,12 +1663,15 @@ scanner.
 ### Media controls and Mini Player
 
 While a tab plays sound, a media button appears in the address bar (a
-`media` toolbar component): a pause icon (a play icon once paused) and the
-title cut short, the whole of it in its tooltip, on a filled chip with room
-on both sides so it reads as a control. Its menu offers **Pause/Play**,
+`media` toolbar component): a pause icon and the title cut short (about
+100 pixels), the whole of it in its tooltip, on a filled chip with room on
+both sides so it reads as a control; once paused, a play icon and
+**Paused**. Its menu offers **Pause/Play**,
 **Mute Tab**, **Go to Tab** and **Open Mini Player**; **View → Media → Play or Pause
 Media** and **View → Media → Mini Player** do the same. The title comes from the site's
-Media Session information when it gives one, otherwise the tab title.
+Media Session information when the page's own title agrees (a video's title
+is in its page's), otherwise the tab title: during a YouTube ad the Media
+Session title is the ad's, so the button keeps the video page's.
 
 Qt WebEngine turns off the web's picture-in-picture, so the **Mini Player**
 moves the playing tab into a small window that stays on top and shows only
