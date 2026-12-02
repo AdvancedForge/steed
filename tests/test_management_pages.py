@@ -360,6 +360,40 @@ class ManagementPageTests(unittest.TestCase):
         self.assertEqual(window.address_bar.address_input.text(), "steed:downloads")
         self.assertFalse(window.address_bar.forward_btn.isEnabled())
 
+    def test_a_website_opened_where_a_steed_page_was_shows_its_icon(self):
+        # Everyday and ai reviews, round 13: YouTube typed into the Settings
+        # tab, and Wikipedia's Pony page into Automations', showed a plain
+        # globe in their tabs, History and New Tab. The empty page under a
+        # Steed page is let go (unloaded), and the engine never reports an
+        # icon for that page again: Steed fetches the icon the page names.
+        from PyQt6.QtCore import QBuffer, QIODevice
+        from PyQt6.QtGui import QColor, QImage
+
+        from services.start_pages import site_host
+
+        image = QImage(16, 16, QImage.Format.Format_ARGB32)
+        image.fill(QColor("#2f9e44"))
+        buffer = QBuffer()
+        buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+        image.save(buffer, "PNG")
+        type(self).page_fixtures = {
+            "/iconic": b'<html><head><title>Iconic</title><link rel="icon"'
+            b' href="/iconic.png"></head><body>Iconic</body></html>',
+            "/iconic.png": bytes(buffer.data()),
+        }
+        window, tab, host = self.opened("settings")
+        self.wait_for(lambda: tab.page_released)  # Its empty page went.
+        address = self.origin + "/iconic"
+        window._navigate_tab_to_url(tab, address)
+        self.wait_for(lambda: tab.title() == "Iconic" and not tab.is_loading)
+        index = window.tabs.index(tab)
+        self.wait_for(lambda: window.tab_bar.records[index]["icon"].startswith("data:"))
+        self.assertFalse(tab.icon().isNull())
+        # Kept for the site: History and New Tab's tiles show it too.
+        pages = window.profile_manager.registry.start_pages
+        profile = window.profile_manager.current_profile_name
+        self.wait_for(lambda: site_host(address) in pages.icons(profile))
+
     def test_back_to_settings_left_for_a_website_finds_where_you_were(self):
         # Settings at a section, a page shown in its place (Watches), then a
         # website: Back finds Watches, Back again Settings at that section.

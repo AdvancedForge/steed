@@ -475,8 +475,10 @@ class BrowserTab(webengine.View):
             profile, self, config=window.config if window is not None else None
         )
         self.setPage(page)
-        # The site icon last shown, for when the page is unloaded (see icon()).
+        # The site icon last shown, for when the page is unloaded (see icon()),
+        # and the site it is of.
         self._known_icon = QIcon()
+        self._known_icon_host = ""
         self._engine_icon = True  # False once the page has been unloaded.
         self._icon_url = ""  # Where the page's icon comes from.
         self.iconUrlChanged.connect(self._icon_url_changed)
@@ -589,6 +591,7 @@ class BrowserTab(webengine.View):
     def _remember_icon(self, icon):
         if not icon.isNull():
             self._known_icon = QIcon(icon)
+            self._known_icon_host = self.url().host()
             if self._icon_url:
                 seen = _seen_icons(self.profile)
                 seen.pop(self._icon_url, None)
@@ -807,6 +810,9 @@ DOWNLOAD_DONE_MS = 5000
 # Media paused this long (seconds) shows its play icon alone in the toolbar.
 MEDIA_PAUSED_QUIET = 120
 DOWNLOADS_ICON_MS = 60 * 60 * 1000
+# How long after a tab the engine gives no icons moves to another site Steed
+# looks for that site's icon, whether or not its load said it finished.
+ICON_AGAIN_MS = 1500
 
 
 class BrowserWindow(QMainWindow):
@@ -8553,6 +8559,58 @@ class BrowserWindow(QMainWindow):
             if tab is self._current_browser_tab():
                 self._refresh_light()
 
+    def _fetch_tab_icon(self, tab, url=None):
+        """The engine reports no icon for a page that was ever unloaded (Qt
+        6.11): the empty page under one of Steed's pages is let go, and
+        Memory saver unloads tabs. YouTube typed into the Settings tab showed
+        a globe in its tab, in History and on New Tab (everyday and ai
+        reviews, round 13). Such a tab shows the icon Steed knows for the
+        site, or the one the page names, fetched (browser/site_icons.py)."""
+        from browser import site_icons
+        from services.start_pages import site_host
+        from ui.management_pages import png_icon
+
+        if (
+            self._closing
+            or sip.isdeleted(tab)
+            or tab not in self.tabs
+            or (url is not None and tab.url().host() != url.host())
+            or (tab._known_icon_host == tab.url().host() and not tab.icon().isNull())
+        ):
+            return  # Closed, gone elsewhere, or its icon shows already.
+        url, profile = tab.url(), self.profile_manager.current_profile_name
+        known = self.profile_manager.registry.start_pages.icons(profile).get(
+            site_host(url.toString()), ""
+        )
+        icon = png_icon(known) if known else QIcon()
+
+        def show(icon):
+            if (
+                icon.isNull()
+                or self._closing
+                or sip.isdeleted(tab)
+                or tab not in self.tabs
+                or tab.url().host() != url.host()
+            ):
+                return
+            tab._known_icon, tab._known_icon_host = QIcon(icon), url.host()
+            self._on_tab_icon(tab, icon)
+
+        if not icon.isNull():
+            show(icon)
+            return
+        agent = tab.page().profile().httpUserAgent()
+
+        def named(candidates):
+            if self._closing or sip.isdeleted(tab) or tab not in self.tabs:
+                return
+            addresses = site_icons.choose(candidates, url.toString())
+            site_icons.fetcher().fetch(addresses, agent, show)
+
+        webengine.run_script(
+            tab.page(), site_icons.ICON_LINKS, named, world=webengine.STEED_WORLD
+        )
+
     def _on_tab_audio(self, tab):
         if not self._closing and tab in self.tabs:
             page = tab.page()
@@ -8696,6 +8754,18 @@ class BrowserWindow(QMainWindow):
             left, tab.site_host = getattr(tab, "site_host", ""), url.host()
             if left and left != url.host():
                 QTimer.singleShot(0, lambda: self._site_left(left))
+            if not tab._engine_icon and tab._known_icon_host != url.host():
+                # Another site in a tab the engine gives no icons (see
+                # _fetch_tab_icon): not the last site's icon meanwhile, and
+                # its own once it has had a moment to load, should its load
+                # not say it finished (woken to load it, the page's own
+                # about:blank can take that).
+                tab._known_icon, tab._known_icon_host = QIcon(), url.host()
+                self.tab_bar.set_tab_icon(self.tabs.index(tab), QIcon())
+                if url.scheme() in ("http", "https"):
+                    QTimer.singleShot(
+                        ICON_AGAIN_MS, lambda: self._fetch_tab_icon(tab, url)
+                    )
             # A Steed page (Settings, History…) shows its own name, not the
             # blank page it is drawn over.
             self.tab_bar.set_tab_state(self.tabs.index(tab), url=self._tab_url(tab))
@@ -9244,6 +9314,8 @@ class BrowserWindow(QMainWindow):
         self.password_assistant.page_loaded(tab, ok)
         if ok:
             self._auto_zoom_small_text(tab)
+            if not tab._engine_icon and tab.url().scheme() in ("http", "https"):
+                self._fetch_tab_icon(tab)
             # Which document this is, as extensions' content scripts see it
             # (extension_bridge matches tabs by it).
             webengine.run_script(

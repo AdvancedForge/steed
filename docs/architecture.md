@@ -256,7 +256,14 @@ empty page under a Steed page doesn't wait for that: it goes a second after it
 loads, in front or not (`page_sleep.release_under`; `BrowserTab.page_released`
 keeps the engine from loading it again when its tab is shown, and the tab's
 state is its Steed page's, `BrowserTab.lifecycle`), and comes back when the
-tab leaves for a website. A web page under it (Settings opened in place of a
+tab leaves for a website. Qt 6.11 never reports a site icon again for a page
+that was ever unloaded (this one, or a tab Memory saver unloaded), so such a
+tab shows the icon Steed already knows for the site, else the one the page
+names, fetched by Steed without cookies (`browser/site_icons.py`,
+`BrowserWindow._fetch_tab_icon`): YouTube typed into the Settings tab showed
+a plain globe in its tab, History and New Tab. It looks once the page has
+loaded, and again 1.5 s after the address changes to another site: such a page
+reports its first load's end as its old about:blank's, never the new page's. A web page under it (Settings opened in place of a
 page, which Back returns to) stays. That empty page keeps the Steed page's
 place in the tab's Back and Forward (`browser/steed_history.py`): leaving the
 Steed page for the tab's own page records which page it was (with its in-place
