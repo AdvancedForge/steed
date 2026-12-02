@@ -210,7 +210,27 @@ class SettingsDialog(QDialog):
             ],
             # Agents → Quick jobs: your sidebar agent ("") or another.
             "quick_jobs": self._quick_jobs(),
+            # Agents → How much agents ask first: [[mode, label, what it means]].
+            "agent_mode": self._agent_mode(),
         }
+
+    def _agent_mode(self):
+        from browser import access_levels
+
+        return {
+            "value": access_levels.agent_mode(self.config),
+            "choices": [
+                [key, label, text] for key, (label, text) in access_levels.MODES.items()
+            ],
+        }
+
+    def _set_agent_mode(self, mode):
+        """After the command returns: YOLO asks you first, in its own popup."""
+        if self._closed or self.window is None:
+            return
+        if self.window.set_agent_mode(mode):
+            self._notice = "Saved."
+        self.refresh()
 
     def _quick_jobs(self):
         from services import agent_once
@@ -586,6 +606,7 @@ class SettingsDialog(QDialog):
             "make_default": set(),
             "spending": {"kind", "value"},
             "quick_jobs": {"value"},
+            "agent_mode": {"value"},
         }
         if (
             self._closed
@@ -614,6 +635,15 @@ class SettingsDialog(QDialog):
                 )
                 self.apply(keys=(command["key"],))
                 self._notice = "Saved."
+                if command["key"] == "agent_features" and self.window is not None:
+                    from PyQt6.QtCore import QTimer
+
+                    # After the command returns: off may ask about the
+                    # watches and automations that keep running.
+                    on = command["value"] is True
+                    turned = getattr(self.window, "agent_features_turned", None)
+                    if turned is not None:
+                        QTimer.singleShot(0, lambda: turned(on))
             elif action == "tab_position":
                 self._set_tab_position(command["position"])
                 self._notice = "Saved."
@@ -679,6 +709,15 @@ class SettingsDialog(QDialog):
                     raise ValueError("Choose an assistant.")
                 agent_once.choose_quick_jobs(self.config, command["value"])
                 self._notice = "Saved."
+            elif action == "agent_mode":
+                from PyQt6.QtCore import QTimer
+
+                from browser import access_levels
+
+                if command["value"] not in access_levels.MODES:
+                    raise ValueError("Choose one of the four modes.")
+                mode = command["value"]
+                QTimer.singleShot(0, lambda: self._set_agent_mode(mode))
             elif action == "make_default":
                 from browser import default_browser
 

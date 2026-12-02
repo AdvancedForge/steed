@@ -833,6 +833,8 @@ class AgentSidebar(QDockWidget):
             "active": False,
             "has_provider": self.providers is not None,
             "yolo": self.service.auto_approve_requests,
+            # How much agents ask first, by name ("Read public sites").
+            "mode": self._mode_label(),
             "paused": getattr(self.service, "agents_paused", False),
             "bridge": self._bridge_state(),
             "tasks": self._choices if available else [],
@@ -1847,6 +1849,12 @@ class AgentSidebar(QDockWidget):
             present(dialog, modal=False)
         else:
             dialog.show()
+
+    def _mode_label(self):
+        from browser import access_levels
+
+        config = getattr(getattr(self.service, "profiles", None), "config", None)
+        return access_levels.MODES[access_levels.agent_mode(config)][0]
 
     def _bridge_state(self):
         registry = getattr(

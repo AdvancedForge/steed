@@ -11,6 +11,7 @@ from contextvars import ContextVar
 from dataclasses import asdict, is_dataclass, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from PyQt6.QtCore import QCoreApplication, QObject, Qt, QThread, QTimer, pyqtSignal
@@ -48,7 +49,7 @@ from services.task_policy import (
     TaskPermissionError,
     TaskScope,
     everyday,
-    public_reading,
+    reading_only,
 )
 from services.task_recovery import (
     MAX_RECOVERY_ARTIFACTS,
@@ -59,6 +60,26 @@ from services.task_store import ACTIVE_STATUSES, TERMINAL_STATUSES, TaskStore
 from services.task_workspace import MAX_FILE_BYTES, TaskWorkspace
 from services.watch_proposals import WatchProposals
 from services.worker_manager import WorkerManager
+
+
+def request_hosts(item):
+    """The sites a pending request touches (a grant, your tabs, a page to
+    read or sign in on), for the site rules; () when it names none."""
+    origins = getattr(item, "origins", None)
+    if origins is None:
+        scope = getattr(item, "scope", None)
+        if isinstance(scope, dict):
+            origins = list(scope.get("origins", ())) + list(
+                scope.get("upload_origins", ())
+            )
+        else:
+            origins = [
+                value
+                for value in (getattr(item, "url", None), getattr(item, "origin", None))
+                if isinstance(value, str)
+            ]
+    return [host for host in (urlsplit(o).hostname for o in origins) if host]
+
 
 # A waiting call must answer within the adapter's 35 s reply limit.
 MESSAGE_WAIT_MS = 25000
@@ -135,6 +156,9 @@ class TaskService(QObject):
         self.remote_tasks = set()
         # Tasks started from a workspace set to "Ask for everything".
         self.ask_tasks = set()
+        # Chats whose every request you declined (a popup's Deny for this
+        # chat): refused at once until a new chat.
+        self.denied_chats = set()
         # What each chat's agent did on pages, as saved-step candidates for
         # routines. Memory only, never the journal: it holds labels and text.
         self.step_logs = {}
@@ -1891,7 +1915,7 @@ class TaskService(QObject):
                     continue
                 view = self.backend.live_view(session_id)
                 if view is not None:
-                    self.live_tabs.release_id(view.agent_tab_id, view)
+                    self.live_tabs.release_id(view.agent_tab_id, view, "paused")
         self.agents_paused_changed.emit(paused)
         self.changed.emit()
 
@@ -1949,6 +1973,15 @@ class TaskService(QObject):
                     "profile",
                 ) from None
         decision = self._access_decision(scope)
+        verdict, how = self.agent_verdict(
+            task_id,
+            hosts=[urlsplit(o).hostname for o in scope.origins + scope.upload_origins],
+            reading=reading_only(scope),
+            signed_in=scope.profile != "private",
+            public=everyday(scope),
+        )
+        if verdict == "deny" and decision != "deny":
+            raise self.refuse(task_id, how)
         if decision == "deny":
             from browser import access_levels
 
@@ -1977,6 +2010,22 @@ class TaskService(QObject):
                 and TaskScope.parse(existing.scope) == scope
             ):
                 return existing
+        held = self.live_tabs.controlled(task_id)
+        live = self._grants.get(task_id)
+        if held and live is not None and live[1].scope.profile != scope.profile:
+            # A task has one access at a time: approving this would end the
+            # tabs the person handed it (round 8: a private window, approved
+            # without a popup, closed the person's tab without a word).
+            raise AgentRequestError(
+                "tabs_in_hand",
+                f"The person handed you {len(held)} tab(s) of theirs, and a new "
+                "access request would end that. Work in those tabs: "
+                "browser.tabs lists them, and session.navigate follows links "
+                "on their sites. For a button or form they keep, call "
+                "browser.ask_person. For a page elsewhere, use your own web "
+                "tools if you have them, or ask the person to press Take Back "
+                "first.",
+            )
         for existing in current:
             if existing.status == "requested":
                 raise AgentRequestError(
@@ -1996,10 +2045,11 @@ class TaskService(QObject):
                 else ""
             )
             rule = next((r for r in rules if r.covers(scope, profile_key)), None)
-            if recovery["status"] == "approved" or self.always_asks(task_id):
-                # Recovered work, and cloud agents, always ask afresh.
+            if recovery["status"] == "approved" or verdict == "ask":
+                # Recovered work, cloud agents, Always ask and a site set to
+                # Ask every time always ask afresh.
                 automatic = None
-            elif self.auto_approve_requests or decision in ("approve", "public"):
+            elif verdict == "approve" or decision == "approve":
                 automatic = {}
             elif rule is not None:
                 automatic = {"_rule": rule}
@@ -2023,16 +2073,15 @@ class TaskService(QObject):
                     )
                 else:
                     result = approved
-                    if self.auto_approve_requests or decision in ("approve", "public"):
+                    if verdict == "approve" or decision == "approve":
                         self.store.record_event(
                             task_id,
                             "permission.auto_approved",
                             {
                                 "grant_id": result.grant_id,
-                                "mode": "yolo"
-                                if self.auto_approve_requests
-                                else "public_sites"
-                                if decision == "public"
+                                # yolo, public, read, site or access_settings.
+                                "mode": how
+                                if verdict == "approve"
                                 else "access_settings",
                             },
                         )
@@ -2054,14 +2103,92 @@ class TaskService(QObject):
         )
         if decision == "approve" and not everyday(scope):
             return "ask"  # Your network, this computer or other files.
-        if (
-            decision == "ask"
-            and public_reading(scope)
-            and access_levels.public_sites(config) == "dont_ask"
-        ):
-            # Reading public sites in a private window, without your sign-ins.
-            return "public"
         return decision
+
+    def agent_verdict(
+        self, task_id, *, hosts=(), reading=False, signed_in=False, public=True
+    ):
+        """What the person's mode and site rules say of a request:
+        ("deny", code), ("ask", ""), ("approve", how) or (None, "") when the
+        capability settings decide. hosts: the sites it touches; reading:
+        it only reads (opens, reads, follows links); signed_in: in your own
+        tabs or signed-in profile; public: only public websites, not your
+        network or this computer."""
+        from browser import access_levels
+
+        config = getattr(self.profiles, "config", None)
+        if task_id in self.denied_chats:
+            return "deny", "denied_for_chat"
+        if config is None:
+            # No browser settings (a service on its own): only YOLO's switch
+            # and cloud agents' asking apply.
+            if self.always_asks(task_id):
+                return "ask", ""
+            return ("approve", "yolo") if self.auto_approve_requests else (None, "")
+        site = access_levels.sites_rule(config, hosts)
+        if site == "never":
+            return "deny", "site_never"
+        if self.always_asks(task_id) or site == "ask":
+            return "ask", ""
+        if site == "allow":
+            return "approve", "site"
+        mode = access_levels.agent_mode(config)
+        if mode == "yolo" or self.auto_approve_requests:
+            return "approve", "yolo"
+        if mode == "ask":
+            return "ask", ""
+        if reading and public and (mode == "read" or not signed_in):
+            return "approve", mode
+        return None, ""
+
+    def refuse(self, task_id, code):
+        """An AgentRequestError for a "deny" verdict, journalled."""
+        self.store.record_event(task_id, "permission.denied", {"reason": code})
+        self.changed.emit()
+        return AgentRequestError(
+            code,
+            "The person declined everything this chat asks for. Answer from "
+            "what they send you, and don't ask for access again."
+            if code == "denied_for_chat"
+            else "The person set this site to Never for agents. Don't open or "
+            "read it; tell them it is blocked in their Agent permissions.",
+        )
+
+    def held_for_you(self, task_id, item):
+        """Whether a pending request waits for you even in YOLO: a cloud
+        agent's or an Always-ask workspace's, one from a chat whose every
+        request you declined, or one touching a site set to Ask every time."""
+        from browser import access_levels
+
+        if self.always_asks(task_id) or task_id in self.denied_chats:
+            return True
+        config = getattr(self.profiles, "config", None)
+        hosts = request_hosts(item)
+        return (
+            config is not None
+            and bool(hosts)
+            and access_levels.sites_rule(config, hosts) == "ask"
+        )
+
+    def deny_chat(self, task_id):
+        """Trusted UI (a popup's Deny for this chat): everything this chat
+        asks for is refused at once, until a new chat."""
+        require_owner_thread(self)
+        if task_id in self.denied_chats:
+            return
+        from services.live_control import resolve
+
+        self.denied_chats.add(task_id)
+        self.store.record_event(task_id, "permission.denied_for_chat", {})
+        # What it is waiting for is declined too (the popup queue declines
+        # the rest: reading, sign-ins, suggestions).
+        for grant in self.store.grants(task_id):
+            if grant.status == "requested":
+                self.deny_grant(task_id, grant.grant_id)
+        for (owner, _), record in list(self.control_requests.items()):
+            if owner == task_id and record.state == "requested":
+                resolve(self, record, approve=False)
+        self.changed.emit()
 
     def _approval_profile_key(self, scope, *, create=False):
         if scope.profile == "private" or self.profiles is None:
@@ -2117,7 +2244,7 @@ class TaskService(QObject):
             previous = self._grants.get(task_id)
             if previous is not None:
                 previous[1].end("replaced")
-                self._discard_sessions(task_id)
+                self._discard_sessions(task_id, "replaced")
                 if existing:
                     self.profiles.reserve_task_profile(task_id, scope.profile)
             self._grants[task_id] = (grant_id, grant)
@@ -2333,7 +2460,8 @@ class TaskService(QObject):
                 except TaskPermissionError:
                     view = self.backend.live_view(snapshot.session_id)
                     if view is not None:
-                        self.live_tabs.release_id(view.agent_tab_id, view)
+                        # The tab went to a site it wasn't given.
+                        self.live_tabs.release_id(view.agent_tab_id, view, "left_site")
                     else:
                         QTimer.singleShot(
                             0,
@@ -3244,6 +3372,8 @@ class TaskService(QObject):
             view = self.backend.live_view(session_id)
             if view is not None:
                 self.live_tabs.offers.pop(view.agent_tab_id, None)
+                # The agent handed your tab back itself.
+                self._note_tab_returned(task_id, session_id, "agent")
         self.backend.close_session(session_id)
         self.store.record_event(task_id, "session.closed", {"session_id": session_id})
         self.changed.emit()
@@ -3295,10 +3425,14 @@ class TaskService(QObject):
         self.changed.emit()
         return result
 
-    def _discard_sessions(self, task_id=None):
+    def _discard_sessions(self, task_id=None, reason=""):
+        """End a task's sessions (all tasks' when None). reason: why, for the
+        tabs the person handed over, so the chat says so ("expired"…)."""
         self.live_tabs.discard(task_id)
         for session_id, owner in list(self._sessions.items()):
             if task_id is None or owner == task_id:
+                if reason and task_id is not None:
+                    self._note_tab_returned(task_id, session_id, reason)
                 self._sessions.pop(session_id)
                 self._controls.pop(session_id, None)
                 watcher = self._watchers.pop(session_id, None)
@@ -3307,6 +3441,24 @@ class TaskService(QObject):
                 self.backend.close_session(session_id)
         if self.profiles is not None:
             self.profiles.release_task_profiles(task_id)
+
+    def _note_tab_returned(self, task_id, session_id, reason):
+        """Journal that a tab the person handed over is theirs again, and why
+        (the chat's panel says so in plain words)."""
+        if self._closed or self.failure:
+            return
+        try:
+            if getattr(self.backend.inspect(session_id), "mode", "") != "live":
+                return
+            if self.backend.live_view(session_id) is None:
+                return
+        except (KeyError, RuntimeError):
+            return
+        self.store.record_event(
+            task_id,
+            "session.live_returned",
+            {"session_id": session_id, "reason": reason},
+        )
 
     def _end_authority(self, task_id, reason):
         live = self._grants.pop(task_id, None)
@@ -3334,7 +3486,7 @@ class TaskService(QObject):
             self._fatal()
             raise
         finally:
-            self._discard_sessions(task_id)
+            self._discard_sessions(task_id, reason)
         self.changed.emit()
 
     def _expire_grants(self):

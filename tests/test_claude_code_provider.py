@@ -174,7 +174,7 @@ class ClaudeCodeProviderTests(unittest.TestCase):
         self.chat()
         self.assertEqual(self.drivers[-1].tool_set, ["Read", "Grep"])
 
-    def test_its_own_web_search_follows_the_public_sites_choice(self):
+    def test_its_own_web_search_follows_the_mode(self):
         from browser import access_levels
 
         values = {"keep_agent_chats": False}
@@ -182,8 +182,8 @@ class ClaudeCodeProviderTests(unittest.TestCase):
             config_dir=Path(self.directory.name) / "settings",
             get=lambda key, default=None: values.get(key, default),
         )
-        # Don't ask for public sites (the default): no popup, and the lookup
-        # is noted for Agent Activity.
+        # Read public sites (the default mode): no popup, and the lookup is
+        # noted for Agent Activity.
         task = self.chat("websearch")
         self.service.send_message(task, "Look it up")
         self.assertEqual(self.agent_texts(task), ["Permission allow (once)"])
@@ -201,8 +201,8 @@ class ClaudeCodeProviderTests(unittest.TestCase):
         local = self.chat("webfetch-local")
         self.service.send_message(local, "Read it")
         self.wait_for(lambda: self.requests)
-        # Ask every time brings the popup back.
-        values[access_levels.PUBLIC_SITES_KEY] = "ask"
+        # Always ask brings the popup back.
+        values[access_levels.MODE_KEY] = "ask"
         self.requests.clear()
         for done in (task, local):
             self.manager._stop(done)
@@ -210,6 +210,34 @@ class ClaudeCodeProviderTests(unittest.TestCase):
         self.service.send_message(asked, "Look it up")
         self.wait_for(lambda: self.requests)
         self.assertEqual(self.requests[0][0], asked)
+
+    def test_deny_everything_from_this_chat_refuses_its_own_lookups_too(self):
+        # After a popup's Deny everything from this chat, the agent's own web
+        # search still showed a popup.
+        task = self.chat("websearch")
+        self.service.deny_chat(task)
+        self.service.send_message(task, "Look it up")
+        self.assertEqual(self.agent_texts(task), ["Permission deny (once)"])
+        self.assertEqual(self.requests, [])  # No popup.
+        refused = self.service.store.recent_events(
+            task, kinds=("agent.request_refused",)
+        )
+        self.assertEqual(refused[-1].payload["reason"], "denied_for_chat")
+        self.assertEqual(
+            self.service.store.recent_events(task, kinds=("agent.web_lookup",)), []
+        )
+        # A page on this computer, which would ask, is refused the same way.
+        local = self.chat("webfetch-local")
+        self.service.deny_chat(local)
+        self.service.send_message(local, "Read it")
+        self.assertEqual(self.agent_texts(local), ["Permission deny (once)"])
+        self.assertEqual(self.requests, [])
+        # A new chat is asked as usual (its search goes without a popup).
+        for done in (task, local):
+            self.manager._stop(done)
+        fresh = self.chat("websearch")
+        self.service.send_message(fresh, "Look it up")
+        self.assertEqual(self.agent_texts(fresh), ["Permission allow (once)"])
 
     def test_turns_stream_once_and_report_the_runtime_model(self):
         task = self.chat()

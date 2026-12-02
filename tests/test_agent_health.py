@@ -165,14 +165,41 @@ class AgentHealthTests(unittest.TestCase):
         )
         self.service.changed.emit()
         failure = sidebar.state["failure"]
-        self.assertEqual(
-            failure["title"], "Steed couldn't do one thing the agent asked"
-        )
+        # Round 8 (power): "Steed couldn't do one thing the agent asked…
+        # Receipts shows what came of it": what was refused, in plain words.
+        self.assertEqual(failure["title"], "Steed didn't let the agent read your tab")
         self.assertNotIn("verification", failure["guidance"])
         self.assertNotIn("failed", failure["title"])
+        self.assertNotIn("Receipts", failure["guidance"])
+        self.assertIsNone(failure["action"])  # Nothing to check: Dismiss only.
+        # Asking for tabs with only Steed's pages open says what to do.
+        self.service.store.record_event(
+            task,
+            "client.rejected",
+            {"command": "browser.request_control", "code": "no_shareable_tabs"},
+        )
+        self.service.changed.emit()
+        failure = sidebar.state["failure"]
+        self.assertEqual(failure["title"], "No website tab to hand over")
+        self.assertIn("Open the website", failure["guidance"])
+        # In one of your apps, it may have gone through: where to see that.
+        self.service.store.record_event(
+            task,
+            "client.rejected",
+            {"command": "app.call_tool", "code": "something_new"},
+        )
+        self.service.changed.emit()
+        failure = sidebar.state["failure"]
+        self.assertEqual(
+            failure["title"], "Steed didn't let the agent use one of your apps"
+        )
+        self.assertNotIn("Receipts", failure["guidance"])
         self.wait_for(
             lambda: self.value(
-                sidebar, "!document.getElementById('failure-details').hidden"
+                sidebar,
+                "!document.getElementById('failure-details').hidden && "
+                "document.getElementById('failure-details').textContent"
+                " === 'See what it did'",
             )
         )
 

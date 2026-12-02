@@ -54,6 +54,8 @@ RENAMED = {
     "Switch to Search Profile (Incognito)": "Switch to Incognito",
     "Agent Chat Tab": "Agents in a Tab",
     "Data Panels": "Agent Dashboards",
+    "Access & Permissions…": "Agent Permissions…",
+    "Task Permissions…": "Approvals…",
 }
 
 

@@ -13,8 +13,13 @@ Tabs → Organize and Compare Tabs with Agent, Ask Agent (and Ask Agent To,
 Help Me Write, Watch This Page) in the page menu, New Tab's errands and its
 ☰ menu's Agents, "@" questions in the address bar (an "@…" there is an
 ordinary search) and the agent sidebar (Ctrl+Shift+A) are hidden, also from
-the command palette. Nothing is deleted, and watches and automations already
-set up keep running; pause them under Agents first to stop them. Finer
+the command palette. Nothing is deleted. Watches and automations that use an
+agent (a watch that judges what changed or acts on it, an automation with an
+Ask, Chat, Skill or Decide step) pause with it; when some would keep running
+without an agent (a watch that only says a page changed, an automation that
+reads, notifies or saves), Steed says how many and offers **Also pause these**
+or **Keep them running**. Turning agent features on again resumes what it
+paused, never one you had paused yourself. Finer
 choices stay where they were: New Tab's errands alone (Customize New Tab),
 the menus' order (Layout).
 
@@ -25,21 +30,57 @@ opens Settings → Agents. Everything else is listed there (**More for your
 agents**: Skills, Agent dashboards, Website chats, Add an assistant, App
 connections and Agent files; and the permissions and connection setup cards),
 and the command palette still finds each item under *Agents › Agent Settings*
-(Agents in a Tab, Access & Permissions, Task Permissions, Enable Local Agent
+(Agents in a Tab, Agent permissions, Approvals, Enable Local Agent
 Access…), with its shortcut. Pointing at an item
 says what it does.
 
+**How much agents ask first** (Settings → Agents, and at the top of
+**Agent permissions**) is one choice of four:
+
+- **Always ask**: a popup before every site, tab, button and form (your
+  capabilities' Always, saved approvals and app account access don't skip it).
+- **Read public sites** (the default): reading public websites in a private
+  window, without your sign-ins, doesn't ask; your own tabs and signed-in
+  profiles, pressing buttons, sending forms, signing in and downloads ask.
+- **Read everything**: reading doesn't ask, your own open tabs and signed-in
+  profiles included (an agent asking for your tabs gets them to read and fill
+  in; you press buttons and send forms yourself); pressing buttons, sending
+  forms, signing in and downloads ask.
+- **YOLO**: nothing asks: agents may use your tabs, press buttons, send forms,
+  sign in and download. Choosing it asks once, in plain words, what it means
+  and that your site rules still apply, and offers to remove the starter list
+  with it. The bar above a tab an agent uses and Take Back stay, Pause All
+  Agents stops everything, and your saved passwords are never handed over
+  (Steed types them in itself). It stays on after a restart; the status bar
+  and the ☰ button say so.
+
+A site can have its own rule, which goes before the mode: **Ask every time**
+(asks even in YOLO), **Don't ask** (trusted: no popup even in Always ask),
+**Never** (agents can't open, read or be handed it, in any mode) or **Follow
+the mode**. A starter list asks about banking, payments, health, email,
+password and account sites (sites with *bank*, *paypal*, *health*, *login*,
+*account*… in their name, the words history's topics and describe-it search
+already leave out, and mail.google.com, outlook, proton.me, 1password.com and
+the like) until you remove it. Manage the list in Agent permissions (add a
+site, change or remove one, **Remove the starter list**), from the site icon
+beside the address (**Agents on This Site**), or in a popup: **Always on this
+site** and **Never on this site** answer and set the rule. A popup's **Deny
+everything from this chat** declines what that chat asks for now and from then
+on, without popups, until you start a new chat: its agent's own web searches,
+page fetches and commands included. Incognito tabs are never
+handed to agents, in any mode. Turning agent features off, Pause All Agents
+and a capability set to Never stay the ways to keep agents out entirely.
+
 Three places say what agents may do, and Settings → Agents lists them (a
 search for "permissions" there finds them beside the website ones):
-**Access & Permissions** (Settings calls it *Agent permissions*) sets, for each
-thing agents can do, never, ask you or always (reading public websites in a
-private window, without your sign-ins, doesn't ask unless you choose **Ask
-every time** there; **Agents' own web search** there is on by default:
-Codex and Claude Code search the web and read pages with their own tools,
-outside Steed and without your sign-ins, and Claude Code's searches follow
-the public-sites choice; Off starts their chats without those tools (Codex
-with `web_search = "disabled"`, Claude Code with `--disallowedTools WebSearch
-WebFetch`), so lookups go through Steed); **Task Permissions** lists the
+**Agent permissions** (`steed:access`) holds the
+mode and the site list above and sets, for each thing agents can do, never,
+ask you (the mode decides) or always; **Agents' own web search** there is on
+by default: Codex and Claude Code search the web and read pages with their own
+tools, outside Steed and without your sign-ins, and Claude Code's searches
+follow the mode and site rules as reading public sites does; Off starts their
+chats without those tools (Codex with `web_search = "disabled"`, Claude Code
+with `--disallowedTools WebSearch WebFetch`), so lookups go through Steed); **Approvals** lists the
 approvals you gave each chat or task while it ran, with its steps and
 receipts, and takes them back; **Enable Local Agent Access** lets agent
 programs outside Steed (in an editor or terminal) connect for this run, still
@@ -236,7 +277,7 @@ offer no tools.
 
 ## Replaying what an agent did
 
-**Agents → Task Permissions…** lists your chats and tasks with their state in
+**Agents → Approvals…** lists your chats and tasks with their state in
 plain words (Open, Done, Stopped when Steed closed…) and what access they have.
 Below, **Permissions**, **Activity** and **Steps** are always there; the other
 sections (Notes and drafts, Files, App connections, Suggested layouts, Panels,
@@ -245,7 +286,7 @@ show only once the selected task has something in them or may use them, and
 **Check Receipts** or **Task files** in the sidebar opens on that section even
 while it is empty.
 
-**Agents → Task Permissions… → Steps** lists every step of the selected task
+**Agents → Approvals… → Steps** lists every step of the selected task
 in plain words: opened a page, typed into a field, clicked, sent a form, was
 refused, signed in with your saved login. The journal never holds page text,
 so the steps say what kind of thing happened, not what the page said.
@@ -321,7 +362,7 @@ code) opens with its details shown.
 To read the page the person has open ("what is this about?"), call
 `steed_browser_read_tab` with a stable `request_id`. One popup names the page and
 says the agent gets its text once and can't click, type, navigate or see other
-tabs; **Read and browse pages** in Access & Permissions decides (Never refuses,
+tabs; **Read and browse pages** in Agent permissions decides (Never refuses,
 Always answers at once for public websites, Ask shows the popup). The call waits
 for the answer and returns the title, address and text, or check
 `steed_browser_read_tab_status`. No grant or tab control is created. A tab
@@ -331,8 +372,12 @@ saying so, never an endless wait. Skills that use the page read it the same
 way.
 
 To act in the user's current tab, call `steed_browser_request_control` with a
-stable `request_id` and `selection="current_tab"` (or `profile_tabs`, up to ten
-website tabs). One popup, "Let Codex use this tab?", names the tabs, says in
+stable `request_id` and `selection="current_tab"` (the website tab in front;
+with a Steed page such as Memory in front, the website tab used last) or
+`profile_tabs` (every website tab of the profile, frozen and unloaded ones
+too, which wake when taken over; at most 50, the most recently used). One
+popup, "Let Codex use this tab?", names the tabs (several: each with a tick to
+untick the ones the person keeps), says in
 one plain sentence what the agent may do and offers the same **Buttons and forms**
 choice as Give tab control (details on request). Poll
 `steed_browser_control_status`, then use `steed_browser_tabs` and
@@ -340,8 +385,16 @@ choice as Give tab control (details on request). Poll
 changed previews become `stale`. Take Back returns tabs immediately. Status becomes
 `returned` after all selected tabs are returned, and repeating an old request ID
 never retakes them. The sidebar's **Give tab control…** remains available.
-Tabs the person already handed to the task count as given: `steed_browser_context`
-reports them as `controlled_tabs`, and a control request for them is approved at
+Tabs the person already handed to the task count as given. The agent's next
+message from the sidebar starts with a line saying so ("[Steed: the person
+handed you control of this tab…]", with each tab's title and address and
+whether it may press buttons), and with another when they are taken back, so
+it works in those tabs instead of opening a private window. While it holds
+them, a request for access in another profile (a private window) is refused
+with `tabs_in_hand` rather than ending the tabs the person gave, and the agent
+is told to work in them, to call `steed_browser_ask_person` for a button the
+person keeps, or to ask them to press Take Back first;
+`steed_browser_context` reports them as `controlled_tabs`, and a control request for them is approved at
 once with the existing grant, without a second popup. A popup already open when
 they were handed over still applies its own **Buttons and forms** choice. A chat
 started in one profile's window is never offered another profile's tabs: with
@@ -365,13 +418,13 @@ timeouts may leave an uncertain outcome and must never trigger automatic replay.
 
 ### Unsafe automatic agent approval (YOLO mode)
 
-It is not in the menus, one click away: open **Agents → Access &
-Permissions…** (`steed:access`), choose **Turn on…** under **Approve every agent
-request (unsafe)** and explicitly confirm the warning. This affects every
-connected agent and profile for the current browser run. The status bar and
-sidebar mark the mode; it is off again after restarting Steed. Agents cannot
-enable it through MCP. **Turn off** on the same page disables it without another
-confirmation.
+YOLO is the fourth mode of **How much agents ask first** (Settings → Agents, or
+Agent permissions; the command palette's Approve All Agent Requests turns
+it on too), after a plain-words confirmation. It affects every connected agent
+and profile and stays chosen after a restart. The status bar, the ☰ button and
+the sidebar mark it. Agents cannot enable it through MCP. Choosing another mode
+turns it off without another confirmation. Sites set to Ask every time still
+ask (the popup queue leaves them for you), as do cloud agents' requests.
 
 While enabled, Steed automatically resolves permission grants, tab takeover,
 generated-worker execution, connector recipe installation, account payload
@@ -379,7 +432,7 @@ reviews and panel/layout/start-page proposals. Account writes and sends can occu
 without payload review. This can be unsafe, especially with untrusted agents or
 website instructions. Take Back ends the current handoff, but a new request can
 be auto-approved while YOLO remains enabled; turn it off or cancel the task to
-prevent that. Existing grants remain explicit and revocable in Task Permissions.
+prevent that. Existing grants remain explicit and revocable in Approvals.
 
 YOLO changes approval, not supported operations or validation. Account sign-in,
 enabled library folders, exact destinations, ownership, sandbox/resource limits
@@ -452,7 +505,7 @@ process. Local access is off when the browser starts.
 5. Read the nonmodal approval popup and choose **Allow** or **Deny**. The client
    polls `steed_grant_list` for the decision, then opens a session with the exact
    approved profile. You can keep browsing on that same profile.
-6. Revoke/cancel through **Agents → Task Permissions**, or disable local agent
+6. Revoke/cancel through **Agents → Approvals**, or disable local agent
    access to cancel connected tasks. Closing the adapter cancels its unfinished
    task. Use `steed_task_finish` after completing a workflow.
    The same connection can then start another task; it receives a new identity
@@ -1070,10 +1123,15 @@ preserves that task page.
 
 1. Open the agent sidebar and select a connected task.
 2. Click **Give tab control…**. In "Let Codex use your tabs?" choose this tab or
-   all currently open website tabs on this named profile, across its windows
-   (maximum ten), and under **Buttons and forms** either **Ask me to press
-   buttons and send forms** (chosen until you choose otherwise) or **Let it
-   press buttons and send forms**; your last choice is chosen next time, here
+   all open website tabs on this named profile, across its windows: each is
+   listed with a tick, the most recently used first, so you can untick any you
+   keep to yourself (Steed hands over up to 50 at once and says so when you
+   have more; the 50 you used most recently are ticked). Frozen and unloaded
+   tabs can be handed over too: they wake when the agent takes them over. Then,
+   under **Buttons and forms** either **You press buttons and send forms
+   yourself** (chosen until you choose otherwise) or **It may press buttons
+   and send forms** (not offered in Always ask, where every button and form
+   is yours); your last choice is chosen next time, here
    and when an agent asks for your tabs. The dialog says in one plain sentence what the
    agent may do; **Show details** lists the profile, sites and exact actions.
    Steed's own pages (New Tab, Settings) have no web address to hand over: with
@@ -1085,7 +1143,8 @@ preserves that task page.
    close. Resolve any pending permission request first. Giving a tab the task
    already has, with the same choice, changes nothing.
 
-With **Ask me to press buttons and send forms**, the agent can read, scroll,
+With **You press buttons and send forms yourself** (the same words in the
+popup's sentence and the banner above the tab), the agent can read, scroll,
 follow links and fill in fields, but not press buttons, send forms or use
 screenshot clicks and key presses (`submit` and `computer` are left out of the
 grant). Steed cannot hold one particular submission for approval: on a live
@@ -1101,6 +1160,13 @@ yourself, then hand the page back. The banner above the tab says so too.
    tools on the same page, with the existing login, document state, JavaScript,
    cookies and ordinary background network activity.
 5. A bar above the page names the agent using it ("Codex is using this tab").
+   Control stays after its reply, until you take it back: once the reply is
+   done the bar says so ("Codex is done · Take Back, or ask it something
+   else"), and goes back to "using this tab" when you ask it something else.
+   Whenever a tab you handed over becomes yours again, the chat's panel says
+   why in a short card with Dismiss: you took it back, the agent gave it back,
+   the tab was closed or went to a site it wasn't given, its time or actions
+   ran out, it was given other access, or agents were paused.
    **Take Back** removes
    that tab's authority immediately, including during pending input or loading.
    The agent cannot re-adopt it without a new explicit handoff. Address-bar
@@ -1249,7 +1315,7 @@ connections remain separate options.
 4. **Review response** validates the complete batch and displays a canonical
    preview. **Run reviewed requests** dispatches that exact preview. Editing the
    response invalidates the review. Approve requested access through the normal
-   Steed popup; a chatbot cannot approve itself. **Task permissions / details…**
+   Steed popup; a chatbot cannot approve itself. **Approvals / details…**
    selects this task, including its pending approvals and recorded activity.
    If validation fails, **Prepare outbound message** includes structured
    `response_feedback` so the chatbot can correct its response; no requests from
@@ -1326,14 +1392,17 @@ an editable local draft; Send stays disabled until a connected task is available
 Reloading the interface or reconnecting never resends messages automatically.
 
 The **Last tool failure** card says in plain words what Steed refused or could
-not do and the next step. **Check Permissions** and **Check Receipts** open the
+not do and the next step. **Check Permissions** and **See what it did** open the
 selected task's details; a refusal with nothing to check (an agent trying to
-read one of Steed's own pages, a tab that isn't a website, an incognito tab, or
-anything while agents are paused) says so and offers only Dismiss, which hides
-that event locally until another failure. A refusal Steed has no words for says
-that Steed couldn't do one thing the agent asked and that the agent was told
-why. Diagnostics contain no request values, raw exceptions or credentials.
-Uncertain input outcomes direct you to inspect the website/receipts before
+read one of Steed's own pages, asking for tabs with only Steed's pages open, a
+tab that isn't a website, an incognito tab, or anything while agents are
+paused) says so and offers only Dismiss, which hides that event locally until
+another failure. A refusal Steed has no words for says what was refused, by the
+tool the agent used ("Steed didn't let the agent use your tabs", "…read your
+tab", "…use one of your apps"), that the agent was told why and can try another
+way; only for an app, where something may have gone through, does it offer
+**See what it did**. Diagnostics contain no request values, raw exceptions or
+credentials. Uncertain input outcomes direct you to check the website before
 another attempt.
 
 For an interrupted or ended conversation, choose **Carry on in another chat…**:
@@ -1661,7 +1730,7 @@ it would become; only **Apply** changes it. New things are still proposed with
 (access levels and approve-everything aren't preferences at all, and keeping
 agent chats or recording replays stay yours); a change that weakens security
 or privacy, such as turning off HTTPS first or safe browsing, is marked in the
-review. Access & Permissions → **See and change your customizations** set to
+review. Agent permissions → **See and change your customizations** set to
 Never refuses all of this.
 
 ### When the agent needs you
@@ -1693,7 +1762,7 @@ the adapter as described above. To collaborate on an approved task page:
 1. Have the agent request `attach` and `read` with its site/profile scope.
    Include `navigate`, `edit`, `scroll`, and `submit` only as needed; the usual
    approval popup applies.
-2. Open **Agents → Task Permissions**, select the task and its session, then click
+2. Open **Agents → Approvals**, select the task and its session, then click
    **Watch Page**. The agent can also call `steed_session_watch` with its
    `session_id` to open this window.
 3. Watching shows the same page and profile while the agent continues. The
@@ -1743,7 +1812,7 @@ connection, restores pages/grants or dispatches an old operation.
    receipt summaries. Receipt text is limited to 512 characters with an explicit
    truncation flag. Source profile/scope is historical information only.
 3. Click **Share Selected Material**, or **Deny** to disclose nothing. Closing or
-   Escape leaves the request pending; reopen it in **Agents → Task Permissions →
+   Escape leaves the request pending; reopen it in **Agents → Approvals →
    Recovery → Choose Recovery Material…**. This tab also shows retained context.
 4. The agent polls `steed_task_recovery`. After approval it receives only the
    selected context, new artifact IDs and `context.imported_files` mappings.
@@ -1819,7 +1888,7 @@ is running stays uncertain until that worker ends. Late older workers cannot era
 independently confirmed evidence. Restart retains source mappings without replaying provider
 requests. Google Drive's absent search result never proves `not_applied`.
 
-**Agents → Task Permissions → Receipts** shows shared receipts as **Previous** rows.
+**Agents → Approvals → Receipts** shows shared receipts as **Previous** rows.
 Select an uncertain row and use **Reconcile Uncertain Result** after fresh read
 approval. The new check appears as a separate READ receipt. Archived receipts of
 checks themselves are not original provider operations: choose the original task

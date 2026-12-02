@@ -1,15 +1,20 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-{{NONCE}}'; style-src 'nonce-{{NONCE}}'; connect-src 'none'; img-src 'none'; font-src 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Steed · Access</title><style nonce="{{NONCE}}">{{STYLE}}{{EXTRA_STYLE}}</style></head>
+<title>Steed · Agent permissions</title><style nonce="{{NONCE}}">{{STYLE}}{{EXTRA_STYLE}}</style></head>
 <body><main class="access-shell">
-<header><h1>Access &amp; permissions</h1><p>Choose how much agents and your own pages may do: nothing, ask each time, or everything — or set each capability yourself.</p></header>
+<header><h1>Agent permissions</h1><p>How much agents ask first, sites with their own rule, and what agents and your own pages may do. What you approved for each chat is in Approvals.</p></header>
 <div id="error" role="alert" hidden></div><div id="notice" role="status" hidden></div>
-<p id="yolo" class="warning" role="status" hidden>Approve every agent request is on for this browser run (below): every agent request is approved, except capabilities set to Never here.</p>
+<p id="yolo" class="warning" role="status" hidden>YOLO is on: agents don't ask first. Sites set to Ask every time still ask, and sites and capabilities set to Never stay off.</p>
+<section aria-labelledby="mode-title"><h2 id="mode-title">How much agents ask first</h2>
+<div id="modes" class="axis modes" role="radiogroup" aria-labelledby="mode-title"></div>
+<p id="mode-help" class="area-text"></p></section>
+<section aria-labelledby="sites-title"><h2 id="sites-title">Sites with their own rule</h2>
+<p class="area-text">A site's rule goes before the mode: Ask every time asks even in YOLO, Don't ask trusts it even in Always ask, and Never keeps agents off it in every mode. The starter list asks about banking, payments, health, email and password sites until you remove it.</p>
+<div class="option add-site"><div><label for="new-site">Add a site</label><input id="new-site" type="text" placeholder="example.com" autocomplete="off" spellcheck="false"></div><div class="site-add"><select id="new-rule"></select><button id="add-site" type="button">Add</button></div></div>
+<div id="sites"></div>
+<div class="actions"><button id="clear-starters" type="button" hidden>Remove the starter list</button></div></section>
 <div id="areas"></div>
-<section aria-labelledby="approve-all-title"><h2 id="approve-all-title">Approve every agent request (unsafe)</h2>
-<p class="area-text">Every request from every agent is approved without asking you: using your tabs, sending forms, changing accounts, running code. Only capabilities set to Never above stay off. It lasts until you turn it off or Steed restarts.</p>
-<div class="actions"><button id="approve-all" type="button">Turn on…</button></div></section>
 <section><h2>For page authors</h2><pre class="code">// In your custom New Tab page (Customize New Tab → HTML)
 const tabs = await (await fetch("steed://newtab/api/tabs")).json();
 const weather = await (await fetch("steed://newtab/api/fetch?url=" +

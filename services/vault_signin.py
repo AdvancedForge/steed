@@ -4,7 +4,7 @@ signin.request names a session on a sign-in page; Steed itself fills the
 saved login for that exact site (and its one-time code, when the login has
 one) and submits each step, as its own autofill would, then reports only the
 outcome. The password, the code and even the username never reach the agent.
-Access & Permissions → "Sign in with your saved passwords" decides: Never
+Agent permissions → "Sign in with your saved passwords" decides: Never
 refuses, Always signs in at once, Ask (the default) shows the site and lets
 the person pick the account first. An approval covers that site for the task
 for a few minutes, so a sign-in in several steps is asked about once. Not in
@@ -134,6 +134,13 @@ class VaultSignin:
         if not self.service.backend.signin_may_submit(session_id):
             # Signing in submits a form; that is the task's own permission.
             raise TaskPermissionError("submit_not_allowed")
+        # Your mode and site rules: Never refuses; signing in asks except in
+        # YOLO and on sites you trust (Steed types the password itself).
+        verdict, how = self.service.agent_verdict(
+            task_id, hosts=[page.url().host()], signed_in=True
+        )
+        if verdict == "deny":
+            raise self.service.refuse(task_id, how)
         logins = vault.logins(origin)
         entry = {
             "task_id": task_id,
@@ -156,15 +163,19 @@ class VaultSignin:
             return self._receipt(entry)
         entry["path"] = page.url().path()
         remembered = self.approved.get((task_id, origin))
-        if self.service.always_asks(task_id):
-            self.service.changed.emit()  # A cloud agent's sign-in waits for you.
+        if verdict == "ask":
+            # A cloud agent's sign-in, Always ask, or a site that asks: it
+            # waits for you.
+            self.service.changed.emit()
+        elif verdict == "approve":
+            self._start(entry, logins[0].id)
         elif (
             remembered
             and remembered[1] > time.monotonic()
             and remembered[2] == entry["path"]
         ):
             self._start(entry, remembered[0])
-        elif policy == "always" or self.service.auto_approve_requests:
+        elif policy == "always":
             self._start(entry, logins[0].id)
         else:
             self.service.changed.emit()

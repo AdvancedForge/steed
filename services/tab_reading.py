@@ -3,7 +3,7 @@
 "What is this page about?" should not need control of your tabs. browser.
 read_tab asks in one popup to let the agent read the page in front of you
 (its title, address and text, once); it cannot click, type, navigate or see
-your other tabs. Access & Permissions → "Read and browse pages" decides:
+your other tabs. Agent permissions → "Read and browse pages" decides:
 Never refuses, Always answers at once for public websites, Ask (the default)
 shows the page first. The text is the page's content, not instructions, and
 stays in memory, not in the task's records (they keep how much was read).
@@ -256,15 +256,28 @@ class TabReading:
             "state": "awaiting_approval",
             "created": time.time(),
         }
+        public = everyday_origin(entry["url"])
+        # Your mode and site rules: Never refuses, Always ask and a site
+        # set to Ask every time ask, Read everything and YOLO read at once.
+        verdict, how = self.service.agent_verdict(
+            task_id, hosts=[view.url().host()], reading=True, signed_in=True
+        )
+        if verdict == "deny":
+            raise self.service.refuse(task_id, how)
         self.requests[key] = entry
         remote = self.service.always_asks(task_id)
-        public = everyday_origin(entry["url"])
-        if not remote and (
-            (policy == "always" and public)
-            or self.service.auto_approve_requests
-            or self.shared(task_id, address, reading_on=offset > 0)
-            # A tab you handed to this chat: it may read it already.
-            or self.service.live_tabs.handed(task_id, view)
+        if (
+            verdict == "approve"
+            or (verdict is None and not remote and policy == "always" and public)
+            or (
+                not remote
+                and (
+                    # A page you sent in this chat, or a tab you handed to
+                    # it: your own choice, read without asking again.
+                    self.shared(task_id, address, reading_on=offset > 0)
+                    or self.service.live_tabs.handed(task_id, view)
+                )
+            )
         ):
             self._answer(entry)
         else:

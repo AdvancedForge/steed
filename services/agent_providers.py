@@ -774,9 +774,34 @@ class AgentProviders(QObject):
             return
         self._report(task_id)
         lookup = own_lookup(payload)
-        if lookup is not None and self._public_lookups():
+        method = payload.get("method", "") if isinstance(payload, dict) else ""
+        if task_id in getattr(self.service, "denied_chats", ()) and str(
+            method
+        ).endswith("/requestApproval"):
+            # Deny everything from this chat: what its agent asks for itself
+            # (its own web search or fetch, a command) is refused too, at
+            # once, without a popup, until a new chat.
+            chat["driver"].respond(
+                request_id,
+                {"permissions": {}, "scope": "turn"}
+                if method == "item/permissions/requestApproval"
+                else {"decision": "decline"},
+            )
+            try:
+                self.service.store.record_event(
+                    task_id,
+                    "agent.request_refused",
+                    {"agent": chat["agent"], "reason": "denied_for_chat"},
+                )
+            except sqlite3.Error:
+                self.service._fatal()
+                return
+            self.changed.emit()
+            return
+        if lookup is not None and self._public_lookups(task_id, lookup):
             # The agent's own web search, or its fetch of a public page: no
-            # sign-ins go with it, so it follows "Don't ask for public sites".
+            # sign-ins go with it, so it is reading public sites (your mode
+            # and site rules decide, as for Steed's private windows).
             chat["driver"].respond(
                 request_id, {"permissions": payload["params"]["permissions"]}
             )
@@ -794,12 +819,29 @@ class AgentProviders(QObject):
         self.requested.emit(task_id, request_id, payload)
         self.changed.emit()
 
-    def _public_lookups(self):
-        """Whether reading public sites goes without a popup (the default)."""
+    def _public_lookups(self, task_id, lookup):
+        """Whether the agent's own search or fetch of a public page goes
+        without a popup: as reading public sites in a private window (your
+        mode and site rules decide)."""
+        from urllib.parse import urlsplit
+
         from browser import access_levels
 
         config = getattr(self.registry, "config", None)
-        return access_levels.public_sites(config) == "dont_ask"
+        always_asks = getattr(self.service, "always_asks", None)
+        if task_id in getattr(self.service, "denied_chats", ()) or (
+            always_asks is not None and always_asks(task_id)
+        ):
+            return False
+        host = urlsplit(lookup["url"]).hostname if "url" in lookup else None
+        site = access_levels.sites_rule(config, [host]) if host and config else None
+        if site in ("never", "ask"):
+            return False
+        return (
+            site == "allow"
+            or access_levels.agent_mode(config) != "ask"
+            or bool(getattr(self.service, "auto_approve_requests", False))
+        )
 
     def _resolve_request(self, task_id, request_id):
         chat = self.chats.get(task_id)
@@ -1099,12 +1141,20 @@ class AgentProviders(QObject):
         chat["activity"] = "sending"
         self.states[task_id] = f"{chat['agent']} replying… (follow-up messages queue)"
         self.changed.emit()
+        text = message["text"]
+        live_tabs = getattr(self.service, "live_tabs", None)
+        if live_tabs is not None and not str(chat.get("agent_key", "")).startswith(
+            ("model:", "web:")
+        ):
+            # Tabs the person handed over (or took back) since its last
+            # message: said first, so it works in them (agents with tools).
+            note = live_tabs.handover_note(task_id, chat.setdefault("told_tabs", set()))
+            if note:
+                text = note + "\n\n" + text
         try:
             # A page this chat already had, word for word, goes as a note
             # rather than its text again.
-            text = without_repeated_pages(
-                message["text"], chat.setdefault("page_texts", {})
-            )
+            text = without_repeated_pages(text, chat.setdefault("page_texts", {}))
             chat["driver"].send(message["message_id"], text)
         except (RuntimeError, ValueError, OSError):
             self._failed(

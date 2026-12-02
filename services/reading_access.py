@@ -100,9 +100,15 @@ class ReadingAccess:
             "state": "awaiting_approval",
             "created": time.time(),
         }
+        # Your mode: Read everything and YOLO search at once, Always ask asks.
+        verdict, how = self.service.agent_verdict(task_id, reading=True, signed_in=True)
+        if verdict == "deny":
+            raise self.service.refuse(task_id, how)
         self.requests[key] = entry
         remote = self.service.always_asks(task_id)
-        if not remote and (policy == "always" or self.service.auto_approve_requests):
+        if verdict == "approve" or (
+            verdict is None and not remote and policy == "always"
+        ):
             self._answer(entry)
         else:
             self.service.store._append(

@@ -1,6 +1,7 @@
 """Automatic, nonmodal user approval for queued task permission requests."""
 
 import sqlite3
+from urllib.parse import urlsplit
 
 from PyQt6 import sip
 from PyQt6.QtCore import QObject, Qt, QTimer
@@ -304,7 +305,7 @@ class TaskApprovalDialog(HtmlSettingsDialog):
                 if "submit" in scope["actions"]
                 else ""
             )
-            + "You can take this access back in Agents → Task permissions."
+            + "You can take this access back in Agents → Approvals."
         )
         notice.setWordWrap(True)
         notice.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
@@ -354,6 +355,14 @@ class TaskApprovalDialog(HtmlSettingsDialog):
         self.approve_button, self.deny_button = permission_prompt.decision(outer)
         self.deny_button.clicked.connect(lambda: self.decide(False))
         self.approve_button.clicked.connect(lambda: self.decide(True))
+        self.choices = permission_prompt.site_choices(
+            outer,
+            service=service,
+            task_id=self.task_id,
+            hosts=[urlsplit(o).hostname for o in scope["origins"]],
+            allow=lambda: self.decide(True),
+            deny=lambda: self.decide(False),
+        )
 
     def update_remember_notice(self):
         mode = self.remember.currentData()
@@ -369,7 +378,7 @@ class TaskApprovalDialog(HtmlSettingsDialog):
                 "From now on Steed allows the same request from any agent you "
                 f"connect, {where}, without asking: the same sites, actions, files "
                 "and app destinations, never more. Each chat still gets its own "
-                "time limit. Remove it in Agents → Task permissions."
+                "time limit. Remove it in Agents → Approvals."
             )
         self.remember_notice.setText(message)
 
@@ -517,7 +526,14 @@ class TaskApprovalQueue(QObject):
             except (sqlite3.Error, OSError, ValueError):
                 self.service._fatal()
         if self.dialog is not None and not sip.isdeleted(self.dialog):
-            if self.service.auto_approve_requests:
+            shown = getattr(self, "dialog_item", None)
+            if shown is not None and shown[0] in self.service.denied_chats:
+                # Deny for this chat: what it asked is declined too.
+                self._decline(self.dialog, *shown)
+                return
+            if self.service.auto_approve_requests and not (
+                shown is not None and self.service.held_for_you(*shown)
+            ):
                 self.dialog.done(QDialog.DialogCode.Accepted)
                 return
             if any(
@@ -671,7 +687,15 @@ class TaskApprovalQueue(QObject):
             except (OSError, sqlite3.Error):
                 self.service._fatal()
                 return
-            if self.service.auto_approve_requests:
+            if task.task_id in self.service.denied_chats:
+                # You declined everything this chat asks for: no popup.
+                self._decline(dialog, task.task_id, grant)
+                dialog.deleteLater()
+                self.schedule()
+                return
+            if self.service.auto_approve_requests and not self.service.held_for_you(
+                task.task_id, grant
+            ):
                 try:
                     self.service.store.record_event(
                         task.task_id,
@@ -723,6 +747,7 @@ class TaskApprovalQueue(QObject):
                 self.schedule()
                 return
             self.dialog = dialog
+            self.dialog_item = (task.task_id, grant)
             dialog.finished.connect(lambda result, gid=key: self._finished(result, gid))
             dialog.show()
             return
@@ -793,6 +818,21 @@ class TaskApprovalQueue(QObject):
                 host.raise_()
 
         dialog.finished.connect(back)
+
+    def _decline(self, dialog, task_id, grant):
+        """Answer No to a request without asking."""
+        from services.layout_proposals import LayoutProposal
+
+        if grant is None:
+            self.service.deny_recovery(task_id)
+        elif isinstance(grant, LayoutProposal):
+            self.service.layouts.resolve(task_id, grant.request_id, approve=False)
+        elif hasattr(dialog, "decline"):
+            dialog.decline()
+        elif hasattr(dialog, "decide"):
+            dialog.decide(False)
+        else:
+            dialog.reject()
 
     def _finished(self, result, grant_id):
         # Closing/Escape leaves a request pending in the management dialog.

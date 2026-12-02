@@ -168,6 +168,18 @@ def everyday(scope):
 PUBLIC_READING = frozenset({"read", "navigate", "inspect", "scroll", "attach", "live"})
 
 
+def reading_only(scope):
+    """Opening and reading sites, nothing more: no forms, files or apps."""
+    return (
+        bool(scope.origins)
+        and set(scope.actions) <= PUBLIC_READING
+        and not scope.connector_permissions
+        and not scope.download_destinations
+        and not scope.upload_sources
+        and not scope.upload_origins
+    )
+
+
 def public_reading(scope):
     """Reading public websites in a private window, without your sign-ins:
     what agents may do without a popup unless you chose Ask every time."""
@@ -181,6 +193,19 @@ def public_reading(scope):
         and not scope.upload_origins
         and everyday(scope)
     )
+
+
+# The most of your own tabs one chat can be handed at once (Give tab control,
+# browser.request_control): a safety cap well above everyday use. Private
+# windows an agent opens for itself stay at ten.
+MAX_SHARED_TABS = 50
+PRIVATE_SESSIONS = 10
+
+
+def live_operations(tabs):
+    """The actions a handover of this many tabs allows: 100, and two more
+    for each tab (taking it over is one, reading it another)."""
+    return min(10000, 100 + 2 * tabs)
 
 
 @dataclass(frozen=True)
@@ -260,7 +285,13 @@ class TaskScope:
             ("duration_seconds", 600, 86400),
             ("max_operations", 100, 10000),
             ("max_requests", 1000, 100000),
-            ("max_sessions", 1, 10),
+            # Your own tabs handed over (a named profile) may be more than
+            # the private windows an agent opens for itself.
+            (
+                "max_sessions",
+                1,
+                PRIVATE_SESSIONS if profile == "private" else MAX_SHARED_TABS,
+            ),
             ("max_download_bytes", 25 * 1024 * 1024, 100 * 1024 * 1024),
             ("max_upload_bytes", 5 * 1024 * 1024, 25 * 1024 * 1024),
         ):

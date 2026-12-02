@@ -7,7 +7,8 @@ from PyQt6 import sip
 from PyQt6.QtCore import QUrl
 
 from services.agent_errors import AgentRequestError
-from services.task_policy import origin_url
+from services.live_tabs import is_website, offered_tab, website_tabs
+from services.task_policy import MAX_SHARED_TABS, origin_url
 
 
 def view_origin(view):
@@ -34,18 +35,28 @@ class ControlRequest:
     origins: tuple = field(repr=False)
     state: str = "requested"
     grant_id: str = ""
+    # Website tabs past the safety cap, not offered (profile_tabs).
+    left_out: int = 0
+    # How many of the offered tabs were handed over (the person may untick some).
+    shared: int = 0
 
     @property
     def request_key(self):
         return "control:" + self.task_id + ":" + self.request_id
 
     def payload(self):
-        return {
+        result = {
             "request_id": self.request_id,
             "state": self.state,
             "selection": self.selection,
             "grant_id": self.grant_id,
         }
+        if self.state == "approved":
+            result["tabs_shared"] = self.shared
+            left = len(self.views) - self.shared + self.left_out
+            if left:
+                result["tabs_not_shared"] = left
+        return result
 
 
 def already_yours(service, task_id, views):
@@ -142,32 +153,47 @@ def request(service, task_id, request_id, selection="current_tab"):
             f"is another profile's; ask the person to switch to a {owner} "
             "window to hand you its tabs.",
         )
+    left_out = 0
     if selection == "profile_tabs":
-        views = [
-            v
-            for o in service.profiles.owners
-            if o.current_profile_name == profile
-            for v in o.parent().tabs
-            if not getattr(v, "agent_panel", False)
-            and not getattr(v, "workspace_name", None)
-            and v.url().scheme() in ("http", "https")
-        ]
+        # Every website tab of the profile (frozen and unloaded ones too),
+        # the most recently used first, up to the safety cap.
+        views = website_tabs(service.profiles, profile)
+        left_out = max(0, len(views) - MAX_SHARED_TABS)
+        views = views[:MAX_SHARED_TABS]
     else:
-        view = window.tabs[window.current_tab_index]
-        if getattr(view, "agent_panel", False):
-            view = getattr(view, "agent_source", None)
-        if getattr(view, "workspace_name", None):
-            view = None
-        views = (
-            [view]
-            if view is not None and view.url().scheme() in ("http", "https")
-            else []
-        )
-    if not 1 <= len(views) <= 10:
+        # A Steed page (Memory, Settings…) or New Tab in front: the website
+        # tab you had in front of you last, as Give tab control offers.
+        view, _ = offered_tab(window)
+        views = [view] if is_website(view) else []
+    config = getattr(service.profiles, "config", None)
+    if config is not None and views:
+        from browser import access_levels
+
+        # A site you set to Never is never offered to an agent.
+        allowed = [
+            v
+            for v in views
+            if access_levels.site_rule(config, v.url().host()) != "never"
+        ]
+        if not allowed:
+            raise service.refuse(task_id, "site_never")
+        views = allowed
+    if not views:
         raise AgentRequestError(
             "no_shareable_tabs",
-            "Select a loaded HTTP(S) browsing tab, or choose a profile with one to ten website tabs.",
+            "The person has no website tab open in this profile: Steed's own "
+            "pages (New Tab, Settings, Memory…) can't be shared. Ask them to "
+            "open the website, or to attach the page to their message.",
         )
+    verdict, how = (
+        ("mine", "")
+        if already_yours(service, task_id, views)
+        else service.agent_verdict(
+            task_id, hosts=[v.url().host() for v in views], reading=True, signed_in=True
+        )
+    )
+    if verdict == "deny":
+        raise service.refuse(task_id, how)
     record = ControlRequest(
         task_id,
         request_id,
@@ -176,6 +202,7 @@ def request(service, task_id, request_id, selection="current_tab"):
         weakref.ref(window),
         tuple(weakref.ref(v) for v in views),
         tuple(view_origin(v) for v in views),
+        left_out=left_out,
     )
     service.control_requests[key] = record
     service.store.record_event(
@@ -183,7 +210,7 @@ def request(service, task_id, request_id, selection="current_tab"):
         "browser.control_requested",
         {"request_id": request_id, "selection": selection},
     )
-    if already_yours(service, task_id, views):
+    if verdict == "mine":
         # You handed these tabs to this conversation already: no second ask,
         # and buttons stay as you chose then.
         resolve(
@@ -192,13 +219,16 @@ def request(service, task_id, request_id, selection="current_tab"):
             approve=True,
             send_forms=presses_buttons(service, task_id),
         )
-    elif service.auto_approve_requests and not service.always_asks(task_id):
-        resolve(service, record, approve=True)
+    elif verdict == "approve":
+        # YOLO, or sites you trust: it may press buttons too. Read
+        # everything: it reads and fills in, and you press buttons yourself.
+        resolve(service, record, approve=True, send_forms=how in ("yolo", "site"))
     service.changed.emit()
     return record.payload()
 
 
-def resolve(service, record, *, approve=False, send_forms=True):
+def resolve(service, record, *, approve=False, send_forms=True, chosen=None):
+    """chosen: the offered tabs the person left ticked (all when None)."""
     service._active(record.task_id)
     if record.state != "requested":
         return record.payload()
@@ -206,7 +236,18 @@ def resolve(service, record, *, approve=False, send_forms=True):
         record.state = "denied"
     else:
         window = record.window()
-        views = [reference() for reference in record.views]
+        offered = [
+            (reference(), origin)
+            for reference, origin in zip(record.views, record.origins, strict=True)
+        ]
+        if chosen is not None:
+            if not chosen or any(
+                not any(view is v for v, _ in offered) for view in chosen
+            ):
+                raise ValueError("Choose at least one tab")
+            # Only the tabs the person left ticked are handed over.
+            offered = [(v, o) for v, o in offered if any(v is c for c in chosen)]
+        views = [view for view, _ in offered]
         if (
             window is None
             or sip.isdeleted(window)
@@ -221,9 +262,9 @@ def resolve(service, record, *, approve=False, send_forms=True):
                 or v.url().scheme() not in ("http", "https")
                 or v.browser_window.profile_manager.current_profile_name
                 != record.profile
-                for v in views
+                or view_origin(v) != origin
+                for v, origin in offered
             )
-            or tuple(view_origin(v) for v in views) != record.origins
         ):
             record.state = "stale"
         elif already_yours(service, record.task_id, views) and (
@@ -243,6 +284,8 @@ def resolve(service, record, *, approve=False, send_forms=True):
                 grant = service.approve_grant(record.task_id, grant.grant_id)
             record.grant_id = grant.grant_id
             record.state = "approved"
+        if record.state == "approved":
+            record.shared = len(views)
     service.store.record_event(
         record.task_id,
         "browser.control_resolved",

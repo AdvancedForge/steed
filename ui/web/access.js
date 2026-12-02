@@ -24,9 +24,8 @@ function area(data) {
   const ends = element('p', 'axis-ends'); ends.append(element('span', '', 'Most private'), element('span', '', 'Fewest prompts'));
   const custom = element('p', 'hint', 'Custom: these settings differ from every preset.'); custom.hidden = data.preset !== 'custom';
   section.append(heading, element('p', 'area-text', data.text), axis, ends, custom);
-  // Agents: whether reading public sites in a private window asks (not by
-  // default), and whether Codex and Claude Code search the web themselves.
-  for (const key of ['public_sites', 'own_search']) {
+  // Agents: whether Codex and Claude Code search the web themselves.
+  for (const key of ['own_search']) {
     const choice = data[key];
     if (!choice) continue;
     const row = element('div', 'option'), text = element('div'), label = element('label', '', choice.label), select = element('select');
@@ -54,17 +53,79 @@ function area(data) {
   }
   return section;
 }
+function modes() {
+  const group = $('modes');
+  group.replaceChildren(...state.modes.map(mode => {
+    const button = element('button', '', mode.label);
+    button.type = 'button';
+    button.setAttribute('role', 'radio'); button.setAttribute('aria-checked', String(state.mode === mode.id));
+    button.title = mode.help;
+    button.onclick = () => command('mode', {value: mode.id});
+    return button;
+  }));
+  const chosen = state.modes.find(mode => mode.id === state.mode);
+  $('mode-help').textContent = chosen ? chosen.help : '';
+}
+function ruleSelect(value) {
+  const select = element('select');
+  for (const rule of state.site_rules) {
+    const option = element('option', '', rule.label); option.value = rule.id;
+    option.selected = rule.id === value; select.append(option);
+  }
+  select.addEventListener('focus', () => { editing = true; });
+  select.addEventListener('blur', () => { editing = false; });
+  return select;
+}
+function siteRow(entry) {
+  const row = element('div', 'option site-row'), text = element('div');
+  const label = element('label', '', entry.site.startsWith('*') ? 'Sites with “' + entry.site.replaceAll('*', '') + '” in their name' : entry.site);
+  if (entry.starter) label.append(element('span', 'starter', 'starter list'));
+  const select = ruleSelect(entry.rule);
+  select.setAttribute('aria-label', 'Rule for ' + entry.site);
+  select.addEventListener('change', () => { editing = false; command('site_rule', {site: entry.site, rule: select.value}); });
+  const remove = element('button', '', 'Remove'); remove.type = 'button';
+  remove.setAttribute('aria-label', 'Remove ' + entry.site);
+  remove.onclick = () => command('site_remove', {site: entry.site});
+  const actions = element('div', 'site-actions'); actions.append(select, remove);
+  text.append(label); row.append(text, actions);
+  return row;
+}
+// Your own sites first; the starter list folded away under one line.
+let startersOpen = false;
+function sites() {
+  const own = state.sites.filter(entry => !entry.starter), starters = state.sites.filter(entry => entry.starter);
+  const parts = own.map(siteRow);
+  if (starters.length) {
+    const fold = element('details', 'starters'), summary = element('summary', '', `Starter list: ${starters.length} sites that ask every time (banking, payments, health, email, passwords)`);
+    fold.open = startersOpen;
+    fold.addEventListener('toggle', () => { startersOpen = fold.open; });
+    fold.append(summary, ...starters.map(siteRow));
+    parts.push(fold);
+  }
+  $('sites').replaceChildren(...parts);
+  $('clear-starters').hidden = !starters.length;
+  if (!$('new-rule').options.length) {
+    for (const rule of state.site_rules) $('new-rule').append(new Option(rule.label, rule.id));
+    $('new-rule').value = 'ask';
+  }
+}
+$('add-site').onclick = () => {
+  const site = $('new-site').value.trim();
+  if (!site) return;
+  command('site_rule', {site, rule: $('new-rule').value || 'ask'});
+  $('new-site').value = '';
+};
+$('new-site').addEventListener('keydown', event => { if (event.key === 'Enter') $('add-site').click(); });
+$('clear-starters').onclick = () => command('clear_starters');
 window.steedUI = {render(next) {
   state = next;
   if (context !== next.context) { context = next.context; sequence = 0; }
   document.documentElement.dataset.theme = next.dark ? 'dark' : 'light';
   for (const key of ['error', 'notice']) { $(key).textContent = next[key]; $(key).hidden = !next[key]; }
   $('yolo').hidden = !next.yolo;
-  // Turning it on asks first (a warning from Steed); turning it off doesn't.
-  $('approve-all').textContent = next.yolo ? 'Turn off' : 'Turn on…';
-  $('approve-all').onclick = () => command('approve_all', {enabled: !state.yolo});
   if (next.ack >= sequence) busy = false;
-  if (!editing) $('areas').replaceChildren(...next.areas.map(area));
+  modes();
+  if (!editing) { sites(); $('areas').replaceChildren(...next.areas.map(area)); }
   return true;
 }};
 new QWebChannel(qt.webChannelTransport, channel => { bridge = channel.objects.interface; bridge.ready(STEED_GENERATION); });

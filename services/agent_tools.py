@@ -240,7 +240,7 @@ TOOLS = (
     ),
     tool(
         "reading.search",
-        "Search the pages the person has read (when they turned on Remember what I read) by words in them: for \"that article I read last week about tides\". Returns matching pages' title, url, when read, a snippet and up to 3,000 characters of text, newest relevance first. The person's Access & Permissions decide: it may answer at once, wait for their approval (state awaiting_approval: poll reading.status), or be refused.",
+        "Search the pages the person has read (when they turned on Remember what I read) by words in them: for \"that article I read last week about tides\". Returns matching pages' title, url, when read, a snippet and up to 3,000 characters of text, newest relevance first. The person's Agent permissions decide: it may answer at once, wait for their approval (state awaiting_approval: poll reading.status), or be refused.",
         {"query": string(300), "request_id": string(64), "limit": integer(1, 10)},
         ("query", "request_id"),
     ),
@@ -310,7 +310,7 @@ TOOLS = (
     ),
     tool(
         "signin.request",
-        "Sign in on the session's current page with the person's saved login for that site, when a page you are working on asks for a sign-in (for example a watched page that signed out). Steed itself fills and submits each step (username, password, and a one-time code when the login has one); you never receive the password, code or username, only the outcome: signed_in, still_on_sign_in (a wrong password, captcha or check the person must do: use browser.ask_person), code_needed_from_person (use browser.ask_person with reason code), no_saved_login, no_sign_in_form or could_not_submit. Afterwards inspect the page as usual. The person's Access & Permissions decide: it may run at once, wait for their approval (state awaiting_approval: poll signin.status), or be refused.",
+        "Sign in on the session's current page with the person's saved login for that site, when a page you are working on asks for a sign-in (for example a watched page that signed out). Steed itself fills and submits each step (username, password, and a one-time code when the login has one); you never receive the password, code or username, only the outcome: signed_in, still_on_sign_in (a wrong password, captcha or check the person must do: use browser.ask_person), code_needed_from_person (use browser.ask_person with reason code), no_saved_login, no_sign_in_form or could_not_submit. Afterwards inspect the page as usual. The person's Agent permissions decide: it may run at once, wait for their approval (state awaiting_approval: poll signin.status), or be refused.",
         {"session_id": string(64), "request_id": string(64)},
         ("session_id", "request_id"),
     ),
@@ -332,7 +332,7 @@ TOOLS = (
     ),
     tool(
         "customizations.list",
-        "List what the person has made in the profile they are using: their own pages (steed:<name>), automations, skills, watches, user scripts and styles, and panel apps, by id and name. Settings: use settings.capabilities. Their Access & Permissions may refuse this.",
+        "List what the person has made in the profile they are using: their own pages (steed:<name>), automations, skills, watches, user scripts and styles, and panel apps, by id and name. Settings: use settings.capabilities. Their Agent permissions may refuse this.",
     ),
     tool(
         "customizations.read",
@@ -813,7 +813,7 @@ TOOLS = (
     ),
     tool(
         "browser.request_control",
-        "Ask the user in one popup to give this task control of the selected browsing tab or up to ten website tabs on the current profile. Tabs the person already handed to this task are approved at once, without a popup. Pin a stable request_id; poll browser.control_status, then browser.tabs. No tab titles/URLs are exposed before approval. This can replace a prior grant and close old task sessions. Take Back is unconditional. Use private live sessions for isolated browsing.",
+        "Ask the user in one popup to give this task control of the website tab in front (current_tab; with a Steed page in front, the website tab they used last) or of all the profile's website tabs (profile_tabs: the person may untick some; at most 50, the most recently used). Tabs the person already handed to this task are approved at once, without a popup. Pin a stable request_id; poll browser.control_status, then browser.tabs. No tab titles/URLs are exposed before approval. This can replace a prior grant and close old task sessions. Take Back is unconditional. Use private live sessions for isolated browsing.",
         {
             "request_id": string(64),
             "selection": {**string(), "enum": ["current_tab", "profile_tabs"]},

@@ -13,7 +13,6 @@ from browser.start_page_format import EXAMPLE
 from services.live_control import resolve
 from services.task_policy import TaskPermissionError
 from ui.live_control_review import LiveControlDialog
-from ui.prompts import MessageBox as QMessageBox
 
 
 class AgentControlUITests(unittest.TestCase):
@@ -43,8 +42,8 @@ class AgentControlUITests(unittest.TestCase):
         self.assertEqual(
             queue.dialog.summary.text(),
             f"The agent can see and read this page, scroll, follow links on "
-            f"{view.url().host()} and fill in forms, signed in as you, but you "
-            "press any button and send any form yourself.",
+            f"{view.url().host()} and fill in forms, signed in as you. You "
+            "press buttons and send forms yourself: it shows you which one.",
         )
         allow, _ = check_prompt(self, queue.dialog)
         self.assertIs(allow, queue.dialog.allow_button)
@@ -65,6 +64,221 @@ class AgentControlUITests(unittest.TestCase):
         )
         self.assertEqual(repeat["state"], "returned")
         self.assertIsNone(self.service.backend.live_session(view))
+
+    def test_all_tabs_with_a_steed_page_in_front_are_offered_to_untick(self):
+        # Round 8 (power): "summarise my open tabs" with eleven website tabs
+        # and steed:memory in front was refused twice (more than ten; a
+        # Steed page in front).
+        from PyQt6.QtCore import Qt
+
+        window, view = self.window()
+        for _ in range(10):
+            window._new_tab(url=self.origin + "/live")
+        window._new_tab(url="steed:memory")
+        self.wait_for(
+            lambda: sum(t.url().scheme() == "http" for t in window.tabs) == 11
+        )
+        task = self.task()
+        receipt = self.command(
+            "browser.request_control",
+            task_id=task,
+            request_id="all-tabs",
+            selection="profile_tabs",
+        )
+        self.assertEqual(receipt["state"], "requested")
+        queue = self.registry.task_approvals
+        self.wait_for(lambda: isinstance(queue.dialog, LiveControlDialog))
+        dialog = queue.dialog
+        self.assertEqual(dialog.windowTitle(), "Let the agent use these 11 tabs?")
+        self.assertEqual(dialog.tab_list.count(), 11)
+        kept = dialog.offered[0]
+        dialog.tab_list.item(0).setCheckState(Qt.CheckState.Unchecked)
+        dialog.allow_button.click()
+        status = self.command(
+            "browser.control_status", task_id=task, request_id="all-tabs"
+        )
+        self.assertEqual(status["state"], "approved")
+        self.assertEqual((status["tabs_shared"], status["tabs_not_shared"]), (10, 1))
+        tabs = self.command("browser.tabs", task_id=task)["tabs"]
+        self.assertEqual(len(tabs), 10)
+        self.assertNotIn(kept.agent_tab_id, {t["tab_id"] for t in tabs})
+        # "This tab" with the Steed page still in front: the website tab
+        # used last, as Give tab control offers.
+        other = self.task()
+        window._switch_tab(window.tabs.index(view))
+        window._switch_tab(len(window.tabs) - 1)
+        self.assertEqual(window.tabs[window.current_tab_index].url().scheme(), "steed")
+        self.command("browser.request_control", task_id=other, request_id="this-tab")
+        self.wait_for(
+            lambda: (
+                isinstance(queue.dialog, LiveControlDialog)
+                and queue.dialog.task_id == other
+            )
+        )
+        self.assertEqual(queue.dialog.views(), [view])
+        queue.dialog.deny_button.click()
+
+    def test_no_website_tab_is_refused_in_plain_words(self):
+        from services.agent_errors import AgentRequestError
+
+        window, view = self.window()
+        window._navigate_to_url("steed:memory")
+        task = self.task()
+        with self.assertRaises(AgentRequestError) as refused:
+            self.command("browser.request_control", task_id=task, request_id="nothing")
+        self.assertEqual(refused.exception.code, "no_shareable_tabs")
+        self.assertIn("Steed's own pages", str(refused.exception))
+        self.assertNotIn("one to ten", str(refused.exception))
+
+    def set_mode(self, mode):
+        from browser import access_levels
+
+        # Each test has its own settings (a fresh profile manager).
+        access_levels.set_agent_mode(self.registry.config, mode)
+        self.service.set_auto_approval(mode == "yolo")
+
+    def test_the_mode_decides_whether_using_your_tabs_asks(self):
+        from browser import access_levels
+        from services.agent_errors import AgentRequestError
+
+        window, view = self.window()
+        expected = {"ask": None, "public": None, "read": False, "yolo": True}
+        for mode, presses in expected.items():
+            self.set_mode(mode)
+            task = self.task()
+            receipt = self.command(
+                "browser.request_control", task_id=task, request_id="tab-" + mode
+            )
+            if presses is None:
+                # Always ask and Read public sites: your own tabs ask.
+                self.assertEqual(receipt["state"], "requested", mode)
+                self.wait_for(
+                    lambda: isinstance(
+                        self.registry.task_approvals.dialog, LiveControlDialog
+                    )
+                )
+                self.registry.task_approvals.dialog.deny_button.click()
+                continue
+            # Read everything: it may read and fill in, you press buttons.
+            # YOLO: it may press them too; the banner and Take Back stay.
+            self.assertEqual(receipt["state"], "approved", mode)
+            actions = self.service._grants[task][1].scope.actions
+            self.assertEqual("submit" in actions, presses, mode)
+            self.assertTrue(window.live_bar.isVisible())
+            window._take_back_tab(view)
+            self.assertIsNone(self.service.backend.live_session(view))
+            self.assertFalse(window.live_bar.isVisible())
+        # A site set to Ask every time asks even in YOLO, and the popup queue
+        # leaves it for you; a site set to Never is never offered.
+        access_levels.set_site_rule(self.registry.config, view.url().host(), "ask")
+        task = self.task()
+        receipt = self.command(
+            "browser.request_control", task_id=task, request_id="asked"
+        )
+        self.assertEqual(receipt["state"], "requested")
+        queue = self.registry.task_approvals
+        self.wait_for(lambda: isinstance(queue.dialog, LiveControlDialog))
+        for _ in range(5):
+            self.app.processEvents()
+        self.assertEqual(
+            self.service.control_requests[task, "asked"].state, "requested"
+        )
+        queue.dialog.deny_button.click()
+        access_levels.set_site_rule(self.registry.config, view.url().host(), "never")
+        with self.assertRaises(AgentRequestError) as refused:
+            self.command(
+                "browser.request_control", task_id=self.task(), request_id="never"
+            )
+        self.assertEqual(refused.exception.code, "site_never")
+
+    def test_the_popup_answers_for_the_site_or_the_whole_chat(self):
+        from browser import access_levels
+        from services.agent_errors import AgentRequestError
+
+        _, view = self.window()
+        host = view.url().host()
+        queue = self.registry.task_approvals
+        # Always on this site: allowed now, and the site is trusted after.
+        task = self.task()
+        self.command("browser.request_control", task_id=task, request_id="a")
+        self.wait_for(lambda: isinstance(queue.dialog, LiveControlDialog))
+        self.assertEqual(
+            [b.text() for b in queue.dialog.choices.values()],
+            [
+                "Always on this site",
+                "Never on this site",
+                "Deny everything from this chat",
+            ],
+        )
+        queue.dialog.choices["always"].click()
+        self.assertEqual(self.service.control_requests[task, "a"].state, "approved")
+        self.assertEqual(access_levels.site_rule(self.registry.config, host), "allow")
+        self.registry.config.set(access_levels.SITES_KEY, [])
+        # Deny everything from this chat: no popup for it again.
+        task = self.task()
+        self.command("browser.request_control", task_id=task, request_id="b")
+        self.wait_for(
+            lambda: (
+                isinstance(queue.dialog, LiveControlDialog)
+                and queue.dialog.task_id == task
+            )
+        )
+        queue.dialog.choices["chat"].click()
+        self.assertEqual(self.service.control_requests[task, "b"].state, "denied")
+        with self.assertRaises(AgentRequestError) as refused:
+            self.command("browser.read_tab", task_id=task, request_id="c")
+        self.assertEqual(refused.exception.code, "denied_for_chat")
+        # Never on this site: denied, and never offered again.
+        task = self.task()
+        self.command("browser.request_control", task_id=task, request_id="d")
+        self.wait_for(
+            lambda: (
+                isinstance(queue.dialog, LiveControlDialog)
+                and queue.dialog.task_id == task
+            )
+        )
+        queue.dialog.choices["never"].click()
+        self.assertEqual(self.service.control_requests[task, "d"].state, "denied")
+        with self.assertRaises(AgentRequestError) as refused:
+            self.command("browser.request_control", task_id=self.task(), request_id="e")
+        self.assertEqual(refused.exception.code, "site_never")
+
+    def test_the_mode_decides_whether_reading_your_tab_asks(self):
+        from browser import access_levels
+        from services.agent_errors import AgentRequestError
+
+        _, view = self.window()
+        for mode, state in (
+            ("ask", "awaiting_approval"),
+            ("public", "awaiting_approval"),
+            ("read", "answered"),
+            ("yolo", "answered"),
+        ):
+            self.set_mode(mode)
+            task = self.task()
+            receipt = self.command(
+                "browser.read_tab", task_id=task, request_id="read-" + mode
+            )
+            self.wait_for(
+                lambda t=task, m=mode: (
+                    self.command(
+                        "browser.read_tab_status", task_id=t, request_id="read-" + m
+                    )["state"]
+                    != "reading"
+                )
+            )
+            self.assertEqual(
+                self.command(
+                    "browser.read_tab_status", task_id=task, request_id="read-" + mode
+                )["state"],
+                state,
+                mode,
+            )
+            del receipt
+        access_levels.set_site_rule(self.registry.config, view.url().host(), "never")
+        with self.assertRaises(AgentRequestError) as refused:
+            self.command("browser.read_tab", task_id=self.task(), request_id="never")
+        self.assertEqual(refused.exception.code, "site_never")
 
     def test_a_chat_is_offered_only_its_own_profiles_tabs(self):
         # A chat started in another profile's window asked for "this tab" and
@@ -322,17 +536,13 @@ class AgentControlUITests(unittest.TestCase):
 
     def test_mode_requires_desktop_confirmation_and_agents_cannot_enable_it(self):
         window, _ = self.window()
-        with patch(
-            "browser.browser_window.QMessageBox.warning",
-            return_value=QMessageBox.StandardButton.No,
-        ):
+        # The palette's Approve All Agent Requests turns YOLO on, after the
+        # same plain-words confirmation as Settings.
+        with patch.object(window, "_confirm_yolo", return_value=None):
             window.auto_approval_action.setChecked(True)
         self.assertFalse(self.service.auto_approve_requests)
         self.assertFalse(window.auto_approval_action.isChecked())
-        with patch(
-            "browser.browser_window.QMessageBox.warning",
-            return_value=QMessageBox.StandardButton.Yes,
-        ):
+        with patch.object(window, "_confirm_yolo", return_value="on"):
             window.auto_approval_action.setChecked(True)
         self.assertTrue(self.service.auto_approve_requests)
         self.assertTrue(window.auto_approval_notice.isVisible())

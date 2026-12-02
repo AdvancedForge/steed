@@ -29,7 +29,7 @@
             <div id="claude-tools-row" class="claude-tools" hidden><label for="claude-tools">Claude Code's tools</label><select id="claude-tools" title="What Claude Code brings to new chats. Each of its tools is described in every request it makes, so fewer cost less. Its skills, subagents and workflows are for coding work, not browsing."></select></div>
             <div class="page-offer-choice"><label for="page-offer-choice">The page you're on</label><select id="page-offer-choice" title="Whether the message box offers the page you are on (its title, address and text go with your message), adds it for you to remove, or leaves it to you (type @)."></select></div>
             <div class="cost-ask"><label for="cost-ask">Ask me before a chat passes</label><select id="cost-ask" title="What an agent uses comes out of your own account with it. Past this amount, the chat waits until you say to keep going."></select></div>
-            <div class="button-grid task-tools"><button id="permissions" data-action="permissions" title="What you allowed this chat's agent to do, and the steps it took">Permissions</button><button id="files" data-action="files" title="Files this chat's agent made, or that you shared with it">Task files</button><button id="receipts" data-action="receipts" title="What this chat's agent did in your connected apps (a message sent, a document changed) and what came of it">Receipts</button><button id="clear" data-action="clear">Clear chat</button></div>
+            <div class="button-grid task-tools"><button id="permissions" data-action="permissions" title="What you allowed this chat's agent to do, and the steps it took">Approvals</button><button id="files" data-action="files" title="Files this chat's agent made, or that you shared with it">Task files</button><button id="receipts" data-action="receipts" title="What this chat's agent did in your connected apps (a message sent, a document changed) and what came of it">Receipts</button><button id="clear" data-action="clear">Clear chat</button></div>
             <div class="button-grid"><button data-action="setup">Connection setup</button><button id="library" data-action="library">File library</button><button id="open-tab" data-action="open_tab">Open as tab</button><button id="show-sidebar" data-action="show_sidebar">Show sidebar</button><button id="pause-agents" data-action="pause_agents">Pause all agents</button></div>
             <p id="spent-detail" class="caption" hidden></p><p id="status" class="status"></p><p id="summary" class="caption"></p>
           </div>
@@ -64,7 +64,7 @@
       </section>
       <section id="tool-failure" class="notice warning" aria-label="Last tool failure" hidden>
         <strong id="failure-title"></strong><p id="failure-guidance"></p>
-        <div class="failure-actions"><button id="failure-details" data-action="receipts">Check Receipts</button><button data-action="dismiss_failure">Dismiss</button></div>
+        <div class="failure-actions"><button id="failure-details" data-action="receipts">See what it did</button><button data-action="dismiss_failure">Dismiss</button></div>
       </section>
       <div id="attention" class="attention" hidden>
         <button id="pending" data-action="permissions" hidden></button>

@@ -141,7 +141,7 @@ class ClaudeCodeProvider(AgentProvider):
         # so they can continue after Steed closes; others leave no history.
         self.keep = False
         self.workdir = None
-        # Claude Code's own web search (Access & Permissions; on by default).
+        # Claude Code's own web search (Agent permissions; on by default).
         self.own_web_search = True
         # The tools it brings to the chat (chosen_tools).
         self.tool_set = "browsing"

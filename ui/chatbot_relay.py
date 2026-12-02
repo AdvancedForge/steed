@@ -57,7 +57,7 @@ class ChatbotRelayDialog(HtmlSettingsDialog):
         form = QVBoxLayout(setup)
         note = QLabel(
             "Steed sends JSON instructions and tool schemas; the chatbot returns JSON requests or an answer. "
-            "Review both directions. Task permissions still apply. This first relay uses text only."
+            "Review both directions. What you approve for this chat still applies. This first relay uses text only."
         )
         note.setWordWrap(True)
         form.addWidget(note)
@@ -122,9 +122,7 @@ class ChatbotRelayDialog(HtmlSettingsDialog):
         )
         self.pages.addTab(results, "3 · Results")
         row = QHBoxLayout()
-        self.details = self._button(
-            row, "Task permissions / details…", self.task_details
-        )
+        self.details = self._button(row, "Approvals / details…", self.task_details)
         self.stop = self._button(row, "Stop relay", self.stop_task)
         self._button(row, "Close", self.reject)
         layout.addLayout(row)

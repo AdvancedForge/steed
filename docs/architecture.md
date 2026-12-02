@@ -453,7 +453,7 @@ Agents call `steed_layout_capabilities({})` for stable IDs and a copyable exampl
 then `steed_layout_propose` with `source` (the exact JSON string) and a stable
 `request_id`. Steed opens a native popup with a plain-text change summary, an inert
 address-bar preview and optional JSON source. The user chooses Apply, Decline or
-Close. Close defers the request; reopen it in **Agents → Task Permissions… →
+Close. Close defers the request; reopen it in **Agents → Approvals… →
 Layouts**. Poll `steed_layout_status` with the same request ID. No grant is needed
 for these presentation proposals; they neither read browsing data nor authorize
 websites, profiles, folders, accounts or execution. Agents cannot approve them.
@@ -529,7 +529,7 @@ To start, ask a connected agent: “Create a dashboard with your task progress, 
 summary, and a list of next steps; keep its drafts updated as you work.” The agent
 uses the native panel tools below. Review the preview, choose the display profile,
 and click **Enable dashboard and draft updates**. Close defers the request; reopen it
-under **Agents → Task Permissions… → Dashboards**. Decline leaves the browser
+under **Agents → Approvals… → Dashboards**. Decline leaves the browser
 unchanged. Artifact sources need the task's existing `artifact` permission;
 sealed workspace sources need `workspace` permission. Panel
 approval neither creates nor expands website, folder, file or account permission.
@@ -971,7 +971,7 @@ User-controlled clearing of provider result text/links is implemented; see
 
 Implemented: nonmodal same-page watch, trusted user takeover through supported
 scoped actions, return with fresh references, and lifecycle cleanup. Shared-profile
-and both MCP transport fixtures passed. Task Permissions includes recent
+and both MCP transport fixtures passed. Approvals includes recent
 activity and retained download receipts with progress/cancellation.
 Unrestricted pointer/custom controls and declarative styling remain pending.
 Retained artifact review/deletion and app receipts/cancellation/reconciliation are

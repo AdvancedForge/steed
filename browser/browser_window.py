@@ -1269,12 +1269,12 @@ class BrowserWindow(QMainWindow):
         source_action.setShortcut(QKeySequence("Ctrl+U"))
         source_action.triggered.connect(self.view_source)
         view_menu.addAction(source_action)
-        access_action = QAction("Access && Permissions…", self)
+        access_action = QAction("Agent Permissions…", self)
         access_action.triggered.connect(
             lambda: self._new_tab(url="steed:access", return_tab=True)
         )
         agents_menu.addAction(access_action)
-        task_action = QAction("Task Permissions…", self)
+        task_action = QAction("Approvals…", self)
         task_action.triggered.connect(self._open_tasks)
         agents_menu.addAction(task_action)
         tour_action = QAction("What Can My Assistant Do?", self)
@@ -1287,8 +1287,8 @@ class BrowserWindow(QMainWindow):
             lambda: self._new_tab(url="steed:activity", return_tab=True)
         )
         agents_menu.addAction(activity_action)
-        # Not in the menu, one click away: Access & permissions turns it on,
-        # after a warning.
+        # Not in the menu (the palette finds it): YOLO, as Settings → Agents
+        # chooses it, after the same confirmation.
         self.auto_approval_action = QAction("Approve All Agent Requests (unsafe)", self)
         self.auto_approval_action.setCheckable(True)
         self.auto_approval_action.toggled.connect(self._toggle_auto_approval)
@@ -1298,7 +1298,7 @@ class BrowserWindow(QMainWindow):
         self.pause_agents_action.toggled.connect(self._toggle_agents_paused)
         agents_menu.addAction(self.pause_agents_action)
         self.auto_approval_notice = QLabel(
-            "Agent requests approved automatically", self
+            "YOLO: agents don't ask (sites set to ask still do)", self
         )
         # A warning pill in the status bar (bar_stylesheet styles it).
         self.auto_approval_notice.setObjectName("WarningNotice")
@@ -1657,7 +1657,7 @@ class BrowserWindow(QMainWindow):
             "Customize New Tab",
             "Manage Bookmarks",
             "Bookmark This Page",
-            "Task Permissions",
+            "Approvals",
             "App Connections",
             "Agent File Library",
             "Agent Connection Setup",
@@ -1840,6 +1840,9 @@ class BrowserWindow(QMainWindow):
         self.live_bar.hide()
         layout.addWidget(self.live_bar)
         self._live_tasks = None
+        # Chats whose reply finished while they hold tabs here: the banner
+        # says they are done (control stays until Take Back).
+        self._agents_done = set()
         # Tab container
         self.tab_container = QWidget()
         self.tab_container.setObjectName("SteedPages")
@@ -4076,42 +4079,112 @@ class BrowserWindow(QMainWindow):
         if hasattr(self, "address_bar"):
             # Paused: its own pill beside the menu says so, with Resume.
             self.address_bar.show_paused(paused)
-            self.address_bar.set_menu_badge("⚠ Auto-approve" if enabled else "")
+            self.address_bar.set_menu_badge("⚠ YOLO" if enabled else "")
             self.address_bar.menu_btn.setToolTip(
-                "Browser menu · unsafe agent auto-approval is enabled"
+                "Browser menu · YOLO: agents don't ask first"
                 if enabled
                 else "Browser menu"
             )
 
     def _toggle_auto_approval(self, enabled):
-        if (
-            enabled
-            and QMessageBox.warning(
-                self,
-                "Enable unsafe agent auto-approval?",
-                "This automatically approves Steed requests from every connected agent, "
-                "across profiles, for this browser run. Agents can take control of tabs, "
-                "send or change account data, run generated packages and apply page/layout changes "
-                "without another approval. This may be unsafe: websites and agent output can "
-                "contain malicious instructions.\n\nOnly enable this for agents you trust. "
-                "You can turn it off in Access & permissions; Take Back and Cancel still work. It does not "
-                "connect accounts, enable library folders, bypass validation or replay uncertain effects.",
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.No,
+        """Approve All Agent Requests (palette): YOLO on, or back to the mode
+        you had before it."""
+        if enabled:
+            self.set_agent_mode("yolo")
+        else:
+            from browser import access_levels
+
+            before = self.config.get("agent_mode_before_yolo", "")
+            self.set_agent_mode(
+                before
+                if before in access_levels.MODES and before != "yolo"
+                else "public"
             )
-            != QMessageBox.StandardButton.Yes
-        ):
-            self._refresh_auto_approval()
-            return
+
+    def _confirm_yolo(self):
+        """YOLO, said once in plain words before it is on: "on", "clear" (on,
+        and the starter list of sites that ask is removed) or None."""
+        from browser import access_levels
+
+        asking = [
+            r for r in access_levels.site_rules(self.config) if r["rule"] == "ask"
+        ]
+        starters = [r for r in asking if r["starter"]]
+        box = QMessageBox(self)
+        box.setWindowTitle("Let agents do everything without asking?")
+        box.setTextFormat(Qt.TextFormat.PlainText)
+        box.setText(
+            "In YOLO, nothing asks: agents may use your tabs, press buttons, send "
+            "forms, sign in and download files, in every chat. Websites and what "
+            "agents read can contain harmful instructions, so turn it on only for "
+            "agents you trust.\n\n"
+            "The bar above a tab an agent uses stays, with Take Back, and Pause All "
+            "Agents stops everything. Your saved passwords are never handed to "
+            "agents: Steed types them in itself.\n\n"
+            "Your site rules still apply: sites set to Never stay off, and "
+            + (
+                f"{len(asking)} sites set to Ask every time still ask"
+                + (
+                    f" ({len(starters)} from the starter list: banking, payments, "
+                    "health, email and password sites)"
+                    if starters
+                    else ""
+                )
+                + "."
+                if asking
+                else "none are set to Ask every time."
+            )
+        )
+        on = box.addButton("Turn on YOLO", QMessageBox.ButtonRole.AcceptRole)
+        clear = (
+            box.addButton(
+                "Turn on and remove the starter list",
+                QMessageBox.ButtonRole.DestructiveRole,
+            )
+            if starters
+            else None
+        )
+        cancel = box.addButton("Cancel", QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(cancel)
+        box.exec()
+        clicked = box.clickedButton()
+        box.deleteLater()
+        if clicked is None:
+            return None
+        return "on" if clicked is on else "clear" if clicked is clear else None
+
+    def set_agent_mode(self, mode):
+        """Settings → Agents and Agent permissions: how much agents ask
+        first. YOLO is confirmed once in plain words. True once set."""
+        from browser import access_levels
+
+        if mode not in access_levels.MODES:
+            raise ValueError(
+                "Choose Always ask, Read public sites, Read everything or YOLO."
+            )
+        current = access_levels.agent_mode(self.config)
+        if mode == "yolo" and current != "yolo":
+            answer = self._confirm_yolo()
+            if answer is None:
+                self._refresh_auto_approval()
+                return False
+            if answer == "clear":
+                access_levels.clear_starters(self.config)
+            self.config.set("agent_mode_before_yolo", current)
+        access_levels.set_agent_mode(self.config, mode)
+        registry = self.profile_manager.registry
         try:
-            self.profile_manager.registry.tasks.set_auto_approval(enabled)
+            registry.tasks.set_auto_approval(mode == "yolo")
         except (RuntimeError, ValueError, sqlite3.Error, OSError):
             QMessageBox.warning(
                 self,
-                "Agent approvals",
-                "The permission mode could not be changed; check Task Permissions and journal status.",
+                "Agent permissions",
+                "The mode was saved, but running chats couldn't be told; check "
+                "Approvals.",
             )
+        registry.settings_changed.emit()
         self._refresh_auto_approval()
+        return True
 
     def _open_agent_tab(self):
         if self.agent_tab in self.tabs:
@@ -5682,7 +5755,26 @@ class BrowserWindow(QMainWindow):
         service.changed.connect(self._refresh_live_control)
         self._refresh_live_control()
 
+    def _follow_agent_replies(self):
+        """The banner says when the agent is done, and again when it works:
+        it follows the chats' replies as well as their access."""
+        providers = self.profile_manager.registry._agent_providers
+        if providers is not None and getattr(self, "_banner_providers", None) is not (
+            providers
+        ):
+            self._banner_providers = providers
+            providers.changed.connect(self._refresh_live_control)
+            providers.replied.connect(self._agent_replied)
+
+    def _agent_replied(self, task_id):
+        if not self._closing:
+            self._agents_done.add(task_id)
+            self._refresh_live_control()
+
     def _refresh_live_control(self):
+        if self._closing:
+            return
+        self._follow_agent_replies()
         tab = self.tabs[self.current_tab_index] if self.tabs else None
         service = self._live_tasks
         session_id = (
@@ -5696,9 +5788,16 @@ class BrowserWindow(QMainWindow):
             self.live_label.setText(self._live_control_text(service, snapshot.task_id))
 
     def _live_control_text(self, service, task_id):
-        """Who is using the tab, in words: "Codex is using this tab…"."""
+        """Who is using the tab, in words: "Codex is using this tab…", or once
+        its reply is done (control stays until Take Back): "Codex is done ·
+        Take Back, or ask it something else"."""
         providers = self.profile_manager.registry._agent_providers
         name = providers.agent_names.get(task_id) if providers is not None else None
+        activity = providers.activity(task_id) if providers is not None else None
+        if activity is None or activity["state"] != "ready" or activity["queued"]:
+            self._agents_done.discard(task_id)  # Working again.
+        elif name and task_id in self._agents_done:
+            return f"{name} is done · Take Back, or ask it something else"
         if name:
             who = f"{name} is using this tab"
         else:
@@ -5712,12 +5811,15 @@ class BrowserWindow(QMainWindow):
             )
         live = service._grants.get(task_id)
         if live is not None and "submit" not in live[1].scope.actions:
-            who += " (you press its buttons and send its forms)"
+            from ui.tab_control import YOU_PRESS
+
+            # The same words as the choice you made giving it the tab.
+            return f"{who}. {YOU_PRESS}; Take Back stops it."
         return who + ". You can keep browsing; Take Back stops it."
 
-    def _take_back_tab(self, tab):
+    def _take_back_tab(self, tab, reason="taken_back"):
         if self._live_tasks is not None:
-            self._live_tasks.live_tabs.release_id(tab.agent_tab_id, tab)
+            self._live_tasks.live_tabs.release_id(tab.agent_tab_id, tab, reason)
 
     def _take_back_current_tab(self):
         if self.tabs:
@@ -5725,17 +5827,24 @@ class BrowserWindow(QMainWindow):
             self._take_back_tab(tab)
             tab.setFocus()
 
-    def delegate_tabs(self, task_id, *, whole_profile=False, send_forms=True, tab=None):
-        """Hand tabs to a task: tab (else the one in front), or the profile's
-        website tabs."""
+    def delegate_tabs(
+        self, task_id, *, whole_profile=False, send_forms=True, tab=None, tabs=None
+    ):
+        """Hand tabs to a task: tabs (those you ticked), tab (else the one in
+        front), or all the profile's website tabs."""
         if self.workspace_agents() == "never":
             raise ValueError("Agents are not allowed in this workspace.")
         service = self.profile_manager.registry.tasks
-        if whole_profile:
+        # Handed over anew: "using this tab" until its next reply is done.
+        self._agents_done.discard(task_id)
+        if tabs is not None:
+            tabs = list(tabs)
+        elif whole_profile:
+            from services.task_policy import MAX_SHARED_TABS
             from ui.tab_control import website_tabs
 
-            # Up to ten, the first ones, as Give tab control says.
-            tabs = website_tabs(self)[:10]
+            # Every one, the most recently used first, up to the safety cap.
+            tabs = website_tabs(self)[:MAX_SHARED_TABS]
         elif tab is not None:
             tabs = [tab] if tab in self.tabs else []
         else:
@@ -7129,6 +7238,8 @@ class BrowserWindow(QMainWindow):
             action.triggered.connect(
                 lambda _=False, name_=name_: self.set_site_profile(host, name_)
             )
+        if not self.profile_manager.is_search_profile():
+            self._add_agent_site_menu(menu, tab.url().host() or host)
         # Short enough for the menu's width (the longer name was cut off).
         forget = menu.addAction("Forget Site When Tabs Close")
         forget.setStatusTip(
@@ -7172,6 +7283,44 @@ class BrowserWindow(QMainWindow):
         if self.config.get("resist_fingerprinting", False):
             lines.append("Fingerprinting protection on")
         return lines
+
+    def _add_agent_site_menu(self, menu, host):
+        """The site icon's Agents on This Site: Follow the mode, Ask every
+        time, Don't ask or Never (a site rule over your mode, as Agent
+        permissions lists them)."""
+        from browser import access_levels
+
+        try:
+            site = access_levels.clean_site(host)
+        except ValueError:
+            return
+        entry = access_levels.site_entry(self.config, site)
+        chosen = entry["rule"] if entry is not None else "mode"
+        mode = access_levels.MODES[access_levels.agent_mode(self.config)][0]
+        agents = menu.addMenu("Agents on This Site")
+        for rule, label in access_levels.SITE_RULES.items():
+            text = f"{label} ({mode})" if rule == "mode" else label
+            if rule == chosen and entry is not None and entry["site"] != site:
+                text += " · from your list"
+            action = agents.addAction(text)
+            action.setCheckable(True)
+            action.setChecked(rule == chosen)
+            action.triggered.connect(
+                lambda _=False, rule=rule: self._set_agent_site_rule(site, rule)
+            )
+
+    def _set_agent_site_rule(self, site, rule):
+        from browser import access_levels
+
+        if rule == "mode":
+            access_levels.remove_site(self.config, site)
+            if access_levels.site_entry(self.config, site) is not None:
+                # A word on the list (*bank*) still speaks for it: this site
+                # gets its own rule, to follow the mode.
+                access_levels.set_site_rule(self.config, site, "mode")
+        else:
+            access_levels.set_site_rule(self.config, site, rule)
+        self.profile_manager.registry.settings_changed.emit()
 
     def _show_certificate(self, host, port=443):
         """The site's certificate: who it was issued to and by, and when it
@@ -10224,7 +10373,7 @@ class BrowserWindow(QMainWindow):
             mini.close()
         if media_controls.controller().tab is tab:
             media_controls.controller().forget()
-        tab.browser_window._take_back_tab(tab)
+        tab.browser_window._take_back_tab(tab, "closed")
         window = tab.browser_window
         window.permission_bubbles.page_gone(tab.page())
         window.devtools.close(tab)
@@ -11215,6 +11364,58 @@ class BrowserWindow(QMainWindow):
                 webengine.set_options(tab.settings(), dark_pages=dark_pages)
             self._apply_agent_features()
             self._start_page_changed(self.profile_manager.current_profile_name)
+
+    def agent_features_turned(self, on):
+        """Settings → Agents → Agent features, switched: off pauses the
+        watches and automations that use an agent, and offers to pause the
+        others too; on resumes what it paused."""
+        from services import agent_switch
+
+        registry = self.profile_manager.registry
+        if on:
+            count = agent_switch.resume(registry)
+            if count:
+                self.status_bar.showMessage(
+                    f"Resumed {count} watch{'es' if count != 1 else ''} and "
+                    "automations paused with agent features.",
+                    6000,
+                )
+            return
+        agent, others = agent_switch.running(registry)
+        agent_switch.pause(registry, agent)
+        if others and self._ask_also_pause(len(agent), others):
+            agent_switch.pause(registry, others)
+
+    def _ask_also_pause(self, paused, others):
+        """Some watches or automations keep running without an agent: pause
+        them too? True for Also pause these."""
+        names = ", ".join(f"“{name[:60]}”" for _, _, name in others[:5]) + (
+            f" and {len(others) - 5} more" if len(others) > 5 else ""
+        )
+        box = QMessageBox(self)
+        box.setWindowTitle("Agent features are off")
+        box.setTextFormat(Qt.TextFormat.PlainText)
+        box.setText(
+            (
+                f"{paused} watch or automation that uses an agent is paused until "
+                "you turn agent features back on. "
+                if paused == 1
+                else f"{paused} watches and automations that use an agent are "
+                "paused until you turn agent features back on. "
+                if paused
+                else ""
+            )
+            + f"{len(others)} don't use an agent and keep running: {names}."
+        )
+        also = box.addButton(
+            f"Also pause these ({len(others)})", QMessageBox.ButtonRole.AcceptRole
+        )
+        keep = box.addButton("Keep them running", QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(keep)
+        box.exec()
+        clicked = box.clickedButton()
+        box.deleteLater()
+        return clicked is also
 
     def _apply_agent_features(self):
         """Settings → Agents → Agent features. Off, Steed is a plain browser:

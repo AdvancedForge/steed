@@ -394,7 +394,9 @@ class AgentTourTests(unittest.TestCase):
             "sends a form",
             "Reading public websites in a private window",
             "doesn't ask",
-            "Ask every time",
+            "How much agents ask first",
+            "Always ask",
+            "YOLO",
         ):
             self.assertIn(words, asks)
         self.assertNotIn("a site or a file", asks)

@@ -306,6 +306,26 @@ if ($('quick_jobs')) {
   window.steedUI.render = next => { const done = render(next); syncQuickJobs(next); return done; };
 }
 
+// Agents → How much agents ask first: the mode (YOLO asks you first, in
+// Steed), with what the chosen one means right below it.
+function syncAgentMode(next) {
+  const mode = next?.agent_mode, select = $('agent_mode');
+  if (!mode || !select) return;
+  const key = JSON.stringify(mode.choices);
+  if (select.dataset.known !== key) {
+    select.replaceChildren(...mode.choices.map(([value, label]) => new Option(label, value)));
+    select.dataset.known = key;
+  }
+  if (document.activeElement !== select) select.value = mode.value;
+  const chosen = mode.choices.find(([value]) => value === select.value);
+  $('agent_mode_help').textContent = chosen ? chosen[2] : '';
+}
+if ($('agent_mode')) {
+  $('agent_mode').addEventListener('change', () => command('agent_mode', {value: $('agent_mode').value}));
+  const render = window.steedUI.render;
+  window.steedUI.render = next => { const done = render(next); syncAgentMode(next); return done; };
+}
+
 // Sharing Global's sign-ins: when Steed starts only matters while sharing.
 function syncSharing() {
   const mode = $('global_cookie_sharing_mode');

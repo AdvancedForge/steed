@@ -2,6 +2,7 @@
 
 import json
 import unittest
+import unittest.mock
 
 import test_task_profiles as fixtures
 from PyQt6 import sip
@@ -441,7 +442,7 @@ class LiveTabsTests(unittest.TestCase):
         self.assertEqual(dialog.sending.itemData(0), "ask")
         self.assertEqual(dialog.sending.currentData(), "ask")
         self.assertIn(
-            "you press any button and send any form yourself", dialog.summary.text()
+            "You press buttons and send forms yourself", dialog.summary.text()
         )
         self.assertIsInstance(dialog, HtmlSettingsDialog)  # Steed's own look.
         self.assertIsNotNone(dialog.presentation_host())
@@ -575,6 +576,26 @@ class LiveTabsTests(unittest.TestCase):
         self.wait_for(asked.isVisible)
         self.assertIs(queue.dialog, asked)
 
+    def test_always_ask_keeps_every_button_and_form_yours(self):
+        from browser import access_levels
+        from ui.tab_control import TabControlDialog
+
+        window, view = self.window()
+        window.config.set("agent_tab_buttons", "send")
+        access_levels.set_agent_mode(window.config, "ask")
+        dialog = TabControlDialog(window, self.task(), "Codex")
+        self.assertEqual(
+            [dialog.sending.itemData(i) for i in range(dialog.sending.count())],
+            ["ask"],
+        )
+        self.assertIn("Always ask", dialog.sending_label.text())
+        self.assertIn(
+            "You press buttons and send forms yourself", dialog.summary.text()
+        )
+        access_levels.set_agent_mode(window.config, "public")
+        dialog = TabControlDialog(window, self.task(), "Codex")
+        self.assertEqual(dialog.sending.currentData(), "send")
+
     def test_you_can_keep_pressing_buttons_and_sending_forms_for_yourself(self):
         from ui.tab_control import TabControlDialog
 
@@ -583,7 +604,7 @@ class LiveTabsTests(unittest.TestCase):
         dialog = TabControlDialog(window, task, "Codex")
         self.assertEqual(dialog.sending.currentData(), "ask")
         self.assertIn(
-            "you press any button and send any form yourself", dialog.summary.text()
+            "You press buttons and send forms yourself", dialog.summary.text()
         )
         self.assertNotIn("Send forms", dialog.details.text())
         dialog.give_button.click()
@@ -593,7 +614,15 @@ class LiveTabsTests(unittest.TestCase):
         self.assertNotIn("submit", grant.scope["actions"])
         self.assertNotIn("computer", grant.scope["actions"])
         self.assertIn("edit", grant.scope["actions"])
-        self.assertIn("you press its buttons", window.live_label.text())
+        # The menu, the sentence and the banner say it in the same words
+        # (round 8: "Ask me to press…" above "you press any button…").
+        self.assertEqual(
+            dialog.sending.currentText(), "You press buttons and send forms yourself"
+        )
+        self.assertIn(
+            "You press buttons and send forms yourself", window.live_label.text()
+        )
+        self.assertNotIn("Ask me", dialog.sending.currentText())
         (tab,) = self.command("browser.tabs", task_id=task)["tabs"]
         self.assertFalse(tab["may_press_buttons"])
         # It fills in the form…
@@ -690,6 +719,165 @@ class LiveTabsTests(unittest.TestCase):
         self.assertTrue(
             window.live_label.text().startswith("Codex is using this tab."),
         )
+
+    def test_the_banner_says_when_the_agent_is_done_and_when_it_works_again(self):
+        # Round 8 (ai): the banner stayed after the reply without saying why.
+        # Control stays until Take Back; the banner says the agent is done.
+        window, _ = self.window()
+        task, _, _ = self.share(window)
+        providers = self.registry.agent_providers
+        providers.agent_names[task] = "Claude Code"
+        state = {"state": "thinking", "queued": 0, "agent": "Claude Code"}
+        with unittest.mock.patch.object(
+            providers, "activity", lambda task_id: dict(state)
+        ):
+            window._refresh_live_control()
+            self.assertTrue(
+                window.live_label.text().startswith("Claude Code is using this tab")
+            )
+            state["state"] = "ready"
+            providers.replied.emit(task)
+            self.assertEqual(
+                window.live_label.text(),
+                "Claude Code is done · Take Back, or ask it something else",
+            )
+            self.assertTrue(window.live_bar.isVisible())  # Still its tab.
+            # Asked something else: it works again, and says so.
+            state["state"] = "thinking"
+            providers.changed.emit()
+            self.assertTrue(
+                window.live_label.text().startswith("Claude Code is using this tab")
+            )
+            state["state"] = "ready"
+            providers.changed.emit()
+            self.assertTrue(
+                window.live_label.text().startswith("Claude Code is using this tab")
+            )
+
+    def test_the_agents_next_message_says_which_tabs_it_was_handed(self):
+        # Round 8 (everyday): after Give tab control on the Guardian, the next
+        # message carried no word of it; the agent opened a private window.
+        from collections import deque
+        from types import SimpleNamespace
+
+        window, view = self.window()
+        task, _, _ = self.share(window)
+        providers = self.registry.agent_providers
+        sent = []
+        providers.chats[task] = {
+            "driver": SimpleNamespace(send=lambda _id, text: sent.append(text)),
+            "queue": deque(),
+            "seen": set(),
+            "current": None,
+            "ready": True,
+            "requests": {},
+            "activity": "ready",
+            "agent": "Claude Code",
+            "agent_key": "claude",
+        }
+
+        def ask(text):
+            message = self.service.messages.post_user(task, text)
+            providers.chats[task]["current"] = None
+            providers._send(task, message)
+            return sent[-1]
+
+        try:
+            first = ask("Open the Science section on this site")
+            self.assertTrue(first.startswith("[Steed: the person handed you control"))
+            self.assertIn(f"Live fixture — {view.url().toString()}", first)
+            self.assertIn("browser.tabs", first)
+            self.assertIn("You may press buttons and send forms.", first)
+            self.assertTrue(first.endswith("\n\nOpen the Science section on this site"))
+            # Told once: the next message goes as typed.
+            self.assertEqual(ask("And the top story?"), "And the top story?")
+            # Taken back: it hears that too, once.
+            window._take_back_tab(view)
+            self.assertTrue(
+                ask("Thanks").startswith("[Steed: the person took back the tabs")
+            )
+            self.assertEqual(ask("Bye"), "Bye")
+            # Handed again keeping buttons for yourself: it's told to ask you.
+            grant = window.delegate_tabs(task, send_forms=False)
+            if grant.status == "requested":
+                self.service.approve_grant(task, grant.grant_id)
+            self.assertIn("browser.ask_person", ask("Fill it in"))
+        finally:
+            providers.chats.pop(task, None)
+
+    def test_a_private_window_request_does_not_end_the_tab_you_handed_over(self):
+        # Round 8 (everyday): with the Guardian handed over, the agent asked
+        # for theguardian.com in a private window; approved without a popup,
+        # it replaced the tab's access and the banner vanished without a word.
+        from services.agent_errors import AgentRequestError
+
+        window, view = self.window()
+        task, grant, session = self.share(window)
+        with self.assertRaises(AgentRequestError) as refused:
+            self.command(
+                "grant.request",
+                task_id=task,
+                scope={
+                    "origins": ["https://www.theguardian.com"],
+                    "profile": "private",
+                    "actions": ["navigate", "inspect", "read", "attach", "live"],
+                },
+            )
+        self.assertEqual(refused.exception.code, "tabs_in_hand")
+        self.assertIn("browser.tabs", str(refused.exception))
+        # The tab is still the agent's, under the access you gave.
+        self.assertEqual(self.service.backend.live_session(view), session)
+        self.assertEqual(self.service.live_tabs.granted(task), grant.grant_id)
+        self.assertTrue(window.live_bar.isVisible())
+        self.assertEqual(
+            [g.status for g in self.service.store.grants(task)], ["approved"]
+        )
+        # Once you take it back, the agent may ask for other access again.
+        window._take_back_tab(view)
+        receipt = self.command(
+            "grant.request",
+            task_id=task,
+            scope={
+                "origins": ["https://www.theguardian.com"],
+                "profile": "private",
+                "actions": ["navigate", "inspect", "read", "attach", "live"],
+            },
+        )
+        self.assertIn(receipt.status, ("requested", "approved"))
+
+    def test_the_chat_says_why_a_tab_you_handed_over_is_yours_again(self):
+        # Round 8 (everyday): the banner vanished without a word.
+        from services.conversation_health import latest_failure
+
+        def said(task):
+            card = latest_failure(self.service.store, task)
+            return card and (card["title"], card["guidance"], card["action"])
+
+        window, view = self.window()
+        task, _, _ = self.share(window)
+        self.assertIsNone(said(task))
+        self.service._grants[task][1].deadline = 0
+        self.service._expire_grants()
+        self.assertEqual(
+            said(task),
+            (
+                "The agent no longer has your tab",
+                "Its time with your tab ran out. Give tab control… hands it "
+                "over again.",
+                None,  # Nothing to check: Dismiss only.
+            ),
+        )
+        task, _, _ = self.share(window)
+        window._take_back_tab(view)
+        self.assertEqual(said(task)[0], "Your tab is yours again")
+        task, _, _ = self.share(window)
+        self.service.set_agents_paused(True)
+        self.service.set_agents_paused(False)
+        self.assertIn("Agents are paused", said(task)[1])
+        task, _, _ = self.share(window)
+        window._close_tab(window.tabs.index(view))
+        self.wait_for(lambda: said(task) is not None)
+        self.assertEqual(said(task)[1], "The tab was closed.")
 
     def test_approval_preserves_original_page_state_and_normal_scripts(self):
         window, view = self.window()
@@ -1129,7 +1317,10 @@ class LiveTabsTests(unittest.TestCase):
         second.close()
         self.assertEqual(len(self.command("browser.tabs", task_id=task)["tabs"]), 1)
 
-    def test_all_website_tabs_gives_the_first_ten_of_more(self):
+    def test_all_website_tabs_are_offered_and_you_untick_the_ones_you_keep(self):
+        # Round 8: "All website tabs in this profile (up to 10)" gave the
+        # first ten of eleven. Now every one is listed with a tick.
+        from PyQt6.QtCore import Qt
         from PyQt6.QtWidgets import QDialog
 
         from ui.tab_control import TabControlDialog
@@ -1145,19 +1336,89 @@ class LiveTabsTests(unittest.TestCase):
         )
         task = self.task()
         dialog = TabControlDialog(window, task, "Codex")
+        self.assertTrue(dialog.tab_list.isHidden())
         dialog.which.setCurrentIndex(1)
         self.assertEqual(
-            dialog.which.currentText(), "All website tabs in this profile (up to 10)"
+            dialog.which.currentText(), "All 12 website tabs in this profile"
         )
-        self.assertIn("these 10 pages", dialog.summary.text())
+        self.assertFalse(dialog.tab_list.isHidden())
+        self.assertEqual(dialog.tab_list.count(), 12)
+        self.assertIn("these 12 pages", dialog.summary.text())
+        # The one you keep to yourself: unticked, it isn't handed over.
+        kept = dialog.all_tabs[3]
+        dialog.tab_list.item(3).setCheckState(Qt.CheckState.Unchecked)
+        self.assertIn("these 11 pages", dialog.summary.text())
         dialog.give_button.click()
         self.assertEqual(dialog.error.text(), "")
         self.assertEqual(dialog.result(), QDialog.DialogCode.Accepted)
         tabs = self.command("browser.tabs", task_id=task)["tabs"]
-        self.assertEqual(
-            [tab["tab_id"] for tab in tabs],
-            [view.agent_tab_id for view in window.tabs[:10]],
+        self.assertEqual(len(tabs), 11)
+        self.assertNotIn(kept.agent_tab_id, {tab["tab_id"] for tab in tabs})
+        self.assertTrue(all(tab["session_id"] for tab in tabs))
+        self.assertIsNone(self.service.backend.live_session(kept))
+
+    def test_more_tabs_than_the_safety_cap_says_so_in_plain_words(self):
+        from PyQt6.QtCore import Qt
+
+        from services.task_policy import MAX_SHARED_TABS
+        from ui.tab_control import TabControlDialog
+
+        window, _ = self.window()
+        with unittest.mock.patch("ui.tab_control.MAX_SHARED_TABS", 2):
+            for _ in range(2):
+                window._new_tab(url=self.origin + "/live")
+            dialog = TabControlDialog(window, self.task(), "Codex")
+        dialog.which.setCurrentIndex(1)
+        self.assertIn("up to 2 tabs at once", dialog.tabs_note.text())
+        # The two used most recently are ticked, the third isn't.
+        states = [
+            dialog.tab_list.item(i).checkState() for i in range(dialog.tab_list.count())
+        ]
+        self.assertEqual(states.count(Qt.CheckState.Checked), 2)
+        self.assertGreater(MAX_SHARED_TABS, 10)
+
+    def test_frozen_unloaded_and_not_yet_loaded_tabs_can_be_shared_and_read(self):
+        from browser import webengine
+
+        window, front = self.window()
+        frozen = window._new_tab(url=self.origin + "/live", return_tab=True)
+        unloaded = window._new_tab(url=self.origin + "/live", return_tab=True)
+        waiting = window._new_tab(
+            url=self.origin + "/live", return_tab=True, defer=True
         )
+        window._switch_tab(window.tabs.index(front))
+        self.wait_for(
+            lambda: (
+                frozen.title() == "Live fixture" and unloaded.title() == "Live fixture"
+            )
+        )
+        webengine.set_tab_state(frozen.page(), webengine.FROZEN)
+        webengine.set_tab_state(unloaded.page(), webengine.UNLOADED)
+        self.wait_for(
+            lambda: webengine.tab_state(unloaded.page()) == webengine.UNLOADED
+        )
+        self.assertIsNotNone(waiting.pending_url)
+        task = self.task()
+        grant = window.delegate_tabs(task, whole_profile=True)
+        if grant.status == "requested":
+            self.service.approve_grant(task, grant.grant_id)
+        tabs = {
+            t["tab_id"]: t for t in self.command("browser.tabs", task_id=task)["tabs"]
+        }
+        for view in (frozen, unloaded, waiting):
+            self.assertIn(view.agent_tab_id, tabs)
+            self.assertTrue(tabs[view.agent_tab_id]["session_id"])
+            # Woken to be used: it runs again, and its page can be read.
+            self.assertIsNone(view.pending_url)
+            self.wait_for(
+                lambda v=view: (
+                    webengine.tab_state(v.page()) == webengine.ACTIVE
+                    and v.title() == "Live fixture"
+                    and not v.page().isLoading()
+                )
+            )
+            snapshot = self.inspect(task, tabs[view.agent_tab_id]["session_id"])
+            self.assertIn("Current live document", json.dumps(json_value(snapshot)))
 
     def test_user_navigation_returns_control_before_address_change(self):
         window, view = self.window()
