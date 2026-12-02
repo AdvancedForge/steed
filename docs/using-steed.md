@@ -72,7 +72,8 @@ itself the address bar is empty, ready to type in, as in Chrome and Firefox.
 Other browsers' settings addresses (`about:config`, `about:preferences`,
 `chrome://settings`) open Steed's Settings with its search box ready (in
 the Settings tab when there is one); every setting can be found there by its
-words.
+words. A typed `data:` or `view-source:` address opens as typed, spaces and
+all, as in Chrome (never searched, nor sent ahead as suggestions).
 
 Open **Tools → Customize New Tab**, or click Customize on a built-in page:
 

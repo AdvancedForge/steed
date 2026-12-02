@@ -49,6 +49,11 @@ def local_address(text: str) -> bool:
     return address.is_loopback or address.is_private or address.is_link_local
 
 
+# Addresses typed whole, spaces and all, as Chrome opens them (a typed data:
+# address was searched: AI review, round 9).
+TYPED_SCHEMES = ("data:", "view-source:")
+
+
 # Other browsers' settings pages. Until about:config is a page of its own (the
 # user's call), they open Steed's Settings with its search ready: typed, it
 # had turned the tab into a blank about:blank#blocked (power review, round 9).
@@ -84,7 +89,7 @@ class NavigationService(QObject):
             return internal
         if text.startswith(
             ("http://", "https://", "file://", "about:", "chrome-extension://")
-        ):
+        ) or text.lower().startswith(TYPED_SCHEMES):
             return QUrl(text)
         if " " not in text and ("." in text or text.startswith(("localhost", "["))):
             scheme = "http" if local_address(text) else "https"

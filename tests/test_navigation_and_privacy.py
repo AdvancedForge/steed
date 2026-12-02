@@ -145,6 +145,24 @@ class NavigationAndPrivacyTests(unittest.TestCase):
         self.assertTrue(field.hasFocus())
         self.assertFalse(in_page())
 
+    def test_a_typed_data_address_opens_as_in_chrome(self):
+        # A typed data: address ran a search for it instead (AI review,
+        # round 9); Chrome opens it. Its words are never sent ahead to the
+        # search engine as suggestions either.
+        from ui.address_bar import looks_like_address
+
+        text = "data:text/html,<title>Made here</title><h1>Hello there</h1>"
+        self.assertTrue(looks_like_address(text))
+        self.window._navigate_to_url(text)
+        self.wait(lambda: self.tab.title() == "Made here")
+        self.assertEqual(self.tab.url().scheme(), "data")
+        found = []
+        self.tab.page().runJavaScript(
+            "document.querySelector('h1').textContent", found.append
+        )
+        self.wait(lambda: found)
+        self.assertEqual(found[0], "Hello there")
+
     def test_keyboard_and_mouse_side_buttons_navigate_from_the_page(self):
         self.visit("one")
         self.visit("two")

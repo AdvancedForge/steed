@@ -53,6 +53,16 @@ class AddressTests(unittest.TestCase):
         ):
             self.assertEqual(self.opens(text), SEARCH + query, text)
 
+    def test_typed_data_and_view_source_addresses_open(self):
+        # A typed data: address was searched (AI review, round 9).
+        url = NavigationService.address_url("data:text/html,<h1>Hi there</h1>", SEARCH)
+        self.assertEqual(url.scheme(), "data")
+        self.assertIn("Hi", url.toString())
+        self.assertEqual(
+            self.opens("view-source:https://example.com/"),
+            "view-source:https://example.com/",
+        )
+
     def test_steed_and_about_pages_pass_through(self):
         self.assertEqual(self.opens("about:blank"), "about:blank")
         self.assertEqual(QUrl(self.opens("steed:newtab")).scheme(), "steed")
