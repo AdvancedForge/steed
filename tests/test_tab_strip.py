@@ -874,6 +874,102 @@ class TabStripTests(unittest.TestCase):
         choose(QPoint(60, 95), "Paste")
         self.wait(lambda: page("document.getElementById('g').value") == "menu copy")
 
+    def test_the_page_menu_starts_with_the_browsers_usual_items(self):
+        # The page menu was mostly the agent's items plus Inspect: no Print,
+        # Select All or Save As, and three agent entries over a selection
+        # (round 9 reviews). As in Chrome: the usual items first, Copy over a
+        # selection and Copy Link Address over a link, and the agent's items
+        # together under one Ask Agent ▸.
+        from PyQt6.QtCore import QPoint, Qt, QUrl
+        from PyQt6.QtTest import QTest
+
+        tab = self.window._new_tab(url="about:blank", return_tab=True)
+        loaded = []
+        tab.loadFinished.connect(loaded.append)
+        tab.setHtml(
+            '<p id=t style="position:absolute;left:20px;top:0;font-size:30px">'
+            "Plain words here</p><a href='https://example.com/x' style='position:"
+            "absolute;left:20px;top:120px;font-size:30px'>A link</a>",
+            QUrl("https://doc.test/"),
+        )
+        self.wait(lambda: bool(loaded))
+        target = tab.focusProxy() or tab
+
+        def menu_at(point):
+            QTest.mouseClick(
+                target,
+                Qt.MouseButton.RightButton,
+                Qt.KeyboardModifier.NoModifier,
+                point,
+            )
+            self.wait(lambda: self.window._html_menu is not None)
+            popup = self.window._html_menu
+            self.wait(lambda: popup.surface.ready and popup.actions)
+            shown = self.js_in(
+                popup.surface,
+                "[...document.querySelectorAll('nav > *')].map(n => n.tagName === 'HR'"
+                " ? '---' : n.querySelector('.label').textContent)",
+            )
+            submenus = {
+                a.text(): [b.text() for b in a.menu().actions() if not b.isSeparator()]
+                for a in popup.actions.values()
+                if a.menu() is not None
+            }
+            popup.close()
+            self.wait(lambda: self.window._html_menu is None)
+            return shown, submenus
+
+        page, submenus = menu_at(QPoint(600, 400))
+        self.assertEqual(
+            [item for item in page if item != "---"],
+            [
+                "Back",
+                "Forward",
+                "Reload",
+                "Save Page As…",
+                "Print…",
+                "Select All",
+                "Ask Agent",
+                "View Page Source",
+                "Inspect",
+            ],
+        )
+        self.assertEqual(
+            submenus["Ask Agent"],
+            [
+                "About This Page",
+                "Fill a Form on This Page",
+                "Extract This",
+                "Watch This Page…",
+            ],
+        )
+        self.js_in(
+            type("Surface", (), {"page": tab.page()}),
+            "getSelection().selectAllChildren(document.getElementById('t')); true",
+        )
+        selection, submenus = menu_at(QPoint(60, 46))
+        self.assertEqual(selection[0], "Copy")
+        self.assertTrue(selection[1].startswith("Search "))
+        self.assertIn("Ask Agent", selection)
+        self.assertEqual(submenus["Ask Agent"][0], "About Selection")
+        self.assertNotIn("Back", selection)
+        self.js_in(
+            type("Surface", (), {"page": tab.page()}),
+            "getSelection().removeAllRanges(); true",
+        )
+        link, submenus = menu_at(QPoint(40, 150))
+        self.assertEqual(
+            [item for item in link if item != "---"][:4],
+            [
+                "Open Link in New Tab",
+                "Open Link in New Window",
+                "Save Link As…",
+                "Copy Link Address",
+            ],
+        )
+        self.assertNotIn("Back", link)
+        self.assertEqual(submenus["Ask Agent"][0], "About This Link")
+
     def js_in(self, surface, code):
         results = []
         surface.page.runJavaScript(code, results.append)

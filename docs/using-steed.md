@@ -400,8 +400,13 @@ The menu bar has six categories, in this order:
   and Move Tab to New Window do the same for the current tab from **Tabs → More
   Tab Tools**, so they are in the command palette (">pin") and Keyboard
   Shortcuts, where each can take a key. A page's right-click menu starts with
-  the usual items; your agent's (Ask Agent About…, Watch This Page) come after
-  them.
+  the usual items, as in Chrome: Back, Forward, Reload, Save Page As…, Print…
+  and Select All on a page; Copy and Search for “…” over a selection (no Copy
+  without one, as in Chrome); Open Link in New Tab or Window, Save Link As… and
+  Copy Link Address over a link; Save, Copy and Copy Address over an image.
+  Your agent's items come together under one **Ask Agent ▸** after them (Help
+  Me Write stays first in a text field), and View Page Source and Inspect
+  last.
   Tab, group and page right-click menus use Steed's own menu style.
   Middle-click closes the tab it was pressed on (the strip doesn't move while
   the button is down), and after closing tabs with the mouse the others keep
@@ -1625,7 +1630,7 @@ everything on the page; pages with no article always send everything, and so
 do pages whose article holds less than a third of their prose (an extractor
 can drop a buying guide's picks as clutter). A page that gives no text, or
 doesn't answer in time, goes with a note saying so and what to do (select the
-words and Ask Agent About Selection), which the chat shows you too. This
+words and Ask Agent ▸ About Selection), which the chat shows you too. This
 covers `@` questions, tabs attached in the chat, skills that use the page,
 `browser.read_tab` and Compare Tabs.
 A PDF counts too: Chromium's PDF viewer gives page scripts no text, so Steed
@@ -1949,7 +1954,7 @@ watched page changing (with what changed), Steed starting, or:
 - **visiting a site** such as `shop.example` or its subdomains (the page's title
   and address; at most once every ten minutes, never in incognito);
 - **a keyboard shortcut** with Ctrl, Alt or Meta, such as `Ctrl+Alt+K`;
-- **a page's right-click menu**: *Run Automation on This Page* lists these, and
+- **a page's right-click menu**: *Ask Agent ▸ Run Automation* lists these, and
   the page's title, address and text become `{last}`.
 
 **Its steps, in order**, each able to use what the step before found by
@@ -1996,7 +2001,7 @@ pages can list automations and run them (`/api/automations`,
 
 Ask Steed to keep an eye on a page for you. Right-click a page — or select the
 part you care about first (a price, a status, a list of replies) — and choose
-**Watch This with Agent…**. Say what matters in your own words ("tell me when
+**Ask Agent ▸ Watch This…** (**Watch This Page…** with nothing selected). Say what matters in your own words ("tell me when
 it's under $50", "when grades are posted"; empty means any change) and how
 often to look (15 minutes to daily).
 

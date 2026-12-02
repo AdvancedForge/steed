@@ -1631,13 +1631,13 @@ PLAIN_STEP = (
 TOUR = (
     (
         "Ask about any page",
-        "Right-click a page → Ask Agent About This Page, or type @ and your "
+        "Right-click a page → Ask Agent ▸ About This Page, or type @ and your "
         "question in the address bar: the page in front of you goes with your "
         "question (no popup, as you sent it), other tabs only if you add them.",
     ),
     (
         "Hand it errands",
-        "Right-click → Ask Agent To ▸ fills a form or pulls out the facts. New "
+        "Right-click → Ask Agent ▸ fills a form or pulls out the facts. New "
         "Tab can show errands under its search box (watch a price, sum up your "
         "tabs): if you don't see them, turn them on with its gear → More "
         "options → Errands under the search box.",
@@ -1655,7 +1655,7 @@ TOUR = (
     ),
     (
         "Keep an eye on things",
-        "Right-click → Watch This Page with Agent tells you when a page "
+        "Right-click → Ask Agent ▸ Watch This Page tells you when a page "
         "changes the way you care about.",
     ),
     (

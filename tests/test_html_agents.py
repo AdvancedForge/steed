@@ -1414,7 +1414,7 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertIn("Attach this page sends the page you're on", ways[1][0])
         self.assertIn("@ picks any of your open tabs", ways[1][0])
         self.assertTrue(ways[1][1].startswith("In the address bar: start with @"))
-        self.assertIn("Ask Agent About…", ways[1][2])
+        self.assertIn("Ask Agent ▸", ways[1][2])
         # Right under the question, however tall the panel (at the bottom it
         # ran into the question in a short one).
         gap = self.value(

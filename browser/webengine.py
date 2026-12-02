@@ -976,6 +976,8 @@ _ACTIONS = {
     "download_link": QWebEnginePage.WebAction.DownloadLinkToDisk,
     "download_image": QWebEnginePage.WebAction.DownloadImageToDisk,
     "download_media": QWebEnginePage.WebAction.DownloadMediaToDisk,
+    "save_page": QWebEnginePage.WebAction.SavePage,
+    "view_source": QWebEnginePage.WebAction.ViewSource,
 }
 # Pages Steed keeps from reaching the web (local_files_reach_web is off). The
 # engine also refuses downloads they start, so Steed starts those itself.

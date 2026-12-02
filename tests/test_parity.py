@@ -219,7 +219,8 @@ class WindowTests(unittest.TestCase):
         menu = QMenu()
         menu.addAction("Copy")
         self.window._add_search_item(menu, self.tab, Request())
-        action = menu.actions()[0]
+        # Right after Copy, as in Chrome.
+        action = menu.actions()[1]
         self.assertEqual(action.text(), "Search DuckDuckGo for “tide pools”")
         action.trigger()
         searched = self.window.tabs[self.window.current_tab_index].url()

@@ -108,7 +108,26 @@ def reorder_menus(menubar, menus: dict, order) -> None:
         menubar.addMenu(menu)
 
 
-# Ask Agent To ▸ in the page menu: ready-made requests, in the person's words.
+# The page menu's own items by the names Chrome gives them (Qt names them in
+# lower case: "Save page", "Copy link address").
+CHROME_NAMES = {
+    "save page": "Save Page As…",
+    "view page source": "View Page Source",
+    "open link in new tab": "Open Link in New Tab",
+    "open link in new window": "Open Link in New Window",
+    "open link in this window": "Open Link",
+    "save link": "Save Link As…",
+    "copy link address": "Copy Link Address",
+    "save image": "Save Image As…",
+    "copy image": "Copy Image",
+    "copy image address": "Copy Image Address",
+    "save media": "Save Media As…",
+    "copy media address": "Copy Media Address",
+    "paste and match style": "Paste and Match Style",
+    "select all": "Select All",
+}
+
+# Ask Agent ▸ in the page menu: ready-made requests, in the person's words.
 FILL_FORM = (
     "Fill in the form on this page for me from what you know about me. Ask me "
     "for anything you don't know, and don't send the form: I'll check it first."
@@ -457,17 +476,24 @@ class BrowserTab(webengine.View):
                 menu, self.page(), self.lastContextMenuRequest()
             )
         if self.browser_window is not None and not self.workspace_name:
-            # Search goes first, above the agent's items.
-            self.browser_window._add_ask_agent_item(
+            # The browser's usual items first, as in Chrome (Back… Print…,
+            # Copy, Search for "…"); the agent's under one Ask Agent ▸.
+            self.browser_window._chrome_menu_items(
                 menu, self, self.lastContextMenuRequest()
             )
             self.browser_window._add_search_item(
                 menu, self, self.lastContextMenuRequest()
             )
+            self.browser_window._add_ask_agent_item(
+                menu, self, self.lastContextMenuRequest()
+            )
             self.browser_window._add_extension_menu_items(
                 menu, self, self.lastContextMenuRequest()
             )
-            menu.addSeparator()
+            # Next to View Page Source, as in Chrome.
+            last = menu.actions()[-1] if menu.actions() else None
+            if last is None or last.text() != "View Page Source":
+                menu.addSeparator()
             menu.addAction("Inspect").triggered.connect(
                 lambda: self.browser_window._inspect_page_element(self)
             )
@@ -3079,9 +3105,73 @@ class BrowserWindow(QMainWindow):
                 else self._new_tab(url=target)
             )
         )
-        first = menu.actions()[0] if menu.actions() else None
+        # Right after Copy, as in Chrome; otherwise first.
+        from ui.menu_layout import label as shown
+
+        actions = menu.actions()
+        copy = next((a for a in actions if shown(a) == "Copy"), None)
+        if copy is not None:
+            after = actions.index(copy) + 1
+            menu.insertAction(actions[after] if after < len(actions) else None, action)
+            return
+        first = actions[0] if actions else None
         menu.insertAction(first, action)
         menu.insertSeparator(first)
+
+    def _chrome_menu_items(self, menu, tab, request):
+        """The page menu's own items as Chrome has them: Chrome's names; a
+        page's Save Page As… (Steed's, with its formats), Print… and Select
+        All; Copy first over a selection; and over a link or an image only
+        what is about it (no Back or Reload). The agent's items had crowded
+        the usual ones out (round 9 reviews)."""
+        from ui.menu_layout import label, tidy_separators
+
+        for action in menu.actions():
+            name = CHROME_NAMES.get(label(action).lower())
+            if name and not action.isSeparator():
+                action.setText(name)
+        page = tab.page()
+        link = request.linkUrl() if request is not None else QUrl()
+        media = request.mediaUrl() if request is not None else QUrl()
+        editable = request is not None and request.isContentEditable()
+        selection = (request.selectedText() or "").strip() if request else ""
+        navigation = [
+            webengine.menu_action(page, name)
+            for name in ("back", "forward", "reload", "save_page")
+        ]
+        save = navigation[-1]
+        if (link.isValid() and not link.isEmpty()) or (
+            media.isValid() and not media.isEmpty()
+        ):
+            # A link's or an image's menu is about it.
+            for action in navigation:
+                if action in menu.actions():
+                    menu.removeAction(action)
+        elif not editable and save in menu.actions():
+            ours = QAction("Save Page As…", menu)
+            ours.triggered.connect(lambda: self.save_page_as())
+            menu.insertAction(save, ours)
+            menu.removeAction(save)
+            printing = QAction("Print…", menu)
+            printing.triggered.connect(lambda: self.print_page(tab))
+            actions = menu.actions()
+            after = actions.index(ours) + 1
+            following = actions[after] if after < len(actions) else None
+            menu.insertAction(following, printing)
+            if not selection:
+                select_all = webengine.menu_action(page, "select_all")
+                select_all.setText("Select All")
+                menu.insertSeparator(following)
+                menu.insertAction(following, select_all)
+        if selection and not editable:
+            copy = webengine.menu_action(page, "copy")
+            actions = menu.actions()
+            if copy in actions:
+                menu.removeAction(copy)
+            first = menu.actions()[0] if menu.actions() else None
+            menu.insertAction(first, copy)
+            menu.insertSeparator(first)
+        tidy_separators(menu)
 
     def history_topics(self):
         """Your past week grouped into topics by your assistant, on request."""
@@ -3166,7 +3256,9 @@ class BrowserWindow(QMainWindow):
         webengine.run_script(tab.page(), READ_FIELD, read, world=webengine.STEED_WORLD)
 
     def _add_ask_agent_item(self, menu, tab, request):
-        """Ask Agent About … (selection, link or page) in the page menu."""
+        """Ask Agent ▸ in the page menu: about the selection, link or page,
+        its errands, automations and Watch, together under one entry after
+        the browser's usual items (they had crowded those out: round 9)."""
         from browser.config import agent_features
 
         if self.profile_manager.current_profile_name == "search":
@@ -3195,13 +3287,13 @@ class BrowserWindow(QMainWindow):
 
         link = request.linkUrl() if request else QUrl()
         if selection:
-            label, kind, value = "Ask Agent About Selection", "selection", selection
+            label, kind, value = "About Selection", "selection", selection
         elif link.isValid() and link.scheme() in ("http", "https"):
-            label, kind, value = "Ask Agent About Link", "link", link.toString()
+            label, kind, value = "About This Link", "link", link.toString()
         else:
-            label, kind, value = "Ask Agent About This Page", "page", ""
+            label, kind, value = "About This Page", "page", ""
         # The agent's items come after the ordinary ones (Back, Reload, Save…),
-        # just before View page source and Inspect.
+        # just before View Page Source and Inspect.
         first = next(
             (
                 a
@@ -3216,24 +3308,27 @@ class BrowserWindow(QMainWindow):
             if index and menu.actions()[index - 1].isSeparator():
                 first = menu.actions()[index - 1]
         menu.insertSeparator(first)
-        action = QAction(label, menu)
+        agent = QMenu("Ask Agent", menu)
+        action = agent.addAction(label)
+        action.setStatusTip(
+            "Opens your agent's chat with this attached, for your question"
+        )
         action.triggered.connect(
             lambda: self.ask_agent(
                 tab, **{kind: selected() if kind == "selection" else value}
             )
         )
-        menu.insertAction(first, action)
+        menu.insertMenu(first, agent)
         web = tab.url().scheme() in ("http", "https")
         if web:
-            errands = QMenu("Ask Agent To", menu)
             in_field = editable is not None and editable()
-            errands.addAction(
+            agent.addAction(
                 "Fill This Form" if in_field else "Fill a Form on This Page",
                 lambda: self.ask_agent(tab, question=FILL_FORM),
             )
-            # Like Ask Agent About This Page, its ask waits in the message
-            # box: you may say what to pull out before it goes.
-            errands.addAction(
+            # Like About This Page, its ask waits in the message box: you
+            # may say what to pull out before it goes.
+            agent.addAction(
                 "Extract This",
                 lambda: self.ask_agent(
                     tab,
@@ -3247,26 +3342,24 @@ class BrowserWindow(QMainWindow):
                 if t is not tab and t.url().scheme() in ("http", "https")
             ]
             if others:
-                errands.addAction("Compare with Other Tabs…", self.compare_tabs)
-            menu.insertMenu(first, errands)
+                agent.addAction("Compare with Other Tabs…", self.compare_tabs)
         on_page = self.profile_manager.registry.automations.for_trigger(
             "page", self.profile_manager.current_profile_name
         )
         if on_page and tab.url().scheme() in ("http", "https"):
-            runs = QMenu("Run Automation on This Page", menu)
+            runs = QMenu("Run Automation", agent)
             for item in on_page:
                 runs.addAction(item["name"]).triggered.connect(
                     lambda _=False, identity=item["id"]: self.run_automation_on_page(
                         tab, identity
                     )
                 )
-            menu.insertMenu(first, runs)
+            agent.addMenu(runs)
         if tab.url().scheme() in ("http", "https"):
+            agent.addSeparator()
             watch = QAction(
-                "Watch This with Agent…"
-                if selection
-                else "Watch This Page with Agent…",
-                menu,
+                "Watch This…" if selection else "Watch This Page…",
+                agent,
             )
             watch.setStatusTip(
                 "Steed checks "
@@ -3274,7 +3367,7 @@ class BrowserWindow(QMainWindow):
                 + " in the background and tells you when it changes"
             )
             watch.triggered.connect(lambda: self.watch_page(tab))
-            menu.insertAction(first, watch)
+            agent.addAction(watch)
 
     def run_automation_on_page(self, tab, automation_id):
         """An automation started from the page menu: the page is its {last}."""
