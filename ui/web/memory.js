@@ -14,7 +14,7 @@ function withGlobal(text) {
   return String(text).split(/(Global)/).filter(Boolean).map(part => {
     if (part !== 'Global') return part;
     const term = document.createElement('span');
-    term.className = 'term'; term.textContent = part; term.title = 'The profile Steed starts with';
+    term.className = 'term'; term.textContent = part; term.title = 'Global is the profile Steed comes with.';
     return term;
   });
 }
@@ -108,7 +108,7 @@ function heavy(data) {
     // With windows of more than one profile open, which one the tab is in.
     if (data.profiles > 1 && group.profile) {
       const profile = document.createElement('small'); profile.className = 'profile'; profile.textContent = group.profile;
-      if (group.profile === 'Global') profile.title = 'The profile Steed starts with';
+      if (group.profile === 'Global') profile.title = 'Global is the profile Steed comes with.';
       name.prepend(profile, ' ');
       name.title = group.profile + ': ' + name.title;
     }

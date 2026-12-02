@@ -135,12 +135,29 @@ def profile_title(name):
     return {"global": "Global", "search": "Incognito"}.get(name, name)
 
 
+# What Global is, in the same words wherever people meet it (the profile
+# button, Settings → Profile, Style, New Tab): "Global profile" went
+# unexplained (round 8; both design reviews, 2026-12-02). Global is the
+# profile Steed comes with, whichever profile it starts with.
+GLOBAL_EXPLAINED = "Global is the profile Steed comes with."
 # What profiles are, where they first appear (the profile button, Settings →
 # Profile): "Global" and "Global (this window)" went unexplained.
 PROFILES_EXPLAINED = (
-    "Each profile keeps its own sign-ins, history and tabs; Global is the one "
-    "Steed starts with."
+    "Each profile keeps its own sign-ins, history and tabs. " + GLOBAL_EXPLAINED
 )
+# Which profiles a setting is for, in the same words wherever it is said:
+# "this profile only" or "every profile" (Settings' Colours said "this
+# profile's windows" over a footer saying "every profile").
+SCOPE_THIS = "This profile only"
+SCOPE_EVERY = "Every profile"
+
+
+def profile_named(profile):
+    """A profile as a scope names it: "Global, the one Steed comes with",
+    "Work", or incognito."""
+    if profile == "global":
+        return "Global, the one Steed comes with"
+    return "incognito" if profile == "search" else profile_title(profile)
 
 
 def look(settings):
@@ -165,7 +182,7 @@ def profile_note(profile, profiles):
     name = profile_title(profile)
     return (
         f"Profile: {name}",
-        f"This window uses your {name} profile: its own bookmarks, history, "
+        f"This window uses {profile_named(profile)}: its own bookmarks, history, "
         "sign-ins and New Tab. Switch with the profile button in the toolbar.",
     )
 

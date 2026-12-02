@@ -1162,7 +1162,7 @@ class ProfileHintTests(WindowBase):
         # people: everyday, round 11).
         self.assertEqual(self.name, "global")
         empty = next(a for a in menu.actions() if a.text().startswith("No extensions"))
-        self.assertIn("the profile Steed starts with", empty.statusTip())
+        self.assertIn("the profile Steed comes with", empty.statusTip())
 
 
 class StandInTests(WindowBase):

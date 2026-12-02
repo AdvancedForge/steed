@@ -29,7 +29,7 @@ function renderProfiles(profiles) {
     const header = document.createElement('div'); header.className = 'profile-header';
     const name = document.createElement('strong'); name.textContent = profile.label; header.append(name);
     // Which profile Global is, when you point at it (it puzzled people: round 11).
-    if (profile.name === 'global') { name.className = 'term'; name.title = 'The profile Steed starts with'; }
+    if (profile.name === 'global') { name.className = 'term'; name.title = 'Global is the profile Steed comes with.'; }
     for (const [label, on, extra] of [['Current', profile.current, 'current'], ['Startup', profile.default, ''], ['Session only', profile.private, '']]) {
       if (!on) continue; const badge = document.createElement('span'); badge.className = 'badge ' + extra; badge.textContent = label; header.append(badge);
     }

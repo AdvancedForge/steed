@@ -488,8 +488,10 @@ class SettingsDialog(QDialog):
         return (info.st_dev, info.st_ino)
 
     def _block_reason(self, name):
-        if name in ("global", "search"):
-            return "Built-in profiles cannot be renamed or deleted."
+        if name == "global":
+            return "The profile Steed comes with: it can't be renamed or deleted."
+        if name == "search":
+            return "Nothing is kept once its windows close; it can't be renamed or deleted."
         if name == self.config.default_profile:
             return (
                 "Choose another startup profile before renaming or archiving this one."

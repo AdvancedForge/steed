@@ -419,7 +419,7 @@ class MemoryModeTests(unittest.TestCase):
             self.wait(lambda: out)
             return out[0]
 
-        tip = "The profile Steed starts with"
+        tip = "Global is the profile Steed comes with."
         self.wait(lambda: "sign-ins" in (js("document.body.innerText") or ""))
         options = js("document.getElementById('options').innerText")
         self.assertIn(

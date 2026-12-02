@@ -7787,7 +7787,9 @@ class BrowserWindow(QMainWindow):
             )
             if name == "global":
                 # Which profile Global is (it puzzled people: round 11).
-                empty.setStatusTip("Global is the profile Steed starts with.")
+                from services.start_pages import GLOBAL_EXPLAINED
+
+                empty.setStatusTip(GLOBAL_EXPLAINED)
                 empty.setToolTip(empty.statusTip())
         if menu.actions():
             menu.addSeparator()

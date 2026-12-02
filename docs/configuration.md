@@ -130,9 +130,10 @@ in saved tabs. Website pages and authored New Tab HTML never receive their nativ
 bridge. Settings and Style support normal find, zoom and reload controls.
 
 Open **View → Page Style** or **Settings → View → Page style**. Its first line
-says which profile it styles: colours, your CSS, the bars and the page look are
-that profile's own (or every profile's, with the box at the bottom); light or
-dark, Tabs & toolbar and Layout apply to every profile.
+says which profile it styles, in the words Settings uses ("this profile only",
+"every profile"): "Colours, your CSS, bars and page look: this profile only
+(Global, the one Steed comes with). Light or dark, Tabs & toolbar and Layout:
+every profile." The box at the bottom makes the first part every profile's.
 
 1. Choose a base theme and edit individual **Theme colors** for backgrounds,
    cards, text, borders, hover states, accents and feedback. **Restore base palette

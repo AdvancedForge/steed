@@ -1452,7 +1452,7 @@ class HtmlSettingsTests(unittest.TestCase):
         )
         self.assertEqual(
             self.value(dialog, label + ".querySelector('.term').title"),
-            "The profile Steed starts with",
+            "Global is the profile Steed comes with.",
         )
         # The profile list's Global too.
         named = (
@@ -1460,7 +1460,22 @@ class HtmlSettingsTests(unittest.TestCase):
             ".filter(s => s.textContent === 'Global').map(s => s.title).join('|')"
         )
         self.wait_for(lambda: self.value(dialog, named))
-        self.assertEqual(self.value(dialog, named), "The profile Steed starts with")
+        self.assertEqual(
+            self.value(dialog, named), "Global is the profile Steed comes with."
+        )
+        # Its row says what it is, and the footer says which profiles
+        # Settings' changes are for, as View's per-profile settings do.
+        helps = "[...document.querySelectorAll('#profile-list .help')].map(p => p.textContent)"
+        self.assertIn(
+            "The profile Steed comes with: it can't be renamed or deleted.",
+            self.value(dialog, helps),
+        )
+        footer = "document.querySelector('.settings-footer small').textContent"
+        self.assertIn(
+            "unless a setting says this profile only", self.value(dialog, footer)
+        )
+        colours = "document.querySelector('#browser_colours ~ .help').textContent"
+        self.assertTrue(self.value(dialog, colours).startswith("This profile only:"))
 
     def test_a_new_install_shares_no_sign_ins_until_you_choose(self):
         window, dialog = self.loaded(section="privacy")

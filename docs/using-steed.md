@@ -2405,7 +2405,10 @@ and name) at the right; clicking it opens the Profile menu (it has the
 keyboard: the arrow keys move, Escape closes it, and a window shortcut such as
 Ctrl+Shift+1 closes it and runs, as in every Steed menu), and hovering it says
 what profiles are (each keeps its own sign-ins, history and tabs; Global is the
-one Steed starts with), as Settings → Profile does. In **Open Profile in New
+profile Steed comes with, whichever profile it starts with), as Settings →
+Profile, its Global row, Style's first line and New Tab's "Profile: Global" do,
+in the same words. Settings' footer says changes are for every profile unless
+a setting says "This profile only" (View's Colours and Accent colour). In **Open Profile in New
 Window** the window's own is marked "(this window's profile)". Style → Layout
 can hide it.
 
@@ -2543,7 +2546,7 @@ Incognito windows do not save groups.
   WebEngine's cookie filter can't tell partitioned (CHIPS) cookies apart, so
   the block refuses those too, which Chrome's own setting lets through
 - **Use your Global profile's sign-ins in your other profiles** copies the
-  Global profile's cookies (Global is the profile Steed starts with, as its
+  Global profile's cookies (Global is the profile Steed comes with, as its
   tooltip says) into your other profiles when you switch to one (or all the time), and **Also
   when Steed starts** does it as Steed opens a profile too. A new install starts
   with **Never: each profile keeps its own sign-ins**; Steed from before keeps
