@@ -529,6 +529,23 @@ class TabStripTests(unittest.TestCase):
             ["grid", "visible"],
         )
 
+    def test_background_tabs_show_their_close_button_as_in_chrome(self):
+        # A click on the empty end of the Ad blocking tab, meant to pick it,
+        # hit its × (shown only under the pointer) and closed it; "the tabs
+        # slid and I closed a different tab" (everyday review, round 10). As
+        # in Chrome a tab wide enough shows its × all the time.
+        self.assertEqual(CHOICES["close_button"][1], "always")
+        for number in range(3):
+            self.strip.insert_tab(self.strip.count(), f"Ad blocking {number}")
+        self.wait(lambda: len(self.rendered()) == 4)
+        self.wait(lambda: self.js("document.getAnimations().length") == 0)
+        shown = self.js(
+            "[...document.querySelectorAll('.tab:not(.active):not(:hover) .close')]"
+            ".map(c => getComputedStyle(c).visibility === 'visible'"
+            " && c.getBoundingClientRect().width > 0)"
+        )
+        self.assertEqual(shown, [True, True, True])
+
     def test_a_new_current_tab_scrolls_into_view_once_it_has_grown_in(self):
         # With the row scrolling, a new tab at the end was scrolled to while
         # it was still growing in from nothing: once grown, it was out of

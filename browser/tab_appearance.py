@@ -18,7 +18,11 @@ CHOICES = {
     "position": (TAB_POSITIONS, "top"),
     "style": (TAB_STYLES, "rounded"),
     "size": (TAB_SIZES, "standard"),
-    "close_button": (TAB_CLOSE_BUTTONS, "hover"),
+    # As in Chrome, a tab wide enough shows its × whether or not the pointer
+    # is on it: shown only on hover, it appeared under a click meant to pick
+    # the tab and closed it (everyday reviews, rounds 9 and 10). Narrow
+    # background tabs still have none (tabs.css).
+    "close_button": (TAB_CLOSE_BUTTONS, "always"),
     "new_tab_button": (TAB_NEW_BUTTONS, "after_tabs"),
     "grouping": (TAB_GROUPINGS, "manual"),
     "overflow": (TAB_OVERFLOWS, "shrink"),

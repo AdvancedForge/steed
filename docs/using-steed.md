@@ -437,9 +437,13 @@ The menu bar has six categories, in this order:
   letters (96 px; 84 px with compact density; the current tab keeps its
   title), and only then the row scrolls (mouse wheel, or
   the arrows at either end); the ⌄ tab search button at the end, always there
-  as in Chrome, lists every tab to search and pick from (as `Ctrl+Shift+E` does). As in Chrome, background tabs narrower than about 120 px
-  show no close button, even under the pointer (a click there selects the
-  tab; middle-click or Ctrl+W closes it); the current tab keeps its ×. **View → Tabs on the Side** shows them as a
+  as in Chrome, lists every tab to search and pick from (as `Ctrl+Shift+E` does). As in Chrome, every tab wide enough shows its close button
+  all the time, so a click meant to pick a tab never lands on a × that
+  appeared under the pointer (Style → Layout → Close buttons offers On hover
+  and active tab, Active tab only and Never instead); background tabs
+  narrower than about 120 px show none, even under the pointer (a click
+  there selects the tab; middle-click or Ctrl+W closes it); the current tab
+  keeps its ×. **View → Tabs on the Side** shows them as a
   vertical list. Pinned tabs show only their site icon, stay together at
   the start of the strip (a row at the top of side tabs), never join a group,
   and are saved with the session; new tabs never open inside the pinned block.
