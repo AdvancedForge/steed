@@ -307,7 +307,7 @@ class BookmarkWorkflowTests(unittest.TestCase):
                     "  News (1)",
                     "  Work (1)",
                     "    Research (1)",
-                    "  Unfiled (1)",
+                    "  Other bookmarks (1)",
                 ],
             )
             self.assertEqual(dialog.items.count(), 3)  # All of them at first.

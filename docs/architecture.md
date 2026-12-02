@@ -262,8 +262,19 @@ tab shows the icon Steed already knows for the site, else the one the page
 names, fetched by Steed without cookies (`browser/site_icons.py`,
 `BrowserWindow._fetch_tab_icon`): YouTube typed into the Settings tab showed
 a plain globe in its tab, History and New Tab. It looks once the page has
-loaded, and again 1.5 s after the address changes to another site: such a page
-reports its first load's end as its old about:blank's, never the new page's. A web page under it (Settings opened in place of a
+loaded, and again 1.5 s after the address changes to another site. Sent on
+while it loads again, such a page reported its load finishing as its old
+about:blank's, never the new page's (Qt 6.11), so nothing that runs on a
+loaded page ran for the first website typed into a former Steed page's tab
+(extensions' onCompleted, the password assistant, Reader View's check,
+focus): leaving a Steed page, the empty page that went loads again first
+(about 20 ms) and the address the tab was sent to waits for it
+(`page_sleep.keep_under`, `when_awake`, `BrowserTab.setUrl`; asked before
+the page is shown again, which reloads it at once). Back and Forward go at
+once (`not_waiting`): waiting, Back and then Forward at once ended at the
+empty page, as the engine finished the Back last.
+Kept loaded instead, each such tab held about 19 MB more (measured
+offscreen, round 14). A web page under it (Settings opened in place of a
 page, which Back returns to) stays. That empty page keeps the Steed page's
 place in the tab's Back and Forward (`browser/steed_history.py`): leaving the
 Steed page for the tab's own page records which page it was (with its in-place

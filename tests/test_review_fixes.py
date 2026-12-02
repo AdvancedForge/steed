@@ -182,7 +182,7 @@ class WindowTests(unittest.TestCase):
         self.addCleanup(dialog.deleteLater)
         self.assertEqual(
             [dialog.items.horizontalHeaderItem(i).text() for i in range(3)],
-            ["Time", "Page", "Address"],
+            ["Time", "Page", "Site"],
         )
         # The day heads its pages; each shows its time.
         self.assertEqual(dialog.items.item(0, 0).text(), "Today")
@@ -209,7 +209,7 @@ class WindowTests(unittest.TestCase):
         self.addCleanup(dialog.deleteLater)
         texts = {b.text(): b for b in dialog.findChildren(QPushButton)}
         self.assertNotIn("Describe it instead…", texts)
-        describe = texts["Describe it to your agent…"]
+        describe = texts["Ask your agent to find a page…"]
         self.assertIn("Your agent gets the titles", describe.toolTip())
         self.assertIn("no page text", describe.toolTip())
         # Set to an embeddings service, it says that instead.
@@ -217,7 +217,7 @@ class WindowTests(unittest.TestCase):
         other = HistoryDialog(history, self.window, lambda url: None)
         self.addCleanup(other.deleteLater)
         labels = [b.text() for b in other.findChildren(QPushButton)]
-        self.assertIn("Describe it to your search service…", labels)
+        self.assertIn("Ask your search service to find a page…", labels)
         self.window.config.set("find_page_with", "assistant")
 
     def test_history_shows_a_long_address_in_one_or_two_lines(self):
@@ -230,8 +230,10 @@ class WindowTests(unittest.TestCase):
         history.record(long, "Sony WH-1000XM6")
         dialog = HistoryDialog(history, self.window, lambda url: None)
         self.addCleanup(dialog.deleteLater)
-        shown = dialog.items.item(1, 2).text()  # Under Today.
-        self.assertLessEqual(len(shown), 64)
+        # Under Today: the site, and the address on hover, its middle cut.
+        self.assertEqual(dialog.items.item(1, 2).text(), "amazon.ca")
+        shown = dialog.items.item(1, 2).toolTip()
+        self.assertLessEqual(len(shown), 200)
         self.assertTrue(shown.startswith("amazon.ca/Sony-WH-1000XM6"), shown)
         self.assertTrue(shown.endswith("&th=1"), shown)
         # Opening, copying and searching use the whole address.

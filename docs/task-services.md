@@ -721,7 +721,11 @@ forensic erasure from SQLite journals, free pages or external copies.
 Use **Agents → Agent File Library…** (or Settings → Agents → More for your
 agents) to keep reusable files outside individual tasks:
 
-1. Choose **New library folder…** and name it, for example `Research`.
+1. Choose **New library folder…** and name it, for example `Research` (the
+   **Folder** list above shows the one you add to). An empty library has
+   **Add files…** inside it and takes files dropped on the page (a dashed zone,
+   lit while files are over it); with no folder yet, both make a first one,
+   *My files*.
 2. Use **Add files…** or **Add folder…**. Imports copy regular files, subfolders
    and empty directories into Steed; originals remain unchanged. Select a
    subfolder first to add files inside it. Symlinks and special files are rejected.

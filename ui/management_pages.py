@@ -80,6 +80,11 @@ def page_title(name):
 # page's form (running a skill…) keeps it too; Cancel and Close leave it.
 SAVE_STAYS = frozenset(("newtab-settings", "adblock"))
 
+# Places of their own, not settings (as in Chrome and Firefox): no "‹ Settings"
+# above their titles, unless shown in the Settings tab, opened from there
+# (design review: History framed as a settings page).
+PLACES = frozenset(("history", "downloads", "bookmarks"))
+
 # Pages someone may keep open beside their browsing: shown in the Settings
 # tab (opened from Settings), they offer Open in new tab.
 OPEN_IN_TAB = frozenset(
@@ -371,8 +376,8 @@ def describe_label(window):
     config = getattr(window, "config", None)
     mode = config.get("find_page_with", "assistant") if config is not None else ""
     if mode == "embeddings":
-        return "Describe it to your search service…"
-    return "Describe it to your agent…"
+        return "Ask your search service to find a page…"
+    return "Ask your agent to find a page…"
 
 
 class HistoryDialog(HtmlSettingsDialog):
@@ -387,14 +392,21 @@ class HistoryDialog(HtmlSettingsDialog):
         self.search.textChanged.connect(self.refresh)
         body.addWidget(self.search)
         self.search.setFocus()  # Opening History lands here.
-        body.addWidget(QLabel("Newest first, by day. Right-click a page for more."))
         self.items = QTableWidget(0, 3)
-        self.items.setProperty("empty", "No history yet. Pages you visit appear here.")
-        self.items.setHorizontalHeaderLabels(["Time", "Page", "Address"])
-        # Each page with its site's icon, under a heading for its day, as in
-        # Chrome (a bare table: AI review, round 9).
+        self.items.setProperty("empty_title", "No history yet")
+        self.items.setProperty("empty", "Pages you visit appear here, by day.")
+        self.items.setProperty("empty_icon", "history")
+        self.items.setHorizontalHeaderLabels(["Time", "Page", "Site"])
+        # Each page with its site's icon, title and site, under a heading for
+        # its day, at its time on a spine (a bare table: AI review, round 9;
+        # "Time / Page / Address" felt dated: design review).
         self.items.setProperty("row_icons", True)
         self.items.setProperty("icon_column", 1)
+        self.items.setProperty("variant", "timeline")
+        # What a page offers as you point at it, in place: buttons that
+        # appeared once a row was chosen moved the page (design review).
+        self.items.setProperty("row_actions", ["Open", "Copy address", "Remove"])
+        self.items.row_action = self.row_action
         self.site_icons = {}
         self.items.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.items.customContextMenuRequested.connect(self.row_menu)
@@ -405,9 +417,6 @@ class HistoryDialog(HtmlSettingsDialog):
         row = QHBoxLayout()
         made = []
         for text, callback in (
-            ("Open selected", self.open_selected),
-            ("Copy address", self.copy_selected),
-            ("Remove from history", self.remove_selected),
             ("Clear history…", parent._clear_browsing_history),
             (describe_label(parent), parent.find_in_history),
         ):
@@ -415,6 +424,9 @@ class HistoryDialog(HtmlSettingsDialog):
             button.clicked.connect(callback)
             row.addWidget(button)
             made.append(button)
+        # Neutral: its own step asks, in red, before anything goes (a red
+        # button at rest alarmed: design review).
+        made[0].setProperty("tone", "neutral")
         # Round 11 (everyday): "Describe it instead…" sent page titles to an
         # agent without saying so. The button names who reads them; the
         # window it opens says what goes and has the switch.
@@ -430,8 +442,7 @@ class HistoryDialog(HtmlSettingsDialog):
             "text) and picks the ones that match."
         )
         body.addLayout(row)
-        needs_selection(self.items, made[:3])
-        needs_rows(self.items, made[3:])
+        needs_rows(self.items, made)
         history.changed.connect(self.refresh)
         self.finished.connect(lambda _: history.changed.disconnect(self.refresh))
         self.refresh()
@@ -459,12 +470,15 @@ class HistoryDialog(HtmlSettingsDialog):
                 self.items.setSpan(row, 0, 1, self.items.columnCount())
             row = self.items.rowCount()
             self.items.insertRow(row)
-            shown = (time_of_day(entry.time), entry.title, short_address(entry.url))
+            shown = (time_of_day(entry.time), entry.title, site_name(entry.url))
             for column, value in enumerate(shown):
                 item = QTableWidgetItem(value)
                 item.setData(Qt.ItemDataRole.UserRole, entry.url)
                 if column == 1:
                     item.setIcon(self.site_icon(entry.url))
+                if column:
+                    # The whole address on hover.
+                    item.setToolTip(short_address(entry.url, 200))
                 self.items.setItem(row, column, item)
             if entry.url == selected:
                 self.items.selectRow(row)
@@ -492,6 +506,11 @@ class HistoryDialog(HtmlSettingsDialog):
     def selected(self):
         item = self.items.item(self.items.currentRow(), 0)
         return item.data(Qt.ItemDataRole.UserRole) if item else None
+
+    def row_action(self, item, index):
+        """A row's own Open, Copy address or Remove (row_actions)."""
+        self.items.selectRow(item.row())
+        (self.open_selected, self.copy_selected, self.remove_selected)[index]()
 
     def open_selected(self):
         if url := self.selected():
@@ -531,6 +550,16 @@ class HistoryDialog(HtmlSettingsDialog):
             if pos is not None
             else QCursor.pos(),
         )
+
+
+def site_name(url):
+    """The site a history row shows: its host without www. (a file's name,
+    or the address itself, where there is no host)."""
+    from PyQt6.QtCore import QUrl
+
+    found = QUrl(url)
+    host = found.host().removeprefix("www.")
+    return host or found.fileName() or short_address(url, 40)
 
 
 def short_address(url, room=64):

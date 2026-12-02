@@ -1,5 +1,15 @@
 let state = null, bridge = null, sequence = 0, context = null, seen = new Set(), placed = false;
 const nodes = new Map(), $ = id => document.getElementById(id);
+// The glyphs of empty lists (24 px line drawings in the page's ink).
+const EMPTY_GLYPHS = {
+  downloads: '<path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 19h14"/>',
+  history: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 2"/>',
+  bookmarks: '<path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.4l-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z"/>',
+  files: '<path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h4l2 2h7A1.5 1.5 0 0 1 20 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><path d="M12 11v5"/><path d="M9.5 13.5h5"/>',
+  skills: '<path d="m5 19 9-9"/><path d="m14 10 2-2"/><path d="M17 3v3"/><path d="M15.5 4.5h3"/><path d="M19.5 9v2"/><path d="M18.5 10h2"/><path d="M9 4v2"/><path d="M8 5h2"/>',
+  permissions: '<path d="M12 3.5 5 6.2v5c0 4.2 2.9 7.8 7 8.8 4.1-1 7-4.6 7-8.8v-5z"/><path d="m9 12 2 2 4-4"/>',
+  list: '<rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M8 10h8"/><path d="M8 14h5"/>',
+};
 // What a dragged row carries: its token, for the list it is dropped on.
 const ROW_TYPE = 'application/x-steed-row';
 function command(action, id, value, extra = {}) {
@@ -58,7 +68,7 @@ function update(entry, node) {
   const element = entry.element;
   element.dataset.footer = !!node.footer;
   element.className = 'control ' + (node.kind === 'group' ? 'form-group' : node.kind === 'label' ? 'form-label' : node.kind === 'table' ? 'table-wrap' : node.kind);
-  if (node.kind === 'table') element.classList.toggle('empty', !node.count);
+  if (node.kind === 'table') { element.classList.toggle('empty', !node.count); element.classList.toggle('drop-zone', !!node.drop_files); }
   element.disabled = !node.enabled;
   if (node.role) element.dataset.role = node.role; else delete element.dataset.role;
   if (node.kind === 'image') {
@@ -78,7 +88,7 @@ function update(entry, node) {
     if (node.status) { element.setAttribute('role', 'status'); element.setAttribute('aria-live', 'polite'); }
     // A checkable button that opens something ("…") is a button, not a switch.
     if (node.checkable && !node.text.endsWith('…')) { element.setAttribute('aria-pressed', node.checked); element.classList.add('toggle'); }
-    if (node.kind === 'button') { element.dataset.tone = tone(node.text); element.dataset.primary = !!node.primary; element.dataset.default = !!node.default; element.dataset.keep = !!node.keep; }
+    if (node.kind === 'button') { element.dataset.tone = node.tone === 'neutral' ? '' : node.tone || tone(node.text); element.dataset.primary = !!node.primary; element.dataset.default = !!node.default; element.dataset.keep = !!node.keep; }
   } else if (['input','text','number'].includes(node.kind)) {
     if (document.activeElement !== element && element.value !== String(node.value)) element.value = node.value;
     element.readOnly = !!node.readonly; element.placeholder = node.secret && node.has_value ? 'Stored value unchanged; type to replace' : node.placeholder || '';
@@ -137,7 +147,12 @@ function update(entry, node) {
     entry.rows = key; element.replaceChildren();
     const table = document.createElement('table'), head = document.createElement('thead'), body = document.createElement('tbody'), header = document.createElement('tr');
     node.headers.forEach(text => { const th = document.createElement('th'); th.textContent = text; header.append(th); });
+    // What each row offers as it is pointed at: a column of its own, unnamed.
+    if (node.row_actions?.length) header.append(document.createElement('th'));
     head.append(header); table.append(head, body);
+    // A list drawn its own way (History's timeline: no column headings).
+    if (node.variant) table.dataset.variant = node.variant;
+    head.hidden = node.variant === 'timeline';
     // Rows that can be chosen (not the headings between them: History's days).
     const choosable = node.rows.filter(item => !item.heading);
     const rowOf = (tr, step) => { let next = step > 0 ? tr.nextElementSibling : tr.previousElementSibling; while (next && next.classList.contains('row-heading')) next = step > 0 ? next.nextElementSibling : next.previousElementSibling; return next; };
@@ -145,7 +160,7 @@ function update(entry, node) {
       if (row.heading) {
         // A heading over the rows under it (Today, Yesterday, a date).
         const tr = document.createElement('tr'); tr.className = 'row-heading';
-        const th = document.createElement('th'); th.scope = 'colgroup'; th.colSpan = Math.max(1, node.headers.length || row.cells.length);
+        const th = document.createElement('th'); th.scope = 'colgroup'; th.colSpan = Math.max(1, (node.headers.length || row.cells.length) + (node.row_actions?.length ? 1 : 0));
         th.textContent = row.cells[0] || ''; tr.append(th); body.append(tr); return;
       }
       const tr = document.createElement('tr'); tr.dataset.row = row.id; tr.tabIndex = row.selected || (!node.rows.some(item => item.selected) && row === choosable[0]) ? 0 : -1; tr.setAttribute('aria-selected', row.selected);
@@ -212,16 +227,43 @@ function update(entry, node) {
           // A folder inside a folder sits under it.
           if (row.depth > 0) td.style.paddingInlineStart = (12 + 18 * Math.min(row.depth, 12)) + 'px';
           if (row.checkable) { const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = row.checked; checkbox.onclick = event => { event.stopPropagation(); send('check', checkbox.checked); }; td.append(checkbox); }
-          if (row.expandable) { const button = document.createElement('button'); button.textContent = row.expanded ? '−' : '+'; button.className = 'row-button'; button.onclick = event => { event.stopPropagation(); send('expand'); }; td.append(button); }
+          // A disclosure chevron, turned down while open (a "−" box read as
+          // a control of its own: design review).
+          if (row.expandable) {
+            const button = document.createElement('button'); button.type = 'button'; button.className = 'row-disclosure';
+            button.setAttribute('aria-expanded', row.expanded); button.setAttribute('aria-label', row.expanded ? 'Close folder' : 'Open folder');
+            button.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5"/></svg>';
+            button.onclick = event => { event.stopPropagation(); send('expand'); }; td.append(button);
+          } else if (node.rows.some(item => item.expandable)) td.classList.add('leaf');
           if (node.reorder) for (const [label, direction] of [['↑', -1], ['↓', 1]]) { const button = document.createElement('button'); button.className = 'row-button'; button.textContent = label; button.onclick = event => { event.stopPropagation(); send('move', direction); }; td.append(button); }
         }
-        td.append(document.createTextNode(text));
+        // A list's row of two lines (a bookmark's name, then its address):
+        // the second smaller and quieter, under the first, past the icon.
+        const lines = !node.headers.length ? text.split('\n') : [text];
+        if (lines.length > 1) {
+          const title = document.createElement('span'); title.className = 'row-title'; title.textContent = lines[0];
+          const sub = document.createElement('span'); sub.className = 'row-sub'; sub.textContent = lines.slice(1).join('\n');
+          td.append(title, sub);
+        } else td.append(document.createTextNode(text));
         // Its whole text, where the cell shows only part (on hover).
         if (row.tips?.[index]) td.title = row.tips[index];
         // Only genuinely long values (addresses, paths) may break mid-word.
         if (/\S{28,}/.test(text)) td.classList.add('long');
         tr.append(td);
       });
+      if (node.row_actions?.length) {
+        // Shown as the row is pointed at or has the keyboard: nothing
+        // appears or moves when a row is chosen (design review: History).
+        const cell = document.createElement('td'); cell.className = 'row-actions';
+        node.row_actions.forEach((label, index) => {
+          const button = document.createElement('button'); button.type = 'button'; button.tabIndex = -1;
+          button.textContent = label; button.dataset.tone = tone(label);
+          button.onclick = event => { event.stopPropagation(); send('row_action', index); };
+          button.ondblclick = event => event.stopPropagation();
+          cell.append(button);
+        });
+        tr.append(cell);
+      }
       body.append(tr);
     });
     const paging = document.createElement('div'); paging.className = 'table-paging';
@@ -235,6 +277,22 @@ function update(entry, node) {
       button.onclick = () => command('page', node.id, direction); paging.append(button);
     }
     element.append(table, paging);
+    // Nothing in it yet: what goes here, with a glyph, and its main action.
+    if (!node.count && (node.empty_title || node.empty_action)) {
+      paging.hidden = true;
+      const empty = document.createElement('div'); empty.className = 'empty-state';
+      const glyph = document.createElement('div'); glyph.className = 'empty-glyph'; glyph.setAttribute('aria-hidden', 'true');
+      glyph.innerHTML = '<svg viewBox="0 0 24 24">' + (EMPTY_GLYPHS[node.empty_icon] || EMPTY_GLYPHS.list) + '</svg>';
+      empty.append(glyph);
+      if (node.empty_title) { const title = document.createElement('p'); title.className = 'empty-title'; title.textContent = node.empty_title; empty.append(title); }
+      if (node.empty) { const line = document.createElement('p'); line.className = 'empty-text'; line.textContent = node.empty; empty.append(line); }
+      if (node.empty_action) {
+        const button = document.createElement('button'); button.type = 'button'; button.className = 'empty-action';
+        button.textContent = node.empty_action; button.onclick = () => command('empty_action', node.id);
+        empty.append(button);
+      }
+      element.append(empty);
+    }
     if (restoreFocus) [...body.children].find(row => row.dataset.row === focusedRow)?.focus();
   }
 }
@@ -255,6 +313,8 @@ window.steedUI = {render(next) {
   state = next; document.documentElement.dataset.theme = next.dark ? 'dark' : 'light';
   document.body.classList.toggle('workspace-page', !!next.workspace);
   document.body.classList.toggle('compact-page', !!next.compact);
+  // Files are being dragged over a page that takes them (File library).
+  document.body.classList.toggle('dropping', !!next.dropping);
   document.querySelector('.dialog-header').hidden = next.header === false;
   document.body.dataset.page = next.workspace || 'dialog';
   // One page design: Steed's pages are a centred column, without a sidebar;
@@ -270,6 +330,9 @@ window.steedUI = {render(next) {
   $('title').textContent = next.title; $('error').textContent = next.error; $('error').hidden = !next.error;
   // Shown in the Settings tab: Open in new tab moves it to a tab of its own.
   $('new-tab').hidden = !next.new_tab;
+  // A page in a tab closes with its tab's own ×: no second one inside it
+  // (design review). Escape still leaves a page shown in place.
+  $('close').hidden = !!next.workspace;
   seen = new Set(); children($('controls'), next.children);
   emphasize();
   // A dialog's first text field has the keyboard, its text selected, as in

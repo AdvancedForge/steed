@@ -26,6 +26,9 @@ from ui.prompts import InputDialog as QInputDialog
 from ui.prompts import MessageBox as QMessageBox
 
 PAGE_ROWS = 200
+# The folder made for files added before there is any (Add files… in the
+# empty library, or files dropped on it).
+FIRST_FOLDER = "My files"
 
 
 class FileLibraryDialog(HtmlSettingsDialog):
@@ -47,9 +50,13 @@ class FileLibraryDialog(HtmlSettingsDialog):
         )
         notice.setWordWrap(True)
         layout.addWidget(notice)
+        # Named: an unlabelled, empty list came first on the page (design
+        # review). With no folder yet, neither shows.
+        self.folder_label = QLabel("Folder")
+        layout.addWidget(self.folder_label)
         roots = QHBoxLayout()
         self.folders = QComboBox()
-        self.folders.setAccessibleName("Persistent library folder")
+        self.folders.setAccessibleName("Folder")
         self.folders.currentIndexChanged.connect(self.refresh)
         roots.addWidget(self.folders, 1)
         new = QPushButton("New library folder…")
@@ -71,9 +78,16 @@ class FileLibraryDialog(HtmlSettingsDialog):
         layout.addWidget(self.filter)
         self.filter.setFocus()  # Opening the library lands here.
         self.files = QTreeWidget()
+        # Empty, it says how files get here, with Add files… inside it (it
+        # had no add button: design review), and takes files dropped on it.
+        self.files.setProperty("empty_title", "No files yet")
         self.files.setProperty(
-            "empty", "No files here yet. Add files to share them with your agents."
+            "empty", "Add files to share them with your agents, or drop them here."
         )
+        self.files.setProperty("empty_icon", "files")
+        self.files.setProperty("empty_action", "Add files…")
+        self.files.setProperty("drop_files", True)
+        self.files.empty_action = self.add_files_anywhere
         self.files.setHeaderLabels(["Name", "Type", "Bytes", "Revision"])
         self.files.setColumnWidth(0, 400)
         self.files.setAccessibleName("Library files and subfolders")
@@ -195,6 +209,8 @@ class FileLibraryDialog(HtmlSettingsDialog):
                 self.folders.addItem(folder["name"], folder["id"])
             self.folders.setCurrentIndex(max(0, self.folders.findData(chosen)))
             self.folders.blockSignals(False)
+            self.folder_label.setVisible(bool(folders))
+            self.folders.setVisible(bool(folders))
             folder_id = self.folder_id()
             self.enabled.blockSignals(True)
             self.enabled.setChecked(
@@ -339,6 +355,28 @@ class FileLibraryDialog(HtmlSettingsDialog):
     def add_files(self):
         paths, _ = QFileDialog.getOpenFileNames(self, "Add files to library")
         self.import_selection(paths)
+
+    def ensure_folder(self):
+        """A folder to add to: the one chosen, else a first one, made now."""
+        if not self.folder_id():
+            made = self.perform(
+                lambda: self.service.library.create_folder(FIRST_FOLDER)
+            )
+            if made:
+                self.folders.setCurrentIndex(self.folders.findData(made))
+        return bool(self.folder_id())
+
+    def add_files_anywhere(self):
+        """Add files… in the empty library: into the folder chosen, or a
+        first one."""
+        if self.ensure_folder():
+            self.add_files()
+
+    def files_dropped(self, paths):
+        """Files dropped on the page (HtmlDialog): added as Add files… adds
+        them."""
+        if paths and self.ensure_folder():
+            self.import_selection(paths)
 
     def add_folder(self):
         path = QFileDialog.getExistingDirectory(self, "Add folder to library")

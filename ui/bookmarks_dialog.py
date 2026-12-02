@@ -28,6 +28,8 @@ from ui.prompts import MessageBox as QMessageBox
 # Nested folders are kept as one name, each level joined by this (as imports
 # from other browsers write them: "Work / Research").
 FOLDER_STEP = " / "
+# Where the bookmarks in no folder are, by Chrome's name for them.
+OTHER = "Other bookmarks"
 
 
 def profile_identity(pages, profile):
@@ -130,14 +132,15 @@ class BookmarkList(QListWidget):
 
 class FolderTree(QTreeWidget):
     """The manager's folders, as in Chrome's: All bookmarks, each folder (a
-    folder inside another under it), then Unfiled. A bookmark dragged from
+    folder inside another under it), then Other bookmarks (in no folder, as
+    Chrome calls them). A bookmark dragged from
     the list and dropped on one moves into it (received)."""
 
     received = pyqtSignal(object, object)  # folder item, bookmark item
 
     def folder(self, item=None):
         """The folder of item (the current one): None for All bookmarks, ""
-        for Unfiled, else its name."""
+        for Other bookmarks, else its name."""
         item = item if item is not None else self.currentItem()
         return item.data(0, Qt.ItemDataRole.UserRole) if item is not None else None
 
@@ -186,9 +189,11 @@ class BookmarksDialog(HtmlSettingsDialog):
         self.items.setProperty("row_icons", True)
         self.items.setProperty("drags", True)
         self.site_icons = {}
-        self.items.setProperty(
-            "empty", "No bookmarks yet. Press Ctrl+D on a page to keep it here."
-        )
+        self.items.setProperty("empty_title", "No bookmarks yet")
+        self.items.setProperty("empty", "Press Ctrl+D on a page to keep it here.")
+        self.items.setProperty("empty_icon", "bookmarks")
+        self.items.setProperty("empty_action", "Import bookmarks…")
+        self.items.empty_action = self.import_any
         self.items.open_as.connect(
             lambda item, how: self.open_url is not None and self.open_selected(how=how)
         )
@@ -267,7 +272,7 @@ class BookmarksDialog(HtmlSettingsDialog):
         self.filter_items()
 
     def fill_folders(self):
-        """All bookmarks, each folder under the one it is in, then Unfiled,
+        """All bookmarks, each folder under the one it is in, then Other bookmarks,
         each with how many bookmarks it holds; the folder chosen and those
         opened stay so."""
         tree = self.folders
@@ -305,7 +310,9 @@ class BookmarksDialog(HtmlSettingsDialog):
                 if path not in made:
                     parent = made.get(FOLDER_STEP.join(parts[:depth]), root)
                     made[path] = entry(parent, parts[depth], path)
-        unfiled = entry(root, "Unfiled", "")
+        # Those in no folder, by Chrome's name for them ("Unfiled": design
+        # review).
+        unfiled = entry(root, OTHER, "")
         root.setExpanded(True)
         for path, item in made.items():
             # Folders opened before stay open; new ones show their folders.
@@ -321,7 +328,7 @@ class BookmarksDialog(HtmlSettingsDialog):
         tree.blockSignals(False)
 
     def select_folder(self, folder):
-        """Show folder (None: all bookmarks, "": Unfiled)."""
+        """Show folder (None: all bookmarks, "": Other bookmarks)."""
         stack = [self.folders.invisibleRootItem()]
         while stack:
             parent = stack.pop()
@@ -385,7 +392,7 @@ class BookmarksDialog(HtmlSettingsDialog):
         self.move_to(bookmark_item.data(Qt.ItemDataRole.UserRole), folder)
 
     def move_to(self, identity, folder):
-        """Move the bookmark identity into folder ("": Unfiled)."""
+        """Move the bookmark identity into folder ("": Other bookmarks)."""
         bookmark = next((b for b in self.bookmarks if b["id"] == identity), None)
         if bookmark is None or bookmark.get("folder", "") == folder:
             return
@@ -398,7 +405,7 @@ class BookmarksDialog(HtmlSettingsDialog):
             self.status.setText("Could not move the bookmark: " + str(error))
             return
         self.refresh()
-        self.status.setText(f"Moved “{bookmark['title']}” to {folder or 'Unfiled'}.")
+        self.status.setText(f"Moved “{bookmark['title']}” to {folder or OTHER}.")
 
     def row_menu(self, pos=None):
         """Right-click on a bookmark: open, edit, copy or remove it."""
@@ -425,7 +432,7 @@ class BookmarksDialog(HtmlSettingsDialog):
         )
         for target in [*targets, ""]:
             action = move.addAction(
-                target or "Unfiled",
+                target or OTHER,
                 lambda target=target: self.move_to(bookmark["id"], target),
             )
             action.setEnabled(target != bookmark.get("folder", ""))

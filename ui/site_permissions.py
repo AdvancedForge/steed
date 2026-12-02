@@ -272,11 +272,16 @@ class SitePermissionsDialog(HtmlSettingsDialog):
             )
         )
         self.table = QTableWidget(0, 3)
+        # One empty state while nothing is kept at all (two near-identical
+        # empty boxes, one for each list: design review); see _fit.
+        self.table.setProperty("empty_title", "No website permissions yet")
         self.table.setProperty(
             "empty",
-            "Nothing allowed yet. Sites ask before using your camera, microphone "
-            "or location.",
+            "Sites ask before using your camera, microphone or location. What "
+            "you allow or block, and what you change from the icon beside an "
+            "address, shows here.",
         )
+        self.table.setProperty("empty_icon", "permissions")
         self.table.setHorizontalHeaderLabels(["Site", "Capability", "Applies to"])
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
@@ -286,14 +291,14 @@ class SitePermissionsDialog(HtmlSettingsDialog):
         forget.clicked.connect(self.forget)
         layout.addWidget(forget)
         needs_selection(self.table, [forget])
+        self.sites = None
         if site_settings is not None:
             where = "this incognito session" if profile == "search" else profile
-            layout.addWidget(
-                plain_label(
-                    f"Site settings in {where}: zoom, JavaScript, autoplay and pop-ups "
-                    "you changed from the site icon in the address bar."
-                )
+            self.sites_label = plain_label(
+                f"Site settings in {where}: zoom, JavaScript, autoplay and pop-ups "
+                "you changed from the site icon in the address bar."
             )
+            layout.addWidget(self.sites_label)
             self.sites = QTableWidget(0, 2)
             self.sites.setProperty(
                 "empty",
@@ -305,7 +310,7 @@ class SitePermissionsDialog(HtmlSettingsDialog):
             self.sites.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
             self.sites.horizontalHeader().setStretchLastSection(True)
             layout.addWidget(self.sites)
-            reset = QPushButton("Reset Selected Site")
+            self.reset = reset = QPushButton("Reset Selected Site")
             reset.clicked.connect(self.reset_site)
             layout.addWidget(reset)
             needs_selection(self.sites, [reset])
@@ -326,6 +331,16 @@ class SitePermissionsDialog(HtmlSettingsDialog):
                 ),
             )
         self.sites.resizeColumnsToContents()
+        self._fit()
+
+    def _fit(self):
+        """Only the lists with something in them; with nothing kept at all,
+        the first one's empty state says it for both."""
+        sites = self.sites is not None and self.sites.rowCount() > 0
+        self.table.setVisible(self.table.rowCount() > 0 or not sites)
+        if self.sites is not None:
+            for widget in (self.sites_label, self.sites, self.reset):
+                widget.setVisible(sites)
 
     def reset_site(self):
         row = self.sites.currentRow()
@@ -363,6 +378,7 @@ class SitePermissionsDialog(HtmlSettingsDialog):
             for column, value in enumerate((rule["origin"], what, where)):
                 self.table.setItem(row, column, QTableWidgetItem(value))
         self.table.resizeColumnsToContents()
+        self._fit()
 
     def forget(self):
         row = self.table.currentRow()

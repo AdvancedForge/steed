@@ -197,12 +197,23 @@ class BrowserTests(unittest.TestCase):
             for action in menus["Bookmarks and History"].actions()
             if action.text() == "Clear Browsing History…"
         )
+        from ui.prompts import MessageBox
+
+        asked = {}
+
+        def answer(box):
+            # Clear history, red, beside Cancel, which Enter presses.
+            asked["buttons"] = [b.text() for b in box.buttons()]
+            asked["default"] = box.defaultButton().text()
+            next(b for b in box.buttons() if b.text() == "Clear history").click()
+            return 0
+
         with patch.object(self.window.history, "clear") as clear:
-            with patch.object(
-                QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes
-            ):
+            with patch.object(MessageBox, "exec", answer):
                 history.trigger()
             clear.assert_called_once()
+        self.assertIn("Clear history", asked["buttons"])
+        self.assertEqual(asked["default"], "Cancel")
 
     def test_tab_group_menu_operates_on_current_tab(self):
         tabs = next(

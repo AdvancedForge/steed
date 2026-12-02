@@ -74,8 +74,9 @@ Light and dark reach every surface: Steed's pages, menus, dialogs, the
 command palette (the menus' glass panel) and New Tab, whose photo (or a dark
 colour) sits under a pale scrim with dark text in light mode and a dark
 scrim with white text in dark mode (62% white at its thinnest keeps text
-4.5:1 even over black). Steed's own error page, when it replaces Chromium's,
-gets the same tokens from `root.css`.
+4.5:1 even over black). Steed's own error page, which replaces Chromium's
+(`ui/error_page.py`, `ui/web/error.css`), gets the same tokens from
+`root.css` and the profile's colours.
 
 ## Shapes
 
@@ -232,7 +233,26 @@ A modal dialog (one you must answer before going back to the window, such
 as New Skill) dims the window behind it: `ui.html_dialog.Scrim` covers the
 window with a lightly blurred copy of it under `--scrim` (black at 40%),
 and casts the dialog's `--elevation-3` shadow on it. Dialogs that aren't
-modal (a bookmark bubble, a website's question) dim nothing.
+modal (a bookmark bubble, a website's question) dim nothing. In a dialog
+(`dialog.css`) a label sits 8px above the field it names, and a field has
+16px before the next label, tabs or row of buttons; a choice between two
+ways of doing one thing is tabs (New Skill: Write it / Describe it).
+
+### Lists and empty states
+
+Steed's pages draw a Qt list's rows (`ui/html_dialog.py`, `dialog.js`). A
+list can ask for more with properties: `row_actions` (up to four labels,
+with the list's `row_action(item, index)`) puts each row's actions in the
+row, seen as it is pointed at or has the keyboard, so nothing appears below
+the list or moves when a row is chosen; `variant` "timeline" draws History's
+days with a time spine and no column headings. A list with nothing in it
+says so with a glyph (`empty_icon`: downloads, history, bookmarks, files,
+skills, permissions, or a plain list), a title (`empty_title`), its line
+(`empty`) and, when there is one, its first step as the main button
+(`empty_action`, run by the list's `empty_action()`): "Nothing downloaded
+yet" with Open Downloads folder. A button's `tone` property says how it
+reads when its words would say otherwise ("neutral" for Clear history…,
+whose own step asks in red).
 
 ### Focus
 

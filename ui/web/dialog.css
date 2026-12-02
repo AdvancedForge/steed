@@ -31,6 +31,13 @@ main { padding: 16px 22px 28px; }
 .control { max-width: 100%; }
 .form-label { white-space: pre-wrap; overflow-wrap: break-word; width: 100%; max-width: 82ch; color: var(--muted); font-size: var(--text-sm); line-height: 1.55; }
 .form-label:empty { display: none; }
+/* A label sits 8px above the field it names (4px read as cramped: design
+   review). */
+.form-label + :is(input, textarea, select, .steed-select, .steed-segmented, .form-group, .tabs) { margin-top: 8px; }
+/* And 16px below a field before the next label, tabs or step. */
+:is(#controls, [role=tabpanel]) > :is(input, textarea, select, .steed-select, .steed-segmented, button.control, .tabs) + :is(.form-label, .tabs, .form-group),
+:is(#controls, [role=tabpanel]) > :is(input, textarea, select, .steed-select, .steed-segmented, button.control, .tabs) + .form-label:empty + :is(.form-label, .tabs, .form-group) { margin-top: 16px; }
+:is(#controls, [role=tabpanel]) > :is(input, textarea) + button.control { margin-top: 8px; }
 .control.image { display: block; max-height: 420px; object-fit: contain; margin: 12px auto; border-radius: var(--radius-control); }
 .control.image.icon { margin: 4px 0 0; border-radius: 0; }
 
@@ -111,6 +118,60 @@ tbody tr:first-child.row-heading th { padding-top: 10px; }
 .table-wrap.empty .table-paging { justify-content: center; border-top: 0; padding: 26px 12px; }
 .table-wrap.empty .row-count { flex: none; font-size: var(--text-sm); }
 
+/* ---- Lists: two-line rows, disclosure, row actions, empty states ---- */
+/* A row of two lines (a bookmark's name, then its address): the second at
+   12px in the secondary ink, lined up under the first, past the icon. */
+.row-title { display: inline; }
+.row-sub { display: block; margin-top: 1px; font-size: var(--text-xs); color: var(--text-secondary); white-space: pre-wrap; overflow-wrap: anywhere; }
+td:has(> .row-icon) > .row-sub { padding-left: 27px; }
+/* A folder's disclosure chevron (turned down while open); a row with none
+   beside rows with one keeps their line. */
+.row-disclosure { display: inline-grid; place-items: center; width: 20px; height: 20px; min-height: 20px; padding: 0; margin: 0 4px 0 -4px; vertical-align: -5px;
+  border: 0; border-radius: var(--radius-chip); background: transparent; color: var(--text-tertiary); }
+.row-disclosure:hover:enabled { background: var(--soft); color: var(--ink); border: 0; }
+.row-disclosure svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
+  transition: transform var(--motion-micro) var(--ease-enter); }
+.row-disclosure[aria-expanded=true] svg { transform: rotate(90deg); }
+td.leaf { padding-left: calc(var(--space) + 20px); }
+/* What a row offers, as it is pointed at or has the keyboard: in place,
+   so nothing appears below or moves (History's Open, Copy, Remove). */
+td.row-actions { width: 1%; white-space: nowrap; text-align: right; padding-top: 0; padding-bottom: 0; vertical-align: middle; }
+td.row-actions button { visibility: hidden; min-height: 26px; padding: 0 10px; margin-left: 4px; border: 0; border-radius: var(--radius-control);
+  background: transparent; color: var(--text-secondary); font-size: var(--text-xs); font-weight: var(--weight-label); }
+tbody tr:is(:hover, :focus-within, [aria-selected=true]) td.row-actions button { visibility: visible; }
+td.row-actions button:hover:enabled { background: var(--raised); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); border: 0; }
+td.row-actions button[data-tone=danger]:hover:enabled { color: var(--error); background: var(--error-bg); box-shadow: none; }
+/* Nothing in a list yet: a glyph, what goes here and its main action. */
+.empty-state { display: grid; justify-items: center; gap: 6px; padding: 40px 20px 36px; text-align: center; }
+.empty-glyph { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 8px; border-radius: var(--radius-card);
+  background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--line-subtle); }
+.empty-glyph svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.empty-title { margin: 0; font-size: var(--text-md); font-weight: var(--weight-label); color: var(--ink); }
+.empty-text { margin: 0; max-width: 46ch; font-size: var(--text-sm); color: var(--text-secondary); }
+.empty-state .empty-action { margin-top: 12px; min-height: 34px; padding: 6px 18px; border: 1px solid transparent; border-radius: var(--radius-control);
+  background: var(--accent); color: var(--on-accent); font-size: var(--text-sm); font-weight: var(--weight-label); }
+.empty-state .empty-action:hover:enabled { background: var(--accent-hover, var(--accent)); border-color: transparent; }
+.table-wrap.empty:has(.empty-state) { max-height: none; }
+/* A list that takes files dropped on it (the File library): empty, a dashed
+   2px zone; lit in the accent while files are over the page. */
+.table-wrap.drop-zone.empty { border: 2px dashed var(--line-strong); }
+body.dropping .table-wrap.drop-zone { border: 2px dashed var(--accent); background: var(--accent-soft);
+  transition: background var(--motion-micro), border-color var(--motion-micro); }
+/* History's timeline: its days, each page at its time on a spine, with its
+   site's icon, title and site; no column headings, no lines between rows. */
+table[data-variant=timeline] td { border-bottom: 0; vertical-align: middle; }
+table[data-variant=timeline] td:first-child { position: relative; width: 84px; padding-right: 28px; white-space: nowrap;
+  color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+table[data-variant=timeline] td:first-child::before { content: ""; position: absolute; top: 0; bottom: 0; right: 13px; width: 2px; background: var(--line-subtle); }
+table[data-variant=timeline] td:first-child::after { content: ""; position: absolute; top: 50%; right: 10px; width: 8px; height: 8px; translate: 0 -50%;
+  border-radius: var(--radius-full); background: var(--surface); box-shadow: 0 0 0 2px var(--line-strong);
+  transition: background var(--motion-micro), box-shadow var(--motion-micro); }
+table[data-variant=timeline] tbody tr:is(:hover, :focus-within, [aria-selected=true]) td:first-child::after { background: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+table[data-variant=timeline] td:nth-child(2) { color: var(--ink); font-weight: var(--weight-text); }
+table[data-variant=timeline] td:nth-child(3) { color: var(--text-tertiary); font-size: var(--text-xs); white-space: nowrap; }
+table[data-variant=timeline] tr.row-heading th { padding: 18px 12px 6px; font-size: var(--text-sm); }
+table[data-variant=timeline] tr[aria-selected=true] { box-shadow: none; }
+
 /* ---- Footer (Save / Cancel) ---- */
 /* A bar along the bottom edge, as in Chrome: what scrolls goes under it and
    never shows below it (a floating bar over the page left a gap there). */
@@ -147,7 +208,7 @@ body.workspace-page { display: block; }
 .workspace-page .dialog-header { display: block; padding: 22px 36px 14px; }
 .workspace-page .dialog-header > div { margin: 0 auto; max-width: calc(var(--page-width) - 72px); }
 .workspace-page #close { position: absolute; top: 18px; right: 18px; }
-.workspace-page #new-tab { position: absolute; top: 18px; right: 60px; }
+.workspace-page #new-tab { position: absolute; top: 18px; right: 18px; }
 /* A footer left with nothing but its (hidden) Close button. */
 .workspace-page [data-footer=true]:not(:has(button.control:not([data-tone=close]), input, select, textarea, .form-label:not(:empty))) { display: none; }
 .workspace-page main { margin: 0 auto; padding: 18px 36px 40px; }

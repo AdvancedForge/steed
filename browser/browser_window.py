@@ -210,6 +210,12 @@ class BrowserPage(webengine.Page):
 
         tab = self.parent()
         window = getattr(tab, "browser_window", None)
+        from ui.error_page import PREFIX as ERROR_PREFIX
+
+        if window is not None and message.startswith(ERROR_PREFIX):
+            # A button on Steed's page for a failed load (ui/error_page.py).
+            QTimer.singleShot(0, lambda: window._error_page_action(tab, message))
+            return
         if window is not None and message.startswith(WORLD_PREFIX):
             window.profile_manager.registry.extensions.bridges.from_world(tab, message)
             return
@@ -311,6 +317,10 @@ class BrowserPage(webengine.Page):
                     or window._missing_steed_page(self.url())
                 )
             ):
+                # The engine reports the link's stopped load as failed: the
+                # Steed page taking the tab's place is no load error (design
+                # review: "Error loading page" over Style, nothing broken).
+                tab.quiet_stop = True
                 QTimer.singleShot(
                     0, lambda: window._navigate_tab_to_url(tab, url.toString())
                 )
@@ -428,6 +438,26 @@ class BrowserTab(webengine.View):
     # shown (ui/page_sleep.release_under): never seen, it kept a view's drawing
     # and a page process of its own.
     page_released = False
+    # Its empty page is loading again before the tab goes where it was sent
+    # (ui/page_sleep.keep_under); where it was sent waits (after_waking).
+    waking = False
+    after_waking = None
+
+    def setUrl(self, url):
+        if self.waking:
+            from ui import page_sleep
+
+            page_sleep.when_awake(self, lambda: webengine.View.setUrl(self, url))
+            return
+        super().setUrl(url)
+
+    def load(self, *request):
+        if self.waking:
+            from ui import page_sleep
+
+            page_sleep.when_awake(self, lambda: webengine.View.load(self, *request))
+            return
+        super().load(*request)
 
     def showEvent(self, event):
         if self.page_released:
@@ -6890,6 +6920,12 @@ class BrowserWindow(QMainWindow):
         if getattr(tab, "agent_panel", False):
             self._return_agent_sidebar(tab)
         history = tab.history()
+        from ui import page_sleep
+
+        # Back and Forward go at once, through an empty page coming back
+        # too: waiting for it, Back and then Forward at once ended at the
+        # empty page (the engine finished the Back last).
+        page_sleep.not_waiting(tab)
         history.goToItem(history.itemAt(target))
         shown = steed_history.at(tab, target)
         if shown is not None:
@@ -8733,15 +8769,13 @@ class BrowserWindow(QMainWindow):
                     return
 
     def _clear_browsing_history(self):
-        if (
-            QMessageBox.question(
-                self,
-                "Clear Browsing History",
-                "Clear browsing history and address suggestions for this profile?",
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.No,
-            )
-            == QMessageBox.StandardButton.Yes
+        # Its own step is where it turns red (History's Clear history… is
+        # neutral: design review), with Cancel first.
+        if QMessageBox.confirm(
+            self,
+            "Clear Browsing History",
+            "Clear browsing history and address suggestions for this profile?",
+            "Clear history",
         ):
             self.history.clear()
 
@@ -9075,7 +9109,8 @@ class BrowserWindow(QMainWindow):
             self._update_loading_indicator()
 
     def _on_load_started(self, tab):
-
+        if tab.waking:
+            return  # Its empty page loading again (page_sleep.keep_under).
         tab.is_loading = True
         tab.load_settled = False
         self._watch_long_load(tab)
@@ -9086,6 +9121,8 @@ class BrowserWindow(QMainWindow):
         tab.load_progress = 0
         tab.site_answered = False  # Until a load fails with the site's own page.
         tab.load_error = False  # Until it fails (_load_failed).
+        tab.error_page = None  # Steed's page for a failed load (_show_error_page).
+        self._cover_errors(tab)
         self.keyword_bar.loading(tab)
         tab.cosmetic_early = False  # Ads hidden once the page shows, not at its end.
         self._clear_crash_panel(tab)
@@ -9412,12 +9449,15 @@ class BrowserWindow(QMainWindow):
             tab.crash_panel.raise_()
         self.status_bar.showMessage("A tab crashed; Reload brings it back.", 8000)
 
-    def _load_failed(self, tab, url, code):
-        """A site that turned Steed away (Akamai's reset or Access Denied
-        page): say so over the tab, with the page a click away in another
-        browser, rather than leave a bare error."""
+    def _load_failed(self, tab, url, code, name="", error_page=False):
+        """A page that didn't load: Steed's own error page in place of the
+        engine's (_show_error_page). A site that turned Steed away (Akamai's
+        reset or Access Denied page): say so over the tab, with the page a
+        click away in another browser, rather than leave a bare error."""
         if self._closing or sip.isdeleted(tab) or tab not in self.tabs:
             return
+        if error_page and code not in (webengine.ABORTED, webengine.HTTP2_RESET):
+            self._show_error_page(tab, url, code, name)
         if code < 0 and code != webengine.ABORTED:
             # The engine's error page shows: the address bar says so.
             tab.load_error = True
@@ -9442,6 +9482,90 @@ class BrowserWindow(QMainWindow):
                 lambda denied: denied is True and self._site_refused(tab, url),
                 world=webengine.STEED_WORLD,
             )
+
+    def _show_error_page(self, tab, url, code, name):
+        """Steed's page in place of the engine's for a page that didn't load
+        (ui/error_page.py): what happened, Try again, Search for it, Ask
+        agent, a site you know a typo away, an archived copy, and the
+        error's code under Details."""
+        from browser.config import agent_features
+        from ui import error_page
+        from ui.lumen import level
+
+        manager = self.profile_manager
+        profile = manager.current_profile_name
+        addresses = [entry.url for entry in self.history.entries()[:2000]]
+        addresses += [
+            bookmark.get("url", "")
+            for bookmark in manager.registry.start_pages.state(profile)["bookmarks"]
+        ]
+        page = error_page.describe(
+            url,
+            code,
+            name,
+            known=error_page.known_hosts(addresses)[:500],
+            agents=profile != "search" and agent_features(self.config),
+            back=tab.history().canGoBack(),
+        )
+        token = secrets.token_hex(16)
+        tab.error_page = {**page, "token": token, "url": QUrl(url)}
+        style = manager.registry.page_style
+        dark = style.dark(profile)
+        webengine.run_script(
+            tab.page(),
+            error_page.script(
+                page,
+                token,
+                dark=dark,
+                css=style.css(profile, dark=dark),
+                effects=level(self.config),
+            ),
+            world=webengine.STEED_WORLD,
+        )
+
+    def _error_page_action(self, tab, message):
+        """A button on Steed's error page: Steed decides where it leads."""
+        from ui import error_page
+
+        found = error_page.parse(message)
+        shown = getattr(tab, "error_page", None)
+        if found is None or not shown or self._closing or tab not in self.tabs:
+            return
+        token, action = found
+        if not secrets.compare_digest(token, shown["token"]):
+            return
+        url = shown["url"]
+        offered = {key for key, _label in shown["actions"]}
+        target = None
+        if action == "retry":
+            tab.reload()
+        elif action == "back" and action in offered:
+            self._step_history(tab, -1)
+        elif action == "search" and action in offered:
+            engine = self.config.get("search_engine", DEFAULT_SEARCH_ENGINE)
+            target = error_page.search_url(engine, url)
+        elif action == "ask" and action in offered:
+            self.agent_message(error_page.ask_text(url, shown["code"]))
+        elif action == "suggestion" and shown["suggestion"]:
+            target = error_page.with_host(url, shown["suggestion"])
+        elif action == "archive" and shown["archive"]:
+            target = error_page.archive_url(url)
+        if target is not None:
+            self.navigation.navigate(tab, target)
+
+    def _cover_errors(self, tab):
+        """Keep the engine's own error page from showing in tab before
+        Steed's (ui/error_page.cover), in the page's colour as it is now."""
+        from ui import error_page
+
+        style = self.profile_manager.registry.page_style
+        profile = self.profile_manager.current_profile_name
+        dark = style.dark(profile)
+        colors = {**style.base_palette(profile, dark), **style.own_colors(profile)}
+        background = colors.get("bg", "#151b25" if dark else "#f5f7fb")
+        if getattr(tab, "error_cover", None) != background:
+            tab.error_cover = background
+            error_page.cover(tab.page(), background)
 
     def _site_refused(self, tab, url):
         from ui.crash_panel import RefusedPanel
@@ -9471,8 +9595,8 @@ class BrowserWindow(QMainWindow):
         return self._present_dialog(dialog, modal=False)
 
     def _on_load_finished(self, tab: BrowserTab, ok: bool):
-        if self._closing or tab not in self.tabs:
-            return
+        if self._closing or tab not in self.tabs or tab.waking:
+            return  # Gone, or its empty page back (page_sleep.keep_under).
         if ok and self.config.get("remember_pages", False):
             QTimer.singleShot(2500, lambda: self._remember_page(tab))
         if ok and self.config.get("tab_previews", True) and not tab.workspace_name:
@@ -9574,15 +9698,11 @@ class BrowserWindow(QMainWindow):
                     )
         if tab == self.tabs[self.current_tab_index]:
             self._update_history_buttons()
-            if ok or not getattr(tab, "quiet_stop", False):
-                # One of Steed's own pages shown in place (New Tab's ☰ →
-                # Style): the engine reports the load Steed refused for it
-                # as failed, with nothing broken (design review, 2026-12-02).
-                answered = (
-                    ok
-                    or getattr(tab, "site_answered", False)
-                    or bool(tab.workspace_name)
-                )
+            # One of Steed's own pages shown in place (New Tab's ☰ → Style): the
+            # engine reports the load Steed refused for it as failed, with
+            # nothing broken (design review, 2026-12-02): no status for it.
+            if (ok or not getattr(tab, "quiet_stop", False)) and not tab.workspace_name:
+                answered = ok or getattr(tab, "site_answered", False)
                 self.status_bar.showMessage(
                     "Ready" if answered else "Error loading page"
                 )
@@ -10512,8 +10632,9 @@ class BrowserWindow(QMainWindow):
             lambda status, code: self._tab_crashed(tab, status, code)
         )
         webengine.on_load_failed(
-            tab.page(), lambda url, code: self._load_failed(tab, url, code)
+            tab.page(), lambda *failed: self._load_failed(tab, *failed)
         )
+        self._cover_errors(tab)
         tab.page().audioMutedChanged.connect(lambda _: self._on_tab_audio(tab))
         if hasattr(tab.page(), "zoomFactorChanged"):
             tab.page().zoomFactorChanged.connect(lambda _: self._update_zoom())
@@ -12528,7 +12649,15 @@ class BrowserWindow(QMainWindow):
         from ui.html_surface import HtmlSurface
 
         surface = getattr(controller, "surface", None)
-        if name != "settings" and isinstance(surface, HtmlSurface):
+        from ui.management_pages import PLACES
+
+        if (
+            name != "settings"
+            and isinstance(surface, HtmlSurface)
+            # History, Downloads and Bookmarks are places of their own: the
+            # link only where it leads back (shown in the Settings tab).
+            and (name not in PLACES or getattr(tab, "workspace_back", None))
+        ):
             # Every Steed page is in Settings: a plain way back into it.
             surface.settings_requested.connect(
                 lambda tab=tab: self._settings_from_page(tab)

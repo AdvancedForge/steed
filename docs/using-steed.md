@@ -168,13 +168,15 @@ star is filled on pages you have bookmarked
 (a bookmark of theguardian.com that lands on /international), and Steed says
 when one is saved. **Bookmarks and History →
 Manage Bookmarks** shows your folders on the left, as in Chrome (All
-bookmarks, each folder with a folder inside another under it, then Unfiled,
+bookmarks, each folder with a folder inside another under it, then Other
+bookmarks (those in no folder),
 each with how many bookmarks it holds) and the chosen folder's bookmarks
-beside them, each with its site's icon; it searches names/addresses/folders,
+beside them, each with its site's icon and its address under its name (a
+chevron opens or closes a folder); it searches names/addresses/folders,
 moves a bookmark into a folder when you drag it onto one (or with its
 right-click **Move to Folder**), and edits names,
 addresses and folder labels while preserving bookmark IDs. Type a new folder name
-when saving/editing; an empty folder means Unfiled. Changes from another window
+when saving/editing; an empty folder means Other bookmarks. Changes from another window
 refresh the manager. New Tab shows the first 24 bookmarks with **Manage all**.
 
 **Bookmarks bar.** It shows your
@@ -421,7 +423,10 @@ The menu bar has six categories, in this order:
   back in: Settings opens at the section with the page's card (Privacy &
   security for Ad blocking, View for Style…, All pages for the rest), in the
   Settings tab if there is one, or else in the page's own tab (Back returns
-  to the page). Settings' **All pages** holds every Steed page, and
+  to the page). History, Downloads and Bookmarks are places of their own, as
+  in Chrome, not settings: they have no ‹ Settings on their own (only shown
+  in the Settings tab, opened from there). A page in a tab has no × of its
+  own: its tab's × closes it, and Escape leaves a page shown in place. Settings' **All pages** holds every Steed page, and
   `steed:everything` typed in the address bar opens it there; `steed:extensions` (or `chrome://extensions`, `about:addons`)
   opens Manage Extensions, and a `steed:` address that is no page shows
   Steed's own note, in its light or dark colours, with a button to Settings →
@@ -848,9 +853,9 @@ nothing from incognito) to your assistant, which groups them into topics such
 as "Planning a trip to Lisbon". Reopen a topic's pages, or ask your agent to
 help you pick up where you left off. Nothing is kept; run it whenever you like.
 
-**Find a Page I Saw…** (in the Bookmarks and History menu, and **Describe it to your
-agent…** on the History page, or **Describe it to your search service…** when an
-embeddings service finds pages) finds a page from a description, such as "that heat pump
+**Find a Page I Saw…** (in the Bookmarks and History menu, and **Ask your agent
+to find a page…** on the History page, or **Ask your search service to find a
+page…** when an embeddings service finds pages) finds a page from a description, such as "that heat pump
 article last week". Your assistant gets the titles, sites and dates of the
 past month's pages under the same rules (no page text, no banking, health or
 sign-in sites, nothing from incognito) and picks up to five matches; open the
@@ -1837,6 +1842,24 @@ recognised from the file's own bytes (never SVG). **Images** in the reader's
 toolbar turns them off and on; the choice is remembered. Pages with less than about 400 characters of article text say
 "Reader view found no article on this page".
 
+### When a page doesn't load
+
+A site that can't be found, refuses or drops the connection, takes too long,
+or has a certificate Steed can't trust shows Steed's own page in its tab, in
+your light or dark colours, instead of Chromium's: what happened in a few
+words ("Can't find example.tset"), one line of help, **Try again**, **Search
+for it** and **Ask agent** (opens the agent sidebar with the address and the
+error, for you to send; not in incognito or with agent features off). A name
+that isn't found offers **Did you mean …** when a site in your history,
+bookmarks or a short list of popular sites is a typo or two away, and a
+site that may be gone offers **See an archived copy** (the Wayback Machine's
+latest). The error's code (ERR_NAME_NOT_RESOLVED…) and the address are under
+**Details**. Offline, the page offers only Try again. A certificate Steed
+can't trust is refused, as before (there is no "visit anyway"); the page
+offers Go back. No toast says "Error loading page": the page and the
+address bar's warning sign say it. The address bar keeps what you typed, and
+Back, Forward and Reload work as on any page.
+
 ### Site settings
 
 Click the lock (or open-lock) icon at the start of the address bar for the
@@ -1906,10 +1929,13 @@ URLs per profile. Ordinary profile history survives restarts and is shared by
 windows using that profile. Incognito suggestions stay in memory and do not
 include ordinary profile history. Local files and URLs containing embedded
 usernames/passwords are excluded. **History** (Ctrl+H) lists them newest first
-under a heading for each day (Today, Yesterday, then the date), each page with
-its time and its site's icon (a plain globe when the site showed none);
-search and right-click (Open, Open in New Tab, Copy Address, Remove) work as
-before.
+under a heading for each day (Today, Yesterday, then the date), each page at
+its time on a line down the side, with its site's icon (a plain globe when
+the site showed none), its title and its site (the whole address on hover).
+Pointing at a page shows **Open**, **Copy address** and **Remove** in its
+row; nothing appears below the list or moves. Search and right-click (Open,
+Open in New Tab, Copy Address, Remove) work too. **Clear history…** opens its
+own step, which asks before anything goes.
 
 **Search engine** (Settings → General): DuckDuckGo (the default), Google,
 Bing, Ecosia, Brave Search or Startpage from the list, or **Other…** to type

@@ -393,6 +393,52 @@ class ManagementPageTests(unittest.TestCase):
         profile = window.profile_manager.current_profile_name
         self.wait_for(lambda: site_host(address) in pages.icons(profile))
 
+    def test_a_website_typed_where_a_steed_page_was_finishes_loading_as_itself(self):
+        # Qt 6.11: the empty page under a Steed page is let go (unloaded);
+        # sent to a website after that, its load reported finishing as the
+        # old about:blank, never as the site, so what runs once a page has
+        # loaded (extensions' onCompleted, the password assistant, Reader
+        # View's check, focus) never ran for the first site typed into a
+        # former Settings tab.
+        type(self).page_fixtures = {
+            "/loaded": b"<html><head><title>Loaded</title></head>"
+            b"<body><p>Loaded</p></body></html>",
+        }
+        window, tab, host = self.opened("settings")
+        self.wait_for(lambda: tab.page_released)  # Its empty page went.
+        address = self.origin + "/loaded"
+        finished = []
+        events = []
+        loaded = []
+        real_event = window._navigation_event
+        real_loaded = window.password_assistant.page_loaded
+
+        def event(target, name, *rest):
+            if target is tab:
+                events.append((name, target.url().toString()))
+            return real_event(target, name, *rest)
+
+        def page_loaded(target, ok):
+            if target is tab:
+                loaded.append((ok, target.url().toString()))
+            return real_loaded(target, ok)
+
+        tab.loadFinished.connect(
+            lambda ok: finished.append((ok, tab.page().url().toString()))
+        )
+        with (
+            patch.object(window, "_navigation_event", event),
+            patch.object(window.password_assistant, "page_loaded", page_loaded),
+        ):
+            window._navigate_tab_to_url(tab, address)
+            # Its empty page loads again first; the site waits for it.
+            self.assertTrue(tab.waking)
+            self.wait_for(lambda: tab.title() == "Loaded")
+            self.wait_for(lambda: (True, address) in finished, timeout=8)
+            self.assertIn(("onCompleted", address), events)
+            self.assertIn((True, address), loaded)
+        self.assertTrue(tab.load_succeeded)
+
     def test_back_to_settings_left_for_a_website_finds_where_you_were(self):
         # Settings at a section, a page shown in its place (Watches), then a
         # website: Back finds Watches, Back again Settings at that section.
@@ -730,14 +776,352 @@ class ManagementPageTests(unittest.TestCase):
             window.tabs[window.current_tab_index].workspace_name, "history"
         )
 
+    def test_history_downloads_and_bookmarks_are_places_not_settings_pages(self):
+        # Design review (Must): History, Downloads and Bookmarks were framed
+        # as settings pages, with "‹ Settings" above their titles and an ×
+        # inside a tab that has one. They are places of their own: no
+        # breadcrumb and no inner ×; a page that is a setting (Ad blocking)
+        # keeps its way back into Settings, and so does History shown in the
+        # Settings tab, opened from there.
+        link = "!!document.querySelector('.steed-settings-link')"
+        shown = "!document.getElementById('close').hidden"
+        window = self.window()
+        for name in ("history", "downloads", "bookmarks"):
+            tab = window._new_tab(url="steed:" + name, return_tab=True)
+            host = tab.workspace_controller
+            self.ready(host)
+            self.settle(0.3)
+            self.assertFalse(self.value(host, link), name)
+            self.assertFalse(self.value(host, shown), name)
+        tab = window._new_tab(url="steed:adblock", return_tab=True)
+        host = tab.workspace_controller
+        self.ready(host)
+        self.wait_for(lambda: self.value(host, link))
+        self.assertFalse(self.value(host, shown))
+        window, tab, host = self.opened("settings")
+        self.from_settings(host, "history")
+        self.wait_for(lambda: tab.workspace_name == "history")
+        page = tab.workspace_controller
+        self.ready(page)
+        self.wait_for(lambda: self.value(page, link))
+
+    def test_history_is_a_timeline_whose_rows_offer_their_actions_in_place(self):
+        # Design review: History was a dated table (Time / Page / Address);
+        # Open, Copy address and Remove appeared below it once a row was
+        # chosen, moving the page; and Clear history… was red at rest.
+        from PyQt6.QtWidgets import QApplication
+
+        window = self.window()
+        window.history.record("https://one.test/a", "One")
+        window.history.record("https://www.two.test/b", "Two")
+        tab = window._new_tab(url="steed:history", return_tab=True)
+        host = tab.workspace_controller
+        self.ready(host)
+        rows = "[...document.querySelectorAll('tbody tr[data-row]')]"
+        self.wait_for(lambda: self.value(host, rows + ".length") == 2)
+        self.assertEqual(
+            self.value(host, "document.querySelector('table').dataset.variant"),
+            "timeline",
+        )
+        self.assertTrue(self.value(host, "document.querySelector('thead').hidden"))
+        # Each page: its time, its title (with its site's icon) and its site.
+        self.assertEqual(
+            self.value(
+                host,
+                rows + ".map(r => [...r.cells].slice(1, 3).map(c => c.textContent))",
+            ),
+            [["Two", "two.test"], ["One", "one.test"]],
+        )
+        self.assertTrue(
+            self.value(host, rows + ".every(r => r.querySelector('.row-icon'))")
+        )
+        # What a row offers is in it, unseen until it is pointed at.
+        actions = rows + "[1].querySelectorAll('.row-actions button')"
+        self.assertEqual(
+            self.value(host, f"[...{actions}].map(b => b.textContent)"),
+            ["Open", "Copy address", "Remove"],
+        )
+        self.assertEqual(
+            self.value(host, f"getComputedStyle({actions}[0]).visibility"), "hidden"
+        )
+        buttons = (
+            "[...document.querySelectorAll('button.control')]"
+            ".filter(b => getComputedStyle(b).display !== 'none')"
+            ".map(b => [b.textContent, b.dataset.tone])"
+        )
+        before = self.value(host, buttons)
+        self.assertEqual(
+            before,
+            [["Clear history…", ""], ["Ask your agent to find a page…", ""]],
+        )
+        self.value(host, rows + "[1].click(); true")
+        self.wait_for(lambda: host.source.selected() == "https://one.test/a")
+        self.settle(0.3)
+        self.assertEqual(self.value(host, buttons), before)  # Nothing moved.
+        self.value(host, f"{actions}[1].click(); true")
+        self.wait_for(lambda: QApplication.clipboard().text() == "https://one.test/a")
+        with patch.object(host.source, "open_url") as opened:
+            self.value(host, f"{actions}[0].click(); true")
+            self.wait_for(lambda: opened.called)
+        self.assertEqual(opened.call_args.args[0], "https://one.test/a")
+        self.value(
+            host, rows + "[0].querySelectorAll('.row-actions button')[2].click(); true"
+        )
+        self.wait_for(
+            lambda: [e.url for e in window.history.entries()] == ["https://one.test/a"]
+        )
+
+    def test_empty_pages_say_what_goes_there_with_a_way_to_start(self):
+        # Design review: an empty page was one grey line in a box. It has a
+        # glyph, a title, a line and, where there is one, its first step.
+        window = self.window()
+        tab = window._new_tab(url="steed:downloads", return_tab=True)
+        host = tab.workspace_controller
+        self.ready(host)
+        if host.source.manager.records:
+            self.skipTest("Downloads from another test are listed")
+        state = "document.querySelector('.empty-state')"
+        self.wait_for(lambda: self.value(host, "!!" + state))
+        self.assertEqual(
+            self.value(host, state + ".querySelector('.empty-title').textContent"),
+            "Nothing downloaded yet",
+        )
+        self.assertTrue(self.value(host, "!!" + state + ".querySelector('svg')"))
+        self.assertFalse(
+            self.value(host, "!!document.querySelector('.table-paging:not([hidden])')")
+        )
+        with patch(
+            "ui.download_dialog.QDesktopServices.openUrl", return_value=True
+        ) as opened:
+            self.value(host, state + ".querySelector('button').click(); true")
+            self.wait_for(lambda: opened.called)
+        from browser import download_manager
+
+        self.assertEqual(
+            opened.call_args.args[0].toLocalFile(),
+            str(download_manager.download_folder()),
+        )
+        tab = window._new_tab(url="steed:history", return_tab=True)
+        host = tab.workspace_controller
+        self.ready(host)
+        self.wait_for(lambda: self.value(host, "!!" + state))
+        self.assertEqual(
+            self.value(
+                host, f"[...{state}.querySelectorAll('p')].map(p => p.textContent)"
+            ),
+            ["No history yet", "Pages you visit appear here, by day."],
+        )
+        self.assertFalse(self.value(host, f"!!{state}.querySelector('button')"))
+
+    def test_bookmarks_line_up_their_addresses_and_folders_open_with_a_chevron(self):
+        # Design review: a bookmark's address sat under its icon, not its
+        # name; a "−" box opened folders; "Unfiled" named those in none.
+        window = self.window()
+        pages = window.profile_manager.registry.start_pages
+        profile = window.profile_manager.current_profile_name
+        pages.add_bookmark(profile, "https://loose.example/", "Loose")
+        window, tab, host = self.opened("bookmarks")
+        sub = "document.querySelector('.row-sub')"
+        self.wait_for(lambda: self.value(host, "!!" + sub))
+        self.assertEqual(
+            self.value(host, sub + ".textContent"), "https://loose.example/"
+        )
+        title = "document.querySelector('.row-title')"
+        # Where each line's text starts.
+        starts = (
+            "(node => { const r = document.createRange(); r.selectNodeContents(node);"
+            " return r.getBoundingClientRect().left; })"
+        )
+        self.assertAlmostEqual(
+            self.value(host, f"{starts}({sub})"),
+            self.value(host, f"{starts}({title})"),
+            delta=1,
+        )
+        self.assertEqual(self.value(host, f"getComputedStyle({sub}).fontSize"), "12px")
+        self.assertNotEqual(
+            self.value(host, f"getComputedStyle({sub}).color"),
+            self.value(host, f"getComputedStyle({title}).color"),
+        )
+        folders = "[...document.querySelectorAll('tbody tr:not([draggable])')]"
+        self.assertIn(
+            "Other bookmarks (1)",
+            self.value(host, folders + ".map(r => r.textContent)"),
+        )
+        chevron = "document.querySelector('.row-disclosure')"
+        self.assertEqual(self.value(host, chevron + ".textContent"), "")
+        self.assertEqual(
+            self.value(host, chevron + ".getAttribute('aria-expanded')"), "true"
+        )
+        self.value(host, chevron + ".click(); true")
+        self.wait_for(
+            lambda: (
+                self.value(host, chevron + ".getAttribute('aria-expanded')") == "false"
+            )
+        )
+
+    def test_website_permissions_with_nothing_kept_shows_one_empty_state(self):
+        # Design review: two near-identical empty boxes, one for each list,
+        # with two near-identical sentences. One empty state says it for
+        # both; a list shows once it has something.
+        window = self.window()
+        tab = window._new_tab(url="steed:permissions", return_tab=True)
+        host = tab.workspace_controller
+        self.ready(host)
+        dialog = host.source
+        if dialog.rules or (dialog.sites is not None and dialog.sites.rowCount()):
+            self.skipTest("Permissions from another test are kept")
+        lists = "document.querySelectorAll('.table-wrap').length"
+        self.wait_for(lambda: self.value(host, lists) == 1)
+        self.assertEqual(
+            self.value(host, "document.querySelectorAll('.empty-state').length"), 1
+        )
+        self.assertEqual(
+            self.value(host, "document.querySelector('.empty-title').textContent"),
+            "No website permissions yet",
+        )
+        self.assertNotIn(
+            "Site settings in", self.value(host, "document.body.innerText")
+        )
+        site_settings = dialog.site_settings
+        site_settings.set("a.example", "javascript", "block")
+        self.wait_for(lambda: self.value(host, lists) == 1)
+        self.wait_for(
+            lambda: "a.example" in self.value(host, "document.body.innerText")
+        )
+        self.assertEqual(
+            self.value(host, "document.querySelectorAll('.empty-state').length"), 0
+        )
+        site_settings.clear("a.example")
+
+    def test_the_file_library_names_its_folder_and_takes_files_from_its_empty_state(
+        self,
+    ):
+        # Design review: an unlabelled, empty dropdown came first, and the
+        # empty library said "Add files" with no add button; no drag and drop.
+        import tempfile
+        from pathlib import Path
+
+        from PyQt6.QtCore import QMimeData, QPointF, Qt
+        from PyQt6.QtGui import QDragEnterEvent, QDropEvent
+
+        window, tab, host = self.opened("library")
+        source = host.source
+        if source.folders.count():
+            self.skipTest("Library folders from another test are kept")
+        self.assertTrue(source.folder_label.isHidden())
+        self.assertTrue(source.folders.isHidden())
+        state = "document.querySelector('.empty-state')"
+        self.wait_for(lambda: self.value(host, "!!" + state))
+        self.assertEqual(
+            self.value(host, state + ".querySelector('.empty-title').textContent"),
+            "No files yet",
+        )
+        self.assertEqual(
+            self.value(
+                host,
+                "getComputedStyle(document.querySelector('.table-wrap.drop-zone'))"
+                ".borderTopStyle",
+            ),
+            "dashed",
+        )
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        first = Path(folder.name) / "notes.txt"
+        first.write_text("Synthetic notes")
+        with patch(
+            "ui.file_library.QFileDialog.getOpenFileNames",
+            return_value=([str(first)], ""),
+        ):
+            self.value(host, state + ".querySelector('button').click(); true")
+            self.wait_for(lambda: source.files.topLevelItemCount() == 1)
+        # A first folder was made for it, now named above its list.
+        self.assertEqual(source.folders.currentText(), "My files")
+        self.assertFalse(source.folder_label.isHidden())
+        self.assertIn("Folder", self.value(host, "document.body.innerText"))
+        # Files dropped on the page are added the same way.
+        second = Path(folder.name) / "plan.txt"
+        second.write_text("Synthetic plan")
+        data = QMimeData()
+        data.setUrls([QUrl.fromLocalFile(str(second))])
+        view = host.surface.view
+        target = view.focusProxy() or view
+        point = QPointF(40, 40)
+        enter = QDragEnterEvent(
+            point.toPoint(),
+            Qt.DropAction.CopyAction,
+            data,
+            Qt.MouseButton.NoButton,
+            Qt.KeyboardModifier.NoModifier,
+        )
+        QApplication.sendEvent(target, enter)
+        self.assertTrue(enter.isAccepted())
+        self.wait_for(
+            lambda: self.value(host, "document.body.classList.contains('dropping')")
+        )
+        drop = QDropEvent(
+            point,
+            Qt.DropAction.CopyAction,
+            data,
+            Qt.MouseButton.NoButton,
+            Qt.KeyboardModifier.NoModifier,
+        )
+        QApplication.sendEvent(target, drop)
+        self.wait_for(lambda: source.files.topLevelItemCount() == 2)
+        self.wait_for(
+            lambda: not self.value(host, "document.body.classList.contains('dropping')")
+        )
+
+    def test_new_skill_offers_its_two_ways_as_tabs_and_dims_the_window(self):
+        # Design review (Must): New Skill had no scrim, labels sat 4px above
+        # their fields, and its two ways (a box, then "Or describe it…")
+        # had no order.
+        from ui.html_dialog import Scrim
+
+        window, tab, host = self.opened("skills")
+        editor = host.source.new()
+        dialog = editor._html_host
+        self.ready(dialog)
+        self.assertTrue(dialog.isModal())
+        self.wait_for(lambda: any(s.isVisible() for s in window.findChildren(Scrim)))
+        self.assertEqual(
+            self.value(
+                dialog,
+                "[...document.querySelectorAll('[role=tab]')].map(t => t.textContent)",
+            ),
+            ["Write it", "Describe it"],
+        )
+        gap = (
+            "(() => { const label = [...document.querySelectorAll('.form-label')]"
+            ".find(p => p.textContent.startsWith('Name'));"
+            " return label.nextElementSibling.getBoundingClientRect().top"
+            " - label.getBoundingClientRect().bottom; })()"
+        )
+        self.assertAlmostEqual(self.value(dialog, gap), 8, delta=1)
+        self.value(dialog, "document.querySelectorAll('[role=tab]')[1].click(); true")
+        self.wait_for(lambda: editor.ways.currentIndex() == 1)
+        self.wait_for(
+            lambda: self.value(dialog, "document.body.innerText").count(
+                "Write it for me"
+            )
+        )
+        dialog.reject()
+        self.wait_for(
+            lambda: not any(s.isVisible() for s in window.findChildren(Scrim))
+        )
+
     def test_closing_a_page_in_the_settings_tab_goes_back_to_settings(self):
         window, tab, host = self.opened("settings")
         self.from_settings(host, "tab-groups")
         self.wait_for(lambda: tab.workspace_name == "tab-groups")
         page = tab.workspace_controller
         self.ready(page)
-        # Its × (or Escape) goes back to Settings, not to a New Tab.
-        self.value(page, "$('close').click(); true")
+        # Escape goes back to Settings, not to a New Tab (the tab's own ×
+        # closes the tab; the page has none of its own).
+        self.value(
+            page,
+            "document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));"
+            " true",
+        )
         self.wait_for(lambda: tab.workspace_name == "settings")
         self.assertEqual((tab.workspace_back, tab.workspace_forward), ([], []))
         self.assertEqual(window.address_bar.address_input.text(), "steed:settings")

@@ -61,6 +61,23 @@ class MessageBox(HtmlPresentation, NativeMessageBox):
     warning = information
     critical = information
 
+    @classmethod
+    def confirm(cls, parent, title, text, action):
+        """Ask before what can't be undone: action ("Clear history") is the
+        button that does it, red (its words say so), and Cancel is the one
+        Enter presses. True when action was chosen."""
+        box = cls(parent)
+        box.setWindowTitle(title)
+        box.setTextFormat(Qt.TextFormat.PlainText)
+        box.setText(text)
+        chosen = box.addButton(action, cls.ButtonRole.DestructiveRole)
+        box.setDefaultButton(box.addButton(cls.StandardButton.Cancel))
+        try:
+            box.exec()
+            return box.clickedButton() is chosen
+        finally:
+            box.deleteLater()
+
 
 class InputDialog(HtmlPresentation, NativeInputDialog):
     @classmethod

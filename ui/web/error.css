@@ -1,0 +1,48 @@
+/* Steed's page for a page that couldn't load (ui/error_page.py, error.js):
+   the page card in Steed's colours, a glyph, what happened, one line of help,
+   the main action filled and the rest quiet; the error's code under Details.
+   Only tokens (root.css). */
+html { height: 100%; }
+body.steed-error { box-sizing: border-box; min-height: 100%; margin: 0; display: grid; place-items: center; padding: 40px 32px;
+  background: var(--canvas); color: var(--text-primary); font: var(--weight-text) var(--text-md)/1.55 var(--font-ui);
+  -webkit-font-smoothing: antialiased; }
+/* A soft light where the glyph is, in the accent: the page is calm, not bare. */
+body.steed-error::before { content: ""; position: fixed; inset: 0; pointer-events: none;
+  background: radial-gradient(520px 320px at 50% 30%, var(--accent-soft), transparent 70%); }
+/* It rises into place (movement only: a page drawn while hidden, or whose
+   animation never runs, still shows everything). */
+.steed-error main { position: relative; width: min(560px, 100%); margin-bottom: 6vh;
+  animation: steed-error-in var(--motion-panel) var(--ease-enter); }
+.steed-error .glyph { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 22px;
+  border-radius: var(--radius-card); background: var(--accent-soft); color: var(--accent-text);
+  box-shadow: inset 0 0 0 1px var(--line-subtle); }
+.steed-error .glyph svg { width: 28px; height: 28px; }
+.steed-error[data-kind=certificate] .glyph { background: var(--danger-soft); color: var(--danger); }
+.steed-error[data-kind=offline] .glyph { background: var(--warning-soft); color: var(--warning); }
+.steed-error h1 { margin: 0 0 8px; font: var(--weight-display) var(--text-2xl)/1.15 var(--font-title);
+  letter-spacing: -.02em; overflow-wrap: anywhere; }
+.steed-error .help { margin: 0 0 22px; color: var(--text-secondary); }
+.steed-error .suggestion { margin: -10px 0 22px; color: var(--text-secondary); }
+.steed-error .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.steed-error button { min-height: 36px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-control);
+  background: var(--raised); color: var(--text-primary); font: var(--weight-label) var(--text-sm)/1 var(--font-ui); cursor: pointer;
+  transition: background var(--motion-micro), border-color var(--motion-micro), color var(--motion-micro); }
+.steed-error button:hover { background: var(--soft); border-color: color-mix(in srgb, var(--accent) 45%, var(--line-strong)); }
+.steed-error button.primary { background: var(--accent-fill); border-color: transparent; color: var(--on-accent); }
+.steed-error button.primary:hover { background: var(--accent-hover); }
+/* Links: the suggestion and the archived copy. */
+.steed-error button.link { min-height: 0; padding: 0; border: 0; background: none; color: var(--accent-text); font: inherit;
+  font-weight: var(--weight-label); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.steed-error button.link:hover { background: none; text-decoration-thickness: 2px; }
+.steed-error .more { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 30px;
+  font-size: var(--text-sm); color: var(--text-tertiary); }
+.steed-error .more button.link { color: var(--text-secondary); font-weight: var(--weight-text); }
+.steed-error summary { cursor: pointer; color: var(--text-tertiary); border-radius: var(--radius-chip); }
+.steed-error summary:hover { color: var(--text-primary); }
+.steed-error details p { margin: 6px 0 0; }
+.steed-error .code { font: var(--text-xs)/1.5 var(--font-mono); color: var(--text-secondary); }
+.steed-error .address { font-size: var(--text-xs); color: var(--text-tertiary); overflow-wrap: anywhere; }
+.steed-error :focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+@keyframes steed-error-in { from { transform: translateY(8px); } }
+:root[data-effects="minimal"] .steed-error main { animation: none; }
+@media (prefers-reduced-motion: reduce) { .steed-error main { animation-duration: var(--motion-micro); transform: none; } }

@@ -61,6 +61,17 @@ def choose_download_destination(suggested, parent=None, config=None):
     return path
 
 
+def open_download_folder():
+    """The folder downloads go to, in the file manager (download_folder
+    makes it if it isn't there yet)."""
+    from PyQt6.QtCore import QUrl
+
+    from browser import download_manager
+
+    folder = download_manager.download_folder()
+    return QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
+
+
 _ICONS = {}  # One icon per kind of file, so each is drawn once.
 
 
@@ -131,9 +142,11 @@ class DownloadDialog(HtmlSettingsDialog):
         layout.addWidget(self.search)
         self.search.setFocus()  # Opening Downloads lands here.
         self.table = QTableWidget(0, len(COLUMNS))
-        self.table.setProperty(
-            "empty", "No downloads yet. Files you download appear here."
-        )
+        self.table.setProperty("empty_title", "Nothing downloaded yet")
+        self.table.setProperty("empty", "Files you download appear here.")
+        self.table.setProperty("empty_icon", "downloads")
+        self.table.setProperty("empty_action", "Open Downloads folder")
+        self.table.empty_action = open_download_folder
         self.table.setProperty("row_icons", True)  # Each file's kind.
         self.table.setHorizontalHeaderLabels(COLUMNS)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)

@@ -109,13 +109,76 @@ def _release(tab) -> None:
 
 
 def keep_under(tab) -> None:
-    """The tab leaves its Steed page: its own page is shown and works again."""
-    if not tab.page_released:
-        return
-    tab.page_released = False
+    """The tab leaves its Steed page: its own page is shown and works again.
+
+    An empty page that went (released, or unloaded with its sleeping Steed
+    page) loads again first, and wherever the tab is sent waits for that
+    (when_awake, BrowserTab.setUrl): Qt 6.11 reports a page sent on while
+    its unloaded page loads again as finishing with that old about:blank,
+    never with the new page, so nothing that runs once a page has loaded
+    ran for the first website typed into a former Steed page's tab
+    (extensions' onCompleted, the password assistant, Reader View's check,
+    focus). It loads again in about 20 ms; kept loaded instead, each such
+    tab held about 19 MB more (its page's process and its drawing: measured
+    offscreen, round 14)."""
+    released, tab.page_released = tab.page_released, False
     page = tab.page()
-    page.setVisible(tab.isVisible())
-    webengine.wake(page)
+    # Asked before it is shown: shown, an unloaded page loads again at once.
+    empty = (
+        webengine.tab_state(page) == webengine.UNLOADED
+        and page.url().scheme() in EMPTY_SCHEMES
+    )
+    if empty:
+        _wake_first(tab)
+    if released:
+        page.setVisible(tab.isVisible())
+    if released or empty:
+        webengine.wake(page)
+
+
+# How long a tab whose empty page is loading again waits for it at most
+# before going where it was sent (it takes about 20 ms).
+WAKE_LIMIT_MS = 3000
+
+
+def _wake_first(tab) -> None:
+    page = tab.page()
+    tab.waking = True
+    tab.after_waking = None
+
+    def loaded(*_):
+        # After every other slot has seen this load as the empty page's
+        # (BrowserWindow passes over it).
+        QTimer.singleShot(0, lambda: _woken(tab))
+
+    page.loadFinished.connect(loaded, Qt.ConnectionType.SingleShotConnection)
+    QTimer.singleShot(WAKE_LIMIT_MS, lambda: _woken(tab))
+
+
+def _woken(tab) -> None:
+    if sip.isdeleted(tab) or not tab.waking:
+        return
+    tab.waking = False
+    step, tab.after_waking = tab.after_waking, None
+    if step is not None:
+        step()
+
+
+def not_waiting(tab) -> None:
+    """The tab goes on at once after all (Back or Forward): nothing waits
+    for its empty page."""
+    tab.waking = False
+    tab.after_waking = None
+
+
+def when_awake(tab, step) -> None:
+    """Send the tab on (step) now, or once its empty page has loaded again
+    (keep_under); the last place asked for wins, as a newly typed address
+    does."""
+    if getattr(tab, "waking", False):
+        tab.after_waking = step
+    else:
+        step()
 
 
 def sleep(window, tab) -> None:
