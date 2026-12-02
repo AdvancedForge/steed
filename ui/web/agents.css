@@ -61,6 +61,16 @@
 .workspace .conversation { flex: 1 1 auto; min-height: 0; }
 .workspace .messages { padding: 18px 16px 8px; }
 .workspace .notice, .workspace .attention { margin: 10px 16px 0; }
+/* A notice with nothing to do ("Your tab is yours again"): one line, its
+   whole text on hover, × to dismiss; it goes by itself after a while. */
+.workspace .notice.quiet { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 12px; white-space: nowrap; }
+.workspace .notice.quiet #failure-title, .workspace .notice.quiet #failure-guidance { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.workspace .notice.quiet #failure-title { flex: 0 0 auto; max-width: 100%; }
+.workspace .notice.quiet #failure-guidance { flex: 1 1 auto; font-size: 11px; }
+.workspace .notice.quiet .failure-actions { display: none; }
+.workspace .notice .notice-close { flex: 0 0 auto; width: 24px; min-height: 24px; margin: 0 0 0 auto; padding: 0; border: 0; border-radius: 8px; background: none; box-shadow: none; color: inherit; font-size: 15px; line-height: 1; }
+.workspace .notice .notice-close:hover { background: rgba(0, 0, 0, .07); }
+.workspace .notice .notice-close[hidden] { display: none; }
 .workspace .activity { margin: 10px 16px 0; padding: 7px 12px; border-radius: 14px; }
 
 /* Messages: the person's in a bubble on the right, the agent's as text. */

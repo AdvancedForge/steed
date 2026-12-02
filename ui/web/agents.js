@@ -10,6 +10,10 @@ let activityOpen = null, showAllChats = false, chatsOpen = false;
 // by a click anywhere else, Escape, sending or another chat (round 10: left
 // open, they and a notice took half the chat).
 let usageOpen = false;
+// A notice with nothing to do ("Your tab is yours again") goes by itself
+// once it has been in view this long.
+let quietNoticeMs = 20000;
+let quietSequence = null, quietTimer = null;
 // After New chat, typing goes to the new chat's message box.
 let focusComposer = false;
 // Another agent for the chat starts a new chat with it: what you typed comes
@@ -777,6 +781,15 @@ window.steedUI = {focus() {
   // Something the agent ran into that Steed can see (its tools failing).
   visible("agent-note", !!next.note); text("agent-note-text", next.note);
   visible("tool-failure", !!next.failure);
+  // Your tab coming back is news, not a problem: one quiet line.
+  const quiet = next.failure?.code === "tab_returned";
+  $("tool-failure").classList.toggle("quiet", quiet);
+  visible("failure-close", quiet);
+  $("tool-failure").title = quiet ? `${next.failure.title}. ${next.failure.guidance}` : "";
+  if ((quiet ? next.failure.sequence : null) !== quietSequence) {
+    quietSequence = quiet ? next.failure.sequence : null;
+    armQuietNotice();
+  }
   text("failure-title", next.failure ? next.failure.title : "");
   // The operation and its code are for whoever looks closer (and Receipts).
   $("failure-title").title = next.failure ? `${next.failure.command} (${next.failure.code})` : "";
@@ -902,6 +915,18 @@ function setUsageOpen(open) {
   $("usage").setAttribute("aria-expanded", String(open));
   visible("usage-more", open && !!state?.usage);
 }
+
+// The quiet notice goes once it has been in view a while (a hidden panel
+// waits until it shows again).
+function armQuietNotice() {
+  clearTimeout(quietTimer);
+  const shown = quietSequence;
+  if (shown === null || document.hidden) return;
+  quietTimer = setTimeout(() => {
+    if (state?.failure?.sequence === shown && state.failure.code === "tab_returned") command("dismiss_failure");
+  }, quietNoticeMs);
+}
+document.addEventListener("visibilitychange", armQuietNotice);
 
 function setChatsOpen(open) {
   chatsOpen = open;

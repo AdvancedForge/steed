@@ -1,5 +1,6 @@
 """Connection/read facts, offline drafts and sanitized failure recovery guidance."""
 
+import time
 import unittest
 
 import test_agent_gateway as gateway
@@ -96,6 +97,55 @@ class AgentHealthTests(unittest.TestCase):
         self.assertEqual(sidebar.state["failure"]["code"], "operation_failed")
         sidebar.select_task(second)
         self.assertIsNone(sidebar.state["failure"])
+
+    def test_your_tab_coming_back_is_one_quiet_line_that_goes_by_itself(self):
+        # Round 10 (ai): "Your tab is yours again" with its Dismiss button
+        # took a quarter of the chat until dismissed by hand.
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar, "Fill")
+        sidebar.select_task(task)
+        self.value(sidebar, "quietNoticeMs = 400; true")
+        self.service.store.record_event(
+            task, "session.live_returned", {"reason": "taken_back"}
+        )
+        self.service.changed.emit()
+        self.assertEqual(sidebar.state["failure"]["code"], "tab_returned")
+        notice = "document.getElementById('tool-failure')"
+        self.wait_for(lambda: self.value(sidebar, f"!{notice}.hidden"))
+        self.assertEqual(
+            self.value(
+                sidebar,
+                f"""(() => {{ const box = {notice}, title = $('failure-title');
+                  return [box.classList.contains('quiet'), !$('failure-close').hidden,
+                    getComputedStyle(box.querySelector('.failure-actions')).display,
+                    box.getBoundingClientRect().height < 2.2 * title.getBoundingClientRect().height + 16,
+                    box.title]; }})()""",
+            ),
+            [
+                True,
+                True,
+                "none",
+                True,
+                "Your tab is yours again. You took it back. Give tab control… hands "
+                "it over again.",
+            ],
+        )
+        # It goes once it has been in view a while.
+        self.wait_for(lambda: sidebar.state["failure"] is None)
+        self.wait_for(lambda: self.value(sidebar, f"{notice}.hidden"))
+        # A refusal you may act on stays a card, until you dismiss it.
+        self.service.store.record_event(
+            task,
+            "client.rejected",
+            {"command": "page.click", "code": "native_input_timeout"},
+        )
+        self.service.changed.emit()
+        self.wait_for(lambda: self.value(sidebar, f"!{notice}.hidden"))
+        self.assertFalse(self.value(sidebar, f"{notice}.classList.contains('quiet')"))
+        self.assertTrue(self.value(sidebar, "$('failure-close').hidden"))
+        until = time.monotonic() + 0.8
+        self.wait_for(lambda: time.monotonic() > until)
+        self.assertIsNotNone(sidebar.state["failure"])
 
     def test_refusals_the_agent_recovers_from_show_no_card(self):
         # A page that changed under the agent (it looks again) isn't yours
