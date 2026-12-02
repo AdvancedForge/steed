@@ -228,14 +228,18 @@ class HtmlPageTests(unittest.TestCase):
             ),
             controller.base,
         )
-        # Reset form puts Steed's defaults in the form, saving nothing;
-        # Reload saved shows what is saved again.
+        # Steed's defaults save at once; the Undo in its toast puts yours back.
         self.value(controller, "$('reset').click(); true")
         self.assertEqual(self.value(controller, "$('tab-position').value"), "top")
-        self.assertEqual(
-            preferences_from_config(window.config).tabs["position"], "left"
+        self.wait_for(
+            lambda: preferences_from_config(window.config).tabs["position"] == "top"
         )
-        self.value(controller, "$('reload').click(); true")
+        self.value(
+            controller, "document.querySelector('.steed-toast-action').click(); true"
+        )
+        self.wait_for(
+            lambda: preferences_from_config(window.config).tabs["position"] == "left"
+        )
         self.wait_for(
             lambda: self.value(controller, "$('tab-position').value") == "left"
         )
