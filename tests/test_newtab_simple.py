@@ -1089,6 +1089,7 @@ class SimpleNewTabTests(unittest.TestCase):
             [
                 "Liquid glass",
                 "Top sites",
+                "Above the search box",
                 "Photos from",
                 "Photo",
                 "New photo every",
@@ -1431,6 +1432,68 @@ class SimpleNewTabTests(unittest.TestCase):
                     ),
                     True,
                 )
+
+    def test_a_clock_a_greeting_or_your_words_instead_of_the_name(self):
+        # The giant name was the hero of every New Tab (design review,
+        # 2026-12-02): Steed's name stays the default, and Customize offers
+        # the time, a greeting or your own words instead (none: nothing).
+        import re
+
+        from services.start_pages import hero_html
+
+        pages, window = self.pages, self.window
+        html = pages.render("global", "newtab").decode()
+        self.assertIn('<h1 class="wordmark">Steed</h1>', html)
+        self.assertIn('aria-labelledby="nt-hero"', html)
+        pages.set_from_page("global", [("hero", "clock")])
+        tab = window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        hero = "document.querySelector('h1.wordmark')"
+        self.assertEqual(self.js(tab, f"{hero}.className"), "wordmark clock")
+        # Steed keeps it on time (its script in the page).
+        self.js(tab, f"{hero}.textContent = 'stale'; true")
+        self.wait(
+            lambda: re.fullmatch(
+                r"\d{1,2}:\d{2}( [AP]M)?", self.js(tab, f"{hero}.textContent")
+            )
+        )
+        # As the desktop's clock shows it: 24 hours, or AM and PM.
+        for twelve, morning, afternoon in (
+            (False, "07:05", "15:30"),
+            (True, "7:05 AM", "3:30 PM"),
+        ):
+            with patch("services.start_pages.twelve_hour", return_value=twelve):
+                for hour, minute, said in ((7, 5, morning), (15, 30, afternoon)):
+                    at = time.struct_time((2026, 12, 2, hour, minute, 0, 2, 336, 0))
+                    self.assertIn(f">{said}<", hero_html({"hero": "clock"}, at))
+        for hour, said in (
+            (7, "Good morning"),
+            (14, "Good afternoon"),
+            (22, "Good evening"),
+        ):
+            at = time.struct_time((2026, 12, 2, hour, 0, 0, 2, 336, 0))
+            self.assertIn(f">{said}<", hero_html({"hero": "greeting"}, at))
+        # Your words, as plain text; none leaves the space above the box empty.
+        tab = window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        window._start_page_action(
+            tab,
+            QUrl("steed://action/newtab-set?hero=words&hero_text=Ride+on%2C+%3CAda%3E"),
+        )
+        settings = pages.state("global")["settings"]
+        self.assertEqual(
+            (settings["hero"], settings["hero_text"]), ("words", "Ride on, <Ada>")
+        )
+        html = pages.render("global", "newtab").decode()
+        self.assertIn('<h1 class="wordmark words">Ride on, &lt;Ada&gt;</h1>', html)
+        self.assertIn('name="hero_text" value="Ride on, &lt;Ada&gt;"', html)
+        for bad in ("x" * 41, "two\nlines"):
+            with self.assertRaises(ValueError):
+                pages.set_from_page("global", [("hero_text", bad)])
+        with self.assertRaises(ValueError):
+            pages.set_from_page("global", [("hero", "banner")])
+        pages.set_from_page("global", [("hero_text", "")])
+        self.assertNotIn('class="wordmark', pages.render("global", "newtab").decode())
 
     def test_one_customize_button_names_itself_and_the_menu_is_the_toolbars(self):
         # The gear and a ☰ of New Tab's own (Tools, Profile, Tabs… again)

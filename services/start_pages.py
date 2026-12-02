@@ -62,7 +62,13 @@ DEFAULT_SETTINGS = {
     "pinned_sites": [],
     # "Search or enter a web address" in the search box (More options hides it).
     "search_hint": True,
+    # What stands above the search box: "name" (Steed's, as always),
+    # "clock", "greeting" or "words" (hero_text, your own; none: nothing).
+    "hero": "name",
+    "hero_text": "",
 }
+HEROES = ("name", "clock", "greeting", "words")
+MAX_HERO_TEXT = 40
 MAX_HIDDEN_SITES = 200
 MAX_PINNED_SITES = 8  # As many as New Tab shows top sites.
 # Incognito's New Tab: its own dark purple, not a profile's photo.
@@ -476,6 +482,10 @@ def clean_settings(value):
     search_hint = value.get("search_hint", True)
     if type(search_hint) is not bool:
         raise ValueError("Choose whether New Tab's search box shows its hint")
+    hero = value.get("hero", "name")
+    if hero not in HEROES:
+        raise ValueError("Choose Steed's name, the time, a greeting or your words")
+    hero_text = clean_hero_text(value.get("hero_text", ""))
     hidden_sites = value.get("hidden_sites", [])
     if (
         not isinstance(hidden_sites, list)
@@ -521,10 +531,22 @@ def clean_settings(value):
         "hidden_sites": list(dict.fromkeys(site_host(site) for site in hidden_sites)),
         "pinned_sites": [[site, address] for site, address in pinned.items()],
         "search_hint": search_hint,
+        "hero": hero,
+        "hero_text": hero_text,
         "photo_source": source,
         "photo_folder": folder,
         "photo_style": style,
     }
+
+
+def clean_hero_text(value):
+    """Your words above New Tab's search box: one line of plain text."""
+    if not isinstance(value, str) or re.search(r"[\x00-\x1f\x7f]", value):
+        raise ValueError("Write your words as one line of plain text")
+    value = " ".join(value.split())
+    if len(value) > MAX_HERO_TEXT:
+        raise ValueError(f"Keep your words to {MAX_HERO_TEXT} characters")
+    return value
 
 
 def image_data(path):
@@ -1214,9 +1236,7 @@ class StartPages(QObject):
                 panel=panel,
                 note=note,
                 main="simple with-sections" if classic else "simple",
-                wordmark=""
-                if classic and settings["minimal"]
-                else '<h1 class="wordmark">Steed</h1>',
+                wordmark="" if classic and settings["minimal"] else hero_html(settings),
                 search=""
                 if classic and "search" not in settings["modules"]
                 # The box says what it is for (More options can hide that);
@@ -1367,6 +1387,7 @@ class StartPages(QObject):
             "errands": ("1", "0"),
             "top_sites": ("1", "0"),
             "search_hint": ("1", "0"),
+            "hero": HEROES,
             "photo_source": SOURCES,
             "photo_style": STYLES,
         }
@@ -1378,6 +1399,8 @@ class StartPages(QObject):
                 changes["color"] = value
             elif key in allowed and value in allowed[key]:
                 changes[key] = value == "1" if key in BOOLEAN_CHOICES else value
+            elif key == "hero_text":  # The panel's own words.
+                changes[key] = clean_hero_text(value)
             else:
                 raise ValueError("Not a choice the panel offers")
         if not changes:
@@ -1810,6 +1833,26 @@ LIGHT_DISMISS = """(() => {
       radio.click();
     }
   });
+  // The clock (or greeting) above the search box keeps up with the time,
+  // as hero_html writes it.
+  const hero = document.querySelector(".wordmark[data-hero]");
+  if (hero) {
+    const twelve = hero.dataset.hour12 === "1";
+    const say = () => {
+      const now = new Date(), hour = now.getHours();
+      if (hero.dataset.hero === "clock") {
+        const minutes = String(now.getMinutes()).padStart(2, "0");
+        hero.textContent = twelve
+          ? `${hour % 12 || 12}:${minutes} ${hour < 12 ? "AM" : "PM"}`
+          : `${String(hour).padStart(2, "0")}:${minutes}`;
+      } else {
+        hero.textContent = hour >= 5 && hour < 12 ? "Good morning"
+          : hour >= 12 && hour < 18 ? "Good afternoon" : "Good evening";
+      }
+    };
+    say();
+    setInterval(say, 10000);
+  }
   return true;
 })()"""
 
@@ -1920,6 +1963,30 @@ def customize_panel(settings, open_=False, glass=False, photo=None, more_open=Fa
     )
     top = settings.get("top_sites", True)
     parts.append(segmented("Top sites", "top_sites", shown, "1" if top else "0"))
+    hero = settings.get("hero", "name")
+    parts.append(
+        segmented(
+            "Above the search box",
+            "hero",
+            (
+                ("name", "Steed"),
+                ("clock", "Clock"),
+                ("greeting", "Greeting"),
+                ("words", "Words"),
+            ),
+            hero,
+        )
+    )
+    if hero == "words":
+        # Your own (none: nothing above the box).
+        parts.append(
+            '<form class="hero-words" action="steed://action/newtab-set" method="get">'
+            '<input type="hidden" name="hero" value="words">'
+            f'<input name="hero_text" value="{escape(settings.get("hero_text", ""))}"'
+            f' maxlength="{MAX_HERO_TEXT}" placeholder="Your words, or none"'
+            ' aria-label="Your words above the search box" autocomplete="off">'
+            '<button class="pill primary" type="submit">Set</button></form>'
+        )
     parts.append("</div>")
 
     more = []
@@ -2335,6 +2402,18 @@ body.glass .panel .setting-label { color: inherit; opacity: .8; }
 body.glass .panel .steed-segmented { background: color-mix(in srgb, var(--canvas) 45%, transparent); }
 body.glass .panel .steed-segmented > a { color: inherit; }
 .panel .photo-tools { margin-top: 8px; }
+/* Your words above the search box: a field and Set. */
+.hero-words { display: flex; gap: 8px; margin-top: 8px; }
+.hero-words input { flex: 1; min-width: 0; height: var(--row); padding: 0 10px; border-radius: var(--radius-control);
+  border: 1px solid var(--line-strong); background: var(--raised); color: var(--text-primary);
+  font: inherit; font-size: var(--text-sm); }
+.hero-words input:focus-visible { outline: none; border-color: var(--accent-fill); box-shadow: 0 0 0 3px var(--accent-glow); }
+.hero-words button { font: inherit; font-size: var(--text-sm); cursor: pointer; }
+/* The time (its digits don't jitter), a greeting or your words: lighter than
+   the name, and a greeting or words a size down. */
+.wordmark.clock { font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.wordmark.greeting, .wordmark.words { font-size: clamp(40px, 6vw, 72px); font-weight: var(--weight-display);
+  letter-spacing: -.02em; overflow-wrap: anywhere; }
 .panel .pill.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600; }
 .more-options { margin-top: 14px; border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); padding-top: 10px; }
 /* A button of its own, readable on any photo (grey text on the panel's glass
@@ -2589,6 +2668,50 @@ INCOGNITO_NOTE = (
     + INCOGNITO_WHY
     + "</p>"
 )
+
+
+def twelve_hour():
+    """Whether the desktop's clock shows AM and PM (its short time format)."""
+    from PyQt6.QtCore import QLocale
+
+    return "a" in QLocale.system().timeFormat(QLocale.FormatType.ShortFormat).lower()
+
+
+def clock_text(now, twelve):
+    """The time as New Tab's clock shows it (Steed's script in the page keeps
+    it on time the same way)."""
+    hour, minutes = now.tm_hour, f"{now.tm_min:02d}"
+    if twelve:
+        return f"{hour % 12 or 12}:{minutes} {'AM' if hour < 12 else 'PM'}"
+    return f"{hour:02d}:{minutes}"
+
+
+def greeting(now):
+    """Good morning (5 to noon), afternoon (to 6) or evening."""
+    hour = now.tm_hour
+    if 5 <= hour < 12:
+        return "Good morning"
+    return "Good afternoon" if 12 <= hour < 18 else "Good evening"
+
+
+def hero_html(settings, now=None):
+    """What stands above the search box: Steed's name (as always), the time,
+    a greeting, or your own words (none: nothing). The giant name on every
+    New Tab was a choice nobody made (design review, 2026-12-02)."""
+    choice = settings.get("hero", "name")
+    if choice == "words":
+        text = settings.get("hero_text", "")
+        return f'<h1 class="wordmark words">{escape(text)}</h1>' if text else ""
+    if choice in ("clock", "greeting"):
+        now = time.localtime() if now is None else now
+        twelve = twelve_hour()
+        text = clock_text(now, twelve) if choice == "clock" else greeting(now)
+        return (
+            f'<h1 class="wordmark {choice}" data-hero="{choice}"'
+            f' data-hour12="{int(twelve)}">{text}</h1>'
+        )
+    return '<h1 class="wordmark">Steed</h1>'
+
 
 # One-click starts for your assistant (steed://action/errand?name=…), each
 # with its icon (a price tag, tabs, a form).

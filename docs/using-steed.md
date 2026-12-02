@@ -739,6 +739,12 @@ In the panel you can choose:
   share and says how much of it went (its chip too), and the agent can read
   on. Not in incognito.
 
+- **Above the search box**: *Steed* (the name, as always), *Clock* (the
+  time, with AM and PM if your desktop's clock shows them, kept on time),
+  *Greeting* (Good morning, afternoon or evening) or *Words*: your own, one
+  line of up to 40 characters, typed in the panel (none leaves the space
+  empty). `hero` and `hero_text` in the New Tab settings.
+
 - **Top sites** (on; Welcome's AI question leaves them on whatever you
   answer): your most visited sites under the search box, from your history,
   up to eight; until you have visited some, six ghost tiles stand where they
