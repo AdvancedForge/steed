@@ -13,8 +13,13 @@ Tabs → Organize and Compare Tabs with Agent, Ask Agent (and Ask Agent To,
 Help Me Write, Watch This Page) in the page menu, New Tab's errands and its
 ☰ menu's Agents, "@" questions in the address bar (an "@…" there is an
 ordinary search) and the agent sidebar (Ctrl+Shift+A) are hidden, also from
-the command palette. Nothing is deleted, and watches and automations already
-set up keep running; pause them under Agents first to stop them. Finer
+the command palette. Nothing is deleted. Watches and automations that use an
+agent (a watch that judges what changed or acts on it, an automation with an
+Ask, Chat, Skill or Decide step) pause with it; when some would keep running
+without an agent (a watch that only says a page changed, an automation that
+reads, notifies or saves), Steed says how many and offers **Also pause these**
+or **Keep them running**. Turning agent features on again resumes what it
+paused, never one you had paused yourself. Finer
 choices stay where they were: New Tab's errands alone (Customize New Tab),
 the menus' order (Layout).
 

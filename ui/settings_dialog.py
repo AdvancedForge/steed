@@ -635,6 +635,15 @@ class SettingsDialog(QDialog):
                 )
                 self.apply(keys=(command["key"],))
                 self._notice = "Saved."
+                if command["key"] == "agent_features" and self.window is not None:
+                    from PyQt6.QtCore import QTimer
+
+                    # After the command returns: off may ask about the
+                    # watches and automations that keep running.
+                    on = command["value"] is True
+                    turned = getattr(self.window, "agent_features_turned", None)
+                    if turned is not None:
+                        QTimer.singleShot(0, lambda: turned(on))
             elif action == "tab_position":
                 self._set_tab_position(command["position"])
                 self._notice = "Saved."

@@ -11207,6 +11207,58 @@ class BrowserWindow(QMainWindow):
             self._apply_agent_features()
             self._start_page_changed(self.profile_manager.current_profile_name)
 
+    def agent_features_turned(self, on):
+        """Settings → Agents → Agent features, switched: off pauses the
+        watches and automations that use an agent, and offers to pause the
+        others too; on resumes what it paused."""
+        from services import agent_switch
+
+        registry = self.profile_manager.registry
+        if on:
+            count = agent_switch.resume(registry)
+            if count:
+                self.status_bar.showMessage(
+                    f"Resumed {count} watch{'es' if count != 1 else ''} and "
+                    "automations paused with agent features.",
+                    6000,
+                )
+            return
+        agent, others = agent_switch.running(registry)
+        agent_switch.pause(registry, agent)
+        if others and self._ask_also_pause(len(agent), others):
+            agent_switch.pause(registry, others)
+
+    def _ask_also_pause(self, paused, others):
+        """Some watches or automations keep running without an agent: pause
+        them too? True for Also pause these."""
+        names = ", ".join(f"“{name[:60]}”" for _, _, name in others[:5]) + (
+            f" and {len(others) - 5} more" if len(others) > 5 else ""
+        )
+        box = QMessageBox(self)
+        box.setWindowTitle("Agent features are off")
+        box.setTextFormat(Qt.TextFormat.PlainText)
+        box.setText(
+            (
+                f"{paused} watch or automation that uses an agent is paused until "
+                "you turn agent features back on. "
+                if paused == 1
+                else f"{paused} watches and automations that use an agent are "
+                "paused until you turn agent features back on. "
+                if paused
+                else ""
+            )
+            + f"{len(others)} don't use an agent and keep running: {names}."
+        )
+        also = box.addButton(
+            f"Also pause these ({len(others)})", QMessageBox.ButtonRole.AcceptRole
+        )
+        keep = box.addButton("Keep them running", QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(keep)
+        box.exec()
+        clicked = box.clickedButton()
+        box.deleteLater()
+        return clicked is also
+
     def _apply_agent_features(self):
         """Settings → Agents → Agent features. Off, Steed is a plain browser:
         no Agents menu, no Organize or Compare Tabs with Agent, no Ask Agent

@@ -485,7 +485,7 @@ class HtmlSettingsTests(unittest.TestCase):
         window, dialog = self.loaded(section="agents")
         note = "document.querySelector('label[for=agent_features] small')"
         self.wait_for(lambda: self.value(dialog, note + ".offsetHeight > 0"))
-        self.assertIn("pause them", self.value(dialog, note + ".textContent"))
+        self.assertIn("pause the others", self.value(dialog, note + ".textContent"))
         card = "document.querySelector('label[for=agent_features]').closest('.card, .settings-card')"
         for width in ("auto", "520px"):
             with self.subTest(width=width):
@@ -496,6 +496,87 @@ class HtmlSettingsTests(unittest.TestCase):
                         f"{note}.scrollHeight <= {note}.clientHeight + 1",
                     )
                 )
+
+    def test_agent_features_off_pauses_watches_and_automations(self):
+        # The user's call (round 9): off pauses watches and automations by
+        # default; ones that would keep running without an agent are offered
+        # as "Also pause these".
+        from unittest.mock import patch
+
+        window, dialog = self.loaded(section="agents")
+        registry = window.profile_manager.registry
+        judged = registry.watches.add(
+            "https://news.example/", "global", "News", instruction="a new story"
+        )
+        plain = registry.watches.add("https://shop.example/", "global", "Shop")
+        mine = registry.watches.add("https://blog.example/", "global", "Blog")
+        registry.watches.pause(mine["id"], True)  # You paused this one.
+        brief = registry.automations.add(
+            {
+                "name": "Brief",
+                "trigger": {"kind": "page"},
+                "steps": [{"do": "ask", "value": "Sum it up: {last}"}],
+            }
+        )
+        reminder = registry.automations.add(
+            {
+                "name": "Reminder",
+                "trigger": {"kind": "page"},
+                "steps": [{"do": "notify", "value": "Stretch"}],
+            }
+        )
+
+        def paused():
+            return {w["title"]: w["paused"] for w in registry.watches.list()} | {
+                a["name"]: a["paused"] for a in registry.automations.list()
+            }
+
+        asked = []
+        with patch.object(
+            window,
+            "_ask_also_pause",
+            side_effect=lambda count, others: asked.append((count, others)) or False,
+        ):
+            self.click(dialog, "agent_features")
+            self.wait_for(lambda: asked)
+        self.assertFalse(window.config.get("agent_features", True))
+        # Those that use an agent are paused; the others were offered.
+        self.assertEqual(
+            paused(),
+            {
+                "News": True,
+                "Shop": False,
+                "Blog": True,
+                "Brief": True,
+                "Reminder": False,
+            },
+        )
+        self.assertEqual(asked[0][0], 2)
+        self.assertEqual(
+            sorted(name for _, _, name in asked[0][1]), ["Reminder", "Shop"]
+        )
+        # On again: what it paused resumes; the one you paused stays paused.
+        self.click(dialog, "agent_features")
+        self.wait_for(lambda: paused()["News"] is False)
+        self.assertEqual(
+            paused(),
+            {
+                "News": False,
+                "Shop": False,
+                "Blog": True,
+                "Brief": False,
+                "Reminder": False,
+            },
+        )
+        # Also pause these: every one pauses, and comes back after.
+        with patch.object(window, "_ask_also_pause", return_value=True):
+            self.click(dialog, "agent_features")
+            self.wait_for(lambda: paused()["Reminder"] is True)
+        self.assertEqual(set(paused().values()), {True})
+        self.click(dialog, "agent_features")
+        self.wait_for(lambda: paused()["Reminder"] is False)
+        self.assertEqual(paused()["Blog"], True)
+        del judged, plain, brief, reminder
 
     def test_each_setting_says_what_it_does_in_one_plain_line(self):
         # Nearly every switch had two or three lines of explanation, some of
