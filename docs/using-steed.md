@@ -1994,9 +1994,11 @@ Ask Steed to keep an eye on a page for you. Right-click a page — or select the
 part you care about first (a price, a status, a list of replies) — and choose
 **Watch This with Agent…**. Say what matters in your own words ("tell me when
 it's under $50", "when grades are posted"; empty means any change) and how
-often to look (15 minutes to daily). The example in the box uses the page's
-own currency, a little under the first price it shows ("under £51" on a page
-at £51.77).
+often to look (15 minutes to daily). The example in the box fits what you
+watch: where there is a price, the page's own currency, a little under the
+first price it shows ("under £51" on a page at £51.77); for words (a sentence
+you selected, a page without a price), a change in them ("when a number or
+date in it changes").
 
 Steed reads the page in the background on that schedule, by itself (not in
 your tab, which can go elsewhere or close, even when an agent with tab control

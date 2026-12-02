@@ -291,6 +291,51 @@ class WatchTests(unittest.TestCase):
         ):
             self.assertIn(f"under {example} ", price_example(text), text)
 
+    def test_the_examples_fit_what_was_selected(self):
+        # Round 9 (everyday): Watch This with Agent on a Wikipedia sentence
+        # about horses offered "when it's under $50".
+        from ui.watch_dialog import WatchDialog
+
+        sentence = (
+            "The horse (Equus ferus caballus) is a domesticated, one-toed, "
+            "hoofed mammal."
+        )
+        with patch.object(agent_once, "agent_commands", return_value={}):
+            prose = WatchDialog(
+                self.service,
+                self.url,
+                "global",
+                "Horse - Wikipedia",
+                "#p1",
+                sentence,
+                selected=sentence,
+            )
+            page = WatchDialog(
+                self.service, self.url, "global", "Horse", None, "Horses live long."
+            )
+            price = WatchDialog(
+                self.service,
+                self.url,
+                "global",
+                "Kettle",
+                "#price",
+                "Price: $59",
+                selected="Price: $59",
+            )
+        for dialog in (prose, page):
+            told = dialog.instruction.placeholderText()
+            self.assertNotIn("under", told)
+            self.assertNotIn("$", told)
+            self.assertIn("(empty: any change)", told)
+            self.assertNotIn("offers", dialog.then.placeholderText())
+        self.assertIn(
+            "number or date in it changes", prose.instruction.placeholderText()
+        )
+        self.assertIn("under $58", price.instruction.placeholderText())
+        self.assertIn("similar offers", price.then.placeholderText())
+        for dialog in (prose, page, price):
+            dialog.deleteLater()
+
     def test_making_a_watch_says_where_and_when_steed_looks(self):
         from PyQt6.QtWidgets import QLabel
 
