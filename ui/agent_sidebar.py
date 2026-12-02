@@ -520,6 +520,7 @@ class AgentSidebar(QDockWidget):
             return {
                 "chat_model": "",
                 "chat_models": [],
+                "chat_model_names": {},
                 "chat_model_hints": {},
                 "chat_model_ready": False,
             }
@@ -534,6 +535,14 @@ class AgentSidebar(QDockWidget):
         return {
             "chat_model": model,
             "chat_models": found if len(found) > 1 else [],
+            # Beside the agent's own name, its default reads "Default" (it
+            # was "Claude Code's default", cut to "Claude Code'…"); one that
+            # names its model ("GPT-6.1 Terra (default)") keeps it.
+            "chat_model_names": {
+                key: "Default"
+                for key, label in found
+                if not key and not label.endswith("(default)")
+            },
             "chat_model_hints": self._model_hints(agent),
             "chat_model_ready": bool(active),
         }

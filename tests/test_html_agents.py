@@ -1027,6 +1027,32 @@ class HtmlAgentTests(unittest.TestCase):
                 + document.getElementById(id).getBoundingClientRect().height / 2))"""
             middles = self.value(sidebar, row)
             self.assertLessEqual(max(middles) - min(middles), 2, middles)
+        # Claude Code's default beside "Claude Code" read "Claude Code'…"
+        # (round 9 walk): it says Default, whole, and its full name when
+        # pointed at.
+        with (
+            patch.object(sidebar, "chat_agent", return_value="claude"),
+            patch.object(providers, "chat_model", return_value="", create=True),
+            patch.object(
+                sidebar,
+                "_model_options",
+                return_value=[
+                    ("", "Claude Code's default"),
+                    ("opus", "Opus"),
+                    ("sonnet", "Sonnet"),
+                ],
+            ),
+        ):
+            sidebar.refresh()
+            self.wait_for(
+                lambda: (
+                    self.value(sidebar, f"{pick}.selectedOptions[0]?.text") == "Default"
+                )
+            )
+            self.wait_for(lambda: self.value(sidebar, f"{fits}('chat-model')"))
+            self.assertIn("Claude Code's default", self.value(sidebar, f"{pick}.title"))
+            middles = self.value(sidebar, row)
+            self.assertLessEqual(max(middles) - min(middles), 2, middles)
         # A model name longer than the row has room for is shortened on it
         # (whole when pointed at), not put on a row of its own.
         with (

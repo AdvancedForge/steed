@@ -559,9 +559,9 @@ function option(label, value) {
 }
 // A model, with a few words on what it is for where Steed knows them
 // ("Haiku · fastest, uses the least").
-function modelOption(label, value, hint) {
+function modelOption(label, value, hint, name) {
   const item = option(hint ? `${label} · ${hint}` : label, value);
-  item.dataset.name = label;
+  item.dataset.name = name || label;
   return item;
 }
 // By the message box there is room for the model's name only: the hints
@@ -621,16 +621,20 @@ function renderAgents(next) {
   }
   // Beside it, the chat's model: another one serves its next replies.
   const models = next.chat_models || [], hints = next.chat_model_hints || {};
+  const names = next.chat_model_names || {};
   visible("chat-model", models.length > 1);
   if (models.length > 1) {
-    const key = JSON.stringify([models, hints]);
+    const key = JSON.stringify([models, hints, names]);
     if ($("chat-model").dataset.key !== key) {
-      $("chat-model").replaceChildren(...models.map(([value, label]) => modelOption(label, value, hints[value])));
+      $("chat-model").replaceChildren(...models.map(([value, label]) => modelOption(label, value, hints[value], names[value])));
       namesOnly($("chat-model"), false);
       $("chat-model").dataset.key = key;
     }
     $("chat-model").value = next.chat_model || "";
     showChosen("chat-model", "This chat's model: ");
+    // Its whole name when pointed at ("Claude Code's default"), not "Default".
+    const whole = models.find(([value]) => value === (next.chat_model || ""));
+    if (whole) $("chat-model").title = "This chat's model: " + whole[1];
     $("chat-model").title += ". Choose another for its next replies.";
     // Shown while the chat starts (the box keeps its shape), chosen once ready.
     $("chat-model").disabled = !next.chat_model_ready;

@@ -587,7 +587,9 @@ question says it closes to make room). The message box keeps its
 shape while the new chat starts (its model shows, to change once it is
 ready), and a click anywhere in the box types in it. Beside it is the chat's model (for Codex, Claude Code and ACP
 agents that list theirs; the agent's own default reads as what it runs, such
-as **GPT-6.1 Terra (default)**, and the agent, the model and Send keep to one
+as **GPT-6.1 Terra (default)**, or **Default** beside the agent's name when it
+doesn't say (Claude Code's default, which read "Claude Code'…"; its whole name
+shows when pointed at), and the agent, the model and Send keep to one
 row, a model name too long for it shortened, whole when pointed at): choose another and the chat's next replies use it,
 in the same conversation, and once the agent has taken it the chat carries on
 with it after Steed closes (one it refuses is never kept: the last one it
