@@ -7,6 +7,56 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**Two design reviews and the thirteenth reviews — December 2, 2026.** An
+expert design critic (two passes, no rating: "enchanting by default, like
+2050, moulding to the person") found Steed "a capable power tool in a nicer
+coat": four visual languages, paragraphs instead of design, settings in three
+places, theming that stopped short. With the thirteenth reviews (6, 7 and
+6.5), round 14 ran in two phases:
+- *A design system* (docs/design-system.md): one set of tokens for type,
+  colour roles kept at 4.5:1, radii, three elevations, motion and density;
+  one menu component for every menu; Steed's own segmented controls and
+  glass lists instead of system dropdowns; focus rings that follow corners; a
+  dimmed backdrop behind dialogs; one Density control; a Personality control
+  (Calm, Bold, Minimal, Rich, and two sliders) that sets many tokens at once.
+- *Profiles*: a window that switches profile keeps its tabs for switching
+  back (and across restarts), Ctrl+Shift+T reopens a closed window too, and
+  creating a profile opens it in a new window unless you choose otherwise;
+  shortcuts work with the profile menu open (a real keyboard sends
+  Ctrl+Shift+1 as Ctrl+Shift+!).
+- *The agent sidebar*: a usage ring, Settings and tools moved to Settings,
+  suggestions from the page, chips in the message box, "read the first 8%"
+  with Send all, Retry and Save as note, Highlight on page, Stop while a
+  reply runs, "Paused" instead of "rests", reads announced as they start;
+  three fixes cut Codex's wasted calls.
+- *Steed's pages*: Steed's own error page (Did you mean, an archived copy,
+  Ask agent); History as a timeline with actions on hover; empty states that
+  say what goes there; History, Downloads and Bookmarks as places of their
+  own; the File library takes dropped files; a site opened where a Steed page
+  was finishes loading as itself again (a Qt 6.11 quirk).
+- *Settings and Style*: one home per setting with the same words everywhere,
+  a scope pill on each setting, everything saved as you change it but your
+  own CSS and lists, All pages as a site map, Style's live mini window,
+  sliders with their values, drag handles and named swatches.
+- *New Tab*: the customise panel no longer covers the search box, the search
+  hint reads on any photo, the cards fit at 1280×800, glass chips with icons,
+  ghost tiles, one Customize button (New Tab's own ☰ went), and a clock,
+  greeting or your words instead of the name.
+- *Chrome*: one-click switching between toolbar popovers, tooltips after
+  400 ms, a Reader pill, a downloads popover, palette scopes as chips with
+  icons and switches in place, side tabs that snap to a rail of icons, one
+  selected-tab look, tabs that slide when one closes, the star saving at once
+  with a glass popover, Explain/Define/Translate for selected words, a site
+  menu header, Tools in short groups.
+- *First run*: Welcome as one choice per screen with the personalities and a
+  live preview, Connect or Set up later for agents, reader view's icon
+  toolbar with widths and serif/sans, incognito in one line and its own
+  theme, Steed's own terms explained where they appear.
+- *Fixes*: site icons for tabs that had shown a Steed page, the "w" keyword
+  offering a web search when Wikipedia finds nothing, extension reloads
+  naming their tabs, tips kept off pages, no blank New Tab in Recently
+  closed.
+
 **What the twelfth reviews found — December 2, 2026.** The three users rated
 Steed 6, 6 and 6.5 out of 10, with no crashes (the power review ran twice:
 the reviewers' sign-in hit its weekly limit the first time). Fixed:
