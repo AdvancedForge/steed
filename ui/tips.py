@@ -24,6 +24,7 @@ from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QVBoxLayout,
     QWidget,
 )
 
@@ -67,13 +68,24 @@ class TipBubble(QWidget):
         self.fill.setAlpha(250)
         self.edge = QColor(colors.get("accent") or "#8caaff")
         ink = colors.get("ink") or "#e8edf6"
-        layout = QHBoxLayout(self)
-        layout.setContentsMargins(16, 12, 10, 12)
-        layout.setSpacing(12)
         text = QLabel(text or TIPS[key])
         text.setWordWrap(True)
         text.setStyleSheet(f"color: {ink}; background: transparent; font-size: 13px;")
-        layout.addWidget(text, 1)
+        if action is None:
+            layout = QHBoxLayout(self)
+            layout.setContentsMargins(16, 12, 10, 12)
+            layout.setSpacing(12)
+            layout.addWidget(text, 1)
+        else:
+            # Its words over its buttons: beside two buttons they were cut.
+            column = QVBoxLayout(self)
+            column.setContentsMargins(16, 12, 12, 12)
+            column.setSpacing(10)
+            column.addWidget(text)
+            layout = QHBoxLayout()
+            layout.setSpacing(8)
+            layout.addStretch(1)
+            column.addLayout(layout)
         # A tip that offers to do something (action: (label, callable)): its
         # button does it, and "Not now" leaves it, once as every tip.
         self.action_button = None
@@ -99,7 +111,7 @@ class TipBubble(QWidget):
         ok.clicked.connect(self.dismiss)
         layout.addWidget(ok)
         self.ok_button = ok
-        self.setFixedWidth(360 if action is None else 460)
+        self.setFixedWidth(360 if action is None else 400)
         self.adjustSize()
         self._place(anchor)
         # The bubble, its words and its button fade in together.

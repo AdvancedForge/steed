@@ -174,6 +174,9 @@ class TipTests(unittest.TestCase):
         self.assertGreaterEqual(len(window.tabs), 9)
         self.assertEqual(tip.action_button.text(), "Put tabs on the side")
         self.assertEqual(tip.ok_button.text(), "Not now")
+        # Its words whole, not cut by the buttons beside them.
+        words = tip.findChild(QLabel)
+        self.assertGreaterEqual(words.height(), words.heightForWidth(words.width()))
         tip.action_button.click()
         self.wait(lambda: window.tab_bar.vertical)
         self.assertIn("side_tabs", window.config.get("tips_seen"))
