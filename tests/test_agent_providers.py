@@ -90,6 +90,33 @@ class AgentProviderTests(unittest.TestCase):
     def messages(self, task):
         return self.service.messages.read(task)["messages"]
 
+    def test_a_page_the_chat_already_had_goes_as_a_note(self):
+        from ui.page_text import attached_pages
+
+        task = self.chat()
+        driver = self.drivers[-1]
+        given = []
+        original = driver.send
+
+        def send(message_id, text):
+            given.append(text)
+            return original(message_id, text)
+
+        page = [("Horse", "https://en.example/Horse", "Horses graze. " * 100)]
+        with patch.object(driver, "send", side_effect=send):
+            self.service.send_message(task, attached_pages("How long?", page))
+            self.complete(task)
+            self.service.send_message(
+                task, attached_pages("And sleep?", page, label="This page")
+            )
+            self.complete(task, 2)
+        # The second time, the agent gets the page's line and a note, not
+        # its text again; the chat keeps your message as you sent it.
+        self.assertIn("Horses graze.", given[0])
+        self.assertNotIn("Horses graze.", given[1])
+        self.assertIn("(The same text as sent earlier in this chat", given[1])
+        self.assertIn("Horses graze.", self.messages(task)[-2]["text"])
+
     def test_a_kept_codex_chat_continues_its_saved_thread(self):
         settings = Path(self.directory.name) / "settings"
         codex_home = Path(self.directory.name) / "codex"

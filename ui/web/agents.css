@@ -44,6 +44,14 @@
 .workspace #model-control select { margin-bottom: 8px; }
 .workspace #model-control .link-button { margin-bottom: 4px; }
 .workspace .cost-ask select { margin-bottom: 8px; }
+/* A chat's cost: one short line; its details open below it on a click. */
+.workspace button.usage { display: block; width: 100%; margin: 2px 0 0; padding: 0; min-height: 0; border: 0; background: none; box-shadow: none; text-align: left; font: inherit; font-size: 11.5px; color: var(--muted); cursor: pointer; }
+.workspace button.usage::after { content: " ⌄"; }
+.workspace button.usage[aria-expanded=true]::after { content: " ⌃"; }
+.workspace button.usage:hover { color: var(--ink); }
+.workspace button.usage[hidden], .workspace .usage-more[hidden] { display: none; }
+.workspace .usage-more { font-size: 11.5px; color: var(--muted); }
+.workspace .usage-more p { margin: 2px 0 0; }
 .workspace .ask-cost { margin: 2px 0 0; padding: 0; min-height: 0; font-size: 11.5px; color: var(--accent); }
 .workspace .ask-cost[hidden] { display: none; }
 
@@ -200,13 +208,21 @@
 .page-offer #decline-page { min-height: 0; padding: 3px 8px; border: 1px dashed var(--border); border-left: 0;
   border-radius: 0 999px 999px 0; background: none; box-shadow: none; color: var(--muted); font-size: 13px; cursor: pointer; }
 .page-offer #decline-page:hover { color: var(--ink); }
-.workspace .page-offer-choice select { margin-bottom: 8px; }
+.workspace .page-offer-choice select, .workspace .claude-tools select { margin-bottom: 8px; }
 .attached-tabs[hidden] { display: none; }
 .tab-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 3px 4px 3px 10px; border-radius: 999px;
   background: var(--soft); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tab-chip button { border: 0; background: transparent; color: var(--muted); padding: 0 6px; min-height: 0; font-size: 14px; cursor: pointer; }
+/* A long name is cut with "…"; its × stays in view. */
+.tab-chip .chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-chip button { flex: none; border: 0; background: transparent; color: var(--muted); padding: 0 6px; min-height: 0; font-size: 14px; cursor: pointer; }
 
-.workspace .empty-chat { white-space: pre-line; }
+.workspace .empty-chat { white-space: pre-line; inset: 28% 10px auto; }
+/* What agents have used so far, under the chat list. */
+.workspace .spent { margin: 6px 10px 0; font-size: 11px; color: var(--muted); }
+/* A new chat's three ways to ask, under its question. */
+.workspace .ways { position: absolute; left: 16px; right: 16px; top: calc(28% + 2.6em); margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.workspace .ways strong { color: var(--ink); font-weight: 600; }
+.workspace .ways em { font-style: normal; color: var(--ink); }
 
 /* No chats yet: say so, rather than an empty box. */
 .workspace .chat-list:empty::before { content: "No chats yet."; display: block; padding: 10px 12px; color: var(--muted); font-size: 12.5px; }

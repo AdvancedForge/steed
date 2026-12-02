@@ -3588,6 +3588,7 @@ class BrowserWindow(QMainWindow):
             else tab.url().adjusted(QUrl.UrlFormattingOption.RemoveFragment).toString()
         )
         parts = [question] if question else []
+        quote, words = None, ""
         source = f"On the page “{title}”" if title else "On the page"
         if address and not address.startswith("steed:"):
             source += f" ({address})"
@@ -3598,8 +3599,8 @@ class BrowserWindow(QMainWindow):
             short = title if len(title) <= 60 else title[:59].rstrip() + "…"
             from ui.page_text import quoted_selection
 
-            quote, shortened = quoted_selection(selection)
-            quoted = "\n".join("> " + line for line in quote.splitlines())
+            words, shortened = quoted_selection(selection)
+            quoted = "\n".join("> " + line for line in words.splitlines())
             head = (
                 f"From “{short}” (page attached)"
                 if web
@@ -3607,11 +3608,14 @@ class BrowserWindow(QMainWindow):
                 if title
                 else "On the page"
             )
-            parts.append(f"{head}:\n{quoted}")
+            # The quote is a chip above the message box (the page's is
+            # beside it), not text in it: the box is empty for your question,
+            # and the words go before it when you send.
+            quote = f"{head}:\n{quoted}"
             if shortened:
-                parts.append(
-                    f"(Your selection was shortened to its first {len(quote) - 2:,} "
-                    f"of {len(selection):,} characters"
+                quote += (
+                    f"\n\n(Your selection was shortened to its first "
+                    f"{len(words) - 2:,} of {len(selection):,} characters"
                     + ("; the whole page is attached.)" if web else ".)")
                 )
         elif link:
@@ -3649,6 +3653,8 @@ class BrowserWindow(QMainWindow):
             # The page goes with the message, as for Ask Agent About This
             # Page: a question about a selection needs the rest of it.
             self.agent_sidebar.attach_tab(task, tab)
+        if task is not None and quote is not None:
+            self.agent_sidebar.attach_quote(task, quote, words)
         return task
 
     def asks_with_page(self, tab):

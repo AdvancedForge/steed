@@ -19,7 +19,11 @@ from browser.utils import save_json
 from services.claude_code_provider import ClaudeCodeProvider
 from services.codex_provider import CodexProvider
 from services.command_broker import require_owner_thread
-from services.task_messages import MESSAGE_BYTES, TASK_BYTES
+from services.task_messages import (
+    MESSAGE_BYTES,
+    TASK_BYTES,
+    without_repeated_pages,
+)
 from services.task_store import ACTIVE_STATUSES
 
 # Retained per conversation so the UI can say when the agent last reported.
@@ -438,6 +442,10 @@ class AgentProviders(QObject):
                     access_levels.own_web_search(getattr(self.registry, "config", None))
                     == "on"
                 )
+            if hasattr(driver, "tool_set"):
+                from services.claude_code_provider import chosen_tools
+
+                driver.tool_set = chosen_tools(getattr(self.registry, "config", None))
             driver.expected_task_id = task.task_id
             if session is not None and agent == "codex":
                 driver.resume_thread = session["id"]
@@ -1092,7 +1100,12 @@ class AgentProviders(QObject):
         self.states[task_id] = f"{chat['agent']} replying… (follow-up messages queue)"
         self.changed.emit()
         try:
-            chat["driver"].send(message["message_id"], message["text"])
+            # A page this chat already had, word for word, goes as a note
+            # rather than its text again.
+            text = without_repeated_pages(
+                message["text"], chat.setdefault("page_texts", {})
+            )
+            chat["driver"].send(message["message_id"], text)
         except (RuntimeError, ValueError, OSError):
             self._failed(
                 task_id,

@@ -114,6 +114,66 @@ class ClaudeCodeProviderTests(unittest.TestCase):
         prompt = off[off.index("--append-system-prompt") + 1]
         self.assertIn("own web search is turned off", prompt)
 
+    def test_chats_bring_the_claude_code_tools_a_browser_chat_needs(self):
+        from PyQt6.QtCore import QProcess
+
+        from services.claude_code_provider import chosen_tools, tool_arguments
+
+        def launched(tool_set, own_web_search=True):
+            driver = ClaudeCodeProvider(command=["claude"])
+            driver.tool_set, driver.own_web_search = tool_set, own_web_search
+            folder = Path(self.directory.name)
+            with patch.object(QProcess, "start"):
+                driver.start(folder / "discovery.json", folder / "binding.json")
+            driver.deadline.stop()
+            arguments = driver.process.arguments()
+            driver.stopped = True
+            driver.deleteLater()
+            return arguments
+
+        # By default: its tools for files, commands and the web, and its tool
+        # search (without which every Steed tool's description goes in each
+        # request); not its skills, subagents, workflows or wake-ups, which
+        # every request of a page question carried.
+        lean = launched("browsing")
+        tools = lean[lean.index("--tools") + 1].split(",")
+        for name in ("Bash", "Read", "Edit", "Write", "WebSearch", "ToolSearch"):
+            self.assertIn(name, tools)
+        for name in ("Agent", "Skill", "Workflow", "ScheduleWakeup", "CronCreate"):
+            self.assertNotIn(name, tools)
+        self.assertIn("--disable-slash-commands", lean)
+        # Its own web search turned off: not brought either.
+        off = launched("browsing", own_web_search=False)
+        self.assertNotIn("WebSearch", off[off.index("--tools") + 1].split(","))
+        # All of Claude Code's, as before.
+        everything = launched("all")
+        self.assertNotIn("--tools", everything)
+        self.assertNotIn("--disable-slash-commands", everything)
+        # Your own list: tool search added, skills kept when Skill is in it.
+        self.assertEqual(
+            tool_arguments(["Bash", "Skill"]), ["--tools", "Bash,Skill,ToolSearch"]
+        )
+        # The choice, as saved (anything else is the default).
+        for saved, chosen in (
+            (None, "browsing"),
+            ("all", "all"),
+            ("bogus", "browsing"),
+            (["Read", "bad name!", "Agent"], ["Read", "Agent"]),
+            ([], "browsing"),
+        ):
+            config = SimpleNamespace(
+                get=lambda key, default=None, v=saved: v or default
+            )
+            self.assertEqual(chosen_tools(config), chosen)
+        # New chats get it from your settings.
+        values = {"keep_agent_chats": False, "claude_code_tools": ["Read", "Grep"]}
+        self.manager.registry.config = SimpleNamespace(
+            config_dir=Path(self.directory.name) / "settings",
+            get=lambda key, default=None: values.get(key, default),
+        )
+        self.chat()
+        self.assertEqual(self.drivers[-1].tool_set, ["Read", "Grep"])
+
     def test_its_own_web_search_follows_the_public_sites_choice(self):
         from browser import access_levels
 

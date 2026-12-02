@@ -3,6 +3,7 @@
 import json
 import time
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import test_agent_sidebar as fixtures
@@ -436,6 +437,63 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(lambda: self.value(sidebar, "$('attached').hidden"))
         self.assertNotIn(task, sidebar._attached)
 
+    def test_words_you_selected_are_a_chip_and_go_before_your_question(self):
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        quote = (
+            "From “Horse” (page attached):\n> some horses perform a two-beat pace,"
+            " instead of the trot."
+        )
+        sidebar.attach_quote(
+            task, quote, "some horses perform a two-beat pace, instead of the trot."
+        )
+        # A chip above an empty message box (not the words in it), and the
+        # box asks for your question.
+        self.wait_for(
+            lambda: self.value(sidebar, "$('attached').textContent").startswith(
+                "Quote: “some horses perform a two-beat pace, instead of the trot.”"
+            )
+        )
+        self.assertEqual(self.value(sidebar, "composer.value"), "")
+        self.assertEqual(
+            self.value(sidebar, "composer.placeholder"),
+            "Ask about the words you selected…",
+        )
+        self.assertEqual(
+            self.value(sidebar, "$('attached').querySelector('.quote').title"), quote
+        )
+        # Sent: the words go first, then what you typed; the chip goes.
+        self.input(sidebar, "What's a pace?")
+        self.value(sidebar, "send(); true")
+        self.wait_for(lambda: self.service.messages.read(task)["messages"])
+        (sent,) = self.service.messages.read(task)["messages"]
+        self.assertEqual(sent["text"], quote + "\n\nWhat's a pace?")
+        self.wait_for(lambda: self.value(sidebar, "$('attached').hidden"))
+        self.assertIsNone(sidebar.state["quote"])
+        # A long quote is cut with "…" and its × stays in view.
+        sidebar.attach_quote(task, quote, "Besides these basic gaits, " * 6)
+        self.wait_for(lambda: self.value(sidebar, "!$('attached').hidden"))
+        self.assertTrue(
+            self.value(
+                sidebar,
+                """(() => { const chip = $('attached').querySelector('.quote');
+                  const box = $('attached').getBoundingClientRect();
+                  const x = chip.querySelector('button').getBoundingClientRect();
+                  return x.width > 0 && x.right <= box.right + 1; })()""",
+            )
+        )
+        # × leaves the words out.
+        sidebar.attach_quote(task, quote, "two-beat pace")
+        self.wait_for(
+            lambda: "two-beat pace" in self.value(sidebar, "$('attached').textContent")
+        )
+        self.value(
+            sidebar, "$('attached').querySelector('.quote button').click(); true"
+        )
+        self.wait_for(lambda: self.value(sidebar, "$('attached').hidden"))
+        self.assertIsNone(sidebar.state["quote"])
+
     def test_the_chat_follows_new_replies_unless_you_scrolled_up(self):
         _, sidebar = self.loaded()
         task = self.connect_task(sidebar)
@@ -715,6 +773,7 @@ class HtmlAgentTests(unittest.TestCase):
                 {"input_tokens": tokens, "cost_usd": cost, "agent": "Claude Code"},
             )
         self.service.changed.emit()
+        # One short line; whose account it is and the rest are a click away.
         self.wait_for(
             lambda: (
                 self.value(
@@ -722,9 +781,16 @@ class HtmlAgentTests(unittest.TestCase):
                     "!document.getElementById('usage').hidden &&"
                     " document.getElementById('usage').textContent",
                 )
-                == "Used so far in this chat: 58k tokens, about $0.16 at API prices, "
-                "on your own account with its maker. Steed charges nothing."
+                == "This chat: about $0.16 · 58k tokens"
             )
+        )
+        self.assertTrue(self.value(sidebar, "$('usage-more').hidden"))
+        self.click(sidebar, "usage")
+        self.wait_for(lambda: self.value(sidebar, "!$('usage-more').hidden"))
+        self.assertEqual(
+            self.value(sidebar, "$('usage-detail').textContent"),
+            "About $0.16 at API prices, on your own account with its maker: your "
+            "plan's limits, or your bill if you pay as you go. Steed charges nothing.",
         )
         # Mostly read again from the agent's cache: many tokens, little cost,
         # and the line says why.
@@ -736,9 +802,14 @@ class HtmlAgentTests(unittest.TestCase):
         self.service.changed.emit()
         self.wait_for(
             lambda: (
+                self.value(sidebar, "$('usage').textContent")
+                == "This chat: about $0.16 (where reported) · 258k tokens"
+            )
+        )
+        self.assertTrue(
+            self.value(sidebar, "$('usage-detail').textContent").startswith(
                 "258k tokens (190k of them read again from its cache, which "
-                "costs less), about $0.16"
-                in self.value(sidebar, "document.getElementById('usage').textContent")
+                "costs less). About $0.16"
             )
         )
         self.assertIn("not from Steed", self.value(sidebar, "$('usage').title"))
@@ -984,12 +1055,16 @@ class HtmlAgentTests(unittest.TestCase):
                     sidebar,
                     "[document.getElementById('welcome-agent').title,"
                     " document.getElementById('model').title,"
-                    " document.getElementById('agent').options[1].title]",
+                    " document.getElementById('agent').options[1].title,"
+                    " document.querySelector('label[for=model]').textContent]",
                 ),
                 [
                     "Agent: Gemini CLI on this computer",
-                    "Model: Gemini CLI's default (gemini-3.5)",
+                    # Settings and tools: the model new chats start with, not
+                    # the open chat's (that one is by the message box).
+                    "Model for new chats: Gemini CLI's default (gemini-3.5)",
                     "Gemini CLI on this computer",
+                    "Model for new chats",
                 ],
             )
         self.assertLessEqual(sidebar.width(), 400)
@@ -1188,6 +1263,174 @@ class HtmlAgentTests(unittest.TestCase):
             lambda: self.value(sidebar, "composer.value === 'First unsent draft'")
         )
         self.assertEqual(self.service.messages.read(first)["messages"], [])
+
+    def test_settings_and_tools_chooses_claude_codes_tools(self):
+        window, sidebar = self.loaded()
+        agents = [("codex", "Codex"), ("claude", "Claude Code")]
+        with patch.object(sidebar, "_agent_choices", return_value=agents):
+            sidebar._publish()
+            self.wait_for(lambda: self.value(sidebar, "!$('claude-tools-row').hidden"))
+            self.assertEqual(
+                self.value(
+                    sidebar,
+                    "[$('claude-tools').value, [...$('claude-tools').options].map(o => o.text)]",
+                ),
+                [
+                    "browsing",
+                    [
+                        "What a browser chat needs (costs less)",
+                        "All of Claude Code's (skills, subagents, workflows)",
+                        "Your own list…",
+                    ],
+                ],
+            )
+            self.value(
+                sidebar,
+                "$('claude-tools').value = 'all';"
+                " $('claude-tools').dispatchEvent(new Event('change')); true",
+            )
+            self.wait_for(lambda: window.config.get("claude_code_tools") == "all")
+            # Your own list: its names, typed.
+            with patch(
+                "ui.prompts.InputDialog.getText",
+                return_value=("Bash, Read, Skill", True),
+            ):
+                sidebar._on_command(
+                    {
+                        "action": "claude_tools",
+                        "context": sidebar.state["context"],
+                        "value": "__own",
+                    }
+                )
+            self.assertEqual(
+                window.config.get("claude_code_tools"), ["Bash", "Read", "Skill"]
+            )
+            self.wait_for(
+                lambda: self.value(sidebar, "$('claude-tools').value") == "own"
+            )
+            self.assertEqual(
+                self.value(sidebar, "$('claude-tools').selectedOptions[0].text"),
+                "Yours: Bash, Read, Skill",
+            )
+        # Without Claude Code set up, there is nothing to choose.
+        with patch.object(sidebar, "_agent_choices", return_value=agents[:1]):
+            sidebar._publish()
+            self.wait_for(lambda: self.value(sidebar, "$('claude-tools-row').hidden"))
+        window.config.set("claude_code_tools", "browsing")
+
+    def test_the_chat_list_says_what_agents_used_so_far(self):
+        _, sidebar = self.loaded()
+        self.connect_task(sidebar)
+        words = {
+            "line": "Today $0.74 + 276k tokens · This month $3.10",
+            "detail": "Today: Claude Code $0.74 (688k tokens), Codex 276k tokens "
+            "(no cost reported).",
+        }
+        with patch("services.agent_activity.spent_words", return_value=words):
+            sidebar._spent_cache = None
+            sidebar._publish()
+        self.wait_for(lambda: self.value(sidebar, "!$('spent').hidden"))
+        self.assertEqual(
+            self.value(
+                sidebar,
+                "[$('spent').textContent, $('spent').title, $('spent-detail').textContent]",
+            ),
+            [
+                "Agents so far: Today $0.74 + 276k tokens · This month $3.10",
+                words["detail"],
+                words["detail"],
+            ],
+        )
+        # Worked out again only now and then (it reads a month of records).
+        with patch("services.agent_activity.spent_words", return_value={}) as again:
+            sidebar._publish()
+        again.assert_not_called()
+
+    def test_a_new_chat_says_the_three_ways_to_ask(self):
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        ways = self.value(
+            sidebar,
+            "[!document.getElementById('ways').hidden,"
+            " [...document.querySelectorAll('#ways li')].map(li => li.textContent)]",
+        )
+        self.assertTrue(ways[0])
+        # Here (Attach this page: the page you're on; @: any tab), the address
+        # bar's @, and the page's right-click menu, each said in a line.
+        self.assertEqual(len(ways[1]), 3)
+        self.assertTrue(ways[1][0].startswith("Here:"))
+        self.assertIn("Attach this page sends the page you're on", ways[1][0])
+        self.assertIn("@ picks any of your open tabs", ways[1][0])
+        self.assertTrue(ways[1][1].startswith("In the address bar: start with @"))
+        self.assertIn("Ask Agent About…", ways[1][2])
+        # Right under the question, however tall the panel (at the bottom it
+        # ran into the question in a short one).
+        gap = self.value(
+            sidebar,
+            "$('ways').getBoundingClientRect().top"
+            " - $('empty-chat').getBoundingClientRect().bottom",
+        )
+        self.assertTrue(0 <= gap <= 40, gap)
+        # Once something is said, the chat is the chat.
+        self.service.messages.post_user(task, "How fast can a horse run?")
+        sidebar.refresh()
+        self.wait_for(
+            lambda: self.value(sidebar, "document.getElementById('ways').hidden")
+        )
+
+    def test_the_chat_list_says_what_a_green_dot_means(self):
+        _, sidebar = self.loaded()
+        first = self.connect_task(sidebar, "Codex: Kettles")
+        second = self.connect_task(sidebar, "Claude Code: Horses")
+        base = {
+            "queue": [],
+            "requests": {},
+            "agent": "Agent",
+            "agent_key": "codex",
+            "ready": True,
+            "seen": set(),
+            "items": {},
+            "model": None,
+            "fresh": False,
+            "held": False,
+            "driver": SimpleNamespace(model=None),
+        }
+        chats = {
+            first: {**base, "current": None, "activity": "ready"},
+            second: {**base, "current": {"message_id": "m1"}, "activity": "replying"},
+        }
+        with patch.object(sidebar.providers, "chats", chats):
+            sidebar.refresh()
+        working = {c["id"]: c["working"] for c in sidebar.state["tasks"]}
+        self.assertEqual(working, {first: False, second: True})
+        self.wait_for(
+            lambda: self.value(
+                sidebar,
+                f"!!document.querySelector('.chat-row[data-id={json.dumps(second)}]')",
+            )
+        )
+        rows = self.value(
+            sidebar,
+            """[...document.querySelectorAll('.chat-row')].map(row =>
+              [row.querySelector('.chat-meta').textContent, row.title])""",
+        )
+        # In words beside the dot: open (costing nothing until you send a
+        # message) or working (replying now); hovering says so in full.
+        self.assertEqual(
+            sorted(rows),
+            [
+                [
+                    "Claude Code, just now, working",
+                    "Working: Claude Code is replying in this chat now.",
+                ],
+                [
+                    "Codex, just now, open",
+                    "Open: Codex is connected and waiting for your next message. "
+                    "It uses nothing until you send one.",
+                ],
+            ],
+        )
 
     def test_late_state_does_not_overwrite_newer_typing(self):
         _, sidebar = self.loaded()

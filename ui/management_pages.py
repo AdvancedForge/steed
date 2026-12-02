@@ -238,11 +238,13 @@ class WatchesDialog(HtmlSettingsDialog):
         self._show_history()
 
     def _show_history(self):
-        """The chosen watch's last looks, newest first."""
+        """The chosen watch's earlier looks, newest first: the last one is
+        in the table already (Last looked, What it found), so it isn't said
+        again here."""
         watch = self._watch()
-        looks = list(reversed((watch or {}).get("history") or []))
+        looks = list(reversed((watch or {}).get("history") or []))[1:]
         self.history.setText(
-            f"Last looks at {watch['title']}:\n"
+            f"Earlier looks at {watch['title']}:\n"
             + "\n".join(
                 f"{self.when(look.get('at') or 0)}: {look.get('found', '')}"
                 + (f" ({look['now']})" if look.get("now") else "")
@@ -286,11 +288,11 @@ class WatchesDialog(HtmlSettingsDialog):
         if watch["id"] != self.looking:
             return
         self.looking = None
-        # The same clock time as the table's Last looked.
+        # The same clock time as the table's Last looked; what it found is
+        # in the table's What it found, not said a second time here.
         stamp = self.time.localtime(watch.get("last_looked") or self.time.time())
         self.status.setText(
-            f"Looked at {watch['title']} at {self.time.strftime('%H:%M', stamp)}: "
-            f"{result}"
+            f"Looked at {watch['title']} at {self.time.strftime('%H:%M', stamp)}."
         )
 
     def edit_selected(self):

@@ -25,9 +25,9 @@ LONG = (
     + "".join(
         f"<h2>Section {n}</h2><p>"
         + f"Horses of herd {n} graze on open grassland for most of the day. " * 10
-        + ("The fastest recorded sprint is 70.76 km/h." if n == 59 else "")
+        + ("The fastest recorded sprint is 70.76 km/h." if n == 119 else "")
         + "</p>"
-        for n in range(60)
+        for n in range(120)
     )
     + "</article></main>"
 ).encode()
@@ -195,7 +195,15 @@ class TabReadingTests(unittest.TestCase):
         self.assertEqual(refused.exception.code, "no_web_page")
 
     def test_a_long_page_comes_in_parts_and_reads_on_without_asking_again(self):
+        from services.agent_tools import TOOLS
         from services.tab_reading import TEXT_LIMIT
+
+        # Most articles in one read (each read is a round trip to the agent,
+        # and Codex read a page in 20,000-character pieces), and the agent is
+        # told how big a part is.
+        self.assertGreaterEqual(TEXT_LIMIT, 40_000)
+        (reader,) = [t for t in TOOLS if t.command == "browser.read_tab"]
+        self.assertIn(f"parts of up to {TEXT_LIMIT:,} characters", reader.description)
 
         horses = self.url.replace("/kettles", "/horses")
         task, client = self.open_page(horses, "Horses")

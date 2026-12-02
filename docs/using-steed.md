@@ -729,7 +729,9 @@ sign-in sites, nothing from incognito) and picks up to five matches; open the
 one you meant. Nothing is kept. With **Remember what I read** on, the
 description's words (without fillers such as "that article last week") are
 also looked up in the text of pages you read, on this computer; those
-matches show at once and nothing more is sent.
+matches show at once and nothing more is sent. The window says whether
+**Remember what I read** is on and has its switch (the same as Settings →
+General's), so you can turn it on there.
 
 **Find with** in the same window chooses how: one of your assistants by name
 (Claude Code, Codex, a model you added; your sidebar agent is marked), as
@@ -1966,8 +1968,10 @@ the page. Saving a watch says so in a note at the top right of the window
 each is on or paused, when Steed last looked and what it found ("No change",
 what changed, "Couldn't read the page"; a change that isn't what you asked
 about says what it was, such as the price before and now). Under the list,
-the chosen watch's last ten looks: when, what each found and the value then. **Look now** looks straight away, even at a
-paused watch, says it is looking and then what it found; **Edit…** changes what
+the chosen watch's earlier looks (up to nine before the last, which the list
+shows): when, what each found and the value then. **Look now** looks straight
+away, even at a paused watch, and says it is looking and then when it looked
+(what it found is in the list, said once); **Edit…** changes what
 to tell you about, how often and what happens then; **Pause**/**Resume** and
 **Remove** do what they say. A page that
 cannot be read five times in a row is paused. When a watched page starts

@@ -85,11 +85,13 @@ what the page doesn't cover (what a word means, how two things differ) from
 general knowledge, saying plainly that part isn't from the page.
 `browser.read_tab` (the page in front, with your OK; a tab you handed to the
 chat with **Give tab control** is read without asking again, while pressing
-buttons and sending forms there keep their own rule) gives at most 20,000
-characters at a time, says which part it is and how long the page is, and
-reads on from an offset without asking again; the chat shows a line for each
-read, such as **Codex read part of “Horse – Wikipedia”: characters
-1–20,000 of 214,503; the page goes on**. The task's records keep only how
+buttons and sending forms there keep their own rule) gives at most 40,000
+characters at a time (most articles in one read), says which part it is and
+how long the page is, and reads on from an offset without asking again; the
+chat shows a line for each page read, such as **Codex read part of “Horse –
+Wikipedia”: characters 1–40,000 of 214,503; the page goes on** (parts of one
+page read one after another share a line: **Codex read “Horse gait” (the whole
+page, in 2 parts)**). The task's records keep only how
 much was read, never the words or the address.
 
 **The page you are on.** Above the message box, a dashed chip offers the web
@@ -105,6 +107,13 @@ to add it** (the default), **Add it to my message** (a chip already there,
 which you can remove), or **Don't offer it** (`agent_page_offer` in
 `~/.custom_browser/config.json`: `offer`, `attach` or `off`). Steed's own
 pages are never offered, nor anything in incognito.
+
+**Three ways to ask.** A new chat lists them under its question, a line each:
+**Here** (type; **Attach this page** sends the page you're on, `@` picks any
+of your open tabs), **In the address bar** (start with `@` to ask about the
+page you're on without opening the sidebar first) and **On a page**
+(right-click, or select words first, and choose **Ask Agent About…**: it comes
+to the sidebar for you to finish). The list goes once the chat has a message.
 
 **Skills.** Things you ask your assistant often, kept to run in one go:
 **Agents → Skills** lists them (each is also in the command palette), and
@@ -479,9 +488,11 @@ apps; in a narrow sidebar they fold behind **Chats** at the top (and fold away
 again once a chat opens, whether you picked it or Steed opened it for you, as
 Extract This does; Escape or a click elsewhere closes it too). The list shows
 your five most recent chats, newest first, each with what it was about (the
-question its first message asked, shortened, not the page sent with it; or
-its saved title), the agent and when it was last used; the rest are behind
-**N more**. A chat nothing was said in is listed as **New chat** while it is
+question its first message asked, shortened, not the page sent with it nor a
+dash it starts with; or its saved title), the agent and when it was last used;
+the rest are behind **N more**. A green dot marks a chat that is still
+connected, said in words beside it: **open** (waiting for your next message,
+using nothing until you send one) or **working** (its agent is replying now). A chat nothing was said in is listed as **New chat** while it is
 open, and leaves the list once it closes. A chat that was continued is listed once, as the
 chat that carries it on. **+ New chat** starts a new chat with the agent for
 new chats and opens it; your other chats keep going in the list (the new
@@ -635,9 +646,10 @@ grants.
 
 The card also shows **Model: …**, using the resolved model and
 provider returned by the running App Server thread. A reported model reroute
-updates the name and shows the previous model for that turn. **Model** in
-Settings and tools selects it for future chats; changing it does not
-change the selected conversation. When the runtime reports no valid model (and for other MCP clients), no model is
+updates the name and shows the previous model for that turn. **Model for new
+chats** in Settings and tools selects it for future chats; changing it does not
+change the selected conversation (the model chip by the message box is the open
+chat's own). When the runtime reports no valid model (and for other MCP clients), no model is
 shown, rather than a guess from the selector.
 After a chat ends, its name is marked **last reported** for this browser run;
 these transient reports are not restored from old chat history after restart.
@@ -759,8 +771,9 @@ permissions; historical conversation is not automatically sent to it.
 
 #### Choosing each agent's model
 
-**Settings and tools → Model** chooses the model for each connected agent's
-new chats, and Steed remembers it per agent (`agent_models` in
+**Settings and tools → Model for new chats** chooses the model for each
+connected agent's new chats (the chip by the message box changes the open
+chat's), and Steed remembers it per agent (`agent_models` in
 `config.json`):
 
 - **Codex:** its default, or any model Codex lists (Steed asks Codex's
@@ -790,8 +803,39 @@ Install [Claude Code](https://docs.claude.com/en/docs/claude-code) and sign in b
 running `claude` once. Choose **Claude Code** next to **Start** (or in **Settings
 and tools → Agent for new chats**), optionally with Fable, Opus, Sonnet, Haiku
 or a model name of your own, then start a chat. Steed runs `claude -p` with the stream-json protocol and adds only
-a bound Steed MCP server; your Claude Code settings, other MCP servers, tools and
-permission rules stay in effect. Steed's own tools are pre-allowed in Claude Code
+a bound Steed MCP server; your Claude Code settings, other MCP servers and
+permission rules stay in effect.
+
+**Claude Code's tools** (Settings and tools; `claude_code_tools` in
+`config.json`) chooses what Claude Code brings to new chats. Each of its tools
+is described in every request a turn makes, and one page question can make
+several. **What a browser chat needs (costs less)**, the default, keeps its
+tools for files, commands and the web (Bash, Read, Edit, Write, Glob, Grep,
+NotebookEdit, WebSearch, WebFetch, AskUserQuestion, TodoWrite) and its tool
+search, and leaves out its skills, subagents, workflows and wake-ups
+(`--tools …` and `--disable-slash-commands`): measured against a stand-in API,
+the first request of a chat went from about 61,000 characters to about 34,000.
+**All of Claude Code's (skills, subagents, workflows)** runs it as it is in a
+terminal. **Your own list…** takes its tool names, separated by commas (add
+`Skill` for your skills, `Agent` for subagents); its tool search is always
+kept, since without it every Steed tool's description would go in each request.
+
+What Steed tells its own chats is short for the same reason: the Steed
+connection's guide for a chat (`CHAT_INSTRUCTIONS` in `agent_mcp.py`: which
+tool is for what, waiting for decisions, asking the person, page text being
+data) is about 1,200 characters, against about 7,000 for outside agents (Claude
+Code used to cut that one at about 4,100, and Codex adds it to every Steed
+tool's description it looks up); Claude Code's and Codex's own instructions
+from Steed are about 1,300 and 1,600 (`CHAT_BASICS` in
+`services/agent_provider.py`). Each tool's description says what it needs.
+`tests/test_agent_prompt_size.py` keeps them within those sizes.
+
+**A page sent again.** Asking about the same page again in a chat (an `@`
+question after Ask Agent About This Page, or the page attached a second time)
+doesn't send its words twice: the agent gets the page's line and a note that it
+already has that text (with where to read on, for a page cut short, and how to
+read it again if it no longer has it); a page that goes on from what was sent
+gets only the rest. The chat shows your message as you sent it. Steed's own tools are pre-allowed in Claude Code
 because Steed authorizes each capability itself; starting another task and the
 conversation-reply tool are disabled. When Claude Code asks permission for one of
 its own tools (for example Bash or a file edit), Steed shows the request: **Allow
@@ -836,12 +880,16 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   sidebar opens on your current conversation when it is about this page (or
   nothing was sent in it yet, or it is an outside agent's), else on a new
   chat (the other keeps going in the chat list; with two chats already in
-  use, the current one), with a draft: the selection quoted under the page's
+  use, the current one). A selection becomes a chip above an empty message
+  box, **Quote: “…”** (× leaves it out; pointing at it shows the whole quote),
+  with the cursor in the box for your question ("Ask about the words you
+  selected…"); when you send, the words go first, quoted under the page's
   title (**From “Duterte trial” (page attached):**, a long title shortened,
   never the whole address; the quote takes in whole words even when your drag
   stopped inside one, and one over 4,000 characters is shortened at a word
-  with a line saying so), or the page's title, and room for your question,
-  with the cursor in the message box after it. The **Ask Agent To ▸**
+  with a line saying so), then your question. Asking about the page itself
+  puts a draft with the page's title in the box, and room for your question
+  with the cursor after it. The **Ask Agent To ▸**
   requests below choose their chat the same way. Asking about a selection or
   the page itself sends the page's text with your message (the message box
   shows it as **Attached: …**, × to leave it out), so the agent can answer
@@ -1552,29 +1600,41 @@ over the limit. Agents keep working: Pause All Agents stops them. Only costs
 the assistants report count, so Codex and models Steed runs itself never
 trigger it.
 
-In the chat itself, the status card at the top says what its agent reported
-using so far in this chat and whose account it comes out of ("Used so far in
-this chat: 58k tokens, about $0.16 at API prices, on your own Claude account.
-Steed charges nothing."): the cost is the agent's price-list figure, which is
-your bill if you pay as you go, and counts toward your plan's limits if you use
-a subscription. It counts the chat it carries on, and only grows within a
-chat; a new chat starts from nothing. When most of the tokens were earlier
-messages and pages read again from the agent's prompt cache, which costs about
-a tenth, it says so ("279k tokens (252k of them read again from its cache,
-which costs less), about $0.10"), which is why a long chat can cost less than
-a shorter one. Agents are asked to describe Steed's tools in plain words, and
+In the chat itself, the status card at the top says in one short line what
+its agent reported using so far in this chat ("This chat: about $0.16 · 58k
+tokens"); a click on it says the rest: whose account it comes out of ("About
+$0.16 at API prices, on your own Claude account: your plan's limits, or your
+bill if you pay as you go. Steed charges nothing."), and **Ask me before it
+passes an amount…** while none is chosen. The cost is the agent's price-list
+figure, which is your bill if you pay as you go, and counts toward your plan's
+limits if you use a subscription. It counts the chat it carries on, and only
+grows within a chat; a new chat starts from nothing. When most of the tokens
+were earlier messages and pages read again from the agent's prompt cache, which
+costs about a tenth, the details say so ("279k tokens (252k of them read again
+from its cache, which costs less)"), which is why a long chat can cost less
+than a shorter one. Agents are asked to describe Steed's tools in plain words, and
 a tool name in a reply (`browser.read_tab`) shows as words ("Steed's page
 reader"). The
 tokens grow while a reply is under way (Claude Code and Codex say what each
 model call used); the cost comes when the reply ends. An agent that reports
 nothing shows nothing.
 
+**Agents so far.** Under the chat list, one line says what your agents have
+used today and this month, all chats together ("Agents so far: Today $0.74 +
+276k tokens · This month $3.10"): costs where the assistant reported them, and
+the tokens of one that reports none (Codex). Pointing at it, and Settings and
+tools under the list, give it per assistant ("Today: Claude Code $0.74 (688k
+tokens), Codex 276k tokens (no cost reported). This month: …"). It is worked
+out from the agents' own reports in the task journal, again when a reply ends
+(and at most every 20 seconds otherwise). Agent activity has the same per day
+and week.
+
 **Settings → Agents → Spending** is the one place for both amounts: **Ask me
 before a chat passes** and **Tell me when a day passes**, each with Never, the
 amounts above or **Other amount…** of your own up to $1,000. Agent activity
 shows and sets the same two under **Spending**, and **Ask me before it passes
 an amount…** under a chat's cost (shown while none is chosen) opens Settings
-there.
+there (it is in the cost line's details, a click away).
 
 **Ask me before a chat passes** (Settings → Agents → Spending, Agent
 activity, or Settings and tools in the agent panel: Don't ask, the default,

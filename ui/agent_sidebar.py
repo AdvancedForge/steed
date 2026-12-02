@@ -54,6 +54,11 @@ COST_ASKS = (0.0, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0)
 # ...or an amount of your own (Other amount…), up to this.
 OTHER_AMOUNT = "__other"
 COST_ASK_MOST = 1000.0
+# "Your own list…" of Claude Code's tools.
+OWN_TOOLS = "__own"
+# What agents used so far (the chat list) is worked out again at most this
+# often, or when a chat finishes a reply.
+SPENT_SECONDS = 20
 
 
 def dollars(value):
@@ -132,6 +137,8 @@ _ATTACHED = re.compile(
     r"|Earlier conversation)(?::[^\]\n]*)?\]\n"
 )
 TITLE_CHARS = 60
+# Marks a title doesn't start with: dashes, dots, colons, quotes' leftovers.
+_LEADING_MARKS = re.compile(r"^[\s\-–—:;,.·•…=+/\\]+")
 
 
 def short_title(text, limit=TITLE_CHARS):
@@ -161,8 +168,11 @@ def chat_title(opener):
         elif line:
             asked.append(line)
     for found in (asked[:1], [page], quoted):
-        # Markdown punctuation is not part of a title.
+        # Markdown punctuation is not part of a title, nor is a dash or
+        # other mark a question starts with ("— how long do horses live",
+        # typed on after Steed's "About “page”" line).
         words = " ".join(re.sub(r"[|#*`>_~]+", " ", " ".join(found)).split())
+        words = _LEADING_MARKS.sub("", words)
         if words:
             return short_title(words)
     return ""
@@ -699,6 +709,7 @@ class AgentSidebar(QDockWidget):
             "cost_ask": {"value"},
             "copy": {"value", "html"},
             "page_offer": {"value"},
+            "claude_tools": {"value"},
             "drop_attached": {"value"},
             "open_link": {"value"},
         }
@@ -737,6 +748,7 @@ class AgentSidebar(QDockWidget):
             # You came to type: the page you are on now, if it changed.
             "page_check": self._publish,
             "drop_carry": self.drop_carried,
+            "drop_quote": self.drop_quote,
         }
         if (
             self._detached
@@ -791,6 +803,8 @@ class AgentSidebar(QDockWidget):
             self.set_cost_ask(command["value"])
         elif action == "page_offer" and isinstance(command["value"], str):
             self.set_page_offer(command["value"])
+        elif action == "claude_tools" and isinstance(command["value"], str):
+            self.set_claude_tools(command["value"])
         elif action == "drop_attached" and isinstance(command["value"], str):
             self.drop_attached(command["value"])
         elif action == "open_link" and isinstance(command["value"], str):
@@ -946,9 +960,16 @@ class AgentSidebar(QDockWidget):
             ],
             page_offer=self.page_offer(),
             page_offers=[list(choice) for choice in PAGE_OFFERS],
+            **self._claude_tools_state(choices),
             # Another agent's conversation this chat carries on: it goes with
             # your next message (its agent's name, or None).
             carried=(self._carried.get(self._task_id) or (None,))[0],
+            # What agents have used so far, today and this month (the chat
+            # list, and per assistant in Settings and tools).
+            spent=self._spent(),
+            # Words you selected (Ask Agent About Selection), shown as a chip
+            # above the empty message box; they go with your question.
+            quote=self._quote_state(),
             # Switching agent cancelled: the list shows this chat's agent.
             switches_cancelled=self._switches_cancelled,
             skills=[] if self._private else self._skill_names(),
@@ -1050,6 +1071,14 @@ class AgentSidebar(QDockWidget):
                 or choice["id"] == self._task_id
                 or signin(choice["id"])
             ]
+            # A green dot: the chat is open (connected, costing nothing until
+            # you send a message) or working (its agent is replying now).
+            chats = getattr(self.providers, "chats", None) or {}
+            for choice in self._choices:
+                chat = chats.get(choice["id"]) or {}
+                choice["working"] = bool(
+                    choice["live"] and (chat.get("current") or chat.get("queue"))
+                )
             if self._task_id not in (t["id"] for t in self._choices):
                 if self._task_id is not None:
                     self._context += 1
@@ -1278,7 +1307,8 @@ class AgentSidebar(QDockWidget):
     def _with_reads(self, task_id, messages):
         """The chat's messages with a note where its agent read a page you
         have open (browser.read_tab): which page, and whether it got all of
-        it or a part (how much of how much)."""
+        it or a part (how much of how much). Reads of one page in a row (its
+        parts, one after another) share one note."""
         events = self.service.store.recent_events(
             task_id, limit=50, kinds=("tab_read.answered",)
         )
@@ -1287,7 +1317,8 @@ class AgentSidebar(QDockWidget):
             or "The agent"
         )
         requests = getattr(getattr(self.service, "tab_reading", None), "requests", {})
-        notes = []
+        said = {m["sequence"] for m in messages}
+        reads = []  # [first sequence, last sequence, title, total, start, end, parts]
         for event in events:
             read = event.payload
             offset, length, total = (
@@ -1298,23 +1329,49 @@ class AgentSidebar(QDockWidget):
             if not all(type(n) is int and n >= 0 for n in (offset, length, total)):
                 continue
             title = (requests.get((task_id, read.get("request_id"))) or {}).get("title")
+            last = reads[-1] if reads else None
+            if (
+                last is not None
+                and (last[2], last[3]) == (title, total)
+                and not any(last[1] < s < event.sequence for s in said)
+            ):
+                # The same page again, nothing said between: one note.
+                last[1] = event.sequence
+                last[4] = min(last[4], offset)
+                last[5] = max(last[5], offset + length)
+                last[6] += 1
+                continue
+            reads.append(
+                [
+                    event.sequence,
+                    event.sequence,
+                    title,
+                    total,
+                    offset,
+                    offset + length,
+                    1,
+                ]
+            )
+        notes = []
+        for first, _, title, total, start, end, parts in reads:
             page = f"“{title[:80]}”" if title else "the page"
-            if offset == 0 and length >= total:
-                text = f"{name} read {page} (the whole page)."
+            in_parts = f", in {parts} parts" if parts > 1 else ""
+            if start == 0 and end >= total:
+                text = f"{name} read {page} (the whole page{in_parts})."
             else:
                 text = (
-                    f"{name} read part of {page}: characters {offset + 1:,}–"
-                    f"{offset + length:,} of {total:,}"
-                    + ("." if offset + length >= total else "; the page goes on.")
+                    f"{name} read part of {page}: characters {start + 1:,}–"
+                    f"{end:,} of {total:,}{in_parts}"
+                    + ("." if end >= total else "; the page goes on.")
                 )
             notes.append(
                 {
-                    "id": f"read-{event.sequence}",
+                    "id": f"read-{first}",
                     "role": "note",
                     "text": text,
                     "state": "complete",
                     "delivery": "",
-                    "sequence": event.sequence,
+                    "sequence": first,
                 }
             )
         return [
@@ -1745,8 +1802,8 @@ class AgentSidebar(QDockWidget):
         )
         buttons = {}
         for task_id in waiting[:CHATS_OFFERED]:
-            title = titles.get(task_id) or "Untitled chat"
-            title = title if len(title) <= 40 else title[:39] + "…"
+            # The chat's title, as the chat list shows it, cut at a word.
+            title = short_title(titles.get(task_id) or "Untitled chat", 40)
             button = box.addButton(f"Close “{title}”", MessageBox.ButtonRole.AcceptRole)
             buttons[button] = task_id
         cancel = box.addButton("Cancel", MessageBox.ButtonRole.RejectRole)
@@ -1937,6 +1994,105 @@ class AgentSidebar(QDockWidget):
         value = config.get(PAGE_OFFER, "offer") if config is not None else "offer"
         return value if value in dict(PAGE_OFFERS) else "offer"
 
+    def _spent(self):
+        """spent_words for today, worked out at most every SPENT_SECONDS
+        (it reads a month of the journal; turns ending say so sooner)."""
+        from datetime import date
+
+        from services.agent_activity import spent_words
+
+        if self._private:
+            return {}
+        now = time.monotonic()
+        cached = getattr(self, "_spent_cache", None)
+        turns = self._replying()
+        if cached is not None and cached[0] > now and cached[1] == turns:
+            return cached[2]
+        try:
+            words = spent_words(self.service.store, date.today())
+        except _ERRORS:
+            words = {}
+        self._spent_cache = (now + SPENT_SECONDS, turns, words)
+        return words
+
+    def _replying(self):
+        """Which open chats are replying now: when one finishes (its usage
+        is in), the totals are worked out again."""
+        return tuple(
+            sorted(
+                (task, bool(chat.get("current")))
+                for task, chat in (getattr(self.providers, "chats", None) or {}).items()
+            )
+        )
+
+    def _claude_tools_state(self, choices):
+        """Claude Code's tools for new chats, to choose in Settings and tools
+        (only when Claude Code is one of your agents)."""
+        from services.claude_code_provider import TOOL_SETS, chosen_tools
+
+        if "claude" not in dict(choices):
+            return {"claude_tools": "", "claude_tools_choices": []}
+        chosen = chosen_tools(self._config())
+        offered = [list(choice) for choice in TOOL_SETS]
+        if isinstance(chosen, list):
+            shown = ", ".join(chosen[:4]) + ("…" if len(chosen) > 4 else "")
+            offered.append(["own", f"Yours: {shown}"])
+        offered.append([OWN_TOOLS, "Your own list…"])
+        return {
+            "claude_tools": "own" if isinstance(chosen, list) else chosen,
+            "claude_tools_choices": offered,
+        }
+
+    def set_claude_tools(self, value):
+        """What Claude Code brings to new chats: one of TOOL_SETS, or Your
+        own list… (OWN_TOOLS) asks for its tool names."""
+        from services.claude_code_provider import CLAUDE_TOOLS, TOOL_SETS
+
+        config = self._config()
+        if config is None:
+            return
+        if value in dict(TOOL_SETS):
+            config.set(CLAUDE_TOOLS, value)
+        elif value == OWN_TOOLS:
+            names = self._own_claude_tools()
+            if names is not None:
+                config.set(CLAUDE_TOOLS, names)
+        self._publish()
+
+    def _own_claude_tools(self):
+        """Claude Code tool names you type, or None."""
+        from services.claude_code_provider import (
+            BROWSING_TOOLS,
+            MOST_TOOLS,
+            TOOL_NAME_RULE,
+            chosen_tools,
+        )
+        from ui.prompts import InputDialog
+
+        now = chosen_tools(self._config())
+        typed, ok = InputDialog.getText(
+            self.browser_window,
+            "Claude Code's tools",
+            "The Claude Code tools new chats bring, by name, separated by commas "
+            "(add Skill for your skills, Agent for subagents):",
+            text=", ".join(now if isinstance(now, list) else BROWSING_TOOLS),
+        )
+        if not ok:
+            return None
+        names = [n.strip() for n in typed.replace("\n", ",").split(",") if n.strip()]
+        if (
+            not names
+            or len(names) > MOST_TOOLS
+            or not all(TOOL_NAME_RULE.fullmatch(n) for n in names)
+        ):
+            self._error = (
+                "Name Claude Code's tools as it does, such as Bash, Read, Edit, "
+                "separated by commas."
+            )
+            return None
+        self._error = ""
+        return list(dict.fromkeys(names))
+
     def set_page_offer(self, value):
         config = self._config()
         if config is not None and value in dict(PAGE_OFFERS):
@@ -2009,7 +2165,9 @@ class AgentSidebar(QDockWidget):
             self._send_now()
             return
         texts = {}
-        task_id, draft = self._task_id, self.draft
+        task_id, typed_draft = self._task_id, self.draft
+        # The words you selected go first, then what you typed.
+        draft = self._with_quote(task_id, typed_draft)
         version = self._draft_versions.get(task_id, 0)
         # Kept now: a tab may close while it is read.
         about = [(tab.title(), tab.url().toString()) for tab in tabs]
@@ -2034,11 +2192,14 @@ class AgentSidebar(QDockWidget):
             if not sent and attached:
                 # Not sent: the page you asked about waits for the next try.
                 self._attached.setdefault(task_id, attached)
-            if not shown and self.draft_of(task_id) != draft:
+            if not shown and self.draft_of(task_id) != typed_draft:
                 # You went to another chat meanwhile: the message waits in
-                # its box again, before anything you typed there since.
+                # its box again, before anything you typed there since (the
+                # words you selected stay on their chip).
                 typed = self.draft_of(task_id).strip()
-                self.set_draft_for(task_id, draft + (f"\n\n{typed}" if typed else ""))
+                self.set_draft_for(
+                    task_id, typed_draft + (f"\n\n{typed}" if typed else "")
+                )
 
         # A sleeping tab is woken to be read, and none holds the message up
         # for long (ui.page_text.READ_WAIT_MS).
@@ -2053,6 +2214,37 @@ class AgentSidebar(QDockWidget):
         """The keyboard goes to the message box, at the end of the draft."""
         if not self._private and not self._detached:
             self.surface.focus_content(field=True)
+
+    def attach_quote(self, task_id, quote, words=""):
+        """Send these quoted words (Steed's "From “page”:" line and the
+        quote) with the next message in that chat, before what you type:
+        a chip above an empty message box, not text in it. words: the
+        selection as you made it, for the chip."""
+        if not hasattr(self, "_quotes"):
+            self._quotes = {}
+        self._quotes[task_id] = (quote, " ".join(str(words or "").split()))
+        self._publish()
+
+    def drop_quote(self):
+        """× on the quote's chip: the selection stays behind."""
+        if getattr(self, "_quotes", {}).pop(self._task_id, None) is not None:
+            self._publish()
+
+    def _quote_state(self):
+        """The open chat's quote chip: {"words", "full"}, or None."""
+        quote = getattr(self, "_quotes", {}).get(self._task_id)
+        if quote is None:
+            return None
+        text, words = quote
+        return {"words": words or text, "full": text}
+
+    def _with_quote(self, task_id, text):
+        """Your message with the words you selected before it (the framing
+        chat_title knows), or as it is when there are none."""
+        quote = getattr(self, "_quotes", {}).get(task_id)
+        if quote is None:
+            return text
+        return quote[0].rstrip() + ("\n\n" + text.strip() if text.strip() else "")
 
     def attach_tab(self, task_id, tab):
         """Send this tab's title, address and text with the next message in
@@ -2095,7 +2287,7 @@ class AgentSidebar(QDockWidget):
             }
             self._publish()
             return False
-        text = self.draft if text is None else text
+        text = self._with_quote(self._task_id, self.draft) if text is None else text
         # A chat carrying on another agent's conversation: it goes along.
         carried = self._with_earlier(self._task_id, text)
         sent = False
@@ -2117,6 +2309,8 @@ class AgentSidebar(QDockWidget):
                 self._drafts.pop(self._task_id, None)
             if carried != text:
                 self._carried.pop(self._task_id, None)
+            # The words you selected went with it.
+            getattr(self, "_quotes", {}).pop(self._task_id, None)
             self._error = ""
             sent = True
         self._send_result = {

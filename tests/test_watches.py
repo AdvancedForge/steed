@@ -309,7 +309,9 @@ class WatchTests(unittest.TestCase):
         self.assertTrue(page.items.item(0, 6).text().startswith("Today "))
         # When, said as the table says it (not "just now" beside "19:36").
         clock = page.items.item(0, 6).text().removeprefix("Today ")
-        self.assertEqual(page.status.text(), f"Looked at Kettle at {clock}: No change")
+        # What it found is in the table once, not repeated under it.
+        self.assertEqual(page.status.text(), f"Looked at Kettle at {clock}.")
+        self.assertEqual(page.history.text(), "")
         self.assertEqual(status(), "Paused")
         page.pause_selected()
         self.assertEqual(status(), "On")
@@ -346,11 +348,13 @@ class WatchTests(unittest.TestCase):
         self.assertEqual(page.items.horizontalHeaderItem(2).text(), "Now")
         self.assertEqual(page.items.item(0, 2).text(), "$59")
         self.assertEqual(page.items.item(0, 1).text(), "when the price drops below $45")
+        # The earlier looks: the last one is in the table (What it found),
+        # so it is not said again under it.
         lines = page.history.text().splitlines()
-        self.assertEqual(lines[0], "Last looks at Kettle:")
-        self.assertEqual(len(lines), 3)
+        self.assertEqual(lines[0], "Earlier looks at Kettle:")
+        self.assertEqual(len(lines), 2)
         self.assertTrue(lines[1].startswith("Today "))
-        self.assertTrue(lines[1].endswith("($59)"))
+        self.assertTrue(lines[1].endswith("Noted how the page looks ($59)"))
         # A part you selected shows its text; a look that couldn't read the
         # page keeps no value.
         self.assertEqual(

@@ -210,3 +210,68 @@ class TaskMessageTests(unittest.TestCase):
         self.assertEqual(messages.read_sequence(task), second["sequence"])
         self.assertFalse(messages.acknowledge(task, messages.read(task, limit=1)))
         self.assertEqual(self.store.events(task), before)
+
+
+class RepeatedPageTests(unittest.TestCase):
+    def test_a_page_already_sent_goes_as_a_note_not_its_text_again(self):
+        from services.task_messages import without_repeated_pages
+        from ui.page_text import attached_pages
+
+        words = "Horses sleep standing up and lying down. " * 400
+        first = attached_pages(
+            "How long do horses live?",
+            [("Horse", "https://en.example/Horse", words)],
+        )
+        again = attached_pages(
+            "What does it say about sleep?",
+            [("Horse", "https://en.example/Horse", words)],
+            label="This page",
+        )
+        sent = {}
+        self.assertEqual(without_repeated_pages(first, sent), first)
+        shortened = without_repeated_pages(again, sent)
+        # The question and the page's line, then a note: not 8 KiB again.
+        self.assertTrue(
+            shortened.startswith(
+                "What does it say about sleep?\n\n[This page: Horse — "
+                "https://en.example/Horse]\n(The same text as sent earlier in "
+                "this chat: its first "
+            )
+        )
+        self.assertIn("call browser.read_tab with offset ", shortened)
+        self.assertIn("If you no longer have it, read it again", shortened)
+        self.assertLess(len(shortened), 600)
+        self.assertNotIn("Horses sleep", shortened)
+        # The page changed: its new text goes.
+        changed = attached_pages(
+            "And now?",
+            [("Horse", "https://en.example/Horse", "Horses graze all day. " * 100)],
+        )
+        self.assertEqual(without_repeated_pages(changed, sent), changed)
+        # Another page in the same message still goes whole.
+        both = attached_pages(
+            "Compare",
+            [
+                ("Horse", "https://en.example/Horse", "Horses graze all day. " * 100),
+                ("Zebra", "https://en.example/Zebra", "Zebras have stripes. " * 100),
+            ],
+        )
+        result = without_repeated_pages(both, sent)
+        self.assertIn("Zebras have stripes.", result)
+        self.assertNotIn("Horses graze", result)
+        # A page that goes on from what went before (a shorter question left
+        # it more room): only the rest goes.
+        longer = attached_pages(
+            "Hi",
+            [("Horse", "https://en.example/Horse", "Horses graze all day. " * 300)],
+        )
+        rest = without_repeated_pages(longer, sent)
+        self.assertIn(
+            "[Attached tab: Horse — https://en.example/Horse]\n(Its first ", rest
+        )
+        self.assertIn("characters as sent earlier in this chat, then:)", rest)
+        self.assertLess(len(rest), len(longer) - 2000)
+        # A short page is just sent again.
+        short = "Hi\n\n[Attached tab: Note — https://n.example/]\nShort."
+        self.assertEqual(without_repeated_pages(short, sent), short)
+        self.assertEqual(without_repeated_pages(short, sent), short)
