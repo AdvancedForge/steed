@@ -531,9 +531,15 @@ The menu bar has six categories, in this order:
 - **Command palette and tab keys:** Ctrl+Shift+P (or ☰ → Command Palette…) opens a palette that runs any
   menu command or jumps to any open tab of this profile, in any window, by
   typing part of its name (`>` shows only commands, `%` only tabs, as
-  Firefox's address bar does). A prefix is one piece: Backspace right after it
-  removes all of it, and another prefix typed there replaces it ("% " then
-  ">theme" searches commands for "theme", not tabs for ">theme").
+  Firefox's address bar does). A prefix becomes a chip before the box (Tabs,
+  Commands and settings, History, Bookmarks, Ask your agent): its × or
+  Backspace at the start of the box removes it, and another prefix typed there
+  replaces it ("%" then ">theme" searches commands for "theme"). The footer's
+  key caps (> commands, % tabs, # history, * bookmarks, @ agent) set one with a
+  click. Each row shows what it is as a 16 px icon; a setting that is on or off
+  has its switch, which changes it in place (the palette stays open). When
+  nothing matches, the middle of the palette says so and offers **Search the
+  web for "…"** (Enter does it too), in a new tab.
   `>config` or `about:config` finds Every Setting by Name (`steed:config`), which is in no menu. `@` asks your agent, as in the address bar:
   "@question" offers one row per assistant, "@codex question" asks Codex, and
   Enter sends it with the current page when that is a web page (the rows say
@@ -559,8 +565,8 @@ The menu bar has six categories, in this order:
   to 1,200 pages, skipping pages already open) and opens them in a new tab:
   `#` shows only history, `*` only bookmarks, and typing without a prefix ranks
   open tabs, then bookmarks, then history and commands. With nothing typed it
-  lists tabs only. Ctrl+Shift+E opens it on tabs (`%`, with the caret after
-  it, ready to type) and Ctrl+Shift+Y on history
+  lists tabs only. Ctrl+Shift+E opens it on tabs (the Tabs chip, the box
+  ready to type) and Ctrl+Shift+Y on history
   (View → Keyboard Navigation → Search History…). Ctrl+Tab / Ctrl+Shift+Tab and
   Ctrl+PgDn / Ctrl+PgUp move to the next or previous tab, Ctrl+1–8 open that tab
   and Ctrl+9 the last one; tabs hidden in a collapsed group are skipped.

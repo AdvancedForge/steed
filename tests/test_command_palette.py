@@ -548,52 +548,55 @@ class CommandPaletteTests(unittest.TestCase):
             self.js(palette, "document.getElementById('empty').textContent"),
         )
 
-    def test_tab_search_opens_with_the_caret_after_its_prefix(self):
+    def test_tab_search_opens_with_its_scope_as_a_chip(self):
         # Ctrl+Shift+E opened with "%" selected, so the first letter typed
-        # replaced it and searched everything (power review, r11).
+        # replaced it and searched everything (power review, r11); the scope
+        # is a chip before the box now, the box empty for the words.
         palette = self.opened("%")
         palette.hide()
         self.window._open_palette("%")
         self.wait(lambda: palette.isVisible())
+        self.assertEqual(self.js(palette, "steedPalette.query()"), ["%", "", 0])
         self.assertEqual(
             self.js(
                 palette,
-                "(() => { const q = document.getElementById('query');"
-                " return [q.value, q.selectionStart, q.selectionEnd]; })()",
+                "[document.getElementById('scope').hidden,"
+                " document.getElementById('scope-name').textContent]",
             ),
-            ["% ", 2, 2],
+            [False, "Tabs"],
         )
         # Opened with nothing, the box is empty and ready to type in.
         palette.hide()
         self.window._open_palette()
         self.wait(lambda: palette.isVisible())
-        self.assertEqual(self.js(palette, "document.getElementById('query').value"), "")
+        self.assertEqual(self.js(palette, "steedPalette.query()"), ["", "", 0])
+        self.assertTrue(self.js(palette, "document.getElementById('scope').hidden"))
 
     def test_backspace_takes_a_whole_scope_prefix_and_a_new_one_replaces_it(self):
         # Opened with "% " from the tab strip's arrow, Backspace took only the
         # space, and ">theme" then searched "%>theme" and found nothing (design
-        # review, 2026-12-02, shots 157-159).
+        # review, 2026-12-02, shots 157-159). The scope is a chip: Backspace
+        # takes it away, and a prefix typed at the start replaces it.
         palette = self.opened("%")
         keys = palette.surface.view.focusProxy() or palette.surface.view
-        query = (
-            "(() => { const q = document.getElementById('query');"
-            " return [q.value, q.selectionStart]; })()"
-        )
+        query = "steedPalette.query()"
         QTest.keyClick(keys, Qt.Key.Key_Backspace)
-        self.wait(lambda: self.js(palette, query) == ["", 0])
+        self.wait(lambda: self.js(palette, query) == ["", "", 0])
         QTest.keyClicks(keys, ">theme")
-        self.wait(lambda: self.js(palette, query) == [">theme", 6])
+        self.wait(lambda: self.js(palette, query) == [">", "theme", 5])
         first = "document.querySelector('#results li .title').textContent"
         self.wait(lambda: self.js(palette, first) == "Page Style…")
         # Another prefix typed at the start of the query replaces the one there.
         palette.hide()
         self.window._open_palette("%")
-        self.wait(lambda: palette.isVisible() and self.js(palette, query) == ["% ", 2])
+        self.wait(
+            lambda: palette.isVisible() and self.js(palette, query) == ["%", "", 0]
+        )
         QTest.keyClicks(keys, ">theme")
-        self.wait(lambda: self.js(palette, query) == [">theme", 6])
+        self.wait(lambda: self.js(palette, query) == [">", "theme", 5])
         # Typed further along, the same characters are only text.
         QTest.keyClicks(keys, "%")
-        self.wait(lambda: self.js(palette, query) == [">theme%", 7])
+        self.wait(lambda: self.js(palette, query) == [">", "theme%", 6])
         # The plain palette does the same.
         from ui.command_palette import NativeCommandPalette
 
@@ -613,6 +616,102 @@ class CommandPaletteTests(unittest.TestCase):
         finally:
             native.hide()
             native.deleteLater()
+
+    def test_scopes_are_chips_set_from_the_footer_keys_and_removed_with_their_x(self):
+        # The footer's "only: > commands and settings, % tabs…" wrapped and
+        # did nothing when clicked (design review): key-cap chips that set
+        # the scope, shown as a chip in the box with an ×.
+        palette = self.opened()
+        footer = self.js(
+            palette,
+            "[...document.querySelectorAll('footer [data-scope]')].map(b =>"
+            " [b.dataset.scope, b.querySelector('kbd').textContent, b.textContent])",
+        )
+        self.assertEqual([scope for scope, _, _ in footer], [">", "%", "#", "*", "@"])
+        self.assertTrue(all(key == scope for scope, key, _ in footer))
+        self.js(palette, "document.querySelector('[data-scope=\"%\"]').click(); true")
+        self.wait(lambda: self.js(palette, "steedPalette.query()")[0] == "%")
+        kinds = "[...document.querySelectorAll('#results li')].map(li => li.className.split(' ')[0])"
+        self.wait(lambda: set(self.js(palette, kinds)) == {"tab"})
+        self.assertEqual(self.js(palette, "document.activeElement.id"), "query")
+        self.js(palette, "document.getElementById('scope-clear').click(); true")
+        self.wait(lambda: self.js(palette, "steedPalette.query()")[0] == "")
+        self.assertTrue(self.js(palette, "document.getElementById('scope').hidden"))
+        palette.hide()
+
+    def test_rows_show_icons_and_a_setting_turns_on_and_off_in_place(self):
+        # A column of TAB / SETTING labels, and settings that didn't say
+        # whether they were on (design review): 16 px icons, and a setting's
+        # switch, changed in place, the palette staying open.
+        palette = self.opened()
+        look = self.js(
+            palette,
+            "(li => [!!li.querySelector('svg.kind-icon'),"
+            " getComputedStyle(li.querySelector('.kind-icon')).width,"
+            " li.querySelector('.badge').getBoundingClientRect().width])"
+            "(document.querySelector('#results li'))",
+        )
+        self.assertEqual(look[:2], [True, "16px"])
+        self.assertLessEqual(look[2], 1)  # The words, for screen readers only.
+        self.js(
+            palette,
+            "(() => { const q = document.getElementById('query'); q.value = 'dark';"
+            " q.dispatchEvent(new Event('input')); return true; })()",
+        )
+        switch = (
+            "[...document.querySelectorAll('#results li')].find(li =>"
+            " li.querySelector('.title').textContent === 'Dark appearance')"
+            ".querySelector('.switch')"
+        )
+        styles = self.window.profile_manager.registry.page_style
+        profile = self.window.profile_manager.current_profile_name
+        before = bool(styles.dark(profile))
+        self.wait(lambda: self.js(palette, f"!!{switch}"))
+        self.assertEqual(
+            self.js(palette, f"{switch}.getAttribute('aria-checked')"),
+            "true" if before else "false",
+        )
+        self.js(palette, f"{switch}.click(); true")
+        self.wait(lambda: bool(styles.dark(profile)) is not before)
+        self.wait(
+            lambda: (
+                self.js(palette, f"{switch}.getAttribute('aria-checked')")
+                == ("false" if before else "true")
+            )
+        )
+        self.assertTrue(palette.isVisible())
+        self.assertIsNone(self.window.settings_dialog)
+        palette.hide()
+
+    def test_nothing_matches_offers_a_web_search(self):
+        # "Nothing matches" in a corner, and nowhere to go (design review): a
+        # centred note, and "Search the web for …" (Enter does it too).
+        palette = self.opened()
+        self.js(
+            palette,
+            "(() => { const q = document.getElementById('query');"
+            " q.value = 'zqxv wplm'; q.dispatchEvent(new Event('input'));"
+            " return true; })()",
+        )
+        self.wait(
+            lambda: not self.js(palette, "document.getElementById('empty').hidden")
+        )
+        self.assertEqual(
+            self.js(palette, "document.getElementById('search-web').textContent"),
+            "Search the web for “zqxv wplm”",
+        )
+        self.assertEqual(
+            self.js(
+                palette, "getComputedStyle(document.getElementById('empty')).alignItems"
+            ),
+            "center",
+        )
+        expected = self.window.address_bar.search_address("zqxv wplm")
+        with patch.object(self.window, "_new_tab") as opened:  # No real search.
+            self.js(palette, "document.getElementById('search-web').click(); true")
+            self.wait(lambda: opened.called)
+        self.assertEqual(opened.call_args.kwargs, {"url": expected})
+        self.wait(lambda: not palette.isVisible())
 
     def test_tab_search_switches_to_tabs_in_other_windows(self):
         profile = self.window.profile_manager.current_profile_name
