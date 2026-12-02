@@ -137,7 +137,9 @@ page, in 2 parts)**). The task's records keep only how
 much was read, never the words or the address. Pages an agent reads where you
 don't see them, in a private window of its own (Read public sites lets it
 without asking), get a line too: **Codex read rei.com and gearjunkie.com in
-private windows** (reads with nothing said between them share it). Agents are
+private windows** (reads with nothing said between them share it), with
+**See which pages**, which opens Approvals on the chat's **Steps**: each page
+it opened, in order. Agents are
 told those windows are out of sight, so when you ask for tabs they say they
 read the pages there; Steed doesn't yet open an agent's pages as tabs in your
 window.

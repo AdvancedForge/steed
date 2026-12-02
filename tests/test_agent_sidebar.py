@@ -354,6 +354,12 @@ class AgentSidebarTests(unittest.TestCase):
             sidebar.state["messages"][-1]["text"],
             "The agent read rei.com in a private window.",
         )
+        # Round 11 (ai): the line leads to the steps, to see which pages.
+        self.assertTrue(sidebar.state["messages"][-1]["steps"])
+        self.assertNotIn("steps", sidebar.state["messages"][0])
+        with patch.object(sidebar, "open_details") as opened:
+            sidebar._on_command({"action": "steps", "context": sidebar._context})
+        opened.assert_called_once_with("Steps")
 
     def test_a_chat_shows_only_in_its_own_profiles_windows(self):
         work_window, work_sidebar = self.sidebar()

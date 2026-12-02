@@ -787,6 +787,8 @@ class AgentSidebar(QDockWidget):
             "setup": self.setup_requested.emit,
             "requests": self.show_requests,
             "permissions": lambda: self.open_details("Permissions"),
+            # A line about pages read out of sight: which ones, step by step.
+            "steps": lambda: self.open_details("Steps"),
             "files": lambda: self.open_details("Files"),
             "receipts": lambda: self.open_details("Receipts"),
             "delegate": self.delegate_tabs,
@@ -1506,6 +1508,9 @@ class AgentSidebar(QDockWidget):
                     "state": "complete",
                     "delivery": "",
                     "sequence": first,
+                    # Round 11 (ai): nothing showed which pages, or let you
+                    # check: the line leads to Approvals → Steps.
+                    "steps": True,
                 }
             )
         return notes

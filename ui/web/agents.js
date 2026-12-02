@@ -434,7 +434,17 @@ function messageNode(log, previous, message, agentName) {
     node.className = "message note" + (message.role === "progress" ? " step" : "");
     node.querySelector(".message-tools")?.remove();
     node.firstChild.hidden = true;
-    node.querySelector(".message-body").textContent = message.text;
+    const line = node.querySelector(".message-body");
+    line.textContent = message.text;
+    if (message.steps) {
+      // Pages read where you don't see them (a private window): which ones,
+      // in order, are in Approvals → Steps.
+      const link = document.createElement("button");
+      link.type = "button"; link.className = "link-button note-link";
+      link.dataset.action = "steps"; link.textContent = "See which pages";
+      link.title = "Approvals → Steps: each page it opened, in order";
+      line.append(" ", link);
+    }
     log.append(node);
     return;
   }

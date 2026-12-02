@@ -150,6 +150,46 @@ class HtmlAgentTests(unittest.TestCase):
             [0, True, "none"],
         )
 
+    def test_pages_read_in_a_private_window_link_to_the_steps(self):
+        # Round 11 (ai): "Claude Code read books.toscrape.com in a private
+        # window" showed no way to see which pages.
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.service.messages.post_user(task, "Find the cheapest poetry book")
+        record = self.service.store.record_event
+        record(task, "session.open_requested", {"profile": "private"})
+        record(task, "session.opened", {"session_id": "p", "url": ""})
+        record(
+            task,
+            "session.navigation_requested",
+            {"session_id": "p", "url": "https://books.example/poetry"},
+        )
+        record(task, "page.inspected", {"session_id": "p"})
+        sidebar.refresh()
+        self.wait_for(
+            lambda: self.value(
+                sidebar, "document.querySelector('.message.note .note-link') !== null"
+            )
+        )
+        self.assertEqual(
+            self.value(
+                sidebar,
+                "(() => { const note = document.querySelector('.message.note');"
+                " const link = note.querySelector('.note-link');"
+                " return [note.textContent, link.dataset.action]; })()",
+            ),
+            [
+                "The agent read books.example in a private window. See which pages",
+                "steps",
+            ],
+        )
+        with patch.object(sidebar, "open_details") as opened:
+            self.value(
+                sidebar, "document.querySelector('.message.note .note-link').click(); true"
+            )
+            self.wait_for(lambda: opened.called)
+        opened.assert_called_once_with("Steps")
+
     def test_numbered_lists_keep_counting_across_gaps_and_nested_content(self):
         _, sidebar = self.loaded()
 
