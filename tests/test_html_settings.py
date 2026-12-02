@@ -1553,10 +1553,25 @@ class HtmlSettingsTests(unittest.TestCase):
         self.wait_for(lambda: window.profile_manager.current_profile_name == "Research")
         self.assertEqual(window._child_windows, [])
         self.assertIn("Global's", window.status_bar.currentMessage())
+        self.assertIn("Global's tabs are kept", dialog.state["notice"])
         window._switch_to_profile("global")
         self.assertEqual(
             [t.url().toString() or t.pending_url.toString() for t in window.tabs],
             tabs,
+        )
+
+    def test_creating_in_this_incognito_window_claims_no_tabs_kept(self):
+        window, dialog = self.loaded(section="profile")
+        window._switch_to_profile("search")
+        self.wait_for(lambda: dialog.state.get("private"))
+        self.value(
+            dialog,
+            "document.getElementById('new-profile-name').value = 'Research'; true",
+        )
+        self.click(dialog, "create-profile-here")
+        self.wait_for(lambda: window.profile_manager.current_profile_name == "Research")
+        self.assertEqual(
+            dialog.state["notice"], "Created Research and switched this window to it."
         )
 
     def test_enter_in_a_new_profiles_name_creates_it(self):

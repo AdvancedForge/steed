@@ -903,9 +903,10 @@ class SettingsDialog(QDialog):
                 # browsers' profiles do: this window keeps its tabs. Or this
                 # window switches to it, its tabs kept for switching back.
                 here = command["where"] == "here"
+                kept = 0
                 if here:
                     leaving = self.manager.current_profile_name
-                    self.window._switch_to_profile(name)
+                    kept = self.window._switch_to_profile(name)
                 else:
                     opened = self.window._pop_out_profile_named(name)
                     self.window._opened_new_profile(opened, name)
@@ -925,7 +926,8 @@ class SettingsDialog(QDialog):
                     if here
                     else f"Created {name} and opened it in a new window"
                 ) + (f", with {' and '.join(took)}." if took else ".")
-                if here:
+                if kept:
+                    # Not incognito's, nor a window of New Tabs alone.
                     from services.start_pages import profile_title
 
                     self._notice += (

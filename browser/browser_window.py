@@ -4941,13 +4941,15 @@ class BrowserWindow(QMainWindow):
             self._switch_to_profile("search")
 
     def _switch_to_profile(self, profile_name: str):
+        """Show profile_name in this window; returns how many of the old
+        profile's tabs are kept for switching back (0: none, or incognito's)."""
         self._workspace_store = None  # Workspaces belong to each profile.
         self.workspace = "Main"
         try:
             self.profile_manager.registry.check_user_profile(profile_name)
         except ValueError as error:
             QMessageBox.warning(self, "Profile in use", str(error))
-            return
+            return 0
         self.find_bar.close_find(clear_query=True)
         self.find_bar.set_page(None)
         # Notes about the profile it showed are old news now.
@@ -4993,6 +4995,7 @@ class BrowserWindow(QMainWindow):
                 + (" to see them again." if many else " to see it again."),
                 8000,
             )
+        return kept
 
     @staticmethod
     def _only_new_tabs(states):
