@@ -1745,7 +1745,9 @@ its agent reported using so far in this chat ("This chat: about $0.16 · 58k
 tokens"); a click on it says the rest: whose account it comes out of ("About
 $0.16 at API prices, on your own Claude account: your plan's limits, or your
 bill if you pay as you go. Steed charges nothing."), and **Ask me before it
-passes an amount…** while none is chosen. The cost is the agent's price-list
+passes an amount…** while none is chosen; a click anywhere else, Escape,
+sending a message or another chat folds that away again, so it never stays
+open over the chat. The cost is the agent's price-list
 figure, which is your bill if you pay as you go, and counts toward your plan's
 limits if you use a subscription. It counts the chat it carries on, and only
 grows within a chat; a new chat starts from nothing. While a reply is under

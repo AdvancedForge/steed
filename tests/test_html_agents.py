@@ -943,6 +943,53 @@ class HtmlAgentTests(unittest.TestCase):
             ["Keep going", "Stop chat"],
         )
 
+    def test_token_details_fold_away_again(self):
+        # Round 10 (ai): opened once, the token details stayed open, and with
+        # a notice took about half the chat until collapsed by hand.
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        self.service.store.record_event(
+            task,
+            "agent.usage",
+            {"input_tokens": 50000, "cost_usd": 0.12, "agent": "Claude Code"},
+        )
+        self.service.changed.emit()
+        self.wait_for(lambda: self.value(sidebar, "!$('usage').hidden"))
+        shown = "!$('usage-more').hidden"
+        self.assertFalse(self.value(sidebar, shown))  # Folded to begin with.
+        # A click anywhere else folds them, as the chat list closes.
+        self.click(sidebar, "usage")
+        self.wait_for(lambda: self.value(sidebar, shown))
+        self.value(
+            sidebar,
+            "$('usage-more').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true}));"
+            " true",
+        )
+        self.assertTrue(self.value(sidebar, shown))  # Inside them: they stay.
+        self.value(
+            sidebar,
+            "composer.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true}));"
+            " true",
+        )
+        self.assertFalse(self.value(sidebar, shown))
+        self.assertEqual(
+            self.value(sidebar, "$('usage').getAttribute('aria-expanded')"), "false"
+        )
+        # So does Escape, and sending a message.
+        self.click(sidebar, "usage")
+        self.wait_for(lambda: self.value(sidebar, shown))
+        self.value(
+            sidebar,
+            "document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); true",
+        )
+        self.assertFalse(self.value(sidebar, shown))
+        self.click(sidebar, "usage")
+        self.wait_for(lambda: self.value(sidebar, shown))
+        self.input(sidebar, "And the cheaper one?")
+        self.click(sidebar, "send")
+        self.wait_for(lambda: not self.value(sidebar, shown))
+
     def test_codex_on_a_chatgpt_plan_says_so_beside_its_tokens(self):
         # Round 9 (ai): one question took Codex from 55k to 124k tokens, with
         # no dollar figure and no word on what that means. Codex reports no

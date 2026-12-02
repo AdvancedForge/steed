@@ -6,7 +6,9 @@ const RECENT_CHATS = 5;
 let bridge = null, state = null, context = null, draftVersion = 0, messagesKey = null, pendingSend = null;
 // null follows the default: details open until the first message or while something needs a look.
 let activityOpen = null, showAllChats = false, chatsOpen = false;
-// The cost line's details: shown once you click it.
+// The cost line's details: shown once you click it, and folded away again
+// by a click anywhere else, Escape, sending or another chat (round 10: left
+// open, they and a notice took half the chat).
 let usageOpen = false;
 // After New chat, typing goes to the new chat's message box.
 let focusComposer = false;
@@ -30,6 +32,7 @@ function send() {
   const values = {value: composer.value, version: draftVersion};
   if (attached.length) values.attach = attached.map(tab => tab.id);
   command("send", values);
+  setUsageOpen(false);
   attached = []; renderAttached();
   // What you sent leaves the box at once (a page sent with it may take a
   // moment to read); anything you type now is your next message. If it
@@ -679,7 +682,7 @@ window.steedUI = {focus() {
 }, render(next) {
   const switched = context !== next.context;
   state = next;
-  if (switched) { context = next.context; draftVersion = next.draft_version; messagesKey = null; activityOpen = null; }
+  if (switched) { context = next.context; draftVersion = next.draft_version; messagesKey = null; activityOpen = null; usageOpen = false; }
   // Another chat shown (you picked it, or Steed opened it for you: Extract
   // This, a notification): the chat list folds away rather than covering it.
   if (switched) setChatsOpen(false);
@@ -894,6 +897,12 @@ function renderActivityDetails() {
   $("activity-toggle").disabled = !details;
 }
 
+function setUsageOpen(open) {
+  usageOpen = open;
+  $("usage").setAttribute("aria-expanded", String(open));
+  visible("usage-more", open && !!state?.usage);
+}
+
 function setChatsOpen(open) {
   chatsOpen = open;
   $("workspace").classList.toggle("chats-open", open);
@@ -991,10 +1000,17 @@ $("cost-ask").addEventListener("change", () => {
 // Settings → Agents → Spending, where both amounts are (the one a chat may
 // reach before Steed asks, and a day's alert).
 $("ask-cost").addEventListener("click", () => command("spending"));
-$("usage").addEventListener("click", () => {
-  usageOpen = !usageOpen;
-  $("usage").setAttribute("aria-expanded", String(usageOpen));
-  visible("usage-more", usageOpen);
+$("usage").addEventListener("click", () => setUsageOpen(!usageOpen));
+// Like the chat list, the details fold away with a click anywhere else or
+// Escape (the keyboard goes back to the line).
+document.addEventListener("pointerdown", event => {
+  if (usageOpen && !event.target.closest?.("#usage, #usage-more")) setUsageOpen(false);
+});
+document.addEventListener("keydown", event => {
+  if (!usageOpen || event.key !== "Escape" || event.defaultPrevented) return;
+  event.preventDefault();
+  setUsageOpen(false);
+  $("usage").focus();
 });
 $("page-offer-choice").addEventListener("change", () => command("page_offer", {value: $("page-offer-choice").value}));
 $("claude-tools").addEventListener("change", () => {
