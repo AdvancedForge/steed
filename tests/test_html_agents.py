@@ -1024,6 +1024,37 @@ class HtmlAgentTests(unittest.TestCase):
             self.wait_for(lambda: change.called)
         change.assert_called_once_with(sidebar.state["task_id"], "haiku")
 
+    def test_choosing_the_chats_agent_or_model_hands_typing_to_the_message_box(
+        self,
+    ):
+        # Round 10 (ai): typed straight after switching to Codex, the words
+        # went to the list by the message box, which kept the keyboard.
+        window, sidebar = self.loaded()
+        providers = window.profile_manager.registry.agent_providers
+        self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        with (
+            patch.object(sidebar, "chat_agent", return_value="claude"),
+            patch.object(providers, "chat_model", return_value="sonnet", create=True),
+            patch.object(sidebar, "set_chat_model") as chosen,
+        ):
+            sidebar.refresh()
+            self.wait_for(lambda: self.value(sidebar, "!$('chat-model').disabled"))
+            self.value(
+                sidebar,
+                "$('chat-model').focus(); $('chat-model').value = 'haiku';"
+                " $('chat-model').dispatchEvent(new Event('change')); true",
+            )
+            self.wait_for(lambda: chosen.called)
+            self.assertTrue(self.value(sidebar, "document.activeElement === composer"))
+            # The agent list: Steed hands the keyboard over once the new chat
+            # is there (AgentSidebar.switch_agent), past the question it asks.
+            self.value(sidebar, "$('chat-agent').focus(); true")
+            sidebar.focus_composer()
+            self.wait_for(
+                lambda: self.value(sidebar, "document.activeElement === composer")
+            )
+
     def test_the_message_box_stays_put_and_keeps_your_text_as_a_chat_starts(self):
         window, sidebar = self.loaded()
         providers = window.profile_manager.registry.agent_providers

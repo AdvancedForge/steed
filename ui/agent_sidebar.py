@@ -596,7 +596,8 @@ class AgentSidebar(QDockWidget):
 
     def switch_agent(self, agent):
         """Another agent for the open chat: a new chat with it (also the
-        agent for new chats), taking your unsent draft along. Once something
+        agent for new chats), taking your unsent draft along, and the
+        keyboard goes to its message box. Once something
         was said in the chat, Steed asks first: carry the conversation over
         to the new agent (it goes with your first message there), start
         fresh, or cancel. The chat you were in keeps going in the chat list,
@@ -637,6 +638,10 @@ class AgentSidebar(QDockWidget):
             self._drafts.pop(previous, None)
             self.set_draft(draft)
         self._publish()
+        # Typing goes on in the new chat's message box, not in the agent list
+        # the switch was made from (round 10: typed while Codex connected,
+        # the words went to the list and were lost).
+        self.focus_composer()
 
     def _ask_switch(self, previous, agent):
         """Ask before another agent takes over the open chat: "carry" (the

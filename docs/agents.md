@@ -595,7 +595,9 @@ chat, shown by the message box as **Earlier conversation with Claude Code**
 new chat with nothing carried; **Cancel** (Escape) keeps the chat as it was.
 While Steed asks, the box shows the agent you picked and the model its new
 chat would start with (not yet to change), never the old agent's model.
-Your unsent draft comes along, even what you type while it starts, and the
+Your unsent draft comes along, even what you type while it starts (the
+keyboard goes to the new chat's message box, and choosing a model there hands
+it back too, so typing straight away isn't lost in the list), and the
 chat you leave keeps going, or closes if nothing was sent in it (or if Steed
 already runs as many chats as it can and that one is waiting for you: the
 question says it closes to make room). The message box keeps its

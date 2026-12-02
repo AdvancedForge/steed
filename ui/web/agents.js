@@ -978,7 +978,8 @@ document.addEventListener("pointerdown", event => {
   if (chatsOpen && !event.target.closest?.("#rail-body, #chats-toggle")) setChatsOpen(false);
 });
 $("model").addEventListener("change", () => command("model", {value: $("model").value}));
-$("chat-model").addEventListener("change", () => { namesOnly($("chat-model"), false); command("chat_model", {value: $("chat-model").value}); });
+// A model chosen, typing goes on in the message box, not in the list.
+$("chat-model").addEventListener("change", () => { namesOnly($("chat-model"), false); command("chat_model", {value: $("chat-model").value}); if (!composer.disabled) composer.focus(); });
 for (const kind of ["mousedown", "keydown"]) $("chat-model").addEventListener(kind, () => namesOnly($("chat-model"), true));
 $("chat-model").addEventListener("blur", () => namesOnly($("chat-model"), false));
 $("cost-ask").addEventListener("change", () => {
