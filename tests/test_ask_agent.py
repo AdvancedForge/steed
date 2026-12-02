@@ -415,7 +415,9 @@ class AskAgentTests(unittest.TestCase):
         # Round 11 (ai): it asks for what it needs rather than claiming to
         # know about you ("I don't have any personal details for you").
         self.assertNotIn("what you know about me", options["question"])
-        self.assertIn("Ask me for the rest it needs in one message", options["question"])
+        self.assertIn(
+            "Ask me for the rest it needs in one message", options["question"]
+        )
         self.assertTrue(options["send"])
 
     def test_a_shop_or_article_page_is_no_form_to_fill(self):
@@ -616,7 +618,9 @@ class AskAgentTests(unittest.TestCase):
                 patch.object(self.window, "agent_sidebar", sidebar),
                 patch.dict(providers.chats, {"open-chat": {"agent_key": "codex"}}),
             ):
-                self.assertEqual(self.window._suggestion_agents()[0], ("codex", "Codex"))
+                self.assertEqual(
+                    self.window._suggestion_agents()[0], ("codex", "Codex")
+                )
 
     def test_at_name_in_the_address_bar_asks_that_assistant(self):
         providers = self.registry.agent_providers
