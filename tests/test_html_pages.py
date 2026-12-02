@@ -626,6 +626,57 @@ class HtmlPageTests(unittest.TestCase):
             pages.render("global", "welcome").decode(),
         )
 
+    def test_sliders_show_their_value_at_the_end_of_the_track(self):
+        # Design reviews (2026-12-02): values hid in the labels ("Page
+        # corners 12 px"), and the side tab width, the sidebar's width and the
+        # loading bar's height were number fields. Each is a slider with its
+        # value at the end of its track.
+        window, _, controller = self.loaded("style")
+        self.wait_for(lambda: self.value(controller, "!!$('tab-vertical_width')"))
+        self.assertEqual(
+            self.value(
+                controller,
+                "document.querySelectorAll('.style-shell input[type=number]').length",
+            ),
+            0,
+        )
+        for field, unit in (
+            ("lumen-light", "%"),
+            ("lumen-card_radius", " px"),
+            ("lumen-card_margin", " px"),
+            ("lumen-card_shadow", "%"),
+            ("tab-vertical_width", " px"),
+            ("sidebar-width", " px"),
+            ("loading_height", " px"),
+        ):
+            with self.subTest(field=field):
+                node = f"$({json.dumps(field)})"
+                out = f"{node}.closest('.slider').querySelector('output')"
+                self.assertEqual(self.value(controller, f"{node}.type"), "range")
+                self.wait_for(
+                    lambda n=node, o=out, u=unit: self.value(
+                        controller, f"{o}.textContent === {n}.value + {json.dumps(u)}"
+                    )
+                )
+                # At the end of the track, on its line.
+                self.assertTrue(
+                    self.value(
+                        controller,
+                        f"(a => {{ const b = {out}.getBoundingClientRect();"
+                        " return b.left >= a.right - 1"
+                        " && Math.abs(b.top + b.height / 2 - a.top - a.height / 2) < 8;"
+                        f" }})({node}.getBoundingClientRect())",
+                    )
+                )
+        self.value(
+            controller,
+            "$('lumen-card_radius').value = '20';"
+            " $('lumen-card_radius').dispatchEvent(new Event('input')); true",
+        )
+        self.assertEqual(
+            self.value(controller, "$('lumen-card_radius-value').textContent"), "20 px"
+        )
+
     def test_style_names_the_shortcuts_commands_have_now(self):
         from browser import shortcuts
 

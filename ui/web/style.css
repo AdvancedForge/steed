@@ -12,7 +12,7 @@
 .palette-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin: 18px 0; }
 .palette-grid code { display: block; color: var(--muted); font-size: var(--text-xs); }
 #css-guide table { width: 100%; border-collapse: collapse; margin-top: 14px; } #css-guide td { border-bottom: 1px solid var(--border); padding: 7px; }
-.style-shell input:not([role=switch]), .style-shell textarea { font: inherit; background: var(--bg); color: var(--ink); border: 1px solid var(--border); border-radius: 7px; padding: 8px; }
+.style-shell input:not([role=switch]):not([type=range]), .style-shell textarea { font: inherit; background: var(--bg); color: var(--ink); border: 1px solid var(--border); border-radius: 7px; padding: 8px; }
 .style-shell textarea { width: 100%; resize: vertical; font-family: monospace; } .style-shell input[type=color] { width: 80px; height: 40px; padding: 4px; }
 .style-shell input[type=checkbox] { accent-color: var(--accent); } .check { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 14px; margin-bottom: 13px; }
 .hint { font-size: 12px; margin-top: 12px; } .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
@@ -40,7 +40,7 @@ body { display: flex; flex-direction: column; overflow: hidden; }
 .moves { display: flex; gap: 4px; } .style-shell .moves button { min-width: 30px; min-height: 26px; height: 26px; padding: 0 6px; border-radius: 7px; font-size: 13px; line-height: 1; }
 .grid.three { grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin-bottom: 12px; }
 .grid label { display: block; font-size: 13px; margin-bottom: 4px; }
-.grid select, .grid input[type=number], .grid input[type=text] { width: 100%; }
+.grid select, .grid input[type=text] { width: 100%; }
 fieldset.panel { border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; margin: 0 0 12px; }
 fieldset.panel legend { font-weight: 650; color: var(--ink); padding: 0 6px; }
 .named-row { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; flex-wrap: wrap; }
@@ -74,3 +74,9 @@ fieldset.panel legend { font-weight: 650; color: var(--ink); padding: 0 6px; }
 .style-shell .toggle-row small { display: block; margin-top: 3px; color: var(--text-secondary); font-size: var(--text-xs); font-weight: var(--weight-text); }
 .accent-row { display: flex; gap: 10px; align-items: center; } .accent-row > :first-child { flex: 1; min-width: 0; }
 .style-shell .accent-row input[type=color] { width: 44px; height: var(--row); padding: 2px; flex: none; }
+/* A slider and its value at the end of its track. */
+.slider { display: grid; grid-template-columns: minmax(0, 1fr) 4.5em; align-items: center; gap: 12px; margin: 2px 0 16px; }
+.slider input[type=range] { width: 100%; margin: 0; accent-color: var(--accent); }
+.slider output { text-align: right; color: var(--text-primary); font-size: var(--text-sm); font-weight: var(--weight-label);
+  font-variant-numeric: tabular-nums; white-space: nowrap; }
+.slider input:disabled + output { color: var(--text-tertiary); }

@@ -66,18 +66,28 @@ function guide() {
 // Lumen: the fields shown here; fixed light colours (set by an agent or the
 // style's JSON) are kept as they are.
 const LUMEN_RANGES = ['light', 'card_radius', 'card_margin', 'card_shadow'];
-const LUMEN_UNITS = {light: '%', card_shadow: '%', card_radius: ' px', card_margin: ' px'};
 let lumenKept = {};
 function fillLumen(value) {
   const all = {...(state?.guide?.lumen_defaults || {}), ...(value || {})};
   lumenKept = {light_colors: all.light_colors || {}};
-  for (const key of LUMEN_RANGES) { const node = $('lumen-' + key); if (node && all[key] !== undefined) { node.value = all[key]; showLumen(key); } }
+  for (const key of LUMEN_RANGES) { const node = $('lumen-' + key); if (node && all[key] !== undefined) { node.value = all[key]; sliderShown(node); } }
   if (all.follow_site !== undefined) $('lumen-follow_site').checked = all.follow_site;
   if (all.font) $('lumen-font').value = all.font;
   if (all.titles) $('lumen-titles').value = all.titles;
 }
-function showLumen(key) { $('lumen-' + key + '-value').textContent = $('lumen-' + key).value + LUMEN_UNITS[key]; }
-for (const key of LUMEN_RANGES) $('lumen-' + key).addEventListener('input', () => showLumen(key));
+// Every slider shows its value at the end of its track (design reviews,
+// 2026-12-02: values hid in the labels, and widths were number fields).
+function sliderShown(input) {
+  const out = input.closest('.slider')?.querySelector('output');
+  if (out) out.textContent = input.value + (input.dataset.unit || '');
+}
+function slidersShown() { for (const input of document.querySelectorAll('.slider input[type=range]')) sliderShown(input); }
+document.addEventListener('input', event => { if (event.target.matches?.('.slider input[type=range]')) sliderShown(event.target); }, true);
+function slider(input, unit) {
+  const wrap = document.createElement('div'), out = document.createElement('output');
+  input.type = 'range'; input.dataset.unit = unit; wrap.className = 'slider';
+  wrap.append(input, out); return wrap;
+}
 function collectLumen() {
   const value = {...lumenKept, follow_site: $('lumen-follow_site').checked, font: $('lumen-font').value, titles: $('lumen-titles').value};
   for (const key of LUMEN_RANGES) value[key] = Number($('lumen-' + key).value);
@@ -122,8 +132,10 @@ function layoutFields(layout, values = layout.values) {
   for (const [key, options] of Object.entries(layout.choices))
     grid.append(select('tab-' + key, layout.labels[key], options, values.tabs[key]));
   const width = document.createElement('input');
-  width.type = 'number'; width.min = layout.width[0]; width.max = layout.width[1]; width.value = values.tabs.vertical_width;
-  grid.append(field('tab-vertical_width', layout.labels.vertical_width + ' (px)', width));
+  const widthRow = slider(width, ' px');
+  width.min = layout.width[0]; width.max = layout.width[1]; width.step = 10; width.value = values.tabs.vertical_width;
+  const widthField = field('tab-vertical_width', layout.labels.vertical_width, width);
+  widthField.append(widthRow); widthRow.prepend(width); grid.append(widthField);
   grid.append(select('layout-density', 'Density', layout.densities.map(d => [d, d[0].toUpperCase() + d.slice(1)]), values.density));
   grid.append(select('layout-text_size', 'Browser text', layout.text_sizes.map(d => [d, d[0].toUpperCase() + d.slice(1)]), values.text_size));
   for (const key of layout.flags) {
@@ -140,7 +152,7 @@ function layoutFields(layout, values = layout.values) {
   $('sidebar-side').value = layoutEdit.sidebar.side;
   $('sidebar-width').min = layout.sidebar_range[0]; $('sidebar-width').max = layout.sidebar_range[1];
   $('sidebar-width').value = layoutEdit.sidebar.width;
-  renderToolbar(); renderMenus(); renderPanels();
+  renderToolbar(); renderMenus(); renderPanels(); slidersShown();
   layoutDirty = false; layoutShown = JSON.stringify(values);
 }
 let layoutEdit = null;
@@ -342,6 +354,7 @@ window.steedUI = {render(next) {
   if (!busy) flushPersonality();
   updateDirty();
   accentShown();
+  slidersShown();
   badges();
   return true;
 }};
