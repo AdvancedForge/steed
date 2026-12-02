@@ -105,6 +105,53 @@ class BrowserLayoutTests(unittest.TestCase):
         self.assertTrue(QToolTip.text().startswith("Passwords"))
         QToolTip.hideText()
 
+    def test_reader_view_shows_as_an_accent_reader_pill(self):
+        # Reader View's open state was a faint tint on the book (design
+        # review): open, the book is a pill reading "Reader" in the accent,
+        # inside the field beside the star; a click on it leaves.
+        from PyQt6.QtGui import QColor
+        from PyQt6.QtTest import QTest
+        from PyQt6.QtWidgets import QToolButton
+
+        window = self.window()
+        window.show()
+        bar = window.address_bar
+        field, pill = bar.address_input, bar.reader_pill
+        bar.set_url("https://example.org/article")
+        bar.set_reader(True)
+        self.assertTrue(bar.reader_action.isVisible())
+        self.assertFalse(pill.isVisible())
+        bar.set_reader(True, True)
+        self.assertFalse(bar.reader_action.isVisible())
+        self.assertTrue(pill.isVisible())
+        self.assertEqual(pill.text(), "Reader")
+        self.assertTrue(field.rect().contains(pill.geometry()))
+        self.assertGreaterEqual(field.textMargins().right(), pill.width())
+        star = next(
+            b
+            for b in field.findChildren(QToolButton)
+            if b.defaultAction() is bar.star_action
+        )
+        self.assertLessEqual(pill.geometry().right(), star.x())
+        sample = pill.grab().toImage().pixelColor(pill.width() - 5, pill.height() // 2)
+        accent = QColor(bar.colors["accent"])
+        self.assertLess(
+            max(
+                abs(sample.red() - accent.red()),
+                abs(sample.green() - accent.green()),
+                abs(sample.blue() - accent.blue()),
+            ),
+            24,
+        )
+        left = []
+        bar.reader_requested.connect(lambda: left.append(True))
+        QTest.mouseClick(pill, Qt.MouseButton.LeftButton)
+        self.assertEqual(left, [True])
+        bar.set_reader(True, False)
+        self.assertFalse(pill.isVisible())
+        self.assertTrue(bar.reader_action.isVisible())
+        self.assertEqual(field.textMargins().right(), 0)
+
     def test_a_new_window_starts_on_todays_defaults(self):
         window = self.window()
         self.assertEqual(

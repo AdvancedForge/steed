@@ -325,6 +325,13 @@ def toolbar_stylesheet(colors, density="comfortable"):
 }}
 #SteedToolbar QLineEdit:hover {{ border-color: {colors["border"]}; }}
 #SteedToolbar QLineEdit:focus {{ border: 2px solid {colors["accent"]}; padding: {2 if compact else 4}px 11px; }}
+#SteedToolbar QPushButton#ReaderPill {{
+  min-width: 0; max-width: 120px; min-height: 0; max-height: {button}px;
+  padding: 0 10px 0 8px; border: none;
+  background: {colors["accent"]}; color: {colors.get("on_accent") or "#ffffff"};
+  font-size: 12px; font-weight: 600;
+}}
+#SteedToolbar QPushButton#ReaderPill:hover {{ background: {mix(colors["accent"], colors["ink"], 0.15)}; }}
 """
         + tooltip_stylesheet(colors)
         + (

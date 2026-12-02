@@ -556,6 +556,16 @@ class AddressBar(QWidget):
         )
         self.reader_action.triggered.connect(self.reader_requested.emit)
         self.reader_action.setVisible(False)
+        # Open, the book becomes a pill reading "Reader" in the accent (its
+        # faint tint said nothing: design review); a click on it leaves.
+        self.reader_pill = QPushButton("Reader", self.address_input)
+        self.reader_pill.setObjectName("ReaderPill")
+        self.reader_pill.setAccessibleName("Leave Reader View")
+        self.reader_pill.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.reader_pill.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.reader_pill.clicked.connect(self.reader_requested.emit)
+        self.reader_pill.hide()
+        self.address_input.installEventFilter(self)
         self.site_kind = "search"
         self.passwords_btn = QPushButton()
         self.passwords_btn.setAccessibleName("Passwords")
@@ -923,7 +933,13 @@ class AddressBar(QWidget):
         # Both checked by name: a bar being torn down has lost its attributes
         # while its button still hears of it.
         completer = getattr(self, "completer", None)
-        if watched is getattr(self, "media_btn", None):
+        if (
+            watched is getattr(self, "address_input", None)
+            and event.type() == QEvent.Type.Resize
+            and getattr(self, "reader_open", False)
+        ):
+            self._place_reader_pill()
+        elif watched is getattr(self, "media_btn", None):
             if event.type() in (QEvent.Type.Enter, QEvent.Type.Leave):
                 self.media_hovered = event.type() == QEvent.Type.Enter
                 if self.media_shown and not self.media_playing:
@@ -1010,19 +1026,49 @@ class AddressBar(QWidget):
 
     def _update_reader(self) -> None:
         shown = self.reader_readable or self.reader_open
-        self.reader_action.setVisible(shown)
+        self.reader_action.setVisible(shown and not self.reader_open)
+        self.reader_pill.setVisible(self.reader_open)
+        self._place_reader_pill()
         if not shown:
             return
         colors = self.colors
-        self.reader_action.setIcon(
-            icon("book", colors["accent"] if self.reader_open else colors["muted"], 16)
+        self.reader_action.setIcon(icon("book", colors["muted"], 16))
+        self.reader_pill.setIcon(icon("book", colors.get("on_accent") or "#ffffff", 14))
+        self.reader_pill.setIconSize(QSize(14, 14))
+        tip = with_keys(
+            "Leave Reader View" if self.reader_open else "Reader View",
+            getattr(self, "keys", {}).get("reader", ""),
         )
-        self.reader_action.setToolTip(
-            with_keys(
-                "Leave Reader View" if self.reader_open else "Reader View",
-                getattr(self, "keys", {}).get("reader", ""),
-            )
+        self.reader_action.setToolTip(tip)
+        self.reader_pill.setToolTip(tip)
+
+    def _place_reader_pill(self) -> None:
+        """The Reader pill inside the field, left of its icons (the star);
+        the text stops short of it."""
+        from PyQt6.QtWidgets import QToolButton
+
+        field, pill = self.address_input, self.reader_pill
+        if not self.reader_open:
+            field.setTextMargins(0, 0, 0, 0)
+            return
+        pill.ensurePolished()
+        # Its icon, the word in its own (bold) font, and the padding.
+        words = pill.fontMetrics().horizontalAdvance(pill.text())
+        width = max(pill.sizeHint().width(), words + 14 + 6 + 18) + 4
+        height = max(18, field.height() - 10)
+        # Round ends whatever the field's height (density).
+        radius = f"border-radius: {height // 2}px;"
+        if pill.styleSheet() != radius:
+            pill.setStyleSheet(radius)
+        right = field.width() - 6
+        for button in field.findChildren(QToolButton):  # The field's icons.
+            if not button.isHidden() and button.x() > field.width() // 2:
+                right = min(right, button.x())
+        pill.setGeometry(
+            right - width - 2, (field.height() - height) // 2, width, height
         )
+        pill.raise_()
+        field.setTextMargins(0, 0, width + 6, 0)
 
     def show_keys(self, keys: dict) -> None:
         """Tooltips name the shortcuts the window's commands have now ("" for
@@ -1311,7 +1357,11 @@ class AddressBar(QWidget):
         glide.attach_field(self.address_input)
         glide.set_colors(colors)
         for button in self.findChildren(QPushButton):
-            if button.objectName() not in ("WarningBadge", "IncognitoBadge"):
+            if button.objectName() not in (
+                "WarningBadge",
+                "IncognitoBadge",
+                "ReaderPill",
+            ):
                 glide.attach(button)
 
     def show_paused(self, paused: bool) -> None:
