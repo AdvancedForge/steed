@@ -254,7 +254,7 @@ class HtmlMenu(QDialog):
             self.reject()
             return
         if command.get("action") == "settings":
-            self.close()
+            self.close_all()
             self.owner._open_settings(self.section)
             return
         if command.get("action") == "back" and len(self.stack) > 1:
@@ -300,9 +300,10 @@ class HtmlMenu(QDialog):
         if action.menu() is not None:
             self._open_child(action.menu(), point.y())
             return
-        self.close()
-        if self.parent_menu is not None and not self.parent_menu.closed:
-            self.parent_menu.close()
+        # Every panel closes, the ☰ menu under a sub-menu's sub-menu too
+        # (Tools → Extensions → Chrome Web Store loaded the store behind the
+        # still-open ☰ menu: power review, round 9).
+        self.close_all()
         # From the toolbar's ☰ a Steed page opens in a tab of its own, as in
         # Chrome and Firefox; from New Tab's ☰ (or a right-click menu) it
         # opens over the page, beside where you clicked.
@@ -311,6 +312,14 @@ class HtmlMenu(QDialog):
             action.trigger()
         finally:
             self.owner._menu_anchor = None
+
+    def close_all(self):
+        """Close this panel and every panel it came from."""
+        menu = self
+        while menu is not None:
+            if not menu.closed:
+                menu.close()
+            menu = menu.parent_menu
 
     def _open_child(self, menu, top):
         """A sub-menu opens as its own panel beside this one, never over it."""
