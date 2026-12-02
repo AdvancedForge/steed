@@ -31,6 +31,13 @@ main { padding: 16px 22px 28px; }
 .control { max-width: 100%; }
 .form-label { white-space: pre-wrap; overflow-wrap: break-word; width: 100%; max-width: 82ch; color: var(--muted); font-size: var(--text-sm); line-height: 1.55; }
 .form-label:empty { display: none; }
+/* A label sits 8px above the field it names (4px read as cramped: design
+   review). */
+.form-label + :is(input, textarea, select, .steed-select, .steed-segmented, .form-group, .tabs) { margin-top: 8px; }
+/* And 16px below a field before the next label, tabs or step. */
+:is(#controls, [role=tabpanel]) > :is(input, textarea, select, .steed-select, .steed-segmented, button.control, .tabs) + :is(.form-label, .tabs, .form-group),
+:is(#controls, [role=tabpanel]) > :is(input, textarea, select, .steed-select, .steed-segmented, button.control, .tabs) + .form-label:empty + :is(.form-label, .tabs, .form-group) { margin-top: 16px; }
+:is(#controls, [role=tabpanel]) > :is(input, textarea) + button.control { margin-top: 8px; }
 .control.image { display: block; max-height: 420px; object-fit: contain; margin: 12px auto; border-radius: var(--radius-control); }
 .control.image.icon { margin: 4px 0 0; border-radius: 0; }
 

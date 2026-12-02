@@ -213,7 +213,10 @@ A modal dialog (one you must answer before going back to the window, such
 as New Skill) dims the window behind it: `ui.html_dialog.Scrim` covers the
 window with a lightly blurred copy of it under `--scrim` (black at 40%),
 and casts the dialog's `--elevation-3` shadow on it. Dialogs that aren't
-modal (a bookmark bubble, a website's question) dim nothing.
+modal (a bookmark bubble, a website's question) dim nothing. In a dialog
+(`dialog.css`) a label sits 8px above the field it names, and a field has
+16px before the next label, tabs or row of buttons; a choice between two
+ways of doing one thing is tabs (New Skill: Write it / Describe it).
 
 ### Lists and empty states
 

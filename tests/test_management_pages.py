@@ -1072,6 +1072,44 @@ class ManagementPageTests(unittest.TestCase):
             lambda: not self.value(host, "document.body.classList.contains('dropping')")
         )
 
+    def test_new_skill_offers_its_two_ways_as_tabs_and_dims_the_window(self):
+        # Design review (Must): New Skill had no scrim, labels sat 4px above
+        # their fields, and its two ways (a box, then "Or describe it…")
+        # had no order.
+        from ui.html_dialog import Scrim
+
+        window, tab, host = self.opened("skills")
+        editor = host.source.new()
+        dialog = editor._html_host
+        self.ready(dialog)
+        self.assertTrue(dialog.isModal())
+        self.wait_for(lambda: any(s.isVisible() for s in window.findChildren(Scrim)))
+        self.assertEqual(
+            self.value(
+                dialog,
+                "[...document.querySelectorAll('[role=tab]')].map(t => t.textContent)",
+            ),
+            ["Write it", "Describe it"],
+        )
+        gap = (
+            "(() => { const label = [...document.querySelectorAll('.form-label')]"
+            ".find(p => p.textContent.startsWith('Name'));"
+            " return label.nextElementSibling.getBoundingClientRect().top"
+            " - label.getBoundingClientRect().bottom; })()"
+        )
+        self.assertAlmostEqual(self.value(dialog, gap), 8, delta=1)
+        self.value(dialog, "document.querySelectorAll('[role=tab]')[1].click(); true")
+        self.wait_for(lambda: editor.ways.currentIndex() == 1)
+        self.wait_for(
+            lambda: self.value(dialog, "document.body.innerText").count(
+                "Write it for me"
+            )
+        )
+        dialog.reject()
+        self.wait_for(
+            lambda: not any(s.isVisible() for s in window.findChildren(Scrim))
+        )
+
     def test_closing_a_page_in_the_settings_tab_goes_back_to_settings(self):
         window, tab, host = self.opened("settings")
         self.from_settings(host, "tab-groups")

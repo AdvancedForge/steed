@@ -11,7 +11,9 @@ from PyQt6.QtWidgets import (
     QListWidgetItem,
     QPlainTextEdit,
     QPushButton,
+    QTabWidget,
     QVBoxLayout,
+    QWidget,
 )
 
 from ui.html_dialog import HtmlSettingsDialog
@@ -41,23 +43,35 @@ class SkillEditor(HtmlSettingsDialog):
         self.name = QLineEdit(skill.get("name", ""))
         self.name.setPlaceholderText("Summarize this page")
         layout.addWidget(self.name)
-        layout.addWidget(QLabel("What to ask your assistant"))
+        # Its two ways, one at a time: write what to ask, or describe it and
+        # let your assistant write it (a box, then an "Or describe it…" line,
+        # had no order: design review).
+        self.ways = QTabWidget()
+        written = QWidget()
+        write_layout = QVBoxLayout(written)
+        write_layout.addWidget(QLabel("What to ask your assistant"))
         self.ask = QPlainTextEdit(skill.get("ask", ""))
         self.ask.setPlaceholderText(
             "Summarize this page in five short bullets, then say what I should do."
         )
-        layout.addWidget(self.ask)
-        builder = QHBoxLayout()
-        self.describe = QLineEdit()
-        self.describe.setPlaceholderText(
-            "Or describe it and let your assistant write it, e.g. turn recipes into a shopping list"
+        write_layout.addWidget(self.ask)
+        self.ways.addTab(written, "Write it")
+        described = QWidget()
+        describe_layout = QVBoxLayout(described)
+        describe_layout.addWidget(
+            QLabel("What it should do (your assistant writes what to ask)")
         )
-        builder.addWidget(self.describe, 1)
+        self.describe = QLineEdit()
+        self.describe.setPlaceholderText("Turn recipes into a shopping list")
+        # Enter writes it (Save would keep an empty skill).
+        self.describe.returnPressed.connect(self.write_for_me)
+        describe_layout.addWidget(self.describe)
         write = QPushButton("Write it for me")
         write.clicked.connect(self.write_for_me)
-        builder.addWidget(write)
-        layout.addLayout(builder)
-        # What Write it for me is doing, right under it.
+        describe_layout.addWidget(write)
+        self.ways.addTab(described, "Describe it")
+        layout.addWidget(self.ways)
+        # What Write it for me is doing, under both ways.
         self.write_status = QLabel("")
         self.write_status.setWordWrap(True)
         self.write_status.setProperty("role", "note")
@@ -135,6 +149,7 @@ class SkillEditor(HtmlSettingsDialog):
 
     def _written(self, text):
         self.ask.setPlainText(text.strip())
+        self.ways.setCurrentIndex(0)  # What it wrote, to check.
         if not self.name.text().strip():
             self.name.setText(self.describe.text().strip()[:60].capitalize())
         self.write_status.setText("Check it, change it if you like, then Save.")
@@ -226,6 +241,9 @@ class SkillsDialog(HtmlSettingsDialog):
 
     def new(self):
         editor = SkillEditor(self.window)
+        # Answered before the window goes on: it dims the window behind it
+        # (it floated loose over a page you could still use: design review).
+        editor.setWindowModality(Qt.WindowModality.WindowModal)
         self.window._present_dialog(editor, modal=False)
         return editor
 
@@ -233,6 +251,7 @@ class SkillsDialog(HtmlSettingsDialog):
         skill = self.selected()
         if skill is not None:
             editor = SkillEditor(self.window, skill)
+            editor.setWindowModality(Qt.WindowModality.WindowModal)
             self.window._present_dialog(editor, modal=False)
             return editor
         return None
