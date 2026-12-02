@@ -875,7 +875,8 @@ class ManagementPageTests(unittest.TestCase):
         window.profile_manager.registry.start_pages.add_bookmark(
             profile, self.origin + "/behind", "Behind"
         )
-        row = "document.querySelector('tr[data-row]')"
+        # A bookmark's row (the folders are rows too, on the left).
+        row = "document.querySelector('tr[data-row][draggable=true]')"
         self.wait_for(lambda: self.value(host, f"!!{row}"))
         count = len(window.tabs)
         self.value(
@@ -1042,8 +1043,9 @@ class ManagementPageTests(unittest.TestCase):
         host = tab.workspace_controller
         self.ready(host)
         self.wait_for(lambda: host.source.items.count() == 1)
+        bookmark = "tr[data-row][draggable=true]"  # Not a folder's row.
         self.wait_for(
-            lambda: self.value(host, "!!document.querySelector('tr[data-row]')")
+            lambda: self.value(host, f"!!document.querySelector('{bookmark}')")
         )
         places = []
         with patch(
@@ -1052,7 +1054,7 @@ class ManagementPageTests(unittest.TestCase):
             # A right-click on the row, as the page gets it.
             x, y = self.value(
                 host,
-                "(() => { const row = document.querySelector('tr[data-row]');"
+                f"(() => {{ const row = document.querySelector('{bookmark}');"
                 " const box = row.getBoundingClientRect();"
                 " const x = Math.round(box.left + 40), y = Math.round(box.top + 5);"
                 " row.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true,"
