@@ -931,21 +931,21 @@ class SettingsDialog(QDialog):
             elif action in ("chat_effort", "chat_replies"):
                 from services import agent_provider
 
-                offered = (
-                    agent_provider.EFFORTS
-                    if action == "chat_effort"
-                    else agent_provider.REPLIES
-                )
+                effort = action == "chat_effort"
+                offered = agent_provider.EFFORTS if effort else agent_provider.REPLIES
                 if command["value"] not in dict(offered):
                     raise ValueError("Choose one of the offered answers.")
-                self.config.set(action, command["value"])
+                if effort:
+                    self.config.set("chat_effort", command["value"])
+                else:
+                    self.config.set("chat_replies", command["value"])
                 self._notice = "Saved. New chats start with it."
             elif action == "quick_effort":
                 from services import agent_once
 
                 if command["value"] not in dict(agent_once.EFFORTS):
                     raise ValueError("Choose how hard quick jobs think.")
-                self.config.set(agent_once.QUICK_EFFORT, command["value"])
+                self.config.set("quick_job_effort", command["value"])
                 self._notice = "Saved."
             elif action == "quick_jobs":
                 from services import agent_once

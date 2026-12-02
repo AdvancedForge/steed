@@ -378,9 +378,21 @@ SETTINGS = (
     S("agent_cost_alert", "float", 5.0,
       "Tell you when a day's reported agent cost passes this many US dollars; 0: never.",
       low=0, high=1000, agents=True),
+    S("agent_long_chat_note", "int", 250_000,
+      "Say once in a chat when it passes this many tokens (a quiet line with New chat); 0: never.",
+      low=0, high=10_000_000, agents=True),
+    S("chat_effort", "choice", "",
+      "How hard new Claude Code and Codex chats think; empty: as each agent is set.",
+      choices=_module_choices("services.agent_provider", "EFFORTS"), agents=True),
+    S("chat_replies", "choice", "",
+      "How long new Claude Code and Codex chats answer; empty: as each agent writes them.",
+      choices=_module_choices("services.agent_provider", "REPLIES"), agents=True),
     S("watch_agent", "text", "",
       "The assistant quick jobs (watches, summaries) use; empty: your sidebar agent.",
       fixed=True),
+    S("quick_job_effort", "choice", "",
+      "How hard quick jobs think; empty: as each agent is set.",
+      choices=_module_choices("services.agent_once", "EFFORTS"), agents=True),
     # Agent permissions (steed:access)
     S("agent_own_web_search", "choice", "on",
       "Whether Codex and Claude Code search the web with their own tools, outside Steed.",
@@ -409,6 +421,10 @@ SETTINGS = (
     S("claude_code_tools", "object", "browsing",
       "The tools Claude Code brings to new chats: browsing, all, or your own list.",
       page="agents", agents=True),
+    S("codex_extras", "choice", "browsing",
+      "What Codex brings to new chats besides its tools; browsing leaves out skills, goals and image making.",
+      choices=_module_choices("services.codex_provider", "EXTRAS"), page="agents",
+      agents=True),
     S("agent_models", "object", {}, "The model each agent uses.", page="agents"),
     S("acp_agents", "object", [], "Other agents (ACP) you added: name and command.",
       page="agents"),
@@ -585,7 +601,9 @@ BY_KEY = {setting.key: setting for setting in (*SETTINGS, *RECORDS)}
 ELEMENTS = {
     "agent_chat_cost_ask": "chat_cost_ask",
     "agent_cost_alert": "day_cost_alert",
+    "agent_long_chat_note": "long_chat_note",
     "watch_agent": "quick_jobs",
+    "quick_job_effort": "quick_effort",
 }
 # Steed's pages and dialogs a row may lead to, by what people call them.
 PLACES = {
