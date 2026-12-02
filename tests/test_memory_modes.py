@@ -1038,6 +1038,18 @@ class MemoryModeTests(unittest.TestCase):
         self.settle(1)
         self.assertEqual(webengine.tab_state(tab.page()), webengine.UNLOADED)
         self.assertEqual(webengine.renderer_pid(tab.page()), 0)
+        # Another of Steed's pages in its place: it stays gone.
+        self.window._show_workspace_in(tab, "downloads")
+        self.settle(0.5)
+        self.assertTrue(tab.page_released)
+        self.assertEqual(webengine.renderer_pid(tab.page()), 0)
+        # A closed one is not loaded again on its way out.
+        closing = self.window._new_tab(url="steed:history", return_tab=True)
+        self.wait(lambda: closing.page_released)
+        page = closing.page()
+        with patch.object(webengine, "wake", wraps=webengine.wake) as woken:
+            self.window._close_tab(self.window.tabs.index(closing))
+        self.assertFalse(any(c.args[0] is page for c in woken.call_args_list))
         # Left for a website, the tab's own page is back and loads it.
         self.window._navigate_tab_to_url(tab, "about:blank#web")
         self.wait(lambda: tab.page().url().toString() == "about:blank#web")

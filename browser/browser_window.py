@@ -566,11 +566,8 @@ class BrowserTab(webengine.View):
         empty page under one of Steed's pages let go, that page's own."""
         if self.page_released:
             surface = getattr(self.workspace_controller, "surface", None)
-            return (
-                webengine.UNLOADED
-                if getattr(surface, "asleep", False)
-                else (webengine.ACTIVE)
-            )
+            asleep = getattr(surface, "asleep", False)
+            return webengine.UNLOADED if asleep else webengine.ACTIVE
         return webengine.tab_state(self.page())
 
     def cover_while_waking(self):
@@ -5391,7 +5388,7 @@ class BrowserWindow(QMainWindow):
         if current:
             tab.workspace_back = [*getattr(tab, "workspace_back", []), current][-50:]
         tab.workspace_forward = []
-        self._detach_workspace(tab)
+        self._detach_workspace(tab, keep_page=False)
         self._embed_workspace(tab, name)
         self._schedule_tab_save()
 
@@ -5408,7 +5405,7 @@ class BrowserWindow(QMainWindow):
         name = steps.pop()
         setattr(tab, source, steps)
         setattr(tab, other, [*getattr(tab, other, []), tab.workspace_name])
-        self._detach_workspace(tab)
+        self._detach_workspace(tab, keep_page=False)
         self._embed_workspace(tab, name)
         self._focus_tab_content(tab, field=True)
         self._schedule_tab_save()
@@ -6239,7 +6236,7 @@ class BrowserWindow(QMainWindow):
                 host = tab.workspace_controller
                 if getattr(getattr(host, "source", None), "page_unavailable", False):
                     name = tab.workspace_name
-                    self._detach_workspace(tab)
+                    self._detach_workspace(tab, keep_page=False)
                     self._embed_workspace(tab, name)
                 else:
                     host.surface.reload()
@@ -10753,7 +10750,7 @@ class BrowserWindow(QMainWindow):
         window = tab.browser_window
         window.permission_bubbles.page_gone(tab.page())
         window.devtools.close(tab)
-        window._detach_workspace(tab)
+        window._detach_workspace(tab, keep_page=False)  # It closes.
         window._return_agent_sidebar(tab)
         if window.web_chat_dock and window.web_chat_dock.view is tab:
             window.web_chat_dock.release()
@@ -11462,14 +11459,17 @@ class BrowserWindow(QMainWindow):
             self.settings_dialog.open_section(section)
         self._focus_tab_content(home, field=True)
 
-    def _detach_workspace(self, tab):
+    def _detach_workspace(self, tab, keep_page=True):
+        """keep_page: the tab's own page is needed again (False when another
+        of Steed's pages takes this one's place, or the tab closes)."""
         controller = tab.workspace_controller
         name = tab.workspace_name
         if name is None:
             return
-        from ui import page_sleep
+        if keep_page:
+            from ui import page_sleep
 
-        page_sleep.keep_under(tab)  # The tab's own page is needed again.
+            page_sleep.keep_under(tab)
         if self.find_bar._page is controller.surface.page:
             self.find_bar.set_page(None)
         tab.workspace_name = tab.workspace_controller = tab.native_panel = None
