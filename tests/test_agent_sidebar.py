@@ -167,6 +167,33 @@ class AgentSidebarTests(unittest.TestCase):
             sidebar.state["activity"]["model"], "Model: GPT-6.1 Terra · openai"
         )
 
+    def test_a_chat_back_on_its_default_shows_the_default_once(self):
+        # Codex and ACP agents go back to their default by its name: the
+        # chip shows the default's entry, not the name again beside it.
+        from services import agent_models
+
+        window, sidebar = self.sidebar()
+        self.connect_task(sidebar)
+        providers = window.profile_manager.registry.agent_providers
+        agent_models.remember_list(
+            window.config,
+            "codex",
+            [("gpt-6.2-sol", "GPT-6.2-Sol"), ("gpt-6.2-astra", "GPT-6.2-Astra")],
+            "gpt-6.2-sol",
+        )
+        with (
+            patch.object(sidebar, "chat_agent", return_value="codex"),
+            patch.object(
+                providers, "chat_model", return_value="gpt-6.2-sol", create=True
+            ),
+        ):
+            sidebar.refresh()
+        self.assertEqual(sidebar.state["chat_model"], "")
+        self.assertEqual(
+            sidebar.state["chat_models"],
+            [["", "GPT-6.2 Sol (default)"], ["gpt-6.2-astra", "GPT-6.2 Astra"]],
+        )
+
     def test_the_agent_for_new_chats_is_remembered_after_a_restart(self):
         from browser.config import Config
         from services import agent_models

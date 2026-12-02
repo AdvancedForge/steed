@@ -558,7 +558,17 @@ class AgentSidebar(QDockWidget):
             if key != OTHER_MODEL
         ]
         if model and model not in {key for key, _ in found}:
-            found.append([model, model])
+            from services import agent_models
+
+            config = self._config()
+            if config is not None and model == agent_models.default_model(
+                config, agent
+            ):
+                # Back to the agent's default (Codex and ACP agents take it
+                # by name): the default's own entry, listed once.
+                model = ""
+            else:
+                found.append([model, model])
         return {
             "chat_model": model,
             "chat_models": found if len(found) > 1 else [],
