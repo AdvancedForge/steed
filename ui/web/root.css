@@ -5,7 +5,7 @@
   --soft: #edf1fc; --green: #198263; --green-soft: #e8f5ef;
   --warning: #805016; --warning-bg: #fff4df; --error: #a33840; --error-bg: #fff0f0;
   --shadow: 0 3px 16px #1c315908;
-  font: 14px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: var(--text-sm)/1.55 var(--font-ui);
 }
 /* :where() keeps the dark palette as specific as plain :root rules, so the
    later ones (Style's colours, your own CSS) win in both themes. */
@@ -46,6 +46,8 @@
   --danger: var(--error); --danger-soft: var(--error-bg);
   --warning-soft: var(--warning-bg);
   --success: var(--green); --success-soft: var(--green-soft);
+  /* The light that lights edges and gloss, and a switch's knob. */
+  --sheen: #fff; --knob: #fff;
   /* What an agent made or is doing: a warm violet of its own. */
   --agent: #6a3fc4; --agent-soft: color-mix(in srgb, var(--agent) 14%, transparent);
   /* Shapes: chips and checks, controls and rows, menus and cards, dialogs

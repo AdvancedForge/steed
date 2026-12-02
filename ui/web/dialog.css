@@ -7,47 +7,47 @@ body { background: var(--bg); --line: color-mix(in srgb, var(--border) 80%, tran
 /* ---- Header ---- */
 .dialog-header { position: sticky; top: 0; z-index: 3; display: flex; align-items: flex-end; justify-content: space-between;
   gap: 20px; padding: 16px 22px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
-.dialog-header h1 { font-size: 20px; font-weight: 680; letter-spacing: -.4px; line-height: 1.2; }
-#scope { color: var(--muted); font-size: var(--text-xs); font-weight: 650; letter-spacing: .06em; text-transform: uppercase; margin: 0 0 4px; }
-#close { flex: none; display: grid; place-items: center; width: 34px; height: 34px; min-height: 34px; padding: 0; border-radius: 50%;
-  border-color: transparent; background: transparent; color: var(--muted); font-size: 22px; font-weight: 400; line-height: 1; }
+.dialog-header h1 { font-size: var(--text-xl); font-weight: var(--weight-display); letter-spacing: -.4px; line-height: 1.2; }
+#scope { color: var(--muted); font-size: var(--text-xs); font-weight: var(--weight-label); letter-spacing: .06em; text-transform: uppercase; margin: 0 0 4px; }
+#close { flex: none; display: grid; place-items: center; width: 34px; height: 34px; min-height: 34px; padding: 0; border-radius: var(--radius-full);
+  border-color: transparent; background: transparent; color: var(--muted); font-size: var(--text-xl); font-weight: var(--weight-text); line-height: 1; }
 #close:hover:enabled { background: var(--soft); color: var(--ink); border-color: transparent; }
-#new-tab { flex: none; min-height: 34px; padding: 0 14px; border-radius: 999px; border-color: transparent;
-  background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; }
+#new-tab { flex: none; min-height: 34px; padding: 0 14px; border-radius: var(--radius-full); border-color: transparent;
+  background: transparent; color: var(--muted); font-size: var(--text-sm); font-weight: var(--weight-label); }
 #new-tab:hover:enabled { background: var(--soft); color: var(--ink); border-color: transparent; }
 
 /* ---- Page body ---- */
 main { padding: 16px 22px 28px; }
 /* Until the dialog has drawn what it holds (a busy engine can take seconds). */
-#controls > .loading { color: var(--muted); font-size: 13.5px; margin: 4px 0; }
-#error { background: var(--error-bg); color: var(--error); padding: 12px 14px; border-radius: 12px; margin-bottom: 14px; }
+#controls > .loading { color: var(--muted); font-size: var(--text-sm); margin: 4px 0; }
+#error { background: var(--error-bg); color: var(--error); padding: 12px 14px; border-radius: var(--radius-control); margin-bottom: 14px; }
 .form-group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0; } .form-group .form-group { width: 100%; }
 .form-group > div { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.form-group h2 { width: 100%; font-size: 15px; font-weight: 650; letter-spacing: -.2px; margin: 0; }
+.form-group h2 { width: 100%; font-size: var(--text-md); font-weight: var(--weight-label); letter-spacing: -.2px; margin: 0; }
 .form-group > h2:empty { display: none; }
 /* A section with a heading is a card. */
 .form-group:has(> h2:not(:empty)) { padding: 16px 18px; background: var(--surface); border: 1px solid var(--line);
-  border-radius: 14px; box-shadow: var(--shadow); }
+  border-radius: var(--radius-card); box-shadow: var(--shadow); }
 .control { max-width: 100%; }
-.form-label { white-space: pre-wrap; overflow-wrap: break-word; width: 100%; max-width: 82ch; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.form-label { white-space: pre-wrap; overflow-wrap: break-word; width: 100%; max-width: 82ch; color: var(--muted); font-size: var(--text-sm); line-height: 1.55; }
 .form-label:empty { display: none; }
-.control.image { display: block; max-height: 420px; object-fit: contain; margin: 12px auto; border-radius: 10px; }
+.control.image { display: block; max-height: 420px; object-fit: contain; margin: 12px auto; border-radius: var(--radius-control); }
 .control.image.icon { margin: 4px 0 0; border-radius: 0; }
 
 /* ---- Fields ---- */
-input, textarea, select { color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; font: inherit; }
+input, textarea, select { color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-control); font: inherit; }
 input, textarea { padding: 9px 12px; }
 select { min-height: 38px; padding: 8px 12px; }
 input[type=text], input[type=password], input[type=number], textarea, .table-wrap, .tabs { width: 100%; }
 input[type=text], input[type=password], input[type=number] { min-height: 38px; }
 input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
-textarea { min-height: 110px; resize: vertical; line-height: 1.5; } textarea[readonly] { font: 12px/1.55 ui-monospace, monospace; background: var(--soft); resize: none; }
-.check { display: flex; width: fit-content; align-items: center; gap: 9px; font-size: 13.5px; font-weight: 500; margin: 0; color: var(--ink); }
+textarea { min-height: 110px; resize: vertical; line-height: 1.5; } textarea[readonly] { font: var(--text-xs)/1.55 ui-monospace, monospace; background: var(--soft); resize: none; }
+.check { display: flex; width: fit-content; align-items: center; gap: 9px; font-size: var(--text-sm); font-weight: var(--weight-text); margin: 0; color: var(--ink); }
 input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; vertical-align: -3px; margin: 0 8px 0 0; }
 
 /* ---- Buttons ---- */
-button.control, .table-paging button { min-height: 34px; padding: 6px 14px; border-radius: 10px; font-size: 13px; font-weight: 580;
+button.control, .table-paging button { min-height: 34px; padding: 6px 14px; border-radius: var(--radius-control); font-size: var(--text-sm); font-weight: var(--weight-label);
   background: transparent; border: 1px solid var(--border); color: var(--ink); }
 button.control:hover:enabled, .table-paging button:hover:enabled { background: var(--soft); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
 button.control[data-tone=danger] { color: var(--error); border-color: color-mix(in srgb, var(--error) 35%, var(--border)); }
@@ -59,27 +59,27 @@ button.control:disabled { opacity: .45; border-color: var(--border); }
 /* Full pages close with the header's ✕; their own Close buttons repeat it. */
 .workspace-page button.control[data-tone=close] { display: none; }
 /* On/off buttons: a switch and its label. */
-button.control.toggle { display: inline-flex; align-items: center; gap: 10px; border-color: transparent; padding-left: 0; font-weight: 550; }
-button.control.toggle::before { content: ""; flex: none; width: 34px; height: 20px; border-radius: 10px; background: var(--border);
+button.control.toggle { display: inline-flex; align-items: center; gap: 10px; border-color: transparent; padding-left: 0; font-weight: var(--weight-label); }
+button.control.toggle::before { content: ""; flex: none; width: 34px; height: 20px; border-radius: var(--radius-control); background: var(--border);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); transition: background .2s;
-  background-image: radial-gradient(circle at 10px 10px, #fff 7px, transparent 7.5px); }
+  background-image: radial-gradient(circle at 10px 10px, var(--knob) 7px, transparent 7.5px); }
 button.control.toggle[aria-pressed=true]::before { background-color: var(--accent);
-  background-image: radial-gradient(circle at 24px 10px, #fff 7px, transparent 7.5px); }
+  background-image: radial-gradient(circle at 24px 10px, var(--knob) 7px, transparent 7.5px); }
 button.control.toggle:hover:enabled { background: var(--row-hover); border-color: transparent; }
 
 /* ---- Tabs (sections of a page) ---- */
 .tabs > nav { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 4px; padding: 4px; margin-bottom: 14px; background: var(--surface);
-  border: 1px solid var(--line); border-radius: 12px; }
-.tabs > nav button { min-height: 30px; padding: 4px 12px; border-radius: 8px; border-color: transparent; background: transparent;
-  font-size: 13px; font-weight: 560; color: var(--muted); }
+  border: 1px solid var(--line); border-radius: var(--radius-control); }
+.tabs > nav button { min-height: 30px; padding: 4px 12px; border-radius: var(--radius-control); border-color: transparent; background: transparent;
+  font-size: var(--text-sm); font-weight: var(--weight-label); color: var(--muted); }
 .tabs > nav button:hover:enabled { background: var(--row-hover); color: var(--ink); border-color: transparent; }
 .tabs > nav button[aria-selected=true] { color: var(--ink); background: var(--soft); border-color: transparent; }
 
 /* ---- Tables ---- */
-.table-wrap { overflow: auto; max-height: 360px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); margin: 6px 0; }
-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.table-wrap { overflow: auto; max-height: 360px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); margin: 6px 0; }
+table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
 th { text-align: left; position: sticky; top: 0; z-index: 1; background: var(--surface); color: var(--muted); font-size: var(--text-xs);
-  font-weight: 650; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
+  font-weight: var(--weight-label); letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
 td, th { padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 td { white-space: pre-wrap; overflow-wrap: break-word; }
 td.long { overflow-wrap: anywhere; min-width: 16ch; }
@@ -99,17 +99,17 @@ tbody tr.drop-into { background: color-mix(in srgb, var(--accent) 24%, transpare
 .form-group[data-role=panes] > div > .table-wrap:last-child { flex: 1; width: auto; }
 /* A heading over the rows under it (History's Today, Yesterday, a date). */
 tbody tr.row-heading { cursor: default; } tbody tr.row-heading:hover { background: none; }
-tr.row-heading th { position: static; padding: 16px 12px 6px; color: var(--ink); font-size: 13px; font-weight: 680;
+tr.row-heading th { position: static; padding: 16px 12px 6px; color: var(--ink); font-size: var(--text-sm); font-weight: var(--weight-display);
   letter-spacing: 0; text-transform: none; background: var(--surface); }
 tbody tr:first-child.row-heading th { padding-top: 10px; }
-.row-button { min-height: 24px; padding: 0 7px; margin-right: 6px; border-radius: 6px; font-size: 12px; }
-.row-count { font-size: 12px; color: var(--muted); margin: 8px 12px; }
+.row-button { min-height: 24px; padding: 0 7px; margin-right: 6px; border-radius: var(--radius-chip); font-size: var(--text-xs); }
+.row-count { font-size: var(--text-xs); color: var(--muted); margin: 8px 12px; }
 .table-paging { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-top: 1px solid var(--line); }
 .table-paging .row-count { flex: 1; }
 /* Nothing in it yet: a quiet empty state instead of a header over nothing. */
 .table-wrap.empty table { display: none; }
 .table-wrap.empty .table-paging { justify-content: center; border-top: 0; padding: 26px 12px; }
-.table-wrap.empty .row-count { flex: none; font-size: 13px; }
+.table-wrap.empty .row-count { flex: none; font-size: var(--text-sm); }
 
 /* ---- Footer (Save / Cancel) ---- */
 /* A bar along the bottom edge, as in Chrome: what scrolls goes under it and
@@ -128,20 +128,20 @@ body:not(.workspace-page) .dialog-main { overflow-y: clip; }
 .dialog-main { min-width: 0; }
 body.workspace-page { display: block; }
 /* The same heading as Steed's other full pages (Settings, Style, Passwords). */
-.workspace-page .dialog-header h1 { font-size: 30px; letter-spacing: -.6px; }
+.workspace-page .dialog-header h1 { font-size: var(--text-2xl); letter-spacing: -.6px; }
 #workspace-nav { padding: 18px 10px 24px; background: var(--surface); border-right: 1px solid var(--line); height: 100vh;
   position: sticky; top: 0; overflow: auto; scrollbar-gutter: stable; }
 /* The sidebar's scroll bar shows only while the pointer is over it. */
 #workspace-nav:not(:hover)::-webkit-scrollbar-thumb { background: transparent; }
-#workspace-nav h2 { color: var(--muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin: 18px 12px 6px; }
+#workspace-nav h2 { color: var(--muted); font-size: var(--text-xs); font-weight: var(--weight-display); letter-spacing: .08em; text-transform: uppercase; margin: 18px 12px 6px; }
 #workspace-nav h2:first-child { margin-top: 4px; }
 #workspace-nav button { position: relative; display: block; width: 100%; min-height: 32px; text-align: left; background: transparent;
-  border-color: transparent; border-radius: 8px; font-size: 13.5px; font-weight: 500; padding: 6px 12px; color: var(--ink);
+  border-color: transparent; border-radius: var(--radius-control); font-size: var(--text-sm); font-weight: var(--weight-text); padding: 6px 12px; color: var(--ink);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #workspace-nav button:hover:enabled { background: var(--row-hover); border-color: transparent; }
-#workspace-nav button[aria-current=page] { background: var(--soft); color: var(--accent); font-weight: 620; border-color: transparent; }
+#workspace-nav button[aria-current=page] { background: var(--soft); color: var(--accent-text); font-weight: var(--weight-label); border-color: transparent; }
 #workspace-nav button[aria-current=page]::before { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px;
-  border-radius: 2px; background: var(--accent); }
+  border-radius: var(--radius-chip); background: var(--accent); }
 .workspace-page .dialog-header > div, .workspace-page main { width: 100%; max-width: var(--page-width); }
 /* The title lines up with the page below; the ✕ sits in the corner. */
 .workspace-page .dialog-header { display: block; padding: 22px 36px 14px; }
@@ -155,12 +155,12 @@ body.workspace-page { display: block; }
 
 /* ---- Small popups (compact) ---- */
 .compact-page .dialog-header { padding: 12px 14px 10px; gap: 8px; }
-.compact-page .dialog-header h1 { font-size: 16px; }
+.compact-page .dialog-header h1 { font-size: var(--text-lg); }
 .compact-page main { padding: 10px 14px 18px; }
 .compact-page .form-group { gap: 7px; margin: 10px 0; }
 .compact-page .form-group:has(> h2:not(:empty)) { padding: 12px 14px; }
 .compact-page .control { min-width: 0; }
-.compact-page button.control { padding: 6px 10px; font-size: 12.5px; }
+.compact-page button.control { padding: 6px 10px; font-size: var(--text-xs); }
 .compact-page .table-wrap { max-height: 45vh; }
 
 #workspace-picker { display: none; max-width: 100%; margin-top: 8px; }
@@ -174,21 +174,21 @@ body.workspace-page { display: block; }
 
 /* What a dialog acts on (a watched price, a page), set apart from its
    instructions; and the quiet small print under a form. */
-.control[data-role=quote] { margin: 4px 0 14px; padding: 12px 16px; border-radius: 12px; font-size: 15px; font-weight: 560;
+.control[data-role=quote] { margin: 4px 0 14px; padding: 12px 16px; border-radius: var(--radius-control); font-size: var(--text-md); font-weight: var(--weight-label);
   color: var(--ink); background: color-mix(in srgb, var(--accent) 10%, var(--surface));
   box-shadow: inset 3px 0 0 var(--accent); white-space: pre-line; }
-.control[data-role=note] { color: var(--muted); font-size: 12.5px; }
+.control[data-role=note] { color: var(--muted); font-size: var(--text-xs); }
 /* What something gave (an automation's run), to read: ink, as written. */
-.control[data-role=result] { color: var(--ink); font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+.control[data-role=result] { color: var(--ink); font-size: var(--text-md); line-height: 1.6; white-space: pre-wrap; }
 
 /* A card: one large choice, its title and a line saying what it is. */
 .control.button[data-role=card] { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
-  width: 100%; max-width: none; min-height: 0; margin: 0 0 8px; padding: 14px 44px 14px 16px; border-radius: 18px; text-align: left;
+  width: 100%; max-width: none; min-height: 0; margin: 0 0 8px; padding: 14px 44px 14px 16px; border-radius: var(--radius-card); text-align: left;
   background: var(--surface); border: 1px solid var(--line); box-shadow: var(--lift, var(--shadow)); }
 .control.button[data-role=card]::after { content: "›"; position: absolute; right: 18px; top: 50%; translate: 0 -50%;
-  color: var(--muted); font-size: 22px; font-weight: 400; }
-.control.button[data-role=card] strong { font-size: 14.5px; font-weight: 650; color: var(--ink); }
-.control.button[data-role=card] small { font-size: 12.5px; font-weight: 450; line-height: 1.45; color: var(--muted); white-space: normal; }
+  color: var(--muted); font-size: var(--text-xl); font-weight: var(--weight-text); }
+.control.button[data-role=card] strong { font-size: var(--text-md); font-weight: var(--weight-label); color: var(--ink); }
+.control.button[data-role=card] small { font-size: var(--text-xs); font-weight: var(--weight-text); line-height: 1.45; color: var(--muted); white-space: normal; }
 .control.button[data-role=card]:hover:enabled { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); transform: translateY(-1px); }
 
 /* Text runs as wide as the fields it explains, and sections breathe. */
@@ -212,7 +212,7 @@ button.control.primary[data-tone=quiet] { background: var(--accent); color: var(
    Tab moves it (dialog.js). */
 button.control[data-resting="true"]:focus-visible { outline: none; }
 /* A status that needs doing something about. */
-.control[data-role=warning] { padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 550;
+.control[data-role=warning] { padding: 10px 14px; border-radius: var(--radius-control); font-size: var(--text-sm); font-weight: var(--weight-label);
   background: color-mix(in srgb, var(--accent) 10%, var(--surface)); color: var(--ink);
   border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); }
 

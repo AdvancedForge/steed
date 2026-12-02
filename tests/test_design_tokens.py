@@ -299,6 +299,43 @@ class TokenTests(unittest.TestCase):
         self.assertNotIn("--accent-text", styles.css("global"))
 
 
+# The stylesheets every Steed surface shares: values come from the tokens.
+SHARED = ("theme.css", "lumen.css", "dialog.css")
+
+
+def stray_values(css):
+    """Raw colours, radii, font sizes and weights outside token definitions."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    css = re.sub(r"--[\w-]+\s*:[^;}]*", "", css)  # Token definitions.
+    found = re.findall(
+        r"#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|(?<![-\w])(?:white|black)(?![-\w])", css
+    )
+    for value in re.findall(r"border(?:-\w+-\w+)?-radius:\s*([^;}]+)", css):
+        if not all(
+            part in ("0", "inherit") or part.startswith("var(--radius-")
+            for part in value.split()
+        ):
+            found.append("radius " + value)
+    found += re.findall(r"font-size:\s*(?!0[;}\s])\d[^;}]*", css)
+    found += re.findall(r"(?<![-\w])font:\s*\d[^;}]*", css)
+    found += re.findall(r"font-weight:\s*\d+", css)
+    return found
+
+
+class SharedStyleTests(unittest.TestCase):
+    def test_shared_css_takes_its_values_from_the_tokens(self):
+        for name in SHARED:
+            self.assertEqual(stray_values((WEB / name).read_text()), [], name)
+
+    def test_your_palette_still_reaches_every_role(self):
+        # Style's own colours (and your CSS) set the palette names; the
+        # roles follow them.
+        values = theme(False, {"ink": "#101010", "bg": "#fafafa", "accent": "#0a7d33"})
+        self.assertEqual(hex_color(resolve(values, "var(--text-primary)")), "#101010")
+        self.assertEqual(hex_color(resolve(values, "var(--canvas)")), "#fafafa")
+        self.assertEqual(hex_color(resolve(values, "var(--accent-fill)")), "#0a7d33")
+
+
 class TypeTests(unittest.TestCase):
     def test_no_text_smaller_than_the_scale(self):
         # The "Saved." line under Settings was about 10 px (design review).
