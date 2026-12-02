@@ -865,6 +865,68 @@ chrome.storage.local.get("seen").then((items) => {
 """
 
 
+class NewProfileTests(WindowBase):
+    def test_a_new_profile_can_start_with_this_windows_extensions(self):
+        # Extensions are per profile and nothing said so when one was made:
+        # Dark Reader added in Global was missing from a new Work (power, r10).
+        archive = self.root / "test.zip"
+        archive.write_bytes(zipped(write_extension(self.root / "source")))
+        qt_id = self.extensions.install(self.name, archive)
+        self.wait(lambda: self.extensions.installed(self.name))
+        self.extensions.set_pinned(self.name, qt_id, True)
+        self.window._open_settings("profile")
+        dialog = self.window.settings_dialog
+        self.wait(lambda: dialog.surface.ready)
+        self.assertEqual(dialog.state["extensions"], ["Steed Test Extension"])
+        row = "document.getElementById('new-profile-extensions-row')"
+        self.wait(lambda: self.evaluate(dialog.surface.page, f"!{row}.hidden"))
+        self.assertIn(
+            "Each profile has its own extensions",
+            self.evaluate(dialog.surface.page, row + ".textContent"),
+        )
+        manager = self.window.profile_manager
+        for name, wanted in (("Work", True), ("Bare", False)):
+            self.evaluate(
+                dialog.surface.page,
+                f"document.getElementById('new-profile-name').value = '{name}';"
+                " document.getElementById('new-profile-extensions').checked = "
+                f"{'true' if wanted else 'false'};"
+                " document.getElementById('create-profile').click(); true",
+            )
+            self.wait(lambda n=name: n in manager.list_profiles())
+            self.wait(lambda: self.window._child_windows)
+            child = self.window._child_windows.pop()
+            if wanted:
+                self.wait(lambda n=name: self.extensions.installed(n))
+                (entry,) = self.extensions.installed(name)
+                self.assertEqual(entry["id"], qt_id)  # The same extension.
+                self.assertTrue(entry["enabled"])
+                self.assertEqual(self.extensions.state(name)["pinned"], [qt_id])
+                self.assertIn("its 1 extension", dialog.state["notice"])
+            else:
+                time.sleep(0.3)
+                self.app.processEvents()
+                self.assertEqual(self.extensions.installed(name), [])
+                self.assertNotIn("extension", dialog.state["notice"])
+            child.close()
+            self.wait(lambda c=child: sip.isdeleted(c) or not c.isVisible())
+        # Profile → New Profile in New Window (Ctrl+Alt+N) gets them too.
+        from browser import browser_window
+
+        with patch.object(
+            browser_window.QInputDialog, "getText", return_value=("Quick", True)
+        ):
+            self.window._new_profile_window()
+        child = self.window._child_windows.pop()
+        try:
+            # Said at once (its first page's loading message follows).
+            self.assertIn("Steed Test Extension", child.status_bar.currentMessage())
+            self.wait(lambda: self.extensions.installed("Quick"))
+        finally:
+            child.close()
+            self.wait(lambda: sip.isdeleted(child) or not child.isVisible())
+
+
 class PromptTests(WindowBase):
     def test_the_permission_prompt_has_steeds_look(self):
         # An unstyled grey system box among Steed's own pages (power, r9).

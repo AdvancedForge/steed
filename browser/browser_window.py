@@ -4701,20 +4701,28 @@ class BrowserWindow(QMainWindow):
                 "That name is taken or cannot be used. Choose another name.",
             )
             return
-        # As this window looks (Settings → Profile offers Steed's own instead).
-        self.profile_manager.start_like(
-            clean, self.profile_manager.current_profile_name
-        )
+        # As this window looks, with its extensions (Settings → Profile offers
+        # Steed's look and none instead).
+        here = self.profile_manager.current_profile_name
+        self.profile_manager.start_like(clean, here)
+        added = self.profile_manager.copy_extensions(clean, here)
         self._update_profile_shortcuts()
-        self._pop_out_profile_named(clean)
+        window = self._pop_out_profile_named(clean)
+        if added and window is not None:
+            window.status_bar.showMessage(
+                f"{clean} has {profile_title(here)}'s extensions: "
+                + ", ".join(added)
+                + ". Each profile has its own; their settings stay there.",
+                10000,
+            )
 
     def _pop_out_profile_named(self, profile: str):
         try:
             self.profile_manager.registry.check_user_profile(profile)
         except ValueError as error:
             QMessageBox.warning(self, "Profile in use", str(error))
-            return
-        self._open_window(profile)
+            return None
+        return self._open_window(profile)
 
     def link_hints(self, new_tab=False):
         """Letters on the links you can see; typing one follows it."""

@@ -1307,7 +1307,9 @@ Steed runs Chrome extensions (Manifest V3). Each profile has its own
 extensions, as each has its own sign-ins: one added in Work is not in Global.
 The question before adding says which profile it goes in, Manage Extensions
 says whose extensions it lists, and the puzzle menu of a profile with none
-says so ("No extensions in Global: each profile has its own"). The puzzle
+says so ("No extensions in Global: each profile has its own"). A new profile
+can start with the extensions of the window it is made from (Settings →
+Profile → New profile, **Add this window's extensions too**). The puzzle
 button in the toolbar
 (also **Tools → Extensions**) lists the switched-on extensions with their
 icons; choosing one opens its popup under the button, at the size its page
@@ -2222,8 +2224,13 @@ Extension pages (popups, options and background pages) don't get this yet.
    off) gives it the style of the window you made it from (its colours, your
    CSS, glass, New Tab's background and whether the browser takes the photo's
    colours); off, it starts with Steed's. Either way, change it later in Style.
-   **New Profile in New Window** (`Ctrl+Alt+N`) starts it alike too. Tabs,
-   layout and spacing are the same in every profile already.
+   **Add this window's extensions too** (shown when this window's profile has
+   any, and on unless you turn it off) adds the same extensions to the new
+   profile, on or off, pinned and limited to sites as here; their settings and
+   sign-ins stay in this profile, since each profile has its own extensions.
+   **New Profile in New Window** (`Ctrl+Alt+N`) starts it alike, with the
+   extensions, and its status bar names them. Tabs, layout and spacing are the
+   same in every profile already.
 
    Steed's colours follow the New Tab photo, which changes now and then (the
    first one arrives a moment after the first New Tab), so a window can take on

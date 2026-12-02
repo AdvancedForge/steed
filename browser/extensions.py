@@ -780,6 +780,41 @@ class Extensions(QObject):
         finally:
             self.discard_download(path)
 
+    def copy_to(self, source, target) -> list[str]:
+        """Add source profile's extensions to target (a new profile made from
+        a window of source): from Steed's copy of their files, so each keeps
+        its id, on or off, pinned and limited to sites as in source. Not their
+        data (settings, sign-ins), which stays with source. Their names."""
+        if source == target or not self.available(source):
+            return []
+        if not self.available(target):
+            return []
+        mine, theirs = self.state(source), self.state(target)
+        chosen = []
+        for entry in self.installed(source):
+            folder = self.source(source, entry["id"])
+            if not folder.is_dir():
+                continue
+            chosen.append((entry, folder))
+            if entry["id"] in mine["sites"]:
+                theirs["sites"][entry["id"]] = mine["sites"][entry["id"]]
+            if entry["id"] in mine["pinned"] and entry["id"] not in theirs["pinned"]:
+                theirs["pinned"].append(entry["id"])
+        self._write(target, theirs)
+        names = []
+        for entry, folder in chosen:
+            try:
+                self.install(
+                    target,
+                    folder,
+                    store=entry["store"] or None,
+                    enabled=entry["enabled"],
+                )
+            except (OSError, ValueError):
+                continue
+            names.append(entry["name"])
+        return names
+
     def discard_download(self, path):
         """Delete a store download once it is installed, kept or declined."""
         if str(path) in self._temporary:
