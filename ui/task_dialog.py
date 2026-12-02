@@ -40,6 +40,27 @@ TASK_STATES = {
     "interrupted": "Stopped when Steed closed",
     "failed": "Stopped by an error",
 }
+# Why a chat or task was cut off (its task.interrupted reason), truly: a
+# chat closed for a new one was not Steed closing (round 10).
+INTERRUPTED = {
+    "room": "Closed for a new chat",
+    "closed": "Stopped when Steed closed",
+    "restart": "Stopped when Steed closed",
+    "": "Cut off mid-reply",
+}
+
+
+def task_state(service, task):
+    """A chat or task's state in words."""
+    if task.status != "interrupted":
+        return TASK_STATES.get(task.status, task.status)
+    found = service.store.recent_events(
+        task.task_id, limit=1, kinds=("task.interrupted",)
+    )
+    reason = found[-1].payload.get("reason", "") if found else ""
+    return INTERRUPTED.get(reason, TASK_STATES["interrupted"])
+
+
 ACCESS_STATES = {
     "requested": "Waiting for you",
     "approved": "Allowed",
@@ -479,7 +500,7 @@ class TaskDialog(HtmlSettingsDialog):
                 for column, text in enumerate(
                     (
                         task_name(task, openers.get(task.task_id)),
-                        TASK_STATES.get(task.status, task.status),
+                        task_state(self.service, task),
                         ACCESS_STATES.get(grant.status, grant.status)
                         if grant
                         else "None asked",

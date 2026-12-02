@@ -727,7 +727,10 @@ shows nothing for it.
 
 Steed closing a chat, idle or mid-turn, is recorded as **interrupted**, never
 as a cancellation you did not ask for; so is a turn cut off by a dropped
-connection or protocol failure. `TaskService.interrupt_task` keeps a partial
+connection or protocol failure. The journal keeps why, and Approvals says it:
+**Closed for a new chat** (Steed runs two chats at once, and one waiting for you
+or never used made room), **Stopped when Steed closed** (quitting, a restart,
+or agent access turned off) or **Cut off mid-reply**. `TaskService.interrupt_task` keeps a partial
 reply, marked **cut off before finishing**. A chat that failed before any turn
 was sent is still recorded as cancelled. Interrupted chats stay available to
 **Continue previous work?**, which copies material into a new task with fresh

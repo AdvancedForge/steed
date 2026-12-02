@@ -810,6 +810,13 @@ class AgentProviderTests(unittest.TestCase):
         self.assertEqual(self.sidebar.state["activity"]["title"], "Chat closed")
         # Steed closing an idle chat is not a cancellation either.
         self.assertEqual(self.service.store.get(closed).status, "interrupted")
+        self.assertEqual(self.interrupted_reason(closed), "closed")
+
+    def interrupted_reason(self, task):
+        (event,) = self.service.store.recent_events(
+            task, limit=1, kinds=("task.interrupted",)
+        )
+        return event.payload.get("reason", "")
 
     def test_live_chat_reports_the_last_runtime_update_time(self):
         task = self.chat()
@@ -884,6 +891,7 @@ class AgentProviderTests(unittest.TestCase):
         # Steed closed it; you did not stop it. Nothing was said in it, so
         # it is not kept in the chat list.
         self.assertEqual(self.service.store.get(unused).status, "interrupted")
+        self.assertEqual(self.interrupted_reason(unused), "room")
         self.assertNotIn(unused, {c["id"] for c in self.sidebar.state["tasks"]})
         self.sidebar.select_task(third)
         self.assertIn(used, self.manager.chats)  # The chat in use carries on.
@@ -945,6 +953,9 @@ class AgentProviderTests(unittest.TestCase):
         self.assertEqual((default, escape), ("Close “Plan a trip”", "Cancel"))
         # Ended by Steed, not stopped by you: it says so in the list.
         self.assertEqual(self.service.store.get(first).status, "interrupted")
+        # Closed for the new chat, not because Steed closed (round 10:
+        # Approvals said "Stopped when Steed closed").
+        self.assertEqual(self.interrupted_reason(first), "room")
         self.sidebar.select_task(first)
         self.assertEqual(self.sidebar.state["activity"]["title"], "Chat closed")
 

@@ -109,6 +109,27 @@ class ApprovalsPageTests(unittest.TestCase):
         self.assertTrue(names[silent.task_id].startswith("New chat · Codex · "))
         self.assertTrue(names[other.task_id].startswith("Tidy my settings · "))
 
+    def test_a_chat_cut_off_says_why_truly(self):
+        # Round 10 (ai): two chats said "Stopped when Steed closed" though
+        # Steed never closed: each was closed for a new chat.
+        reasons = {
+            "room": "Closed for a new chat",
+            "closed": "Stopped when Steed closed",
+            "restart": "Stopped when Steed closed",
+            "": "Cut off mid-reply",
+        }
+        tasks = {}
+        for reason in reasons:
+            task = self.service._create("Claude Code conversation")
+            self.service.store.transition(task.task_id, "interrupted", reason=reason)
+            tasks[task.task_id] = reason
+        dialog = self.dialog()
+        for row, (task, _) in enumerate(dialog._rows):
+            with self.subTest(reason=tasks[task.task_id]):
+                self.assertEqual(
+                    dialog.table.item(row, 1).text(), reasons[tasks[task.task_id]]
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
