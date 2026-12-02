@@ -1044,6 +1044,15 @@ second time (the rest of a PCMag page was 13,220 characters for 6,576 of
 answer, carried in every later call of the chat).
 `tests/test_agent_prompt_size.py` keeps them within those sizes.
 
+**A wrong call says how to make it.** A call whose arguments don't fit the
+tool is answered by Steed's connection itself, in one line that says what was
+wrong and how to call it, as Steed's own refusals are (`invalid_arguments`):
+"Wrong arguments for steed_page_navigate: url is not one of its arguments. Call
+it with {session_id, snapshot_id, target_id} from page.inspect (it follows a
+link; to open an address use session.navigate)." Round 12's 970k-token Codex
+chat made 7 such calls in 22, each a request re-reading about 40k tokens,
+after the MCP library's bare "Input validation error: 'url' was unexpected".
+
 **A page sent again.** Asking about the same page again in a chat (an `@`
 question after Ask Agent ▸ About This Page, or the page attached a second time)
 doesn't send its words twice: the agent gets the page's line and a note that it

@@ -144,6 +144,54 @@ class AgentPromptSizeTests(unittest.TestCase):
         self.assertNotEqual(codex[1].server_name, codex_provider.CHAT_SERVER)
         self.assertIn(codex[1].server_name, sent[1]["config"]["mcp_servers"])
 
+    def test_a_wrong_call_says_how_to_call_the_tool_in_one_line(self):
+        # Round 12's 970k-token Codex chat: 7 of its 22 calls were arguments
+        # the MCP library rejected ("Input validation error: 'url' was
+        # unexpected"), each a request re-reading about 40k tokens; it guessed
+        # again each time. Now the answer says what was wrong and how to call
+        # it, as Steed's own answers do (so no note in the chat).
+        from mcp import types
+
+        from services.agent_provider import steed_answer, wrong_call
+
+        server = agent_mcp.create_server("/nonexistent", binding_file="/nonexistent")
+        handler = server.request_handlers[types.CallToolRequest]
+
+        def called(name, arguments):
+            request = types.CallToolRequest(
+                method="tools/call",
+                params=types.CallToolRequestParams(name=name, arguments=arguments),
+            )
+            result = asyncio.run(handler(request)).root
+            self.assertTrue(result.isError)
+            text = result.content[0].text
+            self.assertTrue(steed_answer(text))
+            self.assertFalse(wrong_call(text))
+            error = json.loads(text)["error"]
+            self.assertEqual(error["code"], "invalid_arguments")
+            self.assertLessEqual(len(error["message"]), agent_mcp.PROBLEM_MOST)
+            return error["message"]
+
+        said = called(
+            "steed_grant_request",
+            {"scope": "https://en.wikipedia.org/wiki/Canada", "reason": "x"},
+        )
+        self.assertIn("reason is not one of its arguments", said)
+        self.assertIn('{scope: {origins: ["https://example.com"]', said)
+        said = called("steed_grant_request", {"scope": "https://example.com"})
+        self.assertIn("scope must be an object, not text", said)
+        said = called(
+            "steed_page_navigate",
+            {"session_id": "s", "url": "https://en.wikipedia.org/wiki/Canada"},
+        )
+        self.assertIn("snapshot_id is required", said)
+        self.assertIn("to open an address use session.navigate", said)
+        said = called("steed_session_open", {"profile": "private", "grant_id": "g"})
+        self.assertIn("grant_id is not one of its arguments", said)
+        # A tool without an example of its own: its arguments in short.
+        said = called("steed_page_inspect", {"session": "s"})
+        self.assertIn("{session_id, detail?, find?", said)
+
     def test_the_tools_a_chat_is_offered_stay_within_their_size(self):
         excluded = set(claude_code_provider.EXCLUDED_TOOLS)
         size = sum(

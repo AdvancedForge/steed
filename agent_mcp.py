@@ -12,7 +12,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from browser.config import data_dir
-from services.agent_tools import REQUEST_LIMIT, RESPONSE_LIMIT, TOOLS
+from services.agent_tools import REQUEST_LIMIT, RESPONSE_LIMIT, TOOLS, TOOLS_BY_NAME
 
 # What Steed's own chats are told through this connection (outside agents
 # get the full guide in create_server). Short on purpose: Claude Code puts it
@@ -89,6 +89,84 @@ READ_ONLY_COMMANDS = frozenset(
 # which costs a whole request on the first page question of each chat
 # (round 12: 15,338 tokens for everyday's, just to load read_tab).
 ALWAYS_LOADED = frozenset(("browser.read_tab", "browser.read_tab_status"))
+
+
+# Calls with arguments that don't fit a tool: answered here, in one line
+# that says what was wrong and how to call it (round 12's 970k-token Codex
+# chat: 7 of its 22 calls were rejected arguments, each a request re-reading
+# about 40k tokens, after the MCP library's bare "Input validation error").
+CALL_EXAMPLES = {
+    "steed_grant_request": '{scope: {origins: ["https://example.com"], '
+    'profile: "private", actions: ["navigate", "inspect", "read"]}}',
+    "steed_session_open": '{profile: "private"} (an approved grant applies by itself)',
+    "steed_session_navigate": '{session_id, url: "https://example.com/page"}',
+    "steed_page_navigate": "{session_id, snapshot_id, target_id} from page.inspect "
+    "(it follows a link; to open an address use session.navigate)",
+    "steed_browser_read_tab": '{request_id: "a new id"} (and offset, url to read on)',
+}
+PROBLEM_MOST = 400
+KINDS = {
+    "object": "an object",
+    "array": "a list",
+    "string": "text",
+    "integer": "a whole number",
+    "number": "a number",
+    "boolean": "true or false",
+}
+GIVEN = (
+    (bool, "true or false"),
+    (str, "text"),
+    (dict, "an object"),
+    (list, "a list"),
+    (int, "a number"),
+    (float, "a number"),
+    (type(None), "null"),
+)
+
+
+def shape(schema):
+    """A tool's arguments in short: "{session_id, snapshot_id, url?}"."""
+    properties = schema.get("properties") or {}
+    required = set(schema.get("required") or ())
+    names = [n + ("" if n in required else "?") for n in list(properties)[:10]]
+    return "{" + ", ".join(names) + ("…" if len(properties) > 10 else "") + "}"
+
+
+def input_problem(tool, arguments):
+    """None when arguments fit the tool; else what was wrong and how to call
+    it, in one short line, for the agent to get right next time."""
+    import jsonschema
+
+    schema = tool.input_schema
+    validator = jsonschema.validators.validator_for(schema)(schema)
+    error = jsonschema.exceptions.best_match(validator.iter_errors(arguments))
+    if error is None:
+        return None
+    where = ".".join(str(part) for part in error.absolute_path)
+    if error.validator == "additionalProperties" and isinstance(error.instance, dict):
+        known = set((error.schema or {}).get("properties") or ())
+        extra = sorted(str(key) for key in error.instance if key not in known)
+        problem = f"{', '.join(extra)} " + (
+            f"{'is' if len(extra) == 1 else 'are'} not part of {where}"
+            if where
+            else "is not one of its arguments"
+            if len(extra) == 1
+            else "are not among its arguments"
+        )
+    elif error.validator == "required":
+        missing = str(error.message).split("'")[1] if "'" in error.message else ""
+        problem = f"{'.'.join(filter(None, (where, missing)))} is required"
+    elif error.validator == "type":
+        kind = KINDS.get(str(error.validator_value), str(error.validator_value))
+        given = next(
+            (word for cls, word in GIVEN if isinstance(error.instance, cls)), "that"
+        )
+        problem = f"{where or 'the arguments'} must be {kind}, not {given}"
+    else:
+        problem = f"{where or 'the arguments'}: {error.message}"
+    example = CALL_EXAMPLES.get(tool.name, shape(schema))
+    said = f"Wrong arguments for {tool.name}: {problem}. Call it with {example}."
+    return said[:PROBLEM_MOST]
 
 
 def read_browser_discovery(discovery):
@@ -515,8 +593,22 @@ def create_server(
             )
         ]
 
-    @server.call_tool()
+    # Arguments are checked here, not by the MCP library: its rejections
+    # said what was wrong but not how to call the tool (input_problem).
+    @server.call_tool(validate_input=False)
     async def call_tool(name, arguments):
+        tool = TOOLS_BY_NAME.get(name)
+        problem = input_problem(tool, arguments or {}) if tool is not None else None
+        if problem is not None:
+            return tool_result(
+                {
+                    "error": {
+                        "code": "invalid_arguments",
+                        "message": problem,
+                        "tool": name,
+                    }
+                }
+            )
         connection = server.request_context.lifespan_context
         try:
             result = await connection.call(name, arguments)
