@@ -528,9 +528,11 @@ class SimpleNewTabTests(unittest.TestCase):
         for label in (
             "Watch a price",
             "Summarise my tabs",
-            "Fill a form from my notes",
+            "Fill a form for me",
         ):
             self.assertIn(label, html)
+        # Round 11 (ai): no "notes" Steed has no place for.
+        self.assertNotIn("from my notes", html)
         self.assertNotIn(
             "Watch a price", self.pages.render("search", "newtab").decode()
         )

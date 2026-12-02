@@ -411,7 +411,11 @@ class AskAgentTests(unittest.TestCase):
         (tab,), options = ask.call_args
         self.assertIs(tab, orders)
         self.assertTrue(options["question"].startswith("Fill in the form"))
-        self.assertTrue(options["question"].endswith("My notes:\nName: Sam Lee"))
+        self.assertTrue(options["question"].endswith("My details:\nName: Sam Lee"))
+        # Round 11 (ai): it asks for what it needs rather than claiming to
+        # know about you ("I don't have any personal details for you").
+        self.assertNotIn("what you know about me", options["question"])
+        self.assertIn("Ask me for the rest it needs in one message", options["question"])
         self.assertTrue(options["send"])
 
     def test_a_shop_or_article_page_is_no_form_to_fill(self):

@@ -136,9 +136,12 @@ FIND_BOX_WIDTH = 400
 LIVE_BAR_WIDTH = 640
 
 # Ask Agent ▸ in the page menu: ready-made requests, in the person's words.
+# Round 11 (ai): "from what you know about me" promised details Steed keeps
+# nowhere; the agent said it had none. It asks for them, all at once.
 FILL_FORM = (
-    "Fill in the form on this page for me from what you know about me. Ask me "
-    "for anything you don't know, and don't send the form: I'll check it first."
+    "Fill in the form on this page for me, with any details I gave you here. "
+    "Ask me for the rest it needs in one message, and don't send the form: "
+    "I'll check it first."
 )
 EXTRACT_SELECTION = "Pull the key facts out of this into a short table I can copy."
 # New Tab's errands (each asks its questions in a dialog of its own).
