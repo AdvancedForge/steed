@@ -2511,7 +2511,10 @@ narrow for that they wait for another time.
 The magnifier at the end of the tab strip (**Search tabs**, Ctrl+Shift+E;
 in side tabs a search pill with its words and key at the foot) lists every
 tab, with a search; its tooltip also names the whole command palette's key
-(tabs and commands, Ctrl+Shift+P). Groups show as a heading over their tabs; click it to collapse the
+(tabs and commands, Ctrl+Shift+P). The current tab has one look: raised
+(its own fill, or the lit capsule behind it), never an accent glow; a
+group's tabs carry only a 3 px rail of its colour, under its name (12 px,
+semibold, after a chevron that turns as it folds). Groups show as a heading over their tabs; click it to collapse the
 group to its first tab with a count, and again to open it. A group stays one
 run of tabs: a web page opened beside a grouped tab joins its group (as in
 Chrome), while Steed's own pages (History, Bookmarks, Settings…) and tabs

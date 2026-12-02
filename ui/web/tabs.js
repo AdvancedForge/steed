@@ -218,7 +218,13 @@ inlineNew.type = "button"; inlineNew.id = "new-inline";
 inlineNew.setAttribute("aria-label", "New tab");
 
 function groupChip(name, color, members, collapsed) {
-  const chip = element("button", "group-chip", name);
+  const chip = element("button", "group-chip");
+  // A 12 px chevron (side tabs), then the name.
+  const chevron = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  chevron.setAttribute("viewBox", "0 0 24 24"); chevron.setAttribute("aria-hidden", "true");
+  chevron.setAttribute("class", "chevron");
+  chevron.innerHTML = '<path d="M6 9l6 6 6-6"/>';
+  chip.append(chevron, document.createTextNode(name));
   chip.type = "button";
   chip.style.setProperty("--group", color);
   chip.dataset.group = name;
