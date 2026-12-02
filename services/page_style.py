@@ -204,8 +204,15 @@ def with_own_css(css):
     return (":root { " + " ".join(follow) + " }\n" if follow else "") + css
 
 
+_PALETTE_SOURCE = {}
+
+
 def palette(dark=False):
-    source = ROOT_CSS.read_text(encoding="utf-8")
+    # Read once per change of root.css: pages ask for it at every update.
+    stamp = ROOT_CSS.stat().st_mtime_ns
+    if _PALETTE_SOURCE.get("stamp") != stamp:
+        _PALETTE_SOURCE.update(stamp=stamp, text=ROOT_CSS.read_text(encoding="utf-8"))
+    source = _PALETTE_SOURCE["text"]
     blocks = re.findall(
         r':root(?::where\(\[data-theme="dark"\]\))?\s*\{([^}]*)\}', source
     )
@@ -250,6 +257,12 @@ def style_guide():
             "--stride": "Steed's easing for movement",
             "--spring": "Steed's easing for switches and presses",
             "--lift": "The lit top edge of cards",
+            "--text-secondary": "Descriptions and help (design tokens: docs/design-system.md)",
+            "--text-tertiary": "Meta, shortcuts and placeholders",
+            "--accent-text": "The accent as text; Steed keeps it readable",
+            "--radius-card": "Menus, popovers and cards (14px); --radius-control 10px, --radius-sheet 20px",
+            "--elevation-2": "The shadow of menus and popovers (--elevation-1, -3 too)",
+            "--row-menu": "Menu row height (32px; follows Density)",
         },
         "lumen": dict(LUMEN_FIELDS),
         "lumen_defaults": dict(LUMEN_DEFAULTS),
@@ -503,8 +516,32 @@ class PageStyle(QObject):
             + lumen_css(value)
             + self._photo_css(profile, value, dark)
             + (":root {" + colors + "}\n" if colors else "")
+            + self._accent_text(profile, value, dark)
             + (with_own_css(value["css"]) if own else "")
         )
+
+    def _accent_text(self, profile, value, dark=None):
+        """The accent as text (links, a chosen row's tick): the person's
+        accent, moved just far enough to read at 4.5:1 on the page and its
+        cards (a pale yellow on a light page, a navy on a dark one). Buttons
+        keep the accent as chosen, with readable text on it. "" when Steed
+        chose the accent (its own, or a photo's: already readable)."""
+        own = self.own_colors(profile)
+        if not (
+            own.get("accent")
+            or value["chrome"].get("accent")
+            or value["accent"] != DEFAULTS["accent"]
+        ):
+            return ""
+        from ui.chrome_style import overlay_of
+        from ui.contrast import TEXT, readable
+
+        if dark is None:
+            dark = self.dark(profile)
+        colors = {**self.base_palette(profile, dark), **own}
+        under = [colors["bg"], colors["surface"], overlay_of(colors["surface"], dark)]
+        found = readable(colors["accent"], under, TEXT)
+        return f":root {{ --accent-text: {found}; }}\n"
 
     def _photo_css(self, profile, value, dark=None):
         """The browser's colours for Steed's pages (the New Tab photo's, or

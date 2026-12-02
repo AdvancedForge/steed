@@ -18,6 +18,77 @@
   --shadow: none;
 }
 :root { --card: var(--surface); --hover: var(--soft); }
+/* ---- Design tokens: one source for every Steed page, menu, dialog and
+   popover (docs/design-system.md). Roles are built from the palette above,
+   so your own --bg, --surface, --ink, --muted, --border and --accent (Style,
+   or your CSS) flow through all of them. ---- */
+:root {
+  /* Type: Mona Sans for the interface, its expanded cut for display only, a
+     serif for reading. One scale; nothing smaller than --text-xs. */
+  --font-ui: var(--steed-font, "Mona Sans", system-ui, sans-serif);
+  --font-title: var(--steed-title-font, "Mona Sans SemiExpanded", "Mona Sans", system-ui, sans-serif);
+  --font-display: var(--steed-display-font, "Mona Sans Expanded", "Mona Sans", system-ui, sans-serif);
+  --font-serif: var(--steed-serif-font, Georgia, "Iowan Old Style", "Noto Serif", serif);
+  --font-mono: ui-monospace, "DejaVu Sans Mono", monospace;
+  --text-xs: 12px; --text-sm: 13px; --text-md: 15px; --text-lg: 17px;
+  --text-xl: 20px; --text-2xl: 30px; --text-3xl: 44px;
+  --weight-text: 450; --weight-label: 600; --weight-display: 700;
+  /* Colour roles. Every text role reads at 4.5:1 or more on canvas, raised
+     and overlay; tertiary is the quietest, never below that. */
+  --canvas: var(--bg); --raised: var(--surface); --overlay: var(--surface);
+  --line-subtle: color-mix(in srgb, var(--border) 55%, transparent); --line-strong: var(--border);
+  --text-primary: var(--ink);
+  --text-secondary: color-mix(in srgb, var(--ink) 40%, var(--muted));
+  --text-tertiary: var(--muted);
+  --accent-fill: var(--accent); --accent-text: var(--accent);
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-glow: color-mix(in srgb, var(--accent) 24%, transparent);
+  --danger: var(--error); --danger-soft: var(--error-bg);
+  --warning-soft: var(--warning-bg);
+  --success: var(--green); --success-soft: var(--green-soft);
+  /* What an agent made or is doing: a warm violet of its own. */
+  --agent: #6a3fc4; --agent-soft: color-mix(in srgb, var(--agent) 14%, transparent);
+  /* Shapes: chips and checks, controls and rows, menus and cards, dialogs
+     and sheets; round only for pills, switches and avatars. */
+  --radius-chip: 6px; --radius-control: 10px; --radius-card: 14px; --radius-sheet: 20px;
+  --radius-full: 999px;
+  /* Depth: three elevations, and the scrim behind a modal dialog. */
+  --elevation-1: 0 1px 2px rgb(0 0 0 / 8%);
+  --elevation-2: 0 8px 24px rgb(0 0 0 / 16%), inset 0 1px 0 rgb(255 255 255 / 6%);
+  --elevation-3: 0 24px 64px rgb(0 0 0 / 28%);
+  --scrim: rgb(0 0 0 / 40%); --scrim-blur: 8px;
+  /* Glass: chrome, menus and popovers. */
+  --glass-blur: 24px; --glass-saturate: 1.4;
+  --glass-fill: color-mix(in srgb, var(--overlay) 88%, transparent);
+  --glass-edge: color-mix(in srgb, var(--ink) 10%, transparent);
+  /* Motion: what you point at answers at once; popovers grow from their
+     anchor and leave faster than they came. */
+  --motion-micro: 120ms; --motion-popover: 190ms; --motion-exit: 160ms;
+  --motion-panel: 260ms; --motion-theme: 400ms;
+  --ease-enter: cubic-bezier(.2, .8, .2, 1); --ease-exit: cubic-bezier(.4, 0, 1, 1);
+  --popover-scale: .96;
+  /* Density (Comfortable; Compact and Airy below). */
+  --row: 34px; --row-menu: 32px; --space: 12px; --space-card: 20px;
+  /* Focus: a 2px accent ring that follows the element's corners. */
+  --focus-ring: 2px solid var(--accent-fill); --focus-offset: 2px;
+}
+:root:where([data-theme="dark"]) {
+  --overlay: color-mix(in srgb, var(--surface) 94%, #fff);
+  --agent: #c4a8ff;
+  --elevation-1: 0 1px 2px rgb(0 0 0 / 32%);
+  --elevation-2: 0 8px 24px rgb(0 0 0 / 40%), inset 0 1px 0 rgb(255 255 255 / 6%);
+  --elevation-3: 0 24px 64px rgb(0 0 0 / 56%);
+}
+:root[data-density="compact"] { --row: 28px; --row-menu: 28px; --space: 8px; --space-card: 12px; }
+:root[data-density="airy"] { --row: 42px; --row-menu: 38px; --space: 16px; --space-card: 28px; }
+/* Less motion (the desktop's setting, or Motion: Minimal): short fades, no
+   movement. */
+:root[data-effects="minimal"] { --popover-scale: 1; --motion-popover: 120ms; --motion-exit: 120ms;
+  --motion-panel: 120ms; --motion-theme: 120ms; }
+@media (prefers-reduced-motion: reduce) {
+  :root { --popover-scale: 1; --motion-popover: 120ms; --motion-exit: 120ms;
+    --motion-panel: 120ms; --motion-theme: 120ms; }
+}
 /* One scrollbar everywhere: thin, rounded, in the page's own ink, the thumb
    inset evenly from both sides, no arrows. (Elements must not set
    scrollbar-width or scrollbar-color, or Chromium skips these rules.) */

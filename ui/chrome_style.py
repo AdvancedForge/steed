@@ -135,6 +135,16 @@ def tint_colors(tint, dark):
     return toolbar, readable(accent_from(tint, dark), toolbar, LARGE)
 
 
+# How much lighter a dark page's overlays (menus, popovers) are than its
+# cards: root.css's --overlay, mixed the same way.
+OVERLAY_LIGHT = 0.06
+
+
+def overlay_of(surface, dark):
+    """The overlay colour (root.css --overlay) over a page's cards."""
+    return mix(surface, "#ffffff", OVERLAY_LIGHT) if dark else surface
+
+
 def page_colors(tint, dark, accent=None):
     """Steed's page colours (CSS variables) from a picture's colour: light
     pages keep a pale wash of it; dark pages its hue at safe depths. Accent,
@@ -156,19 +166,17 @@ def page_colors(tint, dark, accent=None):
         ink = "#202b40"
         shades = {"bg": 0.9, "surface": 0.97, "soft": 0.84, "border": 0.72}
         palette = {key: mix(tint, "#ffffff", amount) for key, amount in shades.items()}
+    # Text reads on the page, its cards and what opens over them.
+    under = [palette["bg"], palette["surface"], overlay_of(palette["surface"], dark)]
     if accent is None:
-        accent = readable(
-            accent_from(tint, dark), [palette["bg"], palette["surface"]], TEXT
-        )
+        accent = readable(accent_from(tint, dark), under, TEXT)
         accent = under_text(readable(accent, palette["soft"], LARGE), palette["bg"])
     palette["accent"] = accent
     palette["accent-hover"] = (
         mix(accent, "#ffffff", 0.18) if dark else mix(accent, "#000000", 0.15)
     )
     palette["on-accent"] = text_on(accent)
-    palette["muted"] = readable(
-        mix(ink, palette["bg"], 0.4), [palette["bg"], palette["surface"]], TEXT
-    )
+    palette["muted"] = readable(mix(ink, palette["bg"], 0.4), under, TEXT)
     return palette
 
 

@@ -22,6 +22,12 @@ Settings, `config.json` keys and where Steed keeps its data.
 
 [Settings workspace](configuration.md#settings-workspace), [Internal pages and shared styling](configuration.md#internal-pages-and-shared-styling), [Configuration Options](configuration.md#configuration-options).
 
+## [Design system](design-system.md)
+
+Steed's design tokens (type, colour roles, shapes, depth, motion, density) and the shared components every Steed surface is built from.
+
+[Type](design-system.md#type), [Colour roles](design-system.md#colour-roles), [Shapes](design-system.md#shapes), [Depth and materials](design-system.md#depth-and-materials), [Motion](design-system.md#motion), [Density](design-system.md#density).
+
 ## [Agents in Steed](agents.md)
 
 Any assistant you like: a model Steed runs itself, Codex, Claude Code, ACP agents, or any MCP client.
