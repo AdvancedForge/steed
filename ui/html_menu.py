@@ -3,8 +3,8 @@
 from secrets import token_hex
 
 from PyQt6 import sip
-from PyQt6.QtCore import QEvent, QKeyCombination, QPoint, QPointF, QRect, Qt, QTimer
-from PyQt6.QtGui import QAction, QKeySequence, QMouseEvent, QShortcut
+from PyQt6.QtCore import QEvent, QPoint, QPointF, QRect, Qt, QTimer
+from PyQt6.QtGui import QMouseEvent
 from PyQt6.QtWidgets import QApplication, QDialog, QVBoxLayout, QWidget
 
 from ui.html_dialog import place_popup
@@ -118,38 +118,16 @@ class HtmlMenu(QDialog):
 
     def _shortcut(self, event):
         """A key with Ctrl, Alt or Meta (or an F key) that is one of the
-        window's shortcuts: every panel closes and it runs, as in Chrome."""
-        key = event.key()
-        modifiers = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
-        held = modifiers & (
-            Qt.KeyboardModifier.ControlModifier
-            | Qt.KeyboardModifier.AltModifier
-            | Qt.KeyboardModifier.MetaModifier
-        )
-        if key in (
-            Qt.Key.Key_Control,
-            Qt.Key.Key_Shift,
-            Qt.Key.Key_Alt,
-            Qt.Key.Key_Meta,
-            Qt.Key.Key_unknown,
-        ) or not (held or Qt.Key.Key_F1 <= key <= Qt.Key.Key_F35):
+        window's shortcuts: every panel closes and it runs, as in Chrome
+        (Ctrl+Shift+1 too, which a keyboard sends as Ctrl+Shift+!)."""
+        from ui.menu_keys import window_shortcut
+
+        run = window_shortcut(self.owner, event)
+        if run is None:
             return False
-        pressed = QKeySequence(QKeyCombination(modifiers, Qt.Key(key)))
-        exact = QKeySequence.SequenceMatch.ExactMatch
-        owner = self.owner
-        for action in owner.findChildren(QAction):
-            if action.isEnabled() and any(
-                keys.matches(pressed) == exact for keys in action.shortcuts()
-            ):
-                self.close_all()
-                QTimer.singleShot(0, action.trigger)
-                return True
-        for shortcut in owner.findChildren(QShortcut):
-            if shortcut.isEnabled() and shortcut.key().matches(pressed) == exact:
-                self.close_all()
-                QTimer.singleShot(0, shortcut.activated.emit)
-                return True
-        return False
+        self.close_all()
+        QTimer.singleShot(0, run)
+        return True
 
     def _snapshot(self):
         """What the browser window shows behind this panel, and a frosted copy."""
