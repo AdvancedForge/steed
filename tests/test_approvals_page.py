@@ -28,16 +28,19 @@ class ApprovalsPageTests(unittest.TestCase):
         self.home.start()
         self.window = BrowserWindow()
         self.service = self.window.profile_manager.registry.tasks
+        self.opened = []  # Closed before the window (and its service) goes.
 
     def tearDown(self):
+        for widget in reversed(self.opened):
+            widget.close()
+            widget.deleteLater()
         self.window.close()
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
         self.home.stop()
 
     def dialog(self):
         dialog = TaskDialog(self.service)
-        self.addCleanup(dialog.deleteLater)
-        self.addCleanup(dialog.close)
+        self.opened.append(dialog)
         return dialog
 
     def test_activity_times_are_on_this_computers_clock(self):
@@ -55,6 +58,35 @@ class ApprovalsPageTests(unittest.TestCase):
             shown = dialog.activity.toPlainText()
         self.assertIn(toronto.strftime("%H:%M:%S") + "  Grant requested", shown)
         self.assertNotIn(written.strftime("%H:%M:%S"), shown)  # Not UTC.
+
+    def test_permissions_and_activity_tabs_show_their_text_in_the_page(self):
+        # Round 10 (ai): Approvals' Activity tab showed only the page
+        # address list and Revoke/Cancel: a tab that is one text box was
+        # drawn empty in Steed's page.
+        from ui.html_dialog import HtmlDialog
+
+        task = self.service._create("Find boots")
+        self.service.store.record_event(task.task_id, "grant.requested", {})
+        dialog = self.dialog()
+        host = HtmlDialog(dialog, self.window, embedded=True)
+        self.opened.append(host)
+
+        def shown_tab():
+            tabs = next(
+                node
+                for node in host.children(dialog.layout())
+                if node.get("kind") == "tabs"
+            )
+            return tabs["children"]
+
+        for name, text in (("Activity", "Grant requested"), ("Permissions", "")):
+            with self.subTest(tab=name):
+                dialog.show_panel(name)
+                dialog.refresh_activity()
+                (box,) = shown_tab()
+                self.assertEqual(box["kind"], "text")
+                self.assertTrue(box["value"])
+                self.assertIn(text, box["value"])
 
 
 if __name__ == "__main__":
