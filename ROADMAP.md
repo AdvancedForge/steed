@@ -111,6 +111,15 @@ daily-use workflow; they do not automatically block the agent milestones.
   the nine; notes between steps are told apart for Claude Code only; YouTube
   ads (no scriptlets). Asked for again: about:config, containers, sync,
   Firefox extensions, settings export and import.
+- **Left from the eleventh reviews (December 2, 2026):** Allow in incognito
+  waits for Qt WebEngine to load extensions in off-the-record profiles
+  (6.11 refuses: "Can't load in off-the-record mode"); fallback: an opt-in,
+  memory-backed temporary profile loading only chosen extensions from
+  Steed's copy, never their data. Each loaded tab keeps about 12 MB of the
+  engine's software drawing in Steed's own process; only unloading frees it.
+  Opening an agent's private pages as tabs you can watch (an agent holding
+  your tab and reading other sites at once needs more than one grant per
+  chat).
 - **Bookmarks B1 — implemented above:** per-profile search/folder labels, stable-ID
   editing and atomic HTML import/export. Hierarchical empty-folder management and
   sync remain optional follow-ups.

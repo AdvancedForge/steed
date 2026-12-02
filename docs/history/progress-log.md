@@ -7,6 +7,45 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**What the eleventh reviews found — December 2, 2026.** The first run
+stopped when the reviewers' own Claude sign-in hit its usage limit; rerun
+after the reset, the three users rated Steed 6, 3 and 6. The 3: Summarise my
+tabs froze the whole window. Fixed:
+- *The freeze*: with two chats open, Steed asked "Close a chat?" from inside
+  the engine's answer with the pages' text, and the engine ran nothing else
+  until that answer returned, so the question's own page never loaded and
+  nothing could close it. Pages' text now arrives on the next turn, and a
+  question asked inside such an answer shows as a plain dialog. Every Steed
+  dialog now has a way out: Close beside "Loading…" after three seconds,
+  Escape until its page shows, and a plain message if its page fails or
+  crashes ("couldn't open: its page didn't load").
+- *Agents*: a reply that goes quiet for 45 seconds says so, with Retry and
+  Stop; "@" offers your chosen assistant first; switching assistant carries
+  an unanswered question into the new chat; a message about "this page"
+  takes the offered page along; an unused agent stops after 10 minutes and
+  the next message starts it again (Settings and tools → Stop unused
+  agents), and the hidden sidebar frees its page after a minute; the cost
+  line says long pages and chats use more, with the spending ask in its
+  menu; "Fill a form for me"; reads in a private window link to the steps;
+  History's button says it describes to your agent. Compare with Other
+  Tabs and "@" in a chat still connecting show only your words, the tabs as
+  chips. Give Tab Control from the palette waits for a new chat to connect.
+- *Browsing*: the media button names the video, not an ad, and says Paused;
+  ad-block lists update by themselves every 4 days (they never did, though
+  Welcome said so); crowded tabs offer tabs down the side once, and the
+  strip's arrow says it lists and searches tabs; New Tab tiles can be
+  pinned; a shorter bookmarks bar hint; Welcome's buttons always in view;
+  the Reload N Tabs offer stays closed; the palette finds Settings' switches
+  and Ctrl+Shift+E keeps its "%"; a page whose last request never finishes
+  stops spinning after 10 seconds and can be unloaded; "Match theme" in
+  reader view; a Chrome Web Store tile.
+- *Power*: in Memory saver Steed's own pages sleep at the freeze time (about
+  80 MB each); the Memory page's tab counts add up; the shortcut editor's
+  Enter confirms and a bare letter isn't a shortcut; the add-extension
+  dialog shows a crisp icon and what it can do first, the store bar says
+  Add to Steed works whatever the store says, and the extensions button
+  opens Steed's own menu; sign-in sharing and "Global" are said plainly.
+
 **What the tenth reviews found — December 2, 2026.** The three users rated
 Steed 6, 6 and 6 out of 10, with no crashes. Fixed:
 - *Agents*: an agent reads Steed's current layout and memory mode and
