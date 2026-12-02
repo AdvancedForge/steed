@@ -38,6 +38,8 @@ ICONS = {
     "play": '<path fill="currentColor" d="M8 5.5v13l10.5-6.5z"/>',
     "pause": '<path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>',
 }
+# The design tokens' corners (root.css --radius-*), for the Qt-drawn parts.
+RADII = {"chip": 6, "control": 10, "card": 14, "sheet": 20}
 # Each profile's own colour for its letter in the toolbar.
 AVATAR_COLORS = ("#4f7cff", "#1b998b", "#f08a24", "#e0457b", "#2f9e44", "#5c6f84")
 
@@ -363,9 +365,9 @@ def popup_stylesheet(colors):
     return f"""
 QListView {{
   background: {colors["field"]}; color: {colors["ink"]};
-  border: 1px solid {colors["border"]}; border-radius: 10px; outline: none;
+  border: 1px solid {colors["border"]}; border-radius: {RADII["card"]}px; outline: none;
 }}
-QListView::item {{ border-radius: 8px; padding: 2px 6px; }}
+QListView::item {{ border-radius: {RADII["control"]}px; padding: 2px 6px; }}
 QListView::item:selected, QListView::item:hover {{ background: {colors["hover"]}; color: {colors["ink"]}; }}
 """
 
@@ -379,7 +381,7 @@ QFrame#PasswordBar {{ background: {colors["toolbar"]};
     border-bottom: 1px solid {colors["border"]}; }}
 QFrame#PasswordBar QLabel {{ color: {colors["ink"]}; background: transparent; }}
 QFrame#PasswordBar QPushButton {{ background: transparent; color: {colors["ink"]};
-    border: 1px solid {colors["border"]}; border-radius: 11px; padding: 3px 14px; }}
+    border: 1px solid {colors["border"]}; border-radius: {RADII["control"]}px; padding: 3px 14px; }}
 QFrame#PasswordBar QPushButton:hover {{ background: {colors["hover"]}; }}
 QFrame#PasswordBar QPushButton:pressed {{ background: {colors["pressed"]}; }}
 QFrame#PasswordBar QPushButton[primary="true"] {{ background: {colors["accent"]};
@@ -392,7 +394,7 @@ def bar_stylesheet(colors):
     """Menu and status bars in the toolbar colour, without heavy borders."""
     return f"""
 QMenuBar {{ background: {colors["toolbar"]}; color: {colors["ink"]}; border: none; padding: 2px 4px; }}
-QMenuBar::item {{ background: transparent; padding: 4px 9px; border-radius: 6px; }}
+QMenuBar::item {{ background: transparent; padding: 4px 9px; border-radius: {RADII["chip"]}px; }}
 QMenuBar::item:selected {{ background: {colors["hover"]}; }}
 {frost_rule("QMenuBar", colors.get("frost_menu"))}
 QStatusBar {{ background: {colors["toolbar"]}; color: {colors["muted"]}; border-top: 1px solid {colors["border"]}; }}
@@ -401,7 +403,7 @@ QStatusBar QLabel#WarningNotice {{
   color: {"#ffb27d" if colors["dark"] else "#a8380a"}; font-weight: 600;
   background: {"rgba(255,110,40,40)" if colors["dark"] else "rgba(230,90,20,26)"};
   border: 1px solid {"rgba(255,130,60,100)" if colors["dark"] else "rgba(210,80,20,90)"};
-  border-radius: 9px; padding: 1px 10px; margin: 2px 6px;
+  border-radius: {RADII["control"]}px; padding: 1px 10px; margin: 2px 6px;
 }}
 QSizeGrip {{ background: transparent; }}
 """ + (
@@ -420,7 +422,7 @@ QMenu {{
   border: 1px solid {colors["border"]}; padding: 4px;
   menu-scrollable: 1;  /* One column that scrolls, never a wall of columns. */
 }}
-QMenu::item {{ padding: 5px 22px 5px 10px; border-radius: 6px; background: transparent; }}
+QMenu::item {{ padding: 7px 22px 7px 10px; border-radius: {RADII["control"]}px; background: transparent; }}
 QMenu::item:selected {{ background: {colors["hover"]}; color: {colors["ink"]}; }}
 QMenu::item:disabled {{ color: {colors["muted"]}; }}
 QMenu::separator {{ height: 1px; background: {colors["border"]}; margin: 5px 8px; }}
@@ -440,7 +442,7 @@ QMenu {{
   background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {top}, stop:1 {fill});
   border: 1px solid {edge}; padding: 6px;
 }}
-QMenu::item {{ border-radius: 8px; }}
+QMenu::item {{ border-radius: {RADII["control"]}px; }}
 """
 
 

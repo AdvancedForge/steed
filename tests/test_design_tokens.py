@@ -349,6 +349,28 @@ class TypeTests(unittest.TestCase):
         for part in ("table", "time", "kbd", ".row-count", ".shortcut"):
             self.assertIn(part, rule.group(1))
 
+    def test_the_qt_parts_take_the_same_corners(self):
+        from ui.chrome_style import RADII, menu_stylesheet, popup_stylesheet
+
+        tokens = theme(False)
+        for name, value in RADII.items():
+            self.assertEqual(tokens[f"--radius-{name}"], f"{value}px", name)
+        colors = {
+            "toolbar": "#202020",
+            "field": "#303030",
+            "ink": "#ffffff",
+            "border": "#404040",
+            "hover": "#383838",
+            "muted": "#aaaaaa",
+            "dark": True,
+        }
+        self.assertIn("border-radius: 14px", popup_stylesheet(colors))
+        self.assertIn("border-radius: 10px", menu_stylesheet(colors))
+        self.assertNotRegex(
+            menu_stylesheet(colors) + popup_stylesheet(colors),
+            r"radius: (?!10px|14px)\d+px",
+        )
+
     def test_no_text_smaller_than_the_scale(self):
         # The "Saved." line under Settings was about 10 px (design review).
         sheets = [
