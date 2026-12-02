@@ -476,13 +476,28 @@ function userBody(body, text) {
     const part = sent.match(/\(Only part of this page was sent: its first ([\d,]+) of ([\d,]+) characters/);
     if (part) chip.classList.add("part");
     const summary = document.createElement("summary");
+    // Only part of a long page fitted: how much, as a share ("the first 8%"),
+    // with the characters on hover (round 14, design: "part sent: 7,692 of
+    // 99,873 characters" read as plumbing), and Send all beside it.
+    const share = part ? Math.max(1, Math.round(100 * Number(part[1].replace(/,/g, "")) / Number(part[2].replace(/,/g, "")))) : 0;
     summary.textContent = mark[1] === "From the automation" ? "From the automation"
       : mark[1] === "Earlier conversation" ? `Earlier conversation ${about}`.trim()
-      : `${title || "A page"} (${unread ? "couldn't be read" : part ? `part sent: ${part[1]} of ${part[2]} characters` : mark[1] === "Read by the skill's steps" ? "read by the skill" : "page attached"})`;
-    if (address) summary.title = address;
+      : part ? `${title || "A page"} · read the first ${share}%`
+      : `${title || "A page"} (${unread ? "couldn't be read" : mark[1] === "Read by the skill's steps" ? "read by the skill" : "page attached"})`;
+    summary.title = part ? `Its first ${part[1]} of ${part[2]} characters went with your message${address ? ` (${address})` : ""}.` : address || "";
     const shown = document.createElement("div");
     shown.className = "attachment-text"; shown.textContent = sent;
     chip.append(summary, shown); body.append(chip);
+    if (part && /^https?:\/\//.test(address)) {
+      // Send all: the agent reads the rest of the page (Steed's page reader,
+      // up to 40,000 characters a part) and answers again.
+      const more = document.createElement("button");
+      more.type = "button"; more.className = "link-button send-all";
+      more.dataset.action = "send_all"; more.dataset.address = address; more.dataset.title = title || "";
+      more.textContent = "Send all";
+      more.title = `Have the agent read all of “${title || address}”, not only its start, and answer again (it uses more tokens)`;
+      body.append(more);
+    }
   });
 }
 
@@ -1302,6 +1317,8 @@ document.addEventListener("click", event => {
   if (button.dataset.action === "send") {
     if (stopping()) command("stop_reply");
     else send();
+  } else if (button.dataset.action === "send_all") {
+    command("send_all", {value: button.dataset.address || "", title: button.dataset.title || ""});
   } else {
     if (button.dataset.action === "new_chat") { setChatsOpen(false); focusComposer = true; carryTo = carryText = null; }
     command(button.dataset.action);

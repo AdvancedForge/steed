@@ -361,6 +361,12 @@
 .message.user .attachment.unread summary { border-color: var(--warning); background: var(--warning-bg); color: var(--warning); }
 .message.user .attachment.unread .attachment-text { color: var(--ink); }
 .message.user .attachment.part summary { border-style: dashed; }
+/* Only part of a page went: "· read the first 8%", then Send all. */
+.message.user .attachment.part { display: inline-block; vertical-align: middle; max-width: calc(100% - 70px); }
+.message.user .attachment.part[open] { display: block; max-width: none; }
+.message.user .send-all { display: inline-block; margin: 8px 0 0 6px; padding: 0; min-height: 0; font-size: 12px; font-weight: 600;
+  color: var(--accent); vertical-align: middle; }
+.message.earlier .send-all, .workspace:has(#ended:not([hidden])) .send-all { display: none; }
 
 /* Paused: the agent can still reply, but nothing it asks for runs. */
 .workspace #activity-dot[data-connection=paused] { background: var(--warning); }

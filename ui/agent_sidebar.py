@@ -874,6 +874,7 @@ class AgentSidebar(QDockWidget):
             "page_offer": {"value"},
             "drop_attached": {"value"},
             "open_link": {"value"},
+            "send_all": {"value", "title"},
         }
         operations = {
             "new_chat": self.start_chat,
@@ -979,6 +980,12 @@ class AgentSidebar(QDockWidget):
             self.drop_attached(command["value"])
         elif action == "open_link" and isinstance(command["value"], str):
             self.open_link(command["value"])
+        elif (
+            action == "send_all"
+            and isinstance(command["value"], str)
+            and isinstance(command["title"], str)
+        ):
+            self.send_all(command["value"], command["title"])
         elif (
             action == "copy"
             and isinstance(command["value"], str)
@@ -2867,6 +2874,29 @@ class AgentSidebar(QDockWidget):
             data.setHtml(html)
         QApplication.clipboard().setMimeData(data)
         return True
+
+    def send_all(self, address, title=""):
+        """Send all of a page only part of which went with a message: the
+        agent reads the rest with Steed's page reader (a page sent in this
+        chat reads on without asking, up to 40,000 characters a part) and
+        answers again. A message of yours says so, as if you had typed it;
+        what you are typing stays. True once sent."""
+        from urllib.parse import urlsplit
+
+        if not (
+            isinstance(address, str)
+            and urlsplit(address).scheme in ("http", "https")
+            and len(address) <= 2048
+            and self._task_id is not None
+        ):
+            return False
+        title = " ".join(str(title or "").split())[:120]
+        page = f"“{title}” ({address})" if title else address
+        text = (
+            f"Read all of {page}, not only the start I sent, and answer my "
+            "question again with all of it."
+        )
+        return self._send_now(text, version=-1)
 
     def open_link(self, address):
         """A link in a reply: a new tab beside the one you are on, as a link

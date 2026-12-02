@@ -98,7 +98,7 @@ class HtmlAgentTests(unittest.TestCase):
                   userBody(box, {json.dumps(message)});
                   return box.querySelector('summary').textContent; }})()""",
             ),
-            "Horse (part sent: 7,012 of 214,503 characters)",
+            "Horse · read the first 3%",
         )
         # A page Steed couldn't read says so to you too, open, with why and
         # what to do: not only to the agent.
@@ -186,6 +186,47 @@ class HtmlAgentTests(unittest.TestCase):
             ),
             ["Read by agent", True],
         )
+
+    def test_part_of_a_page_says_how_much_and_send_all_reads_the_rest(self):
+        # Round 14 (design): "part sent: 7,692 of 99,873 characters" read as
+        # plumbing. It says how much in words ("read the first 8%"), the
+        # characters on hover, and Send all has the agent read the rest
+        # (Steed's page reader, which reads on without asking for a page sent
+        # in the chat) and answer again.
+        from ui.page_text import trimmed
+
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        self.service.messages.post_user(
+            task,
+            "What evidence?\n\n[Attached tab: Horse - Wikipedia — "
+            "https://en.wikipedia.org/wiki/Horse]\nHorses." + trimmed(7692, 99873),
+        )
+        sidebar.refresh()
+        summary = "document.querySelector('.message.user details.attachment summary')"
+        self.wait_for(
+            lambda: (
+                self.value(sidebar, f"{summary}?.textContent || ''")
+                == "Horse - Wikipedia · read the first 8%"
+            )
+        )
+        self.assertEqual(
+            self.value(sidebar, f"{summary}.title"),
+            "Its first 7,692 of 99,873 characters went with your message "
+            "(https://en.wikipedia.org/wiki/Horse).",
+        )
+        self.input(sidebar, "My next question")
+        self.value(sidebar, "document.querySelector('.send-all').click(); true")
+        self.wait_for(lambda: len(self.service.messages.read(task)["messages"]) == 2)
+        self.assertEqual(
+            self.service.messages.read(task)["messages"][-1]["text"],
+            "Read all of “Horse - Wikipedia” (https://en.wikipedia.org/wiki/Horse), "
+            "not only the start I sent, and answer my question again with all of it.",
+        )
+        self.assertEqual(sidebar.draft, "My next question")  # Yours stays.
+        # Only web addresses.
+        self.assertFalse(sidebar.send_all("file:///etc/passwd", "x"))
 
     def test_a_page_the_agent_read_is_a_line_in_the_chat(self):
         _, sidebar = self.loaded()

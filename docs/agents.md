@@ -116,7 +116,11 @@ its title and address, and pages whose lines do not fit stay behind; your own
 words are never cut. Only what you attach is shared.
 
 **Long pages.** A page cut short to fit says so, to the agent and to you: its
-chip reads **part sent: 7,012 of 214,503 characters**, and the agent is told
+chip reads **read the first 3%** (the characters on hover: round 14's design
+review found "part sent: 7,012 of 214,503 characters" read as plumbing), with
+**Send all** beside it, which sends a message of yours asking the agent to
+read all of the page (Steed's page reader, up to 40,000 characters a part,
+without asking again) and answer again; and the agent is told
 to read on before answering when the question needs more of the page (a
 comparison, something further down) and how (`browser.read_tab` with an
 offset and the page's address; a page you sent in the chat, or one showing
