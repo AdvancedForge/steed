@@ -1028,6 +1028,10 @@ class MemoryModeTests(unittest.TestCase):
         self.assertTrue(tab.page_released)
         self.assertEqual(webengine.renderer_pid(tab.page()), 0)
         self.assertEqual(tab.url().toString(), "steed:memory")
+        # The tab strip shows it as Memory is: running, not unloaded.
+        records = self.window.tab_bar.records
+        self.settle(0.5)
+        self.assertEqual(records[self.window.tabs.index(tab)]["lifecycle"], "active")
         self.assertTrue(surface.isVisible())  # Steed's page itself is shown.
         other = self.window._new_tab(url="about:blank#other", return_tab=True)
         self.window._switch_tab(self.window.tabs.index(tab))

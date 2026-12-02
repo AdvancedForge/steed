@@ -89,16 +89,19 @@ def _release(tab) -> None:
         or page.url().scheme() not in EMPTY_SCHEMES
     ):
         return
+    # Said first: the tab strip asks the tab's state as the page goes, and
+    # the tab is its Steed page's (BrowserTab.lifecycle), not unloaded.
+    tab.page_released = True
     page.setVisible(False)
     if webengine.tab_state(page) == webengine.ACTIVE:
         webengine.set_tab_state(page, webengine.FROZEN)
     webengine.set_tab_state(page, webengine.UNLOADED)
     if webengine.tab_state(page) != webengine.UNLOADED:
         # The engine kept it: it stays as it was.
+        tab.page_released = False
         page.setVisible(tab.isVisible())
         webengine.wake(page)
         return
-    tab.page_released = True
     tab.last_frame = None
     from browser import memory_trim
 
