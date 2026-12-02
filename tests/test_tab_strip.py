@@ -184,6 +184,42 @@ class TabStripTests(unittest.TestCase):
         members = [i for i, tab in enumerate(window.tabs) if tab.group == "Shopping"]
         self.assertEqual(members, list(range(members[0], members[0] + 3)))
 
+    def test_side_tabs_show_where_a_group_ends_in_its_names_casing(self):
+        # Power review, round 12: a group of one tab in side tabs looked as
+        # if it held the four tabs under it, and "OSes" read "OSES".
+        window = self.window
+        for _ in range(3):
+            window._new_tab(url="about:blank")
+        window.set_side_tabs(True)
+        self.settle(len(window.tabs))
+        window._set_tab_group_existing(1, "OSes")
+        self.wait(
+            lambda: self.js(
+                "!!document.querySelector('.strip.vertical .group-chip')"
+                " && !!document.querySelector('.tab.group-end')"
+            )
+        )
+        look = json.loads(
+            self.js(
+                "JSON.stringify((() => {"
+                " const chip = document.querySelector('.group-chip');"
+                " return {name: chip.innerText.trim(),"
+                " transform: getComputedStyle(chip).textTransform,"
+                " tabs: [...document.querySelectorAll('.tab')].map(t => ({"
+                " grouped: t.classList.contains('grouped'),"
+                " end: t.classList.contains('group-end'),"
+                " gap: getComputedStyle(t).marginBottom,"
+                " fill: getComputedStyle(t).backgroundColor}))}; })())"
+            )
+        )
+        self.assertEqual(look["name"], "OSes")
+        self.assertEqual(look["transform"], "none")
+        member, below = look["tabs"][1], look["tabs"][2]
+        self.assertTrue(member["grouped"] and member["end"])
+        self.assertEqual(member["gap"], "8px")  # The group closes here.
+        self.assertFalse(below["grouped"] or below["end"])
+        self.assertNotEqual(member["fill"], below["fill"])  # Its colour's tint.
+
     def test_clicks_select_and_close_real_tabs(self):
         self.window._new_tab(url="about:blank")
         self.window._new_tab(url="about:blank")
