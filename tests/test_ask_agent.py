@@ -345,6 +345,30 @@ class AskAgentTests(unittest.TestCase):
                 self.window._navigate_tab_to_url(self.tab, "@ and the crabs?")
                 self.wait(lambda: send.called)
             self.assertEqual(send.call_args.args[0], "pizza-form")
+            # With the sidebar closed you aren't in that chat: an "@" question
+            # about this page doesn't go into a chat about another one, a new
+            # chat starts (round 12, everyday: "@ summarise this page" on a
+            # BBC article went into the earlier headphones chat).
+            with (
+                patch.object(self.sidebar, "isVisible", return_value=False),
+                patch.object(providers, "full", return_value=False),
+                patch.object(self.service, "send_message") as send,
+            ):
+                self.window._navigate_tab_to_url(self.tab, "@ summarise this page")
+                self.wait(lambda: self.sidebar.started == 2)
+            send.assert_not_called()
+            self.assertEqual(self.sidebar._task_id, "new-task")
+            # A chat about this page still takes it, sidebar open or not.
+            self.sidebar._task_id = "tides"
+            with (
+                patch.object(self.sidebar, "isVisible", return_value=False),
+                patch.object(self.service, "send_message") as send,
+            ):
+                self.window._navigate_tab_to_url(self.tab, "@ and the kelp?")
+                self.wait(lambda: send.called)
+            self.assertEqual(send.call_args.args[0], "tides")
+            self.assertEqual(self.sidebar.started, 2)
+            self.sidebar._task_id = "pizza-form"
             # With no room for another chat, the one shown takes it.
             with patch.object(providers, "full", return_value=True):
                 task = self.window.ask_agent(self.tab, selection="Starfish.")
