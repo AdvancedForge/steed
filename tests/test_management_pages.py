@@ -257,6 +257,41 @@ class ManagementPageTests(unittest.TestCase):
         self.assertTrue(window.tabs[window.current_tab_index].agent_panel)
         self.assertEqual(tab.workspace_name, "settings")
 
+    def test_other_browsers_settings_addresses_open_settings_with_its_search(self):
+        # about:config typed in the address bar turned the tab into a blank
+        # about:blank#blocked, with no word (power review, round 9). Until a
+        # full editor is decided on, it opens Settings, its search ready.
+        from services.navigation_service import settings_address
+
+        for address in (
+            "about:config",
+            "about:preferences#privacy",
+            "chrome://settings/cookies",
+            " About:Config ",
+        ):
+            self.assertTrue(settings_address(address), address)
+        for address in ("about:blank", "about:configure", "https://about.config/"):
+            self.assertFalse(settings_address(address), address)
+        window = self.window()
+        tab = window._new_tab(url="about:blank", return_tab=True)
+        window._navigate_to_url("about:config")
+        self.wait_for(lambda: tab.workspace_name == "settings")
+        host = window.settings_dialog
+        self.ready(host)
+        self.wait_for(
+            lambda: self.value(host, "document.activeElement?.id") == "settings-search"
+        )
+        # From another tab: Settings keeps its one tab, which shows, search
+        # ready; the tab typed in is left as it was, never blank.
+        other = window._new_tab(url="about:blank", return_tab=True)
+        self.value(host, "document.getElementById('settings-content').focus(); true")
+        window._navigate_to_url("about:preferences")
+        self.wait_for(lambda: window.tabs[window.current_tab_index] is tab)
+        self.wait_for(
+            lambda: self.value(host, "document.activeElement?.id") == "settings-search"
+        )
+        self.assertNotIn("blocked", other.url().toString())
+
     def test_a_page_in_the_settings_tab_opens_in_a_new_tab(self):
         window, tab, host = self.opened("settings")
         count = len(window.tabs)

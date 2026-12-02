@@ -5999,6 +5999,14 @@ class BrowserWindow(QMainWindow):
             self.ask_typed(tab, url_text)
             self.address_bar.set_url(display_url(tab.url()))
             return
+        from services.navigation_service import settings_address
+
+        if settings_address(url_text):
+            # about:config and the like: Steed's Settings, its search ready.
+            self._navigate_tab_to_url(tab, "steed:settings")
+            if self.settings_dialog is not None:
+                self.settings_dialog.open_section("general", intent="search")
+            return
         tab.workspace_exit_token = None
         self._take_back_tab(tab)
         workspace = workspace_name(url_text)
