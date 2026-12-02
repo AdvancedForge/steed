@@ -243,8 +243,12 @@ and the drawing of every page: Qt WebEngine draws in Steed's own process, so
 this grows with the tabs loaded); web pages and Steed's own pages (the
 renderers); page processes without a page (sites' and extensions' background
 work: a site's service worker keeps its process, and what its tab used, for
-up to a minute after its last tab has unloaded or closed, so right after Free
-memory now the total is still high, and the page says so); the browser's
+up to a minute after its last tab has closed, and an extension's runs while
+it is on; when a site's last open page in a profile unloads, Steed ends the
+process its tab left with only that work, as Chrome's task manager's End
+process does, since unloading is for freeing memory, and the worker starts
+again in a new process when the site next needs it; right after Free memory
+now the page says what background work remains); the browser's
 helper processes; programs Steed started (an
 assistant's runtime such as Claude Code or Codex, its Agent tools, and what an
 assistant runs itself), each named by what runs — the program, or the script an
@@ -254,7 +258,8 @@ frozen and unloaded; sign-in sharing, on or off (with sharing off, or no
 profile but Global, it says so: the cookie inspectors then only read cookies for
 the cookie list), with its inspectors working and resting; and how much of the computer's memory is free — then the tabs using the most (each page's
 renderer process, read from `/proc`; tabs of one site that share a process are
-listed together, incognito tabs without their titles), each with **Unload**,
+listed together, incognito tabs without their titles, each with its profile
+when windows of more than one profile are open), each with **Unload**,
 and **Free memory now**. That unloads every background tab except those that
 must keep running (above), including tabs that opened another or were opened by
 one, which the engine's advice (and so the timed unloading and low memory)
@@ -362,7 +367,7 @@ the last working rules.
 - Google account sign-in was reported working on October 1, 2026; restart persistence, third-party sign-in, and the broader desktop acceptance checklist remain pending. Google can reject embedded browsers independently of the user-agent override.
 - Global-cookie inheritance intentionally preserves unknown/local ownership and excludes partitioned identities; it is not full browser-session synchronization. With `global_cookie_sharing_apply_on_startup` disabled, sharing stays inactive until you switch profile or opt a site back in.
 - Ad blocking requires downloading full lists for broad coverage and does not enable scriptlets or resource redirects.
-- Active profiles must be switched away from in every window before rename/archive. Archived profile data is recoverable under `~/.custom_browser/deleted_profiles/`.
+- Active profiles must be switched away from in every window before rename/delete. A deleted profile's data is kept and recoverable under `~/.custom_browser/deleted_profiles/` (Settings and the Profile menu both say Delete, and that its data is kept).
 - Tab sessions are saved per profile; the most recently saved window supplies that profile's restored session.
 - A window always keeps at least one tab, so the final tab cannot be closed or restored.
 - Remembered website approvals affect future requests; forgetting cannot guarantee

@@ -2,6 +2,8 @@
 
 from PyQt6.QtWidgets import (
     QCheckBox,
+    QDialogButtonBox,
+    QGroupBox,
     QLabel,
     QLineEdit,
     QPlainTextEdit,
@@ -34,16 +36,42 @@ class AdBlockDialog(HtmlSettingsDialog):
         self.setWindowTitle("Ad blocking")
         self.resize(620, 460)
         layout = QVBoxLayout(self)
+        # Sections as cards, as Steed's other pages have, and Save in the
+        # footer: one run of switches, fields and buttons looked unfinished
+        # (everyday, round 9).
+        blocking = self.section(layout, "Blocking")
         self.enabled = QCheckBox("Block ads and trackers")
         self.enabled.setChecked(service.config.get("adblock_enabled", True))
-        layout.addWidget(self.enabled)
+        blocking.addWidget(self.enabled)
+        self.status = QLabel()
+        self.status.setWordWrap(True)
+        self.status.setProperty("role", "note")
+        blocking.addWidget(self.status)
+        update = QPushButton("Download / Update EasyList and EasyPrivacy")
+        self.update_button = update
+        update.clicked.connect(service.update)
+        blocking.addWidget(update)
+        sites = self.section(layout, "Sites to leave alone")
+        note = QLabel(
+            "Nothing is blocked on these sites' pages. The site menu (the icon "
+            "before the address) switches one site on or off."
+        )
+        note.setWordWrap(True)
+        note.setProperty("role", "note")
+        sites.addWidget(note)
+        self.exceptions = QLineEdit(
+            ", ".join(service.config.get("adblock_exceptions", []))
+        )
+        self.exceptions.setPlaceholderText("Separate sites with commas")
+        sites.addWidget(self.exceptions)
         # Off by default: sites' own pop-ups and promotions, which EasyList
         # and EasyPrivacy leave alone.
+        annoyances = self.section(layout, "Annoyances")
         self.annoyances = QCheckBox("Also hide annoyances: sites' own pop-ups")
         self.annoyances.setChecked(
             service.config.get("adblock_annoyances", False) is True
         )
-        layout.addWidget(self.annoyances)
+        annoyances.addWidget(self.annoyances)
         # One line each, the rest a click away (too much text: all three
         # reviewers, round 8).
         about = QLabel(
@@ -52,30 +80,26 @@ class AdBlockDialog(HtmlSettingsDialog):
         )
         about.setWordWrap(True)
         about.setProperty("role", "note")
-        layout.addWidget(about)
-        layout.addWidget(QLabel("Sites to leave alone (separate with commas)"))
-        self.exceptions = QLineEdit(
-            ", ".join(service.config.get("adblock_exceptions", []))
-        )
-        layout.addWidget(self.exceptions)
-        self.status = QLabel()
-        self.status.setWordWrap(True)
-        layout.addWidget(self.status)
-        layout.addWidget(QLabel(SHORT_LIMITS))
+        annoyances.addWidget(about)
+        limits = self.section(layout, "What it can't block")
+        short = QLabel(SHORT_LIMITS)
+        short.setWordWrap(True)
+        limits.addWidget(short)
         self.limits_button = QPushButton("More about what it blocks")
         self.limits_button.setCheckable(True)
-        layout.addWidget(self.limits_button)
+        limits.addWidget(self.limits_button)
         self.limits = QLabel(LIMITS)
         self.limits.setWordWrap(True)
         self.limits.setProperty("role", "note")
         self.limits.hide()
         self.limits_button.toggled.connect(self.limits.setVisible)
-        layout.addWidget(self.limits)
+        limits.addWidget(self.limits)
         # Lists and rules of your own: for those who want them, open when
         # there are some.
+        yours = self.section(layout, "Your own lists and rules")
         self.own_button = QPushButton("Your own lists and rules")
         self.own_button.setCheckable(True)
-        layout.addWidget(self.own_button)
+        yours.addWidget(self.own_button)
         self.own = QWidget()
         own = QVBoxLayout(self.own)
         own.setContentsMargins(0, 0, 0, 0)
@@ -102,21 +126,29 @@ class AdBlockDialog(HtmlSettingsDialog):
             "! a line starting with ! is a note"
         )
         own.addWidget(self.rules, 1)
-        layout.addWidget(self.own, 1)
+        yours.addWidget(self.own, 1)
         self.own_button.toggled.connect(self.own.setVisible)
         mine = bool(own_lists(service.config) or own_rules(service.config))
         self.own_button.setChecked(mine)
         self.own.setVisible(mine)
-        update = QPushButton("Download / Update EasyList and EasyPrivacy")
-        self.update_button = update
-        update.clicked.connect(service.update)
-        layout.addWidget(update)
+        layout.addStretch(1)
+        footer = QDialogButtonBox()
         save = QPushButton("Save")
+        save.setProperty("primary", True)
         save.clicked.connect(self.save)
-        layout.addWidget(save)
+        footer.addButton(save, QDialogButtonBox.ButtonRole.AcceptRole)
+        layout.addWidget(footer)
         service.changed.connect(self.refresh)
         self.finished.connect(lambda: service.changed.disconnect(self.refresh))
         self.refresh()
+
+    @staticmethod
+    def section(layout, title):
+        """A card with a heading on the page; its layout."""
+        box = QGroupBox(title)
+        inner = QVBoxLayout(box)
+        layout.addWidget(box)
+        return inner
 
     def refresh(self):
         state = "on" if self.service.applies_now() else "off"

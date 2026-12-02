@@ -148,6 +148,41 @@ class ShortcutTests(unittest.TestCase):
         finally:
             dialog.deleteLater()
 
+    def test_the_key_box_grows_to_hold_the_clash_and_keeps_its_margin(self):
+        # The clash's two lines squeezed the box, and Move It Here sat right
+        # on its bottom edge (power, round 9).
+        from PyQt6.QtCore import QPoint
+
+        from ui.shortcuts_dialog import CaptureDialog
+
+        capture = CaptureDialog(
+            "Passwords…",
+            "",
+            self.window,
+            owner=lambda s: "Search History…" if s == "Ctrl+Shift+Y" else None,
+        )
+        try:
+            capture.show()
+            QApplication.processEvents()
+            margin = capture.layout().contentsMargins().bottom()
+
+            def below_buttons():
+                bottom = capture.save.mapTo(capture, QPoint(0, capture.save.height()))
+                return capture.height() - bottom.y()
+
+            self.assertGreaterEqual(below_buttons(), margin)
+            capture.edit.setKeySequence(QKeySequence("Ctrl+Shift+Y"))
+            QApplication.processEvents()
+            self.assertEqual(capture.save.text(), "Move It Here")
+            self.assertGreaterEqual(below_buttons(), margin)
+            layout = capture.layout()
+            self.assertGreaterEqual(
+                capture.height(), layout.totalHeightForWidth(capture.width())
+            )
+        finally:
+            capture.close()
+            capture.deleteLater()
+
     def test_a_used_shortcut_is_named_in_the_same_dialog(self):
         # The clash warning stacked a second dialog over the key box. The key
         # box says whose shortcut it is, and Save moves it: one dialog.

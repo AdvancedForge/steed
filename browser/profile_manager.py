@@ -577,7 +577,7 @@ class ProfileRegistry(QObject):
             and (not directory.exists() or self.storage.retired_stub(name, directory))
         ):
             raise ValueError(
-                "This profile was renamed or archived. Create it explicitly to reuse its name."
+                "This profile was renamed or deleted. Create it explicitly to reuse its name."
             )
         fresh = new_profile or not directory.exists()
         storage, cache = self.storage.prepare(name, directory, new=fresh)

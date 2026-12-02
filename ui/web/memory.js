@@ -35,8 +35,9 @@ function usage(data) {
     stat('steed', part('steed').mb + ' MB', 'Steed itself', 'The app, its browser core and drawing every page.'),
     stat('pages', pages.mb + ' MB', 'Web pages', 'Web pages and Steed\'s own pages, in ' + count(pages.count, 'process', 'processes') + '. Tabs of one site may share a process.'));
   // Page processes with no page: a site's service worker keeps its process,
-  // and what its tab used, for up to a minute after the tab has gone.
-  if (background.count) target.append(stat('background', background.mb + ' MB', 'Background work', 'Sites\' and extensions\' background work without a tab, in ' + count(background.count, 'process', 'processes') + ': a site\'s ends within a minute of its last tab.'));
+  // and what its tab used, for up to a minute after its last tab closed (an
+  // unloaded last tab's ends at once: memory_modes.end_leftovers).
+  if (background.count) target.append(stat('background', background.mb + ' MB', 'Background work', 'Sites\' and extensions\' background work without a tab, in ' + count(background.count, 'process', 'processes') + '. Unloading a site\'s last tab ends its work at once; after closing it, it ends within a minute.'));
   if (engine.count) target.append(stat('engine', engine.mb + ' MB', 'Browser helpers', 'The web engine\'s helpers, in ' + count(engine.count, 'process', 'processes') + '.'));
   if (programs.count) target.append(stat('programs', programs.mb + ' MB', (data.programs || []).join(', '), count(programs.count, 'program', 'programs') + ' Steed started.'));
   target.append(
@@ -67,6 +68,12 @@ function heavy(data) {
   for (const group of groups) {
     const item = document.createElement('li'), name = document.createElement('span'), size = document.createElement('strong');
     name.className = 'names'; name.textContent = group.names.join(', '); name.title = group.names.join('\n');
+    // With windows of more than one profile open, which one the tab is in.
+    if (data.profiles > 1 && group.profile) {
+      const profile = document.createElement('small'); profile.className = 'profile'; profile.textContent = group.profile;
+      name.prepend(profile, ' ');
+      name.title = group.profile + ': ' + name.title;
+    }
     // Being unloaded (the site saves its state first): its figure is about to go.
     size.textContent = group.unloading ? 'Unloading…' : group.mb + ' MB';
     item.append(name, size);

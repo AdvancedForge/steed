@@ -27,8 +27,12 @@ function inEffect(token) {
   probe.fillStyle = '#000000'; probe.fillStyle = raw;
   return /^#[0-9a-f]{6}$/i.test(probe.fillStyle) ? probe.fillStyle : '';
 }
-let paletteCss = null;
+let paletteCss = null, paletteShown = null;
+// Each swatch shows the colour in use: yours, your CSS's, or the page's own
+// (the New Tab photo's while pages match the browser), never a default the
+// page doesn't wear.
 function paletteFields() {
+  paletteShown = JSON.stringify(state.palettes);
   const base = {...state.palettes[$('theme').value]};
   if ($('accent').value !== state.defaults.accent) { base.accent = $('accent').value; base['accent-hover'] = $('accent').value; }
   const grid = $('palette-fields'); grid.replaceChildren();
@@ -273,13 +277,16 @@ window.steedUI = {render(next) {
   showKeys(next.keys);
   state = next;
   $('theme').value = next.dark ? 'dark' : 'light';
-  // Incognito windows are always dark.
+  // Incognito windows are always dark, in their own purple.
   $('theme').disabled = next.private;
+  if (document.activeElement !== $('colours')) $('colours').value = next.colours;
+  $('colours').disabled = next.private;
   $('theme-hint').textContent = next.private ? 'Incognito windows are always dark.' : "Applies at once, to every window and Steed's pages. It is the same setting as Dark appearance in Settings → View.";
   if (context !== next.context) { context = next.context; sequence = 0; fill(next.values); $('all_profiles').checked = false; baseline = null; }
   guide(); chromeFields(); document.documentElement.dataset.theme = next.dark ? 'dark' : 'light';
   // Your CSS changed (applied here or elsewhere): the colours it sets follow.
-  if ((next.values.css || '') !== paletteCss) paletteFields();
+  // So do the page's own colours (a new photo).
+  if ((next.values.css || '') !== paletteCss || JSON.stringify(next.palettes) !== paletteShown) paletteFields();
   // Show newly saved values unless the user is in the middle of editing them.
   if (!layoutDirty && JSON.stringify(next.layout.values) !== layoutShown) { layoutFields(next.layout); layoutFrom = next.layout.values; baseline = null; }
   named();
@@ -330,6 +337,8 @@ $('reset').onclick = () => {
 };
 // Light or dark applies at once (the rest waits for Apply).
 $('theme').onchange = () => { paletteFields(); command('theme', {value: $('theme').value}); };
+// So do the browser's colours: the photo's, or neutral greys.
+$('colours').onchange = () => command('colours', {value: $('colours').value});
 // Settings → View, User Scripts, a layout to or from a file.
 for (const link of document.querySelectorAll('[data-open]')) link.onclick = () => command('open', {destination: link.dataset.open});
 $('reset-palette').onclick = () => { colors = {}; $('accent').value = state.defaults.accent; paletteFields(); };

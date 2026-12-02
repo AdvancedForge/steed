@@ -101,6 +101,29 @@ class PageToolTests(unittest.TestCase):
                 "page.call_tool", task_id=task, session_id=session, tool="missing"
             )
 
+    def test_registering_answers_with_a_promise_as_chromes_does(self):
+        # aboutamazon.com writes registerTool(...).catch(...): undefined
+        # there threw, and the site showed only "Application error".
+        self.page_fixtures["/promised"] = b"""<title>Waiting</title><script>
+        const stop = new AbortController();
+        document.modelContext.registerTool(
+          {name: "get_page", annotations: {readOnlyHint: true}, execute: async () => "x"},
+          {signal: stop.signal}).catch(() => {});
+        window.bad = "pending";
+        document.modelContext.registerTool({}).then(
+          () => { window.bad = "resolved"; }, error => { window.bad = error.name; });
+        document.modelContext.unregisterTool("none").then(() => { window.gone = true; });
+        document.title = "Promised";
+        </script>"""
+        window, view = self.window()
+        view.setUrl(QUrl(self.origin + "/promised"))
+        self.wait_for(lambda: view.title() == "Promised")
+        self.wait_for(lambda: self.value(view.page(), "window.bad") == "TypeError")
+        self.assertTrue(self.value(view.page(), "window.gone"))
+        task, grant, session = self.share(window)
+        listed = self.command("page.tools", task_id=task, session_id=session)
+        self.assertEqual([t["name"] for t in listed["tools"]], ["get_page"])
+
     def test_an_action_tool_needs_submit_permission(self):
         self.page_fixtures["/shop"] = SHOP.encode()
         task = self.task()

@@ -24,6 +24,7 @@ reaching past it):
 
 import os
 import re
+import weakref
 from pathlib import Path
 
 from PyQt6 import QtWebEngineCore
@@ -1010,6 +1011,9 @@ def find_text(page, text, *, backward=False, case_sensitive=False, callback=None
         page.findText(text, flags, callback)
 
 
+_HIDDEN_PAGES = weakref.WeakSet()
+
+
 def background_page(profile, parent):
     """A page nobody sees, in a profile (so its logins apply), for reading a
     site in the background: muted, asking for nothing, opening nothing."""
@@ -1018,7 +1022,16 @@ def background_page(profile, parent):
     page.permissionRequested.connect(lambda permission: permission.deny())
     page.newWindowRequested.connect(lambda request: None)
     page.setLifecycleState(QWebEnginePage.LifecycleState.Active)
+    _HIDDEN_PAGES.add(page)
     return page
+
+
+def hidden_pages():
+    """The background pages (watches, automations, routines) still open:
+    sites shown in no view."""
+    from PyQt6 import sip
+
+    return [page for page in list(_HIDDEN_PAGES) if not sip.isdeleted(page)]
 
 
 def view_for(page):

@@ -284,8 +284,9 @@ There is no general-purpose HTML app capability bridge in this milestone.
 - `F11`: Full screen. A video (or any page) in full screen shows alone, over
   the whole screen without the bars or side panels; `Esc` or `F11` leaves it
 - `Ctrl+U`: The page's source, in a new tab
-- `Ctrl+;`: Follow a link with the keyboard (letters appear on everything you
-  can click; type one); `Ctrl+Shift+;` opens the chosen link in a new tab
+- `Ctrl+;`: Follow a link with the keyboard (small letters appear on the
+  corner of everything you can click, never on top of each other; type one);
+  `Ctrl+Shift+;` opens the chosen link in a new tab
 - `Ctrl+Shift+U`: Read the selection or the article aloud (again: stop)
 - `Ctrl+Shift+F`: Search what you've read
 
@@ -798,9 +799,13 @@ reopens it where it was.
 The icon at the start of the address bar opens the site's menu: whether the
 connection is secure, **Certificate…** (who it was issued to and by, when it
 expires and its SHA-256 fingerprint, fetched again from the site), how the
-page is protected ("12 ads and trackers blocked", counted since the page
-loaded; "Ad blocking is off for this site" for a site you excepted; and
-"Fingerprinting protection on" while Resist fingerprinting is on), this
+page is protected, as Firefox's shield says it: **Block ads and trackers
+here**, a switch for this site (off, nothing is blocked on the site's pages,
+what they load from other hosts included, and the page loads again; the site
+joins the sites to leave alone on the Ad blocking page), then "12 ads and
+trackers blocked", counted since the page loaded ("Ad blocking is off for
+this site" while it is off), and "Fingerprinting protection on" while Resist
+fingerprinting is on), this
 site's JavaScript, autoplay, pop-ups and text enlarging, **Allow third-party
 cookies**, its zoom, **Always Open in Profile**, **Forget Site When Tabs
 Close**, **Clear Data for This Site…** and **Website Permissions…**.
@@ -862,7 +867,9 @@ browsing data):
   DNS over HTTPS, with Cloudflare, Google, Quad9, Mullvad or any https://
   server (Other…). **On, with your computer's DNS if it fails** falls back when
   the provider can't be reached; **On only** never does, so sites stop loading
-  instead. It applies at once to every profile, incognito included. (Qt
+  instead. Its caption says what it does as set ("Off: your network can see
+  which sites you look up"). It applies at once to every profile, incognito
+  included. (Qt
   WebEngine has the setting, but PyQt6 doesn't expose it, so
   `browser/webengine.py` calls Qt's own function.)
 - **Warn about dangerous sites** (on, Settings → Privacy & security): pages on public
@@ -1092,8 +1099,13 @@ to edge.
 **Light or dark.** At the top of Style, **Theme** (Light or Dark) applies at
 once to every window and Steed's pages. It is the same setting as **Settings →
 View → Dark appearance**: change it in either place and the other shows it
-(incognito windows are always dark). Your own colours and CSS, and the browser
-colours one by one, are folded away below it as advanced. As in Chrome
+(incognito windows are always dark). Beside it, **Colours** says where the
+browser's colours come from: **From the New Tab photo** (the default: warm
+with a desert, blue with the sea) or **Neutral greys**, the same whatever the
+photo, for a plain grey dark. It applies at once to the profile, and is the
+same setting as **Settings → View → Colours** and the New Tab's *Browser
+colours*. Your own colours and CSS, and the browser colours one by one, are
+folded away below it as advanced, and win over both. As in Chrome
 (Settings → Appearance, then Customize Chrome), the everyday choices are in
 **Settings → View**: dark appearance, where the tabs go (along the top or
 bottom, or down the left or right side), animations and simpler tabs and
@@ -1107,7 +1119,12 @@ in Style, or else Steed's own. The bars, the light, menus, the New Tab and
 Steed's pages (Settings, History, Downloads…) all follow it — *Style → Steed's
 pages match the browser's colours* is on for everyone (it replaced the older
 "pages take their colours from the photo"). Colours you choose by hand for
-pages or the browser still win, and the matching can be turned off.
+pages or the browser still win, and the matching can be turned off. Page
+colours you choose, as Theme colors or in your own CSS at `:root` (for
+example `:root { --bg: #16181d; --surface: #1f232a; --accent: #5ab0ff; }`),
+colour the browser too: the window, the tab strip and the toolbar take
+`--bg` and the accent, with light text when the background is dark. A rule
+for one page (`.search { --bg: … }`) stays on that page.
 
 Whatever the photo, what is worked out from it stays readable. Light pages
 take a pale wash of the photo's colour; dark pages and the dark toolbar take
@@ -1132,7 +1149,8 @@ these colours** fixes them all as they are now, so a new photo no longer
 changes the browser; **All automatic** undoes that. The New Tab page uses
 your fixed toolbar and accent too. Save changes saves, per profile (or for
 all profiles). Page colours (backgrounds, cards and text inside Steed's own
-pages) are the separate *Theme colors* above them. By default Steed's pages
+pages) are the separate *Theme colors* above them; each swatch shows the
+colour the pages wear now (yours, your CSS's, or the photo's). By default Steed's pages
 (New Tab, Welcome, Settings, Style and the other built-in pages) take their
 colours from the photo too; turn off *Steed pages take their colours from the
 New Tab photo* in Style to keep the plain theme. Theme colors you pick and
@@ -1268,7 +1286,12 @@ export every browser makes, a Chrome-family `Bookmarks` file, or Firefox's
 
 ### Extensions
 
-Steed runs Chrome extensions (Manifest V3). The puzzle button in the toolbar
+Steed runs Chrome extensions (Manifest V3). Each profile has its own
+extensions, as each has its own sign-ins: one added in Work is not in Global.
+The question before adding says which profile it goes in, Manage Extensions
+says whose extensions it lists, and the puzzle menu of a profile with none
+says so ("No extensions in Global: each profile has its own"). The puzzle
+button in the toolbar
 (also **Tools → Extensions**) lists the switched-on extensions with their
 icons; choosing one opens its popup under the button, at the size its page
 asks for (up to 800 × 600, as in Chrome; Escape or clicking elsewhere closes
@@ -1278,7 +1301,8 @@ Web Store** and **Add from Chrome Web Store Link…**.
 **Finding and adding.** Browse the Chrome Web Store in a tab: on an
 extension's page a bar offers **Add to Steed** (the store's own "Add to
 Chrome" button needs Chrome). Steed downloads the extension from the address
-Chrome itself uses, then shows what it is and asks: its name, version and icon,
+Chrome itself uses, then shows what it is and asks, in one of Steed's own
+dialogs: its name, version and icon,
 what it can do in plain words ("Read and change everything on all websites",
 "See the addresses and titles of your tabs"…) and, plainly, what Steed
 doesn't give extensions that it asks for ("Vimium will install and run. Steed
@@ -2175,11 +2199,14 @@ one Steed starts with), as Settings → Profile does. In **Open Profile in New
 Window** the window's own is marked "(this window's profile)". Style → Layout
 can hide it.
 
-Rename and archive show a review with the exact profile and proposed change.
-Archiving moves its complete directory to `deleted_profiles` for recovery.
-Built-in profiles cannot be renamed or archived; profiles in use by windows or
-agents must be released first. To rename/archive the startup profile, choose
-another startup profile first. These actions, like every change in Settings,
+Rename and Delete show a review with the exact profile and proposed change.
+**Delete** (the same in Settings → Profile and the Profile menu's **Delete
+Profile…**) takes the profile out of your profiles but keeps its data: its
+complete directory moves to `deleted_profiles` in Steed's data folder, so it
+can be recovered, and the review and the menu say so. Built-in profiles
+cannot be renamed or deleted; profiles in use by windows or agents must be
+released first. To rename or delete the startup profile, choose another
+startup profile first. These actions, like every change in Settings,
 happen immediately.
 
 ### Incognito
@@ -2354,4 +2381,4 @@ chooses the first download still shown. Select a row and use **Copy path** to co
 its full destination path,
 including when the file is still downloading or is no longer available.
 
-Open **Tools → Ad Blocking** to download/update EasyList and EasyPrivacy, toggle filtering, add host-name exceptions, turn on the **annoyances list** (off by default: Fanboy's Annoyance List from easylist.to, `https://easylist.to/easylist/fanboy-annoyance.txt`, which hides what EasyList leaves alone: a site's own pop-ups and promotions, newsletter boxes, cookie notices, which it includes from the EasyList Cookie List, and social buttons), and, under **Your own lists and rules** (open from the start once you have some), give the https addresses of **other lists** to download with them (up to five, in `adblock_lists`), or write **your own rules**, one per line in the same syntax as the lists: `||ads.example.com^` blocks a site's requests, `example.com##.cookie-banner` hides an element there, and `@@||example.com^` lets a site through (up to 1,000 rules, kept in `adblock_rules` in `config.json`). Your rules are compiled with the lists and survive list updates. Blocking is on from the start, with a short starter list of ad and tracker networks that ships with the browser; download the full lists for broader coverage. The page says whether blocking is on and what it uses, and shows how many requests were blocked since Steed started and the sites most of them came from; pages without ads or trackers on the lists have nothing to block, and new lists apply to pages you open or reload after the download. Turning the annoyances list or a list of your own on downloads it with EasyList and EasyPrivacy at once; turning one off removes its rules at once, downloading nothing. Rule compilation runs off the GUI thread, and a failed update keeps the last working rules: when EasyList or EasyPrivacy can't be downloaded nothing changes, and when an optional list can't be, the others update and it keeps its last copy (the page says which). Network blocking applies immediately, while cosmetic (CSS) hiding is applied once most of a page is there (before its last images and ad scripts finish), again when it has loaded, and once more a few seconds later for ads and pop-ups the page adds afterwards — reload pages after changing exceptions. Same-origin frames, including nested frames and `srcdoc`, receive their own CSS rules; each pass covers up to 32 documents and eight frame levels. Cross-origin frames cannot be inspected. Scriptlets and resource redirects are not enabled, and unsupported filters are not presented as full uBlock compatibility: the page says plainly, in one line, that ads a site plays from its own servers, such as YouTube's video ads, still show, and **More about what it blocks** adds that so can a site's own pop-ups and offers and the space it keeps empty for an ad (the annoyances list hides many such pop-ups; a rule of your own hides one). Each of the page's notes is one line.
+Open **Tools → Ad Blocking** (its sections are cards: Blocking, Sites to leave alone, Annoyances, What it can't block, Your own lists and rules, with **Save** at the foot) to download/update EasyList and EasyPrivacy, toggle filtering, list **sites to leave alone** (nothing is blocked on their pages, what they load from other hosts included; the site menu's **Block ads and trackers here** adds or removes one), turn on the **annoyances list** (off by default: Fanboy's Annoyance List from easylist.to, `https://easylist.to/easylist/fanboy-annoyance.txt`, which hides what EasyList leaves alone: a site's own pop-ups and promotions, newsletter boxes, cookie notices, which it includes from the EasyList Cookie List, and social buttons), and, under **Your own lists and rules** (open from the start once you have some), give the https addresses of **other lists** to download with them (up to five, in `adblock_lists`), or write **your own rules**, one per line in the same syntax as the lists: `||ads.example.com^` blocks a site's requests, `example.com##.cookie-banner` hides an element there, and `@@||example.com^` lets a site through (up to 1,000 rules, kept in `adblock_rules` in `config.json`). Your rules are compiled with the lists and survive list updates. Blocking is on from the start, with a short starter list of ad and tracker networks that ships with the browser; download the full lists for broader coverage. The page says whether blocking is on and what it uses, and shows how many requests were blocked since Steed started and the sites most of them came from; pages without ads or trackers on the lists have nothing to block, and new lists apply to pages you open or reload after the download. Turning the annoyances list or a list of your own on downloads it with EasyList and EasyPrivacy at once; turning one off removes its rules at once, downloading nothing. Rule compilation runs off the GUI thread, and a failed update keeps the last working rules: when EasyList or EasyPrivacy can't be downloaded nothing changes, and when an optional list can't be, the others update and it keeps its last copy (the page says which). Network blocking applies immediately, while cosmetic (CSS) hiding is applied once most of a page is there (before its last images and ad scripts finish), again when it has loaded, and once more a few seconds later for ads and pop-ups the page adds afterwards — reload pages after changing exceptions. Same-origin frames, including nested frames and `srcdoc`, receive their own CSS rules; each pass covers up to 32 documents and eight frame levels. Cross-origin frames cannot be inspected. Scriptlets and resource redirects are not enabled, and unsupported filters are not presented as full uBlock compatibility: the page says plainly, in one line, that ads a site plays from its own servers, such as YouTube's video ads, still show, and **More about what it blocks** adds that so can a site's own pop-ups and offers and the space it keeps empty for an ad (the annoyances list hides many such pop-ups; a rule of your own hides one). Each of the page's notes is one line.

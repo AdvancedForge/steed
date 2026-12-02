@@ -27,10 +27,13 @@ def shim():
     if (document.modelContext || window.__steedWebMCP) return;
     const tools = new Map(), results = new Map();
     const describe = ({execute, ...rest}) => rest;
+    // registerTool and unregisterTool answer with a promise, as Chrome's do:
+    // sites write registerTool(...).catch(...), and undefined there threw
+    // and took the whole page down (aboutamazon.com's "Application error").
     const api = {
         registerTool(tool, options = {}) {
             if (!tool || typeof tool.name !== "string" || typeof tool.execute !== "function")
-                throw new TypeError("A tool needs a name and an execute function.");
+                return Promise.reject(new TypeError("A tool needs a name and an execute function."));
             const entry = {
                 name: tool.name.slice(0, 100),
                 description: String(tool.description || "").slice(0, 2000),
@@ -43,8 +46,9 @@ def shim():
                 if (tools.get(entry.name) === entry) tools.delete(entry.name);
             });
             try { document.dispatchEvent(new Event("toolchange")); } catch (_) {}
+            return Promise.resolve();
         },
-        unregisterTool(name) { tools.delete(String(name)); },
+        unregisterTool(name) { tools.delete(String(name)); return Promise.resolve(); },
         getTools() { return [...tools.values()].map(describe); },
         async executeTool(tool, input) {
             const entry = tools.get(typeof tool === "string" ? tool : tool && tool.name);

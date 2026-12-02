@@ -26,8 +26,15 @@ class ExtensionsDialog(HtmlSettingsDialog):
         self.setWindowTitle("Extensions")
         self.resize(700, 500)
         layout = QVBoxLayout(self)
+        from services.start_pages import profile_title
+
+        self.title = profile_title(self.profile)
+        # Each profile has its own: an extension added in Work was missing
+        # from Global, with no word why (power, round 9).
         notice = QLabel(
-            "Chrome extensions for this profile. Some Chrome features are missing here, so a few extensions may not work."
+            f"Extensions in your {self.title} profile. Each profile has its own, "
+            "so add one in every profile you want it in. Some Chrome features "
+            "are missing here, so a few extensions may not work."
         )
         notice.setWordWrap(True)
         layout.addWidget(notice)
@@ -107,7 +114,9 @@ class ExtensionsDialog(HtmlSettingsDialog):
             item.setToolTip(entry["description"] or entry["name"])
             self.list.addItem(item)
         if not self.entries:
-            self.list.addItem("No extensions yet: browse the Chrome Web Store.")
+            self.list.addItem(
+                f"No extensions in {self.title} yet: browse the Chrome Web Store."
+            )
             self.list.item(0).setFlags(Qt.ItemFlag.NoItemFlags)
         else:
             ids = [e["id"] for e in self.entries]

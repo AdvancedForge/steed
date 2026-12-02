@@ -804,6 +804,91 @@ chrome.storage.local.get("seen").then((items) => {
 """
 
 
+class PromptTests(WindowBase):
+    def test_the_permission_prompt_has_steeds_look(self):
+        # An unstyled grey system box among Steed's own pages (power, r9).
+        from ui.html_dialog import HtmlPresentation
+
+        confirm = self.confirm.temp_original
+        shown = []
+
+        def present(dialog, **options):
+            shown.append((dialog, options))
+            return 0
+
+        details = {
+            "name": "Dark Reader",
+            "version": "4.9",
+            "description": "Dark mode for every website.",
+            "permissions": ["Read and change everything on all websites"],
+            "unsupported": [],
+            "icon": None,
+        }
+        from PyQt6.QtWidgets import QMessageBox
+
+        # A system box would open (and wait) here instead: it fails at once.
+        with (
+            patch.object(self.window, "_present_dialog", present),
+            patch.object(QMessageBox, "exec", lambda box: 0),
+        ):
+            self.assertFalse(confirm(self.window, details))
+        self.assertTrue(shown, "the prompt was not one of Steed's dialogs")
+        dialog, options = shown[0]
+        self.assertIsInstance(dialog, HtmlPresentation)
+        self.assertTrue(options["force_html"])
+        self.assertEqual(dialog.text(), "Add Dark Reader 4.9?")
+        self.assertIn("Read and change everything", dialog.informativeText())
+        add = next(b for b in dialog.buttons() if b.text() == "Add Extension")
+        self.assertTrue(add.property("primary"))
+
+
+class ProfileHintTests(WindowBase):
+    def test_where_extensions_are_added_and_listed_says_each_profile_has_its_own(
+        self,
+    ):
+        # Dark Reader added in Work was missing from Global, with no word
+        # that extensions are per profile (power, round 9).
+        from PyQt6.QtWidgets import QLabel, QMenu, QMessageBox
+
+        from services.start_pages import profile_title
+        from ui.extensions_dialog import ExtensionsDialog
+
+        title = profile_title(self.name)
+        shown = []
+        details = {
+            "name": "Dark Reader",
+            "version": "4.9",
+            "description": "",
+            "permissions": [],
+            "unsupported": [],
+            "icon": None,
+        }
+        with (
+            patch.object(
+                self.window, "_present_dialog", lambda d, **_: shown.append(d) or 0
+            ),
+            patch.object(QMessageBox, "exec", lambda box: 0),
+        ):
+            self.confirm.temp_original(self.window, details)
+        self.assertIn(
+            f"It goes in your {title} profile only: each profile has its own "
+            "extensions.",
+            shown[0].informativeText(),
+        )
+        page = ExtensionsDialog(self.window)
+        self.addCleanup(page.deleteLater)
+        said = " ".join(label.text() for label in page.findChildren(QLabel))
+        self.assertIn(f"Extensions in your {title} profile. Each profile", said)
+        self.assertIn(f"No extensions in {title} yet", page.list.item(0).text())
+        menu = QMenu()
+        self.addCleanup(menu.deleteLater)
+        self.window._fill_extensions_menu(menu)
+        self.assertIn(
+            f"No extensions in {title}: each profile has its own",
+            [action.text() for action in menu.actions()],
+        )
+
+
 class StandInTests(WindowBase):
     """The stand-ins for missing Chrome APIs, the toolbar, sites and updates."""
 

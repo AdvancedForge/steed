@@ -992,6 +992,46 @@ class SimpleNewTabTests(unittest.TestCase):
         self.assertEqual(self.js(tab, "window.steedMark"), 1)
         self.assertTrue(self.js(tab, "document.querySelector('.browser-menu').open"))
 
+    def test_your_own_css_colours_reach_the_tabs_toolbar_and_window(self):
+        # :root { --bg; --surface; --accent } saved in Style recoloured
+        # Steed's pages but not the tab strip, toolbar or window (power, r9).
+        window = self.window
+        styles = window.profile_manager.registry.page_style
+        css = ":root { --bg: #16181d; --surface: #1f232a; --accent: #5ab0ff; }"
+        styles.save("global", {**styles.get("global"), "css": css})
+        colors = window.address_bar.colors
+        self.assertEqual(colors["toolbar"], "#16181d")
+        self.assertEqual(colors["accent"], "#5ab0ff")
+        self.assertEqual(window.tab_bar.chrome["toolbar"], "#16181d")
+        self.assertTrue(window.tab_bar.chrome["dark"])  # Light text on it.
+        self.assertIn("background:#16181d", window.styleSheet())
+        # Only :root (or html) speaks for the browser: a page's own rule
+        # doesn't, and the palette's fields still work as before.
+        styles.save(
+            "global",
+            {
+                **styles.get("global"),
+                "css": ".search { --bg: #ff0000; }",
+                "colors": {"bg": "#203040"},
+            },
+        )
+        self.assertEqual(window.address_bar.colors["toolbar"], "#203040")
+        # An accent alone changes the accent, not the rest.
+        styles.save(
+            "global",
+            {
+                **styles.get("global"),
+                "css": ":root { --accent: #2f9e44; }",
+                "colors": {},
+            },
+        )
+        from ui.contrast import hsl
+
+        # Its hue, made as light or dark as the bar needs to read.
+        shown = hsl(window.address_bar.colors["accent"])[0]
+        self.assertAlmostEqual(shown, hsl("#2f9e44")[0], delta=0.02)
+        self.assertNotIn("background:#", window.styleSheet().split("QScrollBar")[0])
+
     def test_every_browser_colour_can_be_fixed_and_kept(self):
         window, pages = self.window, self.pages
         styles = window.profile_manager.registry.page_style

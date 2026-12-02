@@ -9,6 +9,7 @@ from unittest.mock import patch
 import test_task_profiles as fixtures
 from PyQt6 import sip
 from PyQt6.QtCore import QPoint, QRect, Qt
+from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import QDialog
 
 from browser.browser_window import BrowserWindow
@@ -431,6 +432,23 @@ class HtmlSettingsTests(unittest.TestCase):
             )
         )
         self.native_command(dialog, "tab_position", position="diagonal")
+        self.assertTrue(dialog.state["error"])
+
+    def test_view_offers_neutral_greys_beside_dark(self):
+        # Dark was "very brown" (the desert photo's colour) with no neutral
+        # choice (power, round 9): View has the colours beside Dark appearance.
+        window, dialog = self.loaded(section="view")
+        pages = window.profile_manager.registry.start_pages
+        profile = window.profile_manager.current_profile_name
+        colours = "document.getElementById('browser_colours').value"
+        self.wait_for(lambda: self.value(dialog, colours) == "photo")
+        self.choose(dialog, "browser_colours", "neutral")
+        self.wait_for(lambda: not pages.state(profile)["settings"]["match_theme"])
+        self.wait_for(lambda: dialog.state["notice"] == "Saved.")
+        # Changed elsewhere (Style, the New Tab's panel), it shows here.
+        pages.set_from_page(profile, [("match_theme", "1")])
+        self.wait_for(lambda: self.value(dialog, colours) == "photo")
+        self.native_command(dialog, "browser_colours", value="sepia")
         self.assertTrue(dialog.state["error"])
 
     def test_one_switch_hides_every_agent_feature(self):
@@ -885,6 +903,24 @@ class HtmlSettingsTests(unittest.TestCase):
                 f"{panel}.querySelector('[data-destination=clear_data]').click(); true",
             )
             self.wait_for(lambda: cleared.called)
+
+    def test_secure_dns_says_what_it_does_as_it_is_set(self):
+        # "Your network can't see…" showed while Secure DNS was Off (power,
+        # round 9).
+        _, dialog = self.loaded(section="privacy")
+        said = "document.getElementById('secure_dns_said').textContent"
+        self.wait_for(lambda: self.value(dialog, said).startswith("Off:"))
+        self.assertIn("can see", self.value(dialog, said))
+        self.choose(dialog, "secure_dns", "strict")
+        self.wait_for(lambda: self.config.get("secure_dns") == "strict")
+        self.assertEqual(
+            self.value(dialog, said),
+            "Your network can't see or change which sites you look up.",
+        )
+        self.choose(dialog, "secure_dns", "automatic")
+        self.wait_for(lambda: "unless" in self.value(dialog, said))
+        self.choose(dialog, "secure_dns", "off")
+        self.wait_for(lambda: self.value(dialog, said).startswith("Off:"))
 
     def test_shortcuts_it_mentions_are_the_ones_commands_have_now(self):
         from browser import shortcuts
@@ -1365,14 +1401,37 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertIn("Renamed", self.manager.list_profiles())
 
     def test_archive_is_reviewed_and_recoverable(self):
-        _, dialog = self.loaded(section="profile")
+        window, dialog = self.loaded(section="profile")
         marker = self.manager.get_profile_path("work") / "synthetic-marker"
         marker.write_text("recover me")
+        # One word for one thing: the profile menu's Delete Profile… is
+        # Settings' Delete, and both say the data is kept (Settings said
+        # Archive: power, round 9).
+        token = self.profile_row(dialog, "work")["id"]
+        row = (
+            f'document.querySelector(\'[data-profile="{token}"]'
+            " button[data-action=archive]').textContent"
+        )
+        self.assertEqual(self.value(dialog, row), "Delete")
+        menu = next(
+            a for a in window.findChildren(QAction) if a.text() == "Delete Profile…"
+        )
+        self.assertIn("data is kept", menu.statusTip())
         self.profile_click(dialog, "work", "archive")
         self.wait_for(lambda: dialog.state["review"] is not None)
         self.assertTrue(marker.exists())
+        said = self.value(
+            dialog,
+            "[...['review-title', 'review-description', 'confirm-review']]"
+            ".map(id => document.getElementById(id).textContent)",
+        )
+        self.assertEqual(said[0], "Delete “work”?")
+        self.assertIn("data (history, cookies, passwords, extensions) is kept", said[1])
+        self.assertEqual(said[2], "Delete profile")
+        self.assertNotIn("rchive", " ".join(said))
         self.click(dialog, "confirm-review")
         self.wait_for(lambda: "work" not in self.manager.list_profiles())
+        self.assertIn("Its data is kept", dialog.state["notice"])
         recovered = list(
             (self.config.config_dir / "deleted_profiles").glob(
                 "work-*/synthetic-marker"
@@ -1393,7 +1452,7 @@ class HtmlSettingsTests(unittest.TestCase):
         old_storage.mkdir(parents=True, exist_ok=True)
         (old_storage / "late-engine-fixture").write_text("old identity")
         self.assertNotIn("work", self.manager.list_profiles())
-        with self.assertRaisesRegex(ValueError, "renamed or archived"):
+        with self.assertRaisesRegex(ValueError, "renamed or deleted"):
             self.registry.get("work")
         self.assertTrue(self.manager.create_profile("work"))
         fresh = self.registry.get("work")

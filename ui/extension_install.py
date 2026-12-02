@@ -4,6 +4,7 @@ from PyQt6.QtCore import QObject, Qt, QUrl, pyqtSignal
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMessageBox, QPushButton
 
 from browser.extensions import icon_from, inspect, missing_words, store_id
+from ui.prompts import MessageBox
 
 # What an extension asking for one of these does with it, as an example.
 MISSING_EXAMPLES = {"userScripts": "an ad blocker's own custom filters"}
@@ -25,9 +26,25 @@ def missing_note(details) -> str:
     )
 
 
+def profile_note(window) -> str:
+    """Which profile an extension goes in: each has its own (Dark Reader added
+    in Work was missing from Global, with no word why: power, round 9)."""
+    from services.start_pages import profile_title
+
+    manager = getattr(window, "profile_manager", None)
+    if manager is None:
+        return ""
+    title = profile_title(manager.current_profile_name)
+    return (
+        f"\n\nIt goes in your {title} profile only: each profile has its own "
+        "extensions."
+    )
+
+
 def confirm(window, details) -> bool:
-    """Ask before installing, listing what the extension asks for."""
-    box = QMessageBox(window)
+    """Ask before installing, listing what the extension asks for, in Steed's
+    own look (a grey system box among Steed's pages: power, round 9)."""
+    box = MessageBox(window)
     box.setWindowTitle("Add Extension")
     box.setText(f"Add {details['name']} {details['version']}?".replace("  ", " "))
     lines = details["permissions"] or ["Nothing beyond its own pages"]
@@ -36,6 +53,7 @@ def confirm(window, details) -> bool:
         + "It can:\n"
         + "\n".join(f"• {line}" for line in lines)
         + (missing_note(details) if details["unsupported"] else "")
+        + profile_note(window)
         + "\n\nAdd only extensions you trust."
     )
     icon = icon_from(details["icon"])
@@ -45,6 +63,7 @@ def confirm(window, details) -> bool:
         "Add Anyway" if details["unsupported"] else "Add Extension",
         QMessageBox.ButtonRole.AcceptRole,
     )
+    add.setProperty("primary", True)
     box.addButton(QMessageBox.StandardButton.Cancel)
     box.exec()
     return box.clickedButton() is add

@@ -37,7 +37,7 @@ from browser.tab_appearance import (
     VALUE_LABELS,
     default_tabs,
 )
-from services.page_style import CHROME_FIELDS, DEFAULTS, palette, style_guide
+from services.page_style import CHROME_FIELDS, DEFAULTS, style_guide
 from services.start_pages import profile_title
 from ui.html_surface import HtmlSurface
 
@@ -173,7 +173,11 @@ class StylePage(QWidget):
                 "values": self.base,
                 "defaults": DEFAULTS,
                 "guide": style_guide(),
-                "palettes": {"light": palette(), "dark": palette(True)},
+                # The colours in use, the browser's (the photo's) among them.
+                "palettes": {
+                    "light": self.styles.base_palette(profile, False),
+                    "dark": self.styles.base_palette(profile, True),
+                },
                 "chrome_fields": CHROME_FIELDS,
                 "chrome_auto": self._automatic_colors(),
                 "profile": "Incognito · temporary for this session"
@@ -182,6 +186,7 @@ class StylePage(QWidget):
                 "scope": self._scope(profile),
                 "private": profile == "search",
                 "dark": self.styles.dark(profile),
+                "colours": self._colours(profile),
                 "error": self.error,
                 "notice": self.notice,
                 "external_changes": self.styles.get(profile) != self.base,
@@ -193,6 +198,38 @@ class StylePage(QWidget):
                 ),
             }
         )
+
+    def _colours(self, profile):
+        """Where the browser's colours come from: the New Tab photo (warm
+        with the desert, blue with the sea), or neutral greys whatever the
+        photo (dark was "very brown" with no neutral choice: power, round 9).
+        The New Tab's Browser colours is the same setting."""
+        if profile == "search":
+            return "neutral"  # Incognito's own purple, no photo.
+        pages = self.manager.registry.start_pages
+        try:
+            matched = pages.state(profile)["settings"]["match_theme"]
+        except (KeyError, ValueError, OSError):
+            matched = True
+        return "photo" if matched else "neutral"
+
+    def _save_colours(self, command):
+        value = command.get("value")
+        if set(command) != {"context", "sequence", "action", "value"} or value not in (
+            "photo",
+            "neutral",
+        ):
+            raise ValueError("Choose the photo's colours or neutral greys.")
+        profile = self.manager.current_profile_name
+        if profile == "search":
+            raise ValueError("Incognito windows keep their own colours.")
+        self.manager.registry.start_pages.set_from_page(
+            profile, [("match_theme", "1" if value == "photo" else "0")]
+        )
+        self.notice = {
+            "photo": "Colours from the New Tab photo.",
+            "neutral": "Neutral greys, whatever the photo.",
+        }[value]
 
     def _scope(self, profile):
         """Which profiles what you change here applies to: your colours, CSS
@@ -225,6 +262,10 @@ class StylePage(QWidget):
                 return
             if action == "theme":
                 self._save_theme(command)
+                self.publish()
+                return
+            if action == "colours":
+                self._save_colours(command)
                 self.publish()
                 return
             if action == "named":

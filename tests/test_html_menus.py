@@ -117,6 +117,37 @@ class HtmlMenuTests(unittest.TestCase):
         service.config.set("adblock_rules", ["||ads.example^"])
         self.assertFalse(AdBlockDialog(service, window).own.isHidden())
 
+    def test_the_ad_blocking_page_is_in_sections_with_save_at_the_foot(self):
+        # One run of switches, fields and buttons, Save beside Download,
+        # looked unfinished next to Steed's other pages (everyday, round 9).
+        from PyQt6.QtWidgets import QDialogButtonBox, QGroupBox
+
+        window = self.window()
+        page = AdBlockDialog(window.adblock, window)
+        self.assertEqual(
+            [box.title() for box in page.findChildren(QGroupBox)],
+            [
+                "Blocking",
+                "Sites to leave alone",
+                "Annoyances",
+                "What it can't block",
+                "Your own lists and rules",
+            ],
+        )
+        footer = page.findChild(QDialogButtonBox)
+        self.assertEqual([b.text() for b in footer.buttons()], ["Save"])
+        self.assertTrue(footer.buttons()[0].property("primary"))
+        host = self.present(page, window)
+        cards = self.value(
+            host,
+            "[...document.querySelectorAll('.form-group > h2')]"
+            ".map(h => h.textContent).filter(Boolean)",
+        )
+        self.assertEqual(cards[:2], ["Blocking", "Sites to leave alone"])
+        self.assertTrue(
+            self.value(host, "!!document.querySelector('[data-footer=true] button')")
+        )
+
     def test_adblock_editor_roundtrip_keeps_controller_validation_and_save(self):
         window = self.window()
         source = AdBlockDialog(window.adblock, window)

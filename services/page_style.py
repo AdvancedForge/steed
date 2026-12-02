@@ -167,6 +167,26 @@ COLOR_FIELDS = {
 }
 
 
+def root_colors(css):
+    """The page colours your own CSS sets for every theme (:root or html,
+    such as :root { --bg: #16181d; }), by palette name, as six-digit hex.
+    The browser's tabs, toolbar and window follow them as they follow the
+    palette's fields: they recoloured Steed's pages only (power, round 9)."""
+    from PyQt6.QtGui import QColor
+
+    found = {}
+    css = re.sub(r"/\*.*?\*/", "", css or "", flags=re.S)
+    for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        if {part.strip() for part in selector.split(",")} - {":root", "html"}:
+            continue
+        for name, value in re.findall(r"--([\w-]+)\s*:\s*([^;]+)", body):
+            value = value.replace("!important", "").strip()
+            color = QColor(value) if name in COLOR_FIELDS else None
+            if color is not None and color.isValid():
+                found[name] = color.name()
+    return found
+
+
 def palette(dark=False):
     source = ROOT_CSS.read_text(encoding="utf-8")
     blocks = re.findall(
@@ -368,6 +388,28 @@ class PageStyle(QObject):
             if all_profiles:
                 self.private = None
         self.changed.emit()
+
+    def base_palette(self, profile, dark):
+        """The page colours before your own, as Steed's pages show them: the
+        light or dark palette with your accent and, while pages match the
+        browser, its colours (the New Tab photo's). Style's swatches start
+        from these: they showed navy defaults over a brown theme."""
+        value = self.get(profile)
+        colors = palette(dark)
+        if value["accent"] != DEFAULTS["accent"]:
+            colors["accent"] = colors["accent-hover"] = value["accent"]
+        matched = self._photo_css(profile, value, dark)
+        colors.update(re.findall(r"--([\w-]+):\s*(#[0-9a-fA-F]{6})", matched))
+        return {key: colors[key] for key in COLOR_FIELDS if key in colors}
+
+    def own_colors(self, profile):
+        """The page colours you chose: the palette's fields, then what your
+        own CSS sets at :root (last on the pages, so it wins here too).
+        Incognito keeps its purple unless a style was saved there."""
+        if profile == "search" and self.private is None:
+            return {}
+        value = self.get(profile)
+        return {**value["colors"], **root_colors(value["css"])}
 
     def dark(self, profile):
         """Whether the profile's windows are dark: Settings → View → Dark

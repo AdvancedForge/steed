@@ -235,9 +235,11 @@ class MemoryPage(QWidget):
         now = memory_modes.usage(self.windows())
         after = now["total_mb"]
         saved = before - after
-        # A site's service worker keeps its process, and what its tab used,
-        # for up to a minute after the tab has gone: say so, or the figure
-        # reads as all Steed will ever free (2.6 GB "after unloading").
+        # What runs without a tab: the unloaded tabs' sites' workers have
+        # ended with them (memory_modes.end_leftovers), but a closed site's
+        # service worker keeps its process, and what its tab used, for up
+        # to a minute, and an extension's runs while it is on: say so, or
+        # the figure reads as all Steed will ever free.
         lingering = now.get("parts", {}).get("background", {}).get("mb", 0)
         self.notice = (
             f"Unloaded {plural(freed['unloaded'], 'background tab')} and rested "
@@ -248,8 +250,8 @@ class MemoryPage(QWidget):
                 else f"Steed uses {after} MB."
             )
             + (
-                f" Sites' background work still uses {lingering} MB; it ends "
-                "within a minute."
+                f" Background work still uses {lingering} MB: extensions', and "
+                "sites you closed, which end within a minute."
                 if lingering
                 else ""
             )

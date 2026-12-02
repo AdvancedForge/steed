@@ -78,6 +78,41 @@ class LinkHintTests(unittest.TestCase):
         self.wait(lambda: self.tab.title() == "pressed")
         self.assertFalse(self.labels())
 
+    def test_labels_never_cover_each_other(self):
+        # On Hacker News the vote arrow and the title, 6 px apart, had labels
+        # on top of each other, over the text (power, round 9).
+        from browser import webengine
+
+        rows = "".join(
+            f"<div style='font:13px sans-serif;margin:2px 0'><a href='#up{i}'"
+            " style='display:inline-block;width:10px;height:10px'></a>"
+            f"<a href='https://story{i}.test/' style='margin-left:6px'>Story {i}</a>"
+            f" <a href='https://site{i}.test/'>(site)</a></div>"
+            for i in range(30)
+        )
+        self.tab.setHtml(
+            f"<title>Dense</title><body style='margin:8px'>{rows}",
+            QUrl("https://dense.test/"),
+        )
+        self.wait(lambda: self.tab.title() == "Dense")
+        self.window.link_hints()
+        self.wait(self.labels)
+        found = []
+        webengine.run_script(
+            self.tab.page(),
+            "window.__steedHints && window.__steedHints.places"
+            " ? window.__steedHints.places().map(p => [p.x, p.y, p.w, p.h]) : null",
+            found.append,
+            world=webengine.STEED_WORLD,
+        )
+        self.wait(lambda: found)
+        places = found[0]
+        self.assertTrue(places and len(places) >= 60)
+        for i, (x, y, w, h) in enumerate(places):
+            for x2, y2, w2, h2 in places[i + 1 :]:
+                overlap = x < x2 + w2 and x2 < x + w and y < y2 + h2 and y2 < y + h
+                self.assertFalse(overlap, (x, y, x2, y2))
+
     def test_escape_cancels_and_a_new_tab_opens_behind(self):
         self.window.link_hints()
         self.wait(self.labels)

@@ -1536,7 +1536,7 @@ class BrowserWindow(QMainWindow):
             (
                 manage_profiles,
                 "All your profiles in Settings: switch, open one in a new window, "
-                "rename or archive",
+                "rename or delete (its data is kept)",
             ),
             (
                 self.profile_windows_menu.menuAction(),
@@ -1547,6 +1547,11 @@ class BrowserWindow(QMainWindow):
                 new_profile_window,
                 "Make a new profile and open it in a window of its own; this "
                 "window keeps its profile",
+            ),
+            (
+                delete_profile_action,
+                "Delete a profile in Settings; its data is kept, so it can be "
+                "recovered",
             ),
         ):
             action.setStatusTip(text)
@@ -1932,7 +1937,12 @@ class BrowserWindow(QMainWindow):
 
     def _apply_dark_mode(self):
         styles = self.profile_manager.registry.page_style
-        colors = styles.get(self.profile_manager.current_profile_name)["colors"]
+        # The palette's fields and your own CSS's :root colours: the frame,
+        # tabs and toolbar follow them as Steed's pages do (an accent alone
+        # in your CSS changes only the accent: the photo's colours stay).
+        own = styles.own_colors(self.profile_manager.current_profile_name)
+        fields = styles.get(self.profile_manager.current_profile_name)["colors"]
+        colors = own if fields or "bg" in own else {}
         if colors:
             from services.page_style import palette
 
@@ -1984,7 +1994,12 @@ class BrowserWindow(QMainWindow):
             else self.profile_manager.registry.start_pages.theme_tint(profile)
         )
         if colors:
+            from ui.contrast import is_dark
+
             toolbar = chosen["bg"]
+            accent = colors.get("accent")
+            # Light text on a dark background you chose, whatever the theme.
+            dark = is_dark(toolbar)
         elif tint:  # Colours from the new tab's photo.
             from ui.chrome_style import tint_colors
 
@@ -1993,6 +2008,7 @@ class BrowserWindow(QMainWindow):
             toolbar = "#1e1e1e"
         else:
             toolbar = QApplication.palette().color(QPalette.ColorRole.Window).name()
+        accent = own.get("accent", accent)
         style = styles.get(profile)
         glass, chosen = style["glass"], style["chrome"]
         # What the theme or photo gives (shown in Style), then the user's own.
@@ -6844,6 +6860,14 @@ class BrowserWindow(QMainWindow):
                 action.toggled.connect(
                     lambda on, e=entry: extensions.set_pinned(name, e["id"], on)
                 )
+        if not extensions.installed(name):
+            # Each profile has its own (one added in Work was missing here).
+            from services.start_pages import profile_title
+
+            placeholder(
+                menu,
+                f"No extensions in {profile_title(name)}: each profile has its own",
+            )
         if menu.actions():
             menu.addSeparator()
         menu.addAction("Manage Extensions…").triggered.connect(self._open_extensions)
@@ -7260,7 +7284,18 @@ class BrowserWindow(QMainWindow):
             menu.addAction("Certificate…").triggered.connect(
                 lambda: self._show_certificate(name, tab.url().port(443))
             )
-        # How this page is protected, as Firefox's shield says it.
+        # How this page is protected, as Firefox's shield says it, with its
+        # switch: ad blocking on this site, on or off (the page loads again).
+        blocker = self.adblock
+        if blocker.applies_now():
+            here = menu.addAction("Block ads and trackers here")
+            here.setCheckable(True)
+            here.setChecked(not blocker.host_excluded(tab.url().host().lower()))
+            here.setStatusTip(
+                "Off: nothing is blocked on this site's pages, for a site that "
+                "doesn't work with blocking. The page loads again."
+            )
+            here.toggled.connect(lambda on: self._set_site_adblock(tab, on))
         for line in self._protection_lines(tab):
             menu.addAction(line).setEnabled(False)
         menu.addSeparator()
@@ -7337,6 +7372,35 @@ class BrowserWindow(QMainWindow):
         self.site_menu = menu
         field = self.address_bar.address_input
         self._show_html_menu(menu, field.mapToGlobal(field.rect().bottomLeft()))
+
+    def _set_site_adblock(self, tab, on):
+        """The site menu's switch: blocking on this site's pages, or the site
+        on the list of sites to leave alone (Settings → Ad blocking shows
+        it); the page loads again with it."""
+        from browser.privacy import site_of
+
+        host = tab.url().host().lower()
+        if not host:
+            return
+        sites = [
+            site
+            for site in self.config.get("adblock_exceptions", []) or []
+            if isinstance(site, str) and site.strip()
+        ]
+        if on:
+            # Whatever entry covered it (the site, or a parent domain).
+            sites = [site for site in sites if not self._covers(site, host)]
+        elif not any(self._covers(site, host) for site in sites):
+            sites.append(site_of(host))
+        self.config.set("adblock_exceptions", sorted(set(sites)))
+        self.adblock.refresh_settings()
+        if not sip.isdeleted(tab) and tab in self.tabs:
+            tab.reload()
+
+    @staticmethod
+    def _covers(site, host):
+        site = site.strip().lower().lstrip(".")
+        return host == site or host.endswith("." + site)
 
     def _protection_lines(self, tab):
         """The site menu's protection lines: ads and trackers blocked on the
@@ -8915,6 +8979,7 @@ class BrowserWindow(QMainWindow):
                 return
             # The session keeps its scroll position while it is unloaded.
             tab.pending_scroll = self._tab_scroll(tab)
+            pid = webengine.renderer_pid(page)
             if webengine.lightest_state(page) == webengine.ACTIVE:
                 # Waking it for the handlers made it active; unload next check.
                 webengine.set_tab_state(page, webengine.FROZEN)
@@ -8927,6 +8992,10 @@ class BrowserWindow(QMainWindow):
 
             memory_trim.schedule()
             memory_modes.events().tab_unloaded.emit()
+            # Its site's service worker would keep the process, and all the
+            # tab used, for half a minute more: the last tab of its site
+            # ends it.
+            memory_modes.end_leftover_soon(page, pid)
 
         run_unload_handlers([page], discard, DISCARD_TIMEOUT_MS)
 

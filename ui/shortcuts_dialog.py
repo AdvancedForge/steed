@@ -114,6 +114,20 @@ class CaptureDialog(QDialog):
             )
         self.clash.setVisible(bool(taken))
         self.save.setText("Move It Here" if taken else "Save")
+        self._fit()
+
+    def _fit(self):
+        """As tall as what it holds: the clash's two lines squeezed the rest,
+        and Move It Here sat on the dialog's edge (power, round 9)."""
+        layout = self.layout()
+        layout.activate()
+        wanted = (
+            layout.totalHeightForWidth(self.width())
+            if layout.hasHeightForWidth()
+            else layout.totalSizeHint().height()
+        )
+        if wanted > 0 and wanted != self.height():
+            self.resize(self.width(), wanted)
 
     def sequence(self):
         return self.edit.keySequence().toString(
