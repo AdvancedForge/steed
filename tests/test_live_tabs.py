@@ -734,6 +734,57 @@ class LiveTabsTests(unittest.TestCase):
                 window.live_label.text().startswith("Claude Code is using this tab")
             )
 
+    def test_the_agents_next_message_says_which_tabs_it_was_handed(self):
+        # Round 8 (everyday): after Give tab control on the Guardian, the next
+        # message carried no word of it; the agent opened a private window.
+        from collections import deque
+        from types import SimpleNamespace
+
+        window, view = self.window()
+        task, _, _ = self.share(window)
+        providers = self.registry.agent_providers
+        sent = []
+        providers.chats[task] = {
+            "driver": SimpleNamespace(send=lambda _id, text: sent.append(text)),
+            "queue": deque(),
+            "seen": set(),
+            "current": None,
+            "ready": True,
+            "requests": {},
+            "activity": "ready",
+            "agent": "Claude Code",
+            "agent_key": "claude",
+        }
+
+        def ask(text):
+            message = self.service.messages.post_user(task, text)
+            providers.chats[task]["current"] = None
+            providers._send(task, message)
+            return sent[-1]
+
+        try:
+            first = ask("Open the Science section on this site")
+            self.assertTrue(first.startswith("[Steed: the person handed you control"))
+            self.assertIn(f"Live fixture — {view.url().toString()}", first)
+            self.assertIn("browser.tabs", first)
+            self.assertIn("You may press buttons and send forms.", first)
+            self.assertTrue(first.endswith("\n\nOpen the Science section on this site"))
+            # Told once: the next message goes as typed.
+            self.assertEqual(ask("And the top story?"), "And the top story?")
+            # Taken back: it hears that too, once.
+            window._take_back_tab(view)
+            self.assertTrue(
+                ask("Thanks").startswith("[Steed: the person took back the tabs")
+            )
+            self.assertEqual(ask("Bye"), "Bye")
+            # Handed again keeping buttons for yourself: it's told to ask you.
+            grant = window.delegate_tabs(task, send_forms=False)
+            if grant.status == "requested":
+                self.service.approve_grant(task, grant.grant_id)
+            self.assertIn("browser.ask_person", ask("Fill it in"))
+        finally:
+            providers.chats.pop(task, None)
+
     def test_approval_preserves_original_page_state_and_normal_scripts(self):
         window, view = self.window()
         page, profile, parent = view.page(), view.page().profile(), view.parent()

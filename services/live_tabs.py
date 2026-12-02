@@ -201,6 +201,53 @@ class LiveTabs:
                 views.append(view)
         return views
 
+    def handover_note(self, task_id, told):
+        """A line for the agent's next message when the tabs the person
+        handed it changed since it was last told (told: the tab IDs it was
+        told of, updated here), else "". Without it, an agent handed a tab
+        went looking for the page in a private window of its own."""
+        held = self.controlled(task_id)
+        ids = {view.agent_tab_id for view in held}
+        if ids == told:
+            return ""
+        had = bool(told)
+        told.clear()
+        told.update(ids)
+        if not held:
+            return (
+                "[Steed: the person took back the tabs they had handed you. "
+                "To use their tabs again, call browser.request_control.]"
+                if had
+                else ""
+            )
+        listed = [
+            f"- {(view.title() or view.url().host())[:120]} — "
+            f"{view.url().toString()[:300]}"
+            for view in held[:10]
+        ]
+        if len(held) > 10:
+            listed.append(f"- and {len(held) - 10} more (browser.tabs lists them)")
+        live = self.service._grants.get(task_id)
+        presses = live is not None and "submit" in live[1].scope.actions
+        return (
+            "[Steed: the person handed you control of "
+            + ("this tab" if len(held) == 1 else f"these {len(held)} tabs")
+            + ", signed in as them:\n"
+            + "\n".join(listed)
+            + "\nWork in "
+            + ("it" if len(held) == 1 else "them")
+            + ": browser.tabs gives each one's session (session.adopt if it has "
+            "none); you can follow links on the same sites. No grant request or "
+            "private window is needed. "
+            + (
+                "You may press buttons and send forms."
+                if presses
+                else "The person presses buttons and sends forms: fill them in, "
+                "then call browser.ask_person."
+            )
+            + "]"
+        )
+
     def handed(self, task_id, view):
         """Whether you handed this tab to this task and its grant lets it
         read the page the tab shows now (a tab moved to another site, or

@@ -335,8 +335,12 @@ choice as Give tab control (details on request). Poll
 changed previews become `stale`. Take Back returns tabs immediately. Status becomes
 `returned` after all selected tabs are returned, and repeating an old request ID
 never retakes them. The sidebar's **Give tab control…** remains available.
-Tabs the person already handed to the task count as given: `steed_browser_context`
-reports them as `controlled_tabs`, and a control request for them is approved at
+Tabs the person already handed to the task count as given. The agent's next
+message from the sidebar starts with a line saying so ("[Steed: the person
+handed you control of this tab…]", with each tab's title and address and
+whether it may press buttons), and with another when they are taken back, so
+it works in those tabs instead of opening a private window;
+`steed_browser_context` reports them as `controlled_tabs`, and a control request for them is approved at
 once with the existing grant, without a second popup. A popup already open when
 they were handed over still applies its own **Buttons and forms** choice. A chat
 started in one profile's window is never offered another profile's tabs: with

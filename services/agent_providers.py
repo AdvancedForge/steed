@@ -1091,8 +1091,18 @@ class AgentProviders(QObject):
         chat["activity"] = "sending"
         self.states[task_id] = f"{chat['agent']} replying… (follow-up messages queue)"
         self.changed.emit()
+        text = message["text"]
+        live_tabs = getattr(self.service, "live_tabs", None)
+        if live_tabs is not None and not str(chat.get("agent_key", "")).startswith(
+            ("model:", "web:")
+        ):
+            # Tabs the person handed over (or took back) since its last
+            # message: said first, so it works in them (agents with tools).
+            note = live_tabs.handover_note(task_id, chat.setdefault("told_tabs", set()))
+            if note:
+                text = note + "\n\n" + text
         try:
-            chat["driver"].send(message["message_id"], message["text"])
+            chat["driver"].send(message["message_id"], text)
         except (RuntimeError, ValueError, OSError):
             self._failed(
                 task_id,
