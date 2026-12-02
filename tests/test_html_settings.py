@@ -2043,10 +2043,13 @@ class HtmlSettingsTests(unittest.TestCase):
             dialog,
             "document.getElementById('new-profile-name').value = 'Research'; true",
         )
+        said = []
+        window.status_bar.messageChanged.connect(said.append)
         self.click(dialog, "create-profile-here")
         self.wait_for(lambda: window.profile_manager.current_profile_name == "Research")
         self.assertEqual(window._child_windows, [])
-        self.assertIn("Global's", window.status_bar.currentMessage())
+        # Said as it switched (a New Tab's "Loading…" may follow at once).
+        self.assertTrue(any("Global's" in message for message in said), said)
         self.assertIn("Global's tabs are kept", dialog.state["notice"])
         window._switch_to_profile("global")
         self.assertEqual(
