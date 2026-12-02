@@ -708,6 +708,8 @@ class MediaController(QObject):
         self.window = None
         self.tab = None
         self.playing = False
+        # When its media was paused (time.monotonic()), None while playing.
+        self.paused_since = None
         self.title = ""
         self.artist = ""
         self.mpris = None
@@ -735,7 +737,7 @@ class MediaController(QObject):
             if tab is self.tab:
                 self.forget()
             return
-        previous = self.window
+        previous, before = self.window, self.tab
         self.window, self.tab = window, tab
         if (
             previous is not None
@@ -743,7 +745,14 @@ class MediaController(QObject):
             and not sip.isdeleted(previous)
         ):
             previous._media_changed()
-        self.playing = bool(state.get("playing"))
+        playing = bool(state.get("playing"))
+        if playing:
+            self.paused_since = None
+        elif self.playing or self.paused_since is None or before is not tab:
+            from time import monotonic
+
+            self.paused_since = monotonic()
+        self.playing = playing
         title = media_name(state.get("title"), tab.title())
         # Its artist goes with the media title only (not with an ad's).
         own = bool(title) and title == media_name(state.get("title"), "")
@@ -757,6 +766,7 @@ class MediaController(QObject):
         old = self.window
         self.window = self.tab = None
         self.playing = False
+        self.paused_since = None
         self.title = self.artist = ""
         if old is not None and not sip.isdeleted(old):
             old._media_changed()

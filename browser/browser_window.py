@@ -799,6 +799,8 @@ def last_used_window(registry):
 
 # How long "↓ Done" shows after a download, and the downloads icon after it.
 DOWNLOAD_DONE_MS = 5000
+# Media paused this long (seconds) shows its play icon alone in the toolbar.
+MEDIA_PAUSED_QUIET = 120
 DOWNLOADS_ICON_MS = 60 * 60 * 1000
 
 
@@ -1914,7 +1916,11 @@ class BrowserWindow(QMainWindow):
         self.profile_manager.registry.extensions.bridges.badges_changed.connect(
             self._extensions_changed
         )
-        # After a download: "↓ Done" for a moment, then the downloads icon
+        # Media paused a while: its button settles to an icon alone.
+        self._media_quiet_timer = QTimer(self)
+        self._media_quiet_timer.setSingleShot(True)
+        self._media_quiet_timer.timeout.connect(self._media_changed)
+        # After a download: a tick for a moment, then the downloads icon
         # alone for an hour (as in Chrome), then nothing.
         self._downloads_recent = QTimer(self)
         self._downloads_recent.setSingleShot(True)
@@ -6012,6 +6018,12 @@ class BrowserWindow(QMainWindow):
         self.page_access_bar.update_for(self.tabs[index].url())
         self._fit_bookmarks_bar()
         self.passkey_bar.tab_changed(self.tabs[index])
+        if (
+            previous is not self.tabs[index]
+            and media_controls.controller().window is self
+        ):
+            # Paused media in the tab behind: its button goes quiet.
+            self._media_changed()
         self._update_reader_button()
         if self.address_bar.extension_pins:
             self._refresh_extension_pins()  # Badges can differ per tab.
@@ -7275,11 +7287,25 @@ class BrowserWindow(QMainWindow):
             self.address_bar.hide_media()
             return
         name = media.title or media.tab.title() or "Media"
+        # Paused a while (or in a tab behind this one): only its play icon,
+        # as Chrome's media button; a "Paused" pill stayed for a video
+        # stopped long before (everyday review, round 12).
+        quiet = False
+        if not media.playing:
+            from time import monotonic
+
+            current = self.tabs[self.current_tab_index] if self.tabs else None
+            paused = monotonic() - (media.paused_since or monotonic())
+            quiet = media.tab is not current or paused >= MEDIA_PAUSED_QUIET
+            timer = getattr(self, "_media_quiet_timer", None)
+            if not quiet and timer is not None:
+                timer.start(max(1, round((MEDIA_PAUSED_QUIET - paused) * 1000)))
         self.address_bar.show_media(
             name,
             f"{'Playing' if media.playing else 'Paused'}: {name} · click for media "
             "controls (play, mute, mini player)",
             media.playing,
+            quiet=quiet,
         )
 
     def _show_media_menu(self):

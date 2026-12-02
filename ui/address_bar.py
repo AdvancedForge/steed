@@ -745,20 +745,25 @@ class AddressBar(QWidget):
         self.downloads_shown = False
         self.downloads_btn.hide()
 
-    def show_media(self, text: str, tooltip: str, playing: bool = True) -> None:
+    def show_media(
+        self, text: str, tooltip: str, playing: bool = True, quiet: bool = False
+    ) -> None:
         """A media control: a pause (or play) icon first, then what plays,
         cut to a short width (the tooltip has it whole) so a long title
         never pushes the other buttons aside. A glyph before a cut title
         ("▶ The Dreamer / 3…") didn't read as one (everyday review, r10).
         Paused, it says so in a word: the title stayed as if still playing
-        (everyday review, r11)."""
+        (everyday review, r11). quiet (paused a while, or in a tab behind):
+        its play icon alone, as Chrome's media button."""
         self.media_playing = playing
         self.media_btn.setIcon(
             icon("pause" if playing else "play", self.colors["ink"], 16)
         )
         self.media_btn.setIconSize(QSize(16, 16))
         self.media_btn.setText(
-            self.media_btn.fontMetrics().elidedText(
+            ""
+            if quiet and not playing
+            else self.media_btn.fontMetrics().elidedText(
                 text if playing else "Paused",
                 Qt.TextElideMode.ElideRight,
                 MEDIA_TEXT_WIDTH,
