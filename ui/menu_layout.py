@@ -148,13 +148,36 @@ SUBMENUS = {
         ),
     ),
 }
+# What each place agents work for you is for, in a few words: the Agents
+# menu's tooltips and a new chat's list say the same (round 9: "What's the
+# difference between Watches, Automations, Errands and Agent Activity?").
+# (menu item, name, what it is for)
+AGENT_PLACES = (
+    (
+        "Watches…",
+        "Watches",
+        "Steed checks a page and tells you when it changes (a price, a reply)",
+    ),
+    (
+        "Automations",
+        "Automations",
+        "a skill or question that runs on a schedule, or when something happens",
+    ),
+    ("Agent Activity", "Agent Activity", "what your agents did and used, day by day"),
+)
+
+
+def _place_tip(item):
+    words = next(words for name, _, words in AGENT_PLACES if name == item)
+    return words[0].upper() + words[1:]
+
+
 # What an item does, shown when you point at it (and in the status bar).
 TIPS = {
     "Agent Sidebar": "Open or close the chat with your assistant beside the page",
     "Agents in a Tab": "The agent sidebar, with your chats, in a tab of its own",
-    "Watches…": "Pages Steed checks for you, and what it last found",
-    "Agent Activity": "What your agents did each day: pages, actions, "
-    "permissions and usage",
+    "Watches…": _place_tip("Watches…"),
+    "Agent Activity": _place_tip("Agent Activity"),
     "Ask About This Page": "Ask your assistant about the page in front, with the "
     "page attached",
     "Agent Settings…": "Everything else for agents: permissions, skills, "
@@ -163,8 +186,7 @@ TIPS = {
     "automations and tab control",
     "What Can My Assistant Do?": "A short tour of what your assistant can do here",
     "Skills": "Instructions you use often, saved to run in one go (type / in the chat)",
-    "Automations": "Skills and questions that run on a schedule or when "
-    "something happens",
+    "Automations": _place_tip("Automations"),
     "Agent Dashboards": "Dashboards your agent keeps up to date, beside the page",
     # The names alone didn't say what these are (power review).
     "Your Pages…": "Pages of your own at steed:name (dashboards, launchers, small "

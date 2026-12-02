@@ -801,6 +801,23 @@ window.steedUI = {focus() {
   visible("intro", fresh);
   visible("empty-chat", fresh);
   visible("ways", fresh && !next.ended);
+  // And what else agents do for you, and where, in a few words each (the
+  // Agents menu's tooltips say the same).
+  // Folded to one line, so a new chat isn't a wall of words; the empty
+  // sidebar has the same.
+  const also = JSON.stringify(next.also || []);
+  for (const id of ["also", "welcome-also"]) {
+    if ($(id).dataset.known === also) continue;
+    $(id).replaceChildren(...(next.also || []).map(([name, words]) => {
+      const item = document.createElement("li"), title = document.createElement("strong");
+      title.textContent = name + ":";
+      item.append(title, " " + words + ".");
+      return item;
+    }));
+    $(id).dataset.known = also;
+  }
+  visible("also-box", fresh && !next.ended && !!(next.also || []).length);
+  visible("welcome-also-box", next.available && !!(next.also || []).length);
   text("others-note", next.others_live ? `${next.others_live === 1 ? "Your other chat keeps" : "Your other chats keep"} going in the chat list.` : "");
   visible("others-note", !!next.others_live);
   if (next.error && !switched) carryTo = null;  // No new chat came of it.

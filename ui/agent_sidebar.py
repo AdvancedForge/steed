@@ -26,6 +26,7 @@ from services.task_messages import MESSAGE_BYTES
 from services.task_store import ACTIVE_STATUSES
 from ui.agent_request import AgentRequestDialog
 from ui.html_surface import HtmlSurface
+from ui.menu_layout import AGENT_PLACES
 from ui.task_dialog import TaskDialog
 
 _ERRORS = (sqlite3.Error, OSError, RuntimeError, ValueError)
@@ -57,6 +58,11 @@ OTHER_AMOUNT = "__other"
 COST_ASK_MOST = 1000.0
 # "Your own list…" of Claude Code's tools.
 OWN_TOOLS = "__own"
+# New Tab's errands, said beside the Agents menu's places in a new chat.
+ERRANDS = (
+    "Errands",
+    "New Tab's one-click starts: watch a price, sum up your tabs, fill a form",
+)
 # What agents used so far (the chat list) is worked out again at most this
 # often, or when a chat finishes a reply.
 SPENT_SECONDS = 20
@@ -911,6 +917,11 @@ class AgentSidebar(QDockWidget):
             "chat_model_hints": {},
             "chat_model_ready": False,
             "others_live": 0,
+            # What else agents do for you, and where (a new chat lists it):
+            # the Agents menu's places, in its tooltips' words, and New Tab's
+            # errands.
+            "also": [[name, words] for _, name, words in AGENT_PLACES]
+            + [list(ERRANDS)],
             "switch_to": None,
             "signin": False,
             "note": "",

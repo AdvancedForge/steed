@@ -232,6 +232,16 @@
 .workspace .intro-note { margin-top: -6px; font-size: 12px; line-height: 1.4; color: var(--muted); }
 .workspace .ways { margin-top: 4px; margin-bottom: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 12px; line-height: 1.45; color: var(--muted); }
 .workspace .ways strong { color: var(--ink); font-weight: 600; }
+/* What else agents do for you: one line until opened. */
+.workspace .also-box { font-size: 12px; color: var(--muted); }
+.workspace .also-box summary { cursor: pointer; width: fit-content; list-style: none; display: inline-flex; align-items: center; gap: 6px;
+  margin: 0; padding: 0; font-size: 12.5px; font-weight: 600; color: var(--accent); }
+.workspace .also-box summary::-webkit-details-marker { display: none; }
+.workspace .also-box summary::before { content: "›"; transition: transform .15s; }
+.workspace .also-box[open] summary::before { transform: rotate(90deg); }
+.workspace .also-box summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.workspace .also-box .ways { margin-top: 8px; }
+.workspace .welcome .also-box { max-width: 380px; text-align: left; }
 .workspace .ways em { font-style: normal; color: var(--ink); }
 
 /* No chats yet: say so, rather than an empty box. */

@@ -45,6 +45,7 @@
         <p id="welcome-copy">Ask for anything. It keeps working while you browse.</p>
         <div class="start-row" id="welcome-start-row"><button id="welcome-start" class="primary" data-action="new_chat">Start</button><label class="sr-only" for="welcome-agent">Agent</label><select id="welcome-agent" class="agent-pick"></select></div><div class="model-row" id="welcome-model-row"><label for="welcome-model">Model</label><select id="welcome-model" class="agent-pick"></select></div>
         <div class="more-ways" id="more-ways"><button id="continue-session" class="text-button" data-action="continue_session">Continue a Claude Code session</button><button class="text-button" data-action="add_assistant">Add an assistant</button></div>
+        <details id="welcome-also-box" class="also-box"><summary>What else agents do for you</summary><ul id="welcome-also" class="ways also"></ul></details>
         <p id="welcome-note" class="welcome-note">Only what you send is shared. You choose what it may do.</p>
       </section>
       <section id="activity" class="activity" aria-label="Agent activity" hidden>
@@ -76,10 +77,11 @@
           <p id="empty-chat" class="empty-chat">What would you like to work on?</p>
           <p id="others-note" class="intro-note" hidden></p>
           <ul id="ways" class="ways" aria-label="Ways to ask">
-            <li><strong>Here:</strong> type your question. <em>Attach this page</em> sends the page you're on with it; <em>@</em> picks any of your open tabs.</li>
-            <li><strong>In the address bar:</strong> start with <em>@</em> to ask about the page you're on, without opening this.</li>
-            <li><strong>On a page:</strong> right-click (or select words first) and choose <em>Ask Agent About…</em>: it comes here for you to finish.</li>
+            <li><strong>Here:</strong> type a question. <em>Attach this page</em> adds the page you're on; <em>@</em> adds any open tab.</li>
+            <li><strong>Address bar:</strong> start with <em>@</em> to ask about the page you're on.</li>
+            <li><strong>On a page:</strong> right-click, or select words first, and choose <em>Ask Agent</em>.</li>
           </ul>
+          <details id="also-box" class="also-box"><summary id="also-heading">What else agents do for you</summary><ul id="also" class="ways also" aria-labelledby="also-heading"></ul></details>
         </div>
         <button id="new-reply" class="new-reply" type="button" hidden>New reply ↓</button>
       </section>

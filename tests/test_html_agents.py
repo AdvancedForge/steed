@@ -1497,13 +1497,37 @@ class HtmlAgentTests(unittest.TestCase):
         )
         self.assertTrue(ways[0])
         # Here (Attach this page: the page you're on; @: any tab), the address
-        # bar's @, and the page's right-click menu, each said in a line.
+        # bar's @, and the page's right-click menu, a short line each.
         self.assertEqual(len(ways[1]), 3)
         self.assertTrue(ways[1][0].startswith("Here:"))
-        self.assertIn("Attach this page sends the page you're on", ways[1][0])
-        self.assertIn("@ picks any of your open tabs", ways[1][0])
-        self.assertTrue(ways[1][1].startswith("In the address bar: start with @"))
-        self.assertIn("Ask Agent About…", ways[1][2])
+        self.assertIn("Attach this page adds the page you're on", ways[1][0])
+        self.assertIn("@ adds any open tab", ways[1][0])
+        self.assertTrue(ways[1][1].startswith("Address bar: start with @"))
+        self.assertIn("choose Ask Agent.", ways[1][2])
+        # Round 9 (everyday, ai): Watches, Automations, Errands and Agent
+        # Activity read as four overlapping ideas. A new chat says once what
+        # each is for, in the Agents menu's own words, folded to one line
+        # (the empty sidebar has the same).
+        from ui.menu_layout import TIPS
+
+        also = self.value(
+            sidebar,
+            "[!$('also-box').hidden, $('also-box').open, $('also-heading').textContent,"
+            " [...document.querySelectorAll('#also li')].map(li => li.textContent),"
+            " [...document.querySelectorAll('#welcome-also li')].length]",
+        )
+        self.assertEqual(also[:3], [True, False, "What else agents do for you"])
+        self.assertEqual(
+            [line.split(":")[0] for line in also[3]],
+            ["Watches", "Automations", "Agent Activity", "Errands"],
+        )
+        for line, item in zip(
+            also[3], ("Watches…", "Automations", "Agent Activity"), strict=False
+        ):
+            words = line.split(": ", 1)[1].rstrip(".")
+            self.assertEqual(words[0].upper() + words[1:], TIPS[item])
+        self.assertIn("watch a price, sum up your tabs", also[3][3])
+        self.assertEqual(also[4], 4)
         # Right under the question, however tall the panel (at the bottom it
         # ran into the question in a short one).
         gap = self.value(
@@ -1512,12 +1536,22 @@ class HtmlAgentTests(unittest.TestCase):
             " - $('empty-chat').getBoundingClientRect().bottom",
         )
         self.assertTrue(0 <= gap <= 40, gap)
+        # Opened, all of it stays above the message box.
+        self.value(sidebar, "$('also-box').open = true; true")
+        self.assertTrue(
+            self.value(
+                sidebar,
+                "$('also').getBoundingClientRect().bottom"
+                " <= $('compose').getBoundingClientRect().top",
+            )
+        )
         # Once something is said, the chat is the chat.
         self.service.messages.post_user(task, "How fast can a horse run?")
         sidebar.refresh()
         self.wait_for(
             lambda: self.value(sidebar, "document.getElementById('ways').hidden")
         )
+        self.assertTrue(self.value(sidebar, "$('also-box').hidden"))
 
     def test_a_new_chats_question_has_room_above_the_ways_to_ask(self):
         # Round 9 (ai): with another chat going, the centred question took a

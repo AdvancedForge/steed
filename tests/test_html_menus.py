@@ -1022,8 +1022,22 @@ class HtmlMenuTests(unittest.TestCase):
                 "[...document.querySelectorAll('nav button')].find(b => "
                 "b.textContent.includes('Watches')).title",
             ),
-            "Pages Steed checks for you, and what it last found",
+            "Steed checks a page and tells you when it changes (a price, a reply)",
         )
+        # The same words a new chat says of it (one place says what each is
+        # for: round 9 read Watches, Automations, Errands and Agent Activity
+        # as four names for one idea).
+        from ui.menu_layout import AGENT_PLACES
+
+        for item, _name, words in AGENT_PLACES:
+            self.assertEqual(
+                self.value(
+                    menu,
+                    "[...document.querySelectorAll('nav button')].find(b => "
+                    f"b.textContent.includes({json.dumps(item.rstrip('…'))})).title",
+                ),
+                words[0].upper() + words[1:],
+            )
 
     def test_hover_opens_nothing_but_sub_menus_and_never_runs_commands(self):
         window = self.window()
