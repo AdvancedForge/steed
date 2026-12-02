@@ -49,9 +49,42 @@ const isFootnote = node => node.tagName === 'SUP'
 const dropFootnotes = root => root.querySelectorAll('sup, a').forEach(
   node => isFootnote(node) && node.remove());
 """
+# A block of the page's text spaced as the page shows it: Defuddle puts a
+# space between inline elements, so Wikipedia's pronunciation /vɪm/ (a span a
+# letter) read "/ v ɪ m /" and "<b>v</b>i <b>im</b>proved" "v i im proved"
+# (power, round 12). Found in the page's shown text (footnote marks aside),
+# a block takes its spaces from there; text not found there (rewritten by
+# the extractor, or hidden) stays as it was.
+PAGE_SPACING = r"""
+let shownText = null;
+const pageSpacing = () => {
+  if (shownText) return shownText;
+  const text = ((document.body && document.body.innerText) || '')
+    .replace(/\[[^\[\]\n]{1,40}\]/g, '');
+  const letters = [], gaps = new Uint8Array(text.length + 1);
+  let gap = false;
+  for (let i = 0; i < text.length; i++) {
+    if (/\s/.test(text[i])) { gap = true; continue; }
+    if (gap && letters.length) gaps[letters.length] = 1;
+    gap = false;
+    letters.push(text[i]);
+  }
+  return (shownText = {letters: letters.join(''), gaps});
+};
+const respace = value => {
+  const bare = value.replace(/\s+/g, '');
+  if (bare.length < 2 || bare.length === value.length) return value;
+  const shown = pageSpacing(), at = shown.letters.indexOf(bare);
+  if (at < 0) return value;
+  let out = bare[0];
+  for (let i = 1; i < bare.length; i++) out += (shown.gaps[at + i] ? ' ' : '') + bare[i];
+  return out;
+};
+"""
 EXTRACT = (
     r"""(() => {"""
     + FOOTNOTES
+    + PAGE_SPACING
     + r"""
   const MAX_BLOCKS = 600, MAX_CHARS = 250000;
   const noise = /comment|footer|footnote|sidebar|sponsor|\bad[s-]|advert|promo|related|share|social|\bnav|menu|cookie|banner|subscribe|newsletter|popup|modal/i;
@@ -112,7 +145,7 @@ EXTRACT = (
       // A copy without its footnote markers (the page itself is not changed).
       const copy = node.cloneNode(true);
       dropFootnotes(copy);
-      value = copy.textContent.replace(/\s+/g, ' ').trim();
+      value = respace(copy.textContent.replace(/\s+/g, ' ').trim());
     }
     if (!value || (kind !== 'pre' && kind[0] !== 'h' && value.length < 40 && linkShare(node) > 0.5)) continue;
     blocks.push({type: kind, text: value.slice(0, 20000)});

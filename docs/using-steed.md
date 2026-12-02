@@ -1737,7 +1737,9 @@ preview of a focused link (Wikipedia's) doesn't open on the way back.
 **Readability** (Firefox's reader mode) or **Steed's own** small heuristic.
 Defuddle and Readability come with Steed (`browser/data`, MIT and Apache-2.0)
 and run in Steed's script world; their article becomes the same plain text
-blocks, and when one finds no article Steed's own has its turn. On 18 live
+blocks, spaced as the page shows them (Defuddle put a space between inline
+elements, so Wikipedia's /vɪm/ read "/ v ɪ m /"), and when one finds no
+article Steed's own has its turn. On 18 live
 pages Steed's own picked the wrong part of 5 (a photo caption on the BBC,
 Wikipedia's reference list, a two-line epigraph on an old-style essay site)
 where Defuddle found the article. When the article holds less than a third
