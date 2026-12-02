@@ -382,7 +382,11 @@ The menu bar has six categories, in this order:
   security for Ad blocking, View for Style…, Everything for the rest), in the
   Settings tab if there is one, or else in the page's own tab (Back returns
   to the page). Settings says it holds all of Steed ("every Steed page is
-  under Everything"). Settings itself always goes back to its one tab. Agents
+  under Everything"), and `steed:everything` typed in the address bar opens
+  it there; `steed:extensions` (or `chrome://extensions`, `about:addons`)
+  opens Manage Extensions, and a `steed:` address that is no page shows
+  Steed's own note, in its light or dark colours, with a button to Settings →
+  Everything (not Chromium's white "This site can't be reached"). Settings itself always goes back to its one tab. Agents
   keeps a tab of its own either way.
 - **Bookmarks and History:** Bookmark This Page, Manage Bookmarks, Browsing
   History (with when you visited each page and its address, a long one

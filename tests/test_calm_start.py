@@ -106,9 +106,10 @@ class PieceTests(unittest.TestCase):
                 page in WORKSPACES or page in ("welcome", "dictation", "read-aloud"),
                 page,
             )
-        # And every maintained page is listed (Settings itself and New Tab aside).
+        # And every maintained page is listed (Settings itself, and its
+        # Everything, which steed:everything opens, and New Tab aside).
         listed = {page for page in WORKSPACES if f'data-page="{page}"' in html}
-        self.assertEqual(set(WORKSPACES) - listed, {"settings"})
+        self.assertEqual(set(WORKSPACES) - listed, {"settings", "everything"})
 
 
 class TipTests(unittest.TestCase):

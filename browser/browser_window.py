@@ -59,6 +59,7 @@ from services.start_pages import (
     profile_title,
     workspace_name,
     workspace_section,
+    your_page_name,
 )
 from ui import media_controls
 from ui.address_bar import AddressBar
@@ -276,11 +277,21 @@ class BrowserPage(webengine.Page):
             window = getattr(tab, "browser_window", None)
             if (
                 window is not None
-                and action_page(self.url()) is not None
                 and kind == "link"
-                and not window.profile_manager.registry.start_pages.state(
-                    window.profile_manager.current_profile_name
-                )["html" if action_page(self.url()) == "newtab" else "welcome_html"]
+                and (
+                    (
+                        action_page(self.url()) is not None
+                        and not window.profile_manager.registry.start_pages.state(
+                            window.profile_manager.current_profile_name
+                        )[
+                            "html"
+                            if action_page(self.url()) == "newtab"
+                            else "welcome_html"
+                        ]
+                    )
+                    # Steed's own page for a steed: name that isn't one.
+                    or window._missing_steed_page(self.url())
+                )
             ):
                 QTimer.singleShot(
                     0, lambda: window._navigate_tab_to_url(tab, url.toString())
@@ -6131,13 +6142,19 @@ class BrowserWindow(QMainWindow):
             self.ask_typed(tab, url_text)
             self.address_bar.set_url(display_url(tab.url()))
             return
-        from services.navigation_service import settings_address
+        from services.navigation_service import extensions_address, settings_address
 
         if settings_address(url_text):
             # about:config and the like: Steed's Settings, its search ready.
             self._navigate_tab_to_url(tab, "steed:settings")
             if self.settings_dialog is not None:
                 self.settings_dialog.open_section("general", intent="search")
+            return
+        if extensions_address(url_text):
+            # steed:extensions (chrome://extensions…): Manage Extensions; the
+            # tab stays where it was (typed, it was ERR_FAILED: round 10).
+            self.address_bar.set_url(display_url(tab.url()))
+            self._open_extensions()
             return
         tab.workspace_exit_token = None
         self._take_back_tab(tab)
@@ -11128,14 +11145,27 @@ class BrowserWindow(QMainWindow):
         return tab
 
     def _show_section(self, tab, section):
-        """Scroll Steed's page in tab to a part of it (Style's Layout)."""
-        if (
-            section
-            and tab is not None
-            and tab.workspace_name == "style"
-            and hasattr(tab.workspace_controller, "show_section")
+        """Show a part of Steed's page in tab (Style's Layout, Settings →
+        Everything)."""
+        if not section or tab is None:
+            return
+        if tab.workspace_name == "settings" and self.settings_dialog is not None:
+            self.settings_dialog.open_section(section)
+        elif tab.workspace_name == "style" and hasattr(
+            tab.workspace_controller, "show_section"
         ):
             tab.workspace_controller.show_section(section)
+
+    def _missing_steed_page(self, url):
+        """url shows Steed's page for a steed:name that isn't one."""
+        name = your_page_name(url)
+        return (
+            name is not None
+            and self.profile_manager.registry.start_pages.your_page(
+                self.profile_manager.current_profile_name, name
+            )
+            is None
+        )
 
     def _show_browser_menu(self):
         """The toolbar's ☰: Steed's menu under the button, as tall as its
