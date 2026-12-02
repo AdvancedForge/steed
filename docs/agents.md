@@ -428,7 +428,9 @@ timeouts may leave an uncertain outcome and must never trigger automatic replay.
 
 YOLO is the fourth mode of **How much agents ask first** (Settings → Agents, or
 Agent permissions; the command palette's Approve All Agent Requests turns
-it on too), after a plain-words confirmation. It affects every connected agent
+it on too), after a plain-words confirmation whose highlighted button, the one
+Enter presses, is Cancel; cancelled, the menu goes back to the mode that is
+set. It affects every connected agent
 and profile and stays chosen after a restart. The status bar, the ☰ button and
 the sidebar mark it. Agents cannot enable it through MCP. Choosing another mode
 turns it off without another confirmation. Sites set to Ask every time still

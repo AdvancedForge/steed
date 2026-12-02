@@ -1124,6 +1124,49 @@ class HtmlMenuTests(unittest.TestCase):
         self.wait_for(lambda: asked == [True])
         self.assertTrue(popup.closed)
 
+    def test_yolos_confirmation_highlights_cancel_and_enter_presses_it(self):
+        # Its highlighted button was "Turn on YOLO" (ai, round 9): the risky
+        # choice must never be the default. Cancel is the highlighted button
+        # and has the keyboard, so Enter cancels.
+        from PyQt6.QtCore import QTimer
+
+        from ui.prompts import MessageBox
+
+        window = self.window()
+        seen = {}
+
+        def answer():
+            host = next(
+                (h for h in window._html_dialogs if isinstance(h.source, MessageBox)),
+                None,
+            )
+            try:
+                self.ready(host)
+                seen["highlighted"] = self.value(
+                    host,
+                    "[...document.querySelectorAll('button.control.primary')]"
+                    ".map(b => b.textContent)",
+                )
+                seen["keyboard"] = self.value(
+                    host,
+                    "document.activeElement.matches('button')"
+                    " ? document.activeElement.textContent"
+                    " : document.activeElement.tagName",
+                )
+                QTest.keyClick(host.surface.view.focusProxy(), Qt.Key.Key_Return)
+                self.wait_for(lambda: host.closed)
+            except Exception as error:  # Never left open: exec returns.
+                seen["error"] = error
+            finally:
+                if host is not None and not host.closed:
+                    host.reject()
+
+        QTimer.singleShot(0, answer)
+        self.assertIsNone(window._confirm_yolo())
+        self.assertEqual(seen.get("highlighted"), ["Cancel"])
+        self.assertEqual(seen.get("keyboard"), "Cancel")
+        self.assertNotIn("error", seen)
+
     def test_stale_rows_cannot_select_a_replacement_record(self):
         window = self.window()
         source = QDialog(window)

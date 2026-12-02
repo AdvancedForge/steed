@@ -73,7 +73,7 @@ function update(entry, node) {
     if (node.status) { element.setAttribute('role', 'status'); element.setAttribute('aria-live', 'polite'); }
     // A checkable button that opens something ("…") is a button, not a switch.
     if (node.checkable && !node.text.endsWith('…')) { element.setAttribute('aria-pressed', node.checked); element.classList.add('toggle'); }
-    if (node.kind === 'button') { element.dataset.tone = tone(node.text); element.dataset.primary = !!node.primary; }
+    if (node.kind === 'button') { element.dataset.tone = tone(node.text); element.dataset.primary = !!node.primary; element.dataset.default = !!node.default; }
   } else if (['input','text','number'].includes(node.kind)) {
     if (document.activeElement !== element && element.value !== String(node.value)) element.value = node.value;
     element.readOnly = !!node.readonly; element.placeholder = node.secret && node.has_value ? 'Stored value unchanged; type to replace' : node.placeholder || '';
@@ -218,8 +218,11 @@ window.steedUI = {render(next) {
   emphasize();
   // A dialog's first text field has the keyboard, its text selected, as in
   // a native dialog: typing a tab group's name right away goes into it.
+  // Without one, its default button has it, so Enter presses that (Cancel
+  // in YOLO's confirmation, Deny in an agent's question).
   if (!placed && !next.workspace) {
-    const field = $('controls').querySelector('input[type=text]:not(:disabled):not([readonly]), input[type=password]:not(:disabled):not([readonly]), textarea:not(:disabled):not([readonly])');
+    const field = $('controls').querySelector('input[type=text]:not(:disabled):not([readonly]), input[type=password]:not(:disabled):not([readonly]), textarea:not(:disabled):not([readonly])')
+      || $('controls').querySelector('button.control[data-default="true"]:not(:disabled)');
     if (field && (!document.activeElement || document.activeElement === document.body)) { field.focus(); field.select?.(); }
     placed = !!field;
   }

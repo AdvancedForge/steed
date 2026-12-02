@@ -4142,6 +4142,8 @@ class BrowserWindow(QMainWindow):
             else None
         )
         cancel = box.addButton("Cancel", QMessageBox.ButtonRole.RejectRole)
+        # The safe choice is the highlighted one, and Enter presses it.
+        cancel.setProperty("primary", True)
         box.setDefaultButton(cancel)
         box.exec()
         clicked = box.clickedButton()

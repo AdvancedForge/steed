@@ -390,6 +390,8 @@ class HtmlDialog(QDialog):
                 checkable=widget.isCheckable(),
                 checked=widget.isChecked(),
                 primary=bool(widget.property("primary")),
+                # The button Enter presses (a native dialog's default).
+                default=isinstance(widget, QPushButton) and widget.isDefault(),
             )
             # A card: a large choice with a line saying what it is.
             detail = widget.property("detail")
