@@ -6929,8 +6929,10 @@ class BrowserWindow(QMainWindow):
             return
         name = media.title or media.tab.title() or "Media"
         self.address_bar.show_media(
-            ("⏸ " if media.playing else "▶ ") + name,
-            f"{'Playing' if media.playing else 'Paused'}: {name}",
+            name,
+            f"{'Playing' if media.playing else 'Paused'}: {name} · click for media "
+            "controls (play, mute, mini player)",
+            media.playing,
         )
 
     def _show_media_menu(self):

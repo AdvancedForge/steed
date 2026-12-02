@@ -1631,9 +1631,10 @@ scanner.
 
 ### Media controls and Mini Player
 
-While a tab plays sound, a **⏸ title** button appears in the address bar (a
-`media` toolbar component; **▶** once paused), a filled chip with room on
-both sides so it reads as a button. Its menu offers **Pause/Play**,
+While a tab plays sound, a media button appears in the address bar (a
+`media` toolbar component): a pause icon (a play icon once paused) and the
+title cut short, the whole of it in its tooltip, on a filled chip with room
+on both sides so it reads as a control. Its menu offers **Pause/Play**,
 **Mute Tab**, **Go to Tab** and **Open Mini Player**; **View → Media → Play or Pause
 Media** and **View → Media → Mini Player** do the same. The title comes from the site's
 Media Session information when it gives one, otherwise the tab title.

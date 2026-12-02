@@ -154,13 +154,15 @@ class MediaTests(unittest.TestCase):
     def test_state_toggle_and_toolbar(self):
         tab = self.playing_tab()
         self.assertEqual(self.media.status()[0], "Playing")
-        button = self.window.address_bar.media_btn
+        bar = self.window.address_bar
+        button = bar.media_btn
         self.assertFalse(button.isHidden())
-        self.assertTrue(button.text().startswith("⏸"))
+        self.assertTrue(bar.media_playing)  # Its pause icon leads.
         self.media.toggle()
         self.wait(lambda: not self.media.playing)
         self.assertTrue(self.js(tab, "document.getElementById('v').paused"))
-        self.assertTrue(button.text().startswith("▶"))
+        self.wait(lambda: not bar.media_playing)  # Its play icon now.
+        self.assertFalse(button.text().startswith(("▶", "⏸")))
         self.media.play()
         self.wait(lambda: self.media.playing)
         self.window._close_tab(self.window.tabs.index(tab))
