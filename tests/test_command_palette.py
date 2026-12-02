@@ -401,6 +401,27 @@ class CommandPaletteTests(unittest.TestCase):
             self.js(palette, "document.getElementById('empty').textContent"),
         )
 
+    def test_tab_search_opens_with_the_caret_after_its_prefix(self):
+        # Ctrl+Shift+E opened with "%" selected, so the first letter typed
+        # replaced it and searched everything (power review, r11).
+        palette = self.opened("%")
+        palette.hide()
+        self.window._open_palette("%")
+        self.wait(lambda: palette.isVisible())
+        self.assertEqual(
+            self.js(
+                palette,
+                "(() => { const q = document.getElementById('query');"
+                " return [q.value, q.selectionStart, q.selectionEnd]; })()",
+            ),
+            ["% ", 2, 2],
+        )
+        # Opened with nothing, the box is empty and ready to type in.
+        palette.hide()
+        self.window._open_palette()
+        self.wait(lambda: palette.isVisible())
+        self.assertEqual(self.js(palette, "document.getElementById('query').value"), "")
+
     def test_tab_search_switches_to_tabs_in_other_windows(self):
         profile = self.window.profile_manager.current_profile_name
         self.window._pop_out_profile_named(profile)

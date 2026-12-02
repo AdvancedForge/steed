@@ -158,7 +158,15 @@ $('query').addEventListener('keydown', event => {
   }
 });
 
-window.steedPalette = {focus() { $('query').focus(); $('query').select(); }};
+// Focus the box. A prefix it opened with ("% " for tabs, Ctrl+Shift+E) keeps
+// the caret after it: selected, the first letter typed replaced it (power
+// review, r11).
+window.steedPalette = {focus() {
+  const query = $('query');
+  query.focus();
+  if (state && state.mode && query.value === state.mode + ' ') query.setSelectionRange(query.value.length, query.value.length);
+  else query.select();
+}};
 window.steedUI = {render(next) {
   if (!next || !Array.isArray(next.rows)) return true;
   const fresh = !state || state.context !== next.context;
