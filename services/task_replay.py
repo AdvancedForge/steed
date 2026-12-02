@@ -126,6 +126,30 @@ def describe(event, operations, *, site="", private=False):
     )
 
 
+# What with_sites reads: where each session is, and how it was opened.
+SITE_KINDS = (*SITE_EVENTS, "session.open_requested")
+
+
+def with_sites(events):
+    """Each journal event with the address its session's page was on (""
+    when unknown) and its window: "private" (a private window the agent
+    opened), "own" (one it opened in a profile of yours), "tab" (a tab you
+    handed it) or "" (no session)."""
+    sites, windows, opening = {}, {}, None
+    for event in events:
+        payload = event.payload if isinstance(event.payload, dict) else {}
+        session = payload.get("session_id")
+        if event.kind == "session.open_requested":
+            opening = payload.get("profile")
+        elif event.kind == "session.opened":
+            windows[session] = "private" if opening == "private" else "own"
+        elif event.kind == "session.live_adopted":
+            windows[session] = "tab"
+        if event.kind in SITE_EVENTS and _plain_url(payload.get("url")):
+            sites[session] = _plain_url(payload.get("url"))
+        yield event, sites.get(session, ""), windows.get(session, "")
+
+
 class TaskReplay(QObject):
     def __init__(self, service, parent=None):
         super().__init__(parent)
@@ -245,25 +269,13 @@ class TaskReplay(QObject):
         # Which page each step was on (round 10: "Opened a page", "Read the
         # page", without which): where each session is, and which are the
         # agent's private windows.
-        sites, private, opening = {}, set(), None
-        for event in events:
+        for event, site, window in with_sites(events):
             payload = event.payload if isinstance(event.payload, dict) else {}
-            session = payload.get("session_id")
             if event.kind == "page.action_requested":
                 operations[payload.get("action_id")] = payload.get("operation")
                 continue
-            if event.kind == "session.open_requested":
-                opening = payload.get("profile")
-                continue
-            if event.kind == "session.opened" and opening == "private":
-                private.add(session)
-            if event.kind in SITE_EVENTS and _plain_url(payload.get("url")):
-                sites[session] = _plain_url(payload.get("url"))
             sentence = describe(
-                event,
-                operations,
-                site=sites.get(session, ""),
-                private=session in private,
+                event, operations, site=site, private=window == "private"
             )
             if sentence is None:
                 continue

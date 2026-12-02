@@ -1440,10 +1440,65 @@ class AgentSidebar(QDockWidget):
                     "sequence": first,
                 }
             )
+        notes += self._reads_out_of_sight(task_id, name, said)
         return [
             {key: value for key, value in m.items() if key != "sequence"}
             for m in sorted(messages + notes, key=lambda m: m["sequence"])
         ]
+
+    def _reads_out_of_sight(self, task_id, name, said):
+        """Notes for pages the agent read in windows of its own, where you
+        don't see them: "Codex read rei.com and gearjunkie.com in private
+        windows." (round 10: the page in front got its line, the three
+        sites read in private windows none). Reads with nothing said
+        between them share one note."""
+        from urllib.parse import urlsplit
+
+        from services.task_replay import SITE_KINDS, with_sites
+
+        events = self.service.store.recent_events(
+            task_id, limit=400, kinds=(*SITE_KINDS, "page.inspected")
+        )
+        groups = []  # [first sequence, last sequence, [hosts], {windows}]
+        for event, site, window in with_sites(events):
+            if event.kind != "page.inspected" or window not in ("private", "own"):
+                continue
+            host = (urlsplit(site).hostname or "").removeprefix("www.")
+            if not host:
+                continue
+            last = groups[-1] if groups else None
+            if last is not None and not any(last[1] < s < event.sequence for s in said):
+                last[1] = event.sequence
+                if host not in last[2]:
+                    last[2].append(host)
+                last[3].add(window)
+                continue
+            groups.append([event.sequence, event.sequence, [host], {window}])
+        notes = []
+        for first, _, hosts, windows in groups:
+            sites = (
+                hosts[0]
+                if len(hosts) == 1
+                else ", ".join(hosts[:-1]) + " and " + hosts[-1]
+            )
+            where = (
+                ("a private window" if len(hosts) == 1 else "private windows")
+                if windows == {"private"}
+                else "a window of its own"
+                if len(hosts) == 1
+                else "windows of its own"
+            )
+            notes.append(
+                {
+                    "id": f"unseen-{first}",
+                    "role": "note",
+                    "text": f"{name} read {sites} in {where}.",
+                    "state": "complete",
+                    "delivery": "",
+                    "sequence": first,
+                }
+            )
+        return notes
 
     def _continued(self, task_id, limit=10):
         """The chats this one carries on, newest first."""

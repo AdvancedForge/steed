@@ -134,7 +134,13 @@ chat shows a line for each page read, such as **Codex read part of “Horse –
 Wikipedia”: characters 1–40,000 of 214,503; the page goes on** (parts of one
 page read one after another share a line: **Codex read “Horse gait” (the whole
 page, in 2 parts)**). The task's records keep only how
-much was read, never the words or the address.
+much was read, never the words or the address. Pages an agent reads where you
+don't see them, in a private window of its own (Read public sites lets it
+without asking), get a line too: **Codex read rei.com and gearjunkie.com in
+private windows** (reads with nothing said between them share it). Agents are
+told those windows are out of sight, so when you ask for tabs they say they
+read the pages there; Steed doesn't yet open an agent's pages as tabs in your
+window.
 
 What an agent writes on its way to an answer, before another of its tool
 calls ("I've opened the article and I'm reading it now"), shows as a quiet
