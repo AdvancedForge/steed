@@ -157,6 +157,66 @@ def cost_on(store, day: date):
     )
 
 
+def spent(store, today: date):
+    """What each assistant reported using on this local day and in this
+    month so far: {"today": {agent: TaskDay}, "month": {agent: TaskDay}}."""
+    month = today.replace(day=1)
+    start, end = day_bounds(month, (today - month).days + 1)
+    today_start, _ = day_bounds(today)
+    periods = {"today": {}, "month": {}}
+    for event in store.events_between(start, end, kinds=("agent.usage",)):
+        name = str(event.payload.get("agent") or "Other")[:80]
+        wanted = ("month", "today") if event.created_at >= today_start else ("month",)
+        for period in wanted:
+            add_usage(periods[period].setdefault(name, TaskDay("", "")), event.payload)
+    return periods
+
+
+def _period_words(agents):
+    """One period's total: the cost reported, and the tokens of assistants
+    that report no cost ("$0.74 + 276k tokens")."""
+    priced = [day for day in agents.values() if day.turns_with_cost]
+    unpriced = sum(day.tokens for day in agents.values() if not day.turns_with_cost)
+    parts = [f"${sum(day.cost_usd for day in priced):.2f}"] if priced else []
+    if unpriced or not parts:
+        parts.append(tokens_text(unpriced))
+    return " + ".join(parts)
+
+
+def spent_words(store, today: date):
+    """What agents have used so far, for the chat list: {"line": "Today
+    $0.74 · This month $3.10", "detail": per assistant, in words}; {} when
+    no assistant reported anything this month."""
+    periods = spent(store, today)
+    if not periods["month"]:
+        return {}
+    line = " · ".join(
+        f"{label} {_period_words(periods[key])}"
+        for key, label in (("today", "Today"), ("month", "This month"))
+        if periods[key]
+    )
+
+    def each(agents):
+        return ", ".join(
+            f"{name} ${day.cost_usd:.2f} ({tokens_text(day.tokens)})"
+            if day.turns_with_cost
+            else f"{name} {tokens_text(day.tokens)} (no cost reported)"
+            for name, day in sorted(agents.items(), key=lambda item: -item[1].tokens)
+        )
+
+    detail = " ".join(
+        f"{label}: {each(periods[key])}."
+        for key, label in (("today", "Today"), ("month", "This month"))
+        if periods[key]
+    )
+    return {
+        "line": line,
+        "detail": detail
+        + " Costs are what each assistant reported at API prices (on a plan they"
+        " come out of its limits); Steed charges nothing.",
+    }
+
+
 def _host(url):
     try:
         return urlsplit(url).hostname or ""

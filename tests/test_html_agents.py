@@ -1291,6 +1291,34 @@ class HtmlAgentTests(unittest.TestCase):
             self.wait_for(lambda: self.value(sidebar, "$('claude-tools-row').hidden"))
         window.config.set("claude_code_tools", "browsing")
 
+    def test_the_chat_list_says_what_agents_used_so_far(self):
+        _, sidebar = self.loaded()
+        self.connect_task(sidebar)
+        words = {
+            "line": "Today $0.74 + 276k tokens · This month $3.10",
+            "detail": "Today: Claude Code $0.74 (688k tokens), Codex 276k tokens "
+            "(no cost reported).",
+        }
+        with patch("services.agent_activity.spent_words", return_value=words):
+            sidebar._spent_cache = None
+            sidebar._publish()
+        self.wait_for(lambda: self.value(sidebar, "!$('spent').hidden"))
+        self.assertEqual(
+            self.value(
+                sidebar,
+                "[$('spent').textContent, $('spent').title, $('spent-detail').textContent]",
+            ),
+            [
+                "Agents so far: Today $0.74 + 276k tokens · This month $3.10",
+                words["detail"],
+                words["detail"],
+            ],
+        )
+        # Worked out again only now and then (it reads a month of records).
+        with patch("services.agent_activity.spent_words", return_value={}) as again:
+            sidebar._publish()
+        again.assert_not_called()
+
     def test_a_new_chat_says_the_three_ways_to_ask(self):
         _, sidebar = self.loaded()
         task = self.connect_task(sidebar)

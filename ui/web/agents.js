@@ -815,6 +815,14 @@ window.steedUI = {focus() {
   $("library").disabled = !next.can_library;
   for (const id of ["permissions", "files", "receipts", "clear"]) $(id).disabled = !next.usable;
   text("status", next.status); text("summary", next.summary);
+  // What agents have used so far: under the chat list, and per assistant
+  // in Settings and tools.
+  const spent = next.spent || {};
+  text("spent", spent.line ? `Agents so far: ${spent.line}` : "");
+  $("spent").title = spent.detail || "";
+  visible("spent", !!spent.line);
+  text("spent-detail", spent.detail || "");
+  visible("spent-detail", !!spent.detail);
   renderSending(next);
   // Whatever above changed size, the end of the chat stays in view.
   if (followEnd && next.usable) toEnd();

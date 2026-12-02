@@ -56,6 +56,9 @@ OTHER_AMOUNT = "__other"
 COST_ASK_MOST = 1000.0
 # "Your own list…" of Claude Code's tools.
 OWN_TOOLS = "__own"
+# What agents used so far (the chat list) is worked out again at most this
+# often, or when a chat finishes a reply.
+SPENT_SECONDS = 20
 
 
 def dollars(value):
@@ -961,6 +964,9 @@ class AgentSidebar(QDockWidget):
             # Another agent's conversation this chat carries on: it goes with
             # your next message (its agent's name, or None).
             carried=(self._carried.get(self._task_id) or (None,))[0],
+            # What agents have used so far, today and this month (the chat
+            # list, and per assistant in Settings and tools).
+            spent=self._spent(),
             # Words you selected (Ask Agent About Selection), shown as a chip
             # above the empty message box; they go with your question.
             quote=self._quote_state(),
@@ -1987,6 +1993,37 @@ class AgentSidebar(QDockWidget):
         config = self._config()
         value = config.get(PAGE_OFFER, "offer") if config is not None else "offer"
         return value if value in dict(PAGE_OFFERS) else "offer"
+
+    def _spent(self):
+        """spent_words for today, worked out at most every SPENT_SECONDS
+        (it reads a month of the journal; turns ending say so sooner)."""
+        from datetime import date
+
+        from services.agent_activity import spent_words
+
+        if self._private:
+            return {}
+        now = time.monotonic()
+        cached = getattr(self, "_spent_cache", None)
+        turns = self._replying()
+        if cached is not None and cached[0] > now and cached[1] == turns:
+            return cached[2]
+        try:
+            words = spent_words(self.service.store, date.today())
+        except _ERRORS:
+            words = {}
+        self._spent_cache = (now + SPENT_SECONDS, turns, words)
+        return words
+
+    def _replying(self):
+        """Which open chats are replying now: when one finishes (its usage
+        is in), the totals are worked out again."""
+        return tuple(
+            sorted(
+                (task, bool(chat.get("current")))
+                for task, chat in (getattr(self.providers, "chats", None) or {}).items()
+            )
+        )
 
     def _claude_tools_state(self, choices):
         """Claude Code's tools for new chats, to choose in Settings and tools

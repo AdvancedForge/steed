@@ -1617,6 +1617,16 @@ tokens grow while a reply is under way (Claude Code and Codex say what each
 model call used); the cost comes when the reply ends. An agent that reports
 nothing shows nothing.
 
+**Agents so far.** Under the chat list, one line says what your agents have
+used today and this month, all chats together ("Agents so far: Today $0.74 +
+276k tokens · This month $3.10"): costs where the assistant reported them, and
+the tokens of one that reports none (Codex). Pointing at it, and Settings and
+tools under the list, give it per assistant ("Today: Claude Code $0.74 (688k
+tokens), Codex 276k tokens (no cost reported). This month: …"). It is worked
+out from the agents' own reports in the task journal, again when a reply ends
+(and at most every 20 seconds otherwise). Agent activity has the same per day
+and week.
+
 **Settings → Agents → Spending** is the one place for both amounts: **Ask me
 before a chat passes** and **Tell me when a day passes**, each with Never, the
 amounts above or **Other amount…** of your own up to $1,000. Agent activity

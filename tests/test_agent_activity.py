@@ -347,6 +347,74 @@ class ActivityTests(unittest.TestCase):
         for instructions in (CLAUDE, CODEX):
             self.assertIn(PLAIN_WORDS, instructions)
 
+    def test_what_agents_used_today_and_this_month_per_assistant(self):
+        from datetime import datetime, time, timezone
+        from unittest.mock import patch
+
+        from services.task_store import TaskEvent
+
+        events = []
+
+        def used(task, day, **payload):
+            noon = datetime.combine(day, time(12)).astimezone().astimezone(timezone.utc)
+            events.append(
+                TaskEvent(
+                    len(events) + 1, task, "agent.usage", payload, noon.isoformat()
+                )
+            )
+
+        def between(start, end, kinds=(), **_):
+            return [
+                e for e in events if start <= e.created_at < end and e.kind in kinds
+            ]
+
+        chat, other = "chat", "other"
+        patch.object(self.store, "events_between", side_effect=between).start()
+        self.addCleanup(patch.stopall)
+        today = date(2026, 11, 20)
+        self.assertEqual(activity.spent_words(self.store, today), {})
+        used(
+            chat,
+            today,
+            input_tokens=600000,
+            output_tokens=88000,
+            cost_usd=0.74,
+            agent="Claude Code",
+        )
+        used(other, today, input_tokens=270000, output_tokens=6000, agent="Codex")
+        used(
+            chat,
+            date(2026, 11, 3),
+            input_tokens=900000,
+            output_tokens=20000,
+            cost_usd=2.36,
+            agent="Claude Code",
+        )
+        # Last month's is not this month's.
+        used(
+            chat, date(2026, 10, 31), input_tokens=5, cost_usd=9.0, agent="Claude Code"
+        )
+        words = activity.spent_words(self.store, today)
+        # Short, for under the chat list: costs where reported, and the tokens
+        # of an assistant that reports none.
+        self.assertEqual(
+            words["line"],
+            "Today $0.74 + 276k tokens · This month $3.10 + 276k tokens",
+        )
+        self.assertEqual(
+            words["detail"],
+            "Today: Claude Code $0.74 (688k tokens), Codex 276k tokens (no cost "
+            "reported). This month: Claude Code $3.10 (1.6M tokens), Codex 276k "
+            "tokens (no cost reported). Costs are what each assistant reported at "
+            "API prices (on a plan they come out of its limits); Steed charges "
+            "nothing.",
+        )
+        # Nothing today yet: this month's only.
+        self.assertEqual(
+            activity.spent_words(self.store, date(2026, 11, 21))["line"],
+            "This month $3.10 + 276k tokens",
+        )
+
     def test_bounds_cover_the_local_day_in_utc(self):
         start, end = activity.day_bounds(date(2026, 11, 22))
         self.assertLess(start, end)
