@@ -635,7 +635,7 @@ class SettingsDialog(QDialog):
             "save": {"values", "version"},
             "cancel": set(),
             "reset": set(),
-            "create": {"name"},
+            "create": {"name", "look"},
             "switch": {"profile"},
             "open_window": {"profile"},
             "rename": {"profile", "name"},
@@ -723,14 +723,22 @@ class SettingsDialog(QDialog):
                 )
             elif action == "create":
                 name = self._name(command["name"])
+                if type(command["look"]) is not bool:
+                    raise ValueError("Choose whether it starts with this look.")
                 if not self.manager or not self.manager.create_profile(name):
                     raise ValueError(
                         "That profile name already exists or is unavailable."
                     )
+                # It starts as this window looks, unless you chose Steed's.
+                looks = self.manager.start_like(
+                    name, self.manager.current_profile_name, look=command["look"]
+                )
                 # A new profile opens in a window of its own, as other
                 # browsers' profiles do: this window keeps its tabs.
                 self.window._pop_out_profile_named(name)
-                self._notice = f"Created {name} and opened it in a new window."
+                self._notice = f"Created {name} and opened it in a new window" + (
+                    ", with this window's look." if looks else "."
+                )
             elif action in ("switch", "open_window"):
                 name = self._target(command["profile"])
                 if action == "switch":

@@ -139,7 +139,7 @@ document.addEventListener('click', event => {
   if (action === 'rename_form') { renameTarget = profile; $('rename-name').value = state.profiles.find(p => p.id === profile).name; show('rename-form', true); $('rename-name').focus(); }
   else if (action === 'cancel_rename') { renameTarget = null; show('rename-form', false); }
   else if (action === 'review_rename') command('rename', {profile: renameTarget, name: $('rename-name').value}, true);
-  else if (action === 'create') command('create', {name: $('new-profile-name').value}, true);
+  else if (action === 'create') command('create', {name: $('new-profile-name').value, look: $('new-profile-look').checked}, true);
   else if (action === 'confirm') command('confirm', {review: state.review.id}, true);
   else if (['switch', 'open_window', 'archive'].includes(action)) command(action, {profile}, true);
   else if (action === 'open') {

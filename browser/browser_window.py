@@ -4701,6 +4701,10 @@ class BrowserWindow(QMainWindow):
                 "That name is taken or cannot be used. Choose another name.",
             )
             return
+        # As this window looks (Settings → Profile offers Steed's own instead).
+        self.profile_manager.start_like(
+            clean, self.profile_manager.current_profile_name
+        )
         self._update_profile_shortcuts()
         self._pop_out_profile_named(clean)
 
