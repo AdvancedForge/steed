@@ -943,6 +943,44 @@ class HtmlAgentTests(unittest.TestCase):
             ["Keep going", "Stop chat"],
         )
 
+    def test_codex_on_a_chatgpt_plan_says_so_beside_its_tokens(self):
+        # Round 9 (ai): one question took Codex from 55k to 124k tokens, with
+        # no dollar figure and no word on what that means. Codex reports no
+        # cost: on a ChatGPT plan the tokens count toward its limits, and the
+        # line says so (Steed never estimates a price).
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        for tokens, cached in ((17706, 13696), (18193, 13696), (18677, 13696)):
+            self.service.store.record_event(
+                task,
+                "agent.usage",
+                {
+                    "input_tokens": tokens,
+                    "cached_tokens": cached,
+                    "agent": "Codex",
+                    "billing": "chatgpt_plan",
+                },
+            )
+        self.service.changed.emit()
+        self.wait_for(
+            lambda: (
+                self.value(sidebar, "$('usage').textContent")
+                == "This chat: 55k tokens on your ChatGPT plan"
+            )
+        )
+        self.click(sidebar, "usage")
+        self.wait_for(lambda: self.value(sidebar, "!$('usage-more').hidden"))
+        detail = self.value(sidebar, "$('usage-detail').textContent")
+        self.assertIn("55k tokens so far, on your ChatGPT plan", detail)
+        self.assertIn(
+            "count toward its usage limits, with no price per question", detail
+        )
+        self.assertNotIn("$", detail + self.value(sidebar, "$('usage').textContent"))
+        self.assertIn("its usage limits", self.value(sidebar, "$('usage').title"))
+        # Nothing to ask before: no cost is reported to pass.
+        self.assertTrue(self.value(sidebar, "$('ask-cost').hidden"))
+
     def test_the_message_box_grows_only_with_its_text(self):
         _, sidebar = self.loaded()
         self.connect_task(sidebar)

@@ -1728,7 +1728,12 @@ a tool name in a reply (`browser.read_tab`) shows as words ("Steed's page
 reader"). The
 tokens grow while a reply is under way (Claude Code and Codex say what each
 model call used); the cost comes when the reply ends. An agent that reports
-nothing shows nothing.
+nothing shows nothing. Codex reports tokens, not dollars: signed in with
+ChatGPT, its line says whose plan they count toward ("This chat: 124k tokens
+on your ChatGPT plan"; with an API key, "on your OpenAI API account"), and the
+details say they count toward the plan's usage limits with no price per
+question. Steed keeps only that kind of sign-in (from Codex's
+`account/read`), never the account itself, and never estimates a price.
 
 **Agents so far.** Under the chat list, one line says what your agents have
 used today and this month, all chats together ("Agents so far: Today $0.74 +

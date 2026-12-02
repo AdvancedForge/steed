@@ -45,6 +45,10 @@ class TaskDay:
     cost_usd: float = 0.0
     turns: int = 0
     turns_with_cost: int = 0
+    # What the agent's use comes out of, where it said (BILLING): Codex
+    # reports tokens, not dollars, and on a ChatGPT plan a question has no
+    # price of its own.
+    billing: str = ""
     # A reply is under way: its tokens count in as they come, its cost only
     # when it ends (the runtime says it then; Steed doesn't estimate it).
     pending: bool = False
@@ -175,6 +179,14 @@ def spent(store, today: date):
     return periods
 
 
+# Where an agent's use comes out of, as the agent said (its usage reports'
+# "billing"), in words: Codex on a ChatGPT plan, or with an API key.
+BILLING = {
+    "chatgpt_plan": "your ChatGPT plan",
+    "openai_api": "your OpenAI API account",
+}
+
+
 def _period_words(agents):
     """One period's total: the cost reported, and the tokens of assistants
     that report no cost ("$0.74 + 276k tokens")."""
@@ -230,6 +242,8 @@ def _host(url):
 def add_usage(day_, payload):
     """Count one turn's reported tokens and cost (an agent.usage event)."""
     day_.agent = str(payload.get("agent") or day_.agent)[:80]
+    if payload.get("billing") in BILLING:
+        day_.billing = payload["billing"]
     # A call reported after its turn ended belongs to that turn.
     if not payload.get("addendum"):
         day_.turns += 1
@@ -273,6 +287,9 @@ def usage_parts(total: TaskDay):
         # from the agent's prompt cache, priced at about a tenth: why many
         # tokens can cost little, and a chat that reads big pages much.
         "cached": cached_text(total),
+        # No cost reported, on a plan: the tokens count toward its limits,
+        # and a question has no price of its own.
+        "plan": not total.turns_with_cost and total.billing == "chatgpt_plan",
     }
 
 

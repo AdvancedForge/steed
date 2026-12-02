@@ -1,5 +1,6 @@
 """Real child/Qt/gateway chat lifecycle with a deterministic external runtime."""
 
+import json
 import sqlite3
 import sys
 import unittest
@@ -239,6 +240,26 @@ class AgentProviderTests(unittest.TestCase):
                 "agent": "Codex",
             },
         )
+
+    def test_codex_on_a_chatgpt_plan_says_so_beside_its_tokens(self):
+        # Round 9 (ai): Codex showed "55k → 124k tokens" with no word on
+        # what they cost. Codex reports no dollars, and on a ChatGPT plan a
+        # question has no price of its own: the chat says whose plan they
+        # count toward, and Steed keeps only that (never the account).
+        task = self.chat("plan")
+        self.send("Count me")
+        self.complete(task)
+        self.wait_for(
+            lambda: self.service.store.recent_events(task, kinds=("agent.usage",))
+        )
+        (event,) = self.service.store.recent_events(task, kinds=("agent.usage",))
+        self.assertEqual(event.payload["billing"], "chatgpt_plan")
+        self.assertNotIn("example.com", json.dumps(event.payload))
+        self.assertNotIn("plus", json.dumps(event.payload))
+        self.sidebar.refresh()
+        self.assertEqual(self.sidebar.state["billed"], "your ChatGPT plan")
+        self.assertTrue(self.sidebar.state["usage_parts"]["plan"])
+        self.assertEqual(self.sidebar.state["usage_parts"]["cost"], "")
 
     def test_clock_optional_rpc_and_child_events_keep_followups_connected(self):
         for mode in ("clock", "unsupported-rpc", "child-events"):

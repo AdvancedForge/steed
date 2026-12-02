@@ -322,6 +322,7 @@ class ActivityTests(unittest.TestCase):
                 "partial": False,
                 "pending": False,
                 "cached": "",
+                "plan": False,
             },
         )
         # A reply under way: its tokens count in, its cost is still to come.

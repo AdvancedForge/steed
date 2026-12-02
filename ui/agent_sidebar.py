@@ -8,6 +8,7 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QDockWidget
 
 from services.agent_activity import (
+    BILLING,
     CHAT_COST_ASK,
     chat_cost_ask,
     chat_total,
@@ -1342,7 +1343,8 @@ class AgentSidebar(QDockWidget):
             usage=usage_line(used),
             # The same, apart: worded as tokens and the price list's cost.
             usage_parts=usage_parts(used),
-            billed=whose_account(self.chat_agent(task_id)),
+            # Where the agent said (Codex: a ChatGPT plan or an API key).
+            billed=BILLING.get(used.billing) or whose_account(self.chat_agent(task_id)),
             cost_held=self._cost_held(task_id),
         )
         self._state = state
