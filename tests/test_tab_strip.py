@@ -95,6 +95,23 @@ class TabStripTests(unittest.TestCase):
             [record["title"] for record in self.rendered()].count("Renamed"), 1
         )
 
+    def test_an_incognito_windows_new_tabs_wear_its_mask(self):
+        # Design reviews: incognito a full theme, with a masked icon in the
+        # tab strip, not only a tint.
+        window = self.window
+        window._new_tab(url="steed:newtab")
+        icon = (
+            "[...document.querySelectorAll('.tab .favicon.glyph')]"
+            ".map(f => f.classList.contains('incognito'))"
+        )
+        self.wait(lambda: self.js(icon) and not any(self.js(icon)))
+        window.toggle_incognito()
+        self.wait(lambda: self.strip.private)
+        window._new_tab(url="steed:newtab")
+        self.wait(lambda: self.js(icon) and all(self.js(icon)))
+        window.toggle_incognito()
+        self.wait(lambda: not self.strip.private)
+
     def test_the_two_tabs_of_a_split_are_marked(self):
         window = self.window
         first = window.tabs[0]

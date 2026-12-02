@@ -88,6 +88,19 @@ LIGHT_COLORS = ("base", "left", "right", "below")
 # this for the session.
 INCOGNITO_TOOLBAR = "#2a2040"
 INCOGNITO_ACCENT = "#b69cff"
+# Incognito's own palette (design reviews: a full theme, not a tint): a deep
+# plum canvas and cards, violet lines and accent, for Steed's pages in an
+# incognito window; every text role reads at 4.5:1 on it (test_design_tokens).
+INCOGNITO_COLORS = {
+    "bg": "#17111f",
+    "surface": "#221a2f",
+    "ink": "#eee8f8",
+    "muted": "#b7aacb",
+    "border": "#3d3152",
+    "soft": "#2e2443",
+    "accent": INCOGNITO_ACCENT,
+    "accent-hover": "#cdbbff",
+}
 
 
 def incognito_style(value):
@@ -99,7 +112,7 @@ def incognito_style(value):
         glass=False,
         accent=INCOGNITO_ACCENT,
         loading_color=INCOGNITO_ACCENT,
-        colors={},
+        colors=dict(INCOGNITO_COLORS),
         chrome={"toolbar": INCOGNITO_TOOLBAR, "accent": INCOGNITO_ACCENT},
         lumen={**(lumen if isinstance(lumen, dict) else {}), "follow_site": False},
     )

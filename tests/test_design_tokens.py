@@ -233,6 +233,18 @@ class TokenTests(unittest.TestCase):
                 values = theme(dark, page_colors(tint, dark))
                 self.check_text_roles(values, f"{tint} {'dark' if dark else 'light'}")
 
+    def test_incognito_is_a_theme_of_its_own_that_reads(self):
+        # Design reviews: incognito a full theme (a plum canvas, its cards,
+        # lines and accent), not a tint on the background.
+        from services.page_style import DEFAULTS, INCOGNITO_COLORS, incognito_style
+
+        self.assertEqual(incognito_style(DEFAULTS)["colors"], INCOGNITO_COLORS)
+        values = theme(True, INCOGNITO_COLORS)
+        self.check_text_roles(values, "incognito")
+        canvas = resolve(values, "var(--canvas)")
+        self.assertGreater(canvas[2], canvas[1])  # Plum: more blue and red
+        self.assertGreater(canvas[0], canvas[1])  # than green.
+
     def test_steeds_overlay_is_the_one_root_css_draws(self):
         from ui.chrome_style import overlay_of
 

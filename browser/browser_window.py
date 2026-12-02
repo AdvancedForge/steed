@@ -2220,6 +2220,10 @@ class BrowserWindow(QMainWindow):
         self.tab_bar.set_chrome(
             colors["toolbar"], dark, glass, colors["accent"], colors, sorted(chosen)
         )
+        # Incognito's New Tabs wear its mask in the tab strip.
+        set_private = getattr(self.tab_bar, "set_private", None)
+        if set_private is not None:
+            set_private(self.profile_manager.is_search_profile())
         previous = getattr(self, "_shown_colors", None)
         self._shown_colors = colors
         fade = (

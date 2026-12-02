@@ -67,8 +67,12 @@ it; as text it is moved just far enough to read (`--accent-text`, written by
 `services.page_style.PageStyle.css`). Never use OS blue: every highlight is
 the accent.
 
-Incognito is a theme built from the same roles: a plum canvas and a violet
-accent (`services.page_style.incognito_style`).
+Incognito is a full theme built from the same roles: its own palette
+(`INCOGNITO_COLORS` in `services/page_style.py`: a deep plum canvas and
+cards, violet lines and a violet accent, every text role 4.5:1 on it) for
+Steed's pages in an incognito window, the plum toolbar and violet focus ring
+in the chrome (`services.page_style.incognito_style`), and its mask on the
+tab strip's New Tabs (the toolbar badge's glyph, `TabStrip.set_private`).
 
 Light and dark reach every surface: Steed's pages, menus, dialogs, the
 command palette (the menus' glass panel) and New Tab, whose photo (or a dark
