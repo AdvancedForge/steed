@@ -61,6 +61,54 @@ class ManagementPageTests(unittest.TestCase):
         QWidget(tab).show()  # As the engine adds its surface.
         self.wait_for(lambda: top() is tab.native_panel)
 
+    def test_a_steed_page_on_its_own_leads_back_into_settings(self):
+        # Power and ai reviews: Steed's pages pile up as tabs. Opened on its
+        # own, a page keeps its tab, with a plain way back into Settings,
+        # which lists every Steed page.
+        window, tab, host = self.opened("adblock")
+        link = "document.querySelector('.steed-settings-link')"
+        self.wait_for(lambda: self.value(host, f"!!{link}"))
+        self.assertEqual(self.value(host, f"{link}.textContent"), "‹ Settings")
+        # Above the page's title, in its header.
+        self.assertTrue(
+            self.value(
+                host,
+                f"{link}.closest('header') !== null && ({link}.compareDocumentPosition("
+                "document.getElementById('title')) & Node.DOCUMENT_POSITION_FOLLOWING)"
+                " > 0",
+            )
+        )
+        count = len(window.tabs)
+        self.value(host, f"{link}.click(); true")
+        # No Settings tab yet: Settings shows in this tab, at the section with
+        # the page's card, and Back returns to the page.
+        self.wait_for(lambda: tab.workspace_name == "settings")
+        self.assertEqual(len(window.tabs), count)
+        self.wait_for(lambda: window.settings_dialog.state["section"] == "privacy")
+        self.assertTrue(window._step_workspace(tab, back=True))
+        self.assertEqual(tab.workspace_name, "adblock")
+        # Another page on its own (its own kind, not a form): its link goes to
+        # the Settings tab there is, leaving the page's tab as it was.
+        memory = window._new_tab(url="steed:memory", return_tab=True)
+        self.assertIsNot(memory, tab)
+        page = memory.workspace_controller
+        self.ready(page)
+        self.wait_for(lambda: self.value(page, f"!!{link}"))
+        self.value(page, f"{link}.click(); true")
+        self.wait_for(lambda: tab.workspace_name == "settings")
+        self.assertIs(window._current_browser_tab(), tab)
+        self.assertEqual(memory.workspace_name, "memory")
+        self.wait_for(lambda: window.settings_dialog.state["section"] == "everything")
+        # Settings itself has no such link, and says it holds every page.
+        self.assertFalse(self.value(window.settings_dialog, f"!!{link}"))
+        self.assertIn(
+            "every Steed page is under Everything",
+            self.value(
+                window.settings_dialog,
+                "document.getElementById('settings-whole').textContent",
+            ),
+        )
+
     def test_narrow_page_keeps_its_content_and_no_navigation_chrome(self):
         window, tab, host = self.opened("history")
         window.resize(560, 600)

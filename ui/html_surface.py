@@ -55,6 +55,25 @@ SLEEP_CHECK = """(() => ({
 }))()"""
 
 
+# A Steed page shown on its own, in a tab: its plain way back into Settings,
+# which lists every Steed page (a link above its title; its click reaches
+# Steed as a console line, as the page has no way to navigate).
+SETTINGS_MESSAGE = "\x01steed-settings"
+SETTINGS_LINK = """(() => {
+  if (document.querySelector('.steed-settings-link')) return;
+  const header = document.querySelector('.dialog-header > div')
+    || document.querySelector('body > header') || document.querySelector('header');
+  if (!header) return;
+  const link = document.createElement('a');
+  link.className = 'steed-settings-link'; link.href = '#settings';
+  link.textContent = '‹ Settings'; link.title = 'Settings: every Steed page, in one place';
+  link.addEventListener('click', event => {
+    event.preventDefault(); console.info('\\x01steed-settings');
+  });
+  header.prepend(link);
+})()"""
+
+
 class _NoNetwork(webengine.RequestFilter):
     def filter(self, request):
         # setHtml uses a data document. All assets are bundled inline; there is
@@ -64,12 +83,20 @@ class _NoNetwork(webengine.RequestFilter):
 
 class _LocalPage(webengine.Page):
     loading_document = False
+    # Its Settings link was clicked (see SETTINGS_LINK).
+    settings_requested = pyqtSignal()
 
     def navigation_allowed(self, url, kind, main_frame):
         if main_frame and self.loading_document and url.scheme() == "data":
             self.loading_document = False
             return True
         return False
+
+    def console_message(self, level, message, line, source):
+        if message == SETTINGS_MESSAGE:
+            self.settings_requested.emit()
+            return
+        super().console_message(level, message, line, source)
 
     def new_window(self, kind):
         return None
@@ -96,6 +123,8 @@ class HtmlSurface(QWidget):
 
     command = pyqtSignal(dict)
     reloading = pyqtSignal()
+    # Its Settings link (show_settings_link) was clicked.
+    settings_requested = pyqtSignal()
     # The page has drawn in place of its "Loading…" placeholder.
     drawn = pyqtSignal()
 
@@ -123,6 +152,8 @@ class HtmlSurface(QWidget):
         self.command_limit = command_limit
         self.ready = False
         self.disposed = False
+        # A link back into Settings above its title (a page on its own).
+        self.settings_link = False
         # Put to sleep while hidden (Memory saver): no page process until
         # shown again; see sleep().
         self.asleep = False
@@ -175,6 +206,10 @@ class HtmlSurface(QWidget):
         webengine.on_download(self.profile, lambda download: download.cancel())
         self.page = _LocalPage(self.profile, self.view)
         self.view.setPage(self.page)
+        # After the click's turn: what it leads to may close this page.
+        self.page.settings_requested.connect(
+            self.settings_requested, Qt.ConnectionType.QueuedConnection
+        )
         settings = self.page.settings()
         webengine.set_options(
             settings,
@@ -351,7 +386,15 @@ class HtmlSurface(QWidget):
         self.ready = True
         self.timeout.stop()
         webengine.run_in(self.page, TYPING_WATCH)
+        if self.settings_link:
+            webengine.run_in(self.page, SETTINGS_LINK)
         self.publish(self._state, force=True)
+
+    def show_settings_link(self):
+        """Give the page its link back into Settings, now and after reloads."""
+        self.settings_link = True
+        if self.ready and not self.disposed:
+            webengine.run_in(self.page, SETTINGS_LINK)
 
     def _dispatch(self, raw):
         if self.disposed or not self.ready or len(raw) > self.command_limit:

@@ -362,7 +362,12 @@ The menu bar has six categories, in this order:
   Chrome's settings links do. Opened on its own (a menu, a shortcut such as
   Ctrl+H, the command palette, New Tab or Welcome), a page gets a tab of its
   own, even with Settings open; typed into the address bar, it shows in the
-  tab you typed in. Settings itself always goes back to its one tab. Agents
+  tab you typed in. Such a page has **‹ Settings** above its title, its way
+  back in: Settings opens at the section with the page's card (Privacy &
+  security for Ad blocking, View for Style…, Everything for the rest), in the
+  Settings tab if there is one, or else in the page's own tab (Back returns
+  to the page). Settings says it holds all of Steed ("every Steed page is
+  under Everything"). Settings itself always goes back to its one tab. Agents
   keeps a tab of its own either way.
 - **Bookmarks and History:** Bookmark This Page, Manage Bookmarks, Browsing
   History (with when you visited each page and its address, a long one

@@ -93,3 +93,8 @@ summary::-webkit-details-marker { display: none; }
 @media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; } }
 @media (min-width: 650px) { .welcome { align-items: center; text-align: center; } .welcome h2 { font-size: 40px; } .message { max-width: 78%; } }
 .link-button { min-height: 0; padding: 4px 0; border: 0; background: none; color: var(--accent); font-size: 12px; font-weight: 600; } .link-button:hover:enabled { background: none; text-decoration: underline; }
+/* A Steed page shown on its own: its way back into Settings, above its title. */
+.steed-settings-link { display: block; width: fit-content; margin: 0 0 6px; font-size: 12.5px; font-weight: 600;
+  color: var(--accent); text-decoration: none; }
+.steed-settings-link:hover { text-decoration: underline; }
+.steed-settings-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }

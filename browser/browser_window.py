@@ -10743,6 +10743,15 @@ class BrowserWindow(QMainWindow):
         tab.workspace_name = name
         tab.workspace_controller = controller
         tab.native_panel = panel
+        from ui.html_surface import HtmlSurface
+
+        surface = getattr(controller, "surface", None)
+        if name != "settings" and isinstance(surface, HtmlSurface):
+            # Every Steed page is in Settings: a plain way back into it.
+            surface.settings_requested.connect(
+                lambda tab=tab: self._settings_from_page(tab)
+            )
+            surface.show_settings_link()
         panel.setParent(tab)
         panel.setGeometry(tab.rect())
         panel.show()
@@ -10757,6 +10766,23 @@ class BrowserWindow(QMainWindow):
         self._update_zoom()
         self._update_loading_indicator()
         self._update_history_buttons()
+
+    def _settings_from_page(self, tab):
+        """A Steed page's Settings link: Settings at the section that lists
+        the page, in the Settings tab if there is one, else here in place of
+        the page (Back returns to it)."""
+        from ui.management_pages import SETTINGS_SECTIONS
+
+        if self._closing or tab not in self.tabs or not tab.workspace_name:
+            return
+        section = SETTINGS_SECTIONS.get(tab.workspace_name, "everything")
+        home = self._settings_tab() or tab
+        if home is not tab:
+            self._switch_tab(self.tabs.index(home))
+        self._show_workspace_in(home, "settings")
+        if self.settings_dialog is not None:
+            self.settings_dialog.open_section(section)
+        self._focus_tab_content(home, field=True)
 
     def _detach_workspace(self, tab):
         controller = tab.workspace_controller

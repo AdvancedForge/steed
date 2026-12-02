@@ -52,6 +52,19 @@ TITLES = {
 }
 
 
+# The Settings section with a card for the page (the rest are listed under
+# Settings → Everything): where a page's Settings link leads.
+SETTINGS_SECTIONS = {
+    **dict.fromkeys(("cookies", "adblock", "permissions", "passwords"), "privacy"),
+    **dict.fromkeys(("style", "layout"), "view"),
+    "newtab-settings": "tabs",
+    **dict.fromkeys(
+        ("skills", "panels", "connections", "library", "access", "tasks"), "agents"
+    ),
+    "agent-setup": "agents",
+}
+
+
 def page_title(name):
     """The name of one of Steed's own pages, as its tab shows it."""
     return PAGES.get(name) or TITLES.get(name) or name.replace("-", " ").capitalize()
