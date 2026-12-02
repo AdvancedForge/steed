@@ -1787,10 +1787,17 @@ on a Claude plan the line reads "This chat: 77k tokens on your Claude plan",
 as Codex's does on a ChatGPT plan, since a question there has no price of its
 own (the price at API rates is in the details); with an API key, "This chat:
 about $0.35 · 77k tokens on your Anthropic API key". An agent that doesn't say
-reads "This chat: about $0.16 · 58k tokens". A click on it says the rest: whose account it comes out of ("About
-$0.16 at API prices, on your own Claude account: your plan's limits, or your
-bill if you pay as you go. Steed charges nothing."), and **Ask me before it
-passes an amount…** while none is chosen; a click anywhere else, Escape,
+reads "This chat: about $0.16 · 58k tokens". Beside the figure, in plain
+words, is what makes it grow: "· long pages and long chats use more" (Steed
+doesn't know what share of a plan that is, so it says no more). A click on it
+opens its menu: what tokens are ("Tokens measure the text Claude Code reads
+and writes: your messages, pages you attach, its own instructions and the
+chat so far, read again with each message…"), whose account it comes out of
+("About $0.16 at API prices, on your own Claude account: your plan's limits,
+or your bill if you pay as you go. Steed charges nothing."), **Ask me before
+this chat passes** with the amounts (Don't ask, the default, $0.25 to $10, or
+Other amount…) for an agent that reports a cost, and **Spending settings…**
+(Settings → Agents → Spending); a click anywhere else, Escape,
 sending a message or another chat folds that away again, so it never stays
 open over the chat. The cost is the agent's price-list
 figure, which is your bill if you pay as you go, and counts toward your plan's
@@ -1830,12 +1837,12 @@ and week.
 **Settings → Agents → Spending** is the one place for both amounts: **Ask me
 before a chat passes** and **Tell me when a day passes**, each with Never, the
 amounts above or **Other amount…** of your own up to $1,000. Agent activity
-shows and sets the same two under **Spending**, and **Ask me before it passes
-an amount…** under a chat's cost (shown while none is chosen) opens Settings
-there (it is in the cost line's details, a click away).
+shows and sets the same two under **Spending**, and **Spending settings…** in
+a chat's cost line menu opens Settings there.
 
 **Ask me before a chat passes** (Settings → Agents → Spending, Agent
-activity, or Settings and tools in the agent panel: Don't ask, the default,
+activity, the chat's cost line menu (**Ask me before this chat passes**), or
+Settings and tools in the agent panel: Don't ask, the default,
 $0.25 to $10, or **Other amount…** of your own up to $1,000; config
 `agent_chat_cost_ask`) holds a chat
 once its reported cost passes that amount: the chat says so, with **Keep

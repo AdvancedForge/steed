@@ -753,8 +753,13 @@ window.steedUI = {focus() {
   const plan = !!used.plan;
   const whose = used.billed ? ` on ${next.billed}` : "";
   const priced = used.cost && !plan ? `about ${used.cost}${used.partial ? " (where reported)" : ""}${more} · ` : "";
-  text("usage", next.usage ? `This chat: ${priced}${tokens}${whose}` : "");
+  text("usage-text", next.usage ? `This chat: ${priced}${tokens}${whose}` : "");
+  // Round 11: tokens mean nothing to most people (136k for one compare,
+  // 40k for a two-sentence summary). Beside them, in plain words, what
+  // makes them grow (Steed doesn't know a plan's share, so it says no more).
+  text("usage-plain", next.usage ? " · long pages and long chats use more" : "");
   visible("usage", !!next.usage);
+  text("usage-what", next.usage ? `Tokens measure the text ${next.agent_name || "the agent"} reads and writes: your messages, pages you attach, its own instructions and the chat so far, read again with each message. Long pages and long chats use more; a new chat starts from nothing.` : "");
   // "In this chat": a new chat starts from nothing, so its line can be lower
   // than the last one's; cache reads say why many tokens can cost little.
   const cached = used.cached ? `${tokens} (${used.cached}). ` : "";
@@ -765,8 +770,10 @@ window.steedUI = {focus() {
   if (!next.usage) usageOpen = false;
   $("usage").setAttribute("aria-expanded", String(usageOpen));
   visible("usage-more", !!next.usage && usageOpen);
-  // No amount to ask at yet, and this agent reports a cost: set one here.
-  visible("ask-cost", !!used.cost && !next.cost_ask);
+  // Ask me before this chat passes an amount: in the cost line's menu, where
+  // the cost is (round 11: a link tucked inside the details), for an agent
+  // that reports a cost. Don't ask is the default.
+  visible("usage-ask", !!used.cost);
   $("usage").title = next.usage ? `What ${next.agent_name || "the agent"} reported this chat used so far. It comes out of ${next.billed} (${plan ? "its usage limits" : used.billed ? "billed as you go" : "your plan's limits, or your bill if you pay as you go"}), not from Steed, which doesn't estimate it. Click for more.` : "";
   // Past the amount you chose: the chat waits for your word.
   visible("cost-held", !!next.cost_held);
@@ -787,11 +794,13 @@ window.steedUI = {focus() {
   $("claude-tools").value = next.claude_tools || "browsing";
   visible("claude-tools-row", !!(next.claude_tools_choices || []).length);
   const asks = JSON.stringify(next.cost_asks || []);
-  if ($("cost-ask").dataset.known !== asks) {
-    $("cost-ask").replaceChildren(...(next.cost_asks || []).map(([value, label]) => option(label, value)));
-    $("cost-ask").dataset.known = asks;
+  for (const id of ["cost-ask", "usage-cost-ask"]) {
+    if ($(id).dataset.known !== asks) {
+      $(id).replaceChildren(...(next.cost_asks || []).map(([value, label]) => option(label, value)));
+      $(id).dataset.known = asks;
+    }
+    $(id).value = String(next.cost_ask || 0);
   }
-  $("cost-ask").value = String(next.cost_ask || 0);
   // A closed chat already says so in its title.
   text("connection", next.ended ? "" : next.connection.label); $("connection").dataset.tone = next.connection.tone;
   visible("connection", !next.ended && !!next.connection.label);
@@ -1069,10 +1078,10 @@ for (const id of ["chat-model", "model", "welcome-model"]) {
   });
   for (const kind of ["change", "blur"]) pick.addEventListener(kind, shut);
 }
-$("cost-ask").addEventListener("change", () => {
-  const value = $("cost-ask").value;
+for (const id of ["cost-ask", "usage-cost-ask"]) $(id).addEventListener("change", () => {
+  const value = $(id).value;
   // Other amount… asks for yours; until then the list shows the one chosen.
-  if (value === "__other") $("cost-ask").value = String(state?.cost_ask || 0);
+  if (value === "__other") $(id).value = String(state?.cost_ask || 0);
   command("cost_ask", {value});
 });
 // Settings → Agents → Spending, where both amounts are (the one a chat may

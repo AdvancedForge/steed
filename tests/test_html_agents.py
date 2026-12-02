@@ -868,14 +868,24 @@ class HtmlAgentTests(unittest.TestCase):
                 self.value(
                     sidebar,
                     "!document.getElementById('usage').hidden &&"
-                    " document.getElementById('usage').textContent",
+                    " document.getElementById('usage-text').textContent",
                 )
                 == "This chat: about $0.16 · 58k tokens"
             )
         )
+        # Round 11: in plain words beside the tokens, what makes them grow.
+        self.assertEqual(
+            self.value(sidebar, "$('usage-plain').textContent"),
+            " · long pages and long chats use more",
+        )
         self.assertTrue(self.value(sidebar, "$('usage-more').hidden"))
         self.click(sidebar, "usage")
         self.wait_for(lambda: self.value(sidebar, "!$('usage-more').hidden"))
+        self.assertTrue(
+            self.value(sidebar, "$('usage-what').textContent").startswith(
+                "Tokens measure the text"
+            )
+        )
         self.assertEqual(
             self.value(sidebar, "$('usage-detail').textContent"),
             "About $0.16 at API prices, on your own account with its maker: your "
@@ -891,7 +901,7 @@ class HtmlAgentTests(unittest.TestCase):
             sidebar.refresh()
             self.wait_for(
                 lambda: (
-                    self.value(sidebar, "$('usage').textContent")
+                    self.value(sidebar, "$('usage-text').textContent")
                     == "This chat: about $0.16 + … · 259k tokens"
                 )
             )
@@ -902,7 +912,7 @@ class HtmlAgentTests(unittest.TestCase):
         sidebar.refresh()
         self.wait_for(
             lambda: (
-                self.value(sidebar, "$('usage').textContent")
+                self.value(sidebar, "$('usage-text').textContent")
                 == "This chat: about $0.16 · 58k tokens"
             )
         )
@@ -916,7 +926,7 @@ class HtmlAgentTests(unittest.TestCase):
         self.service.changed.emit()
         self.wait_for(
             lambda: (
-                self.value(sidebar, "$('usage').textContent")
+                self.value(sidebar, "$('usage-text').textContent")
                 == "This chat: about $0.16 (where reported) · 258k tokens"
             )
         )
@@ -928,10 +938,26 @@ class HtmlAgentTests(unittest.TestCase):
         )
         self.assertIn("not from Steed", self.value(sidebar, "$('usage').title"))
         # Ask me before a chat passes $N: off until you choose an amount, and
-        # offered by the cost itself.
+        # offered in the cost line's menu (round 11: a link tucked inside the
+        # details), as well as in Settings and tools.
         self.assertEqual(self.value(sidebar, "$('cost-ask').value"), "0")
         self.assertIn("$1", self.value(sidebar, "$('cost-ask').textContent"))
+        self.assertFalse(self.value(sidebar, "$('usage-ask').hidden"))
+        self.assertEqual(self.value(sidebar, "$('usage-cost-ask').value"), "0")
+        self.assertEqual(
+            self.value(sidebar, "$('usage-cost-ask').selectedOptions[0].textContent"),
+            "Don't ask",
+        )
         self.assertFalse(self.value(sidebar, "$('ask-cost').hidden"))
+        # Chosen in the menu, it is the amount.
+        self.value(
+            sidebar,
+            "$('usage-cost-ask').value = '2';"
+            " $('usage-cost-ask').dispatchEvent(new Event('change')); true",
+        )
+        self.wait_for(lambda: window.config.get("agent_chat_cost_ask") == 2.0)
+        self.wait_for(lambda: self.value(sidebar, "$('cost-ask').value") == "2")
+        sidebar.set_cost_ask("0")
         # The link opens the one place for both amounts: Settings → Agents
         # → Spending.
         with patch.object(window, "_open_settings") as opened:
@@ -952,7 +978,7 @@ class HtmlAgentTests(unittest.TestCase):
         asked.assert_called_once()
         self.wait_for(lambda: self.value(sidebar, "$('cost-ask').value") == "3.5")
         self.assertIn("$3.50", self.value(sidebar, "$('cost-ask').textContent"))
-        self.assertTrue(self.value(sidebar, "$('ask-cost').hidden"))
+        self.assertEqual(self.value(sidebar, "$('usage-cost-ask').value"), "3.5")
         with patch("ui.prompts.InputDialog.getText", return_value=("lots", True)):
             sidebar.set_cost_ask("__other")
         self.assertEqual(window.config.get("agent_chat_cost_ask"), 3.5)
@@ -1052,7 +1078,7 @@ class HtmlAgentTests(unittest.TestCase):
             self.service.changed.emit()
 
         def line():
-            return self.value(sidebar, "$('usage').textContent")
+            return self.value(sidebar, "$('usage-text').textContent")
 
         def detail():
             return self.value(sidebar, "$('usage-detail').textContent")
@@ -1113,7 +1139,7 @@ class HtmlAgentTests(unittest.TestCase):
         self.service.changed.emit()
         self.wait_for(
             lambda: (
-                self.value(sidebar, "$('usage').textContent")
+                self.value(sidebar, "$('usage-text').textContent")
                 == "This chat: 55k tokens on your ChatGPT plan"
             )
         )
@@ -1124,10 +1150,10 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertIn(
             "count toward its usage limits, with no price per question", detail
         )
-        self.assertNotIn("$", detail + self.value(sidebar, "$('usage').textContent"))
+        self.assertNotIn("$", detail + self.value(sidebar, "$('usage-text').textContent"))
         self.assertIn("its usage limits", self.value(sidebar, "$('usage').title"))
         # Nothing to ask before: no cost is reported to pass.
-        self.assertTrue(self.value(sidebar, "$('ask-cost').hidden"))
+        self.assertTrue(self.value(sidebar, "$('usage-ask').hidden"))
 
     def test_the_message_box_grows_only_with_its_text(self):
         _, sidebar = self.loaded()

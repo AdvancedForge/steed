@@ -50,8 +50,8 @@
       </section>
       <section id="activity" class="activity" aria-label="Agent activity" hidden>
         <button id="activity-toggle" class="activity-heading" type="button" aria-expanded="true" aria-controls="activity-details" title="Show or hide details"><span id="activity-dot" class="dot" aria-hidden="true"></span><strong id="activity-title" role="status" aria-live="polite"></strong><span id="connection" class="connection-badge"></span><span class="chevron" aria-hidden="true">⌄</span></button>
-        <button id="usage" class="usage" type="button" aria-expanded="false" aria-controls="usage-more" hidden></button>
-        <div id="usage-more" class="usage-more" hidden><p id="usage-detail"></p><button id="ask-cost" class="link-button ask-cost" type="button" hidden>Ask me before it passes an amount…</button></div>
+        <button id="usage" class="usage" type="button" aria-expanded="false" aria-controls="usage-more" hidden><span id="usage-text"></span><span id="usage-plain" class="usage-plain"></span></button>
+        <div id="usage-more" class="usage-more" hidden><p id="usage-what"></p><p id="usage-detail"></p><div id="usage-ask" class="usage-ask" hidden><label for="usage-cost-ask">Ask me before this chat passes</label><select id="usage-cost-ask" title="Past this amount, the chat waits until you say to keep going. Don't ask is the default."></select></div><button id="ask-cost" class="link-button ask-cost" type="button">Spending settings…</button></div>
         <div id="activity-details"><p id="running-model" class="model"></p><p id="activity-hint"></p>
         <p id="delivery" class="delivery" role="status" aria-live="polite"></p></div>
         <div id="progress" class="progress" role="progressbar" aria-label="Agent is working" hidden></div>
