@@ -14,6 +14,8 @@ from ui.menu_layout import ICONS, label
 # A compact popup: rows and separators in pixels (menu.css: --row-menu),
 # inside 6 pixels of padding.
 WIDTH, ROW, SEPARATOR = 290, 32, 11
+# Row heights by density (root.css --row-menu): Compact, Comfortable, Airy.
+ROWS = {"compact": 28, "comfortable": ROW, "airy": 38}
 # The panel's corners (menu.css: --radius-card).
 RADIUS = 14
 # A panel grows to fit its longest label and shortcut, up to this.
@@ -247,7 +249,9 @@ class HtmlMenu(QDialog):
         """Just tall enough for the menu's rows, up to the screen's height
         (placed to fit on it): Tools, scrolling at 460 px, hid half of Quit
         Steed at its foot (power review, round 10)."""
-        rows = sum(SEPARATOR if a.isSeparator() else ROW for a in self._shown(menu))
+        preferences = getattr(self.owner, "layout_preferences", None)
+        row = ROWS.get(getattr(preferences, "density", ""), ROW)
+        rows = sum(SEPARATOR if a.isSeparator() else row for a in self._shown(menu))
         if self._root():
             chrome = 16  # All rows: no title or footer.
         elif self.context_menu and len(self.stack) == 1:

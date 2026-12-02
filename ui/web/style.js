@@ -121,7 +121,7 @@ function layoutFields(layout, values = layout.values) {
   const width = document.createElement('input');
   width.type = 'number'; width.min = layout.width[0]; width.max = layout.width[1]; width.value = values.tabs.vertical_width;
   grid.append(field('tab-vertical_width', layout.labels.vertical_width + ' (px)', width));
-  grid.append(select('layout-density', 'Control spacing', layout.densities.map(d => [d, d[0].toUpperCase() + d.slice(1)]), values.density));
+  grid.append(select('layout-density', 'Density', layout.densities.map(d => [d, d[0].toUpperCase() + d.slice(1)]), values.density));
   grid.append(select('layout-text_size', 'Browser text', layout.text_sizes.map(d => [d, d[0].toUpperCase() + d.slice(1)]), values.text_size));
   for (const key of layout.flags) {
     const wrap = document.createElement('label'), box = document.createElement('input');

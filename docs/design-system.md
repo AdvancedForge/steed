@@ -131,7 +131,15 @@ can't), and a close that waited would hold up the click that closed it.
 | `--space` | 8px | 12px | 16px |
 | `--space-card` | 12px | 20px | 28px |
 
-The page's `data-density` attribute picks the column.
+One control sets it: Settings → View → Density (and the same choice in
+Style → Tabs & toolbar), saved in the layout (`density`: `compact`,
+`comfortable` or `airy`, `browser/layout_preferences.py`). Every Steed page
+gets it as its `data-density` attribute, which picks the column above (the
+Settings cards, the management pages' cards, rows and table cells, the
+choice controls); menus' rows follow it (`ROWS` in `ui/html_menu.py`), and so
+do the toolbar's buttons (28, 32 or 36 px, `ui.chrome_style.toolbar_stylesheet`),
+its spacing (`DENSITY_METRICS` in `ui/address_bar.py`) and the tab strip's
+rows. Changing it reaches every open page at once.
 
 ## Components
 

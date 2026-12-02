@@ -147,6 +147,55 @@ class HtmlSettingsTests(unittest.TestCase):
         )
         self.assertEqual(self.value(dialog, f"{style}.borderTopLeftRadius"), "10px")
 
+    def test_one_density_control_sets_rows_everywhere(self):
+        # Density was one "Control spacing" list in Style, for the toolbar
+        # alone (design reviews): Compact, Comfortable or Airy, in Settings →
+        # View (and Style), sets the rows of the toolbar, tabs, menus and
+        # Steed's pages.
+        from browser.layout_preferences import DENSITIES
+        from ui.address_bar import DENSITY_METRICS
+
+        self.assertEqual(DENSITIES, ("compact", "comfortable", "airy"))
+        window, dialog = self.loaded(section="view")
+        group = "document.querySelector('[data-for=density]')"
+        self.wait_for(lambda: self.value(dialog, f"!!{group}"))
+        radios = f"[...{group}.querySelectorAll('[role=radio]')]"
+        self.assertEqual(
+            self.value(dialog, f"{radios}.map(r => r.textContent)"),
+            ["Compact", "Comfortable", "Airy"],
+        )
+        self.assertEqual(
+            self.value(dialog, "document.documentElement.dataset.density"),
+            "comfortable",
+        )
+        self.value(dialog, f"{radios}.at(-1).click(); true")
+        self.wait_for(lambda: window.layout_preferences.density == "airy")
+        self.wait_for(
+            lambda: (
+                self.value(dialog, "document.documentElement.dataset.density") == "airy"
+            )
+        )
+        row = "getComputedStyle(document.documentElement).getPropertyValue('--row').trim()"
+        self.assertEqual(self.value(dialog, row), "42px")
+        self.assertEqual(window.address_bar.density, "airy")
+        self.assertEqual(
+            window.address_bar.layout().spacing(), DENSITY_METRICS["airy"]["spacing"]
+        )
+        menu = window._show_html_menu(
+            window._layout_menus["tabs"], window.mapToGlobal(QPoint(300, 120))
+        )
+        self.wait_for(lambda: menu.surface.ready)
+        self.wait_for(
+            lambda: self.value(menu, "!!document.querySelector('nav button')")
+        )
+        self.assertEqual(
+            self.value(
+                menu, "getComputedStyle(document.querySelector('nav button')).height"
+            ),
+            "38px",
+        )
+        menu.close()
+
     def test_search_keywords_are_listed_and_edited_with_the_search_engine(self):
         # `w firefox` went to Wikipedia, but a power user found no list of
         # keywords anywhere. They are under the search engine, and its button

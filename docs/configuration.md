@@ -164,7 +164,7 @@ dark, Tabs & toolbar and Layout apply to every profile.
    stop or failure; it is hidden for maintained workspaces and fullscreen video.
 4. Click **Save changes** for this profile, or check **Use this style in all my
    profiles, and for new ones** first. The one Save changes also sets **Tabs &amp; toolbar**
-   (tab position, style and size, control spacing and browser text) and
+   (tab position, style and size, density and browser text) and
    **Layout** (below), which always apply to every window and profile. Light or
    dark is the one choice that changes at once (it is Settings → View's Dark
    appearance); the bar at the bottom says so, and says **Unsaved changes** while

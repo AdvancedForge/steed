@@ -226,8 +226,9 @@ def browser_colors(toolbar, dark, accent=None, glass=False, chosen=None):
 
 def toolbar_stylesheet(colors, density="comfortable"):
     compact = density == "compact"
-    button = 28 if compact else 32
-    radius = 14 if compact else 16
+    # Density (the design tokens' --row): Compact, Comfortable, Airy.
+    button = {"compact": 28, "airy": 36}.get(density, 32)
+    radius = button // 2
     return f"""
 #SteedToolbar {{ background: {colors["toolbar"]}; border-bottom: 1px solid {colors["border"]}; }}
 #SteedToolbar QWidget#ToolbarGroup {{ background: transparent; }}

@@ -198,7 +198,7 @@ def layout_changes(before, after):
     if old["sidebar"] != new["sidebar"]:
         changes.append(f"Agent sidebar: {after.sidebar_side}, {after.sidebar_width} px")
     if old["density"] != new["density"]:
-        changes.append("Control spacing: " + after.density)
+        changes.append("Density: " + after.density)
     if old["text_size"] != new["text_size"]:
         changes.append("Browser text: " + after.text_size)
     if old["panels"] != new["panels"]:

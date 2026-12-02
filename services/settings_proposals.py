@@ -54,7 +54,7 @@ LAYOUT_LABELS = {
     "menus.order": "Menu order",
     "sidebar.side": "Agent sidebar side",
     "sidebar.width": "Agent sidebar width",
-    "density": "Control spacing",
+    "density": "Density",
     "text_size": "Browser text",
     "panels": "Action panels",
 }

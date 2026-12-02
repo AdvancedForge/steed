@@ -191,6 +191,7 @@ PASSWORDS_TIP = "Passwords: fill, copy or save a login for this site"
 DENSITY_METRICS = {
     "compact": {"margin": 3, "spacing": 2},
     "comfortable": {"margin": 6, "spacing": 4},
+    "airy": {"margin": 9, "spacing": 6},
 }
 
 
@@ -813,7 +814,7 @@ class AddressBar(QWidget):
         self._apply_toolbar()
 
     def apply_density(self, density: str) -> None:
-        """Use compact or comfortable spacing for the address bar."""
+        """Use compact, comfortable or airy spacing for the address bar."""
         metrics = DENSITY_METRICS.get(density, DENSITY_METRICS["comfortable"])
         self.density = density if density in DENSITY_METRICS else "comfortable"
         layout = self.layout()

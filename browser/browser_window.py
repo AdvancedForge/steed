@@ -2838,6 +2838,14 @@ class BrowserWindow(QMainWindow):
         )
         self.address_bar.apply_density(preferences.density)
         self.tab_bar.apply_density(preferences.density)
+        if getattr(self, "_shown_density", None) not in (None, preferences.density):
+            # Steed's pages take the new density (root.css's tokens) at once.
+            from ui.html_surface import HtmlSurface
+
+            for surface in self.findChildren(HtmlSurface):
+                if surface.ready and not surface.disposed:
+                    surface.publish(surface._state, force=True)
+        self._shown_density = preferences.density
         self.tab_bar.apply_appearance(preferences.tabs)
         self._place_tab_strip(preferences.tabs["position"])
         self._apply_sidebar_layout()

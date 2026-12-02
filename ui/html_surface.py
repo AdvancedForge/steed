@@ -350,6 +350,9 @@ class HtmlSurface(QWidget):
             from ui.lumen import level
 
             state["effects"] = level(getattr(owner, "config", None) or Config())
+            # Compact, Comfortable or Airy (root.css's density tokens).
+            preferences = getattr(owner, "layout_preferences", None)
+            state["density"] = getattr(preferences, "density", "comfortable")
             # Settings may preview its unsaved global dark-mode preference.
             if style.get(profile)["theme"] != "system" or "dark" not in state:
                 state["dark"] = style.dark(profile)
@@ -417,6 +420,11 @@ class HtmlSurface(QWidget):
                 html.replace(
                     '<html lang="en"',
                     f'<html lang="en" data-effects="{level(Config())}"{theme}'
+                    + (
+                        f' data-density="{look["density"]}"'
+                        if look.get("density") in ("compact", "comfortable", "airy")
+                        else ""
+                    )
                     + (
                         ' data-selects="native"'
                         if self.asset in NATIVE_SELECT_PAGES
@@ -518,6 +526,8 @@ class HtmlSurface(QWidget):
             self.page,
             "(() => { document.documentElement.dataset.effects = "
             + json.dumps(state.get("effects", "full"))
+            + "; document.documentElement.dataset.density = "
+            + json.dumps(state.get("density", "comfortable"))
             + "; let s = document.getElementById('steed-root-overrides');"
             "if (!s) { s = document.createElement('style'); s.id = 'steed-root-overrides';"
             "s.nonce = document.querySelector('style[nonce]').nonce;"
