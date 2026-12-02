@@ -5727,9 +5727,9 @@ class BrowserWindow(QMainWindow):
             return f"{who}. {YOU_PRESS}; Take Back stops it."
         return who + ". You can keep browsing; Take Back stops it."
 
-    def _take_back_tab(self, tab):
+    def _take_back_tab(self, tab, reason="taken_back"):
         if self._live_tasks is not None:
-            self._live_tasks.live_tabs.release_id(tab.agent_tab_id, tab)
+            self._live_tasks.live_tabs.release_id(tab.agent_tab_id, tab, reason)
 
     def _take_back_current_tab(self):
         if self.tabs:
@@ -10144,7 +10144,7 @@ class BrowserWindow(QMainWindow):
             mini.close()
         if media_controls.controller().tab is tab:
             media_controls.controller().forget()
-        tab.browser_window._take_back_tab(tab)
+        tab.browser_window._take_back_tab(tab, "closed")
         window = tab.browser_window
         window.permission_bubbles.page_gone(tab.page())
         window.devtools.close(tab)

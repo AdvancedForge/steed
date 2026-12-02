@@ -1073,6 +1073,10 @@ yourself, then hand the page back. The banner above the tab says so too.
    Control stays after its reply, until you take it back: once the reply is
    done the bar says so ("Codex is done · Take Back, or ask it something
    else"), and goes back to "using this tab" when you ask it something else.
+   Whenever a tab you handed over becomes yours again, the chat's panel says
+   why in a short card with Dismiss: you took it back, the agent gave it back,
+   the tab was closed or went to a site it wasn't given, its time or actions
+   ran out, it was given other access, or agents were paused.
    **Take Back** removes
    that tab's authority immediately, including during pending input or loading.
    The agent cannot re-adopt it without a new explicit handoff. Address-bar

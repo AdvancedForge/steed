@@ -187,20 +187,64 @@ AGENT_RECOVERS = frozenset(
 )
 
 
+# A tab you handed over is yours again: why, in plain words (the chat's panel
+# says so, whatever ended it; round 8's banner went without a word).
+AGAIN = " Give tab control… hands it over again."
+GONE = "The agent no longer has your tab"
+RETURNED = {
+    "taken_back": ("Your tab is yours again", "You took it back." + AGAIN),
+    "agent": ("The agent gave your tab back", "It finished with it." + AGAIN),
+    "closed": (GONE, "The tab was closed."),
+    "left_site": (
+        GONE,
+        "The tab went to a site it wasn't given, so it's yours again." + AGAIN,
+    ),
+    "paused": ("Your tabs are yours again", "Agents are paused: every tab came back."),
+    "replaced": (
+        GONE,
+        "It was given other access, which ended its use of your tab." + AGAIN,
+    ),
+    "expired": (GONE, "Its time with your tab ran out." + AGAIN),
+    "disconnected": (GONE, "The agent disconnected." + AGAIN),
+    "revoked": (GONE, "You took back its access."),
+    "operation_budget_exhausted": (
+        GONE,
+        "It used all the actions it was given for your tab." + AGAIN,
+    ),
+    "request_budget_exhausted": (
+        GONE,
+        "Your tab loaded more than it was given for it." + AGAIN,
+    ),
+}
+
+
 def latest_failure(store, task_id, dismissed=0):
     """Read only bounded journal metadata; never expose exception/request values.
 
     Only a refusal you can do something about is reported; the newest one
-    the agent recovers from by itself hides any card."""
+    the agent recovers from by itself hides any card. A tab you handed over
+    coming back to you is said too, with why."""
     row = store._db.execute(
-        "SELECT sequence, payload FROM events WHERE task_id=? AND sequence>? "
-        "AND kind IN ('client.rejected','permission.denied') "
+        "SELECT sequence, kind, payload FROM events WHERE task_id=? AND sequence>? "
+        "AND kind IN ('client.rejected','permission.denied','session.live_returned') "
         "ORDER BY sequence DESC LIMIT 1",
         (task_id, dismissed),
     ).fetchone()
     if row is None:
         return None
     payload = json.loads(row["payload"])
+    if row["kind"] == "session.live_returned":
+        said = RETURNED.get(payload.get("reason"))
+        if said is None:
+            return None
+        return {
+            "sequence": row["sequence"],
+            "code": "tab_returned",
+            "command": "Tab control",
+            "title": said[0],
+            "guidance": said[1],
+            "action": None,
+        }
     code = payload.get("code")
     command = payload.get("command")
     if not isinstance(code, str) or not isinstance(command, str):

@@ -173,7 +173,9 @@ class LiveTabs:
             )
             # BrowserWindow also returns authority before disposing a tab.
             view.destroyed.connect(
-                lambda _=None, key=view.agent_tab_id: self.release_id(key)
+                lambda _=None, key=view.agent_tab_id: self.release_id(
+                    key, None, "closed"
+                )
             )
         self.activate(task_id)
         service.changed.emit()
@@ -346,10 +348,11 @@ class LiveTabs:
         service.changed.emit()
         return snapshot
 
-    def release_id(self, tab_id, view=None):
+    def release_id(self, tab_id, view=None, reason="taken_back"):
         """Take Back is unconditional, including expiry, pending input and
         failure, and whether or not the tab is still on offer: whatever live
-        session the tab (view, when given) has ends."""
+        session the tab (view, when given) has ends. reason: why, for the
+        chat's panel ("taken_back", "closed", "left_site", "paused")."""
         offer = self.offers.pop(tab_id, None)
         service = self.service
         if offer is not None:
@@ -366,7 +369,9 @@ class LiveTabs:
             if task_id is not None and not service._closed and not service.failure:
                 try:
                     service.store.record_event(
-                        task_id, "session.live_returned", {"session_id": session_id}
+                        task_id,
+                        "session.live_returned",
+                        {"session_id": session_id, "reason": reason},
                     )
                 except Exception:
                     service._fatal()

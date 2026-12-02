@@ -825,6 +825,40 @@ class LiveTabsTests(unittest.TestCase):
         )
         self.assertIn(receipt.status, ("requested", "approved"))
 
+    def test_the_chat_says_why_a_tab_you_handed_over_is_yours_again(self):
+        # Round 8 (everyday): the banner vanished without a word.
+        from services.conversation_health import latest_failure
+
+        def said(task):
+            card = latest_failure(self.service.store, task)
+            return card and (card["title"], card["guidance"], card["action"])
+
+        window, view = self.window()
+        task, _, _ = self.share(window)
+        self.assertIsNone(said(task))
+        self.service._grants[task][1].deadline = 0
+        self.service._expire_grants()
+        self.assertEqual(
+            said(task),
+            (
+                "The agent no longer has your tab",
+                "Its time with your tab ran out. Give tab control… hands it "
+                "over again.",
+                None,  # Nothing to check: Dismiss only.
+            ),
+        )
+        task, _, _ = self.share(window)
+        window._take_back_tab(view)
+        self.assertEqual(said(task)[0], "Your tab is yours again")
+        task, _, _ = self.share(window)
+        self.service.set_agents_paused(True)
+        self.service.set_agents_paused(False)
+        self.assertIn("Agents are paused", said(task)[1])
+        task, _, _ = self.share(window)
+        window._close_tab(window.tabs.index(view))
+        self.wait_for(lambda: said(task) is not None)
+        self.assertEqual(said(task)[1], "The tab was closed.")
+
     def test_approval_preserves_original_page_state_and_normal_scripts(self):
         window, view = self.window()
         page, profile, parent = view.page(), view.page().profile(), view.parent()

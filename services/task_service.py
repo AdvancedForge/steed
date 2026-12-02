@@ -1891,7 +1891,7 @@ class TaskService(QObject):
                     continue
                 view = self.backend.live_view(session_id)
                 if view is not None:
-                    self.live_tabs.release_id(view.agent_tab_id, view)
+                    self.live_tabs.release_id(view.agent_tab_id, view, "paused")
         self.agents_paused_changed.emit(paused)
         self.changed.emit()
 
@@ -2133,7 +2133,7 @@ class TaskService(QObject):
             previous = self._grants.get(task_id)
             if previous is not None:
                 previous[1].end("replaced")
-                self._discard_sessions(task_id)
+                self._discard_sessions(task_id, "replaced")
                 if existing:
                     self.profiles.reserve_task_profile(task_id, scope.profile)
             self._grants[task_id] = (grant_id, grant)
@@ -2349,7 +2349,8 @@ class TaskService(QObject):
                 except TaskPermissionError:
                     view = self.backend.live_view(snapshot.session_id)
                     if view is not None:
-                        self.live_tabs.release_id(view.agent_tab_id, view)
+                        # The tab went to a site it wasn't given.
+                        self.live_tabs.release_id(view.agent_tab_id, view, "left_site")
                     else:
                         QTimer.singleShot(
                             0,
@@ -3260,6 +3261,8 @@ class TaskService(QObject):
             view = self.backend.live_view(session_id)
             if view is not None:
                 self.live_tabs.offers.pop(view.agent_tab_id, None)
+                # The agent handed your tab back itself.
+                self._note_tab_returned(task_id, session_id, "agent")
         self.backend.close_session(session_id)
         self.store.record_event(task_id, "session.closed", {"session_id": session_id})
         self.changed.emit()
@@ -3311,10 +3314,14 @@ class TaskService(QObject):
         self.changed.emit()
         return result
 
-    def _discard_sessions(self, task_id=None):
+    def _discard_sessions(self, task_id=None, reason=""):
+        """End a task's sessions (all tasks' when None). reason: why, for the
+        tabs the person handed over, so the chat says so ("expired"…)."""
         self.live_tabs.discard(task_id)
         for session_id, owner in list(self._sessions.items()):
             if task_id is None or owner == task_id:
+                if reason and task_id is not None:
+                    self._note_tab_returned(task_id, session_id, reason)
                 self._sessions.pop(session_id)
                 self._controls.pop(session_id, None)
                 watcher = self._watchers.pop(session_id, None)
@@ -3323,6 +3330,24 @@ class TaskService(QObject):
                 self.backend.close_session(session_id)
         if self.profiles is not None:
             self.profiles.release_task_profiles(task_id)
+
+    def _note_tab_returned(self, task_id, session_id, reason):
+        """Journal that a tab the person handed over is theirs again, and why
+        (the chat's panel says so in plain words)."""
+        if self._closed or self.failure:
+            return
+        try:
+            if getattr(self.backend.inspect(session_id), "mode", "") != "live":
+                return
+            if self.backend.live_view(session_id) is None:
+                return
+        except (KeyError, RuntimeError):
+            return
+        self.store.record_event(
+            task_id,
+            "session.live_returned",
+            {"session_id": session_id, "reason": reason},
+        )
 
     def _end_authority(self, task_id, reason):
         live = self._grants.pop(task_id, None)
@@ -3350,7 +3375,7 @@ class TaskService(QObject):
             self._fatal()
             raise
         finally:
-            self._discard_sessions(task_id)
+            self._discard_sessions(task_id, reason)
         self.changed.emit()
 
     def _expire_grants(self):
