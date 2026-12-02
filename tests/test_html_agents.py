@@ -1138,6 +1138,10 @@ class HtmlAgentTests(unittest.TestCase):
             )
         )
         self.assertIn("not from Steed", self.value(sidebar, "$('usage').title"))
+        self.assertIn(
+            "a plan or account it didn't report",
+            self.value(sidebar, "$('usage').title"),
+        )
         # Ask me before a chat passes $N: off until you choose an amount, and
         # offered in the cost line's menu (round 11: a link tucked inside the
         # details), as well as in Settings and tools.

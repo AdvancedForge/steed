@@ -806,7 +806,7 @@ window.steedUI = {focus() {
   // the cost is (round 11: a link tucked inside the details), for an agent
   // that reports a cost. Don't ask is the default.
   visible("usage-ask", !!used.cost);
-  $("usage").title = next.usage ? `What ${next.agent_name || "the agent"} reported this chat used so far. ${next.billed ? `It comes out of ${next.billed} (${plan ? "its usage limits" : "billed as you go"})` : "Which plan or account it comes out of wasn't reported"}, not from Steed, which doesn't estimate it. Click for more.` : "";
+  $("usage").title = next.usage ? `What ${next.agent_name || "the agent"} reported this chat used so far. ${next.billed ? `It comes out of ${next.billed} (${plan ? "its usage limits" : "billed as you go"})` : "It comes out of a plan or account it didn't report"}, not from Steed, which doesn't estimate it. Click for more.` : "";
   // A reply with no sign of life for a while: said plainly, with Retry and
   // Stop (round 11: "Codex is thinking…" for 40+ seconds, nothing else).
   visible("quiet", !!next.quiet);
