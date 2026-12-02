@@ -620,7 +620,8 @@ closes either, as a popup closes. In the panel you can choose:
   assistant. **Watch a price** asks which page has the price (one of your
   tabs, the last one you used first, or an address you paste), then opens the
   same Watch with Agent dialog as the page menu, for what to tell you about
-  and how often. A pasted address that doesn't open (a page the site no
+  and how often. The tab in front stays where it is: the dialog names the
+  page it watches. A pasted address that doesn't open (a page the site no
   longer has) is said in the dialog, with the address to fix.
   **Fill a form from my notes** asks which page has the form
   (only tabs with at least two visible boxes to write your details in are

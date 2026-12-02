@@ -339,6 +339,7 @@ class AskAgentTests(unittest.TestCase):
         from ui.errands import ANOTHER, ErrandDialog
 
         self.window._new_tab(url="steed:newtab")
+        newtab = self.window.tabs[self.window.current_tab_index]
         # Watch a price: which page, then the watch dialog for it.
         price = self.window.start_errand("price")
         self.assertIsInstance(price, ErrandDialog)
@@ -349,7 +350,9 @@ class AskAgentTests(unittest.TestCase):
         with patch.object(self.window, "watch_page") as watch:
             price.go.click()
         watch.assert_called_once_with(self.tab)
-        self.assertIs(self.window.tabs[self.window.current_tab_index], self.tab)
+        # The tab in front stays (round 9, ai: "Watch a price" switched to
+        # the book's tab by itself); the watch form names the page.
+        self.assertIs(self.window.tabs[self.window.current_tab_index], newtab)
         self.assertEqual(self.sidebar.drafts, [])  # No template in the chat.
         # Another page: its address, checked, then opened and watched.
         price = self.window.start_errand("price")
