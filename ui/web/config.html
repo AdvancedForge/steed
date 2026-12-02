@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-{{NONCE}}'; style-src 'nonce-{{NONCE}}'; connect-src 'none'; img-src 'none'; font-src 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Steed · Every setting</title><style nonce="{{NONCE}}">{{STYLE}}{{EXTRA_STYLE}}</style></head>
+<body><main class="config-shell">
+<header><h1>Every setting by name</h1><p>For advanced use: each setting Steed keeps in config.json, under its own name. <a href="#settings" id="open-settings">Settings</a> is the normal place to change them; a value that doesn't fit is refused, with the reason.</p></header>
+<p id="notes" class="notes"><span id="left-out"></span> Settings of one profile live on its own pages: <a href="#style" data-page="style">Style</a> (colours, fonts and CSS), <a href="#newtab" data-page="newtab-settings">Start pages</a> (New Tab) and <a href="#permissions" data-page="permissions">Website permissions</a> (each site's zoom, JavaScript, camera…).</p>
+<div class="toolbar"><input id="search" type="search" placeholder="Search by name or what it does" aria-label="Search settings" autocomplete="off" spellcheck="false"><label class="only"><input id="modified-only" type="checkbox"> Show modified only</label><span id="count" class="count" role="status"></span></div>
+<div id="notice" class="notice-line" role="status" hidden></div>
+<div class="table" role="table" aria-label="Settings">
+<div class="head" role="row"><span role="columnheader">Setting</span><span role="columnheader">Value</span><span role="columnheader">Default</span><span role="columnheader">Type</span><span role="columnheader"><span class="visually-hidden">Actions</span></span></div>
+<div id="rows"></div>
+</div>
+<p id="empty" class="empty" hidden>No setting matches.</p>
+<details id="records" class="records"><summary>Steed's own records <span id="records-count"></span></summary><p class="hint">What Steed remembers for itself (the window's size, tips you've seen, Welcome's answers…), shown read-only.</p><div id="record-rows"></div></details>
+</main><script nonce="{{NONCE}}">{{CHANNEL}}</script><script nonce="{{NONCE}}">"use strict"; const STEED_GENERATION = "{{GENERATION}}"; {{SCRIPT}}</script></body></html>

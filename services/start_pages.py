@@ -101,6 +101,7 @@ WORKSPACES = (
     "automations",
     "skills",
     "packs",
+    "config",
 )
 
 

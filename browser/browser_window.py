@@ -11730,6 +11730,10 @@ class BrowserWindow(QMainWindow):
             from ui.apps_page import AppsPage
 
             controller = panel = AppsPage(self)
+        elif name == "config":
+            from ui.config_page import ConfigPage
+
+            controller = panel = ConfigPage(self)
         else:
             from ui.html_dialog import HtmlDialog, HtmlSettingsDialog
             from ui.management_pages import controller as create_controller

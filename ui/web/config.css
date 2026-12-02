@@ -1,0 +1,52 @@
+.config-shell { max-width: 1180px; margin: 0 auto; padding: 28px 28px 120px; }
+.config-shell h1 { font-size: 28px; margin: 8px 0; }
+.config-shell header p, .notes { color: var(--muted); max-width: 820px; }
+.config-shell a { color: var(--accent); }
+.notes { font-size: 13px; margin: 10px 0 0; }
+.toolbar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 14px 0 10px; background: var(--bg); }
+.toolbar input[type=search] { flex: 1 1 320px; font: inherit; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
+.toolbar .only { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--ink); font-weight: 500; }
+.count { font-size: 12px; color: var(--muted); }
+.notice-line { margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; background: var(--green-soft); color: var(--green); font-size: 13px; }
+.table { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+.head, .setting { display: grid; grid-template-columns: minmax(240px, 2.4fr) minmax(180px, 1.6fr) minmax(110px, 1fr) 86px 72px; gap: 14px; align-items: start; padding: 9px 16px; }
+.head { font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border); }
+.setting { border-top: 1px solid var(--border); }
+#rows .setting:first-child { border-top: 0; }
+.key { font: 13px/1.4 ui-monospace, "SF Mono", Menlo, monospace; overflow-wrap: anywhere; }
+.setting .open { display: inline-block; margin-top: 3px; font-size: 12px; text-decoration: none; }
+.setting .open:hover { text-decoration: underline; }
+.setting.modified .key { font-weight: 800; }
+.mark { margin-left: 8px; font-size: 10px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--accent); }
+.about { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.restart { font-size: 12px; color: var(--warning); margin-top: 2px; }
+.invalid, .refused { font-size: 12px; color: var(--error); margin-top: 4px; }
+.setting.has-error .value-input { border-color: var(--error); }
+.value-input:not([role=switch]) { width: 100%; font: 13px/1.4 inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--ink); }
+textarea.value-input { font: 12px/1.4 ui-monospace, monospace; resize: vertical; min-height: 34px; }
+.value-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+input[role="switch"] { appearance: none; width: 36px; height: 21px; margin: 4px 0; background: var(--border); border-radius: 20px; position: relative; cursor: pointer; border: 1px solid var(--border); }
+input[role="switch"]::after { content: ""; position: absolute; width: 15px; height: 15px; left: 2px; top: 2px; background: var(--surface); border-radius: 50%; box-shadow: 0 1px 3px #0002; }
+input[role="switch"]:checked { background: var(--accent); border-color: var(--accent); }
+input[role="switch"]:checked::after { left: 17px; background: #fff; }
+.readonly { display: block; font: 12px/1.4 ui-monospace, monospace; color: var(--muted); overflow-wrap: anywhere; max-height: 7.2em; overflow: hidden; }
+.default { font-size: 12.5px; overflow-wrap: anywhere; }
+.default .caption { display: none; }
+.type { font-size: 12px; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.actions button { min-height: 30px; padding: 4px 10px; font-size: 12px; }
+.empty { margin: 16px 4px; color: var(--muted); }
+.records { margin-top: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px 16px; }
+.records summary { display: list-item; cursor: pointer; font-size: 14px; font-weight: 650; color: var(--ink); padding: 0; }
+.records summary span { font-weight: 500; color: var(--muted); }
+.records .hint { font-size: 12.5px; color: var(--muted); margin: 6px 0; }
+.record { display: grid; grid-template-columns: minmax(220px, 1.4fr) 2fr 2fr; gap: 14px; padding: 8px 0; border-top: 1px solid var(--border); align-items: start; }
+.record .about { margin: 0; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (max-width: 860px) {
+  .head { display: none; }
+  .setting { grid-template-columns: 1fr; gap: 6px; }
+  .default .caption { display: inline; color: var(--muted); }
+  .actions { justify-content: flex-start; }
+  .record { grid-template-columns: 1fr; }
+}
