@@ -418,7 +418,10 @@ The menu bar has six categories, in this order:
   back in: Settings opens at the section with the page's card (Privacy &
   security for Ad blocking, View for Style…, Everything for the rest), in the
   Settings tab if there is one, or else in the page's own tab (Back returns
-  to the page). Settings says it holds all of Steed ("every Steed page is
+  to the page). History, Downloads and Bookmarks are places of their own, as
+  in Chrome, not settings: they have no ‹ Settings on their own (only shown
+  in the Settings tab, opened from there). A page in a tab has no × of its
+  own: its tab's × closes it, and Escape leaves a page shown in place. Settings says it holds all of Steed ("every Steed page is
   under Everything"), and `steed:everything` typed in the address bar opens
   it there; `steed:extensions` (or `chrome://extensions`, `about:addons`)
   opens Manage Extensions, and a `steed:` address that is no page shows

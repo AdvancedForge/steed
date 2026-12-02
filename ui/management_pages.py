@@ -80,6 +80,11 @@ def page_title(name):
 # page's form (running a skill…) keeps it too; Cancel and Close leave it.
 SAVE_STAYS = frozenset(("newtab-settings", "adblock"))
 
+# Places of their own, not settings (as in Chrome and Firefox): no "‹ Settings"
+# above their titles, unless shown in the Settings tab, opened from there
+# (design review: History framed as a settings page).
+PLACES = frozenset(("history", "downloads", "bookmarks"))
+
 # Pages someone may keep open beside their browsing: shown in the Settings
 # tab (opened from Settings), they offer Open in new tab.
 OPEN_IN_TAB = frozenset(

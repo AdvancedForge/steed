@@ -270,6 +270,9 @@ window.steedUI = {render(next) {
   $('title').textContent = next.title; $('error').textContent = next.error; $('error').hidden = !next.error;
   // Shown in the Settings tab: Open in new tab moves it to a tab of its own.
   $('new-tab').hidden = !next.new_tab;
+  // A page in a tab closes with its tab's own ×: no second one inside it
+  // (design review). Escape still leaves a page shown in place.
+  $('close').hidden = !!next.workspace;
   seen = new Set(); children($('controls'), next.children);
   emphasize();
   // A dialog's first text field has the keyboard, its text selected, as in

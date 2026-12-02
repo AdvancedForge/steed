@@ -777,14 +777,48 @@ class ManagementPageTests(unittest.TestCase):
             window.tabs[window.current_tab_index].workspace_name, "history"
         )
 
+    def test_history_downloads_and_bookmarks_are_places_not_settings_pages(self):
+        # Design review (Must): History, Downloads and Bookmarks were framed
+        # as settings pages, with "‹ Settings" above their titles and an ×
+        # inside a tab that has one. They are places of their own: no
+        # breadcrumb and no inner ×; a page that is a setting (Ad blocking)
+        # keeps its way back into Settings, and so does History shown in the
+        # Settings tab, opened from there.
+        link = "!!document.querySelector('.steed-settings-link')"
+        shown = "!document.getElementById('close').hidden"
+        window = self.window()
+        for name in ("history", "downloads", "bookmarks"):
+            tab = window._new_tab(url="steed:" + name, return_tab=True)
+            host = tab.workspace_controller
+            self.ready(host)
+            self.settle(0.3)
+            self.assertFalse(self.value(host, link), name)
+            self.assertFalse(self.value(host, shown), name)
+        tab = window._new_tab(url="steed:adblock", return_tab=True)
+        host = tab.workspace_controller
+        self.ready(host)
+        self.wait_for(lambda: self.value(host, link))
+        self.assertFalse(self.value(host, shown))
+        window, tab, host = self.opened("settings")
+        self.from_settings(host, "history")
+        self.wait_for(lambda: tab.workspace_name == "history")
+        page = tab.workspace_controller
+        self.ready(page)
+        self.wait_for(lambda: self.value(page, link))
+
     def test_closing_a_page_in_the_settings_tab_goes_back_to_settings(self):
         window, tab, host = self.opened("settings")
         self.from_settings(host, "tab-groups")
         self.wait_for(lambda: tab.workspace_name == "tab-groups")
         page = tab.workspace_controller
         self.ready(page)
-        # Its × (or Escape) goes back to Settings, not to a New Tab.
-        self.value(page, "$('close').click(); true")
+        # Escape goes back to Settings, not to a New Tab (the tab's own ×
+        # closes the tab; the page has none of its own).
+        self.value(
+            page,
+            "document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));"
+            " true",
+        )
         self.wait_for(lambda: tab.workspace_name == "settings")
         self.assertEqual((tab.workspace_back, tab.workspace_forward), ([], []))
         self.assertEqual(window.address_bar.address_input.text(), "steed:settings")

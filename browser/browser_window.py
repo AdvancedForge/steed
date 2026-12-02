@@ -12657,7 +12657,15 @@ class BrowserWindow(QMainWindow):
         from ui.html_surface import HtmlSurface
 
         surface = getattr(controller, "surface", None)
-        if name != "settings" and isinstance(surface, HtmlSurface):
+        from ui.management_pages import PLACES
+
+        if (
+            name != "settings"
+            and isinstance(surface, HtmlSurface)
+            # History, Downloads and Bookmarks are places of their own: the
+            # link only where it leads back (shown in the Settings tab).
+            and (name not in PLACES or getattr(tab, "workspace_back", None))
+        ):
             # Every Steed page is in Settings: a plain way back into it.
             surface.settings_requested.connect(
                 lambda tab=tab: self._settings_from_page(tab)
