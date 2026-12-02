@@ -317,6 +317,10 @@ class PasswordAssistant(QObject):
         origin = (
             login_origin(webengine.main_frame(page).url()) if page is not None else None
         )
+        # Its title says what the key is for (it was taken for agent
+        # permissions: everyday review, round 8).
+        menu.setTitle("Passwords" + (f" for {site_of(origin)}" if origin else ""))
+        menu.setProperty("steed_titled", True)
         if self.profile == "search":
             menu.addAction("Passwords are not saved in incognito").setEnabled(False)
             return menu

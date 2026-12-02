@@ -133,8 +133,13 @@ class HtmlMenu(QDialog):
         """Just tall enough for the menu's rows (it scrolls past MAX_HEIGHT)."""
         visible = [a for a in menu.actions() if a.isVisible()]
         rows = sum(SEPARATOR if a.isSeparator() else ROW for a in visible)
-        bare = (self.context_menu or self._root()) and len(self.stack) == 1
-        chrome = 16 if bare else 92
+        if self._root():
+            chrome = 16  # All rows: no title or footer.
+        elif self.context_menu and len(self.stack) == 1:
+            # A right-click menu: no title, unless it says what it is.
+            chrome = 48 if self.stack[0].property("steed_titled") else 16
+        else:
+            chrome = 92
         return min(ROOT_MAX_HEIGHT if self._root() else MAX_HEIGHT, rows + chrome)
 
     def _zoom_percent(self):
@@ -212,6 +217,8 @@ class HtmlMenu(QDialog):
                 "title": menu.title() or "Browser menu",
                 "back": len(self.stack) > 1,
                 "context_menu": self.context_menu,
+                # A menu that says what it is (the key's Passwords menu).
+                "titled": bool(self.stack[0].property("steed_titled")),
                 # A menu of its own (the site menu): no "Open in Settings";
                 # the ☰ menu has no title either (Settings is a row in it).
                 "plain": bool(self.stack[0].property("steed_plain")) or self._root(),

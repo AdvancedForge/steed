@@ -120,6 +120,37 @@ class MediaTests(unittest.TestCase):
         self.wait(lambda: self.media.tab is tab and self.media.playing)
         return tab
 
+    def test_the_media_button_is_a_chip_with_room_and_the_key_says_passwords(self):
+        # Everyday review, round 8: "▶ Sony WH-1000X…" was squeezed between
+        # the key and extensions icons and didn't read as a button; the key
+        # itself was taken for agent permissions.
+        from ui.contrast import contrast
+
+        bar = self.window.address_bar
+        bar.show_media("▶ Sony WH-1000XM6 review", "Paused: Sony WH-1000XM6 review")
+        self.app.processEvents()
+        button = bar.media_btn
+        self.assertEqual(button.objectName(), "MediaButton")
+        self.assertIn("QPushButton#MediaButton", bar.styleSheet())
+        # A fill of its own, not the bare toolbar, inside a margin that keeps
+        # its neighbours off it.
+        image = bar.grab().toImage()
+        box, middle = button.geometry(), button.geometry().center().y()
+        inside = image.pixelColor(box.right() - 12, middle)
+        self.assertGreater(contrast(inside.name(), bar.colors["toolbar"]), 1.05)
+        for edge in (box.left() + 2, box.right() - 2):  # In its margin.
+            self.assertNotEqual(image.pixelColor(edge, middle).name(), inside.name())
+        # The key says what it is, and its menu is titled.
+        self.assertTrue(bar.passwords_btn.toolTip().startswith("Passwords:"))
+        tab = self.window._new_tab(url=self.origin + "/", return_tab=True)
+        self.wait(lambda: not tab.page().isLoading())
+        assistant = self.window.password_assistant
+        with patch.object(assistant, "_vault", return_value=None):  # No unlock.
+            menu = assistant.menu()
+        self.assertTrue(menu.title().startswith("Passwords for 127.0.0.1"))
+        self.assertTrue(menu.property("steed_titled"))
+        bar.hide_media()
+
     def test_state_toggle_and_toolbar(self):
         tab = self.playing_tab()
         self.assertEqual(self.media.status()[0], "Playing")

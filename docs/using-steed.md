@@ -1541,7 +1541,8 @@ scanner.
 ### Media controls and Mini Player
 
 While a tab plays sound, a **⏸ title** button appears in the address bar (a
-`media` toolbar component; **▶** once paused). Its menu offers **Pause/Play**,
+`media` toolbar component; **▶** once paused), a filled chip with room on
+both sides so it reads as a button. Its menu offers **Pause/Play**,
 **Mute Tab**, **Go to Tab** and **Open Mini Player**; **View → Media → Play or Pause
 Media** and **View → Media → Mini Player** do the same. The title comes from the site's
 Media Session information when it gives one, otherwise the tab title.
@@ -1722,7 +1723,9 @@ memory. Incognito never saves or fills passwords.
   ask — `Ctrl+Shift+L`, or the key button beside the address bar — so a page
   that embeds another site cannot get it filled silently; frames always get
   their own site's logins. Forms that would send to another site are never
-  filled. The key button lists the site's logins (and embedded frames') to fill
+  filled. The key button (its tooltip says *Passwords: fill, copy or save a
+  login for this site*, and its menu is titled *Passwords for* the site) lists
+  the site's logins (and embedded frames') to fill
   or copy, copies a current one-time code, and **Generate strong password**
   fills a sign-up or change-password form and copies the password. Copied
   passwords and codes are marked as secret for clipboard managers and cleared

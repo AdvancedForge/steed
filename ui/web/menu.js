@@ -72,7 +72,7 @@ window.steedUI = {render(next) {
   }
   document.getElementById('title').textContent = next.title;
   // Right-click menus show only their items: no title bar or settings footer.
-  document.body.classList.toggle('context-menu', !!next.context_menu && !next.back);
+  document.body.classList.toggle('context-menu', !!next.context_menu && !next.back && !next.titled);
   // The ☰ menu itself: all rows, no title (Settings is one of them).
   document.body.classList.toggle('bare', !!next.bare);
   document.querySelector('footer').hidden = !!next.context_menu || !!next.plain;
