@@ -486,6 +486,33 @@ class WindowTests(unittest.TestCase):
         window._on_load_finished(tab, False)
         self.assertEqual(window.status_bar.currentMessage(), "Error loading page")
 
+    def test_a_steed_page_opened_from_new_tab_is_not_a_load_error(self):
+        # Design review: "Error loading page" showed over Style, opened from
+        # New Tab's menu, with nothing broken. The link's load is stopped (the
+        # Style page takes the tab's place) and the engine reports it failed.
+        window = self.window
+        tab = window._new_tab(return_tab=True)
+        self.wait(
+            lambda: tab.url().toString() == "steed://newtab/" and not tab.is_loading
+        )
+        from PyQt6.QtWebEngineCore import QWebEnginePage
+
+        messages = []
+        window.status_bar.messageChanged.connect(messages.append)
+        accepted = tab.page().acceptNavigationRequest(
+            QUrl("steed://style/"),
+            QWebEnginePage.NavigationType.NavigationTypeLinkClicked,
+            True,
+        )
+        self.assertFalse(accepted)
+        # The engine reports the stopped load as failed, before Style shows or
+        # after: not an error either way.
+        window._on_load_finished(tab, False)
+        self.wait(lambda: tab.workspace_name == "style")
+        window._on_load_finished(tab, False)
+        self.assertNotIn("Error loading page", messages)
+        self.assertFalse(window.status_overlay.label.isVisible())
+
     def test_pages_know_how_much_motion_to_use(self):
         pages = self.window.profile_manager.registry.start_pages
         profile = self.window.profile_manager.current_profile_name

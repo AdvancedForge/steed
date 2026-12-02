@@ -311,6 +311,10 @@ class BrowserPage(webengine.Page):
                     or window._missing_steed_page(self.url())
                 )
             ):
+                # The engine reports the link's stopped load as failed: the
+                # Steed page taking the tab's place is no load error (design
+                # review: "Error loading page" over Style, nothing broken).
+                tab.quiet_stop = True
                 QTimer.singleShot(
                     0, lambda: window._navigate_tab_to_url(tab, url.toString())
                 )
@@ -9607,7 +9611,7 @@ class BrowserWindow(QMainWindow):
                     )
         if tab == self.tabs[self.current_tab_index]:
             self._update_history_buttons()
-            if ok or not getattr(tab, "quiet_stop", False):
+            if (ok or not getattr(tab, "quiet_stop", False)) and not tab.workspace_name:
                 answered = ok or getattr(tab, "site_answered", False)
                 self.status_bar.showMessage(
                     "Ready" if answered else "Error loading page"
