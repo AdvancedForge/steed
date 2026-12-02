@@ -1353,7 +1353,8 @@ can start with the extensions of the window it is made from (Settings →
 Profile → New profile, **Add this window's extensions too**). The puzzle
 button in the toolbar
 (also **Tools → Extensions**) lists the switched-on extensions with their
-icons; choosing one opens its popup under the button, at the size its page
+icons, in Steed's own menu like ☰ (under the button, its right edge on the
+button's); choosing one opens its popup under the button, at the size its page
 asks for (up to 800 × 600, as in Chrome; Escape or clicking elsewhere closes
 it). It also offers **Manage Extensions…**, **Browse Chrome
 Web Store** and **Add from Chrome Web Store Link…**.

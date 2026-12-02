@@ -94,7 +94,7 @@ window.steedUI = {render(next) {
   const signature = JSON.stringify(next.rows); if (key === signature) return true; key = signature;
   const items = document.getElementById('items'); items.replaceChildren();
   items.classList.toggle('marks', next.rows.some(row => row.checkable || row.checked));
-  items.classList.toggle('icons', next.rows.some(row => row.icon));
+  items.classList.toggle('icons', next.rows.some(row => row.icon || row.image));
   for (const row of next.rows) {
     if (row.separator) { items.append(document.createElement('hr')); continue; }
     if (row.zoom) {
@@ -116,7 +116,11 @@ window.steedUI = {render(next) {
     const button = document.createElement('button'); button.disabled = !row.enabled; button.dataset.action = row.id; button.setAttribute('role', 'menuitem');
     // What the item does, when you point at it.
     if (row.tip) button.title = row.tip;
-    button.append(icon(row.checked ? 'check' : row.icon)); button.classList.toggle('checked', !!row.checked); for (const [cls, text] of [['mark', row.checked ? '✓' : ''], ['label', row.text], ['shortcut', row.shortcut], ['arrow', row.submenu ? '›' : '']]) { const span = document.createElement('span'); span.className = cls; span.textContent = text; button.append(span); }
+    // An extension's own icon (a small PNG), else Steed's line icon.
+    if (row.image && !row.checked) {
+      const image = document.createElement('img'); image.className = 'icon image'; image.alt = ''; image.src = row.image;
+      button.append(image);
+    } else button.append(icon(row.checked ? 'check' : row.icon)); button.classList.toggle('checked', !!row.checked); for (const [cls, text] of [['mark', row.checked ? '✓' : ''], ['label', row.text], ['shortcut', row.shortcut], ['arrow', row.submenu ? '›' : '']]) { const span = document.createElement('span'); span.className = cls; span.textContent = text; button.append(span); }
     button.onclick = () => { clearTimeout(hover); command('activate', row.id, button); };
     // Only sub-menus open on hover; anything else waits for a click.
     if (row.submenu) button.onpointerenter = () => { clearTimeout(hover); hover = setTimeout(() => command("hover", row.id, button), 300); };

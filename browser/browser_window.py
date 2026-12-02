@@ -7256,6 +7256,8 @@ class BrowserWindow(QMainWindow):
 
         menu = menu or self.extensions_menu
         menu.clear()
+        # Steed's menus show each extension's own icon beside its name.
+        menu.setProperty("steed_images", True)
         name = self.profile_manager.current_profile_name
         extensions = self.profile_manager.registry.extensions
         if not extensions.available(name):
@@ -7311,14 +7313,33 @@ class BrowserWindow(QMainWindow):
         )
 
     def _show_extensions_menu(self):
+        """The puzzle button's menu, in Steed's own menu look as ☰ and the site
+        menu are (a plain system menu looked unstyled beside them: power,
+        round 11), under the button."""
         from PyQt6.QtWidgets import QMenu
+
+        from ui.html_menu import WIDTH
 
         menu = QMenu(self)
         menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        menu.setTitle("Extensions")
+        menu.setProperty("steed_plain", True)  # No "Open in Settings".
         self._fill_extensions_menu(menu)
         self.extensions_popup_menu = menu
         button = self.address_bar.extensions_btn
-        menu.popup(button.mapToGlobal(button.rect().bottomLeft()))
+        corner = button.rect().bottomLeft()
+        from ui.interface_mode import native
+
+        if (
+            not native()
+            and button.mapTo(self, button.rect().center()).x() > self.width() // 2
+        ):
+            # At the toolbar's right end: the menu's right edge on the button's.
+            corner = button.rect().bottomRight() - QPoint(WIDTH - 1, 0)
+        popup = self._show_html_menu(menu, button.mapToGlobal(corner), trigger=button)
+        if popup is not None and popup is not menu:
+            # Made for this showing: it goes when the menu closes.
+            popup.finished.connect(lambda _: menu.deleteLater())
 
     def _add_extension_link(self):
         from ui.prompts import InputDialog

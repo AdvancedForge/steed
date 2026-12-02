@@ -67,3 +67,5 @@ html.motion nav button:active:enabled { transform: scale(.985); }
 html.motion nav { animation: rows-in .24s cubic-bezier(.22, 1, .36, 1); }
 body { font-family: var(--steed-font, "Mona Sans", system-ui, sans-serif); }
 @media (prefers-reduced-motion: reduce) { html.motion nav, html.motion nav button { animation: none; transition: none; } }
+/* An extension's own icon, in its colours. */
+img.icon.image { opacity: 1; object-fit: contain; }

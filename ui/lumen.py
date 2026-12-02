@@ -506,14 +506,17 @@ def open_window(window, rise=6):
     animation.setDuration(OPEN_MS)
     animation.setEasingCurve(STRIDE)
 
+    # Only its height moves: a popup that widens leftward while it arrives
+    # (a menu under the puzzle button, its right edge on the button's) keeps
+    # its new left edge instead of being put back where it started.
     def step(value):
         value = float(value)
         window.setWindowOpacity(value)
-        window.move(final + QPoint(0, round((1.0 - value) * rise)))
+        window.move(QPoint(window.x(), final.y() + round((1.0 - value) * rise)))
 
     animation.valueChanged.connect(step)
     animation.finished.connect(
-        lambda: (window.setWindowOpacity(1.0), window.move(final))
+        lambda: (window.setWindowOpacity(1.0), window.move(window.x(), final.y()))
     )
     animation.start()
     window._opening = animation
