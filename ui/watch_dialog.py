@@ -107,6 +107,9 @@ class WatchDialog(QDialog):
             "asks your permission before acting on a site."
         )
         self.then_now.setEnabled(False)
+        # Greyed until there is something to start, but always in its place:
+        # appearing as you typed moved the Watch button under the pointer.
+        self.then_now.setProperty("keep_place", True)
         self.then.textChanged.connect(
             lambda text: self.then_now.setEnabled(bool(text.strip()))
         )

@@ -393,6 +393,10 @@ class HtmlDialog(QDialog):
                 # The button Enter presses (a native dialog's default).
                 default=isinstance(widget, QPushButton) and widget.isDefault(),
             )
+            # Shown greyed while it can't be used, rather than hidden, so it
+            # appearing never moves what is below it.
+            if widget.property("keep_place"):
+                node["keep"] = True
             # A card: a large choice with a line saying what it is.
             detail = widget.property("detail")
             if isinstance(detail, str) and detail:

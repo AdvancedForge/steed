@@ -1188,6 +1188,60 @@ class HtmlMenuTests(unittest.TestCase):
         )
         host.reject()
 
+    def test_typing_in_the_watch_form_moves_nothing(self):
+        # Round 9 (ai): typing in Then made "Start without asking me first"
+        # appear, moving the Watch button under the pointer. It is there,
+        # greyed, from the start.
+        from services import agent_once
+        from ui.watch_dialog import WatchDialog
+
+        window = self.window()
+        with patch.object(agent_once, "agent_commands", return_value={}):
+            dialog = WatchDialog(
+                window.profile_manager.registry.watches,
+                "https://example.com/kettle",
+                "global",
+                "Kettle",
+                None,
+                "Price: $59",
+            )
+        host = self.present(dialog, window)
+        watch = next(b for b in dialog.findChildren(QPushButton) if b.text() == "Watch")
+
+        def element(widget):
+            key = selector("data-control", self.control(host, widget))
+            return f"document.querySelector({key})"
+
+        top = f"{element(watch)}.getBoundingClientRect().top"
+        toggle = element(dialog.then_now)
+
+        def settled():
+            """Where the Watch button is once the dialog has arrived."""
+            seen = []
+
+            def still():
+                seen.append(round(self.value(host, top), 1))
+                QTest.qWait(50)
+                return len(seen) > 2 and seen[-1] == seen[-2] == seen[-3]
+
+            self.wait_for(still)
+            return seen[-1]
+
+        before = settled()
+        self.assertNotEqual(
+            self.value(host, f"getComputedStyle({toggle}).display"), "none"
+        )
+        self.assertTrue(self.value(host, f"{toggle}.disabled"))
+        self.value(
+            host,
+            f"const i = {element(dialog.then)}; i.value = 'summarise what changed';"
+            " i.dispatchEvent(new Event('input')); true",
+        )
+        self.wait_for(lambda: dialog.then_now.isEnabled())
+        self.wait_for(lambda: not self.value(host, f"{toggle}.disabled"))
+        self.assertEqual(settled(), before)
+        host.reject()
+
     def test_stale_rows_cannot_select_a_replacement_record(self):
         window = self.window()
         source = QDialog(window)

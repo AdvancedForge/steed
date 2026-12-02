@@ -73,7 +73,7 @@ function update(entry, node) {
     if (node.status) { element.setAttribute('role', 'status'); element.setAttribute('aria-live', 'polite'); }
     // A checkable button that opens something ("…") is a button, not a switch.
     if (node.checkable && !node.text.endsWith('…')) { element.setAttribute('aria-pressed', node.checked); element.classList.add('toggle'); }
-    if (node.kind === 'button') { element.dataset.tone = tone(node.text); element.dataset.primary = !!node.primary; element.dataset.default = !!node.default; }
+    if (node.kind === 'button') { element.dataset.tone = tone(node.text); element.dataset.primary = !!node.primary; element.dataset.default = !!node.default; element.dataset.keep = !!node.keep; }
   } else if (['input','text','number'].includes(node.kind)) {
     if (document.activeElement !== element && element.value !== String(node.value)) element.value = node.value;
     element.readOnly = !!node.readonly; element.placeholder = node.secret && node.has_value ? 'Stored value unchanged; type to replace' : node.placeholder || '';

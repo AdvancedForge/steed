@@ -2042,7 +2042,8 @@ seen, to compare with).
 me to check". By
 default the notification says what happened and what will be done, and
 clicking it starts the agent; tick **Start without asking me first** to have it
-start at once (the notification then says it is on it). Either way the agent
+start at once (the notification then says it is on it; the switch is there,
+greyed, until Then has words, so typing never moves the form). Either way the agent
 gets a new message in the sidebar — which watch fired, what changed, and what
 you asked for — and still asks your permission before it reads or acts on a
 site, as in any conversation. The Watches page shows each watch's action.

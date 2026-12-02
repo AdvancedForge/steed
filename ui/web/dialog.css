@@ -199,4 +199,4 @@ button.control[data-tone=quiet] { background: transparent; }
 /* A button that can't do anything yet takes no room: it appears once there is
    something to act on (a row chosen, text written), instead of greying out
    a row of actions on an empty page. */
-button.control:disabled { display: none; }
+button.control:disabled:not([data-keep="true"]) { display: none; }
