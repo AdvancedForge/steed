@@ -331,3 +331,22 @@ html.lumen.motion .tab.entering { animation: tab-in .34s var(--stride); }
   stroke-linecap: round; stroke-linejoin: round; }
 .favicon.glyph.steed { color: var(--tab-accent); }
 .favicon.glyph.site { color: var(--muted); }
+
+/* ---- Side tabs as a rail of site icons: dragged narrower than 120 px they
+   snap to 56 (tab_appearance.RAIL_WIDTH), each tab its icon alone (its name
+   in the hover card), a group a short bar of its colour (design review: no
+   icon-only mode). ---- */
+.strip.vertical { container: strip / inline-size; }
+@container strip (max-width: 80px) {
+  .vertical .tab, .vertical .tab.grouped { justify-content: center; gap: 0; padding: 0; margin-left: 0; width: 100%; min-width: 0; }
+  .vertical .tab .title, .vertical .tab .close, .vertical .tab .audio { display: none; }
+  .vertical .group-chip { justify-content: center; height: 14px; margin: 4px 0 2px; padding: 0; font-size: 0; }
+  .vertical .group-chip::before, .vertical .group-chip[aria-expanded="false"]::before { content: ""; width: 20px; height: 4px;
+    border-radius: 999px; background: var(--group); }
+  .vertical .group-chip .group-count { display: none; }
+  .vertical .pinned-row { justify-content: center; }
+  .vertical .new-tab { justify-content: center; padding: 0; }
+  .vertical .new-tab::after { content: none; }
+  .vertical .tail { flex-direction: column; gap: 4px; }
+  .vertical .count { display: none; }
+}

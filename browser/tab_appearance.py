@@ -13,6 +13,10 @@ TAB_OVERFLOWS = ("shrink", "scroll", "wrap")
 TAB_ACCENTS = ("theme", "blue", "purple", "green", "orange", "pink", "slate")
 TAB_WIDTH_RANGE = (160, 480)
 DEFAULT_TAB_WIDTH = 240
+# Side tabs dragged narrower than RAIL_SNAP snap to a rail of site icons this
+# wide (design review: no icon-only mode; the minimum was about 155 px).
+RAIL_WIDTH = 56
+RAIL_SNAP = 120
 
 CHOICES = {
     "position": (TAB_POSITIONS, "top"),
@@ -93,7 +97,9 @@ def clean_tabs(raw: Any) -> dict[str, Any]:
     width = source.get("vertical_width")
     low, high = TAB_WIDTH_RANGE
     if type(width) is int:
-        result["vertical_width"] = max(low, min(high, width))
+        result["vertical_width"] = (
+            RAIL_WIDTH if width == RAIL_WIDTH else max(low, min(high, width))
+        )
     return result
 
 
@@ -108,9 +114,11 @@ def validate_tabs(value: Any) -> dict[str, Any]:
         raise ValueError("Tab icon and count settings must be true or false")
     low, high = TAB_WIDTH_RANGE
     if type(value["vertical_width"]) is not int or not (
-        low <= value["vertical_width"] <= high
+        low <= value["vertical_width"] <= high or value["vertical_width"] == RAIL_WIDTH
     ):
-        raise ValueError(f"Use a side tab width from {low} to {high} px")
+        raise ValueError(
+            f"Use a side tab width from {low} to {high} px, or {RAIL_WIDTH} for icons only"
+        )
     return deepcopy(value)
 
 
@@ -127,5 +135,6 @@ def capabilities() -> dict[str, Any]:
         **{key: list(choices) for key, (choices, _) in CHOICES.items()},
         "flags": list(FLAGS),
         "vertical_width": list(TAB_WIDTH_RANGE),
+        "rail_width": RAIL_WIDTH,
         "default": default_tabs(),
     }

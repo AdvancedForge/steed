@@ -19,7 +19,12 @@ from PyQt6.QtGui import QColor, QImage, QPainter
 from PyQt6.QtWidgets import QHBoxLayout, QWidget
 
 from browser import webengine
-from browser.tab_appearance import TAB_WIDTH_RANGE, default_tabs
+from browser.tab_appearance import (
+    RAIL_SNAP,
+    RAIL_WIDTH,
+    TAB_WIDTH_RANGE,
+    default_tabs,
+)
 from ui.html_surface import HtmlSurface
 
 GROUP_COLORS = ("#4f7cff", "#9b5de5", "#1b998b", "#f08a24", "#e0457b", "#5c6f84")
@@ -123,7 +128,9 @@ def icon_tone(icon, size=32):
 
 
 class ResizeGrip(QWidget):
-    """Drag the inner edge of side tabs to change their width."""
+    """Drag the inner edge of side tabs to change their width; narrower than
+    RAIL_SNAP, they snap to a rail of site icons (RAIL_WIDTH), and back out
+    to the narrowest tabs with titles."""
 
     def __init__(self, strip):
         super().__init__(strip)
@@ -145,7 +152,10 @@ class ResizeGrip(QWidget):
             if self.strip.appearance["position"] == "right":
                 delta = -delta
             low, high = TAB_WIDTH_RANGE
-            self.strip.setFixedWidth(int(max(low, min(high, width + delta))))
+            wanted = width + delta
+            self.strip.setFixedWidth(
+                RAIL_WIDTH if wanted < RAIL_SNAP else int(max(low, min(high, wanted)))
+            )
 
     def mouseReleaseEvent(self, event):
         if self.start is not None:

@@ -935,6 +935,73 @@ class TabStripTests(unittest.TestCase):
         self.window.profile_manager.registry.commit_layout(top)
         self.assertFalse(grip.isVisibleTo(self.strip))
 
+    def test_side_tabs_dragged_narrow_snap_to_a_rail_of_site_icons(self):
+        # Side tabs stopped at about 155 px: no icon-only mode (design
+        # review, a Must). Dragged under 120 px they snap to a 56 px rail of
+        # site icons (titles in the hover card), kept as the width; dragged
+        # out again, the narrowest tabs with titles.
+        from PyQt6.QtCore import QEvent, QPointF, Qt
+        from PyQt6.QtGui import QMouseEvent
+
+        from browser.layout_preferences import preferences_from_config
+        from browser.tab_appearance import RAIL_WIDTH, TAB_WIDTH_RANGE
+
+        window = self.window
+        window._new_tab(url="about:blank")
+        window._new_tab(url="about:blank")
+        window._set_tab_group_existing(1, "News")
+        preferences = LayoutPreferences()
+        preferences.set_tabs({"position": "left", "vertical_width": 240})
+        window.profile_manager.registry.commit_layout(preferences)
+        grip = self.strip.grip
+
+        def mouse(kind, x, buttons):
+            point = QPointF(x, 10)
+            return QMouseEvent(
+                kind,
+                point,
+                point,
+                Qt.MouseButton.LeftButton,
+                buttons,
+                Qt.KeyboardModifier.NoModifier,
+            )
+
+        def drag(to):
+            held = Qt.MouseButton.LeftButton
+            grip.mousePressEvent(mouse(QEvent.Type.MouseButtonPress, 500, held))
+            grip.mouseMoveEvent(mouse(QEvent.Type.MouseMove, 500 + to, held))
+            grip.mouseReleaseEvent(
+                mouse(QEvent.Type.MouseButtonRelease, 500 + to, Qt.MouseButton.NoButton)
+            )
+
+        look = (
+            "JSON.stringify([...document.querySelectorAll('.tab')].map(t => {"
+            " const icon = t.querySelector('.favicon').getBoundingClientRect();"
+            " return [getComputedStyle(t.querySelector('.title')).display,"
+            " Math.round(icon.left + icon.width / 2 - innerWidth / 2)]; }))"
+        )
+        drag(-100)  # 140 px: still tabs with titles, at their narrowest.
+        self.assertEqual(self.strip.width(), TAB_WIDTH_RANGE[0])
+        drag(-60)  # Under 120: the rail.
+        self.assertEqual(self.strip.width(), RAIL_WIDTH)
+        saved = preferences_from_config(window.config)
+        self.assertEqual(saved.tabs["vertical_width"], RAIL_WIDTH)
+        self.wait(lambda: json.loads(self.js(look))[0][0] == "none")
+        for display, offset in json.loads(self.js(look)):
+            self.assertEqual(display, "none")  # Icons alone...
+            self.assertLessEqual(abs(offset), 2)  # ...in the middle of the rail.
+        # A group: a bar of its colour, no name.
+        chip = self.js(
+            "(c => [getComputedStyle(c).fontSize, getComputedStyle(c, '::before')"
+            ".backgroundColor])(document.querySelector('.group-chip'))"
+        )
+        self.assertEqual(chip[0], "0px")
+        self.assertNotEqual(chip[1], "rgba(0, 0, 0, 0)")
+        # Dragged out again: the narrowest tabs with titles.
+        drag(200)
+        self.assertGreaterEqual(self.strip.width(), TAB_WIDTH_RANGE[0])
+        self.wait(lambda: json.loads(self.js(look))[0][0] != "none")
+
     def test_tab_right_click_menu_is_an_html_popup(self):
         from PyQt6.QtCore import QPoint
 
