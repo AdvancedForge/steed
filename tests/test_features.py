@@ -286,6 +286,45 @@ class FeatureTests(unittest.TestCase):
         info.setHttpHeader.assert_not_called()
         info.block.assert_called_once_with(True)
 
+    def test_blocked_requests_are_counted_for_the_page_they_were_for(self):
+        # The site menu says how many ads and trackers were blocked on this
+        # page (round 8, power: no protection indicator).
+        with patch("browser.ad_blocker.QNetworkAccessManager"):
+            service = AdBlocker(self.config)
+        service.engine = Mock()
+        interceptor = FilterInterceptor(service)
+        interceptor.blocked.connect(service.note_blocked)
+
+        def request(address, page, kind, blocked):
+            service.engine.blocked.return_value = blocked
+            info = Mock()
+            info.requestUrl.return_value = QUrl(address)
+            info.firstPartyUrl.return_value = QUrl(page)
+            info.resourceType.return_value = getattr(
+                QWebEngineUrlRequestInfo.ResourceType, "ResourceType" + kind
+            )
+            interceptor.interceptRequest(info)
+
+        page = "https://news.example/story"
+        self.assertIsNone(service.blocked_on(QUrl(page)))
+        request(page, page, "MainFrame", False)
+        self.assertEqual(service.blocked_on(QUrl(page)), 0)
+        for address in ("https://ads.example/a.js", "https://track.example/p.gif"):
+            request(address, page, "Script", True)
+        request("https://news.example/logo.png", page, "Image", False)
+        self.assertEqual(service.blocked_on(QUrl(page + "#comments")), 2)
+        # Another page counts on its own.
+        other = "https://shop.example/"
+        request(other, other, "MainFrame", False)
+        request("https://ads.example/b.js", other, "Script", True)
+        self.assertEqual(service.blocked_on(QUrl(other)), 1)
+        self.assertEqual(service.blocked_on(QUrl(page)), 2)
+        # A web app's next address on the same site: its latest page's count.
+        self.assertEqual(service.blocked_on(QUrl("https://news.example/next")), 2)
+        # Loaded again, it counts afresh.
+        request(page, page, "MainFrame", False)
+        self.assertEqual(service.blocked_on(QUrl(page)), 0)
+
     def test_the_blocked_count_says_what_was_blocked(self):
         from ui.adblock_dialog import AdBlockDialog
 

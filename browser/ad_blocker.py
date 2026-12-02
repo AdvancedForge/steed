@@ -2,6 +2,7 @@
 
 import json
 import threading
+from collections import OrderedDict
 
 import adblock
 from PyQt6.QtCore import QObject, QUrl, pyqtSignal
@@ -101,6 +102,10 @@ def own_lists(config):
     return found[:MAX_OWN_LISTS]
 
 
+# How many pages' blocked counts are kept (the latest ones).
+PAGES_KEPT = 200
+
+
 def extra_sources(config):
     """The lists downloaded beside EasyList and EasyPrivacy: the annoyances
     list when it is on, then yours."""
@@ -154,7 +159,8 @@ class FilterEngine:
 
 
 class FilterInterceptor(webengine.RequestFilter):
-    blocked = pyqtSignal(str)
+    # The blocked request's host, and the page it was for (its first party).
+    blocked = pyqtSignal(str, str)
 
     def __init__(self, service, parent=None):
         super().__init__(parent)
@@ -169,6 +175,9 @@ class FilterInterceptor(webengine.RequestFilter):
         scheme = request_url.scheme()
         if not self.service.applies_now() or scheme not in ("http", "https"):
             return
+        if request.main_frame:
+            # A page loads: its count starts again (the site menu's figure).
+            self.service.page_started(request_url.toString())
         # Exception match on the host string directly; no QUrl per request.
         if self.service.host_excluded(request_url.host()):
             return
@@ -179,7 +188,7 @@ class FilterInterceptor(webengine.RequestFilter):
         )
         if self.service.engine.blocked(request_url.toString(), source, resource):
             request.block()
-            self.blocked.emit(request_url.host())
+            self.blocked.emit(request_url.host(), source)
 
 
 class AdBlocker(QObject):
@@ -220,6 +229,9 @@ class AdBlocker(QObject):
         # Blocked requests this session by site, so the page can show what
         # was blocked, not only how much.
         self.sites: dict[str, int] = {}
+        # Blocked requests by the page they were for (its address without
+        # #fragment), for the latest pages: the site menu's "blocked here".
+        self.pages: OrderedDict[str, int] = OrderedDict()
         self.network = QNetworkAccessManager(self)
         self.replies: list[QNetworkReply] = []
         self.payloads = []
@@ -337,13 +349,40 @@ class AdBlocker(QObject):
             host == site or host.endswith("." + site) for site in self._apply_exceptions
         )
 
-    def note_blocked(self, host):
+    def note_blocked(self, host, page=""):
         from browser.privacy import site_of
 
         self.count += 1
         site = site_of(host)
         self.sites[site] = self.sites.get(site, 0) + 1
+        if page:
+            self._count_page(page, 1)
         self.changed.emit()
+
+    def _count_page(self, page, add):
+        key = page.split("#", 1)[0]
+        self.pages[key] = self.pages.get(key, 0) + add if add else 0
+        self.pages.move_to_end(key)
+        while len(self.pages) > PAGES_KEPT:
+            self.pages.popitem(last=False)
+
+    def page_started(self, address):
+        """A page (main frame) starts loading: what is blocked from now on is
+        counted for it afresh."""
+        self._count_page(address, 0)
+
+    def blocked_on(self, url):
+        """Requests blocked for the page at url (a QUrl) since it loaded; for
+        an address a site changed without loading (a web app), the latest
+        page of that site loaded; None when Steed saw none."""
+        key = url.toString().split("#", 1)[0]
+        if key in self.pages:
+            return self.pages[key]
+        host = url.host()
+        for address in reversed(self.pages):
+            if QUrl(address).host() == host:
+                return self.pages[address]
+        return None
 
     def summary(self):
         """What blocking has done this session, in words."""

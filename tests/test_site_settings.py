@@ -170,6 +170,38 @@ class WindowTests(unittest.TestCase):
         self.window._show_site_menu()
         self.assertIsNone(self.window.site_menu)
 
+    def test_the_site_menu_says_how_the_page_is_protected(self):
+        # No sign that ad blocking or fingerprinting protection was at work
+        # on the page (round 8, power).
+        tab = self.open()
+        self.window._switch_tab(self.window.tabs.index(tab))
+        blocker = self.window.adblock
+        page = tab.url().toString()
+        blocker.page_started(page)
+        for host in ("ads.example", "track.example"):
+            blocker.note_blocked(host, page)
+        self.window.config.update(
+            {"adblock_enabled": True, "resist_fingerprinting": True}
+        )
+
+        def lines():
+            self.window._show_site_menu()
+            menu = self.window.site_menu
+            menu.close()
+            return [a.text() for a in menu.actions() if not a.isEnabled()]
+
+        shown = lines()
+        self.assertIn("2 ads and trackers blocked", shown)
+        self.assertIn("Fingerprinting protection on", shown)
+        self.window.config.update(
+            {"adblock_exceptions": ["127.0.0.1"], "resist_fingerprinting": False}
+        )
+        shown = lines()
+        self.assertIn("Ad blocking is off for this site", shown)
+        self.assertNotIn("Fingerprinting protection on", shown)
+        self.window.config.update({"adblock_enabled": False})
+        self.assertIn("Ad blocking is off", lines())
+
     def test_no_item_of_the_site_menu_is_cut_off(self):
         from ui.interface_mode import native
 

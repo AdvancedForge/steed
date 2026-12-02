@@ -7050,6 +7050,9 @@ class BrowserWindow(QMainWindow):
             menu.addAction("Certificate…").triggered.connect(
                 lambda: self._show_certificate(name, tab.url().port(443))
             )
+        # How this page is protected, as Firefox's shield says it.
+        for line in self._protection_lines(tab):
+            menu.addAction(line).setEnabled(False)
         menu.addSeparator()
         for key, label in site_settings.LABELS.items():
             text = (
@@ -7122,6 +7125,27 @@ class BrowserWindow(QMainWindow):
         self.site_menu = menu
         field = self.address_bar.address_input
         self._show_html_menu(menu, field.mapToGlobal(field.rect().bottomLeft()))
+
+    def _protection_lines(self, tab):
+        """The site menu's protection lines: ads and trackers blocked on the
+        page (or why none are), and fingerprinting protection when it is on."""
+        blocker = self.adblock
+        if not blocker.applies_now():
+            lines = ["Ad blocking is off"]
+        elif blocker.host_excluded(tab.url().host().lower()):
+            lines = ["Ad blocking is off for this site"]
+        else:
+            count = blocker.blocked_on(tab.url()) or 0
+            lines = [
+                "Nothing blocked on this page"
+                if not count
+                else "1 ad or tracker blocked"
+                if count == 1
+                else f"{count:,} ads and trackers blocked"
+            ]
+        if self.config.get("resist_fingerprinting", False):
+            lines.append("Fingerprinting protection on")
+        return lines
 
     def _show_certificate(self, host, port=443):
         """The site's certificate: who it was issued to and by, and when it

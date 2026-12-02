@@ -770,7 +770,10 @@ reopens it where it was.
 
 The icon at the start of the address bar opens the site's menu: whether the
 connection is secure, **Certificate…** (who it was issued to and by, when it
-expires and its SHA-256 fingerprint, fetched again from the site), this
+expires and its SHA-256 fingerprint, fetched again from the site), how the
+page is protected ("12 ads and trackers blocked", counted since the page
+loaded; "Ad blocking is off for this site" for a site you excepted; and
+"Fingerprinting protection on" while Resist fingerprinting is on), this
 site's JavaScript, autoplay, pop-ups and text enlarging, **Allow third-party
 cookies**, its zoom, **Always Open in Profile**, **Forget Site When Tabs
 Close**, **Clear Data for This Site…** and **Website Permissions…**.
