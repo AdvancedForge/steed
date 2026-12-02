@@ -12,20 +12,153 @@ import json
 import os
 import shutil
 
-from PyQt6.QtCore import QByteArray, QObject, QProcess, QTimer, QUrl, pyqtSignal
+from PyQt6.QtCore import (
+    QByteArray,
+    QObject,
+    QProcess,
+    QProcessEnvironment,
+    QTimer,
+    QUrl,
+    pyqtSignal,
+)
 from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 
 TIMEOUT_MS = 120000
 NAMES = {"claude": "Claude Code", "codex": "Codex"}
+# A quick job sends only its prompt and wants text back: it needs none of an
+# agent's tools, skills, MCP servers or memory, which every request carries
+# (round 13, measured with Claude Code's /context: 22,176 tokens a request
+# on a computer with Claude's apps, plugins and skills, 3,315 without; Codex's
+# request 55,785 characters, 42,597 without). Both report what they used in
+# their JSON output (Claude Code's stream-json, Codex's --json events).
+QUICK_CLAUDE = [
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--tools",
+    "",
+    "--disable-slash-commands",
+    "--strict-mcp-config",
+]
+QUICK_CODEX = [
+    "--json",
+    *(
+        part
+        for override in (
+            "skills.include_instructions=false",
+            "features.tool_suggest=false",
+            "features.goals=false",
+            "features.image_generation=false",
+            "features.shell_tool=false",
+            "features.unified_exec=false",
+            "features.view_image=false",
+            "features.apps=false",
+            "features.plugins=false",
+            "features.sleep_tool=false",
+            "include_permissions_instructions=false",
+            "include_collaboration_mode_instructions=false",
+        )
+        for part in ("-c", override)
+    ),
+]
+QUICK_ENVIRONMENT = {"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
 
 
 def agent_commands():
     # One-off questions leave nothing in the person's own Claude Code or Codex
     # history (no saved session), and run in an empty folder of their own.
     return {
-        "claude": ["claude", "-p", "--no-session-persistence"],
-        "codex": ["codex", "exec", "--skip-git-repo-check", "-"],
+        "claude": ["claude", "-p", "--no-session-persistence", *QUICK_CLAUDE],
+        "codex": ["codex", "exec", "--skip-git-repo-check", *QUICK_CODEX, "-"],
     }
+
+
+def read_reply(kind, raw):
+    """(the answer, what it used) from a quick job's output: Claude Code's
+    stream-json lines ("claude"), Codex's --json events ("codex"), or text as
+    it came (another command, or an older one), with no usage (None)."""
+    from services.agent_provider import count, usage
+
+    events = []
+    for line in raw.splitlines():
+        if line.startswith("{"):
+            try:
+                value = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(value, dict):
+                events.append(value)
+    if kind is None:  # Another name for it (a wrapper): what it printed says.
+        types = {e.get("type") for e in events}
+        kind = "claude" if "result" in types else "codex" if types else None
+    if kind == "claude":
+        result = next((e for e in reversed(events) if e.get("type") == "result"), None)
+        if result is None or not isinstance(result.get("result"), str):
+            return raw, None
+        spent = result.get("usage") if isinstance(result.get("usage"), dict) else {}
+        cached = count(spent.get("cache_read_input_tokens"))
+        report = usage(
+            count(spent.get("input_tokens"))
+            + count(spent.get("cache_creation_input_tokens"))
+            + cached,
+            spent.get("output_tokens"),
+            cached,
+            result.get("total_cost_usd"),
+        )
+        init = next(
+            (
+                e
+                for e in events
+                if e.get("type") == "system" and e.get("subtype") == "init"
+            ),
+            None,
+        )
+        if report is not None and init is not None:
+            from services.claude_code_provider import claude_billing
+
+            billing = claude_billing(init, os.environ.keys())
+            report.update(billed("Claude Code", billing))
+        return result["result"], report
+    if kind == "codex":
+        said = [
+            e["item"]["text"]
+            for e in events
+            if e.get("type") == "item.completed"
+            and isinstance(e.get("item"), dict)
+            and e["item"].get("type") == "agent_message"
+            and isinstance(e["item"].get("text"), str)
+        ]
+        if not said:
+            return raw, None
+        turns = [e for e in events if e.get("type") == "turn.completed"]
+        spent = turns[-1].get("usage") if turns else None
+        spent = spent if isinstance(spent, dict) else {}
+        report = usage(
+            spent.get("input_tokens"),
+            spent.get("output_tokens"),
+            spent.get("cached_input_tokens"),
+        )
+        if report is not None:
+            # Codex says what its use comes out of only in a chat
+            # (account/read): as it last said it there, else not reported.
+            from services.agent_activity import known_billing
+
+            report.update(known_billing("Codex"))
+        return "\n\n".join(said), report
+    return raw, None
+
+
+def billed(agent, billing):
+    """A quick job's billing as its agent said it, with the plan's name its
+    chats last reported for that kind; {} when it didn't say."""
+    from services.agent_activity import known_billing
+
+    if not billing:
+        return {}
+    known = known_billing(agent)
+    if known.get("billing") == billing and known.get("plan"):
+        return {"billing": billing, "plan": known["plan"]}
+    return {"billing": billing}
 
 
 def without_saving(command):
@@ -99,13 +232,42 @@ def agent_command(config):
             if chosen:
                 return chosen[0]
         if key in commands and shutil.which(commands[key][0]):
-            return with_model(config, key, commands[key])
+            return with_effort(config, key, with_model(config, key, commands[key]))
     if models:
         return models[0]
     for name in _in_order(commands):
         if shutil.which(commands[name][0]):
-            return with_model(config, name, commands[name])
+            return with_effort(config, name, with_model(config, name, commands[name]))
     return None
+
+
+# How hard quick jobs think (Settings → Agents → Quick jobs; config
+# quick_job_effort): as each agent is set (the default), or an effort of
+# their own. Lower costs less (thinking is billed as output) and may answer
+# less well, so it is your choice, never the default.
+QUICK_EFFORT = "quick_job_effort"
+EFFORTS = (
+    ("", "As each agent is set"),
+    ("low", "Briefly (low effort, costs less)"),
+    ("medium", "Medium effort"),
+    ("high", "Hard (high effort, costs more)"),
+)  # As services.agent_provider.EFFORTS (for chats).
+
+
+def quick_effort(config):
+    value = config.get(QUICK_EFFORT, "") if config is not None else ""
+    return value if value in dict(EFFORTS) else ""
+
+
+def with_effort(config, agent, command):
+    """The command with the effort you chose for quick jobs, if any."""
+    effort = quick_effort(config)
+    if not effort:
+        return command
+    if agent == "codex":
+        override = f'model_reasoning_effort="{effort}"'
+        return [*command[:-1], "-c", override, command[-1]]  # "-" stays last.
+    return [*command, "--effort", effort]
 
 
 def _in_order(commands):
@@ -189,6 +351,9 @@ class AgentOnce(QObject):
 
     answered = pyqtSignal(str)
     failed = pyqtSignal(str)
+    # What the agent reported using for it ({input_tokens, output_tokens,
+    # cached_tokens, cost_usd?, billing?, plan?}), before answered.
+    used = pyqtSignal(dict)
 
     def __init__(self, command, prompt, parent=None, timeout_ms=TIMEOUT_MS):
         super().__init__(parent)
@@ -204,7 +369,14 @@ class AgentOnce(QObject):
             self._ask_model(command, prompt)
             return
         command = without_saving(list(command))
+        self.kind = next(
+            (key for key in NAMES if os.path.basename(command[0]) == key), None
+        )
         self.process = QProcess(self)
+        environment = QProcessEnvironment.systemEnvironment()
+        for name, value in QUICK_ENVIRONMENT.items():
+            environment.insert(name, value)
+        self.process.setProcessEnvironment(environment)
         self.process.setWorkingDirectory(helper_folder())
         self.process.setProgram(command[0])
         self.process.setArguments(command[1:])
@@ -300,7 +472,12 @@ class AgentOnce(QObject):
         self.done = True
         self.timer.stop()
         if code == 0:
-            self.answered.emit(self.output.decode("utf-8", "replace"))
+            text, report = read_reply(
+                getattr(self, "kind", None), self.output.decode("utf-8", "replace")
+            )
+            if report is not None:
+                self.used.emit({"agent": self.title, **report})
+            self.answered.emit(text)
         else:
             self.failed.emit(self._why_not(code))
 

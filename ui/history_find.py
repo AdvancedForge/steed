@@ -215,6 +215,12 @@ class FindInHistoryDialog(HtmlSettingsDialog):
         self.status = QLabel("" if self.pages else "No history from the last month.")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
+        # What the agent reported using for it, and what that comes out of.
+        self.used = QLabel()
+        self.used.setWordWrap(True)
+        self.used.setProperty("role", "note")
+        self.used.hide()
+        layout.addWidget(self.used)
         layout.addWidget(self.table, 1)
         # A button box: its HTML footer stays in view below the matches (they
         # pushed Open and Close out of the dialog). Open is not its accept
@@ -383,6 +389,13 @@ class FindInHistoryDialog(HtmlSettingsDialog):
         )
         self.asking.answered.connect(self.show_matches)
         self.asking.failed.connect(self._failed)
+        self.asking.used.connect(self._used)
+
+    def _used(self, report):
+        from services.agent_activity import once_words
+
+        self.used.setText(once_words(report))
+        self.used.show()
 
     def _search_by_meaning(self, description):
         from services.embeddings import Embedder

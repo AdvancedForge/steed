@@ -1082,6 +1082,31 @@ class HtmlSettingsTests(unittest.TestCase):
             self.choose(dialog, "quick_jobs", "")
             self.wait_for(lambda: window.config.get("watch_agent") == "")
             self.assertEqual(agent_once.agent_command(window.config)[0], "claude")
+            # How hard they think: as each agent is set until you choose
+            # (round 13: lower effort costs less, and may answer less well).
+            self.assertEqual(self.value(dialog, "$('quick_effort').value"), "")
+            self.assertIn(
+                "Briefly (low effort, costs less)",
+                self.value(dialog, "$('quick_effort').textContent"),
+            )
+            self.choose(dialog, "quick_effort", "low")
+            self.wait_for(lambda: window.config.get("quick_job_effort") == "low")
+            self.assertEqual(
+                agent_once.agent_command(window.config)[-2:], ["--effort", "low"]
+            )
+            self.choose(dialog, "quick_effort", "")
+            self.wait_for(lambda: window.config.get("quick_job_effort") == "")
+            # And chats (round 13): each agent's own until you choose.
+            for key, choice in (("chat_effort", "low"), ("chat_replies", "short")):
+                self.assertEqual(self.value(dialog, f"$('{key}').value"), "")
+                self.choose(dialog, key, choice)
+                self.wait_for(lambda k=key, c=choice: window.config.get(k) == c)
+                self.choose(dialog, key, "")
+                self.wait_for(lambda k=key: window.config.get(k) == "")
+            self.assertIn(
+                "Short (a few sentences, costs less)",
+                self.value(dialog, "$('chat_replies').textContent"),
+            )
 
     def test_spending_has_one_place_for_both_amounts(self):
         # The amount a chat may reach before Steed asks was a small link
@@ -1122,6 +1147,41 @@ class HtmlSettingsTests(unittest.TestCase):
         dialog.refresh()
         self.wait_for(lambda: self.value(dialog, "$('day_cost_alert').value") == "20")
         page.deleteLater()
+
+    def test_spending_chooses_when_a_long_chat_says_so(self):
+        # Round 13 (the user's call): a one-time note in a chat that passes
+        # a size, 250k tokens until you choose; a list, Never, or your own.
+        window, dialog = self.loaded(section="agents")
+        self.assertEqual(self.value(dialog, "$('long_chat_note').value"), "250000")
+        self.assertEqual(
+            self.value(
+                dialog, "[...$('long_chat_note').options].map(o => o.textContent)"
+            ),
+            [
+                "Never",
+                "100k tokens",
+                "250k tokens",
+                "500k tokens",
+                "1.0M tokens",
+                "Other amount…",
+            ],
+        )
+        self.choose(dialog, "long_chat_note", "0")
+        self.wait_for(lambda: window.config.get("agent_long_chat_note") == 0)
+        with patch("ui.prompts.InputDialog.getText", return_value=("300k", True)):
+            self.choose(dialog, "long_chat_note", "__other")
+            self.wait_for(lambda: window.config.get("agent_long_chat_note") == 300000)
+        self.wait_for(
+            lambda: self.value(dialog, "$('long_chat_note').value") == "300000"
+        )
+        self.assertIn(
+            "300k tokens (yours)", self.value(dialog, "$('long_chat_note').textContent")
+        )
+        with patch("ui.prompts.InputDialog.getText", return_value=("lots", True)):
+            self.native_command(dialog, "spending", kind="note", value="__other")
+        self.assertIn("number of tokens", dialog.state["error"])
+        self.assertEqual(window.config.get("agent_long_chat_note"), 300000)
+        window.config.set("agent_long_chat_note", 250000)
 
     def test_search_finds_settings_by_their_words_in_every_section(self):
         window, dialog = self.loaded()

@@ -20,6 +20,7 @@ PAGE = (
 class FakeOnce(QObject):
     answered = pyqtSignal(str)
     failed = pyqtSignal(str)
+    used = pyqtSignal(dict)
     asked = []
 
     def __init__(self, command, prompt, parent=None, **_):

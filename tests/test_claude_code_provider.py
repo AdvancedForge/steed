@@ -1,5 +1,6 @@
 """Claude Code chats over the real child/Qt/gateway path with a synthetic runtime."""
 
+import json
 import sys
 import unittest
 import unittest.mock
@@ -119,6 +120,8 @@ class ClaudeCodeProviderTests(unittest.TestCase):
 
         from services.claude_code_provider import chosen_tools, tool_arguments
 
+        environments = []
+
         def launched(tool_set, own_web_search=True):
             driver = ClaudeCodeProvider(command=["claude"])
             driver.tool_set, driver.own_web_search = tool_set, own_web_search
@@ -127,6 +130,7 @@ class ClaudeCodeProviderTests(unittest.TestCase):
                 driver.start(folder / "discovery.json", folder / "binding.json")
             driver.deadline.stop()
             arguments = driver.process.arguments()
+            environments.append(driver.process.processEnvironment())
             driver.stopped = True
             driver.deleteLater()
             return arguments
@@ -151,6 +155,11 @@ class ClaudeCodeProviderTests(unittest.TestCase):
         ):
             self.assertNotIn(name, tools)
         self.assertIn("--disable-slash-commands", lean)
+        # Nor your other MCP servers (4,786 tokens a request, measured on a
+        # computer with Claude's apps connected) or its auto memory, which a
+        # chat in a folder of its own never recalls.
+        self.assertIn("--strict-mcp-config", lean)
+        self.assertEqual(environments[-1].value("CLAUDE_CODE_DISABLE_AUTO_MEMORY"), "1")
         # Its own web search turned off: not brought either.
         off = launched("browsing", own_web_search=False)
         self.assertNotIn("WebSearch", off[off.index("--tools") + 1].split(","))
@@ -158,6 +167,13 @@ class ClaudeCodeProviderTests(unittest.TestCase):
         everything = launched("all")
         self.assertNotIn("--tools", everything)
         self.assertNotIn("--disable-slash-commands", everything)
+        # With your MCP servers and its memory.
+        self.assertNotIn("--strict-mcp-config", everything)
+        self.assertFalse(
+            environments[-1].contains("CLAUDE_CODE_DISABLE_AUTO_MEMORY")
+            and environments[-1].value("CLAUDE_CODE_DISABLE_AUTO_MEMORY") == "1"
+        )
+        self.assertNotIn("--strict-mcp-config", launched(["Read", "Bash"]))
         # Your own list: tool search added, skills kept when Skill is in it.
         self.assertEqual(
             tool_arguments(["Bash", "Skill"]), ["--tools", "Bash,Skill,ToolSearch"]
@@ -182,6 +198,48 @@ class ClaudeCodeProviderTests(unittest.TestCase):
         )
         self.chat()
         self.assertEqual(self.drivers[-1].tool_set, ["Read", "Grep"])
+
+    def test_chats_think_and_answer_as_you_chose(self):
+        # Round 13: less effort and short replies use fewer tokens, and may
+        # answer less well: each agent's own setting unless you choose.
+        from PyQt6.QtCore import QProcess
+
+        from services.agent_provider import SHORT_REPLIES
+
+        def launched(effort, short):
+            driver = ClaudeCodeProvider(command=["claude"])
+            driver.effort, driver.short_replies = effort, short
+            folder = Path(self.directory.name)
+            with patch.object(QProcess, "start"):
+                driver.start(folder / "discovery.json", folder / "binding.json")
+            driver.deadline.stop()
+            arguments = driver.process.arguments()
+            driver.stopped = True
+            driver.deleteLater()
+            return arguments
+
+        plain = launched("", False)
+        self.assertNotIn("--effort", plain)
+        self.assertNotIn(
+            SHORT_REPLIES, plain[plain.index("--append-system-prompt") + 1]
+        )
+        chosen = launched("low", True)
+        self.assertEqual(chosen[chosen.index("--effort") + 1], "low")
+        self.assertIn(SHORT_REPLIES, chosen[chosen.index("--append-system-prompt") + 1])
+        # New chats get it from your settings.
+        values = {
+            "keep_agent_chats": False,
+            "chat_effort": "low",
+            "chat_replies": "short",
+        }
+        self.manager.registry.config = SimpleNamespace(
+            config_dir=Path(self.directory.name) / "settings",
+            get=lambda key, default=None: values.get(key, default),
+        )
+        self.chat()
+        self.assertEqual(
+            (self.drivers[-1].effort, self.drivers[-1].short_replies), ("low", True)
+        )
 
     def test_its_own_web_search_follows_the_mode(self):
         from browser import access_levels
@@ -320,8 +378,13 @@ class ClaudeCodeProviderTests(unittest.TestCase):
             )
         (event,) = self.service.store.recent_events(task, kinds=("agent.usage",))
         self.assertEqual(event.payload["billing"], "claude_plan")
+        # Round 13: its account names the plan ("Claude Max"), which the
+        # chat says; never who the account is.
+        self.assertEqual(event.payload["plan"], "Max")
+        for private in ("someone@example.com", "Synthetic Org"):
+            self.assertNotIn(private, json.dumps(event.payload))
         self.sidebar.refresh()
-        self.assertEqual(self.sidebar.state["billed"], "your Claude plan")
+        self.assertEqual(self.sidebar.state["billed"], "your Claude Max plan")
         self.assertTrue(self.sidebar.state["usage_parts"]["plan"])
         self.assertTrue(self.sidebar.state["usage_parts"]["billed"])
 
@@ -352,8 +415,9 @@ class ClaudeCodeProviderTests(unittest.TestCase):
         self.sidebar.refresh()
         before = self.sidebar.state["usage"]
         self.assertIn("$0.01", before)
-        # Whose money it is, said plainly.
-        self.assertEqual(self.sidebar.state["billed"], "your own Claude account")
+        # An agent that doesn't say what its use comes out of: nothing is
+        # guessed (the line says "plan not reported").
+        self.assertEqual(self.sidebar.state["billed"], "")
         # A reply under way: each model call's tokens count in as they come
         # (one call can come as several messages), its cost when it ends.
         driver = self.drivers[-1]

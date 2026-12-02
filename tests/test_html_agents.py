@@ -1061,7 +1061,7 @@ class HtmlAgentTests(unittest.TestCase):
                     "!document.getElementById('usage').hidden &&"
                     " document.getElementById('usage-text').textContent",
                 )
-                == "This chat: about $0.16 · 58k tokens"
+                == "This chat: about $0.16 · 58k tokens (plan not reported)"
             )
         )
         # Round 11: in plain words beside the tokens, what makes them grow.
@@ -1077,10 +1077,18 @@ class HtmlAgentTests(unittest.TestCase):
                 "Tokens measure the text"
             )
         )
-        self.assertEqual(
-            self.value(sidebar, "$('usage-detail').textContent"),
-            "About $0.16 at API prices, on your own account with its maker: your "
-            "plan's limits, or your bill if you pay as you go. Steed charges nothing.",
+        # Round 13: an agent that doesn't say what its use comes out of is
+        # not guessed at.
+        detail = self.value(sidebar, "$('usage-detail').textContent")
+        self.assertTrue(
+            detail.startswith("About $0.16 at API prices. Plan not reported: "), detail
+        )
+        self.assertTrue(
+            detail.endswith(
+                "didn't say which plan or account it uses (a plan's limits, or your "
+                "bill if you pay as you go). Steed charges nothing."
+            ),
+            detail,
         )
         # A reply under way: its tokens count in as they come, and the cost
         # says more is coming (round 9: "$0.08" stood still from 17k to 219k
@@ -1093,7 +1101,7 @@ class HtmlAgentTests(unittest.TestCase):
             self.wait_for(
                 lambda: (
                     self.value(sidebar, "$('usage-text').textContent")
-                    == "This chat: about $0.16 + … · 259k tokens"
+                    == "This chat: about $0.16 + … · 259k tokens (plan not reported)"
                 )
             )
             self.assertIn(
@@ -1104,7 +1112,7 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(
             lambda: (
                 self.value(sidebar, "$('usage-text').textContent")
-                == "This chat: about $0.16 · 58k tokens"
+                == "This chat: about $0.16 · 58k tokens (plan not reported)"
             )
         )
         # Mostly read again from the agent's cache: many tokens, little cost,
@@ -1118,7 +1126,8 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(
             lambda: (
                 self.value(sidebar, "$('usage-text').textContent")
-                == "This chat: about $0.16 (where reported) · 258k tokens"
+                == "This chat: about $0.16 (where reported) · 258k tokens (plan not "
+                "reported)"
             )
         )
         self.assertTrue(
@@ -1128,6 +1137,10 @@ class HtmlAgentTests(unittest.TestCase):
             )
         )
         self.assertIn("not from Steed", self.value(sidebar, "$('usage').title"))
+        self.assertIn(
+            "a plan or account it didn't report",
+            self.value(sidebar, "$('usage').title"),
+        )
         # Ask me before a chat passes $N: off until you choose an amount, and
         # offered in the cost line's menu (round 11: a link tucked inside the
         # details), as well as in Settings and tools.
@@ -1247,6 +1260,55 @@ class HtmlAgentTests(unittest.TestCase):
         self.click(sidebar, "send")
         self.wait_for(lambda: not self.value(sidebar, shown))
 
+    def test_a_long_chat_says_so_once_with_new_chat_beside_it(self):
+        # Round 13 (the user's call): past about 250k tokens, one quiet line
+        # where the chat passed it, never a limit or a question; a new chat
+        # is a click away.
+        window, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        notes = (
+            "[...document.querySelectorAll('.message.note')].map(n => n.textContent)"
+        )
+
+        def report(tokens):
+            self.service.store.record_event(
+                task, "agent.usage", {"input_tokens": tokens, "agent": "Codex"}
+            )
+            self.service.changed.emit()
+
+        report(200000)
+        self.wait_for(lambda: self.value(sidebar, "state.usage") == "200k tokens")
+        self.assertEqual(self.value(sidebar, notes), [])
+        report(60000)
+        said = (
+            "This chat has used 250k tokens. Long tasks re-read the whole chat "
+            "each step; a new chat starts small. New chat"
+        )
+        self.wait_for(lambda: self.value(sidebar, notes) == [said])
+        # Once: more of it says nothing more.
+        report(400000)
+        self.wait_for(lambda: self.value(sidebar, "state.usage") == "660k tokens")
+        self.assertEqual(self.value(sidebar, notes), [said])
+        # Its New chat starts one.
+        with patch.object(sidebar, "start_chat") as started:
+            self.value(
+                sidebar,
+                "document.querySelector('.message.note [data-action=new_chat]')"
+                ".click(); true",
+            )
+            self.wait_for(lambda: started.called)
+        # Your size, or never.
+        window.config.set("agent_long_chat_note", 0)
+        sidebar.refresh()
+        self.wait_for(lambda: self.value(sidebar, notes) == [])
+        window.config.set("agent_long_chat_note", 100000)
+        sidebar.refresh()
+        self.wait_for(
+            lambda: self.value(sidebar, notes) == [said.replace("250k", "100k")]
+        )
+        window.config.set("agent_long_chat_note", 250000)
+
     def test_the_cost_line_says_who_pays(self):
         # Round 10 (everyday): "This chat: about $0.35 · 77k tokens" made
         # every question feel like it cost money, and nothing said who pays.
@@ -1254,7 +1316,7 @@ class HtmlAgentTests(unittest.TestCase):
         task = self.connect_task(sidebar)
         self.wait_for(lambda: self.value(sidebar, "state.active"))
 
-        def used(billing, cost):
+        def used(billing, cost, plan=None):
             for tokens in (50000, 8000):
                 self.service.store.record_event(
                     task,
@@ -1264,6 +1326,7 @@ class HtmlAgentTests(unittest.TestCase):
                         "agent": "Claude Code",
                         **({"cost_usd": cost / 2} if cost else {}),
                         **({"billing": billing} if billing else {}),
+                        **({"plan": plan} if plan else {}),
                     },
                 )
             self.service.changed.emit()
@@ -1285,17 +1348,29 @@ class HtmlAgentTests(unittest.TestCase):
             "usage limits, with no price per question. Steed charges nothing.",
         )
         self.assertIn("its usage limits", self.value(sidebar, "$('usage').title"))
+        # Round 13: the plan's name, where the agent said it.
+        used("claude_plan", 0.16, plan="Max")
+        self.wait_for(
+            lambda: line() == "This chat: 116k tokens on your Claude Max plan"
+        )
+        self.assertTrue(
+            detail().startswith("About $0.32 at API prices, on your Claude Max plan:")
+        )
+        self.assertIn(
+            "It comes out of your Claude Max plan",
+            self.value(sidebar, "$('usage').title"),
+        )
         # With an API key: the price, and whose key it is billed to.
         used("anthropic_api", 0.16)
         self.wait_for(
             lambda: (
                 line()
-                == "This chat: about $0.32 · 116k tokens on your Anthropic API key"
+                == "This chat: about $0.48 · 174k tokens on your Anthropic API key"
             )
         )
         self.assertEqual(
             detail(),
-            "About $0.32 at API prices, on your Anthropic API key: billed to it as "
+            "About $0.48 at API prices, on your Anthropic API key: billed to it as "
             "you go. Steed charges nothing.",
         )
         # Codex with an API key reports tokens only: whose account, still.
@@ -1303,7 +1378,7 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(
             lambda: (
                 line()
-                == "This chat: about $0.32 (where reported) · 174k tokens on your "
+                == "This chat: about $0.48 (where reported) · 232k tokens on your "
                 "OpenAI API account"
             )
         )
@@ -1891,7 +1966,7 @@ class HtmlAgentTests(unittest.TestCase):
                     "browsing",
                     [
                         "What a browser chat needs (costs less)",
-                        "All of Claude Code's (skills, subagents, workflows)",
+                        "All of Claude Code's (skills, subagents, your MCP servers)",
                         "Your own list…",
                     ],
                 ],
@@ -1929,6 +2004,37 @@ class HtmlAgentTests(unittest.TestCase):
             sidebar._publish()
             self.wait_for(lambda: self.value(sidebar, "$('claude-tools-row').hidden"))
         window.config.set("claude_code_tools", "browsing")
+
+    def test_settings_and_tools_chooses_codexs_extras(self):
+        window, sidebar = self.loaded()
+        agents = [("codex", "Codex"), ("claude", "Claude Code")]
+        with patch.object(sidebar, "_agent_choices", return_value=agents):
+            sidebar._publish()
+            self.wait_for(lambda: self.value(sidebar, "!$('codex-extras-row').hidden"))
+            self.assertEqual(
+                self.value(
+                    sidebar,
+                    "[$('codex-extras').value, [...$('codex-extras').options].map(o => o.text)]",
+                ),
+                [
+                    "browsing",
+                    [
+                        "What a browser chat needs (costs less)",
+                        "All of Codex's (skills, goals, image making, plugin tips)",
+                    ],
+                ],
+            )
+            self.value(
+                sidebar,
+                "$('codex-extras').value = 'all';"
+                " $('codex-extras').dispatchEvent(new Event('change')); true",
+            )
+            self.wait_for(lambda: window.config.get("codex_extras") == "all")
+        # Without Codex set up, there is nothing to choose.
+        with patch.object(sidebar, "_agent_choices", return_value=agents[1:]):
+            sidebar._publish()
+            self.wait_for(lambda: self.value(sidebar, "$('codex-extras-row').hidden"))
+        window.config.set("codex_extras", "browsing")
 
     def test_the_chat_list_says_what_agents_used_so_far(self):
         _, sidebar = self.loaded()

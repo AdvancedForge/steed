@@ -133,7 +133,8 @@ class ActivityTests(unittest.TestCase):
         self.assertEqual({d.task_id for d in week}, {claude, codex})
         self.assertEqual(
             activity.agents_line(week),
-            "By assistant: Claude Code 43k tokens, $0.50; Codex 16k tokens.",
+            "By assistant: Claude Code 43k tokens, $0.50 (plan not reported); "
+            "Codex 16k tokens (plan not reported).",
         )
         self.assertAlmostEqual(activity.cost_on(self.store, date.today()), 0.5)
         self.assertEqual(activity.cost_on(self.store, date.today() - timedelta(1)), 0)
@@ -375,6 +376,14 @@ class ActivityTests(unittest.TestCase):
             plain_tool_names("Use `steed_browser_request_control` or `ls -la`."),
             "Use a request to use your tabs or `ls -la`.",
         )
+        # By its full name in a chat, with the connection's name (round 13:
+        # the same in every chat).
+        from services.claude_code_provider import CHAT_SERVER
+
+        self.assertEqual(
+            plain_tool_names(f"Via `mcp__{CHAT_SERVER}__steed_page_inspect`."),
+            "Via a look at the page.",
+        )
         for instructions in (CLAUDE, CODEX):
             self.assertIn(PLAIN_WORDS, instructions)
 
@@ -438,14 +447,16 @@ class ActivityTests(unittest.TestCase):
         # tokens added together (round 9: "Today $0.74 + 276k tokens").
         self.assertEqual(
             words["line"],
-            "Used today: Claude Code $0.74 · Codex 276k tokens on your ChatGPT plan"
-            "\nThis month: Claude Code $3.10 · Codex 276k tokens on your ChatGPT plan",
+            "Used today: Claude Code $0.74 (plan not reported) · Codex 276k tokens "
+            "on your ChatGPT plan\nThis month: Claude Code $3.10 (plan not reported)"
+            " · Codex 276k tokens on your ChatGPT plan",
         )
         self.assertEqual(
             words["detail"],
-            "Today: Claude Code $0.74 (688k tokens), Codex 276k tokens on your "
-            "ChatGPT plan. This month: Claude Code $3.10 (1.6M tokens), Codex 276k "
-            "tokens on your ChatGPT plan. Costs are what each assistant reported at "
+            "Today: Claude Code 688k tokens, $0.74 (plan not reported), Codex 276k "
+            "tokens on your ChatGPT plan. This month: Claude Code 1.6M tokens, $3.10 "
+            "(plan not reported), Codex 276k tokens on your ChatGPT plan. Costs are "
+            "what each assistant reported at "
             "API prices (on a plan they come out of its limits). Codex reports "
             "tokens, not dollars: on a plan (Codex's ChatGPT plan) they count "
             "toward its limits, with no price per question. Steed charges nothing "
@@ -454,16 +465,19 @@ class ActivityTests(unittest.TestCase):
         # Nothing today yet: this month's only.
         self.assertEqual(
             activity.spent_words(self.store, date(2026, 11, 21))["line"],
-            "This month: Claude Code $3.10 · Codex 276k tokens on your ChatGPT plan",
+            "This month: Claude Code $3.10 (plan not reported) · Codex 276k tokens "
+            "on your ChatGPT plan",
         )
         # All of the month today: one line. An assistant that didn't say what
-        # its tokens come out of says no price was reported.
+        # its tokens come out of says so (round 13: "not reported", never a
+        # guess).
         events[:] = []
         used(chat, today, input_tokens=9000, cost_usd=0.04, agent="Claude Code")
         used(other, today, input_tokens=55000, agent="Codex")
         self.assertEqual(
             activity.spent_words(self.store, today)["line"],
-            "Used today: Codex 55k tokens (no price reported) · Claude Code $0.04",
+            "Used today: Codex 55k tokens (plan not reported) · Claude Code $0.04 "
+            "(plan not reported)",
         )
         # Claude Code on a Claude plan: its tokens on the plan, as the chat's
         # line says it; the price at API rates only in the details (round 10:
@@ -488,6 +502,89 @@ class ActivityTests(unittest.TestCase):
                 "prices)."
             ),
             words["detail"],
+        )
+        # With the plan's name when the agent said it (round 13).
+        events[:] = []
+        used(
+            chat,
+            today,
+            input_tokens=600000,
+            output_tokens=88000,
+            cost_usd=0.74,
+            agent="Claude Code",
+            billing="claude_plan",
+            plan="Max",
+        )
+        used(other, today, input_tokens=55000, agent="Codex", billing="openai_api")
+        self.assertEqual(
+            activity.spent_words(self.store, today)["line"],
+            "Used today: Claude Code 688k tokens on your Claude Max plan · Codex 55k "
+            "tokens on your OpenAI API account",
+        )
+
+    def test_a_plan_is_named_only_as_the_agent_said_it(self):
+        # Round 13: "on your Claude Max plan" where the agent names its plan,
+        # the kind alone where it doesn't, "plan not reported" where it says
+        # nothing; never an account, and never a name it didn't give.
+        for billing, value, name in (
+            ("claude_plan", "Claude Max", "Max"),
+            ("claude_plan", "Claude Pro", "Pro"),
+            ("claude_plan", "Claude Team", "Team"),
+            ("claude_plan", "Claude API", None),
+            ("claude_plan", "someone@example.com", None),
+            ("chatgpt_plan", "plus", "Plus"),
+            ("chatgpt_plan", "prolite", "Pro Lite"),
+            ("chatgpt_plan", "unknown", None),
+            ("chatgpt_plan", None, None),
+            ("openai_api", "plus", None),
+        ):
+            with self.subTest(value=value):
+                self.assertEqual(activity.plan_name(billing, value), name)
+        self.assertEqual(
+            activity.billed_words("chatgpt_plan", "Plus"), "your ChatGPT Plus plan"
+        )
+        self.assertEqual(activity.billed_words("claude_plan"), "your Claude plan")
+        self.assertEqual(
+            activity.billed_words("claude_plan", "Plus"), "your Claude plan"
+        )
+        self.assertEqual(activity.billed_words(""), "")
+        # Agent Activity: each task's usage and the line per assistant say it
+        # the same way as the chat.
+        claude, codex, other = (self.store.create(t).task_id for t in "abc")
+        self.record(
+            claude,
+            "agent.usage",
+            input_tokens=58000,
+            cost_usd=0.16,
+            agent="Claude Code",
+            billing="claude_plan",
+            plan="Max",
+        )
+        self.record(
+            codex,
+            "agent.usage",
+            input_tokens=55000,
+            agent="Codex",
+            billing="chatgpt_plan",
+            plan="someone@example.com",
+        )
+        self.record(other, "agent.usage", input_tokens=9000, cost_usd=0.04, agent="X")
+        days = {d.task_id: d for d in activity.summarize(self.store, date.today())}
+        self.assertEqual(
+            activity.billed_line(days[claude]),
+            "58k tokens on your Claude Max plan ($0.16 at API prices)",
+        )
+        self.assertEqual(
+            activity.billed_line(days[codex]), "55k tokens on your ChatGPT plan"
+        )
+        self.assertEqual(
+            activity.billed_line(days[other]), "9,000 tokens, $0.04 (plan not reported)"
+        )
+        self.assertEqual(
+            activity.agents_line(days.values()),
+            "By assistant: Claude Code 58k tokens on your Claude Max plan ($0.16 at "
+            "API prices); Codex 55k tokens on your ChatGPT plan; X 9,000 tokens, "
+            "$0.04 (plan not reported).",
         )
 
     def test_bounds_cover_the_local_day_in_utc(self):

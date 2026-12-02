@@ -338,6 +338,14 @@ for line in sys.stdin:
             )
             assert json.loads(pipe.readline()) == {"connected": True}
             response = {"commands": [], "models": [], "account": {}}
+            if mode == "plan":
+                # Its account names the plan, beside who it is (which Steed
+                # never keeps).
+                response["account"] = {
+                    "email": "someone@example.com",
+                    "organization": "Synthetic Org",
+                    "subscriptionType": "Claude Max",
+                }
         elif request["subtype"] == "set_model":
             # Claude Code's own answer: the model it resolved, or an error.
             chosen = request.get("model") or "default"

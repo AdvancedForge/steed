@@ -323,11 +323,13 @@ if ($('link_rules')) {
 // (the same two as on Agent activity). A chat's "Ask me before it passes an
 // amount…" opens Settings here.
 let spendingIntent = null;
+// And the size a chat passes before its one-time note ("note").
+const SPENDING = [['chat_cost_ask', 'chat'], ['day_cost_alert', 'day'], ['long_chat_note', 'note']];
 function syncSpending(next) {
   const spending = next?.spending;
   if (!spending || !$('chat_cost_ask')) return;
-  for (const [id, kind] of [['chat_cost_ask', 'chat'], ['day_cost_alert', 'day']]) {
-    const select = $(id), choices = spending[kind + '_choices'], key = JSON.stringify(choices);
+  for (const [id, kind] of SPENDING) {
+    const select = $(id), choices = spending[kind + '_choices'] || [], key = JSON.stringify(choices);
     if (select.dataset.known !== key) {
       select.replaceChildren(...choices.map(([value, label]) => new Option(label, value)));
       select.dataset.known = key;
@@ -341,25 +343,29 @@ function syncSpending(next) {
   spendingIntent = next.intent_revision;
 }
 if ($('chat_cost_ask')) {
-  for (const [id, kind] of [['chat_cost_ask', 'chat'], ['day_cost_alert', 'day']])
+  for (const [id, kind] of SPENDING)
     $(id).addEventListener('change', () => command('spending', {kind, value: $(id).value}));
   const render = window.steedUI.render;
   window.steedUI.render = next => { const done = render(next); syncSpending(next); return done; };
 }
 
-// Agents → Quick jobs: your sidebar agent (the default), or another.
+// Agents → Quick jobs: your sidebar agent (the default), or another; and how
+// hard they think (as each agent is set, by default).
 function syncQuickJobs(next) {
-  const jobs = next?.quick_jobs, select = $('quick_jobs');
-  if (!jobs || !select) return;
-  const key = JSON.stringify(jobs.choices);
-  if (select.dataset.known !== key) {
-    select.replaceChildren(...jobs.choices.map(([value, label]) => new Option(label, value)));
-    select.dataset.known = key;
+  for (const id of ['quick_jobs', 'quick_effort', 'chat_effort', 'chat_replies']) {
+    const jobs = next?.[id], select = $(id);
+    if (!jobs || !select) continue;
+    const key = JSON.stringify(jobs.choices);
+    if (select.dataset.known !== key) {
+      select.replaceChildren(...jobs.choices.map(([value, label]) => new Option(label, value)));
+      select.dataset.known = key;
+    }
+    if (document.activeElement !== select) select.value = jobs.value;
   }
-  if (document.activeElement !== select) select.value = jobs.value;
 }
 if ($('quick_jobs')) {
-  $('quick_jobs').addEventListener('change', () => command('quick_jobs', {value: $('quick_jobs').value}));
+  for (const id of ['quick_jobs', 'quick_effort', 'chat_effort', 'chat_replies'])
+    if ($(id)) $(id).addEventListener('change', () => command(id, {value: $(id).value}));
   const render = window.steedUI.render;
   window.steedUI.render = next => { const done = render(next); syncQuickJobs(next); return done; };
 }

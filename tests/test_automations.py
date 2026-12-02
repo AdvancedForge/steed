@@ -140,6 +140,52 @@ class RunTests(unittest.TestCase):
         )
         self.assertTrue(service.get(item["id"])["last_run"])
 
+    def test_a_runs_ask_steps_keep_what_the_agent_used(self):
+        # Round 13: an automation's ask steps used tokens nothing showed; its
+        # run keeps what the agent reported, and Agent activity's row says it.
+        from datetime import date
+
+        from services import agent_activity
+
+        class Used(fixture.FakeOnce):
+            def __init__(self, command, prompt, parent=None, **_):
+                QObject.__init__(self, parent)
+
+                def answer():
+                    self.used.emit(
+                        {
+                            "agent": "Codex",
+                            "input_tokens": 14000,
+                            "output_tokens": 9,
+                            "billing": "chatgpt_plan",
+                            "plan": "Plus",
+                        }
+                    )
+                    self.answered.emit("Forty.")
+
+                QTimer.singleShot(0, answer)
+
+        service = self.automations()
+        item = service.add(
+            {
+                "name": "Price",
+                "steps": [
+                    {"do": "ask", "value": "What is the price?"},
+                    {"do": "ask", "value": "Is that cheap? {last}"},
+                ],
+            }
+        )
+        with (
+            patch("services.agent_once.agent_command", return_value=["fake"]),
+            patch("services.agent_once.AgentOnce", Used),
+        ):
+            service.run(item["id"], start="Kettle")
+            self.wait(lambda: self.outcomes)
+        (run,) = service.history(item["id"])
+        self.assertEqual(len(run["usage"]), 2)
+        (row,) = agent_activity.background(service, None, date.today())
+        self.assertEqual(row["usage"], "28k tokens on your ChatGPT Plus plan")
+
     def test_fetch_ask_your_assistant_then_hand_it_to_an_agent(self):
         site = self.serve()
         service = self.automations()

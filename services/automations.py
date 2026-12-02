@@ -475,6 +475,7 @@ class Automations(QObject):
             # What it ended with, as written (History shows it to read).
             "result": str(run.get("last") or "").strip()[:RESULT_CHARS],
             "steps": run["log"],
+            **({"usage": run["usage"][:50]} if run.get("usage") else {}),
         }
         kept = self.runs.get(item["id"], [])
         kept = (kept if isinstance(kept, list) else [])[-(RUNS_KEPT - 1) :]
@@ -866,6 +867,10 @@ class Automations(QObject):
         asking = AgentOnce(command, prompt, self)
 
         current = self.running
+        # What its agent reported using, kept with the run (Agent activity).
+        asking.used.connect(
+            lambda report: current.setdefault("usage", []).append(report)
+        )
 
         def answered(text):
             asking.deleteLater()

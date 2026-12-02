@@ -177,6 +177,40 @@ class WatchTests(unittest.TestCase):
         self.assertEqual(saved["last_text"], "Price: $44")
         self.assertEqual(saved["last_summary"], "The price dropped to $44.")
 
+    def test_a_look_keeps_what_its_agent_used_for_agent_activity(self):
+        # Round 13: a watch's agent used tokens nothing showed; each look
+        # keeps what it reported, and Agent activity's row says it with
+        # whose plan (not reported here: Codex says that only in a chat).
+        from datetime import date
+
+        from services import agent_activity
+
+        agent_activity._REPORTED.clear()
+        fake = [
+            sys.executable,
+            str(Path(__file__).parent / "fixtures" / "fake_json_agent.py"),
+            "codex",
+            "NOTIFY: The price dropped to $44.",
+        ]
+        watch = self.service.add(
+            self.url, "global", "Kettle", "under $50", "#price", "Price: $59", "hourly"
+        )
+        with patch.object(agent_once, "agent_commands", return_value={"fake": fake}):
+            Shop.price = "44"
+            self.look(watch)
+        self.assertEqual(self.fired, ["The price dropped to $44."])
+        (look,) = self.service.list()[0]["history"][-1:]
+        self.assertEqual(look["usage"]["input_tokens"], 14000)
+        (row,) = agent_activity.background(None, self.service, date.today())
+        self.assertEqual(row["usage"], "14k tokens (plan not reported)")
+        # Its looks add up.
+        Shop.price = "40"
+        with patch.object(agent_once, "agent_commands", return_value={"fake": fake}):
+            self.look(watch)
+        (row,) = agent_activity.background(None, self.service, date.today())
+        self.assertEqual(row["usage"], "28k tokens (plan not reported)")
+        agent_activity._REPORTED.clear()
+
     def test_without_an_agent_any_change_is_reported_and_noise_is_ignored(self):
         part = self.service.add(
             self.url, "global", "Kettle", "", "#price", "Price: $59"

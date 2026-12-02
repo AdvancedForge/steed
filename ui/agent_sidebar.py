@@ -8,10 +8,11 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QDockWidget
 
 from services.agent_activity import (
-    BILLING,
     CHAT_COST_ASK,
+    billed_words,
     chat_cost_ask,
     chat_total,
+    tokens_text,
     usage_line,
     usage_parts,
 )
@@ -76,14 +77,6 @@ PAGE_KEEP_MS = 60000
 def dollars(value):
     """$1, or $0.25 for an amount with cents."""
     return f"${value:.0f}" if float(value).is_integer() else f"${value:.2f}"
-
-
-def whose_account(agent):
-    """Whose account an agent's use comes out of, as a person would say it."""
-    return {
-        "claude": "your own Claude account",
-        "codex": "your own ChatGPT or OpenAI account",
-    }.get(agent, "your own account with its maker")
 
 
 _AGENT_MODELS = {
@@ -884,6 +877,7 @@ class AgentSidebar(QDockWidget):
             "page_offer": {"value"},
             "rest_minutes": {"value"},
             "claude_tools": {"value"},
+            "codex_extras": {"value"},
             "drop_attached": {"value"},
             "open_link": {"value"},
         }
@@ -986,6 +980,8 @@ class AgentSidebar(QDockWidget):
             self.set_rest_minutes(command["value"])
         elif action == "claude_tools" and isinstance(command["value"], str):
             self.set_claude_tools(command["value"])
+        elif action == "codex_extras" and isinstance(command["value"], str):
+            self.set_codex_extras(command["value"])
         elif action == "drop_attached" and isinstance(command["value"], str):
             self.drop_attached(command["value"])
         elif action == "open_link" and isinstance(command["value"], str):
@@ -1155,6 +1151,7 @@ class AgentSidebar(QDockWidget):
             page_offers=[list(choice) for choice in PAGE_OFFERS],
             **self._rest_state(),
             **self._claude_tools_state(choices),
+            **self._codex_extras_state(choices),
             # Another agent's conversation this chat carries on: it goes with
             # your next message (its agent's name, or None).
             carried=(self._carried.get(self._task_id) or (None,))[0],
@@ -1505,8 +1502,10 @@ class AgentSidebar(QDockWidget):
             usage=usage_line(used),
             # The same, apart: worded as tokens and the price list's cost.
             usage_parts=usage_parts(used),
-            # Where the agent said (Codex: a ChatGPT plan or an API key).
-            billed=BILLING.get(used.billing) or whose_account(self.chat_agent(task_id)),
+            # What it comes out of, where the agent said (a Claude or ChatGPT
+            # plan, with its name when it said it, or an API key); "" when it
+            # didn't say, and the line says "plan not reported".
+            billed=billed_words(used.billing, used.plan),
             cost_held=self._cost_held(task_id),
         )
         quiet = self._quiet(task_id, counts["pending"], state["agent_name"])
@@ -1589,6 +1588,7 @@ class AgentSidebar(QDockWidget):
             )
         notes += self._reads_out_of_sight(task_id, name, said)
         notes += self._stopped_replies(task_id, name)
+        notes += self._long_chat_line(task_id)
         return [
             {key: value for key, value in m.items() if key != "sequence"}
             for m in sorted(messages + notes, key=lambda m: m["sequence"])
@@ -1617,6 +1617,32 @@ class AgentSidebar(QDockWidget):
                 "sequence": event.sequence,
             }
             for event in events
+        ]
+
+    def _long_chat_line(self, task_id):
+        """Once, where the chat passed the size you chose (250k tokens until
+        you choose): a quiet line that long tasks read it all again at each
+        step, with New chat beside it. Never a limit or a question."""
+        from services.agent_activity import long_chat_note, long_chat_passed
+
+        tokens = long_chat_note(self._config())
+        try:
+            passed = long_chat_passed(self.service.store, task_id, tokens)
+        except _ERRORS:
+            passed = None
+        if passed is None:
+            return []
+        return [
+            {
+                "id": f"long-{passed}",
+                "role": "note",
+                "text": f"This chat has used {tokens_text(tokens)}. Long tasks "
+                "re-read the whole chat each step; a new chat starts small.",
+                "state": "complete",
+                "delivery": "",
+                "sequence": passed,
+                "new_chat": True,
+            }
         ]
 
     def _reads_out_of_sight(self, task_id, name, said):
@@ -2440,6 +2466,27 @@ class AgentSidebar(QDockWidget):
             "claude_tools": "own" if isinstance(chosen, list) else chosen,
             "claude_tools_choices": offered,
         }
+
+    def _codex_extras_state(self, choices):
+        """Codex's extras for new chats, to choose in Settings and tools
+        (only when Codex is one of your agents)."""
+        from services.codex_provider import EXTRAS, chosen_extras
+
+        if "codex" not in dict(choices):
+            return {"codex_extras": "", "codex_extras_choices": []}
+        return {
+            "codex_extras": chosen_extras(self._config()),
+            "codex_extras_choices": [list(choice) for choice in EXTRAS],
+        }
+
+    def set_codex_extras(self, value):
+        """What Codex brings to new chats besides its tools (EXTRAS)."""
+        from services.codex_provider import CODEX_EXTRAS, EXTRAS
+
+        config = self._config()
+        if config is not None and value in dict(EXTRAS):
+            config.set(CODEX_EXTRAS, value)
+        self._publish()
 
     def set_claude_tools(self, value):
         """What Claude Code brings to new chats: one of TOOL_SETS, or Your

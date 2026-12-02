@@ -22,13 +22,13 @@ from services.agent_activity import (
     OTHER_AMOUNT,
     agents_line,
     background,
+    billed_line,
     permissions_line,
     set_spending,
     spending,
     summarize,
     task_line,
     totals_line,
-    usage_line,
 )
 from ui.html_dialog import HtmlSettingsDialog
 
@@ -229,7 +229,7 @@ class ActivityDialog(HtmlSettingsDialog):
             if last != when:
                 when += "–" + last
             for column, text in enumerate(
-                (other["title"], when, other["line"], "", "")
+                (other["title"], when, other["line"], "", other.get("usage", ""))
             ):
                 item = QTableWidgetItem(text)
                 if column == 2 and other.get("full"):
@@ -249,7 +249,7 @@ class ActivityDialog(HtmlSettingsDialog):
             if last != when:
                 when += "–" + last
             for column, text in enumerate(
-                (title, when, task_line(day), permissions_line(day), usage_line(day))
+                (title, when, task_line(day), permissions_line(day), billed_line(day))
             ):
                 item = QTableWidgetItem(text)
                 item.setData(Qt.ItemDataRole.UserRole, day.task_id)

@@ -318,10 +318,12 @@ class AgentProviderTests(unittest.TestCase):
         )
         (event,) = self.service.store.recent_events(task, kinds=("agent.usage",))
         self.assertEqual(event.payload["billing"], "chatgpt_plan")
+        # Round 13: the plan's name ("plus": Plus) goes with it, never the
+        # e-mail.
+        self.assertEqual(event.payload["plan"], "Plus")
         self.assertNotIn("example.com", json.dumps(event.payload))
-        self.assertNotIn("plus", json.dumps(event.payload))
         self.sidebar.refresh()
-        self.assertEqual(self.sidebar.state["billed"], "your ChatGPT plan")
+        self.assertEqual(self.sidebar.state["billed"], "your ChatGPT Plus plan")
         self.assertTrue(self.sidebar.state["usage_parts"]["plan"])
         self.assertEqual(self.sidebar.state["usage_parts"]["cost"], "")
 
@@ -604,6 +606,77 @@ class AgentProviderTests(unittest.TestCase):
         self.assertIn('web_search="disabled"', off)
         self.assertEqual(off[off.index('web_search="disabled"') - 1], "-c")
         self.assertLess(off.index('web_search="disabled"'), off.index("app-server"))
+
+    def test_codex_leaves_out_what_a_browser_chat_does_not_use(self):
+        # Round 13, measured in round 12's sessions: every request carried
+        # Codex's skills list (5,865 characters), plugins to install (1,773),
+        # goals (2,975) and image making (2,548), none of which a browser chat
+        # uses. Launch overrides only: the person's config files stay as
+        # they are.
+        from services.codex_provider import chosen_extras
+
+        lean = self.launched(CodexProvider, True)
+        for override in (
+            "skills.include_instructions=false",
+            "features.tool_suggest=false",
+            "features.goals=false",
+            "features.image_generation=false",
+        ):
+            self.assertIn(override, lean)
+            self.assertEqual(lean[lean.index(override) - 1], "-c")
+            self.assertLess(lean.index(override), lean.index("app-server"))
+        # Its tools for files, commands, the web and your apps stay.
+        self.assertFalse(any(a.startswith("features.apps") for a in lean))
+        self.assertFalse(any(a.startswith("features.plugins") for a in lean))
+        # All of Codex's: as it is in a terminal.
+        driver = CodexProvider(command=["agent-program"])
+        driver.extras = "all"
+        folder = Path(self.directory.name)
+        with patch.object(QProcess, "start"):
+            driver.start(folder / "discovery.json", folder / "binding.json")
+        driver.deadline.stop()
+        everything = driver.process.arguments()
+        driver.stopped = True
+        driver.deleteLater()
+        self.assertFalse(any(a.startswith("skills.") for a in everything))
+        self.assertFalse(any(a.startswith("features.goals") for a in everything))
+        # The choice, as saved (anything else is the default), and new chats
+        # get it from your settings.
+        for saved, chosen in ((None, "browsing"), ("all", "all"), ("x", "browsing")):
+            config = SimpleNamespace(
+                get=lambda key, default=None, v=saved: v or default
+            )
+            self.assertEqual(chosen_extras(config), chosen)
+        values = {"codex_extras": "all"}
+        self.manager.registry.config = SimpleNamespace(
+            config_dir=Path(self.directory.name) / "settings",
+            get=lambda key, default=None: values.get(key, default),
+        )
+        self.chat()
+        self.assertEqual(self.drivers[-1].extras, "all")
+
+    def test_codex_thinks_and_answers_as_you_chose(self):
+        # Round 13: Settings → Agents → Chats; Codex's own setting until then.
+        from services.agent_provider import SHORT_REPLIES
+
+        plain = self.launched(CodexProvider, True)
+        self.assertFalse(any("model_reasoning_effort" in a for a in plain))
+        self.assertFalse(any("model_verbosity" in a for a in plain))
+        driver = CodexProvider(command=["agent-program"])
+        driver.effort, driver.short_replies = "low", True
+        folder = Path(self.directory.name)
+        with patch.object(QProcess, "start"):
+            driver.start(folder / "discovery.json", folder / "binding.json")
+        driver.deadline.stop()
+        chosen = driver.process.arguments()
+        for override in ('model_reasoning_effort="low"', 'model_verbosity="low"'):
+            self.assertEqual(chosen[chosen.index(override) - 1], "-c")
+        sent = []
+        driver._request = lambda method, params, _then: sent.append(params)
+        driver._config({"config": {}})
+        self.assertIn(SHORT_REPLIES, sent[0]["developerInstructions"])
+        driver.stopped = True
+        driver.deleteLater()
 
     def test_chats_follow_the_own_web_search_setting(self):
         from browser import access_levels

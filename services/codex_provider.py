@@ -12,9 +12,11 @@ from uuid import uuid4
 
 from PyQt6.QtCore import QProcess, QTimer, pyqtSignal
 
+from services.agent_activity import plan_name, remember_billing
 from services.agent_provider import (
     CHAT_BASICS,
     PLAIN_WORDS,
+    SHORT_REPLIES,
     STEED_ROUTES,
     AgentProvider,
     signin_problem,
@@ -33,6 +35,8 @@ from services.tab_reading import PAGE_RULE
 INSTRUCTIONS = CHAT_BASICS + STEED_ROUTES + PAGE_RULE + PLAIN_WORDS
 
 LINE_LIMIT = 1024 * 1024
+# Steed's connection in a chat (see CodexProvider.server_name).
+CHAT_SERVER = "steed_chat"
 
 
 def runtime_name(value):
@@ -79,13 +83,44 @@ def calling_steed(server):
     )
 
 
-def launch_settings(own_web_search=True):
+# What Codex brings to a Steed chat besides its tools for files, commands,
+# the web and your apps (Settings and tools → Codex's extras; config
+# codex_extras). Each is described in every request a chat makes, and a
+# browser chat uses none of them (round 13, measured in round 12's sessions):
+# its skills' list (5,865 characters), plugins to install (1,773), goals that
+# carry on by themselves (2,975) and image making, whose pictures a Steed
+# chat doesn't show (2,548): about 2,700 tokens a request in all. "all" keeps
+# them. Only these launch overrides: your own config files are never touched.
+CODEX_EXTRAS = "codex_extras"
+EXTRAS = (
+    ("browsing", "What a browser chat needs (costs less)"),
+    ("all", "All of Codex's (skills, goals, image making, plugin tips)"),
+)
+LEAN_SETTINGS = {
+    "skills.include_instructions": False,
+    "features.tool_suggest": False,
+    "features.goals": False,
+    "features.image_generation": False,
+}
+
+
+def chosen_extras(config):
+    """What Codex brings to new chats besides its tools: "browsing" (the
+    default) or "all"."""
+    value = config.get(CODEX_EXTRAS, "browsing") if config is not None else None
+    return value if value in dict(EXTRAS) else "browsing"
+
+
+def launch_settings(own_web_search=True, extras="all"):
     # Steed is a communication/tool provider. Preserve the user's native Codex
     # sandbox, approvals, tools, connectors and runtime settings, except its
-    # own web search when you turned that off in Agent permissions.
+    # own web search when you turned that off in Agent permissions, and the
+    # extras a browser chat doesn't use (LEAN_SETTINGS) unless you keep them.
     settings = {"features.code_mode_host": True}
     if not own_web_search:
         settings["web_search"] = "disabled"
+    if extras != "all":
+        settings.update(LEAN_SETTINGS)
     return settings
 
 
@@ -118,8 +153,9 @@ class CodexProvider(AgentProvider):
         require_owner_thread(self)
         self.turn_usage = {}  # This turn's tokens so far (thread/tokenUsage).
         # What its use comes out of (account/read's kind): "chatgpt_plan",
-        # "openai_api", or None when Codex didn't say.
+        # "openai_api", or None when Codex didn't say; and its plan's name.
         self.billing = None
+        self.plan = None
         self.command = command
         self.environment = environment
         self.model = model
@@ -129,6 +165,12 @@ class CodexProvider(AgentProvider):
         self.workdir = None
         # Codex's own web search (Agent permissions; on by default).
         self.own_web_search = True
+        # What it brings besides its tools (chosen_extras).
+        self.extras = "browsing"
+        # How hard it thinks ("": its own setting) and whether replies are
+        # kept short (Settings → Agents → Chats).
+        self.effort = ""
+        self.short_replies = False
         # Its reply was stopped on purpose (Pause All Agents).
         self.interrupting = False
         self.resume_thread = None
@@ -165,7 +207,10 @@ class CodexProvider(AgentProvider):
         self.stopped = False
         self.started = False
         # Keep flattened MCP tool names below the provider's 64-character limit.
-        self.server_name = "steed_" + uuid4().hex[:12]
+        # The same in every chat unless your own Codex config has a server
+        # of that name: Steed's instructions name it, and the same words in
+        # every chat let a new one read the prompt cache others wrote.
+        self.server_name = CHAT_SERVER
         self.deadline = QTimer(self)
         self.deadline.setInterval(1000)
         self.deadline.timeout.connect(self._timeouts)
@@ -187,7 +232,11 @@ class CodexProvider(AgentProvider):
             if self.keep and self.workdir is not None
             else Path(binding_file).parent
         )
-        settings = launch_settings(self.own_web_search)
+        settings = launch_settings(self.own_web_search, self.extras)
+        if self.effort:
+            settings["model_reasoning_effort"] = self.effort
+        if self.short_replies:
+            settings["model_verbosity"] = "low"
         arguments = [] if self.command is None else list(self.command[1:])
         arguments.append("--no-daemon")
         for key, value in settings.items():
@@ -241,17 +290,30 @@ class CodexProvider(AgentProvider):
         account = result.get("account")
         kind = account.get("type") if isinstance(account, dict) else None
         self.billing = {"chatgpt": "chatgpt_plan", "apiKey": "openai_api"}.get(kind)
+        # And the plan's name ("plus": Plus), never the e-mail beside it.
+        self.plan = (
+            plan_name("chatgpt_plan", account.get("planType"))
+            if self.billing == "chatgpt_plan"
+            else None
+        )
         self._request("config/read", {"includeLayers": False}, self._config)
 
     def _billed(self):
-        """What a usage report says its tokens come out of, when known."""
-        return {"billing": self.billing} if self.billing else {}
+        """What a usage report says its tokens come out of, when known, with
+        the plan's name when it is on one."""
+        if not self.billing:
+            return {}
+        remember_billing(self.agent_name, self.billing, self.plan)
+        return {"billing": self.billing, **({"plan": self.plan} if self.plan else {})}
 
     def _config(self, result):
         # Inspect names only. Never log or persist account/configuration contents.
         inherited = result["config"].get("mcp_servers", {})
         if not isinstance(inherited, dict) or len(inherited) > 256:
             raise ValueError("Invalid Codex configuration")
+        if self.server_name in inherited:
+            # Yours has the name: this chat's own, as before.
+            self.server_name = "steed_" + uuid4().hex[:12]
         config = launch_settings()
         servers = {}
         servers[self.server_name] = {
@@ -294,7 +356,8 @@ class CodexProvider(AgentProvider):
             "model": self.model,
             "developerInstructions": INSTRUCTIONS
             + calling_steed(self.server_name)
-            + ("" if self.own_web_search else NO_OWN_SEARCH),
+            + ("" if self.own_web_search else NO_OWN_SEARCH)
+            + (SHORT_REPLIES if self.short_replies else ""),
         }
         if self.resume_thread is not None:
             self._request(

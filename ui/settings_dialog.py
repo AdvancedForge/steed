@@ -11,7 +11,14 @@ from browser import search_keywords
 from browser.config import DEFAULT_SEARCH_ENGINE, Config
 from browser.utils import sanitize_profile_name
 from browser.webengine import user_agent_mismatch
-from services.agent_activity import COST_MOST, OTHER_AMOUNT, set_spending, spending
+from services.agent_activity import (
+    COST_MOST,
+    OTHER_AMOUNT,
+    long_chat_choices,
+    set_long_chat_note,
+    set_spending,
+    spending,
+)
 from ui.html_surface import HtmlSurface
 
 DEFAULTS = {
@@ -230,7 +237,12 @@ class SettingsDialog(QDialog):
             "default_browser": self._default_browser,
             # Agents → Spending: ask before a chat passes an amount, and a
             # day's alert (the same two as on Agent activity).
-            "spending": spending(self.config),
+            # And the note in a chat that passes a size (long_chat_choices).
+            "spending": {
+                **spending(self.config),
+                "note": long_chat_choices(self.config)["value"],
+                "note_choices": long_chat_choices(self.config)["choices"],
+            },
             # General → Search keywords: [[keyword, name, yours]].
             "search_keywords": [
                 [keyword, name, yours]
@@ -238,6 +250,10 @@ class SettingsDialog(QDialog):
             ],
             # Agents → Quick jobs: your sidebar agent ("") or another.
             "quick_jobs": self._quick_jobs(),
+            # And how hard they think (the agent's own setting by default).
+            "quick_effort": self._quick_effort(),
+            # Agents → Chats: how hard new chats think, how long they answer.
+            **self._chat_choices(),
             # Agents → How much agents ask first: [[mode, label, what it means]].
             "agent_mode": self._agent_mode(),
         }
@@ -275,6 +291,28 @@ class SettingsDialog(QDialog):
             # Cancelled or not, the menu shows what is set now.
             self._asking_mode = ""
         self.refresh()
+
+    def _chat_choices(self):
+        from services import agent_provider
+
+        return {
+            "chat_effort": {
+                "value": agent_provider.chat_effort(self.config),
+                "choices": [list(choice) for choice in agent_provider.EFFORTS],
+            },
+            "chat_replies": {
+                "value": "short" if agent_provider.short_replies(self.config) else "",
+                "choices": [list(choice) for choice in agent_provider.REPLIES],
+            },
+        }
+
+    def _quick_effort(self):
+        from services import agent_once
+
+        return {
+            "value": agent_once.quick_effort(self.config),
+            "choices": [list(choice) for choice in agent_once.EFFORTS],
+        }
 
     def _quick_jobs(self):
         from services import agent_once
@@ -392,7 +430,22 @@ class SettingsDialog(QDialog):
         )
 
     def _set_spending(self, kind, value):
-        """One of the two amounts, from its list or typed (Other amount…)."""
+        """One of the two amounts, from its list or typed (Other amount…), or
+        the size a chat passes before its note ("note")."""
+        if kind == "note":
+            if value == OTHER_AMOUNT:
+                from ui.prompts import InputDialog
+
+                value, ok = InputDialog.getText(
+                    self.window,
+                    "Your own size",
+                    "A number of tokens, such as 300k or 2M:",
+                )
+                if not ok:
+                    return
+            if not set_long_chat_note(self.config, value):
+                raise ValueError("Choose a number of tokens, such as 300k or 2M.")
+            return
         if value == OTHER_AMOUNT:
             from ui.prompts import InputDialog
 
@@ -741,6 +794,9 @@ class SettingsDialog(QDialog):
             "make_default": set(),
             "spending": {"kind", "value"},
             "quick_jobs": {"value"},
+            "quick_effort": {"value"},
+            "chat_effort": {"value"},
+            "chat_replies": {"value"},
             "agent_mode": {"value"},
         }
         if (
@@ -871,6 +927,25 @@ class SettingsDialog(QDialog):
                 self._review = None
             elif action == "spending":
                 self._set_spending(command["kind"], command["value"])
+                self._notice = "Saved."
+            elif action in ("chat_effort", "chat_replies"):
+                from services import agent_provider
+
+                offered = (
+                    agent_provider.EFFORTS
+                    if action == "chat_effort"
+                    else agent_provider.REPLIES
+                )
+                if command["value"] not in dict(offered):
+                    raise ValueError("Choose one of the offered answers.")
+                self.config.set(action, command["value"])
+                self._notice = "Saved. New chats start with it."
+            elif action == "quick_effort":
+                from services import agent_once
+
+                if command["value"] not in dict(agent_once.EFFORTS):
+                    raise ValueError("Choose how hard quick jobs think.")
+                self.config.set(agent_once.QUICK_EFFORT, command["value"])
                 self._notice = "Saved."
             elif action == "quick_jobs":
                 from services import agent_once

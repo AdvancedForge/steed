@@ -888,7 +888,31 @@ approval policy. It enables the bundled code runtime used by newer models and
 adds one task-bound Steed MCP connection. Codex can research, code and use its
 own integrations independently of Steed. Its normal capabilities are governed by
 Codex's settings; Steed is a communication and browser-tool provider, not an OS
-sandbox around the external agent. An installed native runtime is a trusted local
+sandbox around the external agent.
+
+**Chats** (Settings → Agents → Chats; `chat_effort` and `chat_replies` in
+`config.json`) chooses how hard new Claude Code and Codex chats think and how
+long they answer: **As each agent is set** and **As each agent writes them**
+until you choose, or **Briefly (low effort, costs less)**, medium or high
+(Claude Code's `--effort`, Codex's `model_reasoning_effort`), and **Short (a
+few sentences, costs less)** (a line in their instructions, and Codex's
+`model_verbosity="low"`). Thinking is billed as output, so less effort and
+shorter replies use fewer tokens, and may answer less well: never the default.
+
+**Codex's extras** (Settings and tools; `codex_extras` in `config.json`) chooses
+what else Codex brings to new chats. Each is described in every request a chat
+makes, and a browser chat uses none of them, so **What a browser chat needs
+(costs less)**, the default, starts Codex with launch overrides that leave them
+out: its skills' list (`-c skills.include_instructions=false`, 5,865 characters
+in round 12's sessions), plugins it would suggest installing
+(`features.tool_suggest=false`, 1,773), goals that carry on by themselves
+(`features.goals=false`, 2,975) and image making, whose pictures a Steed chat
+doesn't show (`features.image_generation=false`, 2,548): about 2,700 tokens a
+request in all. Its tools for files, commands and the web, your apps and your
+MCP servers stay. **All of Codex's** starts it as it is in a terminal. Steed
+never changes Codex's own config files. Codex's own instructions (about 21,000
+characters) and its subagent tools aren't something a launch override can leave
+out. An installed native runtime is a trusted local
 program with the same access it normally has outside this browser.
 
 The dedicated task-bound Steed server uses Codex's `approve` tool-admission mode.
@@ -998,8 +1022,14 @@ Install [Claude Code](https://docs.claude.com/en/docs/claude-code) and sign in b
 running `claude` once. Choose **Claude Code** next to **Start** (or in **Settings
 and tools → Agent for new chats**), optionally with Fable, Opus, Sonnet, Haiku
 or a model name of your own, then start a chat. Steed runs `claude -p` with the stream-json protocol and adds only
-a bound Steed MCP server; your Claude Code settings, other MCP servers and
-permission rules stay in effect.
+a bound Steed MCP server; your Claude Code settings and permission rules stay
+in effect. With the default tools (below) a chat also leaves out your other MCP
+servers (`--strict-mcp-config`: their instructions and tools went in every
+request, 4,786 tokens on a computer with Claude's apps and a few plugins
+connected) and Claude Code's auto memory (`CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`:
+864 tokens of instructions a request, and each chat has a folder of its own, so
+it never recalled a note in another chat). **All** and **Your own list…** keep
+both. Your own CLAUDE.md instructions and hooks still load.
 
 **Claude Code's tools** (Settings and tools; `claude_code_tools` in
 `config.json`) chooses what Claude Code brings to new chats. Each of its tools
@@ -1015,19 +1045,30 @@ line (round 9: Claude Code asked to run jq and python to search a page Steed
 had sent it whole); its Read and Grep still read what it saved. Choose **All**
 or **Your own list…** with Bash in it to let a chat run commands (each asks,
 or **Allow all commands for this chat**).
-**All of Claude Code's (skills, subagents, workflows)** runs it as it is in a
-terminal. **Your own list…** takes its tool names, separated by commas (add
+**All of Claude Code's (skills, subagents, your MCP servers)** runs it as it
+is in a terminal. **Your own list…** takes its tool names, separated by commas (add
 `Skill` for your skills, `Agent` for subagents); its tool search is always
 kept, since without it every Steed tool's description would go in each request.
+Steed's page tools (`browser.read_tab` and its status) are marked always
+loaded (`anthropic/alwaysLoad`), so a page question calls them in its first
+request: round 12's everyday chat spent a whole request (15,338 tokens) on the
+tool search only to load `read_tab`. The rest of Steed's tools wait behind the
+tool search; the two cost about 700 tokens a request. Steed's connection has the
+same name in every chat (`steed_chat`; Codex takes a name of its own only if
+your Codex config already has one by that name), so the tools and instructions
+at the start of each request are the same from chat to chat and a new chat's
+first request reads the prompt cache the last one wrote (round 12: 5,890
+tokens read rather than written, when another chat had run within the hour).
 
 What Steed tells its own chats is short for the same reason: the Steed
 connection's guide for a chat (`CHAT_INSTRUCTIONS` in `agent_mcp.py`: which
 tool is for what, waiting for decisions, asking the person, page text being
-data) is about 1,200 characters, against about 7,000 for outside agents (Claude
+data) is about 1,450 characters, against about 7,000 for outside agents (Claude
 Code used to cut that one at about 4,100, and Codex adds it to every Steed
 tool's description it looks up); Claude Code's and Codex's own instructions
-from Steed are about 1,300 and 1,600 (`CHAT_BASICS` in
-`services/agent_provider.py`). Each tool's description says what it needs.
+from Steed are about 1,350 and 1,650 (`CHAT_BASICS` in
+`services/agent_provider.py`, with the page rule said once, shortly), and
+`browser.read_tab`'s description, in every Claude Code request, about 800. Each tool's description says what it needs.
 Codex is also told how its own code calls Steed's tools in that chat
 (`tools.mcp__steed_…__steed_browser_read_tab({request_id, url, offset})`):
 round 9's Codex spent a whole model call on each page question that read on
@@ -1037,6 +1078,15 @@ tokens; 20,702 of 68,391). It is told to print a tool's answer as
 second time (the rest of a PCMag page was 13,220 characters for 6,576 of
 answer, carried in every later call of the chat).
 `tests/test_agent_prompt_size.py` keeps them within those sizes.
+
+**A wrong call says how to make it.** A call whose arguments don't fit the
+tool is answered by Steed's connection itself, in one line that says what was
+wrong and how to call it, as Steed's own refusals are (`invalid_arguments`):
+"Wrong arguments for steed_page_navigate: url is not one of its arguments. Call
+it with {session_id, snapshot_id, target_id} from page.inspect (it follows a
+link; to open an address use session.navigate)." Round 12's 970k-token Codex
+chat made 7 such calls in 22, each a request re-reading about 40k tokens,
+after the MCP library's bare "Input validation error: 'url' was unexpected".
 
 **A page sent again.** Asking about the same page again in a chat (an `@`
 question after Ask Agent ▸ About This Page, or the page attached a second time)
@@ -1860,8 +1910,11 @@ are the chat's: a model call Codex reports after its reply ended counts with
 that reply, not as one still under way.
 
 **One day** or **A week** switches between a day and the seven days to it; a
-line under the totals adds usage up per assistant ("Claude Code 43k tokens,
-$0.50; Codex 16k tokens"). **Tell me when a day's reported cost passes** ($1 to
+line under the totals adds usage up per assistant, with what each one's use
+comes out of as the chat says it ("Claude Code 43k tokens on your Claude Max
+plan ($0.50 at API prices); Codex 16k tokens (plan not reported)"), and each
+row's usage says the same ("58k tokens on your Claude Max plan ($0.16 at API
+prices)", "116k tokens, $0.32 on your Anthropic API key"). **Tell me when a day's reported cost passes** ($1 to
 $20, or Never; $5 until you choose, config `agent_cost_alert`; a limit set
 another way shows as its amount, "(yours)") sends a desktop
 notification and a status-bar note the first time a day's reported cost goes
@@ -1873,18 +1926,23 @@ In the chat itself, the status card at the top says in one short line what
 its agent reported using so far in this chat, and whose account it comes out
 of when the agent says. Claude Code says whether it is signed in with
 claude.ai or uses an API key (its `apiKeySource`; Steed keeps only which):
-on a Claude plan the line reads "This chat: 77k tokens on your Claude plan",
+on a Claude plan the line reads "This chat: 77k tokens on your Claude plan"
+("on your Claude Max plan" when its account names the plan: Pro, Max, Ultra,
+Team or Enterprise),
 as Codex's does on a ChatGPT plan, since a question there has no price of its
 own (the price at API rates is in the details); with an API key, "This chat:
 about $0.35 · 77k tokens on your Anthropic API key". An agent that doesn't say
-reads "This chat: about $0.16 · 58k tokens". Beside the figure, in plain
+reads "This chat: about $0.16 · 58k tokens (plan not reported)": Steed doesn't
+guess whose plan or account it is. Beside the figure, in plain
 words, is what makes it grow: "· long pages and long chats use more" (Steed
 doesn't know what share of a plan that is, so it says no more). A click on it
 opens its menu: what tokens are ("Tokens measure the text Claude Code reads
 and writes: your messages, pages you attach, its own instructions and the
 chat so far, read again with each message…"), whose account it comes out of
-("About $0.16 at API prices, on your own Claude account: your plan's limits,
-or your bill if you pay as you go. Steed charges nothing."), **Ask me before
+("About $0.16 at API prices, on your Claude Max plan: it counts toward its
+usage limits, with no price per question. Steed charges nothing."; when the
+agent didn't say, "Plan not reported: Claude Code didn't say which plan or
+account it uses…"), **Ask me before
 this chat passes** with the amounts (Don't ask, the default, $0.25 to $10, or
 Other amount…) for an agent that reports a cost, and **Spending settings…**
 (Settings → Agents → Spending); a click anywhere else, Escape,
@@ -1905,24 +1963,36 @@ tokens grow while a reply is under way (Claude Code and Codex say what each
 model call used); the cost comes when the reply ends. An agent that reports
 nothing shows nothing. Codex reports tokens, not dollars: signed in with
 ChatGPT, its line says whose plan they count toward ("This chat: 124k tokens
-on your ChatGPT plan"; with an API key, "on your OpenAI API account"), and the
-details say they count toward the plan's usage limits with no price per
-question. Steed keeps only that kind of sign-in (from Codex's
-`account/read`), never the account itself, and never estimates a price.
+on your ChatGPT Plus plan", with the plan Codex names: Free, Go, Plus, Pro, Team,
+Business, Enterprise or Edu; with an API key, "on your OpenAI API account"), and
+the details say they count toward the plan's usage limits with no price per
+question. Steed keeps only that kind of sign-in and the plan's name (from
+Codex's `account/read` and Claude Code's account), never the account, e-mail
+or organization, and never estimates a price.
 
 **Used so far.** Under the chat list, a line says what your agents have used
 today, all chats together, per assistant in what each reported ("Used today:
-Claude Code $0.74 · Codex 276k tokens on your ChatGPT plan"; on a plan, tokens
-as the chat's line says them: "Claude Code 688k tokens on your Claude plan"),
+Claude Code $0.74 on your Anthropic API key · Codex 276k tokens on your
+ChatGPT Plus plan"; on a plan, tokens as the chat's line says them: "Claude Code
+688k tokens on your Claude Max plan"),
 and a second line the month's when it differs ("This month: …"). Dollars and tokens are
-never added together, and an assistant that reports tokens without saying
-what they come out of reads "(no price reported)". Pointing at it, and
+never added together, and an assistant that doesn't say what its use comes
+out of reads "(plan not reported)". Pointing at it, and
 Settings and tools under the list, add each one's tokens and what the numbers
 are ("Today: Claude Code $0.74 (688k tokens), Codex 276k tokens on your
 ChatGPT plan. This month: …"). It is worked
 out from the agents' own reports in the task journal, again when a reply ends
 (and at most every 20 seconds otherwise). Agent activity has the same per day
 and week.
+
+**A long chat says so, once.** When a chat passes 250k tokens, one quiet line
+appears where it did: "This chat has used 250k tokens. Long tasks re-read the
+whole chat each step; a new chat starts small." with **New chat** beside it.
+It is never a limit or a question (the spending ask stays Don't ask), and it
+isn't said again however long the chat grows. **Say so in a chat once it
+passes** (Settings → Agents → Spending; `agent_long_chat_note` in
+`config.json`) chooses the size: 100k, 250k (the default), 500k or 1M tokens,
+Never, or **Other amount…** of your own ("300k", "2M").
 
 **Settings → Agents → Spending** is the one place for both amounts: **Ask me
 before a chat passes** and **Tell me when a day passes**, each with Never, the

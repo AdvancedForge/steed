@@ -12,9 +12,11 @@ from uuid import uuid4
 
 from PyQt6.QtCore import QProcess, QProcessEnvironment, QTimer, pyqtSignal
 
+from services.agent_activity import plan_name, remember_billing
 from services.agent_provider import (
     CHAT_BASICS,
     PLAIN_WORDS,
+    SHORT_REPLIES,
     AgentProvider,
     count,
     signin_problem,
@@ -28,6 +30,8 @@ from services.command_broker import require_owner_thread
 from services.tab_reading import PAGE_RULE
 
 LINE_LIMIT = 1024 * 1024
+# Steed's connection in a chat (see ClaudeCodeProvider.server_name).
+CHAT_SERVER = "steed_chat"
 PREVIEW_LIMIT = 32 * 1024
 # Steed captures assistant text itself and the chat task is already bound.
 EXCLUDED_TOOLS = (
@@ -63,8 +67,17 @@ BROWSING_TOOLS = (
 )
 TOOL_SETS = (
     ("browsing", "What a browser chat needs (costs less)"),
-    ("all", "All of Claude Code's (skills, subagents, workflows)"),
+    ("all", "All of Claude Code's (skills, subagents, your MCP servers)"),
 )
+# What else a browser chat leaves out of Claude Code's own setup with the
+# default tools (round 13, measured with its /context): your other MCP
+# servers, whose instructions and tools went in every request (4,786 tokens
+# on a computer with Claude's apps and a few plugins connected), and its
+# auto memory (864 tokens of instructions a request, and memory notes it
+# might write; each Steed chat has a folder of its own, so it never recalls
+# them in another chat anyway). "all" and your own list keep both.
+LEAN_ARGUMENTS = ("--strict-mcp-config",)
+LEAN_ENVIRONMENT = {"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
 TOOL_NAME_RULE = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,63}")
 MOST_TOOLS = 60
 
@@ -180,12 +193,18 @@ class ClaudeCodeProvider(AgentProvider):
         self.own_web_search = True
         # The tools it brings to the chat (chosen_tools).
         self.tool_set = "browsing"
+        # How hard it thinks ("": its own setting) and whether replies are
+        # kept short (Settings → Agents → Chats).
+        self.effort = ""
+        self.short_replies = False
         # Its reply was stopped on purpose (Pause All Agents).
         self.interrupting = False
         self.session_id = None
         self.model_info = None
-        # What its use comes out of, as its init says (claude_billing).
+        # What its use comes out of, as its init says (claude_billing), and
+        # its plan's name, as its account says ("Max"; plan_name).
         self.billing = None
+        self.plan = None
         self.process = QProcess(self)
         self.process.setReadChannel(QProcess.ProcessChannel.StandardOutput)
         parameters = QProcess.UnixProcessParameters()
@@ -219,7 +238,12 @@ class ClaudeCodeProvider(AgentProvider):
         self.started = False
         self.expected_task_id = None
         self.bound_task_id = None
-        self.server_name = "steed_" + uuid4().hex[:12]
+        # The same in every chat, so its tool names are too: the tools come
+        # first in each request, and a chat's first request reads the prompt
+        # cache other chats wrote (round 12: 5,890 tokens read, not written,
+        # when another chat had run within the hour). Only Steed's server
+        # loads in browsing chats; "all" keeps yours, whose names differ.
+        self.server_name = CHAT_SERVER
         self.deadline = QTimer(self)
         self.deadline.setInterval(1000)
         self.deadline.timeout.connect(self._timeouts)
@@ -283,8 +307,12 @@ class ClaudeCodeProvider(AgentProvider):
             *(f"{prefix}__{name}" for name in EXCLUDED_TOOLS),
             *(() if self.own_web_search else OWN_WEB_TOOLS),
             *tool_arguments(self.tool_set, self.own_web_search),
+            *(LEAN_ARGUMENTS if self.tool_set == "browsing" else ()),
             "--append-system-prompt",
-            INSTRUCTIONS + ("" if self.own_web_search else NO_OWN_SEARCH),
+            INSTRUCTIONS
+            + ("" if self.own_web_search else NO_OWN_SEARCH)
+            + (SHORT_REPLIES if self.short_replies else ""),
+            *(["--effort", self.effort] if self.effort else []),
         ]
         if self.model:
             arguments += ["--model", self.model]
@@ -296,6 +324,9 @@ class ClaudeCodeProvider(AgentProvider):
         # Cover bounded queue admission (35s) plus a dispatched reply (35s).
         environment.insert("MCP_TOOL_TIMEOUT", "75000")
         environment.insert("MCP_TIMEOUT", "30000")
+        if self.tool_set == "browsing":
+            for name, value in LEAN_ENVIRONMENT.items():
+                environment.insert(name, value)
         self.process.setProcessEnvironment(environment)
         self.process.setWorkingDirectory(self.cwd)
         self.process.setProgram(executable)
@@ -398,6 +429,11 @@ class ClaudeCodeProvider(AgentProvider):
     def _initialized(self, result):
         if not isinstance(result, dict) or not isinstance(result.get("commands"), list):
             raise ValueError("Unsupported Claude Code protocol")
+        # Its account names the plan ("Claude Max"): only that name is kept,
+        # never the e-mail or organization beside it.
+        account = result.get("account")
+        if isinstance(account, dict):
+            self.plan = plan_name("claude_plan", account.get("subscriptionType"))
         self.status_deadline = time.monotonic() + 30
         self._control("mcp_status", self._status)
 
@@ -571,8 +607,13 @@ class ClaudeCodeProvider(AgentProvider):
             self.usage_progress.emit({**so_far, **self._billed()})
 
     def _billed(self):
-        """What a usage report says its tokens come out of, when known."""
-        return {"billing": self.billing} if self.billing else {}
+        """What a usage report says its tokens come out of, when known, with
+        the plan's name when it is on one."""
+        if not self.billing:
+            return {}
+        plan = self.plan if self.billing == "claude_plan" else None
+        remember_billing(self.agent_name, self.billing, plan)
+        return {"billing": self.billing, **({"plan": plan} if plan else {})}
 
     def _note_text(self, item):
         if item not in self.turn_texts and len(self.turn_texts) < 256:
