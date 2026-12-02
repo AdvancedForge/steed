@@ -206,6 +206,13 @@ sets the select and fires `input` and `change` as a person's would.
 panel's, for now: `NATIVE_SELECT_PAGES` in `ui/html_surface.py`);
 `window.steedControls.enhance(select)` turns one on by hand.
 
+### Buttons
+
+One button style in Settings and Style (and Steed's full pages): the row's
+height (`--row`, the same as a choice list's button, so a button beside a
+list lines up), `--text-sm`, `--weight-label`, `--radius-control`
+corners. A page's main action alone is filled (`button.primary`).
+
 ### Scope
 
 Every setting in Settings and Style says which profiles it applies to, in

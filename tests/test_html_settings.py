@@ -338,6 +338,40 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertEqual(self.config.get("settings_pages_opened"), {"memory": 2})
         self.wait_for(lambda: self.value(dialog, most)[:2] == ["memory", "history"])
 
+    def test_settings_has_one_button_style(self):
+        # Design reviews (2026-12-02): "Make Steed your default browser",
+        # "Import…" and "Keyboard shortcuts…" each looked different. Every
+        # button in Settings is one style: the row's height, as the choice
+        # lists are, and the interface's body size.
+        window, dialog = self.loaded(section="general")
+        styles = (
+            "[...document.querySelectorAll('[data-panel]:not([hidden]) button')]"
+            ".filter(b => b.getClientRects().length && !b.closest('.directory')"
+            " && !b.matches('.more-toggle, .steed-select, [role=radio], .link'))"
+            ".map(b => { const s = getComputedStyle(b);"
+            " return [b.textContent, Math.round(b.getBoundingClientRect().height),"
+            " s.fontSize, s.fontWeight]; })"
+        )
+        row = self.value(
+            dialog,
+            "Math.round(parseFloat(getComputedStyle(document.documentElement)"
+            ".getPropertyValue('--row')))",
+        )
+        select = self.value(
+            dialog,
+            "Math.round(document.querySelector('.steed-select')"
+            ".getBoundingClientRect().height)",
+        )
+        self.assertEqual(select, row)
+        for section in ("general", "privacy", "agents", "profile"):
+            dialog.open_section(section)
+            self.wait_for(lambda s=section: dialog.state["section"] == s)
+            shown = self.value(dialog, styles)
+            self.assertTrue(shown, section)
+            for text, height, size, weight in shown:
+                with self.subTest(section=section, button=text):
+                    self.assertEqual((height, size, weight), (row, "13px", "600"))
+
     def test_the_header_says_no_more_and_the_nav_fits_its_names(self):
         # Design reviews (2026-12-02): "All of Steed in one place: every
         # Steed page is under Everything." read like an internal note, and

@@ -65,7 +65,7 @@ input[role="switch"]:focus-visible { outline: var(--focus-ring); outline-offset:
 .accent-row select { flex: 1; }
 .accent-row input[type=color] { width: 44px; height: 34px; padding: 2px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; }
 .link-card h3 { margin: 0; }
-.link-card button { flex-shrink: 0; font-size: var(--text-xs); }
+.link-card button { flex-shrink: 0; }
 .profile-list { margin-top: 22px; }
 .profile-row { padding: 17px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-top: 10px; }
 .profile-header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -74,7 +74,7 @@ input[role="switch"]:focus-visible { outline: var(--focus-ring); outline-offset:
 .badge.current { background: var(--green-soft); color: var(--green); }
 .profile-row .inline-actions { margin-top: 12px; }
 .inline-actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 16px; }
-.inline-actions button { font-size: var(--text-xs); min-height: 32px; }
+
 .settings-content > .notice { margin: 0 0 16px; }
 /* An error stays in view while you scroll. */
 #error { position: sticky; top: 0; z-index: 1; }
@@ -122,3 +122,10 @@ body.searching [data-panel] + [data-panel] { margin-top: 30px; }
 .directory-icon { grid-row: 1 / span 2; width: 36px; height: 36px; padding: 8px; box-sizing: border-box;
   border-radius: var(--radius-control); background: color-mix(in srgb, var(--group, var(--accent)) 14%, transparent);
   fill: none; stroke: var(--group, var(--accent)); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* One button style (design reviews, 2026-12-02: the default browser, Import
+   and Keyboard shortcuts buttons each looked different): the row's height
+   (--row, as the choice lists), the interface's body size, one weight. */
+.settings-shell :is(.link-card, .inline-actions, #search_keywords, .accent-row) > button,
+.settings-shell .link-card button, .review-dialog .inline-actions button {
+  min-height: var(--row); padding: 0 15px; font-size: var(--text-sm); font-weight: var(--weight-label);
+  border-radius: var(--radius-control); }

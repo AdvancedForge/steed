@@ -39,7 +39,7 @@ button.control, .table-paging button, .inline-actions button, .footer-buttons bu
   border-radius: var(--radius-control); }
 /* Steed's own full pages use the same buttons and width as the rest. */
 :is(.passwords-shell, .features-shell, .scripts-shell, .access-shell, .memory-shell, .style-shell, .apps-shell) button {
-  border-radius: var(--radius-control); font-size: var(--text-sm); min-height: 34px; padding: 6px 15px; }
+  border-radius: var(--radius-control); font-size: var(--text-sm); min-height: var(--row); padding: 6px 15px; }
 :is(.passwords-shell, .features-shell, .scripts-shell, .access-shell, .memory-shell, .style-shell, .apps-shell) {
   max-width: 1040px; }
 :is(.passwords-shell, .features-shell, .scripts-shell, .access-shell, .memory-shell, .style-shell, .apps-shell) input {
