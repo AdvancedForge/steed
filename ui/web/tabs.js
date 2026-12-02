@@ -664,7 +664,14 @@ document.addEventListener("drop", event => {
   const after = tab.classList.contains("drop-after");
   let to = after ? target + 1 : target;
   if (to > from) to -= 1;
+  // Dropped on a group's tab (but before its first, which is before the
+  // group): it joins the group, as in Chrome. A group of one took no tab
+  // dropped on it (everyday review, round 12).
+  const into = tab.classList.contains("grouped") && tab.dataset.group !== state.tabs[from]?.group
+    && (after || !tab.previousElementSibling?.classList.contains("group-chip")) ? tab.dataset.group : null;
   if (from >= 0 && to !== from) command("move", {id: dragged, to});
+  if (from >= 0 && into) command("group_drop", {id: dragged, group: into});
+  dragged = null;  // Landed: its dragend must not tear it off.
 });
 document.addEventListener("dragend", event => {
   // Dropped outside every tab strip: tear the tab off into a new window.
