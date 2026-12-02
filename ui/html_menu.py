@@ -334,9 +334,14 @@ class HtmlMenu(QDialog):
         # (Tools → Extensions → Chrome Web Store loaded the store behind the
         # still-open ☰ menu: power review, round 9).
         self.close_all()
-        # From the toolbar's ☰ a Steed page opens in a tab of its own, as in
-        # Chrome and Firefox; from New Tab's ☰ (or a right-click menu) it
-        # opens over the page, beside where you clicked.
+        # From New Tab's ☰ its own dropdown closes too.
+        if self.trigger is None and not self.context_menu:
+            closer = getattr(self.owner, "_close_newtab_menu", None)
+            if closer is not None:
+                closer()
+        # Steed's pages open in tabs of their own from every menu, as in
+        # Chrome and Firefox; a dialog opened from New Tab's ☰ (or a
+        # right-click menu) opens beside where you clicked.
         self.owner._menu_anchor = None if self.trigger is not None else point
         try:
             action.trigger()

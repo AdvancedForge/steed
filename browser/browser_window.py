@@ -11085,18 +11085,10 @@ class BrowserWindow(QMainWindow):
         super().keyPressEvent(event)
 
     def _open_settings(self, section="general", *, intent="", _dialog_only=False):
+        """Settings in its tab, from every menu (New Tab's ☰ and right-click
+        menus too: one way everywhere, everyday review, round 10)."""
         if self._closing:
             return
-        if self._menu_anchor is not None and not _dialog_only:
-            dialog = SettingsDialog(
-                self.config, self, self.profile_manager.current_profile.httpUserAgent()
-            )
-            dialog.applied.connect(self._settings_applied)
-            dialog.open_section(
-                section if isinstance(section, str) else "general", intent=intent
-            )
-            self._present_dialog(dialog, modal=False)
-            return dialog
         if not _dialog_only:
             self._new_tab(url="steed:settings")
             if self.settings_dialog is not None:
@@ -11128,18 +11120,8 @@ class BrowserWindow(QMainWindow):
             return self.settings_dialog
 
     def _open_page_style(self, section=None):
-        """Style; section: a part of it to open at ("layout")."""
-        if self._menu_anchor is not None:
-            from ui.style_page import StylePage
-
-            dialog = QDialog(self)
-            dialog.setWindowTitle("Style")
-            page = StylePage(self, section=section)
-            QVBoxLayout(dialog).addWidget(page)
-            dialog.surface = page.surface
-            dialog.finished.connect(lambda _: page.dispose())
-            self._present_dialog(dialog, modal=False)
-            return dialog
+        """Style, in its tab from every menu; section: a part of it to open
+        at ("layout")."""
         tab = self._new_tab(url="steed:style", return_tab=True)
         self._show_section(tab, section)
         return tab
@@ -11379,21 +11361,27 @@ class BrowserWindow(QMainWindow):
         )
 
     def _open_management(self, name):
-        from ui.management_pages import PAGES, controller
+        """One of Steed's pages (Downloads, History…) in its tab, as Ctrl+J
+        opens Downloads, from every menu: from New Tab's ☰ Downloads was a
+        popup over the page and from the toolbar a tab (everyday review,
+        round 10)."""
+        from ui.management_pages import PAGES
 
         if self._closing or name not in PAGES:
             return
-        # Passwords is a full page with no dialog form.
-        if self._menu_anchor is not None and name != "passwords":
-            source = self.tabs[self.current_tab_index] if self.tabs else None
-            try:
-                dialog = controller(self, name, source)
-                dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-                return self._present_dialog(dialog, modal=False)
-            except (ValueError, OSError, sqlite3.Error) as error:
-                QMessageBox.warning(self, PAGES[name], str(error))
-                return
         return self._new_tab(url="steed:" + name, return_tab=True)
+
+    def _close_newtab_menu(self):
+        """New Tab's own ☰ dropdown closes once something in its panels is
+        chosen (it stayed open under what opened: everyday review, r10)."""
+        tab = self._current_browser_tab() if self.tabs else None
+        if tab is not None and self._builtin_menu_page(tab):
+            webengine.run_script(
+                tab.page(),
+                "document.querySelectorAll('details.browser-menu[open]')"
+                ".forEach(d => { d.open = false; })",
+                world=webengine.STEED_WORLD,
+            )
 
     def _embed_workspace(self, tab, name):
         if name == "settings":

@@ -976,6 +976,40 @@ class HtmlMenuTests(unittest.TestCase):
             window.tabs[window.current_tab_index].workspace_name, "settings"
         )
 
+    def test_new_tabs_menu_opens_steeds_pages_in_tabs_and_closes(self):
+        # From New Tab's ☰ (Tools → Downloads) Downloads was a popup placed
+        # over the dropdown it came from, left open; from the toolbar's ↓ a
+        # tab (everyday review, round 10). One way everywhere: a tab, as
+        # Ctrl+J; a dialog still opens beside the click, the dropdown closed.
+        window = self.window()
+        tab, proxy = self.newtab(window)
+        self.value(proxy, "document.querySelector('.browser-menu').open=true; true")
+        self.value(proxy, "document.querySelector('.browser-menu a').click(); true")
+        self.wait_for(lambda: window._html_menu is not None)
+        menu = window._html_menu
+        self.ready(menu)
+        self.click_row(menu, "Keyboard Shortcuts…")
+        self.wait_for(lambda: bool(window._html_dialogs))
+        self.wait_for(
+            lambda: (
+                self.value(proxy, "document.querySelector('.browser-menu').open")
+                is False
+            )
+        )
+        for dialog in list(window._html_dialogs):
+            dialog.reject()
+        self.wait_for(lambda: not window._html_dialogs)
+        self.value(proxy, "document.querySelector('.browser-menu').open=true; true")
+        self.value(proxy, "document.querySelector('.browser-menu a').click(); true")
+        self.wait_for(lambda: window._html_menu is not None)
+        menu = window._html_menu
+        self.ready(menu)
+        self.click_row(menu, "Downloads…")
+        self.wait_for(
+            lambda: window.tabs[window.current_tab_index].workspace_name == "downloads"
+        )
+        self.assertEqual(window._html_dialogs, [])
+
     def test_newtab_long_hover_opens_summary_and_category(self):
         window = self.window()
         tab, proxy = self.newtab(window)
@@ -1157,12 +1191,12 @@ class HtmlMenuTests(unittest.TestCase):
             menu,
             f"document.querySelector({selector('data-action', token)}).click(); true",
         )
-        self.wait_for(lambda: bool(window._html_dialogs))
-        host = window._html_dialogs[-1]
-        self.ready(host)
-        self.assertEqual(host.source.windowTitle(), "Downloads")
+        # A click opens it (in its tab, as Steed's pages open from every menu).
+        self.wait_for(
+            lambda: window.tabs[window.current_tab_index].workspace_name == "downloads"
+        )
+        self.assertFalse(window._html_dialogs)
         self.assertTrue(menu.closed)
-        host.reject()
         menu = window._show_html_menu(
             window._layout_menus["tabs"], window.mapToGlobal(QPoint(24, 24))
         )
