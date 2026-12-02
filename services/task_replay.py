@@ -69,6 +69,16 @@ def _words(value):
     return str(value or "").replace("_", " ")[:120]
 
 
+def local_time(created_at):
+    """A journal time (kept in UTC) on this computer's clock, as the chat
+    and Watches show times (round 10: the steps said 04:27 while the chat
+    said 23:24)."""
+    try:
+        return datetime.fromisoformat(created_at).astimezone().strftime("%H:%M:%S")
+    except (TypeError, ValueError):
+        return str(created_at or "")[11:19]
+
+
 def describe(event, operations):
     """A plain sentence for a journal event, or None for bookkeeping."""
     payload = event.payload if isinstance(event.payload, dict) else {}
@@ -212,11 +222,9 @@ class TaskReplay(QObject):
             sentence = describe(event, operations)
             if sentence is None:
                 continue
-            try:
-                when = datetime.fromisoformat(event.created_at).strftime("%H:%M:%S")
-            except ValueError:
-                when = event.created_at[11:19]
-            steps.append((when, sentence, pictures.get(event.sequence)))
+            steps.append(
+                (local_time(event.created_at), sentence, pictures.get(event.sequence))
+            )
         return steps
 
     def forget(self, task_id):

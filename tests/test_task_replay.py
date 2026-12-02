@@ -1,14 +1,28 @@
 """Replaying what an agent did: plain steps, and pictures when turned on."""
 
+import os
 import stat
 import time
 import unittest
+from contextlib import contextmanager
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import test_live_tabs as fixtures
 
 from services.task_replay import TaskReplay, describe
 from ui.task_steps import TaskSteps
+
+
+@contextmanager
+def local_zone(name):
+    """This computer's time zone, for a while."""
+    try:
+        with patch.dict(os.environ, {"TZ": name}):
+            time.tzset()
+            yield
+    finally:
+        time.tzset()
 
 
 def event(sequence, kind, **payload):
@@ -46,7 +60,10 @@ class DescribeTests(unittest.TestCase):
                 "Agents were paused",
             ],
         )
-        self.assertEqual(replay.steps("task")[0][0], "10:00:01")
+        with local_zone("America/Toronto"):
+            # On this computer's clock, as the chat shows times (round 10:
+            # 04:27 in the steps, 23:24 in the chat).
+            self.assertEqual(replay.steps("task")[0][0], "05:00:01")
         self.assertEqual(
             describe(event(1, "page.action_finished", action_id="x"), {}),
             "Did something on the page",

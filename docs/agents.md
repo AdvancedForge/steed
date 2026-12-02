@@ -308,7 +308,9 @@ while it is empty.
 **Agents → Approvals… → Steps** lists every step of the selected task
 in plain words: opened a page, typed into a field, clicked, sent a form, was
 refused, signed in with your saved login. The journal never holds page text,
-so the steps say what kind of thing happened, not what the page said.
+so the steps say what kind of thing happened, not what the page said. Times in
+Steps and Activity are on this computer's clock, as in the chat and Watches
+(the journal itself keeps UTC).
 
 Turn on **Keep a picture of each agent step** (Settings → Agents) and Steed
 also keeps a picture of the page just after each action, navigation and newly

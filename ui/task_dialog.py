@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from services.task_replay import local_time
 from services.task_store import ACTIVE_STATUSES
 from ui.html_dialog import HtmlSettingsDialog
 from ui.prompts import MessageBox as QMessageBox
@@ -758,7 +759,7 @@ class TaskDialog(HtmlSettingsDialog):
                     label += ": " + str(reason)[:100].replace("_", " ")
                 if event.kind == "download.finished":
                     label = "Download " + event.payload.get("state", "finished")
-                lines.append(event.created_at[11:19] + "  " + label)
+                lines.append(local_time(event.created_at) + "  " + label)
             content = "\n".join(lines) or "No recorded activity."
             if self.activity.toPlainText() != content:
                 scroll = self.activity.verticalScrollBar()
