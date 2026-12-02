@@ -69,8 +69,13 @@ def task_profile_name(selector):
 
 
 class TaskPermissionError(PermissionError):
-    def __init__(self, code):
+    """code: why. For a missing action, action is the one asked for and held
+    the actions the grant has, so the agent is told which to add."""
+
+    def __init__(self, code, *, action=None, held=()):
         self.code = code
+        self.action = action
+        self.held = tuple(held)
         super().__init__(f"Task permission denied: {code}")
 
 
@@ -161,6 +166,25 @@ def everyday(scope):
         and all(everyday_path(p) for p in scope.download_destinations)
         and all(everyday_path(p) for p in scope.upload_sources)
     )
+
+
+# What an agent does on websites: a grant for any of these names the sites
+# (round 12, ai: Codex asked with none, the popup said "about:blank only",
+# and the access it was given opened nothing).
+WEB_ACTIONS = frozenset(
+    {
+        "navigate",
+        "read",
+        "scroll",
+        "edit",
+        "submit",
+        "download",
+        "upload",
+        "live",
+        "visual",
+        "computer",
+    }
+)
 
 
 # Reading public websites, in a private window: open, read, follow links and
@@ -405,7 +429,9 @@ class LiveGrant:
             ):
                 raise TaskPermissionError("source_out_of_scope")
             if action != "open" and action not in self.scope.actions:
-                raise TaskPermissionError("action_out_of_scope")
+                raise TaskPermissionError(
+                    "action_out_of_scope", action=action, held=self.scope.actions
+                )
             if url is not None:
                 reason = self._url_reason(url)
                 if reason:

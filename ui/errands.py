@@ -76,13 +76,19 @@ class ErrandDialog(HtmlSettingsDialog):
         for tab in self.tabs:
             name = (tab.title() or tab.url().host())[:70]
             self.page.addItem(f"{name} ({tab.url().host()})", id(tab))
-        self.page.addItem("Another page: I'll paste its address", ANOTHER)
+        self.page.addItem("Another page: paste its address below", ANOTHER)
         layout.addWidget(self.page)
         self.checking = None
+        # Always there to paste into (round 12, ai: "Watch a price only works
+        # on open tabs": the box showed only once "Another page" was chosen).
+        self.address_label = QLabel("Or paste a web address")
+        layout.addWidget(self.address_label)
         self.address = QLineEdit()
-        self.address.setPlaceholderText("The page's address, e.g. shop.example/kettle")
+        self.address.setPlaceholderText("e.g. shop.example/kettle")
         self.address.setMaxLength(2000)
         layout.addWidget(self.address)
+        # An address typed or pasted is the page; a tab chosen instead clears it.
+        self.address.textEdited.connect(self._address_typed)
         self.notes = None
         self.opened = None  # The tab a pasted address opened in.
         if kind == "form":
@@ -177,10 +183,15 @@ class ErrandDialog(HtmlSettingsDialog):
         self._address_shown()
 
     def _address_shown(self):
-        self.address.setVisible(self.page.currentData() == ANOTHER)
+        if self.page.currentData() != ANOTHER and self.address.text():
+            self.address.clear()
         host = self.presentation_host()
         if host is not None:
             host.publish()
+
+    def _address_typed(self, text):
+        if text.strip() and self.page.currentData() != ANOTHER:
+            self.page.setCurrentIndex(self.page.findData(ANOTHER))
 
     def chosen_tab(self):
         return next((t for t in self.tabs if id(t) == self.page.currentData()), None)

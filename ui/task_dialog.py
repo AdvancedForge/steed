@@ -577,7 +577,7 @@ class TaskDialog(HtmlSettingsDialog):
             return
         scope = self._saved_rows[row].scope
         lines = [
-            "Sites: " + (", ".join(scope["origins"]) or "about:blank only"),
+            "Sites: " + (", ".join(scope["origins"]) or "no websites"),
             "Actions:",
         ]
         lines.extend(ACTION_LABELS[action] for action in scope["actions"])
@@ -686,7 +686,7 @@ class TaskDialog(HtmlSettingsDialog):
                 )
                 + f"Profile: {scope['profile']}\n"
                 + "Origins:\n"
-                + ("\n".join(scope["origins"]) or "about:blank only")
+                + ("\n".join(scope["origins"]) or "No websites")
                 + "\n"
                 + (
                     "Storage: existing cookies, cached responses, and site storage are shared. "

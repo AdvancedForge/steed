@@ -153,6 +153,23 @@ TITLE_CHARS = 60
 _LEADING_MARKS = re.compile(r"^[\s\-–—:;,.·•…=+/\\]+")
 
 
+# How much of a page, in words: how far down it an agent has read.
+SHARES = (
+    (0.15, "a small part"),
+    (0.3, "about a quarter"),
+    (0.42, "about a third"),
+    (0.58, "about half"),
+    (0.72, "about two thirds"),
+    (0.9, "about three quarters"),
+)
+
+
+def how_much(end, total):
+    """'about half': how far into a page of total characters end is."""
+    share = end / total if total else 1
+    return next((words for limit, words in SHARES if share < limit), "nearly all")
+
+
 def short_title(text, limit=TITLE_CHARS):
     """At most limit characters, ending on a whole word."""
     if len(text) <= limit:
@@ -281,6 +298,10 @@ class AgentSidebar(QDockWidget):
         self._error = ""
         self._load_failed = False
         self._dismissed_failures = {}
+        # A chat rested to make room for another: its title, kept by the new
+        # chat (task -> title), which says so.
+        self._set_aside = {}
+        self._set_aside_now = None
         self._detached = False
         self._state = {}
         # Right-click copies (a reply, or what you selected) and pastes.
@@ -1036,6 +1057,7 @@ class AgentSidebar(QDockWidget):
             "chat_model_hints": {},
             "chat_model_ready": False,
             "others_live": 0,
+            "set_aside": "",
             # What else agents do for you, and where (a new chat lists it):
             # the Agents menu's places, in its tooltips' words, and New Tab's
             # errands.
@@ -1477,6 +1499,8 @@ class AgentSidebar(QDockWidget):
             others_live=sum(
                 other != task_id for other in getattr(self.providers, "chats", {})
             ),
+            # The chat that rested to make room for this one, by title.
+            set_aside=short_title(self._set_aside.get(task_id, ""), 40),
             earlier=self._earlier_messages(task_id),
             usage=usage_line(used),
             # The same, apart: worded as tokens and the price list's cost.
@@ -1540,17 +1564,19 @@ class AgentSidebar(QDockWidget):
                 ]
             )
         notes = []
-        for first, _, title, total, start, end, parts in reads:
+        for first, _, title, total, start, end, _parts in reads:
+            # In words, not characters (round 12, ai: "characters
+            # 7,576–47,569 of 99,873; the page goes on" said nothing plain):
+            # how far down the page it has read.
             page = f"“{title[:80]}”" if title else "the page"
-            in_parts = f", in {parts} parts" if parts > 1 else ""
             if start == 0 and end >= total:
-                text = f"{name} read {page} (the whole page{in_parts})."
+                text = f"{name} read {page} (the whole page)."
+            elif end >= total:
+                text = f"{name} read the rest of {page}."
+            elif start == 0:
+                text = f"{name} read the start of {page} ({how_much(end, total)})."
             else:
-                text = (
-                    f"{name} read part of {page}: characters {start + 1:,}–"
-                    f"{end:,} of {total:,}{in_parts}"
-                    + ("." if end >= total else "; the page goes on.")
-                )
+                text = f"{name} read more of {page} ({how_much(end, total)} so far)."
             notes.append(
                 {
                     "id": f"read-{first}",
@@ -1562,9 +1588,35 @@ class AgentSidebar(QDockWidget):
                 }
             )
         notes += self._reads_out_of_sight(task_id, name, said)
+        notes += self._stopped_replies(task_id, name)
         return [
             {key: value for key, value in m.items() if key != "sequence"}
             for m in sorted(messages + notes, key=lambda m: m["sequence"])
+        ]
+
+    def _stopped_replies(self, task_id, name):
+        """A line where Steed stopped a reply whose agent kept being refused
+        the same thing (the runaway guard): what it kept asking for."""
+        from services.agent_providers import RUNAWAY_EVENT
+        from services.conversation_health import runaway_line
+
+        events = self.service.store.recent_events(
+            task_id, limit=20, kinds=(RUNAWAY_EVENT,)
+        )
+        return [
+            {
+                "id": f"stopped-{event.sequence}",
+                "role": "note",
+                "text": runaway_line(
+                    name,
+                    str(event.payload.get("command", "")),
+                    str(event.payload.get("code", "")),
+                ),
+                "state": "complete",
+                "delivery": "",
+                "sequence": event.sequence,
+            }
+            for event in events
         ]
 
     def _reads_out_of_sight(self, task_id, name, said):
@@ -2033,6 +2085,7 @@ class AgentSidebar(QDockWidget):
             return None
         unused = getattr(self.providers, "unused_chat", None)
         task_id = unused(agent, model) if unused else None
+        self._set_aside_now = None
         if task_id is None and not self._make_room(leaving):
             return None
         before = set(getattr(self.providers, "chats", None) or ())
@@ -2041,6 +2094,7 @@ class AgentSidebar(QDockWidget):
                 task_id = self.providers.new_chat(
                     model=model, agent=agent, starter=self
                 )
+                self._note_set_aside(task_id)
             if rule == "ask":  # This workspace asks about everything.
                 self.service.mark_always_ask(task_id)
             # An empty chat closed to make room hands on what you had typed.
@@ -2061,11 +2115,12 @@ class AgentSidebar(QDockWidget):
 
     def _make_room(self, leaving=None):
         """True when there is room for a new chat. With as many going as
-        Steed runs, it asks which chat waiting for you to close (the one used
-        longest ago first), or none (Cancel): nothing closes without your
-        say. leaving: the chat the new one replaces (another agent for it,
-        which you already chose), closed for it when it is waiting. When all
-        are busy, it says so."""
+        Steed runs, the chat waiting for you used longest ago rests (its next
+        message starts it again where it left off), and the new chat says so;
+        only when none can carry on like that does it ask which to close, or
+        none (Cancel). leaving: the chat the new one replaces (another agent
+        for it, which you already chose), closed for it when it is waiting.
+        When all are busy, it says so."""
         full = getattr(self.providers, "full", None)
         if full is None or not full(self):
             return True
@@ -2081,8 +2136,35 @@ class AgentSidebar(QDockWidget):
             self._error = BUSY_MESSAGE
             self._publish()
             return False
+        # The one used longest ago rests, without asking, when it can carry
+        # on with its next message (round 12, ai: "Close a chat?" came over
+        # Summarise my tabs, a dialog over a dialog, and a chat had to close).
+        set_aside = getattr(self.providers, "set_aside", None)
+        for task_id in waiting if set_aside else ():
+            title = self._chat_title(task_id)
+            if set_aside(task_id, self):
+                self._set_aside_now = title
+                return True
         chosen = self._choose_chat_to_end(waiting)
         return chosen is not None and self.providers.end_idle(chosen, self)
+
+    def _note_set_aside(self, task_id):
+        """The new chat says which chat rested to make room for it."""
+        if self._set_aside_now:
+            self._set_aside[task_id] = self._set_aside_now
+        self._set_aside_now = None
+
+    def _chat_title(self, task_id):
+        """A chat's title as the chat list shows it, else from its opener."""
+        found = next((c["title"] for c in self._choices if c["id"] == task_id), None)
+        if found:
+            return found
+        try:
+            task = self.service.store.get(task_id)
+            opener = self.service.messages.openers().get(task_id)
+        except (*_ERRORS, KeyError):
+            return "Untitled chat"
+        return chat_choice(task, True, opener)["title"] or "Untitled chat"
 
     def _choose_chat_to_end(self, waiting):
         """Ask which waiting chat to close for the new one, by name: Enter
@@ -2135,6 +2217,7 @@ class AgentSidebar(QDockWidget):
             return
         try:
             task_id = self.providers.new_chat(continues=self._task_id, starter=self)
+            self._note_set_aside(task_id)
             self.refresh()
             self.select_task(task_id)
         except _ERRORS as error:
@@ -2704,12 +2787,14 @@ class AgentSidebar(QDockWidget):
         agent = getattr(self.providers, "rested", {}).get(old)
         try:
             if self.state.get("can_continue"):
+                self._set_aside_now = None
                 task_id = (
                     self.providers.new_chat(continues=old, starter=self)
                     if self._make_room()
                     else None
                 )
                 if task_id is not None:
+                    self._note_set_aside(task_id)
                     self.refresh()
                     self.select_task(task_id)
             else:

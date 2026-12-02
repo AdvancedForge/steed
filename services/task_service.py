@@ -45,6 +45,7 @@ from services.task_client import TaskClient
 from services.task_downloads import DownloadDestination
 from services.task_messages import TaskMessages
 from services.task_policy import (
+    WEB_ACTIONS,
     LiveGrant,
     TaskPermissionError,
     TaskScope,
@@ -94,6 +95,9 @@ class TaskService(QObject):
     agents_paused_changed = pyqtSignal(bool)
     user_message_sent = pyqtSignal(str, object)
     conversation_cleared = pyqtSignal(str)
+    # An agent's call through its connection was answered (task id, command,
+    # refusal code; "" when it was done): a chat's runaway guard counts them.
+    call_answered = pyqtSignal(str, str, str)
 
     def __init__(
         self,
@@ -1955,6 +1959,18 @@ class TaskService(QObject):
     def _request_grant(self, task_id, scope):
         self._active(task_id)
         scope = TaskScope.parse(scope)
+        if not scope.origins and WEB_ACTIONS.intersection(scope.actions):
+            # Refused before any popup: browsing access without a website
+            # (round 12, ai: Codex asked with no site, the popup said "Sites:
+            # about:blank only", the person allowed it, and it opened nothing).
+            raise AgentRequestError(
+                "invalid_scope",
+                "Name the website: put its exact origin in scope.origins, such as "
+                "https://en.wikipedia.org for Wikipedia. Steed doesn't ask the "
+                "person for browsing access without a site (about:blank, data: "
+                "and empty pages aren't websites). Nothing was asked.",
+                "origins",
+            )
         try:
             self.connectors.check_scope(scope)
         except ValueError:

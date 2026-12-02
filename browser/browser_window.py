@@ -3882,10 +3882,16 @@ class BrowserWindow(QMainWindow):
             shown.dismiss()
         title = (tab.title() or "").strip() if tab in self.tabs else ""
         address = tab.url().toString() if tab in self.tabs else ""
-        # Which page a chat is about (its address, without a #part).
+        # Which page a chat is about (its address, without a #part). An "@"
+        # question follows on in the chat you are in (its sidebar open on
+        # it); with the sidebar closed, a question about the page in front is
+        # one like any other: a chat about another page is left to itself
+        # and a new chat starts (round 12, everyday: "@ summarise this page"
+        # on a BBC article went into the earlier headphones chat).
         about = (
             None
-            if follow_up or tab not in self.tabs
+            if tab not in self.tabs
+            or (follow_up and (self._in_chat() or not self.asks_with_page(tab)))
             else tab.url().adjusted(QUrl.UrlFormattingOption.RemoveFragment).toString()
         )
         parts = [question] if question else []
@@ -3973,6 +3979,15 @@ class BrowserWindow(QMainWindow):
         if task is not None and quote is not None:
             self.agent_sidebar.attach_quote(task, quote, words)
         return task
+
+    def _in_chat(self):
+        """Whether you are in a chat: the agent sidebar is open on one."""
+        sidebar = self.agent_sidebar
+        return bool(
+            sidebar is not None
+            and getattr(sidebar, "_task_id", None) is not None
+            and sidebar.isVisible()
+        )
 
     def asks_with_page(self, tab):
         """Whether a question asked on this tab takes its page along: a web
@@ -4135,14 +4150,18 @@ class BrowserWindow(QMainWindow):
         """Whether to bring a page into this chat rather than a new one: it
         was about that page, nothing was sent in it yet, Steed doesn't run
         it (an outside agent's, which only that agent can start), or there is
-        no room for another chat."""
+        no room for another chat (all going and busy: one waiting for you
+        rests or closes to make room)."""
         providers = self.profile_manager.registry.agent_providers
         chat = providers.chats.get(task)
         return (
             chat is None
             or providers.unused(task)
             or about in chat.get("pages", ())
-            or providers.full(self.agent_sidebar)
+            or (
+                providers.full(self.agent_sidebar)
+                and not providers.idle(self.agent_sidebar)
+            )
         )
 
     def _chat_now_about(self, task, about):

@@ -688,7 +688,7 @@ function renderAgents(next) {
   // Chats are off (private browsing, or unavailable): nothing offers to
   // start one, so no agent, model or other way in shows either.
   visible("more-ways", next.available);
-  if (!current) { visible("welcome-model-row", false); return; }
+  if (!current) { for (const id of ["welcome-model-row", "welcome-model-hint", "model-hint"]) visible(id, false); return; }
   $("agent").value = current.id;
   $("welcome-agent").value = current.id;
   showChosen("agent"); showChosen("welcome-agent", "Agent: ");
@@ -706,6 +706,12 @@ function renderAgents(next) {
     // In Settings and tools it is the one new chats start with (the open
     // chat's is the one by the message box); under Start, the new chat's.
     showChosen(id, id === "model" ? "Model for new chats: " : "Model: ");
+    // What the chosen model is for, in plain words, under it: seen without
+    // opening the list (round 12, ai: "GPT-6.1 Terra (default)", Astra and
+    // Fable said nothing of which is fast, cheap or careful).
+    const said = (current.hints || {})[next.new_model || ""] || "";
+    text(`${id}-hint`, said ? said[0].toUpperCase() + said.slice(1) + "." : "");
+    visible(`${id}-hint`, !!said && current.models.length > 1 && (id === "model" || next.available));
   }
   visible("model-row", current.models.length > 1);
   visible("welcome-model-row", next.available && current.models.length > 1);
@@ -725,7 +731,7 @@ window.steedUI = {focus() {
   if (switched) { context = next.context; draftVersion = next.draft_version; messagesKey = null; activityOpen = null; usageOpen = false; }
   // Another chat shown (you picked it, or Steed opened it for you: Extract
   // This, a notification): the chat list folds away rather than covering it.
-  if (switched) setChatsOpen(false);
+  if (switched) { setChatsOpen(false); $("chat-more").open = false; }
   const answered = !switched && pendingSend && next.send_result.context === context && next.send_result.version >= pendingSend.version;
   // The chat went away before it was sent: it can't go now either.
   const dropped = !switched && pendingSend && !answered && !next.active && !connecting(next) && !resting(next);
@@ -832,9 +838,14 @@ window.steedUI = {focus() {
     }
     $(id).value = String(next.cost_ask || 0);
   }
-  // A closed chat already says so in its title.
+  // A closed chat already says so in its title; a chat connected as usual
+  // says so by its green dot (and on hover), so its card is one line (round
+  // 12, ai: the sidebar was busy). Anything else (connecting, paused, check
+  // sign-in, waiting to reconnect) shows.
   text("connection", next.ended ? "" : next.connection.label); $("connection").dataset.tone = next.connection.tone;
-  visible("connection", !next.ended && !!next.connection.label);
+  const usual = next.connection.state === "connected" && next.connection.tone === "success";
+  visible("connection", !next.ended && !!next.connection.label && !usual);
+  $("activity-dot").title = next.ended ? "" : next.connection.label || "";
   text("delivery", next.delivery);
   renderActivityDetails();
   visible("progress", next.activity.busy);
@@ -898,8 +909,12 @@ window.steedUI = {focus() {
   }
   visible("also-box", fresh && !next.ended && !!(next.also || []).length);
   visible("welcome-also-box", next.available && !!(next.also || []).length);
-  text("others-note", next.others_live ? `${next.others_live === 1 ? "Your other chat keeps" : "Your other chats keep"} going in the chat list.` : "");
-  visible("others-note", !!next.others_live);
+  // A chat that rested to make room for this one says so, by name: no
+  // question first (round 12, ai: "Close a chat?" over another dialog).
+  const aside = next.set_aside ? `“${next.set_aside}” rests to make room (Steed runs two chats at once): your next message there starts it again.` : "";
+  const others = next.others_live ? `${next.others_live === 1 ? "Your other chat keeps" : "Your other chats keep"} going in the chat list.` : "";
+  text("others-note", [aside, others].filter(Boolean).join(" "));
+  visible("others-note", !!(aside || others));
   if (next.error && !switched) carryTo = null;  // No new chat came of it.
   // You cancelled switching agent: nothing to carry.
   if (next.switches_cancelled !== switchesCancelled) { switchesCancelled = next.switches_cancelled; carryTo = null; }
@@ -927,11 +942,17 @@ window.steedUI = {focus() {
   if (focusComposer && next.usable && !next.ended && !composer.disabled) { focusComposer = false; composer.focus(); }
   // Plain words, whether or not the agent is connected yet: what you type
   // waits in the box until it is.
-  composer.placeholder = next.quote ? "Ask about the words you selected…" : `Message ${next.agent_name || "your agent"}…`;
+  // "@ adds a tab" is said here rather than on a line of its own under the
+  // box (round 12, ai: the sidebar was busy).
+  composer.placeholder = next.quote ? "Ask about the words you selected…" : `Message ${next.agent_name || "your agent"}… (@ adds a tab)`;
   fitComposer();
   renderSend();
   renderAttached();
+  // Give tab control… and Stop chat in the ⋯ by the message box, not a row
+  // of their own under it (round 12, ai: the sidebar was busy).
   visible("cancel", next.can_cancel); visible("delegate", next.can_delegate);
+  visible("chat-more", next.can_cancel || next.can_delegate);
+  if ($("chat-more").hidden) $("chat-more").open = false;
   visible("options", next.available);
   if (!next.available) $("options").open = false;
   visible("model-control", next.has_provider);
@@ -968,7 +989,9 @@ function renderActivityDetails() {
   const details = [next => next.activity.model, next => next.activity.hint, next => next.delivery].some(f => f(state));
   // A closed chat's bar below already says what can happen next, but how to
   // sign in stays in view.
-  const open = details && (activityOpen ?? (state.signin || (!state.ended && (state.messages.length === 0 || state.connection.tone === "warning"))));
+  // Folded while all is well (the model shows by the message box); open
+  // when something needs you: signing in, a connection in trouble.
+  const open = details && (activityOpen ?? (state.signin || (!state.ended && state.connection.tone === "warning")));
   visible("activity-details", open);
   $("activity-toggle").setAttribute("aria-expanded", String(open));
   $("activity-toggle").disabled = !details;
@@ -1074,6 +1097,20 @@ document.addEventListener("keydown", event => {
 });
 document.addEventListener("pointerdown", event => {
   if (chatsOpen && !event.target.closest?.("#rail-body, #chats-toggle")) setChatsOpen(false);
+});
+// The ⋯ by the message box closes once one of its items is chosen, on
+// Escape, and on a click anywhere else.
+$("chat-more").addEventListener("click", event => {
+  if (event.target.closest?.(".chat-more-menu button")) $("chat-more").open = false;
+});
+document.addEventListener("pointerdown", event => {
+  if ($("chat-more").open && !event.target.closest?.("#chat-more")) $("chat-more").open = false;
+});
+document.addEventListener("keydown", event => {
+  if (event.key !== "Escape" || !$("chat-more").open || event.defaultPrevented) return;
+  event.preventDefault();
+  $("chat-more").open = false;
+  $("chat-more").querySelector("summary").focus();
 });
 $("model").addEventListener("change", () => { namesOnly($("model"), false); command("model", {value: $("model").value}); });
 // A model chosen, typing goes on in the message box, not in the list.

@@ -7,7 +7,11 @@ from secrets import token_hex
 from PyQt6 import sip
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
-from services.agent_errors import AgentRequestError, operation_guidance
+from services.agent_errors import (
+    AgentRequestError,
+    operation_guidance,
+    refusal_guidance,
+)
 from services.agent_tools import json_value
 from services.chatbot_protocol import (
     MAX_EXCHANGES,
@@ -362,6 +366,8 @@ class ChatbotRelay(QObject):
             message = (
                 error.public_message
                 if isinstance(error, AgentRequestError)
+                else refusal_guidance(error, call.tool)
+                if isinstance(error, TaskPermissionError)
                 else operation_guidance(code)
             )
             entry = {

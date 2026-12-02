@@ -389,16 +389,28 @@ class AgentConnection(QObject):
                 except Exception:
                     service._fatal()
                     return
+                self._answered(
+                    spec.command if spec else "unknown_tool",
+                    getattr(error, "code", "invalid_request"),
+                )
             self._error(
                 request_id, getattr(error, "code", "invalid_request"), spec, error
             )
 
     def _error(self, request_id, code, spec=None, error=None):
         # Never return exception strings, secrets, storage paths, or tracebacks.
-        from services.agent_errors import operation_guidance
+        from services.agent_errors import (
+            AgentRequestError,
+            operation_guidance,
+            refusal_guidance,
+        )
+        from services.task_policy import TaskPermissionError
 
-        message = operation_guidance(code)
-        from services.agent_errors import AgentRequestError
+        message = (
+            refusal_guidance(error, spec.command if spec else None)
+            if isinstance(error, TaskPermissionError)
+            else operation_guidance(code)
+        )
 
         details = {}
         if isinstance(error, AgentRequestError):
@@ -430,6 +442,7 @@ class AgentConnection(QObject):
         self.deadline.stop()
         try:
             self._send({"id": request_id, "result": json_value(future.result())})
+            self._answered(spec.command, "")
         except Exception as error:
             code = getattr(error, "code", "operation_failed")
             service = self.gateway.service
@@ -445,6 +458,17 @@ class AgentConnection(QObject):
                     service._fatal()
                     return
             self._error(request_id, code, spec, error)
+            self._answered(spec.command, code)
+
+    def _answered(self, command, code):
+        """Tell whoever watches this task's calls how one was answered ("":
+        done): a chat stops a reply that keeps being refused the same thing."""
+        service = self.gateway.service
+        if self.client is None or service._closed or service.failure:
+            return
+        answered = getattr(service, "call_answered", None)
+        if answered is not None:
+            answered.emit(self.client.task_id, command, code)
 
     def _timed_out(self):
         self.cancel_on_close = True

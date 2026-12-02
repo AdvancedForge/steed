@@ -140,6 +140,11 @@ class AgentRequestDialog(HtmlSettingsDialog):
         layout.addWidget(self.error)
         buttons = QHBoxLayout()
         self.allow = QPushButton("Send answer" if self.answers else "Allow once")
+        if self.answers:
+            # The main button: Enter in an answer sends it (round 13: Enter
+            # there did nothing). An approval keeps no default to press.
+            self.allow.setProperty("primary", True)
+            self.allow.setDefault(True)
         self.allow.clicked.connect(lambda: self.complete("accept"))
         buttons.addWidget(self.allow)
         self.session = QPushButton("Allow for this chat")

@@ -701,7 +701,9 @@ closes either, as a popup closes. In the panel you can choose:
   (**Profile: Work**, top left; its tooltip says what that means).
 - **Errands under the search box** (shown): three one-click starts for your
   assistant. **Watch a price** asks which page has the price (one of your
-  tabs, the last one you used first, or an address you paste), then opens the
+  tabs, the last one you used first, or an address pasted in the **Or paste a
+  web address** box under them, always there; an address typed there is the
+  page, and choosing a tab instead clears it), then opens the
   same Watch with Agent dialog as the page menu, for what to tell you about
   and how often. The tab in front stays where it is: the dialog names the
   page it watches. A pasted address that doesn't open (a page the site no

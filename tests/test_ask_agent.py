@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
+from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QMenu
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
@@ -344,8 +345,45 @@ class AskAgentTests(unittest.TestCase):
                 self.window._navigate_tab_to_url(self.tab, "@ and the crabs?")
                 self.wait(lambda: send.called)
             self.assertEqual(send.call_args.args[0], "pizza-form")
-            # With no room for another chat, the one shown takes it.
-            with patch.object(providers, "full", return_value=True):
+            # With the sidebar closed you aren't in that chat: an "@" question
+            # about this page doesn't go into a chat about another one, a new
+            # chat starts (round 12, everyday: "@ summarise this page" on a
+            # BBC article went into the earlier headphones chat).
+            with (
+                patch.object(self.sidebar, "isVisible", return_value=False),
+                patch.object(providers, "full", return_value=False),
+                patch.object(self.service, "send_message") as send,
+            ):
+                self.window._navigate_tab_to_url(self.tab, "@ summarise this page")
+                self.wait(lambda: self.sidebar.started == 2)
+            send.assert_not_called()
+            self.assertEqual(self.sidebar._task_id, "new-task")
+            # A chat about this page still takes it, sidebar open or not.
+            self.sidebar._task_id = "tides"
+            with (
+                patch.object(self.sidebar, "isVisible", return_value=False),
+                patch.object(self.service, "send_message") as send,
+            ):
+                self.window._navigate_tab_to_url(self.tab, "@ and the kelp?")
+                self.wait(lambda: send.called)
+            self.assertEqual(send.call_args.args[0], "tides")
+            self.assertEqual(self.sidebar.started, 2)
+            self.sidebar._task_id = "pizza-form"
+            # Two going, one waiting for you: room is made for a new chat (the
+            # waiting one rests), as with room to spare.
+            with (
+                patch.object(providers, "full", return_value=True),
+                patch.object(providers, "idle", return_value=["tides"]),
+            ):
+                task = self.window.ask_agent(self.tab, selection="Urchins.")
+            self.assertEqual(task, "new-task")
+            self.assertEqual(self.sidebar.started, 3)
+            # With no room for another chat (both busy), the one shown takes it.
+            self.sidebar._task_id = "pizza-form"
+            with (
+                patch.object(providers, "full", return_value=True),
+                patch.object(providers, "idle", return_value=[]),
+            ):
                 task = self.window.ask_agent(self.tab, selection="Starfish.")
             self.assertEqual(task, "pizza-form")
         self.service.external_tasks.difference_update({"pizza-form", "tides"})
@@ -361,7 +399,10 @@ class AskAgentTests(unittest.TestCase):
         self.assertIsNotNone(price.presentation_host())  # Steed's own dialog.
         self.assertEqual(price.windowTitle(), "Watch a price")
         self.assertEqual(price.page.itemText(0), "Tide pools (example.org)")
-        self.assertTrue(price.address.isHidden())  # Only for another page.
+        # A box to paste an address into is there from the start (round 12,
+        # ai: "it only lists my tabs, there's no box to paste a web address").
+        self.assertFalse(price.address.isHidden())
+        self.assertEqual(price.address_label.text(), "Or paste a web address")
         with patch.object(self.window, "watch_page") as watch:
             price.go.click()
         watch.assert_called_once_with(self.tab)
@@ -369,13 +410,16 @@ class AskAgentTests(unittest.TestCase):
         # the book's tab by itself); the watch form names the page.
         self.assertIs(self.window.tabs[self.window.current_tab_index], newtab)
         self.assertEqual(self.sidebar.drafts, [])  # No template in the chat.
-        # Another page: its address, checked, then opened and watched.
+        # Another page: an address pasted is the page (the choice above says
+        # so), checked, then opened and watched; a tab chosen instead clears it.
         price = self.window.start_errand("price")
-        price.page.setCurrentIndex(price.page.findData(ANOTHER))
-        self.assertFalse(price.address.isHidden())
-        price.address.setText("not a page")
+        price.address.setFocus()
+        QTest.keyClicks(price.address, "not a page")
+        self.assertEqual(price.page.currentData(), ANOTHER)
         price.go.click()
         self.assertEqual(price.error.text(), "Enter the address of a web page.")
+        price.page.setCurrentIndex(0)
+        self.assertEqual(price.address.text(), "")
         price.reject()
         # Fill a form: only a tab with a form to fill is offered. This one
         # has none (a search box doesn't count): the address is asked for.
@@ -404,7 +448,7 @@ class AskAgentTests(unittest.TestCase):
         self.wait(lambda: form.go.isEnabled())
         self.assertEqual(
             [form.page.itemText(i) for i in range(form.page.count())],
-            ["Pizza order (pizza.example)", "Another page: I'll paste its address"],
+            ["Pizza order (pizza.example)", "Another page: paste its address below"],
         )
         self.assertEqual(form.error.text(), "")
         # Which page and your notes, then your assistant.

@@ -118,3 +118,35 @@ def operation_guidance(code):
     return OPERATION_GUIDANCE.get(
         code, "Task operation failed; check scope, references, and approval status."
     )
+
+
+# A tab handed over without Send forms: the person presses its buttons.
+PRESS_IT_THEMSELVES = (
+    " In a tab the person handed you where browser.tabs reports "
+    "may_press_buttons=false, they press buttons and send forms themselves: fill "
+    "in the form, then call browser.ask_person with reason 'confirm', a short "
+    "message and the button's target so they check and press it."
+)
+
+
+def refusal_guidance(error, command=None):
+    """What the agent is told for a refusal: which action a call needs and
+    the grant lacks, by name, with what to ask for (round 12, ai: page.inspect
+    needs read; Codex, told only that "this action is missing", asked again
+    without it and was refused again); else the maintained message."""
+    code = getattr(error, "code", "operation_failed")
+    action = getattr(error, "action", None)
+    if code != "action_out_of_scope" or not isinstance(action, str):
+        return operation_guidance(code)
+    held = [a for a in getattr(error, "held", ()) if isinstance(a, str)]
+    what = f"{command} needs" if command else "This needs"
+    return (
+        f"{what} the {action} action, which the active grant doesn't include"
+        + (f" (it has {', '.join(held)})." if held else ".")
+        # Pressing a button in a tab handed over without Send forms: the
+        # person presses it, so asking them comes first.
+        + (PRESS_IT_THEMSELVES + " Otherwise r" if action == "submit" else " R")
+        + f"equest the same scope again with {action} added to actions (same "
+        "origins and profile), wait for it to be approved, then try again. "
+        "Repeating the call without it is refused the same way."
+    )

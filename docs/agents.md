@@ -130,10 +130,11 @@ chat with **Give tab control** is read without asking again, while pressing
 buttons and sending forms there keep their own rule) gives at most 40,000
 characters at a time (most articles in one read), says which part it is and
 how long the page is, and reads on from an offset without asking again; the
-chat shows a line for each page read, such as **Codex read part of “Horse –
-Wikipedia”: characters 1–40,000 of 214,503; the page goes on** (parts of one
-page read one after another share a line: **Codex read “Horse gait” (the whole
-page, in 2 parts)**). The task's records keep only how
+chat shows a line for each page read, saying in words how far down the page it
+has got: **Codex read the start of “Horse – Wikipedia” (a small part)**,
+**Codex read more of “Horse – Wikipedia” (about half so far)**,
+**Codex read the rest of “Horse gait”** (parts of one page read one after
+another share a line: **Codex read “Horse gait” (the whole page)**). The task's records keep only how
 much was read, never the words or the address. Pages an agent reads where you
 don't see them, in a private window of its own (Read public sites lets it
 without asking), get a line too: **Codex read rei.com and gearjunkie.com in
@@ -597,14 +598,23 @@ does not count (one with a message waiting to go once it connects, such as a
 routine's, does): **+ New chat** with the same agent and model is that chat,
 and a chat with another agent closes it to make room, taking along anything
 you had typed in it (one with nothing typed in it closes first, and one you
-are typing in, in another window, stays open). With two chats in use, Steed
-never closes one behind your back: it asks, in one short question, which chat
-waiting for you to close, by name (**Close “Plan a trip”**, the one used
-longest ago, is the default: Enter), or **Cancel** (Escape) to start nothing.
-The closed chat stays in the list, and **Continue this chat** picks it up later
-when its conversation was saved. A chat that is replying, asking you something
-or typed in another window is never offered; when both are busy, Steed says
-to wait or stop one (**Stop chat**).
+are typing in, in another window, stays open). With two chats in use, the
+one waiting for you that was used longest ago rests, without a question, when
+its conversation was saved: as an unused chat's agent does after a while, it
+stops and the chat stays, and your next message there starts it again where it
+left off; the new chat says so ("“Plan a trip” rests to make room (Steed runs
+two chats at once): your next message there starts it again."). Round 12's
+question came over Summarise my tabs' own dialog (a dialog over a dialog) and
+a chat had to close. Only when no chat waiting could carry on like that (none
+saved, or one holds a tab you handed it) does Steed ask, in one short
+question and never over another dialog (Summarise my tabs and Compare close
+before the chat starts), which chat waiting for you to close, by name
+(**Close “Plan a trip”**, the one used longest ago, is the default: Enter), or
+**Cancel** (Escape) to start nothing. The closed chat stays in the list, and
+**Continue this chat** picks it up later when its conversation was saved. A
+chat that is replying, asking you something or typed in another window is
+never offered; when both are busy, Steed says to wait or stop one (**Stop
+chat**).
 
 Under the message box is the open chat's agent. Choose another there to start
 a new chat with it (it also becomes the agent for new chats). Once something
@@ -720,9 +730,17 @@ notice, the message box growing); scrolled up to read, it stays where you are
 and **New reply ↓**, on a line of its own under the chat while there is unseen
 text below, takes you down.
 
-The activity card is one line (state and connection) once a conversation has
-messages; click it for the model and details. It stays open before the first
-message and while the connection needs attention. It shows **Sending**,
+The activity card is one line, its state with a dot (green: connected; the
+dot says so when pointed at), and its cost line under it; click it for the
+model and details. A connection out of the ordinary (connecting, paused,
+check sign-in, waiting to reconnect) is said beside the state, and the card
+opens while the connection needs attention or the agent needs signing in.
+Round 12 (ai) found the sidebar busy: a connection card with a **Connected**
+badge and open details on every new chat, chips, the model picker, and a row
+of **@ adds a tab**, **Give tab control…** and **Stop chat** under the message
+box. That row is gone: **Give tab control…** and **Stop chat** are in the
+**⋯** beside Send (with how to send a tab with **@** and use a skill with
+**/**), and the empty message box says "Message Codex… (@ adds a tab)". It shows **Sending**,
 **Thinking**, **Working**, **Replying**, **Needs your input** or **Ready** for
 chats Steed runs, with a thin busy indicator and queued follow-up count. These
 are transient runtime states; they do not expose reasoning text or establish
@@ -764,6 +782,16 @@ Codex chat that never answered had sent its request and got its service's
 first response, then nothing at all came back for minutes (its session log
 shows no reasoning, text or error); Codex itself only retries a silent
 stream after five minutes, so Steed says so sooner.
+
+A reply whose agent is refused the same Steed call three times in a row (no
+success of that call between; a page still loading or changed doesn't count)
+is stopped, with a line in the chat where it happened: "Codex kept asking for
+something Steed can't give (to work on a page without the permission for it),
+so Steed stopped its reply. Ask again, or say what to do instead." The chat
+stays and your next message starts a new reply. It is a runaway guard, not a
+spending limit (the spending question stays **Don't ask** unless you choose an
+amount): round 12's Codex chat was refused page.inspect again and again (its
+grant lacked `read`) and went from 214k to 970k tokens with no answer.
 
 When the agent is not signed in (Claude Code's "Not logged in · Please run
 /login", Codex's expired sign-in, an ACP agent's "authentication required"),
@@ -944,14 +972,21 @@ chat's), and Steed remembers it per agent (`agent_models` in
   keeps its own).
 - **Other model…** on any of them takes a model name you type (the agent must
   know it).
-- Each model says in a few words what it is for, where Steed knows it: Claude
-  Code's (**Fable · most capable, slowest, uses the most**, **Haiku · fastest,
-  uses the least**…) and what Codex says of each of its own ("Fast and
-  affordable model for easier tasks"). Each model list (by the message box,
-  under **Start a chat**, and in Settings and tools) shows them while it is
-  open, and the chosen model's name once closed, so it reads whole at the
-  sidebar's width ("GPT-6.1 Terra (default)"); pointing at it shows what the
-  chosen one is for.
+- Each model says in a few plain words what it is for, where Steed knows it,
+  in the same words for every agent: **the largest: careful and slower, uses
+  the most** (Fable, Codex's "most capable" model), **careful and slower, uses
+  more** (Opus), **fast, for everyday questions** (Sonnet, Codex's "go-to"
+  model), **quick and light** (Codex's "efficient" model), **fast and light,
+  uses the least** (Haiku, Codex's "fast and affordable" one), with **older;**
+  before them for a previous generation. Codex's are read from what it says
+  of each of its models; one that fits none keeps Codex's own words. Each
+  model list (by the message box, under **Start a chat**, and in Settings and
+  tools) shows them while it is open, and the chosen model's name once
+  closed, so it reads whole at the sidebar's width ("GPT-6.1 Terra
+  (default)"); under **Start a chat** and in Settings and tools the chosen
+  one's words show under it ("Quick and light."), without opening the list
+  (round 12, ai: the names alone said nothing of which is fast, cheap or
+  careful); pointing at the one by the message box shows what it is for.
 
 Models you added yourself (On this computer, With your API key) are one model
 each, chosen in Agents → Models. The quick helpers (Help me write, Find a Page
@@ -1057,7 +1092,8 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   sidebar opens on your current conversation when it is about this page (or
   nothing was sent in it yet, or it is an outside agent's), else on a new
   chat (the other keeps going in the chat list; with two chats already in
-  use, the current one). A selection becomes a chip above an empty message
+  use, one waiting for you rests to make room, and with both busy, the current
+  one). A selection becomes a chip above an empty message
   box, **Quote: “…”** (× leaves it out; pointing at it shows the whole quote),
   with the cursor in the box for your question ("Ask about the words you
   selected…"); when you send, the words go first, quoted under the page's
@@ -1083,8 +1119,11 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   when another web page is open), then **Run Automation ▸** (your automations
   for pages) and **Watch This Page…** (**Watch This…** over a selection).
 - **Type `@` in the address bar**, then a question (`@summarize this`), and
-  press Enter: it goes straight to your agent (the chat shown, as a follow-up;
-  with none, a new chat with the agent for new chats) with the page's title, address
+  press Enter: it goes straight to your agent (the chat open in the sidebar,
+  as a follow-up; with the sidebar closed, the last chat only when it is about
+  this page or nothing was sent in it yet, else a new chat, as Ask Agent ▸
+  About This Page does; with none, a new chat with the agent for new chats)
+  with the page's title, address
   and as much of its text as fits in one message (8 KiB), trimmed with a note
   when the page has more. While a new chat connects, its message box holds
   only your question (the page goes with it once it is connected); the same
@@ -1253,7 +1292,8 @@ preserves that task page.
 #### Delegate normal live tabs
 
 1. Open the agent sidebar and select a connected task.
-2. Click **Give tab control…** (or choose **Agents → Give Tab Control…**, also
+2. Click **⋯** beside Send, then **Give tab control…** (or choose **Agents →
+   Give Tab Control…**, also
    in the command palette: it opens the sidebar and starts a chat when none is
    open; while an agent uses the tab in front, **Agents → Take Back Tab** and
    the palette's "Take Back Tab" end it as the banner's button does). In "Let

@@ -42,6 +42,9 @@
 .workspace .options summary { padding: 12px 10px 8px; font-size: 12px; }
 .workspace .options-content { padding: 0 10px 10px; max-height: none; min-height: 0; }
 .workspace #model-control select { margin-bottom: 8px; }
+/* What the chosen model is for ("Fast, for everyday questions."), under it. */
+.workspace .model-hint { margin: -4px 0 8px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.workspace .welcome .model-hint { margin: 0; max-width: 380px; }
 .workspace #model-control .link-button { margin-bottom: 4px; }
 .workspace .cost-ask select { margin-bottom: 8px; }
 /* A chat's cost: one short line; its details open below it on a click. */
@@ -147,15 +150,31 @@
 .workspace .send.ready { background: var(--accent); color: var(--on-accent); }
 .workspace .send.ready:hover:enabled { background: var(--accent-hover); }
 .workspace .send:disabled { opacity: .5; }
-.workspace .task-actions { align-items: center; gap: 10px; margin-top: 4px; padding: 0 6px; }
-/* Readable: the hint and the chat's buttons are ordinary small text, the
-   buttons in the ink colour, so they read as things to click. */
-.workspace .task-actions .hint { margin-right: auto; color: var(--muted); font-size: 12px; }
-.workspace .task-actions .text-button { font-size: 12.5px; color: var(--ink); }
-/* One line, whichever buttons show: Give tab control appearing as a chat
-   connects must not wrap the row and move the message box. */
-.workspace .task-actions .hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.workspace .task-actions .text-button { flex: none; white-space: nowrap; }
+/* Give tab control… and Stop chat: the ⋯ at the top right of the chat's card
+   opens them (round 12, ai: a row of their own under the message box made
+   the sidebar busy). */
+.workspace .activity { position: relative; }
+/* Its open menu lies over the chat below, not under it. */
+.workspace .activity:has(> .chat-more[open]) { z-index: 20; }
+.workspace .activity:has(> .chat-more:not([hidden])) .activity-heading { padding-right: 30px; }
+.workspace .chat-more { position: absolute; top: 1px; right: 6px; }
+.workspace .chat-more[hidden] { display: none; }
+/* Connected as usual, the card's badge is hidden: the chevron keeps right. */
+.workspace .activity-heading .connection-badge[hidden] + .chevron { margin-left: auto; }
+.workspace .chat-more > summary { list-style: none; display: grid; place-items: center; width: 26px; height: 24px;
+  border-radius: 8px; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; }
+.workspace .chat-more > summary::-webkit-details-marker { display: none; }
+.workspace .chat-more > summary:hover, .workspace .chat-more[open] > summary { background: var(--soft); color: var(--ink); }
+.workspace .chat-more-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; display: flex; flex-direction: column;
+  align-items: stretch; min-width: 190px; max-width: 260px; padding: 6px; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface); box-shadow: 0 6px 24px rgba(0, 0, 0, .18); }
+/* Readable: ordinary small text in the ink colour, one per line. */
+.workspace .chat-more:not([open]) .chat-more-menu { display: none; }
+.workspace .chat-more-menu .text-button { display: block; width: 100%; padding: 6px 8px; border-radius: 8px; text-align: left;
+  font-size: 12.5px; color: var(--ink); white-space: nowrap; }
+.workspace .chat-more-menu .text-button:hover:enabled { background: var(--soft); }
+.workspace .chat-more-menu .text-button[hidden] { display: none; }
+.workspace .chat-more-menu .hint { margin: 4px 8px 2px; color: var(--muted); font-size: 11.5px; line-height: 1.4; white-space: normal; }
 
 /* A closed chat: what can happen next. */
 .workspace .ended { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px 14px;

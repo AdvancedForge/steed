@@ -26,14 +26,41 @@ CLAUDE = (
     ("sonnet", "Sonnet"),
     ("haiku", "Haiku"),
 )
-# What each Claude Code alias is, in a few words: Fable is Anthropic's most
-# capable model, Haiku its fastest and lightest.
+# What a model is for, in Steed's own plain words, one set for every agent
+# (round 12, ai: "GPT-6.1 Terra (default)", Astra, Fable said nothing of
+# which is fast, cheap or careful).
+LARGEST = "the largest: careful and slower, uses the most"
+CAREFUL = "careful and slower, uses more"
+EVERYDAY = "fast, for everyday questions"
+LIGHT = "fast and light, uses the least"
+QUICK = "quick and light"
+BALANCED = "balanced between fast and careful"
+# What each Claude Code alias is: Fable is Anthropic's most capable model,
+# Haiku its fastest and lightest.
 CLAUDE_HINTS = {
-    "fable": "most capable, slowest, uses the most",
-    "opus": "very capable, uses more",
-    "sonnet": "fast and capable, for everyday work",
-    "haiku": "fastest, uses the least",
+    "fable": LARGEST,
+    "opus": CAREFUL,
+    "sonnet": EVERYDAY,
+    "haiku": LIGHT,
 }
+# The same words from what an agent says of its own models (Codex: "Our
+# most capable model for complex coding…"), the first that fits.
+PLAIN_HINTS = (
+    (
+        ("most capable", "frontier", "most demanding", "largest", "most intelligent"),
+        LARGEST,
+    ),
+    (
+        ("affordable", "easier", "simpler", "simple task", "lightweight", "smallest"),
+        LIGHT,
+    ),
+    (("efficient",), QUICK),
+    (("balanced",), BALANCED),
+    (("complex", "demanding", "deep reasoning"), CAREFUL),
+    (("everyday", "go-to", "general use"), EVERYDAY),
+    (("fast",), EVERYDAY),
+)
+OLDER = ("legacy", "previous generation", "older")
 HINT_CHARS = 60
 LIST_AGE = 24 * 3600
 MAX_EXTRA = 8
@@ -107,6 +134,22 @@ def short_hint(text):
     return cut[: cut.rfind(" ")].rstrip(" ,;:") + "…" if " " in cut else cut + "…"
 
 
+def plain_hint(text):
+    """What an agent says of a model, in Steed's plain words: "Our most
+    capable model for complex coding" is "the largest: careful and slower,
+    uses the most"; an older one says so. Its own words, cut short, when
+    none fit."""
+    words = " ".join(str(text or "").split()).lower()
+    older = any(word in words for word in OLDER)
+    plain = next(
+        (said for keys, said in PLAIN_HINTS if any(key in words for key in keys)),
+        None,
+    )
+    if plain is None:
+        return "an older model" if older else short_hint(text)
+    return f"older; {plain}" if older else plain
+
+
 def remember_list(config, agent, models, default=None):
     """Keep the models an agent reported: [(id, label)] or [(id, label,
     what it says the model is for)], with its default."""
@@ -124,14 +167,15 @@ def remember_list(config, agent, models, default=None):
 
 
 def hints(config, agent):
-    """{model: a few words on what it is for}, where Steed knows: Claude
-    Code's aliases, and what Codex (or an ACP agent) says of its own models.
+    """{model: a few plain words on what it is for}, where Steed knows:
+    Claude Code's aliases, and what Codex (or an ACP agent) says of its own
+    models, in the same words (plain_hint).
     The default entry ("") has its model's, when that is known."""
     found = dict(CLAUDE_HINTS) if agent == "claude" else {}
     entry = _section(config, "agent_model_lists").get(agent)
     for item in entry.get("models", []) if isinstance(entry, dict) else []:
         if isinstance(item, list) and len(item) >= 3 and valid(item[0]) and item[2]:
-            found[item[0]] = short_hint(item[2])
+            found[item[0]] = plain_hint(item[2])
     default = default_model(config, agent) if agent != "claude" else None
     if default in found:
         found[""] = found[default]
