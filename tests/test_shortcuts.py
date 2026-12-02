@@ -183,6 +183,62 @@ class ShortcutTests(unittest.TestCase):
             capture.close()
             capture.deleteLater()
 
+    def test_enter_confirms_the_keys_and_a_bare_key_is_not_a_shortcut(self):
+        # Alt+Shift+P, then Enter to confirm, saved "Return" as the shortcut
+        # (power, round 11), though the dialog says to use a modifier. Enter
+        # confirms what was pressed; a key without Ctrl, Alt or Meta is not
+        # recorded (F-keys are); Escape cancels.
+        from ui.shortcuts_dialog import CaptureDialog
+
+        capture = CaptureDialog("Pin Tab", "", self.window)
+        try:
+            capture.show()
+            QApplication.processEvents()
+            alt_shift = (
+                Qt.KeyboardModifier.AltModifier | Qt.KeyboardModifier.ShiftModifier
+            )
+            QTest.keyClick(capture.edit, Qt.Key.Key_P, alt_shift)
+            self.assertEqual(capture.sequence(), "Alt+Shift+P")
+            QTest.keyClick(capture.edit, Qt.Key.Key_Return)
+            self.assertEqual(capture.result(), QDialog.DialogCode.Accepted)
+            self.assertEqual(capture.sequence(), "Alt+Shift+P")
+            capture.setResult(0)
+            capture.show()
+            # The keypad's Enter too.
+            QTest.keyClick(
+                capture.edit, Qt.Key.Key_Enter, Qt.KeyboardModifier.KeypadModifier
+            )
+            self.assertEqual(capture.result(), QDialog.DialogCode.Accepted)
+            self.assertEqual(capture.sequence(), "Alt+Shift+P")
+            capture.setResult(0)
+            capture.show()
+            # A letter alone (or with Shift only) is typing, not a shortcut:
+            # the keys stay as they were and the hint says why.
+            QTest.keyClick(capture.edit, Qt.Key.Key_K)
+            QTest.keyClick(
+                capture.edit, Qt.Key.Key_K, Qt.KeyboardModifier.ShiftModifier
+            )
+            self.assertEqual(capture.sequence(), "Alt+Shift+P")
+            self.assertIn("alone", capture.hint.text())
+            self.assertTrue(capture.isVisible())
+            # An F-key alone is a shortcut.
+            QTest.keyClick(capture.edit, Qt.Key.Key_F9)
+            self.assertEqual(capture.sequence(), "F9")
+            QTest.keyClick(
+                capture.edit, Qt.Key.Key_K, Qt.KeyboardModifier.ControlModifier
+            )
+            self.assertEqual(capture.sequence(), "Ctrl+K")
+            # A modifier pressed and let go alone keeps the keys.
+            QTest.keyClick(capture.edit, Qt.Key.Key_Control)
+            self.assertEqual(capture.sequence(), "Ctrl+K")
+            # Escape cancels rather than becoming the shortcut.
+            QTest.keyClick(capture.edit, Qt.Key.Key_Escape)
+            self.assertEqual(capture.result(), QDialog.DialogCode.Rejected)
+            self.assertFalse(capture.isVisible())
+        finally:
+            capture.close()
+            capture.deleteLater()
+
     def test_a_used_shortcut_is_named_in_the_same_dialog(self):
         # The clash warning stacked a second dialog over the key box. The key
         # box says whose shortcut it is, and Save moves it: one dialog.

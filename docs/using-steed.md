@@ -311,7 +311,10 @@ command with its shortcut; **Change…** (press the new keys), **No shortcut**,
 matches". The key box is in Steed's colours, and keys another command already
 has are named under it as you press them ("Ctrl+T is already the shortcut for
 “New Tab”. Saving moves it here…"): **Move It Here** takes them, Cancel keeps
-both as they were, all in the one dialog. Changes apply to every
+both as they were, all in the one dialog. A shortcut holds Ctrl, Alt or Meta
+(an F-key works alone): a letter alone is not recorded and the box says so;
+Enter saves the keys pressed and Escape cancels, neither becoming the
+shortcut. Changes apply to every
 window and are kept in `config.json` (`shortcuts`). Tooltips that name a
 shortcut, and Reader View's Exit button, show the one the command has now.
 - `Ctrl+W`: Close current tab; closing a window's last tab closes the window (and

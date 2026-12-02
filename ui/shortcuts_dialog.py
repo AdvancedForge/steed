@@ -1,6 +1,6 @@
 """Tools → Keyboard Shortcuts…: every command and its shortcut, yours to change."""
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QKeyCombination, Qt, pyqtSignal
 from PyQt6.QtGui import QKeySequence
 from PyQt6.QtWidgets import (
     QDialog,
@@ -48,6 +48,67 @@ QPushButton:default {{
 """
 
 
+# Keys the dialog itself answers when pressed alone: Enter saves, Escape
+# cancels, Tab moves to the buttons. They are never recorded on their own.
+DIALOG_KEYS = (
+    Qt.Key.Key_Return,
+    Qt.Key.Key_Enter,
+    Qt.Key.Key_Escape,
+    Qt.Key.Key_Tab,
+    Qt.Key.Key_Backtab,
+)
+MODIFIER_KEYS = (
+    Qt.Key.Key_Control,
+    Qt.Key.Key_Shift,
+    Qt.Key.Key_Alt,
+    Qt.Key.Key_AltGr,
+    Qt.Key.Key_Meta,
+    Qt.Key.Key_Super_L,
+    Qt.Key.Key_Super_R,
+    Qt.Key.Key_unknown,
+)
+HINT = "Hold Ctrl or Alt with a letter or key (F-keys work alone). Enter saves."
+
+
+def is_shortcut(key, modifiers) -> bool:
+    """Whether a key pressed with these modifiers makes a shortcut: with Ctrl,
+    Alt or Meta, or an F-key. A letter alone, or with Shift only, is typing."""
+    held = modifiers & (
+        Qt.KeyboardModifier.ControlModifier
+        | Qt.KeyboardModifier.AltModifier
+        | Qt.KeyboardModifier.MetaModifier
+    )
+    return bool(held) or Qt.Key.Key_F1 <= key <= Qt.Key.Key_F35
+
+
+class ShortcutEdit(QKeySequenceEdit):
+    """The key box: records one shortcut. Enter after the keys confirms them
+    rather than becoming the shortcut (Alt+Shift+P, then Enter, saved
+    "Return": power, round 11), and a key that is no shortcut on its own is
+    not recorded; refused says which."""
+
+    refused = pyqtSignal(str)
+
+    def keyPressEvent(self, event):
+        key = event.key()
+        modifiers = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+        if key in MODIFIER_KEYS:
+            # Not passed on: Qt's box empties itself at a modifier pressed
+            # alone, and the keys recorded went with it.
+            event.accept()
+        elif is_shortcut(key, modifiers):
+            super().keyPressEvent(event)
+        elif key in DIALOG_KEYS:
+            event.ignore()  # The dialog's: Enter saves, Escape cancels.
+        else:
+            event.accept()
+            self.refused.emit(
+                QKeySequence(QKeyCombination(modifiers, Qt.Key(key))).toString(
+                    QKeySequence.SequenceFormat.NativeText
+                )
+            )
+
+
 class CaptureDialog(QDialog):
     """Press the keys for a command (a plain window: it needs the keys, which
     the browser window would otherwise take). A shortcut another command has
@@ -67,16 +128,17 @@ class CaptureDialog(QDialog):
         title = QLabel(f"Press the new shortcut for “{name}”.")
         title.setWordWrap(True)
         layout.addWidget(title)
-        self.edit = QKeySequenceEdit(QKeySequence(current))
+        self.edit = ShortcutEdit(QKeySequence(current))
         self.edit.setMaximumSequenceLength(1)
         self.edit.setAccessibleName("New shortcut")
         self.edit.setMinimumHeight(42)
         self.edit.keySequenceChanged.connect(self._changed)
+        self.edit.refused.connect(self._refused)
         layout.addWidget(self.edit)
-        hint = QLabel("Use a modifier such as Ctrl or Alt with a letter or key.")
-        hint.setObjectName("Hint")
-        hint.setWordWrap(True)
-        layout.addWidget(hint)
+        self.hint = QLabel(HINT)
+        self.hint.setObjectName("Hint")
+        self.hint.setWordWrap(True)
+        layout.addWidget(self.hint)
         self.clash = QLabel("")
         self.clash.setObjectName("Clash")
         self.clash.setWordWrap(True)
@@ -102,7 +164,16 @@ class CaptureDialog(QDialog):
         sequence = self.sequence()
         return self.owner(sequence) if sequence else None
 
+    def _refused(self, keys):
+        """A key pressed alone: not recorded, and the hint says why."""
+        self.hint.setText(
+            f"{keys} alone is not a shortcut: hold Ctrl or Alt with it (F-keys "
+            "work alone). Enter saves."
+        )
+        self._fit()
+
     def _changed(self, *_):
+        self.hint.setText(HINT)
         taken = self.taken()
         if taken:
             keys = self.edit.keySequence().toString(
