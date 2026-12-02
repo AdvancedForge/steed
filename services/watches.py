@@ -151,8 +151,24 @@ def now_value(watch, text):
                 return found["currency"] + found["number"]
         return ""
     if watch.get("selector"):
-        return " ".join((text or "").split())[:80]
+        return at_word(text, 80)
     return ""
+
+
+def now_shown(watch):
+    """The Watches page's Now: what the page shows now (a price, the part's
+    text), else what the watch looks at, so no row's Now is empty (round 9:
+    the Horse watch's was, beside the book's price)."""
+    if watch.get("now"):
+        return watch["now"]
+    asked = AMOUNT.search(watch.get("instruction") or "")
+    if asked:
+        return (
+            f"No {asked['currency']} price seen"
+            if watch.get("last_looked")
+            else "Not looked yet"
+        )
+    return "The part you chose" if watch.get("selector") else "The whole page"
 
 
 def change_summary(before, after):

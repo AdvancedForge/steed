@@ -2011,7 +2011,8 @@ the page. Saving a watch says so in a note at the top right of the window
 (click it to see your watches). **Watches** (Agents → Watches…, or
 `steed:watches`) lists them: what you asked about, what the page shows now
 (**Now**: for "below £45", the first amount in pounds on the page, such as
-£51.77; for a part you selected, the start of its text), how often, whether
+£51.77, or "No £ price seen"; for a part you selected, the start of its text;
+for a watch of the whole page's text, "The whole page"), how often, whether
 each is on or paused, when Steed last looked and what it found ("No change",
 what changed, "Couldn't read the page"; a change that isn't what you asked
 about says what it was, such as the price before and now). A long finding is

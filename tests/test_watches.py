@@ -412,6 +412,40 @@ class WatchTests(unittest.TestCase):
         self.assertEqual(watch["id"], saved["id"])
         page.deleteLater()
 
+    def test_now_says_what_a_text_watch_looks_at(self):
+        # Round 9 (ai): the Horse watch's Now was empty while the book watch
+        # showed its price.
+        from ui.management_pages import controller
+
+        price = self.service.add(
+            self.url, "global", "Kettle", "when the price drops below $45"
+        )
+        self.service.add(self.url, "global", "Horse", "when the facts change")
+        self.service.add(self.url, "global", "Part", "", "#price", "Price: $59")
+        page = controller(self.window, "watches")
+        rows = lambda: {  # noqa: E731
+            page.items.item(r, 0).text(): page.items.item(r, 2).text()
+            for r in range(page.items.rowCount())
+        }
+        self.assertFalse(page.items.isColumnHidden(2))  # The part shows its text.
+        self.assertEqual(
+            rows(),
+            {
+                "Kettle": "Not looked yet",
+                "Horse": "The whole page",
+                "Part": "Price: $59",
+            },
+        )
+        with patch.object(agent_once, "agent_commands", return_value={}):
+            self.look(price)
+        self.assertEqual(rows()["Kettle"], "$59")
+        self.assertEqual(rows()["Horse"], "The whole page")
+        self.assertEqual(
+            watches.now_shown({"instruction": "under £30", "last_looked": 1.0}),
+            "No £ price seen",
+        )
+        page.deleteLater()
+
     def test_a_watch_can_be_edited_from_the_watches_page(self):
         from ui.management_pages import controller
 

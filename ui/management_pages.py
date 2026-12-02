@@ -113,9 +113,15 @@ class WatchesDialog(HtmlSettingsDialog):
         super().__init__(parent)
         import time
 
-        from services.watches import FOUND_SHOWN, HOW_IT_LOOKS, INTERVAL_LABELS, at_word
+        from services.watches import (
+            FOUND_SHOWN,
+            HOW_IT_LOOKS,
+            INTERVAL_LABELS,
+            at_word,
+            now_shown,
+        )
 
-        self.time, self.labels = time, INTERVAL_LABELS
+        self.time, self.labels, self.now_shown = time, INTERVAL_LABELS, now_shown
         self.shown = lambda text: at_word(text, FOUND_SHOWN)
         self.service, self.open_url = service, open_url
         self.setWindowTitle("Watches")
@@ -230,7 +236,7 @@ class WatchesDialog(HtmlSettingsDialog):
                 (
                     watch["title"],
                     watch["instruction"] or "Any change",
-                    watch.get("now", ""),
+                    self.now_shown(watch),
                     self.then_label(watch),
                     self.labels.get(watch["every"], watch["every"]),
                     self.status_of(watch),
