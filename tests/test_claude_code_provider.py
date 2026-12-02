@@ -605,6 +605,29 @@ class ClaudeCodeProviderTests(unittest.TestCase):
         self.sidebar.dismiss_note()
         self.assertEqual(self.sidebar.state["note"], "")
 
+    def test_its_own_wrong_call_puts_no_schema_in_the_chat(self):
+        # Round 10 (ai, power): Claude Code called a Steed tool before
+        # loading its schema; "Input validation error: … The input schema
+        # is: {…}" showed in the chat beside the permission prompt. The
+        # agent reads that and calls again: nothing for the person.
+        task = self.chat("tool-schema")
+        self.service.send_message(task, "Fill the form")
+        self.assertEqual(self.agent_texts(task), ["Synthetic reply: Fill the form"])
+        self.assertEqual(self.sidebar.state["note"], "")
+
+    def test_a_tools_note_never_carries_a_technical_dump(self):
+        from services.agent_provider import tools_note
+
+        note = tools_note(
+            "Codex", 'tool failed: {"type":"object","properties":{"x":{}}}\nmore'
+        )
+        self.assertEqual(
+            note,
+            "Codex couldn't reach Steed's browser tools (tool failed). Nothing "
+            "was done in the browser. If it keeps happening, start a new chat or "
+            "try another agent.",
+        )
+
     def test_missing_cli_explains_how_to_install(self):
         provider = ClaudeCodeProvider(command=None)
         failures = []

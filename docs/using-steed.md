@@ -245,11 +245,15 @@ Agents can also propose **changes to Steed's settings** with
 your own ad-blocking rules and sites, and per-site settings (zoom, JavaScript,
 autoplay, pop-ups), in one document with a one-line summary. A popup lists
 every change as **now → after**, asks which profile per-site settings belong
-to, and changes nothing until you press **Apply**. Settings that affect
-security, privacy or agents (safe browsing, HTTPS-first, fingerprinting,
-tracking removal, what Steed remembers, cookie sharing, the user agent, agent
-settings) cannot be proposed; capabilities lists what can, with the current
-preferences and every menu command's shortcut so a proposal can be precise.
+to, and changes nothing until you press **Apply**. The same document can set
+the **memory mode** (`memory_mode`: Memory saver, Balanced or Performance, as
+steed:memory chooses it) and **layout values**: `layout` names only what
+changes (`{"tabs": {"vertical_width": 200}}`), and the rest of your layout
+(spacing, toolbar, sidebar) stays as it is. How Steed treats agents cannot be
+proposed; a change that weakens security or privacy is marked in the popup.
+Capabilities lists what can be proposed with the values now (the preferences,
+the memory mode, the layout as `layout.now`) and every menu command's
+shortcut, so a proposal can be precise.
 
 Ask an agent for a page or an automation ("make me a dashboard of my price
 watches", "every Friday, check these three shops and tell me what changed")

@@ -373,13 +373,21 @@ class HtmlDialog(QDialog):
             node["role"] = role
         if isinstance(widget, QTabWidget):
             current = widget.currentWidget()
+            if current is None:
+                shown = []
+            elif current.layout() is not None:
+                shown = self.children(current.layout())
+            else:
+                # A tab that is one control (Approvals' Activity, a text box):
+                # that control, not nothing (round 10 showed an empty tab).
+                shown = [found for found in (self.node(current),) if found]
             node.update(
                 kind="tabs",
                 selected=widget.currentIndex(),
                 labels=[widget.tabText(i) for i in range(widget.count())],
                 tab_enabled=[widget.isTabEnabled(i) for i in range(widget.count())],
                 tab_visible=[widget.isTabVisible(i) for i in range(widget.count())],
-                children=self.children(current.layout()) if current is not None else [],
+                children=shown,
             )
         elif webengine.is_view(widget):
             return None  # Live website content is a separate, unbridged engine view.

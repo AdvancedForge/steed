@@ -26,6 +26,7 @@ from services.agent_provider import (
     steed_answer,
     tools_note,
     usage,
+    wrong_call,
 )
 from services.command_broker import require_owner_thread
 from services.tab_reading import PAGE_RULE
@@ -353,7 +354,7 @@ class AcpProvider(AgentProvider):
             for part in (content if isinstance(content, list) else [])
             if isinstance(part, dict)
         ).strip()
-        if not steed_answer(text):
+        if not steed_answer(text) and not wrong_call(text):
             self.noted.emit(tools_note(self.agent_name, text))
 
     # ---------- Approvals ----------

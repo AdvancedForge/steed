@@ -62,7 +62,8 @@ class SettingsReviewDialog(HtmlSettingsDialog):
             self.profile.hide()
         note = QLabel(
             "Nothing changes until you press Apply. Change any of it back later "
-            "in Settings, Shortcuts, Search Keywords, Ad Blocking or a site's menu."
+            "in Settings, Style (layout), Memory & Performance, Shortcuts, Search "
+            "Keywords, Ad Blocking or a site's menu."
         )
         note.setWordWrap(True)
         note.setProperty("role", "note")

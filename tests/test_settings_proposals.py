@@ -142,6 +142,65 @@ class SettingsProposalTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 self.command("settings.propose", client=client, request_id="b", **bad)
 
+    def test_memory_mode_and_one_layout_value_change_alone(self):
+        # Round 10 (power): "Balanced memory mode and 200px-wide vertical
+        # tabs". The agent couldn't read the layout, proposed a whole one
+        # from Steed's defaults (undoing compact spacing) and said it can't
+        # change the memory mode. Now both are read and changed here.
+        from browser import memory_modes
+        from browser.layout_preferences import preferences_from_config
+
+        layout = preferences_from_config(self.config)
+        layout.set_density("compact")
+        layout.set_tabs({"position": "left"})
+        self.registry.commit_layout(layout)
+        memory_modes.apply_mode(self.config, "performance")
+        task, client = self.task()
+        found = self.command("settings.capabilities", client=client)
+        self.assertEqual(found["preferences"]["memory_mode"]["now"], "performance")
+        self.assertEqual(
+            found["preferences"]["memory_mode"]["values"],
+            ["saver", "balanced", "performance"],
+        )
+        now = found["layout"]["now"]
+        self.assertEqual((now["density"], now["tabs"]["position"]), ("compact", "left"))
+        self.assertEqual(
+            found["layout"]["values"]["tabs"]["vertical_width"], [160, 480]
+        )
+        # The layout's own capabilities say what it is now, too.
+        caps = self.command("layout.capabilities", client=client)
+        self.assertEqual(caps["now"]["density"], "compact")
+        self.assertIn("settings.propose", caps["change_a_few"])
+        receipt = self.command(
+            "settings.propose",
+            client=client,
+            request_id="m1",
+            summary="Balanced memory, 200 px side tabs",
+            preferences={"memory_mode": "balanced"},
+            layout={"tabs": {"vertical_width": 200}},
+        )
+        self.assertEqual(receipt["state"], "awaiting_approval")
+        (proposal,) = self.service.settings_proposals.pending(task)
+        rows = self.service.settings_proposals.changes(proposal.document)
+        self.assertIn(("Setting", "Memory mode", "Performance", "Balanced"), rows)
+        self.assertIn(("Layout", "Side tab width", "240 px", "200 px"), rows)
+        self.assertEqual(len(rows), 2)  # Nothing else would change.
+        self.service.settings_proposals.resolve(task, "m1", approve=True)
+        self.assertEqual(memory_modes.mode(self.config), "balanced")
+        after = preferences_from_config(self.config)
+        self.assertEqual(after.tabs["vertical_width"], 200)
+        self.assertEqual(after.tabs["position"], "left")
+        self.assertEqual(after.density, "compact")  # Kept, not reset.
+        for bad in (
+            {"layout": {"tabs": {"vertical_width": 999}}},
+            {"layout": {"tabs": {"colour": "red"}}},
+            {"layout": {"density": "roomy"}},
+            {"layout": "tabs 200"},
+            {"preferences": {"memory_mode": "turbo"}},
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.command("settings.propose", client=client, request_id="b", **bad)
+
     def test_weakening_changes_are_allowed_and_marked(self):
         task, client = self.task()
         receipt = self.command(

@@ -6,16 +6,26 @@ changes as one document: preferences (an allow-list; nothing that weakens
 security or privacy, or touches agents), keyboard shortcuts, search keywords,
 ad-blocking rules and sites, and per-site settings (zoom, JavaScript,
 autoplay, pop-ups). Steed checks it and shows every change as "now → after"
-in a popup; only the person's Apply changes anything. A proposal reads
-nothing from the browser and grants no access. Proposals are kept in memory.
+in a popup; only the person's Apply changes anything. A proposal grants no
+access. Proposals are kept in memory.
+
+The memory mode (memory_mode: saver, balanced or performance, as
+steed:memory chooses it) and the window's layout go the same way: the
+capabilities say what they are now, and a layout proposal names only the
+values that change ({"tabs": {"vertical_width": 200}}), the rest staying as
+the person has it (round 10: "200px-wide vertical tabs" came as a whole
+layout from Steed's defaults, which would have undone their compact spacing).
 """
 
+import json
 import re
 import time
+from copy import deepcopy
 from dataclasses import dataclass, field
 
 from PyQt6.QtGui import QKeySequence
 
+from browser import memory_modes
 from browser import search_keywords as keywords_module
 from browser.ad_blocker import MAX_OWN_RULES, MAX_RULE_LENGTH, own_rules
 from browser.data_panel_format import stable_id
@@ -73,7 +83,78 @@ PREFERENCES = {
             isinstance(v, str) and re.match(r"^([a-z]{2,3}(-[A-Za-z]{2,4})?)?$", v)
         ),
     ),
+    # Not one setting but a preset over several (steed:memory's modes).
+    "memory_mode": ("Memory mode", memory_modes.MODES),
 }
+MEMORY_MODE = "memory_mode"
+
+# The layout's parts, in words, for the review.
+LAYOUT_LABELS = {
+    "toolbar.order": "Address bar order",
+    "toolbar.hidden": "Hidden toolbar buttons",
+    "menus.order": "Menu order",
+    "sidebar.side": "Agent sidebar side",
+    "sidebar.width": "Agent sidebar width",
+    "density": "Control spacing",
+    "text_size": "Browser text",
+    "panels": "Action panels",
+}
+
+
+def _leaves(value, path=()):
+    """(path, value) for every value a nested object sets."""
+    if isinstance(value, dict) and value:
+        for key, item in value.items():
+            yield from _leaves(item, path + (str(key),))
+    else:
+        yield path, value
+
+
+def _merged(base, changes, path=()):
+    """base with changes' values put in, keeping everything they don't name;
+    ValueError for a name the layout doesn't have."""
+    result = deepcopy(base)
+    for key, value in changes.items():
+        if key not in result:
+            where = ".".join(path + (str(key),))
+            raise ValueError(
+                f"layout.{where} is not one of Steed's layout settings; "
+                "settings.capabilities shows them under layout.now."
+            )
+        if isinstance(result[key], dict) and isinstance(value, dict):
+            result[key] = _merged(result[key], value, path + (key,))
+        else:
+            result[key] = deepcopy(value)
+    return result
+
+
+def _layout_label(path):
+    from browser.tab_appearance import LABELS as TAB_LABELS
+
+    if len(path) == 2 and path[0] == "tabs":
+        return TAB_LABELS.get(path[1], path[1].replace("_", " "))
+    key = ".".join(path)
+    return LAYOUT_LABELS.get(key, key.replace("_", " ").replace(".", ": "))
+
+
+def _layout_value(path, value):
+    from browser.tab_appearance import VALUE_LABELS
+
+    if isinstance(value, bool):
+        return "on" if value else "off"
+    if path and path[-1] in ("width", "vertical_width") and type(value) is int:
+        return f"{value} px"
+    if isinstance(value, list):
+        return ", ".join(str(v) for v in value) or "(none)"
+    if isinstance(value, str):
+        return VALUE_LABELS.get(value, value.replace("_", " "))
+    return str(value)
+
+
+def _at(value, path):
+    for key in path:
+        value = value.get(key) if isinstance(value, dict) else None
+    return value
 
 
 # How Steed treats agents themselves stays with the person (access levels and
@@ -151,11 +232,17 @@ def check(document):
         "search_keywords",
         "blocking",
         "sites",
+        "layout",
     }
     if not isinstance(document, dict) or set(document) - allowed:
         raise ValueError(
             "Use only summary, preferences, shortcuts, search_keywords, "
-            "blocking and sites."
+            "blocking, sites and layout."
+        )
+    layout = document.get("layout", {})
+    if not isinstance(layout, dict):
+        raise ValueError(
+            'layout names only what changes, like {"tabs": {"vertical_width": 200}}.'
         )
     summary = " ".join(str(document.get("summary", "")).split())[:300]
     preferences = document.get("preferences", {})
@@ -230,6 +317,7 @@ def check(document):
         cleaned_sites[host] = dict(settings)
     changes = (
         len(preferences)
+        + (len(list(_leaves(layout))) if layout else 0)
         + len(shortcuts)
         + len(added)
         + len(removed)
@@ -247,6 +335,7 @@ def check(document):
         "search_keywords": {"add": added, "remove": removed},
         "blocking": cleaned_blocking,
         "sites": cleaned_sites,
+        "layout": deepcopy(layout),
     }
 
 
@@ -310,11 +399,14 @@ class SettingsProposals:
                     else "text"
                     if isinstance(defaults.get(key), str)
                     else "see label",
-                    "now": self.config.get(key, defaults.get(key)),
+                    "now": memory_modes.mode(self.config)
+                    if key == MEMORY_MODE
+                    else self.config.get(key, defaults.get(key)),
                     **({"weakens_when": WEAKENS[key]} if key in WEAKENS else {}),
                 }
                 for key, (label, test) in proposable().items()
             },
+            "layout": self.layout_capabilities(),
             "shortcuts": commands,
             "search_keywords": {
                 keyword: name
@@ -346,8 +438,59 @@ class SettingsProposals:
             },
             "notes": "The person sees every change as now → after and must press "
             "Apply. Any setting can be proposed except how Steed treats agents; "
-            "a change that weakens security or privacy is marked in the review.",
+            "a change that weakens security or privacy is marked in the review. "
+            "memory_mode is steed:memory's mode (custom: the person set its "
+            'parts one by one). layout names only what changes ({"tabs": '
+            '{"vertical_width": 200}, "density": "compact"}); everything else '
+            "stays as layout.now shows it.",
         }
+
+    def layout_capabilities(self):
+        """The window's layout now, and the values each part takes."""
+        from browser.layout_components import TEXT_SIZES
+        from browser.layout_preferences import (
+            DENSITIES,
+            SIDEBAR_SIDES,
+            SIDEBAR_WIDTH_RANGE,
+            TOOLBAR_ITEMS,
+            TOOLBAR_ORDER,
+        )
+        from browser.tab_appearance import capabilities as tab_capabilities
+
+        tabs = tab_capabilities()
+        tabs.pop("default", None)
+        return {
+            "now": self._layout_now().to_dict()["layout"],
+            "values": {
+                "tabs": tabs,
+                "density": list(DENSITIES),
+                "text_size": list(TEXT_SIZES),
+                "sidebar": {
+                    "side": list(SIDEBAR_SIDES),
+                    "width": list(SIDEBAR_WIDTH_RANGE),
+                },
+                "toolbar": {
+                    "order": list(TOOLBAR_ORDER),
+                    "hidden": list(TOOLBAR_ITEMS),
+                },
+            },
+        }
+
+    def _layout_now(self):
+        from browser.layout_preferences import preferences_from_config
+
+        return preferences_from_config(self.config)
+
+    def _layout_after(self, changes, current=None):
+        """(before, after): the layout now, and with only these values
+        changed; ValueError when one isn't Steed's to take."""
+        from browser.layout_format import parse_layout
+
+        current = current if current is not None else self._layout_now()
+        before = current.to_dict()["layout"]
+        after = _merged(before, changes)
+        parse_layout(json.dumps({"version": 3, "name": "Agent", "layout": after}))
+        return before, after
 
     def changes(self, document):
         """Every change as (area, what, now, after), for the review."""
@@ -356,6 +499,16 @@ class SettingsProposals:
         rows = []
         labels = proposable()
         for key, value in document["preferences"].items():
+            if key == MEMORY_MODE:
+                rows.append(
+                    (
+                        "Setting",
+                        labels[key][0],
+                        memory_modes.MODE_LABELS[memory_modes.mode(self.config)],
+                        memory_modes.MODE_LABELS[value],
+                    )
+                )
+                continue
             rows.append(
                 (
                     "Setting",
@@ -365,6 +518,17 @@ class SettingsProposals:
                     _show(value),
                 )
             )
+        if document.get("layout"):
+            before, after = self._layout_after(document["layout"])
+            for path, _ in _leaves(document["layout"]):
+                rows.append(
+                    (
+                        "Layout",
+                        _layout_label(path),
+                        _layout_value(path, _at(before, path)),
+                        _layout_value(path, _at(after, path)),
+                    )
+                )
         mine = shortcuts.overrides(self.config)
         for name, value in document["shortcuts"].items():
             rows.append(
@@ -403,13 +567,17 @@ class SettingsProposals:
         if not stable_id(request_id):
             raise ValueError("Invalid request ID")
         cleaned = check(document)
+        if cleaned["layout"]:
+            self._layout_after(cleaned["layout"])
         if cleaned["preferences"]:
             # The same checks as the Settings page, on the settings as they
             # would be (a search address, a DNS server, a choice of rules).
             from ui.settings_dialog import DEFAULTS, SettingsDialog
 
             after = {k: self.config.get(k, d) for k, d in DEFAULTS.items()}
-            after.update(cleaned["preferences"])
+            after.update(
+                {k: v for k, v in cleaned["preferences"].items() if k in DEFAULTS}
+            )
             for k, d in DEFAULTS.items():
                 if type(after[k]) is not type(d):
                     after[k] = d  # An odd stored value is not this proposal's.
@@ -483,8 +651,14 @@ class SettingsProposals:
 
         skipped = []
         config, registry = self.config, self.service.profiles
-        if document["preferences"]:
-            config.update(dict(document["preferences"]))
+        preferences = dict(document["preferences"])
+        mode = preferences.pop(MEMORY_MODE, None)
+        if preferences:
+            config.update(preferences)
+        if mode is not None:
+            memory_modes.apply_mode(config, mode)
+        if document.get("layout"):
+            skipped += self._apply_layout(document["layout"])
         window = self._window()
         if document["shortcuts"]:
             known = (
@@ -542,6 +716,24 @@ class SettingsProposals:
         if changed is not None:
             changed.emit()
         return skipped
+
+    def _apply_layout(self, changes):
+        """Put the reviewed layout values in, keeping the rest of the
+        window's layout as it is now; what couldn't be, in words."""
+        from browser.layout_preferences import LayoutPreferences
+
+        commit = getattr(self.service.profiles, "commit_layout", None)
+        if commit is None:
+            return ["layout: not available here"]
+        try:
+            current = self._layout_now()
+            _, after = self._layout_after(changes, current)
+            whole = current.to_dict()
+            whole["layout"], whole["active"] = after, None
+            commit(LayoutPreferences(whole), base=current)
+        except ValueError as error:
+            return [f"layout: {error}"]
+        return []
 
     def cancel_task(self, task_id, *, interrupted=False):
         for key in [k for k in self.requests if k[0] == task_id]:

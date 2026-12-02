@@ -1413,6 +1413,16 @@ class BrowserWindow(QMainWindow):
         ask_page_action = QAction("Ask About This Page", self)
         ask_page_action.triggered.connect(self._ask_about_current_page)
         agents_menu.addAction(ask_page_action)
+        # The sidebar's Give tab control…, and the banner's Take back tab
+        # while an agent uses the tab in front: in the menu, so the palette
+        # finds them too (walk r10a: ">give tab" found nothing).
+        give_tab_action = QAction("Give Tab Control…", self)
+        give_tab_action.triggered.connect(self._give_tab_control)
+        agents_menu.addAction(give_tab_action)
+        self.take_back_action = QAction("Take Back Tab", self)
+        self.take_back_action.triggered.connect(self._take_back_current_tab)
+        self.take_back_action.setVisible(False)
+        agents_menu.addAction(self.take_back_action)
         # The rest of what agents can do is listed in Settings → Agents (and
         # found in the command palette): the menu keeps the everyday items.
         agent_settings_action = QAction("Agent Settings…", self)
@@ -1902,8 +1912,10 @@ class BrowserWindow(QMainWindow):
         self.live_label.setTextFormat(Qt.TextFormat.PlainText)
         self.live_label.setWordWrap(True)
         live_layout.addWidget(self.live_label, 1)
-        self.take_back_button = QPushButton("Take Back")
-        self.take_back_button.setToolTip("Stop the agent using this tab")
+        from ui.tab_control import TAKE_BACK, TAKE_BACK_TIP
+
+        self.take_back_button = QPushButton(TAKE_BACK)
+        self.take_back_button.setToolTip(TAKE_BACK_TIP)
         self.take_back_button.setProperty("primary", True)
         self.take_back_button.clicked.connect(self._take_back_current_tab)
         live_layout.addWidget(self.take_back_button)
@@ -4332,8 +4344,8 @@ class BrowserWindow(QMainWindow):
             "forms, sign in and download files, in every chat. Websites and what "
             "agents read can contain harmful instructions, so turn it on only for "
             "agents you trust.\n\n"
-            "The banner over a tab an agent uses stays, with Take Back, and Pause All "
-            "Agents stops everything. Your saved passwords are never handed to "
+            "The banner over a tab an agent uses stays, with Take back tab, and "
+            "Pause All Agents stops everything. Your saved passwords are never handed to "
             "agents: Steed types them in itself.\n\n"
             "Your site rules still apply: sites set to Never stay off, and "
             + (
@@ -4452,6 +4464,29 @@ class BrowserWindow(QMainWindow):
             )
         self.agent_sidebar.hide()
         self._update_page_actions()
+
+    def _give_tab_control(self):
+        """Agents → Give Tab Control… (and the palette): the agent sidebar's
+        Give tab control… for the tab in front, starting a chat when none is
+        open."""
+        if self.profile_manager.current_profile_name == "search":
+            self.status_bar.showMessage("Agents are not available in incognito.", 5000)
+            return None
+        tab = self._current_browser_tab()
+        if tab is None or tab.url().scheme() not in ("http", "https"):
+            self.status_bar.showMessage(
+                "Open a website first: Give Tab Control hands the tab in front to "
+                "your agent.",
+                5000,
+            )
+            return None
+        self._show_agent_panel()
+        sidebar = self.agent_sidebar
+        if sidebar is None:
+            return None
+        if not sidebar.state.get("can_delegate"):
+            sidebar.start_chat()
+        return sidebar.delegate_tabs()
 
     def _ask_about_current_page(self):
         """Agents → Ask About This Page: the page goes with your question, as
@@ -6057,6 +6092,9 @@ class BrowserWindow(QMainWindow):
             else None
         )
         self.live_bar.setVisible(session_id is not None and not self._closing)
+        action = getattr(self, "take_back_action", None)
+        if action is not None:
+            action.setVisible(session_id is not None)
         if session_id is not None:
             snapshot = service.backend.inspect(session_id)
             self.live_label.setText(self._live_control_text(service, snapshot.task_id))
@@ -6064,15 +6102,17 @@ class BrowserWindow(QMainWindow):
 
     def _live_control_text(self, service, task_id):
         """Who is using the tab, in words: "Codex is using this tab…", or once
-        its reply is done (control stays until Take Back): "Codex is done ·
-        Take Back, or ask it something else"."""
+        its reply is done (control stays until Take back tab): "Codex is done
+        · Take back tab, or ask it something else"."""
         providers = self.profile_manager.registry._agent_providers
         name = providers.agent_names.get(task_id) if providers is not None else None
         activity = providers.activity(task_id) if providers is not None else None
         if activity is None or activity["state"] != "ready" or activity["queued"]:
             self._agents_done.discard(task_id)  # Working again.
         elif name and task_id in self._agents_done:
-            return f"{name} is done · Take Back, or ask it something else"
+            from ui.tab_control import TAKE_BACK
+
+            return f"{name} is done · {TAKE_BACK}, or ask it something else"
         if name:
             who = f"{name} is using this tab"
         else:

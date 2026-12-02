@@ -21,6 +21,7 @@ from services.agent_provider import (
     steed_answer,
     tools_note,
     usage,
+    wrong_call,
 )
 from services.codex_provider import NO_OWN_SEARCH, runtime_name
 from services.command_broker import require_owner_thread
@@ -610,7 +611,7 @@ class ClaudeCodeProvider(AgentProvider):
             content = " ".join(
                 str(part.get("text", "")) for part in content if isinstance(part, dict)
             )
-        if not steed_answer(content):
+        if not steed_answer(content) and not wrong_call(content):
             self.noted.emit(tools_note(self.agent_name, content))
 
     def _stream(self, message_id, event):

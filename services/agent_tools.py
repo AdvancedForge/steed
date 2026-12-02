@@ -193,7 +193,7 @@ TOOLS = (
     ),
     tool(
         "layout.capabilities",
-        "Discover the portable browser layout format, stable component IDs, limits and a copyable example. No page, profile, folder or account access is returned or granted.",
+        "Discover the portable browser layout format, stable component IDs, limits, a copyable example and the layout now. To change a few values of the person's layout (tab width, spacing), use settings.propose with layout naming only those values. No page, profile, folder or account access is returned or granted.",
     ),
     tool(
         "start_page.capabilities",
@@ -252,17 +252,18 @@ TOOLS = (
     ),
     tool(
         "settings.capabilities",
-        "Discover what you may propose changing in Steed's settings: the allowed preferences (with their values now), every menu command with its shortcut, search keywords, the ad-blocking rule syntax and per-site settings, with an example. Settings that affect security, privacy or agents are not proposable.",
+        "Discover what you may propose changing in Steed's settings, with their values now: the allowed preferences (memory_mode, steed:memory's mode, among them), the window's layout (layout.now: tabs, spacing, sidebar, toolbar), every menu command with its shortcut, search keywords, the ad-blocking rule syntax and per-site settings, with an example. Settings that affect agents are not proposable.",
         {},
         (),
     ),
     tool(
         "settings.propose",
-        'Propose changes to Steed\'s settings as one document: preferences, shortcuts (command name as the menus show it: shortcut, "" for none), search_keywords (add / remove), blocking (add_rules, remove_rules, allow_sites, block_sites) and sites (host: zoom/javascript/autoplay/popups/auto_zoom), plus a one-line summary. The person sees every change as now -> after and must press Apply; nothing changes before that. Use a stable request_id and poll settings.status (awaiting_approval, applied with anything skipped, or denied).',
+        'Propose changes to Steed\'s settings as one document: preferences (memory_mode: saver, balanced or performance), layout (only the values that change, e.g. {"tabs": {"vertical_width": 200}}: the rest of the layout stays as it is), shortcuts (command name as the menus show it: shortcut, "" for none), search_keywords (add / remove), blocking (add_rules, remove_rules, allow_sites, block_sites) and sites (host: zoom/javascript/autoplay/popups/auto_zoom), plus a one-line summary. The person sees every change as now -> after and must press Apply; nothing changes before that. Use a stable request_id and poll settings.status (awaiting_approval, applied with anything skipped, or denied).',
         {
             "request_id": string(64),
             "summary": string(300),
             "preferences": {"type": "object"},
+            "layout": {"type": "object"},
             "shortcuts": {"type": "object"},
             "search_keywords": {"type": "object"},
             "blocking": {"type": "object"},
@@ -426,7 +427,7 @@ TOOLS = (
     ),
     tool(
         "layout.propose",
-        "Submit a strict JSON browser layout for a native user preview and explicit Apply. Changes presentation in all windows only after review; no access grant is needed or created. Use the layout.capabilities format and a stable request ID pinned to these exact UTF-8 bytes. Poll layout.status; identical retries never apply again.",
+        "Submit a whole strict JSON browser layout (a new look, panels) for a native user preview and explicit Apply; to change a few values of the current layout use settings.propose's layout instead. Changes presentation in all windows only after review; no access grant is needed or created. Use the layout.capabilities format and a stable request ID pinned to these exact UTF-8 bytes. Poll layout.status; identical retries never apply again.",
         {"source": string(16384), "request_id": string(64)},
         ("source", "request_id"),
     ),
@@ -787,7 +788,7 @@ TOOLS = (
     ),
     tool(
         "grant.request",
-        "Request reviewed access. Exact repeats return the same grant. A changed scope requests replacement; old sessions close only once the replacement is approved. Poll grant.list. Minimal browser scope: origins=[https://example.com], profile=private, actions=[navigate,inspect,read,attach,live]. Hostname network access is inferred and reviewed.",
+        "Request reviewed access. Exact repeats return the same grant. A changed scope requests replacement; old sessions close only once the replacement is approved. While you hold tabs the person handed you, other access (a private window for other sites) always asks them, and approving it gives their tabs back. Poll grant.list. Minimal browser scope: origins=[https://example.com], profile=private, actions=[navigate,inspect,read,attach,live]. Hostname network access is inferred and reviewed.",
         {"scope": SCOPE},
         ("scope",),
     ),
@@ -813,7 +814,7 @@ TOOLS = (
     ),
     tool(
         "browser.request_control",
-        "Ask the user in one popup to give this task control of the website tab in front (current_tab; with a Steed page in front, the website tab they used last) or of all the profile's website tabs (profile_tabs: the person may untick some; at most 50, the most recently used). Tabs the person already handed to this task are approved at once, without a popup. Pin a stable request_id; poll browser.control_status, then browser.tabs. No tab titles/URLs are exposed before approval. This can replace a prior grant and close old task sessions. Take Back is unconditional. Use private live sessions for isolated browsing.",
+        "Ask the user in one popup to give this task control of the website tab in front (current_tab; with a Steed page in front, the website tab they used last) or of all the profile's website tabs (profile_tabs: the person may untick some; at most 50, the most recently used). Tabs the person already handed to this task are approved at once, without a popup. Pin a stable request_id; poll browser.control_status, then browser.tabs. No tab titles/URLs are exposed before approval. This can replace a prior grant and close old task sessions. The person's Take back tab is unconditional. Use private live sessions for isolated browsing.",
         {
             "request_id": string(64),
             "selection": {**string(), "enum": ["current_tab", "profile_tabs"]},
@@ -828,7 +829,7 @@ TOOLS = (
     ),
     tool(
         "browser.tabs",
-        "List only live tabs explicitly shared by the user with this task, after live/read approval. Other ordinary tabs are not exposed. Take Back removes a tab from this list; never retry a taken-back tab.",
+        "List only live tabs explicitly shared by the user with this task, after live/read approval. Other ordinary tabs are not exposed. Take back tab (the person's button) removes a tab from this list; never retry a taken-back tab.",
     ),
     tool(
         "session.adopt",

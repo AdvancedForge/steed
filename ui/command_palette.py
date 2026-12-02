@@ -46,6 +46,8 @@ KEYWORDS = {
     "Mute Tab": "unmute sound audio silence",
     "Move Tab to New Window": "detach pop out tear off",
     "Duplicate Tab": "copy clone",
+    "Give Tab Control…": "agent use my tab hand over share delegate",
+    "Take Back Tab": "stop agent return tab",
 }
 
 

@@ -611,7 +611,7 @@ class AccessPageTests(unittest.TestCase):
         with patch.object(MessageBox, "exec", answer):
             self.assertIsNone(self.window._confirm_yolo())
         self.assertIn("saved passwords are never handed to agents", shown[0])
-        self.assertIn("Take Back", shown[0])
+        self.assertIn("with Take back tab", shown[0])
         self.assertIn("1 sites set to Ask every time still ask", shown[0])
 
     def test_settings_agents_chooses_the_mode(self):

@@ -61,7 +61,8 @@ GROUPS = {
     # One short Agents menu of everyday items (17 were too many, and three
     # sub-menus read as three menus); the rest is in Settings → Agents.
     "agents": (
-        ("Agent Sidebar", "Ask About This Page"),
+        # Take Back Tab shows only while an agent uses the tab in front.
+        ("Agent Sidebar", "Ask About This Page", "Give Tab Control…", "Take Back Tab"),
         ("Watches…", "Automations", "Agent Activity"),
         ("Pause All Agents", "What Can My Assistant Do?"),
         ("Agent Settings…",),
@@ -180,6 +181,10 @@ TIPS = {
     "Agent Activity": _place_tip("Agent Activity"),
     "Ask About This Page": "Ask your assistant about the page in front, with the "
     "page attached",
+    "Give Tab Control…": "Let your assistant use the tab in front: read it, "
+    "scroll and fill it in; you choose whether it may press buttons",
+    "Take Back Tab": "The tab in front comes back to you and the agent stops "
+    "using it; the chat goes on",
     "Agent Settings…": "Everything else for agents: permissions, skills, "
     "dashboards, website chats, connections and files",
     "Pause All Agents": "Stop every agent until you resume: replies, tasks, "

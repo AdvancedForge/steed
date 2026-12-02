@@ -306,6 +306,55 @@ class AgentSidebarTests(unittest.TestCase):
             ],
         )
 
+    def test_pages_read_out_of_sight_show_in_the_chat(self):
+        # Round 10 (ai): Codex read rei.com and two other sites in private
+        # windows; the page in front got "Codex read … (the whole page)",
+        # these got no line at all.
+        _, sidebar = self.sidebar()
+        task = self.connect_task(sidebar)
+        self.service.messages.post_user(task, "Open the top 3 results")
+        record = self.service.store.record_event
+        for session, address in (("a", "https://:@www.rei.com"), ("b", "")):
+            record(task, "session.open_requested", {"profile": "private"})
+            record(task, "session.opened", {"session_id": session, "url": ""})
+            if address:
+                record(
+                    task,
+                    "session.navigation_requested",
+                    {"session_id": session, "url": address},
+                )
+        record(
+            task,
+            "session.navigation_requested",
+            {"session_id": "b", "url": "https://gearjunkie.com"},
+        )
+        # A tab you handed over is in front of you: no line for it.
+        record(
+            task,
+            "session.live_adopted",
+            {"session_id": "t", "url": "https://duckduckgo.com"},
+        )
+        for session in ("t", "a", "b", "a"):
+            record(task, "page.inspected", {"session_id": session})
+        sidebar.refresh()
+        self.assertEqual(
+            [(m["role"], m["text"]) for m in sidebar.state["messages"]],
+            [
+                ("user", "Open the top 3 results"),
+                (
+                    "note",
+                    "The agent read rei.com and gearjunkie.com in private windows.",
+                ),
+            ],
+        )
+        self.service.messages.post_user(task, "And REI's pick?")
+        record(task, "page.inspected", {"session_id": "a"})
+        sidebar.refresh()
+        self.assertEqual(
+            sidebar.state["messages"][-1]["text"],
+            "The agent read rei.com in a private window.",
+        )
+
     def test_a_chat_shows_only_in_its_own_profiles_windows(self):
         work_window, work_sidebar = self.sidebar()
         work_window.profile_manager.switch_to_profile("work")

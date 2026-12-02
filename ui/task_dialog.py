@@ -3,6 +3,7 @@
 import json
 import sqlite3
 from dataclasses import asdict
+from datetime import datetime
 from uuid import uuid4
 
 from PyQt6 import sip
@@ -23,6 +24,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from services.task_replay import local_time
 from services.task_store import ACTIVE_STATUSES
 from ui.html_dialog import HtmlSettingsDialog
 from ui.prompts import MessageBox as QMessageBox
@@ -38,6 +40,27 @@ TASK_STATES = {
     "interrupted": "Stopped when Steed closed",
     "failed": "Stopped by an error",
 }
+# Why a chat or task was cut off (its task.interrupted reason), truly: a
+# chat closed for a new one was not Steed closing (round 10).
+INTERRUPTED = {
+    "room": "Closed for a new chat",
+    "closed": "Stopped when Steed closed",
+    "restart": "Stopped when Steed closed",
+    "": "Cut off mid-reply",
+}
+
+
+def task_state(service, task):
+    """A chat or task's state in words."""
+    if task.status != "interrupted":
+        return TASK_STATES.get(task.status, task.status)
+    found = service.store.recent_events(
+        task.task_id, limit=1, kinds=("task.interrupted",)
+    )
+    reason = found[-1].payload.get("reason", "") if found else ""
+    return INTERRUPTED.get(reason, TASK_STATES["interrupted"])
+
+
 ACCESS_STATES = {
     "requested": "Waiting for you",
     "approved": "Allowed",
@@ -49,6 +72,27 @@ ACCESS_STATES = {
 }
 # Shown whether or not there is anything in them yet.
 ALWAYS_SHOWN = ("Permissions", "Activity", "Steps")
+
+
+def task_name(task, opener=None):
+    """A chat or task as a person tells them apart: what it was about (the
+    chat list's title, from its first message), the agent, and when it
+    started on this computer's clock: "How long do horses live? · Claude
+    Code · 1 Dec 23:24" (round 10 listed three "Claude Code conversation"
+    rows and nothing else)."""
+    from ui.agent_sidebar import chat_choice
+
+    choice = chat_choice(task, False, opener)
+    parts = [choice["title"][:120]]
+    if choice["agent"]:
+        parts.append(choice["agent"])
+    try:
+        started = datetime.fromisoformat(task.created_at).astimezone()
+    except (TypeError, ValueError):
+        started = None
+    if started is not None:
+        parts.append(f"{started.day} {started:%b %H:%M}")
+    return " · ".join(parts)
 
 
 class TaskDialog(HtmlSettingsDialog):
@@ -444,17 +488,19 @@ class TaskDialog(HtmlSettingsDialog):
         self.table.blockSignals(True)
         try:
             self._rows = []
+            openers = {}
             if not self.service._closed and not self.service.failure:
                 for task in self.service.store.list_tasks():
                     grants = self.service.store.grants(task.task_id)
                     self._rows.append((task, grants[-1] if grants else None))
+                openers = self.service.messages.openers()
             self.table.setRowCount(len(self._rows))
             selected_row = -1
             for row, (task, grant) in enumerate(self._rows):
                 for column, text in enumerate(
                     (
-                        " ".join(task.objective.split())[:120],
-                        TASK_STATES.get(task.status, task.status),
+                        task_name(task, openers.get(task.task_id)),
+                        task_state(self.service, task),
                         ACCESS_STATES.get(grant.status, grant.status)
                         if grant
                         else "None asked",
@@ -758,7 +804,7 @@ class TaskDialog(HtmlSettingsDialog):
                     label += ": " + str(reason)[:100].replace("_", " ")
                 if event.kind == "download.finished":
                     label = "Download " + event.payload.get("state", "finished")
-                lines.append(event.created_at[11:19] + "  " + label)
+                lines.append(local_time(event.created_at) + "  " + label)
             content = "\n".join(lines) or "No recorded activity."
             if self.activity.toPlainText() != content:
                 scroll = self.activity.verticalScrollBar()

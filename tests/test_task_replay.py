@@ -1,14 +1,28 @@
 """Replaying what an agent did: plain steps, and pictures when turned on."""
 
+import os
 import stat
 import time
 import unittest
+from contextlib import contextmanager
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import test_live_tabs as fixtures
 
 from services.task_replay import TaskReplay, describe
 from ui.task_steps import TaskSteps
+
+
+@contextmanager
+def local_zone(name):
+    """This computer's time zone, for a while."""
+    try:
+        with patch.dict(os.environ, {"TZ": name}):
+            time.tzset()
+            yield
+    finally:
+        time.tzset()
 
 
 def event(sequence, kind, **payload):
@@ -38,7 +52,7 @@ class DescribeTests(unittest.TestCase):
         self.assertEqual(
             [sentence for _, sentence, _ in replay.steps("task")],
             [
-                "Opened a page",
+                "Opened a new page",
                 "Typed into a field",
                 "Sent a form",
                 "Tried something that did not work (target obscured)",
@@ -46,10 +60,67 @@ class DescribeTests(unittest.TestCase):
                 "Agents were paused",
             ],
         )
-        self.assertEqual(replay.steps("task")[0][0], "10:00:01")
+        with local_zone("America/Toronto"):
+            # On this computer's clock, as the chat shows times (round 10:
+            # 04:27 in the steps, 23:24 in the chat).
+            self.assertEqual(replay.steps("task")[0][0], "05:00:01")
         self.assertEqual(
             describe(event(1, "page.action_finished", action_id="x"), {}),
             "Did something on the page",
+        )
+
+    def test_steps_say_which_page_and_window(self):
+        # Round 10 (ai): three "Opened a page" and "Read the page" lines
+        # without saying which; they were private windows reading rei.com.
+        events = [
+            event(1, "session.open_requested", profile="private"),
+            event(2, "session.opened", session_id="p", url=""),
+            event(
+                3,
+                "session.navigation_requested",
+                session_id="p",
+                url="https://:@www.rei.com",
+            ),
+            event(4, "page.inspected", session_id="p"),
+            event(5, "session.live_adopted", session_id="t", url="https://ddg.example"),
+            event(6, "page.inspected", session_id="t"),
+            event(7, "page.captured", session_id="t"),
+            event(8, "session.live_returned", session_id="t", reason="taken_back"),
+        ]
+        store = SimpleNamespace(recent_events=lambda task_id, limit: events)
+        replay = TaskReplay(SimpleNamespace(store=store, profiles=None))
+        self.assertEqual(
+            [sentence for _, sentence, _ in replay.steps("task")],
+            [
+                "Opened a private window",
+                "Went to https://www.rei.com",
+                "Read the page on www.rei.com",
+                "Started using your tab on ddg.example",
+                "Read the page on ddg.example",
+                "Looked at the screen on ddg.example",
+                "Your tab came back to you",
+            ],
+        )
+
+    def test_addresses_read_without_an_empty_sign_in(self):
+        # Round 10 (ai): "Went to https://:@www.rei.com".
+        from services.form_submission import journal_origin
+
+        for address in (
+            "https://www.rei.com/learn/expert-advice/boots.html?q=1#top",
+            "https://someone:secret@www.rei.com/learn",
+        ):
+            self.assertEqual(journal_origin(address), "https://www.rei.com")
+        self.assertEqual(
+            journal_origin("http://example.com:8080/a"), "http://example.com:8080"
+        )
+        # What older journals kept reads plainly too.
+        self.assertEqual(
+            describe(
+                event(1, "session.navigation_requested", url="https://:@www.rei.com"),
+                {},
+            ),
+            "Went to https://www.rei.com",
         )
 
 

@@ -13,12 +13,15 @@ def journal_origin(value):
     url = QUrl(value)
     if url.scheme() not in ("http", "https"):
         return "about:blank" if value == "about:blank" else ""
-    url.setUserName("")
-    url.setPassword("")
-    url.setPath("")
-    url.setQuery(None)
-    url.setFragment(None)
-    return url.toString()
+    # Removed, not emptied: an empty user and password read "https://:@host"
+    # (round 10's steps log: "Went to https://:@www.rei.com").
+    option = QUrl.UrlFormattingOption
+    return url.adjusted(
+        option.RemoveUserInfo
+        | option.RemovePath
+        | option.RemoveQuery
+        | option.RemoveFragment
+    ).toString()
 
 
 class SubmissionTicket:

@@ -49,7 +49,7 @@ says what it does.
 - **YOLO**: nothing asks: agents may use your tabs, press buttons, send forms,
   sign in and download. Choosing it asks once, in plain words, what it means
   and that your site rules still apply, and offers to remove the starter list
-  with it. The banner over a tab an agent uses and Take Back stay, Pause All
+  with it. The banner over a tab an agent uses, with **Take back tab**, stays, Pause All
   Agents stops everything, and your saved passwords are never handed over
   (Steed types them in itself). It stays on after a restart; the status bar
   and the ☰ button say so.
@@ -134,7 +134,13 @@ chat shows a line for each page read, such as **Codex read part of “Horse –
 Wikipedia”: characters 1–40,000 of 214,503; the page goes on** (parts of one
 page read one after another share a line: **Codex read “Horse gait” (the whole
 page, in 2 parts)**). The task's records keep only how
-much was read, never the words or the address.
+much was read, never the words or the address. Pages an agent reads where you
+don't see them, in a private window of its own (Read public sites lets it
+without asking), get a line too: **Codex read rei.com and gearjunkie.com in
+private windows** (reads with nothing said between them share it). Agents are
+told those windows are out of sight, so when you ask for tabs they say they
+read the pages there; Steed doesn't yet open an agent's pages as tabs in your
+window.
 
 What an agent writes on its way to an answer, before another of its tool
 calls ("I've opened the article and I'm reading it now"), shows as a quiet
@@ -296,8 +302,11 @@ offer no tools.
 
 ## Replaying what an agent did
 
-**Agents → Approvals…** lists your chats and tasks with their state in
-plain words (Open, Done, Stopped when Steed closed…) and what access they have.
+**Agents → Approvals…** lists your chats and tasks by what they were about
+(a chat's title, from its first message, as the chat list shows it), the agent
+and when they started ("How long do horses live? · Claude Code · 1 Dec 23:24"),
+with their state in plain words (Open, Done, Stopped when Steed closed…) and
+what access they have.
 Below, **Permissions**, **Activity** and **Steps** are always there; the other
 sections (Notes and drafts, Files, App connections, Suggested layouts, Panels,
 Page suggestions, Programs, Downloads, Receipts, Saved approvals, Follow-up)
@@ -306,9 +315,13 @@ show only once the selected task has something in them or may use them, and
 while it is empty.
 
 **Agents → Approvals… → Steps** lists every step of the selected task
-in plain words: opened a page, typed into a field, clicked, sent a form, was
-refused, signed in with your saved login. The journal never holds page text,
-so the steps say what kind of thing happened, not what the page said.
+in plain words and with the site each was on: opened a private window, went to
+https://www.rei.com, read the page on www.rei.com, started using your tab on
+duckduckgo.com, typed into a field, clicked, sent a form, was refused, signed
+in with your saved login. The journal never holds page text,
+so the steps say what kind of thing happened, not what the page said. Times in
+Steps and Activity are on this computer's clock, as in the chat and Watches
+(the journal itself keeps UTC).
 
 Turn on **Keep a picture of each agent step** (Settings → Agents) and Steed
 also keeps a picture of the page just after each action, navigation and newly
@@ -401,7 +414,7 @@ one plain sentence what the agent may do and offers the same **Buttons and forms
 choice as Give tab control (details on request). Poll
 `steed_browser_control_status`, then use `steed_browser_tabs` and
 `steed_session_adopt` after approval. The selected profile/sites are pinned;
-changed previews become `stale`. Take Back returns tabs immediately. Status becomes
+changed previews become `stale`. **Take back tab** returns tabs immediately. Status becomes
 `returned` after all selected tabs are returned, and repeating an old request ID
 never retakes them. The sidebar's **Give tab control…** remains available.
 Tabs the person already handed to the task count as given. The agent's next
@@ -409,10 +422,13 @@ message from the sidebar starts with a line saying so ("[Steed: the person
 handed you control of this tab…]", with each tab's title and address and
 whether it may press buttons), and with another when they are taken back, so
 it works in those tabs instead of opening a private window. While it holds
-them, a request for access in another profile (a private window) is refused
-with `tabs_in_hand` rather than ending the tabs the person gave, and the agent
-is told to work in them, to call `steed_browser_ask_person` for a button the
-person keeps, or to ask them to press Take Back first;
+them, a request for access in another profile (a private window for other
+sites) always asks the person, even where Read public sites would not, in one
+popup that says the tab comes back to them ("Codex stops using your tab
+“best hiking boots”: it comes back to you"); refused, the tabs stay the
+agent's; allowed, they come back and the chat says why (only YOLO answers it
+without asking). Steed keeps one access per chat, so a private read beside
+held tabs means giving them back;
 `steed_browser_context` reports them as `controlled_tabs`, and a control request for them is approved at
 once with the existing grant, without a second popup. A popup already open when
 they were handed over still applies its own **Buttons and forms** choice. A chat
@@ -451,7 +467,7 @@ While enabled, Steed automatically resolves permission grants, tab takeover,
 generated-worker execution, connector recipe installation, account payload
 reviews and panel/layout/start-page proposals. Account writes and sends can occur
 without payload review. This can be unsafe, especially with untrusted agents or
-website instructions. Take Back ends the current handoff, but a new request can
+website instructions. **Take back tab** ends the current handoff, but a new request can
 be auto-approved while YOLO remains enabled; turn it off or cancel the task to
 prevent that. Existing grants remain explicit and revocable in Approvals.
 
@@ -684,7 +700,7 @@ paused, a live chat reads **… is paused** with a **Paused** badge.
 **Pause All Agents** (the Agents menu, Ctrl+Alt+P, or ">pause" in the command
 palette) is a kill switch: a reply under way stops (the chat stays, with a
 note), messages you send wait in the chat until you resume, agents' requests
-to Steed are refused, tabs you handed over come back as with Take Back,
+to Steed are refused, tabs you handed over come back as with **Take back tab**,
 automations don't run (Run now says so; a scheduled one runs after you
 resume) and watches report changes without asking an agent. A pill beside the
 menu button, **⏸ Agents paused · Resume**, says so and resumes in one click,
@@ -714,12 +730,19 @@ When an agent's call to Steed's own tools fails before it reaches Steed (Claude
 Code's tool error, Codex's failed tool call or its Steed tools not starting, an
 ACP agent's failed `steed` tool), the chat shows a short note, for example
 **Codex couldn't reach Steed's browser tools (failed to spawn code-mode
-host)**: nothing was done in the browser. Calls Steed itself refused are not
-noted again; they show as the last tool failure.
+host)**: nothing was done in the browser. The note keeps to the runtime's
+first words, never a schema or payload dump. Calls Steed itself refused are not
+noted again; they show as the last tool failure. Nor is the agent's own wrong
+call (Claude Code's "Input validation error: 'request_id' is a required
+property", with the tool's schema): it reads that and calls again, so the chat
+shows nothing for it.
 
 Steed closing a chat, idle or mid-turn, is recorded as **interrupted**, never
 as a cancellation you did not ask for; so is a turn cut off by a dropped
-connection or protocol failure. `TaskService.interrupt_task` keeps a partial
+connection or protocol failure. The journal keeps why, and Approvals says it:
+**Closed for a new chat** (Steed runs two chats at once, and one waiting for you
+or never used made room), **Stopped when Steed closed** (quitting, a restart,
+or agent access turned off) or **Cut off mid-reply**. `TaskService.interrupt_task` keeps a partial
 reply, marked **cut off before finishing**. A chat that failed before any turn
 was sent is still recorded as cancelled. Interrupted chats stay available to
 **Continue previous work?**, which copies material into a new task with fresh
@@ -1176,7 +1199,11 @@ preserves that task page.
 #### Delegate normal live tabs
 
 1. Open the agent sidebar and select a connected task.
-2. Click **Give tab control…**. In "Let Codex use your tabs?" choose this tab or
+2. Click **Give tab control…** (or choose **Agents → Give Tab Control…**, also
+   in the command palette: it opens the sidebar and starts a chat when none is
+   open; while an agent uses the tab in front, **Agents → Take Back Tab** and
+   the palette's "Take Back Tab" end it as the banner's button does). In "Let
+   Codex use your tabs?" choose this tab or
    all open website tabs on this named profile, across its windows: each is
    listed with a tick, the most recently used first, so you can untick any you
    keep to yourself (Steed hands over up to 50 at once and says so when you
@@ -1188,7 +1215,7 @@ preserves that task page.
    is yours); your last choice is chosen next time, here
    and when an agent asks for your tabs. The dialog says in one plain sentence what the
    agent may do; **Show details** adds a few short lines: the profile, the
-   sites, what it may and can't do, and that it stops at Take Back or after
+   sites, what it may and can't do, and that it stops at **Take back tab** or after
    10 minutes (no counts of actions).
    Steed's own pages (New Tab, Settings) have no web address to hand over: with
    one in front, the dialog offers **Your last website tab** (the one you had
@@ -1210,7 +1237,8 @@ harmless button from one that sends something, and withholds them together.
 agent fills the form in and calls `steed_browser_ask_person` with reason
 `confirm` and the button as its target, so you check the form and press it
 yourself, then hand the page back. The banner over the tab says so too: it
-sits over the top of the page, in the middle, with Take Back, so handing a tab
+sits over the top of the page, in the middle, with **Take back tab** (its tip: your tab comes back to you
+and the agent stops using it; the chat goes on), so handing a tab
 over never moves the page under the pointer.
 4. The agent calls `steed_browser_tabs` to discover only those shared tabs and
    `steed_session_adopt` to obtain/reuse their session IDs. The selected tabs are
@@ -1219,7 +1247,7 @@ over never moves the page under the pointer.
    cookies and ordinary background network activity.
 5. A bar above the page names the agent using it ("Codex is using this tab").
    Control stays after its reply, until you take it back: once the reply is
-   done the bar says so ("Codex is done · Take Back, or ask it something
+   done the bar says so ("Codex is done · Take back tab, or ask it something
    else"), and goes back to "using this tab" when you ask it something else.
    Whenever a tab you handed over becomes yours again, the chat's panel says
    why in one quiet line with × ("Your tab is yours again · You took it
@@ -1228,16 +1256,16 @@ over never moves the page under the pointer.
    ran out, it was given other access, or agents were paused. Having nothing
    for you to do, it goes by itself once it has been in view 20 seconds (a
    refusal you may act on stays a card until you dismiss it).
-   **Take Back** removes
+   **Take back tab** removes
    that tab's authority immediately, including during pending input or loading.
    The agent cannot re-adopt it without a new explicit handoff. Address-bar
    navigation, Back, Forward and Reload also take the tab back first. Denying
    a later request (to press buttons, say) leaves the tabs you already gave as
-   they were, and Take Back still ends them.
+   they were, and **Take back tab** still ends them.
 
 New tabs and tabs from other profiles are never included automatically. You can
 browse other tabs while the agent works. Direct input into a delegated tab is
-shielded; Take Back restores its prior input policy. Closing the tab/window,
+shielded; **Take back tab** restores its prior input policy. Closing the tab/window,
 changing profile, task cancellation, expiry, access disable and shutdown all
 release borrowed pages before ordinary browser cleanup. Task completion does
 not close or reload the user's tab. Incognito tabs cannot be delegated.
@@ -1265,7 +1293,7 @@ unavailable.
 With `visual` and `read` permission, `steed_page_capture` returns the current
 viewport as a native MCP image plus metadata. It needs a visible borrowed tab or
 watched task view. Hidden tabs need `session.watch` first. The browser checks the
-page's origin and lifetime again before releasing pixels, and Take Back cancels
+page's origin and lifetime again before releasing pixels, and **Take back tab** cancels
 pending captures. No image bytes are written to the task journal.
 
 Visual approval includes visible field values and embedded content from other

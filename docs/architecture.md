@@ -470,9 +470,12 @@ name an imported appearance, and imports or exports one too. **View → Appearan
 committed appearance across windows and retains current named layouts; subsequent
 recovery swaps back. Preset-only edits do not erase the appearance recovery point.
 
-Agents call `steed_layout_capabilities({})` for stable IDs and a copyable example,
-then `steed_layout_propose` with `source` (the exact JSON string) and a stable
-`request_id`. Steed opens a native popup with a plain-text change summary, an inert
+Agents call `steed_layout_capabilities({})` for stable IDs, a copyable example
+and the layout now (`now`), then `steed_layout_propose` with `source` (the exact
+JSON string) and a stable `request_id`. A change to a few values of the current
+layout (a side tab width, spacing) goes through `steed_settings_propose` instead,
+with `layout` naming only those values; Steed fills in the rest from the layout
+as it is, so nothing else changes. Steed opens a native popup with a plain-text change summary, an inert
 address-bar preview and optional JSON source. The user chooses Apply, Decline or
 Close. Close defers the request; reopen it in **Agents → Approvals… →
 Layouts**. Poll `steed_layout_status` with the same request ID. No grant is needed

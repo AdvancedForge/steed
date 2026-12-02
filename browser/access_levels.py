@@ -174,7 +174,7 @@ MODES = {
     ),
     "yolo": (
         "YOLO",
-        "Nothing asks. The tab banner and Take Back stay; saved passwords are "
+        "Nothing asks. The tab banner with Take back tab stays; saved passwords are "
         "never handed over.",
     ),
 }

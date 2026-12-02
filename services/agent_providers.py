@@ -703,7 +703,9 @@ class AgentProviders(QObject):
         self.states[task_id] = f"{self.chats[task_id]['agent']} chat closed unused"
         self.stopped[task_id] = "closed"
         self._stop(task_id)
-        self._end_chat(task_id, False, "closed")
+        # Closed for the chat starting, not because Steed closed (round 10:
+        # Approvals said "Stopped when Steed closed" though it never did).
+        self._end_chat(task_id, False, "room")
         self.changed.emit()
 
     def full(self, starter=None):
@@ -744,7 +746,7 @@ class AgentProviders(QObject):
         self.states[task_id] = f"{self.chats[task_id]['agent']} chat closed for room"
         self.stopped[task_id] = "closed"
         self._stop(task_id)
-        self._end_chat(task_id, False, "closed")
+        self._end_chat(task_id, False, "room")
         self.changed.emit()
         return True
 

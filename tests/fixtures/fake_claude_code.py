@@ -104,13 +104,25 @@ def reply(text):
         )
         emit({"type": "result", "subtype": "success", "is_error": True, "result": note})
         return
-    if mode == "tool-error":
+    if mode in ("tool-error", "tool-schema"):
         # A Steed tool call that failed before reaching Steed, then one Steed
-        # refused itself (its JSON answer, shown by Steed already).
-        for call, result in (
+        # refused itself (its JSON answer, shown by Steed already). Or its
+        # own wrong call, with the schema Claude Code adds (round 10).
+        failures = (
             ("toolu_lost", "MCP error -32000: Connection closed"),
             ("toolu_refused", '{"error": {"code": "approval_required"}}'),
-        ):
+        )
+        if mode == "tool-schema":
+            failures = (
+                (
+                    "toolu_wrong",
+                    "Input validation error: 'request_id' is a required property"
+                    "\n\nThis tool's input schema was not in your prompt when you "
+                    'called it. The input schema is: {"type":"object","properties":'
+                    '{"request_id":{"type":"string"}},"required":["request_id"]}',
+                ),
+            )
+        for call, result in failures:
             emit(
                 {
                     "type": "assistant",
