@@ -766,6 +766,30 @@ class AgentProviders(QObject):
             return
         self._report(task_id)
         lookup = own_lookup(payload)
+        method = payload.get("method", "") if isinstance(payload, dict) else ""
+        if task_id in getattr(self.service, "denied_chats", ()) and str(
+            method
+        ).endswith("/requestApproval"):
+            # Deny everything from this chat: what its agent asks for itself
+            # (its own web search or fetch, a command) is refused too, at
+            # once, without a popup, until a new chat.
+            chat["driver"].respond(
+                request_id,
+                {"permissions": {}, "scope": "turn"}
+                if method == "item/permissions/requestApproval"
+                else {"decision": "decline"},
+            )
+            try:
+                self.service.store.record_event(
+                    task_id,
+                    "agent.request_refused",
+                    {"agent": chat["agent"], "reason": "denied_for_chat"},
+                )
+            except sqlite3.Error:
+                self.service._fatal()
+                return
+            self.changed.emit()
+            return
         if lookup is not None and self._public_lookups(task_id, lookup):
             # The agent's own web search, or its fetch of a public page: no
             # sign-ins go with it, so it is reading public sites (your mode

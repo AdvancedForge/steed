@@ -66,7 +66,8 @@ site, change or remove one, **Remove the starter list**), from the site icon
 beside the address (**Agents on This Site**), or in a popup: **Always on this
 site** and **Never on this site** answer and set the rule. A popup's **Deny
 everything from this chat** declines what that chat asks for now and from then
-on, without popups, until you start a new chat. Incognito tabs are never
+on, without popups, until you start a new chat: its agent's own web searches,
+page fetches and commands included. Incognito tabs are never
 handed to agents, in any mode. Turning agent features off, Pause All Agents
 and a capability set to Never stay the ways to keep agents out entirely.
 
