@@ -1101,6 +1101,58 @@ class TabStripTests(unittest.TestCase):
                 )
                 self.wait(lambda: self.js(measure) >= 4.5, timeout=3)
 
+    def test_tabs_slide_into_place_and_a_closed_one_shrinks_away(self):
+        # Closing and reordering snapped (design review): the tabs slide to
+        # their new places in the motion tokens' time and a closed tab
+        # shrinks away where it was; with less motion, nothing moves.
+        from PyQt6.QtTest import QTest
+
+        window = self.window
+        for _ in range(3):
+            window._new_tab(url="about:blank")
+        self.settle(len(window.tabs))
+        self.wait(
+            lambda: self.js("document.documentElement.classList.contains('motion')")
+        )
+        self.js(
+            "window.__moves = []; const original = Element.prototype.animate;"
+            " Element.prototype.animate = function (frames, options) {"
+            " window.__moves.push([this.className, JSON.stringify(frames),"
+            " options.duration]); return original.call(this, frames, options); }; true"
+        )
+        moved = (
+            "window.__moves.filter(m => m[0].split(' ').includes('tab')"
+            " && m[1].includes('translate'))"
+        )
+        window._close_tab(1)
+        self.wait(lambda: len(self.js(moved)) > 0)
+        self.assertEqual(self.js(f"{moved}[0][2]"), 190)  # --motion-popover.
+        self.wait(lambda: self.js("window.__moves.some(m => m[0] === 'tab-ghost')"))
+        self.assertEqual(
+            self.js("window.__moves.find(m => m[0] === 'tab-ghost')[2]"), 160
+        )  # --motion-exit.
+        # The ghost is no tab: it doesn't count as one, and goes.
+        self.settle(len(window.tabs))
+        self.wait(lambda: not self.js("!!document.querySelector('.tab-ghost')"))
+        # A tab moved: the others slide.
+        self.js("window.__moves = []; true")
+        first = self.rendered()[0]["id"]
+        self.strip._command({"action": "move", "id": first, "to": 2})
+        self.wait(lambda: len(self.js(moved)) > 0)
+        # Less motion (Motion: Minimal): none.
+        window.config.set("visual_effects", "minimal")
+        window.apply_dark_mode()
+        self.strip.set_light({**self.strip.chrome["light"], "motion": False})
+        self.wait(
+            lambda: not self.js("document.documentElement.classList.contains('motion')")
+        )
+        self.js("window.__moves = []; true")
+        window._close_tab(0)
+        self.settle(len(window.tabs))
+        QTest.qWait(300)
+        self.assertEqual(self.js(f"{moved}.length"), 0)
+        self.assertFalse(self.js("window.__moves.some(m => m[0] === 'tab-ghost')"))
+
     def test_the_new_tab_button_is_a_real_button_with_a_plus(self):
         # In side tabs "New tab" read as plain text (design review): a +
         # icon in a small box, its words, and a hover.

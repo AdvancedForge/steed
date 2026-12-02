@@ -117,6 +117,10 @@ Dark mode deepens the three shadows (they are what separates layers there).
 | `--ease-exit` | cubic-bezier(.4, 0, 1, 1) | Leaving |
 | `--popover-scale` | .96 | Popovers grow from this, at their anchor |
 
+Tabs slide to their new places when one closes or moves (`--motion-popover`
+on `--ease-enter`, FLIP in `tabs.js`), and a closed tab shrinks away where
+it was (`--motion-exit` on `--ease-exit`); with less motion nothing moves.
+
 With less motion (the desktop's reduce-motion setting, or Settings → View →
 Motion: Minimal) the durations drop to 120 ms and `--popover-scale` to 1:
 short fades, nothing moves.

@@ -377,3 +377,6 @@ html.lumen.motion .tab.entering { animation: tab-in .34s var(--stride); }
   .vertical .all-tabs { flex: none; width: 32px; padding: 0; justify-content: center; }
   .vertical .all-tabs .label, .vertical .all-tabs .key { display: none; }
 }
+
+/* A tab that closed, shrinking away where it was (tabs.js: slide). */
+.tab-ghost { z-index: 0; display: flex; align-items: center; box-sizing: border-box; overflow: hidden; }

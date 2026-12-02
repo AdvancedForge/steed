@@ -363,7 +363,9 @@ function render(next) {
   knownTabs = new Set(next.tabs.map(tab => tab.id));
   for (const id of keptNodes.keys()) if (!knownTabs.has(id)) keptNodes.delete(id);
   for (const [look, chip] of keptChips) if (!nodes.includes(chip)) keptChips.delete(look);
+  const before = moving() ? positions(list) : null;
   placeChildren(list, lumen ? [...nodes, lit] : nodes);
+  if (before) slide(list, before);
   list.setAttribute("aria-orientation", vertical() ? "vertical" : "horizontal");
   $("count").hidden = !look.tab_count;
   $("count").textContent = `${next.tabs.length} tab${next.tabs.length === 1 ? "" : "s"}`;
@@ -382,6 +384,60 @@ function render(next) {
   if (focusedId) list.querySelector(`[data-id="${focusedId}"]`)?.focus();
   if (lumen) placeLit(active);
   reportHeight();
+}
+
+// Tabs move into their places, and a closed one shrinks away, rather than
+// jumping (design review): FLIP, in the motion tokens' time (--motion-popover
+// on --ease-enter; a closing tab --motion-exit on --ease-exit). Less motion,
+// a drag or held widths: no movement.
+function moving() {
+  return document.documentElement.classList.contains("motion") && !dragged
+    && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+function positions(list) {
+  const found = new Map();
+  for (const node of list.querySelectorAll(".tab")) {
+    if (node.isConnected && node.offsetWidth) {
+      const look = getComputedStyle(node);
+      found.set(node.dataset.id, {node, box: node.getBoundingClientRect(), left: node.offsetLeft, top: node.offsetTop,
+        look: {background: look.background, color: look.color, borderRadius: look.borderRadius, padding: look.padding,
+          gap: look.gap, boxShadow: look.boxShadow}});
+    }
+  }
+  return found;
+}
+function motionToken(name, fallback) {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return value || fallback;
+}
+function slide(list, before) {
+  const time = parseFloat(motionToken("--motion-popover", "190ms")) || 190;
+  const easing = motionToken("--ease-enter", "cubic-bezier(.2, .8, .2, 1)");
+  const kept = new Set();
+  for (const node of list.querySelectorAll(".tab")) {
+    const was = before.get(node.dataset.id);
+    if (!was || node.classList.contains("entering")) continue;
+    kept.add(node.dataset.id);
+    const box = node.getBoundingClientRect();
+    const dx = was.box.left - box.left, dy = was.box.top - box.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+    node.animate([{transform: `translate(${dx}px, ${dy}px)`}, {transform: "none"}], {duration: time, easing});
+  }
+  // A tab that went: a stand-in where it was, shrinking and fading out.
+  for (const [id, was] of before) {
+    if (kept.has(id) || was.node.isConnected) continue;
+    // (Not a .tab: it is no tab any more, for anything that counts them.)
+    const ghost = was.node.cloneNode(true);
+    ghost.className = "tab-ghost"; ghost.removeAttribute("role"); ghost.removeAttribute("data-id");
+    ghost.setAttribute("aria-hidden", "true");
+    Object.assign(ghost.style, was.look, {position: "absolute", left: `${was.left}px`, top: `${was.top}px`,
+      width: `${was.box.width}px`, height: `${was.box.height}px`, margin: "0", pointerEvents: "none"});
+    list.append(ghost);
+    const exit = parseFloat(motionToken("--motion-exit", "160ms")) || 160;
+    ghost.animate([{opacity: 1, transform: "scale(1)"}, {opacity: 0, transform: "scale(.92)"}],
+      {duration: exit, easing: motionToken("--ease-exit", "cubic-bezier(.4, 0, 1, 1)"), fill: "forwards"})
+      .finished.then(() => ghost.remove(), () => ghost.remove());
+  }
 }
 
 // The window's light field, the same one lumen.py paints around the page:
