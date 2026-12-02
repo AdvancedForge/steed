@@ -455,6 +455,11 @@ class HtmlDialog(QDialog):
                     value=cached[1],
                     text=widget.accessibleName() or "Image preview",
                 )
+                # An icon shown at its own size, not stretched across the
+                # dialog like a preview (an extension's: power, round 11).
+                size = widget.property("image_size")
+                if type(size) is int and 0 < size <= 256:
+                    node["size"] = size
                 return node
             text = widget.text()
             if widget.textFormat() == Qt.TextFormat.RichText or (

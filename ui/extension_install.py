@@ -1,7 +1,7 @@
 """Adding extensions: what they ask for, the store download and its page bar."""
 
 from PyQt6 import sip
-from PyQt6.QtCore import QObject, Qt, QUrl, pyqtSignal
+from PyQt6.QtCore import QObject, QSize, Qt, QUrl, pyqtSignal
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMessageBox, QPushButton
 
 from browser.extension_build import runs_on
@@ -79,28 +79,52 @@ def tabs_it_runs_on(window, entry) -> list:
     return found
 
 
+# The extension's icon in the add dialog, in pixels (drawn at twice that).
+ICON_SIZE = 48
+
+
 def confirm(window, details) -> bool:
     """Ask before installing, listing what the extension asks for, in Steed's
-    own look (a grey system box among Steed's pages: power, round 9)."""
+    own look (a grey system box among Steed's pages: power, round 9). What it
+    can do comes first, under a small icon, and the button says what it does:
+    uBlock Origin Lite's icon filled the dialog, blurry, with its permissions
+    below the fold and "Add Anyway" (power, round 11)."""
     box = MessageBox(window)
     box.setWindowTitle("Add Extension")
-    box.setText(f"Add {details['name']} {details['version']}?".replace("  ", " "))
+    box.setText(f"Add {details['name']}?")
     lines = details["permissions"] or ["Nothing beyond its own pages"]
+    version = str(details.get("version") or "").strip()
     box.setInformativeText(
-        (details["description"] + "\n\n" if details["description"] else "")
-        + "It can:\n"
+        "It can:\n"
         + "\n".join(f"• {line}" for line in lines)
         + (missing_note(details) if details["unsupported"] else "")
+        + ("\n\n" + details["description"] if details["description"] else "")
         + profile_note(window)
-        + "\n\nAdd only extensions you trust."
+        + "\n\n"
+        + (f"Version {version}. " if version else "")
+        + "Add only extensions you trust."
     )
     icon = icon_from(details["icon"])
     if not icon.isNull():
-        box.setIconPixmap(icon.pixmap(48, 48))
-    add = box.addButton(
-        "Add Anyway" if details["unsupported"] else "Add Extension",
-        QMessageBox.ButtonRole.AcceptRole,
-    )
+        # Drawn at twice its size and shown at ICON_SIZE: crisp on any
+        # screen, and Steed's dialog shows it at that size (image_size).
+        pixels = ICON_SIZE * 2
+        pixmap = icon.pixmap(QSize(pixels, pixels))
+        if pixmap.width() < pixels:
+            pixmap = pixmap.scaled(
+                pixels,
+                pixels,
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+        pixmap.setDevicePixelRatio(2)
+        box.setIconPixmap(pixmap)
+        label = box.findChild(QLabel, "qt_msgboxex_icon_label")
+        if label is not None:
+            label.setProperty("image_size", ICON_SIZE)
+    # One button whatever it lacks: the note above says which parts won't
+    # work ("Add Anyway" said nothing of what it does).
+    add = box.addButton("Add Extension", QMessageBox.ButtonRole.AcceptRole)
     add.setProperty("primary", True)
     box.addButton(QMessageBox.StandardButton.Cancel)
     box.exec()

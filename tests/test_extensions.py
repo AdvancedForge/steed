@@ -190,7 +190,8 @@ class InspectTests(unittest.TestCase):
             "such as an ad blocker's own custom filters.",
             shown[2][0],
         )
-        self.assertIn("Add Anyway", buttons)
+        # One plain button even then: the note says what won't work.
+        self.assertIn("Add Extension", buttons)
         self.assertNotIn("doesn't give", shown[1][0])
         self.assertIn("Add Extension", shown[1][1])
 
@@ -959,10 +960,73 @@ class PromptTests(WindowBase):
         dialog, options = shown[0]
         self.assertIsInstance(dialog, HtmlPresentation)
         self.assertTrue(options["force_html"])
-        self.assertEqual(dialog.text(), "Add Dark Reader 4.9?")
+        self.assertEqual(dialog.text(), "Add Dark Reader?")
+        self.assertIn("Version 4.9.", dialog.informativeText())
         self.assertIn("Read and change everything", dialog.informativeText())
         add = next(b for b in dialog.buttons() if b.text() == "Add Extension")
         self.assertTrue(add.property("primary"))
+
+    def test_the_add_dialog_shows_a_crisp_icon_and_permissions_first(self):
+        # uBlock Origin Lite's dialog showed its icon blown up across the
+        # dialog, blurry, with what it can do below the fold and a vague
+        # "Add Anyway" (power, round 11): a small crisp icon, what it can do
+        # first, and one plain button.
+        from PyQt6.QtCore import QBuffer, QIODevice
+        from PyQt6.QtGui import QColor, QImage
+
+        from ui.html_dialog import HtmlDialog
+
+        confirm = self.confirm.temp_original
+        image = QImage(128, 128, QImage.Format.Format_ARGB32)
+        image.fill(QColor("#800000"))
+        data = QBuffer()
+        data.open(QIODevice.OpenModeFlag.WriteOnly)
+        image.save(data, "PNG")
+        details = {
+            "name": "uBlock Origin Lite",
+            "version": "2026.1127.1828",
+            "description": "An efficient content blocker.",
+            "permissions": ["Read and change everything on all websites"],
+            "unsupported": ["userScripts"],
+            "icon": bytes(data.data()),
+        }
+        shown = []
+        from PyQt6.QtWidgets import QMessageBox
+
+        with (
+            patch.object(
+                self.window, "_present_dialog", lambda d, **_: shown.append(d) or 0
+            ),
+            patch.object(QMessageBox, "exec", lambda box: 0),
+        ):
+            confirm(self.window, details)
+        box = shown[0]
+        self.addCleanup(box.deleteLater)
+        self.assertEqual(box.text(), "Add uBlock Origin Lite?")
+        text = box.informativeText()
+        self.assertTrue(text.startswith("It can:\n• Read and change everything"), text)
+        self.assertLess(text.index("It can:"), text.index("An efficient"))
+        self.assertIn("Version 2026.1127.1828", text)
+        names = [b.text() for b in box.buttons()]
+        self.assertIn("Add Extension", names)
+        self.assertNotIn("Add Anyway", names)
+        # Steed's dialog shows the icon at 48 pixels, drawn at twice that.
+        host = HtmlDialog(box, self.window)
+        self.addCleanup(host.dispose)
+
+        def images(nodes):
+            for node in nodes:
+                if node.get("kind") == "image":
+                    yield node
+                yield from images(node.get("children", []))
+
+        icon = next(images(host.children(box.layout())))
+        self.assertEqual(icon["size"], 48)
+        drawn = QImage()
+        import base64
+
+        drawn.loadFromData(base64.b64decode(icon["value"].split(",", 1)[1]))
+        self.assertGreaterEqual(drawn.width(), 96)
 
 
 class ProfileHintTests(WindowBase):

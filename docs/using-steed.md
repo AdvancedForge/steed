@@ -1362,13 +1362,14 @@ Web Store** and **Add from Chrome Web Store Link…**.
 extension's page a bar offers **Add to Steed** (the store's own "Add to
 Chrome" button needs Chrome). Steed downloads the extension from the address
 Chrome itself uses, then shows what it is and asks, in one of Steed's own
-dialogs: its name, version and icon,
+dialogs: its icon (small and crisp), "Add uBlock Origin Lite?", then first
 what it can do in plain words ("Read and change everything on all websites",
 "See the addresses and titles of your tabs"…) and, plainly, what Steed
 doesn't give extensions that it asks for ("Vimium will install and run. Steed
 doesn't give extensions your bookmarks, your history, recently closed tabs or
 your search engine yet, so only the parts of it that need them won't work"),
-with **Add Anyway** and Cancel. uBlock Origin Lite, for one, asks for user
+then what it is, which profile it goes in and its version, with **Add
+Extension** and Cancel. uBlock Origin Lite, for one, asks for user
 scripts: its built-in lists still block, and only its custom filters need
 them. Cancel (or a failed download) leaves the bar offering the extension
 again. Once it is added, pages you opened before don't have it until they load
