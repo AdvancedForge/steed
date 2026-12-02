@@ -399,25 +399,9 @@ QSizeGrip {{ background: transparent; }}
     )
 
 
-# Native menus stay small: past this height they scroll.
-MENU_MAX_HEIGHT = 460
-
-
-def keep_menus_small(*menus):
-    """Cap every menu (and its submenus) at MENU_MAX_HEIGHT; they scroll."""
-    seen = set()
-    pending = [m for m in menus if m is not None]
-    while pending:
-        menu = pending.pop()
-        if id(menu) in seen:
-            continue
-        seen.add(id(menu))
-        menu.setMaximumHeight(MENU_MAX_HEIGHT)
-        pending += [a.menu() for a in menu.actions() if a.menu() is not None]
-
-
 def menu_stylesheet(colors):
-    """Native menus (the toolbar's ☰ and its sections) in the toolbar's colours."""
+    """Native menus (the top menu bar's, and every menu with Simpler tabs and
+    menus) in the toolbar's colours."""
     return f"""
 QMenu {{
   background: {colors.get("menu", colors["toolbar"])}; color: {colors["ink"]};

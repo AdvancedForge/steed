@@ -3,7 +3,7 @@
 from secrets import token_hex
 
 from PyQt6 import sip
-from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt, QTimer
+from PyQt6.QtCore import QEvent, QPoint, QPointF, QRect, Qt, QTimer
 from PyQt6.QtGui import QMouseEvent
 from PyQt6.QtWidgets import QApplication, QDialog, QVBoxLayout
 
@@ -21,9 +21,14 @@ ZOOM_STEPS = {"zoom-out": -1, "zoom-reset": 0, "zoom-in": 1}
 
 
 class HtmlMenu(QDialog):
-    def __init__(self, menu, owner, anchor, *, context=False, beside=None):
+    def __init__(
+        self, menu, owner, anchor, *, context=False, beside=None, trigger=None
+    ):
         super().__init__(owner, Qt.WindowType.Popup | Qt.WindowType.FramelessWindowHint)
         self.owner = owner
+        # The button that opened it (the toolbar's ☰): a press on it closes
+        # the menu rather than opening it again.
+        self.trigger = trigger
         self.section = next(
             (name for name, item in owner._layout_menus.items() if item is menu),
             "general",
@@ -66,6 +71,11 @@ class HtmlMenu(QDialog):
         menu.aboutToShow.emit()
         self.anchor = anchor
         place_popup(self, owner, anchor, (WIDTH, self._height(menu)))
+        if trigger is not None and anchor is not None and self.y() < anchor.y():
+            # A dropdown stays below its button, never over it: shorter, its
+            # rows scrolling, when the screen has no room for all of them.
+            self.move(self.x(), anchor.y())
+            self._fit()
         if beside is not None and self.geometry().intersects(beside):
             # No room on the right: open on the left, never over it.
             screen = self.screen().availableGeometry() if self.screen() else None
@@ -293,7 +303,10 @@ class HtmlMenu(QDialog):
         self.close()
         if self.parent_menu is not None and not self.parent_menu.closed:
             self.parent_menu.close()
-        self.owner._menu_anchor = point
+        # From the toolbar's ☰ a Steed page opens in a tab of its own, as in
+        # Chrome and Firefox; from New Tab's ☰ (or a right-click menu) it
+        # opens over the page, beside where you clicked.
+        self.owner._menu_anchor = None if self.trigger is not None else point
         try:
             action.trigger()
         finally:
@@ -309,6 +322,7 @@ class HtmlMenu(QDialog):
         child = HtmlMenu(
             menu, self.owner, anchor, context=self.context_menu, beside=self.geometry()
         )
+        child.trigger = self.trigger
         child.parent_menu = self
         child.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.child = child
@@ -322,6 +336,24 @@ class HtmlMenu(QDialog):
         click on to nothing while another popup is still open."""
         parent = self.parent_menu
         point = event.globalPosition().toPoint()
+        trigger = self.trigger
+        if (
+            trigger is not None
+            and not sip.isdeleted(trigger)
+            and not self.rect().contains(event.position().toPoint())
+            and QRect(trigger.mapToGlobal(QPoint(0, 0)), trigger.size()).contains(point)
+        ):
+            # A press on ☰ closes its menu (and the panel it came from) and
+            # goes no further, as with a Qt menu, so it does not reopen.
+            event.accept()
+            self.setAttribute(Qt.WidgetAttribute.WA_NoMouseReplay)
+            menu = self.parent_menu
+            while menu is not None and not menu.closed:
+                menu.setAttribute(Qt.WidgetAttribute.WA_NoMouseReplay)
+                menu.close()
+                menu = menu.parent_menu
+            self.close()
+            return
         if (
             parent is None
             or parent.closed

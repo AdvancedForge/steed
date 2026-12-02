@@ -64,7 +64,6 @@ from ui.address_bar import AddressBar
 from ui.chrome_style import (
     bar_stylesheet,
     browser_colors,
-    keep_menus_small,
     menu_stylesheet,
     scrollbar_stylesheet,
 )
@@ -1803,7 +1802,9 @@ class BrowserWindow(QMainWindow):
             for action in group
         ]
         self._browser_menu_tail()
-        self.address_bar.menu_btn.setMenu(self.browser_menu)
+        # Steed's own ☰ menu (its zoom row, Quit last), not the Qt menu: a
+        # QMenu here was cut off below Tabs on a laptop screen.
+        self.address_bar.menu_btn.clicked.connect(self._show_browser_menu)
         self.address_bar.workspace_btn.setMenu(self.workspaces_menu)
         self.address_bar.profile_btn.setMenu(self._layout_menus["profile"])
         self._show_profile_button()
@@ -2027,10 +2028,6 @@ class BrowserWindow(QMainWindow):
         ):
             if menu is not None:
                 menu.setStyleSheet(menus)
-        keep_menus_small(
-            getattr(self, "browser_menu", None),
-            *(a.menu() for a in self.menuBar().actions()),
-        )
         self.menuBar().setStyleSheet(bars)
         self.status_bar.setStyleSheet(bars)
         self._apply_lumen(colors)
@@ -10753,7 +10750,35 @@ class BrowserWindow(QMainWindow):
         ):
             tab.workspace_controller.show_section(section)
 
-    def _show_html_menu(self, menu, anchor, *, context=False, beside=None):
+    def _show_browser_menu(self):
+        """The toolbar's ☰: Steed's menu under the button, as tall as its
+        rows and scrolling within the screen; a plain Qt menu in the plain
+        interface. Another click on ☰ closes it."""
+        from ui.interface_mode import native
+
+        if self._closing:
+            return None
+        button = self.address_bar.menu_btn
+        if native():
+            # Qt's own button menu from now on: it opens below (or above)
+            # the button, scrolls past the screen, and ☰ closes it.
+            button.setMenu(self.browser_menu)
+            button.showMenu()
+            return self.browser_menu
+        from ui.html_menu import WIDTH
+
+        corner = button.rect().bottomLeft()
+        if button.mapTo(self, button.rect().center()).x() > self.width() // 2:
+            # A ☰ moved to the right: the menu's right edge on the button's.
+            corner = button.rect().bottomRight() - QPoint(WIDTH - 1, 0)
+        popup = self._show_html_menu(
+            self.browser_menu, button.mapToGlobal(corner), trigger=button
+        )
+        return popup
+
+    def _show_html_menu(
+        self, menu, anchor, *, context=False, beside=None, trigger=None
+    ):
         from ui.html_menu import HtmlMenu
 
         if self._closing:
@@ -10770,7 +10795,9 @@ class BrowserWindow(QMainWindow):
                 )
             menu.popup(anchor)
             return menu
-        popup = HtmlMenu(menu, self, anchor, context=context, beside=beside)
+        popup = HtmlMenu(
+            menu, self, anchor, context=context, beside=beside, trigger=trigger
+        )
         if context:
             # One-off right-click menus live only as long as their popup.
             popup.finished.connect(lambda _: menu.deleteLater())
