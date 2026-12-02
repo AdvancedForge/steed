@@ -167,6 +167,26 @@ COLOR_FIELDS = {
 }
 
 
+def root_colors(css):
+    """The page colours your own CSS sets for every theme (:root or html,
+    such as :root { --bg: #16181d; }), by palette name, as six-digit hex.
+    The browser's tabs, toolbar and window follow them as they follow the
+    palette's fields: they recoloured Steed's pages only (power, round 9)."""
+    from PyQt6.QtGui import QColor
+
+    found = {}
+    css = re.sub(r"/\*.*?\*/", "", css or "", flags=re.S)
+    for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        if {part.strip() for part in selector.split(",")} - {":root", "html"}:
+            continue
+        for name, value in re.findall(r"--([\w-]+)\s*:\s*([^;]+)", body):
+            value = value.replace("!important", "").strip()
+            color = QColor(value) if name in COLOR_FIELDS else None
+            if color is not None and color.isValid():
+                found[name] = color.name()
+    return found
+
+
 def palette(dark=False):
     source = ROOT_CSS.read_text(encoding="utf-8")
     blocks = re.findall(
@@ -368,6 +388,15 @@ class PageStyle(QObject):
             if all_profiles:
                 self.private = None
         self.changed.emit()
+
+    def own_colors(self, profile):
+        """The page colours you chose: the palette's fields, then what your
+        own CSS sets at :root (last on the pages, so it wins here too).
+        Incognito keeps its purple unless a style was saved there."""
+        if profile == "search" and self.private is None:
+            return {}
+        value = self.get(profile)
+        return {**value["colors"], **root_colors(value["css"])}
 
     def dark(self, profile):
         """Whether the profile's windows are dark: Settings → View → Dark

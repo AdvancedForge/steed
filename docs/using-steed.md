@@ -1110,7 +1110,12 @@ in Style, or else Steed's own. The bars, the light, menus, the New Tab and
 Steed's pages (Settings, History, Downloads…) all follow it — *Style → Steed's
 pages match the browser's colours* is on for everyone (it replaced the older
 "pages take their colours from the photo"). Colours you choose by hand for
-pages or the browser still win, and the matching can be turned off.
+pages or the browser still win, and the matching can be turned off. Page
+colours you choose, as Theme colors or in your own CSS at `:root` (for
+example `:root { --bg: #16181d; --surface: #1f232a; --accent: #5ab0ff; }`),
+colour the browser too: the window, the tab strip and the toolbar take
+`--bg` and the accent, with light text when the background is dark. A rule
+for one page (`.search { --bg: … }`) stays on that page.
 
 Whatever the photo, what is worked out from it stays readable. Light pages
 take a pale wash of the photo's colour; dark pages and the dark toolbar take

@@ -1923,7 +1923,12 @@ class BrowserWindow(QMainWindow):
 
     def _apply_dark_mode(self):
         styles = self.profile_manager.registry.page_style
-        colors = styles.get(self.profile_manager.current_profile_name)["colors"]
+        # The palette's fields and your own CSS's :root colours: the frame,
+        # tabs and toolbar follow them as Steed's pages do (an accent alone
+        # in your CSS changes only the accent: the photo's colours stay).
+        own = styles.own_colors(self.profile_manager.current_profile_name)
+        fields = styles.get(self.profile_manager.current_profile_name)["colors"]
+        colors = own if fields or "bg" in own else {}
         if colors:
             from services.page_style import palette
 
@@ -1975,7 +1980,12 @@ class BrowserWindow(QMainWindow):
             else self.profile_manager.registry.start_pages.theme_tint(profile)
         )
         if colors:
+            from ui.contrast import is_dark
+
             toolbar = chosen["bg"]
+            accent = colors.get("accent")
+            # Light text on a dark background you chose, whatever the theme.
+            dark = is_dark(toolbar)
         elif tint:  # Colours from the new tab's photo.
             from ui.chrome_style import tint_colors
 
@@ -1984,6 +1994,7 @@ class BrowserWindow(QMainWindow):
             toolbar = "#1e1e1e"
         else:
             toolbar = QApplication.palette().color(QPalette.ColorRole.Window).name()
+        accent = own.get("accent", accent)
         style = styles.get(profile)
         glass, chosen = style["glass"], style["chrome"]
         # What the theme or photo gives (shown in Style), then the user's own.
