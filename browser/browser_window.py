@@ -13568,8 +13568,12 @@ class BrowserWindow(QMainWindow):
             if saved is None:
                 # An address that can't be kept as it is (a page of Steed's
                 # own): the full editor, where it can be changed first.
+                from ui.bookmarks_dialog import BookmarkDialog
+
                 self._edit_bookmark(
-                    tab.url().toString(), tab.title(), anchor=self._star_anchor()
+                    tab.url().toString(),
+                    tab.title(),
+                    anchor=self._star_anchor(BookmarkDialog.popup_size[0]),
                 )
                 return
             added = True
@@ -13590,7 +13594,7 @@ class BrowserWindow(QMainWindow):
             added=added,
         )
 
-    def _star_anchor(self):
+    def _star_anchor(self, width=None):
         """Where the bookmark bubble opens: under the address bar's star, its
         right edge with the star's, as Chrome's does; None with the address
         bar hidden (full screen, compact mode), so it opens over the page."""
@@ -13600,7 +13604,7 @@ class BrowserWindow(QMainWindow):
         if field is None or not field.isVisible():
             return None
         corner = field.mapToGlobal(QPoint(field.width(), field.height()))
-        return QPoint(corner.x() - BUBBLE_SIZE[0], corner.y() + 6)
+        return QPoint(corner.x() - (width or BUBBLE_SIZE[0]), corner.y() + 6)
 
     def _saved_bookmark(self, tab):
         """The bookmark the star shows for a tab (its address, or the one it
