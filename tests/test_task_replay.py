@@ -52,6 +52,27 @@ class DescribeTests(unittest.TestCase):
             "Did something on the page",
         )
 
+    def test_addresses_read_without_an_empty_sign_in(self):
+        # Round 10 (ai): "Went to https://:@www.rei.com".
+        from services.form_submission import journal_origin
+
+        for address in (
+            "https://www.rei.com/learn/expert-advice/boots.html?q=1#top",
+            "https://someone:secret@www.rei.com/learn",
+        ):
+            self.assertEqual(journal_origin(address), "https://www.rei.com")
+        self.assertEqual(
+            journal_origin("http://example.com:8080/a"), "http://example.com:8080"
+        )
+        # What older journals kept reads plainly too.
+        self.assertEqual(
+            describe(
+                event(1, "session.navigation_requested", url="https://:@www.rei.com"),
+                {},
+            ),
+            "Went to https://www.rei.com",
+        )
+
 
 class ReplayTests(unittest.TestCase):
     setUpClass = classmethod(fixtures.LiveTabsTests.setUpClass.__func__)

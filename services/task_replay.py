@@ -80,8 +80,10 @@ def describe(event, operations):
     template = STEPS.get(event.kind)
     if template is None:
         return None
+    # Journals from before round 11 kept an empty sign-in: "https://:@host".
+    url = re.sub(r"^(https?://):@", r"\1", str(payload.get("url") or ""))
     return template.format(
-        url=_words(payload.get("url")) or "a page",
+        url=_words(url) or "a page",
         reason=_words(payload.get("reason")) or "no reason given",
     )
 
