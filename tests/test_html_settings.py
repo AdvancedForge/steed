@@ -261,7 +261,8 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertEqual(
             self.value(
                 dialog,
-                "[...document.querySelectorAll('[data-section]')].map(n => n.textContent)",
+                "[...document.querySelectorAll('.settings-nav [data-section]')]"
+                ".map(n => n.textContent)",
             ),
             [
                 "General",
