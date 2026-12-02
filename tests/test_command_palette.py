@@ -193,7 +193,7 @@ class CommandPaletteTests(unittest.TestCase):
         self.assertTrue(
             settings(
                 "!document.querySelector('[data-panel=view]').hidden &&"
-                " document.getElementById('dark_mode').closest('.toggle-row')"
+                " document.getElementById('dark_mode').closest('.settings-card')"
                 ".classList.contains('found')"
             )
         )

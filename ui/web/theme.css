@@ -6,7 +6,10 @@ button, select { border: 1px solid var(--border); border-radius: var(--radius-co
 button { min-height: 36px; padding: 7px 12px; cursor: pointer; font-weight: var(--weight-label); }
 button:hover:enabled { background: var(--soft); border-color: var(--accent); }
 button:disabled, textarea:disabled { opacity: .55; cursor: default; }
-button:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* One focus ring: 2px of the accent, 2px out, following the element's own
+   corners (so its radius + 2). */
+:where(button, select, summary, a, [tabindex], input[type=checkbox], input[type=radio], input[type=range], input[type=color]):focus-visible {
+  outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 button.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 button.primary:hover:enabled { background: var(--accent-hover); }
 select { width: 100%; padding: 8px; text-overflow: ellipsis; }
@@ -97,4 +100,4 @@ summary::-webkit-details-marker { display: none; }
 .steed-settings-link { display: block; width: fit-content; margin: 0 0 6px; font-size: var(--text-xs); font-weight: var(--weight-label);
   color: var(--accent-text); text-decoration: none; }
 .steed-settings-link:hover { text-decoration: underline; }
-.steed-settings-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-chip); }
+.steed-settings-link:focus-visible { border-radius: var(--radius-chip); }

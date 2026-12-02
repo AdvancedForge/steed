@@ -105,6 +105,48 @@ class HtmlSettingsTests(unittest.TestCase):
             f'document.querySelector(\'[data-profile="{token}"] button[data-action="{action}"]\').click(); true',
         )
 
+    def test_a_setting_jumped_to_wears_the_focus_ring_with_a_glow(self):
+        # The palette's jump lit "Dark appearance" with a square 1px outline
+        # inside its rounded card (design review): the ring follows the
+        # card's corners (radius + 2, 2px of the accent) and glows 1.2 s.
+        window, dialog = self.loaded(section="view")
+        window._open_settings("view", intent="find:dark_mode")
+        found = "document.querySelector('.found')"
+        self.wait_for(lambda: self.value(dialog, f"!!{found}"))
+        self.assertTrue(
+            self.value(
+                dialog,
+                f"{found}.matches('.settings-card') && {found}.contains($('dark_mode'))",
+            )
+        )
+        style = f"getComputedStyle({found})"
+        self.assertEqual(self.value(dialog, f"{style}.outlineStyle"), "solid")
+        self.assertEqual(self.value(dialog, f"{style}.outlineWidth"), "2px")
+        self.assertEqual(self.value(dialog, f"{style}.outlineOffset"), "2px")
+        self.assertEqual(self.value(dialog, f"{style}.borderTopLeftRadius"), "14px")
+        self.assertEqual(self.value(dialog, f"{style}.animationName"), "found-glow")
+        self.assertEqual(self.value(dialog, f"{style}.animationDuration"), "1.2s")
+        # In a card of several settings, its own row, rounded.
+        wanted = self.value(
+            dialog,
+            "[...document.querySelectorAll('.settings-card')].find(card =>"
+            " card.querySelectorAll('.toggle-row input[role=switch][id]').length > 1)"
+            ".querySelector('.toggle-row input[role=switch][id]').id",
+        )
+        section = self.value(
+            dialog, f"$('{wanted}').closest('[data-panel]').dataset.panel"
+        )
+        self.wait_for(lambda: not self.value(dialog, f"!!{found}"))
+        window._open_settings(section, intent="find:" + wanted)
+        self.wait_for(lambda: self.value(dialog, f"!!{found}"))
+        self.assertTrue(
+            self.value(
+                dialog,
+                f"{found}.matches('.toggle-row') && {found}.contains($('{wanted}'))",
+            )
+        )
+        self.assertEqual(self.value(dialog, f"{style}.borderTopLeftRadius"), "10px")
+
     def test_search_keywords_are_listed_and_edited_with_the_search_engine(self):
         # `w firefox` went to Wikipedia, but a power user found no list of
         # keywords anywhere. They are under the search engine, and its button

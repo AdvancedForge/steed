@@ -128,7 +128,10 @@ window.steedUI = {render(next) {
     const wanted = typeof next.intent === 'string' && next.intent.startsWith('find:') ? $(next.intent.slice(5)) : null;
     if (wanted && wanted.closest('[data-panel]')) {
       for (let fold = wanted.closest('details'); fold; fold = fold.parentElement?.closest('details')) fold.open = true;
-      found = wanted.closest('.toggle-row') || wanted.closest('.settings-card') || wanted;
+      // The ring goes on its card when the card holds this setting alone,
+      // else on its row (rounded) inside the card.
+      const card = wanted.closest('.settings-card'), row = wanted.closest('.toggle-row');
+      found = card && card.querySelectorAll('.toggle-row').length <= 1 ? card : row || card || wanted;
       requestAnimationFrame(() => wanted.focus({preventScroll: true}));
     }
   }

@@ -24,7 +24,7 @@
 .setting.has-error .value-input { border-color: var(--error); }
 .value-input:not([role=switch]) { width: 100%; font: 13px/1.4 inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--ink); }
 textarea.value-input { font: 12px/1.4 ui-monospace, monospace; resize: vertical; min-height: 34px; }
-.value-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.value-input:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 input[role="switch"] { appearance: none; width: 36px; height: 21px; margin: 4px 0; background: var(--border); border-radius: 20px; position: relative; cursor: pointer; border: 1px solid var(--border); }
 input[role="switch"]::after { content: ""; position: absolute; width: 15px; height: 15px; left: 2px; top: 2px; background: var(--surface); border-radius: 50%; box-shadow: 0 1px 3px #0002; }
 input[role="switch"]:checked { background: var(--accent); border-color: var(--accent); }
