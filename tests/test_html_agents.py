@@ -117,6 +117,76 @@ class HtmlAgentTests(unittest.TestCase):
             ["Drawn (couldn't be read)", True, NO_TEXT],
         )
 
+    def test_tokens_sit_in_the_message_box_and_quotes_read_as_quotes(self):
+        # Round 14 (design): the quote and attached-page chips stacked above
+        # the message box and took 70 px; a quote sent showed as "> evidence";
+        # "Read by agent" was grey 10 px text over the bubble.
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        quote = "From “Horse” (page attached):\n> some horses perform a pace."
+        sidebar.attach_quote(task, quote, "some horses perform a pace.")
+        self.wait_for(lambda: self.value(sidebar, "!$('attached').hidden"))
+        self.assertEqual(
+            self.value(
+                sidebar,
+                "(() => { const chip = $('attached').querySelector('.quote');"
+                " return [!!chip.closest('.composer-box'), chip.getBoundingClientRect().height,"
+                " !$('composer-chips').hidden, [...chip.querySelector('.chip-label').childNodes]"
+                ".filter(n => !n.classList?.contains('sr-only')).map(n => n.textContent).join('')];"
+                " })()",
+            ),
+            [True, 24, True, "“some horses perform a pace.”"],
+        )
+        sidebar.drop_quote()
+        self.wait_for(lambda: self.value(sidebar, "$('composer-chips').hidden"))
+        # Sent, a quote is a quote block with where it is from.
+        self.service.messages.post_user(task, quote + "\n\nWhat's a pace?")
+        self.service.messages.post_agent(
+            task, "agent_1", "It's a gait:\n> two beats a stride\n\nLike a trot.", 0
+        )
+        sidebar.refresh()
+        self.wait_for(
+            lambda: self.value(sidebar, "!!document.querySelector('blockquote.quoted')")
+        )
+        self.assertEqual(
+            self.value(
+                sidebar,
+                "(() => { const m = document.querySelector('.message.user');"
+                " const q = m.querySelector('blockquote.quoted');"
+                " return [q.firstChild.textContent, q.querySelector('cite').textContent,"
+                " m.querySelector('.typed').textContent, m.textContent.includes('>')]; })()",
+            ),
+            ["some horses perform a pace.", "Horse", "What's a pace?", False],
+        )
+        self.assertEqual(
+            self.value(
+                sidebar,
+                "document.querySelector('.message.agent .message-body blockquote')"
+                ".textContent",
+            ),
+            "two beats a stride",
+        )
+        # Read by the agent: a tick on the bubble, its words on hover.
+        self.service.messages.acknowledge(
+            task, {"messages": self.service.messages.read(task)["messages"][:1]}
+        )
+        sidebar.refresh()
+        self.wait_for(
+            lambda: self.value(
+                sidebar, "!!document.querySelector('.message.user.read .read-tick')"
+            )
+        )
+        self.assertEqual(
+            self.value(
+                sidebar,
+                "(() => { const m = document.querySelector('.message.user');"
+                " return [m.querySelector('.read-tick').getAttribute('aria-label'),"
+                " m.querySelector('.message-heading').hidden]; })()",
+            ),
+            ["Read by agent", True],
+        )
+
     def test_a_page_the_agent_read_is_a_line_in_the_chat(self):
         _, sidebar = self.loaded()
         task = self.connect_task(sidebar)
@@ -737,7 +807,7 @@ class HtmlAgentTests(unittest.TestCase):
             self.value(
                 sidebar,
                 """(() => { const chip = $('attached').querySelector('.quote');
-                  const box = $('attached').getBoundingClientRect();
+                  const box = $('composer-chips').getBoundingClientRect();
                   const x = chip.querySelector('button').getBoundingClientRect();
                   return x.width > 0 && x.right <= box.right + 1; })()""",
             )

@@ -788,7 +788,9 @@ see below), **Start a new chat** and **Carry on in another chat…**. Nothing
 replays a queued message or resumes a turn. When the runtime has reported
 anything, the card ends with **Last agent update HH:MM:SS**, a transport fact
 only. Messages the agent never read from a stopped chat show as **Not read by
-agent**.
+agent**; one it has read gets a small tick at the bubble's corner (its words
+on hover), not a line of grey text over it (round 14, design). Words quoted
+from a page, in your messages and in replies ("> …"), show as quote blocks.
 
 A reply with no sign of life for 45 seconds (nothing from the agent at all,
 not a word of its reply, a step or a tool call, and nothing in the chat's
@@ -1166,11 +1168,15 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   nothing was sent in it yet, or it is an outside agent's), else on a new
   chat (the other keeps going in the chat list; with two chats already in
   use, one waiting for you pauses to make room, and with both busy, the current
-  one). A selection becomes a chip above an empty message
-  box, **Quote: “…”** (× leaves it out; pointing at it shows the whole quote),
+  one). A selection becomes a small token inside the empty message box,
+  above where you type, **“…”** in the agent's colour (× leaves it out;
+  pointing at it shows the whole quote; attached pages are tokens there too,
+  with a page icon: round 14's design review found the chips stacked above the
+  box took 70 px),
   with the cursor in the box for your question ("Ask about the words you
   selected…"); when you send, the words go first, quoted under the page's
-  title (**From “Duterte trial” (page attached):**, a long title shortened,
+  title (**From “Duterte trial” (page attached):**, shown in the chat as a
+  quote block with "From Duterte trial" under it, a long title shortened,
   never the whole address; the quote takes in whole words even when your drag
   stopped inside one, and one over 4,000 characters is shortened at a word
   with a line saying so), then your question. Asking about the page itself

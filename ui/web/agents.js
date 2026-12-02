@@ -178,8 +178,13 @@ function renderOffer() {
   }
   const offered = open && state.page_offer === "offer";
   visible("page-offer", offered);
+  renderChipsRow();
   text("offer-title", offered ? page.title : "");
   $("offer-page").title = offered ? `Not attached yet. Click to send this page with your message: ${page.title} (${page.host})` : "";
+}
+// The tokens' row in the message box shows only with a token in it.
+function renderChipsRow() {
+  $("composer-chips").hidden = $("attached").hidden && $("page-offer").hidden && $("carried").hidden;
 }
 function renderAttached() {
   // Pages Steed attached for you (Ask Agent About Selection or This Page).
@@ -194,9 +199,13 @@ function renderAttached() {
     const chip = document.createElement("span");
     chip.className = "tab-chip quote";
     const shown = quote.words.length > 60 ? quote.words.slice(0, 59).trimEnd() + "…" : quote.words;
+    // A token in the message box: the words, in quotes (what it is, for a
+    // screen reader and on hover).
     const label = document.createElement("span");
     label.className = "chip-label";
-    label.textContent = `Quote: “${shown}”`;
+    const what = document.createElement("span");
+    what.className = "sr-only"; what.textContent = "Quote: ";
+    label.append(what, `“${shown}”`);
     chip.append(label);
     chip.title = quote.full;
     const remove = document.createElement("button");
@@ -209,11 +218,19 @@ function renderAttached() {
   $("attached").replaceChildren(...(quoteChip ? [quoteChip] : []), ...[...kept, ...attached].map(titled).map(tab => {
     const chip = document.createElement("span");
     chip.className = "tab-chip";
-    // Plainly attached: it goes with your message (× takes it off).
+    // Plainly attached: it goes with your message (× takes it off). A page's
+    // token: its icon and title (what it is, for a screen reader and on hover).
     const label = document.createElement("span");
     label.className = "chip-label";
-    label.textContent = "Attached: " + tab.title;
-    chip.append(label);
+    const what = document.createElement("span");
+    what.className = "sr-only"; what.textContent = "Attached: ";
+    label.append(what, tab.title);
+    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    icon.setAttribute("viewBox", "0 0 16 16"); icon.setAttribute("aria-hidden", "true"); icon.classList.add("chip-icon");
+    const sheet = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    sheet.setAttribute("d", "M4 1.5h5l3 3v10H4zM9 1.5v3h3M6 8h4M6 11h4");
+    icon.append(sheet);
+    chip.append(icon, label);
     chip.title = `Attached: ${tab.title} goes with your message`;
     const remove = document.createElement("button");
     remove.type = "button"; remove.textContent = "×";
@@ -230,6 +247,7 @@ function renderAttached() {
   }));
   $("attached").hidden = !attached.length && !kept.length && !quoteChip;
   renderOffer();
+  renderChipsRow();
 }
 
 function visible(id, show) { $(id).hidden = !show; }
@@ -336,6 +354,20 @@ function markdown(body, source) {
     }
     const heading = line.match(/^(#{1,4})\s+(.*)$/);
     const bullet = line.match(/^\s*([-*+]|(\d{1,9})[.)])\s+(.*)$/);
+    const quoted = line.match(/^\s*>\s?(.*)$/);
+    if (quoted) {
+      // A quote (often from the page): a quote block, its lines together;
+      // under a list item when indented under one.
+      const target = place(indent);
+      const block = document.createElement("blockquote");
+      const said = [quoted[1]];
+      for (i++; i < lines.length && /^\s*>/.test(lines[i]); i++) said.push(lines[i].replace(/^\s*>\s?/, ""));
+      i--;
+      said.forEach((part, index) => { if (index) block.append(document.createElement("br")); inline(block, part); });
+      target.append(block);
+      blank = false;
+      continue;
+    }
     if (heading) {
       const h = document.createElement("h" + Math.min(6, heading[1].length + 2));
       inline(h, heading[2]);
@@ -388,14 +420,46 @@ function markdown(body, source) {
 // What you sent with a message (a page, a skill's reading, an automation's
 // text) shows as a one-line chip you can open, not a wall of page text.
 const ATTACHMENT = /\n*\[(Attached tab|This page|Read by the skill's steps|From the automation|Earlier conversation)(?::\s*([^\]\n]*))?\]\n/g;
+// What you typed: words you quoted from a page ("> …", under Steed's "From
+// “Horse” (page attached):") show as a quote block with where it is from,
+// not as "> evidence" (round 14, design).
+const QUOTE_FROM = /^(?:From|About|On the page) “([^”\n]*)”(?: \([^)\n]*\))?:?$/;
+function typedBody(body, typed) {
+  const lines = typed.split("\n");
+  let words = [];
+  const flush = () => {
+    const said = words.join("\n").trim();
+    words = [];
+    if (!said) return;
+    const node = document.createElement("div");
+    node.className = "typed"; node.textContent = said; body.append(node);
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const from = lines[i].match(QUOTE_FROM);
+    if (!from && !lines[i].startsWith(">")) { words.push(lines[i]); continue; }
+    const quoted = [];
+    let j = from ? i + 1 : i;
+    for (; j < lines.length && lines[j].startsWith(">"); j++) quoted.push(lines[j].replace(/^>\s?/, ""));
+    if (!quoted.length) { words.push(lines[i]); continue; }
+    flush();
+    const block = document.createElement("blockquote");
+    block.className = "quoted";
+    block.textContent = quoted.join("\n");
+    if (from && from[1]) {
+      const cite = document.createElement("cite");
+      cite.textContent = from[1];
+      block.append(cite);
+    }
+    body.append(block);
+    i = j - 1;
+  }
+  flush();
+}
 function userBody(body, text) {
   body.replaceChildren();
   const marks = [...text.matchAll(ATTACHMENT)];
   const typed = (marks.length ? text.slice(0, marks[0].index) : text).trim();
-  if (typed) {
-    const words = document.createElement("div");
-    words.className = "typed"; words.textContent = typed; body.append(words);
-  }
+  if (typed) typedBody(body, typed);
   marks.forEach((mark, index) => {
     const end = index + 1 < marks.length ? marks[index + 1].index : text.length;
     const sent = text.slice(mark.index + mark[0].length, end).trim();
@@ -477,13 +541,31 @@ function messageNode(log, previous, message, agentName) {
   }
   node.className = "message " + (user ? "user" : "agent") + (message.earlier ? " earlier" : "");
   node.firstChild.firstChild.textContent = user ? "You" : agentName;
-  node.firstChild.lastChild.textContent = user ? message.delivery || "" : message.state === "complete" ? "" : (MESSAGE_STATES[message.state] || message.state);
+  // Read by the agent: a small tick on your message, not a line of grey
+  // text over it (round 14, design); other states ("Waiting to be read",
+  // "Not read by agent") still say so in words.
+  const read = user && message.delivery === "Read by agent";
+  node.firstChild.lastChild.textContent = read ? "" : user ? message.delivery || "" : message.state === "complete" ? "" : (MESSAGE_STATES[message.state] || message.state);
+  node.classList.toggle("read", read);
+  node.firstChild.hidden = user && !node.firstChild.lastChild.textContent;
   // Agent messages and service diagnostics are data, never HTML or commands.
   const body = node.querySelector(".message-body");
   if (node.dataset.text !== message.text) {
     node.dataset.text = message.text;
     if (user) userBody(body, message.text);
     else markdown(body, message.text);
+  }
+  if (user) {
+    let tick = node.querySelector(".read-tick");
+    if (read && !tick) {
+      tick = document.createElement("span");
+      tick.className = "read-tick";
+      tick.setAttribute("role", "img");
+      tick.setAttribute("aria-label", "Read by agent");
+      tick.title = `Read by ${agentName}`;
+      tick.textContent = "✓✓";
+      body.append(tick);
+    } else if (!read && tick) tick.remove();
   }
   // A reply still arriving is copied once it is whole.
   node.classList.toggle("streaming", message.state === "streaming");
@@ -927,6 +1009,7 @@ window.steedUI = {focus() {
   if (next.switches_cancelled !== switchesCancelled) { switchesCancelled = next.switches_cancelled; carryTo = null; }
   // A conversation carried over from another agent goes with your next message.
   visible("carried", !!next.carried && !next.ended);
+  renderChipsRow();
   text("carried-text", next.carried ? `Earlier conversation with ${next.carried}` : "");
   $("carried").title = next.carried ? `What was said with ${next.carried} goes with your message, so ${next.agent_name || "the agent"} can carry on.` : "";
   if (switched && carryTo) {

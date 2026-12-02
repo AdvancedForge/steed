@@ -122,6 +122,10 @@
 .workspace .message-heading { font-size: 11.5px; font-weight: 600; margin: 0 2px 4px; }
 .workspace .message.user .message-heading span:first-child { display: none; }
 .workspace .message.user .message-body { padding: 9px 13px; border-radius: 16px 16px 5px 16px; background: var(--soft); border: 0; }
+/* Read by the agent: a small tick at the bubble's corner. */
+.workspace .message.user.read .message-body { padding-right: 30px; position: relative; }
+.workspace .message.user .read-tick { position: absolute; right: 9px; bottom: 7px; font-size: 10px; letter-spacing: -3px;
+  line-height: 1; color: var(--agent-hue); font-weight: 700; }
 .workspace .message.agent .message-body { padding: 0 2px; border: 0; border-radius: 0; background: none; box-shadow: none;
   white-space: normal; font-size: 13.5px; line-height: 1.6; }
 .workspace .message.earlier { opacity: .72; }
@@ -142,6 +146,15 @@
 .workspace .message-body :is(h3, h4, h5, h6) { margin: 1em 0 .4em; font-size: 14px; }
 .workspace .message-body :is(ul, ol) { margin: 0 0 .7em; padding-left: 1.4em; }
 .workspace .message-body li + li { margin-top: .2em; }
+/* A quote, in a reply or what you sent (words from a page): a block with a
+   bar in the agent's colour, where it is from under it. */
+.workspace .message-body blockquote { margin: 4px 0 .7em; padding: 2px 0 2px 10px; border-left: 2px solid var(--agent-hue);
+  color: inherit; font-style: italic; }
+.workspace .message-body li > blockquote { margin-top: 4px; }
+.message.user blockquote.quoted { margin: 0 0 6px; padding: 1px 0 1px 9px; border-left: 2px solid var(--agent-hue); font-style: italic;
+  white-space: pre-wrap; color: var(--ink); }
+.message.user blockquote.quoted cite { display: block; margin-top: 2px; font-style: normal; font-size: 11.5px; color: var(--muted); }
+.message.user blockquote.quoted cite::before { content: "From "; }
 .workspace .message-body code { font: 12px/1.4 ui-monospace, "JetBrains Mono", monospace; padding: 1px 5px; border-radius: 6px;
   background: var(--soft); }
 .workspace .message-body pre { margin: 0 0 .8em; padding: 10px 12px; border-radius: 10px; background: var(--soft); overflow: auto;
@@ -180,6 +193,7 @@
 .workspace .composer-tools .agent-switch { flex: 0 1 auto; min-width: 0; }
 .workspace .composer-tools #chat-agent { flex-shrink: 0; }
 .workspace .composer-box textarea { min-height: 38px; max-height: 220px; padding: 9px 10px; resize: none; line-height: 1.45; }
+.workspace .composer-chips:not([hidden]) + textarea { padding-top: 6px; }
 .workspace .send { flex: none; display: grid; place-items: center; width: 36px; min-height: 36px; padding: 0; border-radius: 50%;
   border: 0; background: var(--soft); color: var(--muted); box-shadow: none; }
 .workspace .send.ready { background: var(--accent); color: var(--on-accent); }
@@ -273,26 +287,37 @@
 .mentions li[aria-selected=true], .mentions li:hover { background: var(--soft); }
 .mentions strong { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mentions span { font-size: 11.5px; color: var(--muted); }
-.attached-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
+.attached-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
+/* What goes with your message, as small tokens inside the message box, above
+   what you type (round 14, design: chips stacked above the box took 70 px). */
+.workspace .composer-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 4px 0 6px; min-width: 0; }
+.workspace .composer-chips[hidden] { display: none; }
+.workspace .composer-chips > .attached-tabs:not([hidden]) { display: contents; }
 /* The page you are on, offered: a dashed chip that adds it. */
-.page-offer { display: flex; align-items: center; max-width: 100%; margin: 0 0 6px; }
+.page-offer { display: flex; align-items: center; max-width: 100%; margin: 0; height: var(--chip-height, 24px); }
 .page-offer[hidden] { display: none; }
-.page-offer #offer-page { display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 0; padding: 3px 10px;
-  border: 1px dashed var(--border); border-radius: 999px 0 0 999px; border-right: 0; background: none; box-shadow: none;
+.page-offer #offer-page { display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 100%; min-height: 0; padding: 0 8px;
+  border: 1px dashed var(--border); border-radius: var(--chip-radius, 6px) 0 0 var(--chip-radius, 6px); border-right: 0; background: none; box-shadow: none;
   color: var(--muted); font-size: 12px; cursor: pointer; }
 .page-offer #offer-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* It reads as an offer: what clicking does comes first, never shortened. */
 .page-offer .offer-verb { flex: none; color: var(--ink); font-weight: 600; }
 .page-offer #offer-page:hover { color: var(--ink); border-color: var(--accent); background: var(--soft); }
-.page-offer #decline-page { min-height: 0; padding: 3px 8px; border: 1px dashed var(--border); border-left: 0;
-  border-radius: 0 999px 999px 0; background: none; box-shadow: none; color: var(--muted); font-size: 13px; cursor: pointer; }
+.page-offer #decline-page { height: 100%; min-height: 0; padding: 0 7px; border: 1px dashed var(--border); border-left: 0;
+  border-radius: 0 var(--chip-radius, 6px) var(--chip-radius, 6px) 0; background: none; box-shadow: none; color: var(--muted); font-size: 13px; cursor: pointer; }
 .page-offer #decline-page:hover { color: var(--ink); }
 .attached-tabs[hidden] { display: none; }
-.tab-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 3px 4px 3px 10px; border-radius: 999px;
-  background: var(--soft); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; height: var(--chip-height, 24px); padding: 0 2px 0 7px;
+  border-radius: var(--chip-radius, 6px); background: var(--soft); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  box-sizing: border-box; }
+.tab-chip .chip-icon { flex: none; width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; opacity: .7; }
+/* Words you selected: the agent's colour, so it reads as a quote. */
+.tab-chip.quote { background: var(--agent-soft); border-left: 2px solid var(--agent-hue); padding-left: 6px; font-style: italic; }
 /* A long name is cut with "…"; its × stays in view. */
 .tab-chip .chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tab-chip button { flex: none; border: 0; background: transparent; color: var(--muted); padding: 0 6px; min-height: 0; font-size: 14px; cursor: pointer; }
+.tab-chip button { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border: 0; border-radius: 4px; background: transparent;
+  color: var(--muted); padding: 0; min-height: 0; font-size: 14px; font-style: normal; line-height: 1; cursor: pointer; }
+.tab-chip button:hover { background: color-mix(in srgb, var(--muted) 18%, transparent); color: var(--ink); }
 
 /* What agents have used so far, under the chat list. */
 .workspace .spent { margin: 6px 10px 0; font-size: 11px; line-height: 1.45; color: var(--muted); white-space: pre-line; }
