@@ -736,8 +736,14 @@ and **New reply ↓**, on a line of its own under the chat while there is unseen
 text below, takes you down.
 
 The activity card is one line, its state with a dot (green: connected; the
-dot says so when pointed at), and its cost line under it; click it for the
-model and details. A connection out of the ordinary (connecting, paused,
+dot says so when pointed at); click it for the model and details. Connected
+and waiting for you, it is a quiet line rather than a card. What the chat used
+is a small ring on the message box's row, filling toward the size where Steed
+suggests a new chat (250k tokens, or yours); pointed at or clicked, it shows
+the tokens and whose plan they count toward, what makes them grow, the cost at
+API prices where the agent reported one, and **Ask me before this chat
+passes** (round 14's design review: the token line above the chat read as
+plumbing). A connection out of the ordinary (connecting, paused,
 check sign-in, waiting to reconnect) is said beside the state, and the card
 opens while the connection needs attention or the agent needs signing in.
 Round 12 (ai) found the sidebar busy: a connection card with a **Connected**

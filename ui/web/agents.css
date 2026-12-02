@@ -4,6 +4,22 @@
    Lumen (which come later) do not undo them. */
 .workspace { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
   height: 100dvh; min-height: 0; max-width: none; margin: 0; position: relative; }
+/* The sidebar's own design values (round 14, phase A), named after the
+   shared tokens phase B brings (design review: an agent colour of its own,
+   radii 6/10/14, 24 px chips, 120/180 ms motion), so they can be mapped onto
+   them in one place. */
+.workspace {
+  --agent-hue: #8b5cf6;
+  --agent-soft: color-mix(in srgb, var(--agent-hue) 14%, transparent);
+  --agent-glow: color-mix(in srgb, var(--agent-hue) 30%, transparent);
+  --chip-height: 24px;
+  --chip-radius: 6px;
+  --control-radius: 10px;
+  --menu-radius: 14px;
+  --motion-quick: 120ms ease-out;
+  --motion-standard: 180ms cubic-bezier(.2, .8, .2, 1);
+}
+:root[data-theme=dark] .workspace { --agent-hue: #a78bfa; }
 .workspace .rail { display: flex; flex-direction: column; min-height: 0; background: var(--surface);
   border-bottom: 1px solid var(--border); z-index: 2; }
 .workspace .rail-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px 10px 14px; }
@@ -47,18 +63,38 @@
 .workspace .welcome .model-hint { margin: 0; max-width: 380px; }
 .workspace #model-control .link-button { margin-bottom: 4px; }
 .workspace .cost-ask select { margin-bottom: 8px; }
-/* A chat's cost: one short line; its details open below it on a click. */
-.workspace button.usage { display: block; width: 100%; margin: 2px 0 0; padding: 0; min-height: 0; border: 0; background: none; box-shadow: none; text-align: left; font: inherit; font-size: 11.5px; color: var(--muted); cursor: pointer; }
-.workspace button.usage::after { content: " ⌄"; }
-.workspace button.usage[aria-expanded=true]::after { content: " ⌃"; }
-.workspace button.usage:hover { color: var(--ink); }
-.workspace button.usage[hidden], .workspace .usage-more[hidden] { display: none; }
-.workspace .usage-more { font-size: 11.5px; color: var(--muted); }
-.workspace .usage-more p { margin: 2px 0 0; }
-.workspace .ask-cost { margin: 2px 0 0; padding: 0; min-height: 0; font-size: 11.5px; color: var(--accent); }
+/* A chat's use: a small ring on the message box's row, filling toward the
+   size where Steed suggests a new chat. Pointed at (or clicked, to keep it
+   open), it says the tokens, whose plan, and what makes them grow. */
+.workspace .usage-wrap { position: relative; flex: none; margin-left: auto; display: grid; place-items: center; }
+.workspace .usage-wrap[hidden] { display: none; }
+.workspace .composer-tools .usage-wrap:not([hidden]) + .send { margin-left: 2px; }
+.workspace .usage-ring { display: grid; place-items: center; width: 28px; min-height: 28px; padding: 0; border: 0;
+  border-radius: 50%; background: none; box-shadow: none; color: var(--muted); cursor: pointer; }
+.workspace .usage-ring:hover, .workspace .usage-ring[aria-expanded=true] { background: var(--soft); }
+.workspace .usage-ring svg { width: 18px; height: 18px; transform: rotate(-90deg); fill: none; stroke-width: 2.6; }
+.workspace .usage-ring .ring-track { stroke: color-mix(in srgb, var(--muted) 30%, transparent); }
+.workspace .usage-ring .ring-arc { stroke: var(--agent-hue); stroke-linecap: round; transition: stroke-dasharray var(--motion-standard); }
+.workspace .usage-wrap[data-level=near] .ring-arc { stroke: var(--warning); }
+.workspace .usage-wrap[data-level=past] .ring-arc { stroke: var(--warning); }
+.workspace .usage-more { position: absolute; right: -4px; bottom: calc(100% + 8px); z-index: 30; width: min(290px, calc(100vw - 40px));
+  padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--menu-radius); background: var(--surface);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .18); font-size: 12px; line-height: 1.45; color: var(--muted); text-align: left;
+  animation: usage-in var(--motion-standard) both; }
+.workspace .usage-more[hidden] { display: none; }
+/* Pointed at, it shows; clicked, it stays until a click elsewhere or Escape. */
+.workspace .usage-wrap:hover > .usage-more[hidden], .workspace .usage-wrap:focus-within > .usage-more[hidden] { display: block; }
+@keyframes usage-in { from { opacity: 0; transform: translateY(4px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .workspace .usage-more { animation: none; } }
+.workspace .usage-more p { margin: 6px 0 0; }
+.workspace .usage-more .usage-head { margin: 0; color: var(--ink); font-weight: 600; font-size: 12.5px; }
+.workspace .usage-meter { height: 4px; margin: 8px 0 2px; border-radius: 999px; background: color-mix(in srgb, var(--muted) 22%, transparent); overflow: hidden; }
+.workspace .usage-meter span { display: block; height: 100%; border-radius: inherit; background: var(--agent-hue); }
+.workspace .usage-wrap[data-level] .usage-meter span { background: var(--warning); }
+.workspace .usage-wrap[data-level=""] .usage-meter span { background: var(--agent-hue); }
+.workspace .ask-cost { margin: 6px 0 0; padding: 0; min-height: 0; font-size: 12px; color: var(--accent); }
 .workspace .ask-cost[hidden] { display: none; }
-.workspace .usage-plain { opacity: .8; }
-.workspace .usage-ask { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 0; }
+.workspace .usage-ask { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 6px 0 0; }
 .workspace .usage-ask[hidden] { display: none; }
 .workspace .usage-ask label { margin: 0; font-size: 11.5px; color: var(--muted); }
 .workspace .usage-ask select { width: auto; min-height: 0; padding: 2px 6px; font-size: 11.5px; }
@@ -80,6 +116,11 @@
 .workspace .notice .notice-close:hover { background: rgba(0, 0, 0, .07); }
 .workspace .notice .notice-close[hidden] { display: none; }
 .workspace .activity { margin: 10px 16px 0; padding: 7px 12px; border-radius: 14px; }
+/* Connected and waiting for you: the state is its dot and a quiet line, not
+   a card (round 14, design: the status card read as plumbing). */
+.workspace .activity.calm { margin-top: 6px; padding: 3px 12px; background: transparent; border-color: transparent; box-shadow: none; }
+.workspace .activity.calm .activity-heading { color: var(--muted); font-size: 11.5px; }
+.workspace .activity.calm #activity-title { font-weight: 550; }
 
 /* Messages: the person's in a bubble on the right, the agent's as text. */
 .workspace .message { margin: 0 0 18px; max-width: 100%; }

@@ -9,9 +9,11 @@ from PyQt6.QtWidgets import QDockWidget
 
 from services.agent_activity import (
     CHAT_COST_ASK,
+    LONG_CHAT_TOKENS,
     billed_words,
     chat_cost_ask,
     chat_total,
+    long_chat_note,
     tokens_text,
     usage_line,
     usage_parts,
@@ -1511,6 +1513,10 @@ class AgentSidebar(QDockWidget):
             usage=usage_line(used),
             # The same, apart: worded as tokens and the price list's cost.
             usage_parts=usage_parts(used),
+            # The ring by the message box: how far this chat is toward the size
+            # where Steed suggests a new chat (yours, else 250k tokens).
+            usage_tokens=used.tokens if used.turns else 0,
+            usage_scale=long_chat_note(self._config()) or LONG_CHAT_TOKENS,
             # What it comes out of, where the agent said (a Claude or ChatGPT
             # plan, with its name when it said it, or an API key); "" when it
             # didn't say, and the line says "plan not reported".

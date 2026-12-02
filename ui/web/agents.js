@@ -793,9 +793,18 @@ window.steedUI = {focus() {
   // Round 11: tokens mean nothing to most people (136k for one compare,
   // 40k for a two-sentence summary). Beside them, in plain words, what
   // makes them grow (Steed doesn't know a plan's share, so it says no more).
-  text("usage-plain", next.usage ? " · long pages and long chats use more" : "");
-  visible("usage", !!next.usage);
-  text("usage-what", next.usage ? `Tokens measure the text ${next.agent_name || "the agent"} reads and writes: your messages, pages you attach, its own instructions and the chat so far, read again with each message. Long pages and long chats use more; a new chat starts from nothing.` : "");
+  // The ring by the message box fills toward the size where Steed suggests
+  // a new chat (round 14, design: the token line over the chat read as
+  // plumbing); the words are in what it opens.
+  const scale = next.usage_scale || 250000;
+  const share = Math.max(0, Math.min(1, (next.usage_tokens || 0) / scale));
+  $("usage-arc").style.strokeDasharray = `${Math.max(share * 100, next.usage ? 2 : 0).toFixed(1)} 100`;
+  $("usage-fill").style.width = `${(share * 100).toFixed(1)}%`;
+  $("usage-wrap").dataset.level = share >= 1 ? "past" : share >= 0.8 ? "near" : "";
+  const scaleWords = scale >= 1000000 ? `${+(scale / 1000000).toFixed(1)}M tokens` : `${Math.round(scale / 1000)}k tokens`;
+  text("usage-plain", next.usage ? `Long pages and long chats use more. At ${scaleWords} Steed suggests a new chat, which starts small.` : "");
+  visible("usage-wrap", !!next.usage);
+  text("usage-what", next.usage ? `Tokens measure the text ${next.agent_name || "the agent"} reads and writes: your messages, pages you attach, its own instructions and the chat so far, read again with each message.` : "");
   // "In this chat": a new chat starts from nothing, so its line can be lower
   // than the last one's; cache reads say why many tokens can cost little.
   const cached = used.cached ? `${tokens} (${used.cached}). ` : "";
@@ -808,6 +817,7 @@ window.steedUI = {focus() {
   if (!next.usage) usageOpen = false;
   $("usage").setAttribute("aria-expanded", String(usageOpen));
   visible("usage-more", !!next.usage && usageOpen);
+  $("usage-wrap").classList.toggle("pinned", usageOpen);
   // Ask me before this chat passes an amount: in the cost line's menu, where
   // the cost is (round 11: a link tucked inside the details), for an agent
   // that reports a cost. Don't ask is the default.
@@ -870,6 +880,8 @@ window.steedUI = {focus() {
   text("delivery", next.delivery);
   renderActivityDetails();
   visible("progress", next.activity.busy);
+  // All well and waiting for you: a dot and a quiet line, not a card.
+  $("activity").classList.toggle("calm", !next.activity.busy && !next.ended && usual && !next.quiet && !next.signin);
   $("activity-dot").classList.toggle("working", next.activity.busy);
   $("activity-dot").dataset.connection = next.connection.state;
   visible("error", !!next.error); text("error", next.error);
@@ -1034,6 +1046,7 @@ function setUsageOpen(open) {
   usageOpen = open;
   $("usage").setAttribute("aria-expanded", String(open));
   visible("usage-more", open && !!state?.usage);
+  $("usage-wrap").classList.toggle("pinned", open);
 }
 
 // The quiet notice goes once it has been in view a while (a hidden panel
@@ -1193,7 +1206,7 @@ $("usage").addEventListener("click", () => setUsageOpen(!usageOpen));
 // Like the chat list, the details fold away with a click anywhere else or
 // Escape (the keyboard goes back to the line).
 document.addEventListener("pointerdown", event => {
-  if (usageOpen && !event.target.closest?.("#usage, #usage-more")) setUsageOpen(false);
+  if (usageOpen && !event.target.closest?.("#usage-wrap")) setUsageOpen(false);
 });
 document.addEventListener("keydown", event => {
   if (!usageOpen || event.key !== "Escape" || event.defaultPrevented) return;

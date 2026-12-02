@@ -1099,7 +1099,9 @@ class HtmlAgentTests(unittest.TestCase):
         window, sidebar = self.loaded()
         task = self.connect_task(sidebar)
         self.wait_for(lambda: self.value(sidebar, "state.active"))
-        self.assertTrue(self.value(sidebar, "document.getElementById('usage').hidden"))
+        self.assertTrue(
+            self.value(sidebar, "document.getElementById('usage-wrap').hidden")
+        )
         for tokens, cost in ((50000, 0.12), (8000, 0.04)):
             self.service.store.record_event(
                 task,
@@ -1112,7 +1114,7 @@ class HtmlAgentTests(unittest.TestCase):
             lambda: (
                 self.value(
                     sidebar,
-                    "!document.getElementById('usage').hidden &&"
+                    "!document.getElementById('usage-wrap').hidden &&"
                     " document.getElementById('usage-text').textContent",
                 )
                 == "This chat: about $0.16 · 58k tokens (plan not reported)"
@@ -1121,8 +1123,22 @@ class HtmlAgentTests(unittest.TestCase):
         # Round 11: in plain words beside the tokens, what makes them grow.
         self.assertEqual(
             self.value(sidebar, "$('usage-plain').textContent"),
-            " · long pages and long chats use more",
+            "Long pages and long chats use more. At 250k tokens Steed suggests a "
+            "new chat, which starts small.",
         )
+        # Round 14 (design): not a line over the chat but a small ring on the
+        # message box's row, filling toward the size where Steed suggests a
+        # new chat; the words are in what it opens. The chat's card is the
+        # connection's dot and state.
+        self.assertEqual(
+            self.value(
+                sidebar,
+                "[!!$('usage').closest('.composer-tools'), !!$('usage').closest('#activity'),"
+                " $('usage-arc').style.strokeDasharray, $('usage-fill').style.width]",
+            ),
+            [True, False, "23.2, 100", "23.2%"],
+        )
+        self.assertTrue(self.value(sidebar, "$('activity').classList.contains('calm')"))
         self.assertTrue(self.value(sidebar, "$('usage-more').hidden"))
         self.click(sidebar, "usage")
         self.wait_for(lambda: self.value(sidebar, "!$('usage-more').hidden"))
