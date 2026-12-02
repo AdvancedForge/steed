@@ -6179,10 +6179,17 @@ class BrowserWindow(QMainWindow):
         tab = self.tabs[index]
         notes = []
         state = webengine.tab_state(tab.page()) if tab.page() is not None else None
+        # Which setting did it, and how to keep a tab running.
         if state == webengine.FROZEN:
-            notes.append("Frozen to save resources; resumes when selected")
+            notes.append(
+                "Frozen by Memory & performance; resumes when selected. "
+                "Right-click: Keep This Tab Loaded"
+            )
         elif state == webengine.UNLOADED:
-            notes.append("Unloaded to save memory; reloads when selected")
+            notes.append(
+                "Unloaded by Memory & performance; reloads when selected. "
+                "Right-click: Keep This Tab Loaded"
+            )
         if getattr(tab, "keep_loaded", False):
             notes.append("Kept loaded")
         if getattr(tab, "pinned", False):
@@ -8726,6 +8733,22 @@ class BrowserWindow(QMainWindow):
             "Unmute Tab" if muted else "Mute Tab",
             lambda: tab in self.tabs and self._toggle_tab_mute(self.tabs.index(tab)),
         )
+
+        def keep_loaded(target):
+            keep = target.addAction(
+                "Keep This Tab Loaded",
+                lambda checked=False: self._set_keep_loaded(tab, checked),
+            )
+            keep.setCheckable(True)
+            keep.setChecked(getattr(tab, "keep_loaded", False))
+
+        # Memory saver freezes background tabs within minutes: keeping one
+        # running is then an everyday choice, beside Mute, not under More.
+        from browser import memory_modes
+
+        keep_here = memory_modes.tabs_go_soon(self._memory)
+        if keep_here:
+            keep_loaded(menu)
         copy = menu.addAction(
             "Copy Link Address",
             lambda: QApplication.clipboard().setText(tab.url().toString()),
@@ -8781,12 +8804,8 @@ class BrowserWindow(QMainWindow):
         menu.addSeparator()
         # Less everyday: one level down, so Close stays in view.
         more = menu.addMenu("More")
-        keep = more.addAction(
-            "Keep This Tab Loaded",
-            lambda checked=False: self._set_keep_loaded(tab, checked),
-        )
-        keep.setCheckable(True)
-        keep.setChecked(getattr(tab, "keep_loaded", False))
+        if not keep_here:
+            keep_loaded(more)
         more.addAction(
             "Save to Reading List", lambda: self.save_to_reading_list(tab)
         ).setEnabled(web)

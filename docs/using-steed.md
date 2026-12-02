@@ -373,8 +373,9 @@ The menu bar has six categories, in this order:
   that group, and opens Manage Tab Groups. Right-click a tab for New Tab to the
   Right, Reload, Duplicate, Pin/Unpin, Mute, Copy Link Address, Add to Group / Remove from
   Group, Move Tab to Window, Close, Close Other Tabs, Close Tabs to the Right and
-  Reopen Closed Tab; **More** holds the rest (Keep This Tab Loaded, Save to
-  Reading List, Duplicate with History, Copy Clean Link, Send to Your Phone, Send
+  Reopen Closed Tab; **More** holds the rest (Keep This Tab Loaded, which sits
+  beside Mute instead while background tabs freeze or unload within the hour,
+  as in Memory saver; Save to Reading List, Duplicate with History, Copy Clean Link, Send to Your Phone, Send
   Tab to Profile, Show Beside Current Tab). Duplicate Tab, Pin Tab, Mute Tab
   and Move Tab to New Window do the same for the current tab from **Tabs → More
   Tab Tools**, so they are in the command palette (">pin") and Keyboard

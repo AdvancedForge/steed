@@ -286,12 +286,16 @@ class MemoryModeTests(unittest.TestCase):
         # "0 frozen and 0 unloaded" a minute after opening tabs reads as
         # not yet, not as not working.
         for mode, said in (
-            ("balanced", "Tabs you leave in the background unload after 4 hours."),
-            ("performance", "Background tabs stay loaded."),
+            (
+                "balanced",
+                "Balanced: tabs you leave in the background unload after 4 hours.",
+            ),
+            ("performance", "Performance: background tabs stay loaded."),
             (
                 "saver",
-                "Tabs you leave in the background freeze after 2 minutes and "
-                "unload after 15 minutes.",
+                "Memory saver: tabs you leave in the background freeze after 2 "
+                "minutes and unload after 15 minutes. To keep one tab running, "
+                "right-click it and choose Keep This Tab Loaded.",
             ),
         ):
             send("mode", mode=mode)
@@ -428,6 +432,49 @@ class MemoryModeTests(unittest.TestCase):
         self.assertNotIn(
             "frees a closed command palette", run("document.body.innerText")
         )
+
+    def test_memory_saver_says_its_timings_and_keeping_a_tab_is_at_hand(self):
+        # "Tabs freeze after 2 minutes and unload after 15, and onboarding
+        # didn't make that clear"; "never freeze this tab" wasn't next to the
+        # tab (round 8, power).
+        from PyQt6.QtCore import QPoint
+
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        page = tab.workspace_controller
+        self.wait(lambda: page.surface.ready)
+        buttons = []
+        page.surface.page.runJavaScript(
+            "[...document.querySelectorAll('#modes button')].map(b => b.innerText)",
+            buttons.append,
+        )
+        self.wait(lambda: buttons)
+        said = " | ".join(buttons[0]).replace("\n", " ")
+        self.assertIn("Memory saver Freeze after 2 min, unload after 15 min", said)
+        self.assertIn("Balanced Unload after 4 hours", said)
+        self.assertIn("Performance Tabs stay loaded", said)
+
+        def tab_menu():
+            with patch.object(self.window, "_show_html_menu") as shown:
+                self.window._show_tab_menu(0, QPoint(10, 10))
+            menu = shown.call_args.args[0]
+            more = next(a.menu() for a in menu.actions() if a.text() == "More")
+            return [a.text() for a in menu.actions()], [
+                a.text() for a in more.actions()
+            ]
+
+        # Balanced unloads after hours: one level down, under More.
+        memory_modes.apply_mode(self.config, "balanced")
+        self.changed()
+        top, more = tab_menu()
+        self.assertNotIn("Keep This Tab Loaded", top)
+        self.assertIn("Keep This Tab Loaded", more)
+        # Memory saver freezes within minutes: on the tab's own menu.
+        memory_modes.apply_mode(self.config, "saver")
+        self.changed()
+        top, more = tab_menu()
+        self.assertIn("Keep This Tab Loaded", top)
+        self.assertNotIn("Keep This Tab Loaded", more)
+        self.assertEqual(memory_modes.short_schedule(self.window._memory)[:6], "Freeze")
 
     def test_shift_escape_opens_the_memory_page(self):
         # Chrome's task manager key, from the page or the address bar.

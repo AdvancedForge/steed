@@ -205,6 +205,40 @@ def schedule(current):
     return "Tabs you leave in the background " + " and ".join(steps) + "."
 
 
+def _span(minutes):
+    """2 → "2 min", 60 → "1 hour", 240 → "4 hours"."""
+    if minutes % 60:
+        return f"{minutes} min"
+    hours = minutes // 60
+    return f"{hours} hour" + ("" if hours == 1 else "s")
+
+
+def short_schedule(current):
+    """A mode's tab timings in a few words, for its button on steed:memory
+    ("Freeze after 2 min, unload after 15 min"): what Memory saver does was
+    only said after choosing it."""
+    steps = [
+        f"{verb} after {_span(current[key])}"
+        for key, verb in (
+            ("tab_freeze_minutes", "freeze"),
+            ("tab_discard_minutes", "unload"),
+        )
+        if current[key]
+    ]
+    if not steps:
+        return "Tabs stay loaded"
+    text = ", ".join(steps)
+    return text[0].upper() + text[1:]
+
+
+def tabs_go_soon(current):
+    """Whether background tabs freeze, or unload within the hour: then keeping
+    one loaded is an everyday choice, on the tab's own menu."""
+    return (
+        bool(current["tab_freeze_minutes"]) or 0 < current["tab_discard_minutes"] <= 60
+    )
+
+
 def apply_mode(config, name):
     if name not in MODES:
         raise ValueError("Choose memory saver, balanced or performance.")

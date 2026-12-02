@@ -114,8 +114,10 @@ function options() {
 function modes() {
   const target = $('modes'); target.replaceChildren();
   for (const mode of state.modes) {
-    const button = document.createElement('button');
-    button.textContent = mode.label; button.setAttribute('role', 'radio');
+    const button = document.createElement('button'), about = document.createElement('small');
+    // Each mode says what it does to background tabs before you choose it.
+    about.textContent = mode.about;
+    button.append(mode.label, about); button.setAttribute('role', 'radio');
     button.setAttribute('aria-checked', String(state.mode === mode.id));
     button.onclick = () => command('mode', {mode: mode.id});
     target.append(button);

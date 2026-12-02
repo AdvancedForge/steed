@@ -173,6 +173,10 @@ console, request and crash kind has a Steed name.
 **Memory & performance (`steed:memory`).** Open **View → Advanced → Memory & Performance…**,
 press **Shift+Esc** (Chrome's task manager key) or type `steed:memory`. Choose a mode on the axis from least memory to smoothest,
 then change any setting on its own (the mode then shows as Custom). Each
+mode's button says what it does to background tabs ("Freeze after 2 min,
+unload after 15 min"), and under them the mode in force says when tabs left in
+the background freeze and unload (so none frozen a minute after opening tabs
+reads as not yet) and how to keep one loaded. Each
 figure and setting is one short line; what a figure counts, and what a setting
 does, opens on click:
 
@@ -217,8 +221,10 @@ writes to land, and unloads only if the page answered; otherwise the tab stays
 frozen and is retried at a later check (three tries per session). Discord, for
 example, keeps its sign-in only by saving it at that moment. Tabs playing audio, shared with an agent,
 with DevTools open or still loading, and tabs you mark with
-**Keep This Tab Loaded** (tab right-click menu; a marked frozen tab wakes at
-once; the mark is saved with the session) are never frozen or unloaded, and Steed never goes further than Qt WebEngine recommends for a page
+**Keep This Tab Loaded** (tab right-click menu, beside Mute while tabs freeze
+or unload within the hour, else under More; a marked frozen tab wakes at
+once; the mark is saved with the session; a frozen or unloaded tab's hover card
+says which setting did it and points there) are never frozen or unloaded, and Steed never goes further than Qt WebEngine recommends for a page
 (a hidden page is frozen first and unloaded on a later check). Steed's own
 pages in background tabs (Settings, History, Memory, Downloads…) unload the
 same way, as Chrome unloads its `chrome://` tabs (`ui/page_sleep.py`,
@@ -246,9 +252,7 @@ interpreter runs, never a word elsewhere in its command line — with "×2" for 
 of one, so the names add up to the count; tabs running,
 frozen and unloaded; sign-in sharing, on or off (with sharing off, or no
 profile but Global, it says so: the cookie inspectors then only read cookies for
-the cookie list), with its inspectors working and resting; and how much of the computer's memory is free — then when tabs left in the background freeze
-and unload with the settings in force (so none frozen a minute after opening
-tabs reads as not yet), and the tabs using the most (each page's
+the cookie list), with its inspectors working and resting; and how much of the computer's memory is free — then the tabs using the most (each page's
 renderer process, read from `/proc`; tabs of one site that share a process are
 listed together, incognito tabs without their titles), each with **Unload**,
 and **Free memory now**. That unloads every background tab except those that
