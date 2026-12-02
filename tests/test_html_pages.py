@@ -158,17 +158,20 @@ class HtmlPageTests(unittest.TestCase):
     def test_opening_style_from_new_tabs_menu_is_not_a_load_error(self):
         # Design review (pass 1): New Tab's ☰ → Style showed Style with an
         # "Error loading page" toast over it, nothing broken. Steed refuses
-        # the link and shows its page in place; the engine reports that
-        # refused load as failed, which is not an error to report.
+        # a link to one of its own pages and shows the page in place; the
+        # engine reports that refused load as failed, which is not an error
+        # to report. (A link made in the page: New Tab's own ☰ went in
+        # round 14, but any steed:// link from a page takes this path.)
         window = BrowserWindow()
         self.windows.append(window)
         window.show()
         tab = window._new_tab(return_tab=True)
-        link = "document.querySelector('a[href=\"steed://style/\"]')"
         found = []
 
         def look():
-            tab.page().runJavaScript(f"!!{link}", found.append)
+            tab.page().runJavaScript(
+                "!!document.querySelector('.search')", found.append
+            )
             return bool(found and found[-1])
 
         self.wait_for(look)
@@ -176,8 +179,8 @@ class HtmlPageTests(unittest.TestCase):
         window.status_bar.messageChanged.connect(messages.append)
         tab.loadFinished.connect(finished.append)
         tab.page().runJavaScript(
-            "document.querySelector('details.browser-menu').open = true;"
-            f" {link}.click()"
+            "const link = document.createElement('a');"
+            " link.href = 'steed://style/'; document.body.append(link); link.click()"
         )
         self.wait_for(lambda: tab.workspace_name == "style" and finished)
         controller = tab.workspace_controller
