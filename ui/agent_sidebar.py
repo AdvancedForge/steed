@@ -260,6 +260,8 @@ class AgentSidebar(QDockWidget):
         # chat, sent with your first message there.
         self._carried = {}
         self._switches_cancelled = 0
+        # The agent the open chat may switch to, while Steed asks.
+        self._switching = None
         self._send_result = {"context": -1, "version": -1, "sent": False}
         self._error = ""
         self._load_failed = False
@@ -524,6 +526,24 @@ class AgentSidebar(QDockWidget):
                 "chat_model_hints": {},
                 "chat_model_ready": False,
             }
+        return self._model_choice(agent, model, bool(active))
+
+    def _switching_state(self):
+        """While Steed asks whether to switch the open chat to another agent,
+        the message box shows that agent and the model its new chat starts
+        with, not yet to change (round 9: "Codex" beside "Sonnet")."""
+        agent = self._switching
+        if agent is None:
+            return {}
+        from services import agent_models
+
+        config = self._config()
+        model = agent_models.chosen(config, agent) if config is not None else None
+        return {"chat_agent": agent, **self._model_choice(agent, model or "", False)}
+
+    def _model_choice(self, agent, model, ready):
+        """The model chip by the message box: this agent's models, with
+        model chosen."""
         name = dict(self._agent_choices()).get(agent, agent)
         found = [
             [key, label]
@@ -544,7 +564,7 @@ class AgentSidebar(QDockWidget):
                 if not key and not label.endswith("(default)")
             },
             "chat_model_hints": self._model_hints(agent),
-            "chat_model_ready": bool(active),
+            "chat_model_ready": ready,
         }
 
     def set_chat_model(self, model):
@@ -572,7 +592,14 @@ class AgentSidebar(QDockWidget):
         ):
             return
         unused = getattr(self.providers, "unused", lambda _task: False)(previous)
-        choice = "fresh" if unused else self._ask_switch(previous, agent)
+        choice = "fresh"
+        if not unused:
+            self._switching = agent
+            self._publish()
+            try:
+                choice = self._ask_switch(previous, agent)
+            finally:
+                self._switching = None
         if choice is None:
             # Cancelled: the list by the message box shows this chat's agent.
             self._switches_cancelled += 1
@@ -996,7 +1023,7 @@ class AgentSidebar(QDockWidget):
                 )
             ),
         )
-        self.surface.publish(dict(self._state))
+        self.surface.publish({**self._state, **self._switching_state()})
 
     def _apply_style(self):
         self._publish()

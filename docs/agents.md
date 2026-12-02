@@ -580,6 +580,8 @@ rather than repeated, the latest 4 KB) goes with your first message in the new
 chat, shown by the message box as **Earlier conversation with Claude Code**
 (× leaves it out) and in your message as a chip; **Start fresh** starts the
 new chat with nothing carried; **Cancel** (Escape) keeps the chat as it was.
+While Steed asks, the box shows the agent you picked and the model its new
+chat would start with (not yet to change), never the old agent's model.
 Your unsent draft comes along, even what you type while it starts, and the
 chat you leave keeps going, or closes if nothing was sent in it (or if Steed
 already runs as many chats as it can and that one is waiting for you: the

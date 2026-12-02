@@ -601,6 +601,55 @@ class HtmlAgentTests(unittest.TestCase):
             ["And a hotel?", "Earlier conversation with Codex"],
         )
 
+    def test_the_model_chip_follows_the_agent_you_switch_to_at_once(self):
+        # Round 9 (ai): right after choosing Codex, while Steed asked whether
+        # to carry the conversation over, the chip beside it still said
+        # "Sonnet", Claude Code's model.
+        from services import agent_models
+
+        window, sidebar = self.loaded()
+        providers = window.profile_manager.registry.agent_providers
+        agents = [("codex", "Codex"), ("claude", "Claude Code")]
+        agent_models.remember_list(
+            window.config,
+            "codex",
+            [("gpt-6.2-sol", "GPT-6.2-Sol"), ("gpt-6.2-astra", "GPT-6.2-Astra")],
+            "gpt-6.2-sol",
+        )
+        agent_models.choose(window.config, "codex", "gpt-6.2-astra")
+        self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        chip = "[$('chat-agent').value, $('chat-model').selectedOptions[0]?.text, $('chat-model').disabled]"
+        seen = []
+
+        def asked(previous, agent):
+            # While the question is open: the agent you picked, and the model
+            # its new chat starts with (yours for Codex), not yet to change.
+            self.wait_for(lambda: self.value(sidebar, chip)[0] == "codex")
+            self.wait_for(lambda: self.value(sidebar, chip)[1] == "GPT-6.2 Astra")
+            seen.append(self.value(sidebar, chip))
+            return None  # Cancel.
+
+        with (
+            patch.object(sidebar, "_agent_choices", return_value=agents),
+            patch.object(sidebar, "chat_agent", return_value="claude"),
+            patch.object(providers, "chat_model", return_value="sonnet", create=True),
+            patch.object(sidebar, "_ask_switch", side_effect=asked),
+        ):
+            sidebar.refresh()
+            self.wait_for(lambda: self.value(sidebar, chip)[:2] == ["claude", "Sonnet"])
+            self.value(
+                sidebar,
+                "$('chat-agent').value = 'codex';"
+                " $('chat-agent').dispatchEvent(new Event('change')); true",
+            )
+            self.wait_for(lambda: bool(seen))
+            self.assertEqual(seen, [["codex", "GPT-6.2 Astra", True]])
+            # Cancelled: this chat's agent and model again.
+            self.wait_for(
+                lambda: self.value(sidebar, chip) == ["claude", "Sonnet", False]
+            )
+
     def test_new_chat_is_labelled_and_the_chats_agent_is_by_the_message_box(self):
         _, sidebar = self.loaded()
         agents = [("codex", "Codex"), ("claude", "Claude Code")]
