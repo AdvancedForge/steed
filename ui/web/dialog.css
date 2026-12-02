@@ -232,6 +232,6 @@ button.control:disabled:not([data-keep="true"]) { display: none; }
 .control.picture .p-agent { fill: var(--agent-soft); stroke: color-mix(in srgb, var(--agent) 40%, transparent); }
 .control.picture .p-stroke, .control.picture .p-spark { fill: none; stroke: var(--accent-text); stroke-width: 1.6;
   stroke-linecap: round; stroke-linejoin: round; }
-.control.picture text { font-family: var(--font-ui); font-size: 12px; fill: var(--text-secondary); }
-.control.picture text.strong { font-size: 13px; font-weight: var(--weight-label); fill: var(--text-primary); }
+.control.picture text { font-family: var(--font-ui); font-size: var(--text-xs); fill: var(--text-secondary); }
+.control.picture text.strong { font-size: var(--text-sm); font-weight: var(--weight-label); fill: var(--text-primary); }
 .control.picture text.accent { font-weight: var(--weight-label); fill: var(--accent-text); }

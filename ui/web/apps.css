@@ -23,5 +23,5 @@
 .empty-picture .p-soft { fill: var(--accent-soft); }
 .empty-picture .p-accent { fill: var(--accent-fill); }
 .empty-picture .p-line { fill: color-mix(in srgb, var(--ink) 14%, transparent); }
-.empty-picture text { font-family: var(--font-ui); font-size: 12px; fill: var(--text-secondary); }
-.empty-picture text.strong { font-size: 13px; font-weight: var(--weight-label); fill: var(--text-primary); }
+.empty-picture text { font-family: var(--font-ui); font-size: var(--text-xs); fill: var(--text-secondary); }
+.empty-picture text.strong { font-size: var(--text-sm); font-weight: var(--weight-label); fill: var(--text-primary); }
