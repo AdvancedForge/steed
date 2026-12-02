@@ -2484,10 +2484,13 @@ Files that run programs when opened (`.AppImage`, `.sh`, `.deb`, `.rpm`, `.run`,
 `.desktop`, `.jar`, `.exe` and others) are saved only after you choose **Save**
 in a warning; downloads from sites on the dangerous-site lists are refused.
 
-While anything downloads, a **↓ 42%** button in the address bar shows overall
-progress (or **↓ …** while sizes are unknown) and opens Downloads; it reads
-**↓ Done** for a few seconds after the last one finishes, then settles to the
-downloads icon alone for an hour, and the status bar names the file. The button is a toolbar component (`downloads`) that a layout can
+While anything downloads, the downloads button in the address bar shows
+overall progress as a ring filling round its icon, as in Chrome (its tooltip
+says how far, "42% done"; a quarter ring while sizes are unknown), and opens
+Downloads; it shows a tick for a few seconds after the last one finishes,
+then settles to the downloads icon alone for an hour, and the status bar
+names the file. It keeps one size throughout, so the toolbar never moves
+under the pointer. The button is a toolbar component (`downloads`) that a layout can
 move or hide.
 
 Chromium already retries a dropped connection a few times on its own. A

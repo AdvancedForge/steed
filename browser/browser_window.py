@@ -7856,12 +7856,13 @@ class BrowserWindow(QMainWindow):
         if count:
             self._downloads_recent.stop()
             self._downloads_settle.stop()
+            done = f", {round(fraction * 100)}% done" if fraction is not None else ""
             self.address_bar.show_downloads(
-                f"↓ {round(fraction * 100)}%" if fraction is not None else "↓ …",
                 with_keys(
-                    f"{count} download{'s' if count > 1 else ''} in progress",
+                    f"{count} download{'s' if count > 1 else ''} in progress{done}",
                     self.shortcut_keys.get("downloads", ""),
                 ),
+                progress=fraction if fraction is not None else -1,
             )
         elif not self._downloads_recent.isActive():
             self.address_bar.hide_downloads()
@@ -7873,21 +7874,19 @@ class BrowserWindow(QMainWindow):
         self.status_bar.showMessage(f"Downloaded {record.name}", 8000)
         if not self.download_manager.active():
             self.address_bar.show_downloads(
-                "↓ Done",
                 with_keys(
                     f"Downloaded {record.name} — open Downloads",
                     self.shortcut_keys.get("downloads", ""),
                 ),
+                done=True,
             )
             self._downloads_recent.start()
             self._downloads_settle.start()
 
     def _downloads_settled(self):
-        """ "↓ Done" has been seen: the downloads icon stays on its own."""
+        """Its tick has been seen: the downloads icon stays on its own."""
         if not self._closing and self._downloads_recent.isActive():
-            self.address_bar.show_downloads(
-                "", self.address_bar.downloads_btn.toolTip()
-            )
+            self.address_bar.show_downloads(self.address_bar.downloads_btn.toolTip())
 
     def _show_site_menu(self):
         """The site icon's menu: this site's zoom, JavaScript, autoplay, pop-ups."""

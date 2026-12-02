@@ -4,6 +4,7 @@ from PyQt6 import sip
 from PyQt6.QtCore import (
     QEvent,
     QModelIndex,
+    QPointF,
     QRect,
     QSize,
     Qt,
@@ -122,6 +123,67 @@ BUTTON_ICONS = {
 # The media button's text at most (pixels): the start of the title. It took
 # a big part of the toolbar at 120 (everyday review, r11).
 MEDIA_TEXT_WIDTH = 100
+# The downloads button's icon (pixels): the same in every state (a ring
+# round it for progress, a tick when done), so the button never changes size
+# and the toolbar never moves under the pointer ("↓ 40%", "↓ Done" and then
+# an icon alone did: everyday review, round 12).
+DOWNLOAD_ICON = 22
+
+
+def download_icon(ink, accent, progress=None, done=False, size=DOWNLOAD_ICON):
+    """The downloads icon; with progress (0-1, or -1 when unknown) a ring
+    round it fills as a download goes on, as in Chrome; done: a tick."""
+    from PyQt6.QtCore import QByteArray, QRectF
+    from PyQt6.QtGui import QPainter, QPen, QPixmap
+    from PyQt6.QtSvg import QSvgRenderer
+
+    from ui.chrome_style import ICONS
+
+    result = QIcon()
+    glyph = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" '
+        f'stroke="{ink}" stroke-width="2.2" stroke-linecap="round" '
+        f'stroke-linejoin="round">{ICONS["download"]}</svg>'
+    )
+    renderer = QSvgRenderer(QByteArray(glyph.encode()))
+    for scale in (1, 2):
+        pixmap = QPixmap(QSize(size * scale, size * scale))
+        pixmap.setDevicePixelRatio(scale)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        inset = size * 0.2
+        renderer.render(
+            painter, QRectF(inset, inset, size - 2 * inset, size - 2 * inset)
+        )
+        ring = QRectF(1.2, 1.2, size - 2.4, size - 2.4)
+        if progress is not None:
+            track = QColor(ink)
+            track.setAlphaF(0.22)
+            painter.setPen(QPen(track, 1.8))
+            painter.drawEllipse(ring)
+            painter.setPen(QPen(QColor(accent), 1.8, cap=Qt.PenCapStyle.RoundCap))
+            # Unknown size: a quarter of the ring.
+            share = 0.25 if progress < 0 else max(0.03, min(1.0, progress))
+            painter.drawArc(ring, 90 * 16, -round(share * 360 * 16))
+        elif done:
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(accent))
+            badge = size * 0.42
+            painter.drawEllipse(QRectF(size - badge, size - badge, badge, badge))
+            painter.setPen(QPen(QColor("#ffffff"), 1.4, cap=Qt.PenCapStyle.RoundCap))
+            x, y = size - badge, size - badge
+            painter.drawPolyline(
+                *(
+                    QPointF(x + badge * a, y + badge * b)
+                    for a, b in ((0.27, 0.52), (0.44, 0.69), (0.74, 0.34))
+                )
+            )
+        painter.end()
+        result.addPixmap(pixmap)
+    return result
+
+
 # The key button says what it is: it was taken for agent permissions.
 PASSWORDS_TIP = "Passwords: fill, copy or save a login for this site"
 
@@ -469,7 +531,10 @@ class AddressBar(QWidget):
         self.downloads_btn.setObjectName("TextButton")
         self.downloads_btn.setAccessibleName("Downloads")
         self.downloads_btn.clicked.connect(self.downloads_requested.emit)
+        self.downloads_btn.setIconSize(QSize(DOWNLOAD_ICON, DOWNLOAD_ICON))
         self.downloads_shown = False
+        # (progress or None, done): what its icon shows now.
+        self.downloads_state = (None, False)
         # Appears while a tab plays media: a chip with room around it, so it
         # reads as a button (the everyday review found "▶ Sony WH-1000X…"
         # squeezed between two icons).
@@ -652,16 +717,29 @@ class AddressBar(QWidget):
             button.style().polish(button)
         self._apply_toolbar()
 
-    def show_downloads(self, text: str, tooltip: str) -> None:
-        """Progress ("↓ 40%"), "↓ Done", or with no text the downloads icon
-        alone, where the button settles after a download."""
-        self.downloads_btn.setText(text)
-        self.downloads_btn.setIcon(
-            QIcon() if text else icon("download", self.colors["ink"], 18)
-        )
+    def show_downloads(
+        self, tooltip: str, progress: float | None = None, done: bool = False
+    ) -> None:
+        """The downloads button, one size in every state: a ring round its
+        icon filling with progress (0-1, -1 when the size is unknown), a
+        tick when done, then the icon alone, where it settles after a
+        download; the tooltip says how far it has got."""
+        self.downloads_state = (progress, done)
+        self.downloads_btn.setText("")
+        self._draw_downloads()
         self.downloads_btn.setToolTip(tooltip)
+        self.downloads_btn.setAccessibleDescription(tooltip)
         self.downloads_shown = True
         self.downloads_btn.setVisible("downloads" not in self.hidden_toolbar)
+
+    def _draw_downloads(self) -> None:
+        progress, done = self.downloads_state
+        colors = self.colors
+        self.downloads_btn.setIcon(
+            download_icon(
+                colors["ink"], colors.get("accent") or colors["ink"], progress, done
+            )
+        )
 
     def hide_downloads(self) -> None:
         self.downloads_shown = False
@@ -1102,8 +1180,8 @@ class AddressBar(QWidget):
                     )
                 )
                 button.setIconSize(QSize(18, 18))
-        if not self.downloads_btn.text() and self.downloads_shown:
-            self.downloads_btn.setIcon(icon("download", colors["ink"], 18))
+        if self.downloads_shown:
+            self._draw_downloads()
         if self.media_shown:
             self.media_btn.setIcon(
                 icon("pause" if self.media_playing else "play", colors["ink"], 16)
