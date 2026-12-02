@@ -645,7 +645,8 @@ class HtmlSettingsTests(unittest.TestCase):
                 "sidebar": "Agent Sidebar" in commands,
                 "page menu": any("Ask Agent" in a.text() for a in menu.actions()),
                 "errands": 'class="errands"' in newtab,
-                "newtab menu": "steed://action/menu?name=agents" in newtab,
+                # (New Tab's own ☰ menu, with its Agents, is gone: the
+                # toolbar's ☰ is the one menu, its Agents above.)
                 "@": window.address_bar.ask_agents,
             }
             menu.deleteLater()
