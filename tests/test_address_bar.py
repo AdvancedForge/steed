@@ -182,18 +182,37 @@ class ToolbarStyleTests(unittest.TestCase):
         from ui.address_bar import MEDIA_TEXT_WIDTH
 
         title = "Sony WH-1000XM6 Review: the best noise cancelling, again?"
-        self.bar.show_media("⏸ " + title, "Playing: " + title)
+        self.bar.show_media(title, "Playing: " + title)
         button = self.bar.media_btn
-        self.assertTrue(button.text().startswith("⏸ Sony"))
+        self.assertTrue(button.text().startswith("Sony"))
         self.assertTrue(button.text().endswith("…"))
-        # About that wide (a symbol from a fallback font can measure a little
-        # differently), far short of the whole title.
+        # About that wide, far short of the whole title.
         width = button.fontMetrics().horizontalAdvance
         self.assertLess(width(button.text()), MEDIA_TEXT_WIDTH + 10)
-        self.assertGreater(width("⏸ " + title), 2 * MEDIA_TEXT_WIDTH)
+        self.assertGreater(width(title), 2 * MEDIA_TEXT_WIDTH)
         self.assertEqual(button.toolTip(), "Playing: " + title)
-        self.bar.show_media("▶ Song", "Paused: Song")
-        self.assertEqual(button.text(), "▶ Song")
+        self.bar.show_media("Song", "Paused: Song", playing=False)
+        self.assertEqual(button.text(), "Song")
+
+    def test_the_media_button_leads_with_a_pause_or_play_icon(self):
+        # "▶ The Dreamer / 3…": a glyph before a cut-off title didn't read as
+        # a media control (everyday review, round 10). An icon first: pause
+        # while it plays, play while it's paused, in the toolbar's ink.
+        from PyQt6.QtCore import QSize
+
+        from ui.chrome_style import icon
+
+        def drawn(which):
+            return which.pixmap(QSize(16, 16)).toImage()
+
+        ink = self.bar.colors["ink"]
+        button = self.bar.media_btn
+        self.bar.show_media("The Dreamer", "Playing: The Dreamer", playing=True)
+        self.assertEqual(drawn(button.icon()), drawn(icon("pause", ink, 16)))
+        self.assertEqual(button.text(), "The Dreamer")
+        self.bar.show_media("The Dreamer", "Paused: The Dreamer", playing=False)
+        self.assertEqual(drawn(button.icon()), drawn(icon("play", ink, 16)))
+        self.assertNotEqual(drawn(icon("play", ink, 16)), drawn(icon("pause", ink, 16)))
 
     def test_buttons_use_icons_with_accessible_names_and_a_menu_badge(self):
         for name in ("back", "forward", "reload", "home", "passwords", "menu"):

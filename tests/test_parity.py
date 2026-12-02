@@ -273,10 +273,62 @@ class WindowTests(unittest.TestCase):
             bar.buttons[0].click()
         went.assert_called_once_with(self.tab, "https://a.test/")
         before = len(self.window.tabs)
-        bar.opened.emit("https://a.test/", True)
+        bar.opened.emit("https://a.test/", "tab")
         self.assertEqual(len(self.window.tabs), before + 1)
         self.window.bookmarks_bar_action.trigger()
         self.assertFalse(bar.isVisible())
+
+    def test_bookmarks_open_where_their_click_asks(self):
+        # Middle-clicking News ▸ BBC News in a folder's menu loaded it over
+        # the page (everyday review, round 10). As in Chrome: a middle-click
+        # or Ctrl+click opens a bookmark in a tab behind this one, at the
+        # end of the strip, and Shift+click in a new window, on the bar and
+        # in its folders' menus alike.
+        from PyQt6.QtCore import QPoint, Qt
+        from PyQt6.QtTest import QTest
+
+        window = self.window
+        pages = window.profile_manager.registry.start_pages
+        name = window.profile_manager.current_profile_name
+        pages.add_bookmark(name, "https://a.test/", "A")
+        pages.add_bookmark(name, "https://bbc.test/", "BBC News", folder="News")
+        window.bookmarks_bar_action.trigger()
+        bar = window.bookmarks_bar
+        self.wait(lambda: [b.text() for b in bar.buttons] == ["A", "News ▾"])
+        here = window.tabs[window.current_tab_index]
+        middle, left = Qt.MouseButton.MiddleButton, Qt.MouseButton.LeftButton
+        control = Qt.KeyboardModifier.ControlModifier
+
+        def opens_behind(click):
+            before = list(window.tabs)
+            with patch.object(window, "_navigate_tab_to_url") as went:
+                click()
+            went.assert_not_called()  # Not over the page in front.
+            self.assertEqual(window.tabs[: len(before)], before)
+            self.assertEqual(len(window.tabs), len(before) + 1)
+            self.assertIs(window.tabs[window.current_tab_index], here)
+
+        button = bar.buttons[0]
+        opens_behind(lambda: QTest.mouseClick(button, middle))
+        opens_behind(lambda: QTest.mouseClick(button, left, control))
+        menu = bar.buttons[1].menu()
+        for click in (middle, left):
+            menu.popup(QPoint(0, 0))
+            self.wait(menu.isVisible)
+            point = menu.actionGeometry(menu.actions()[0]).center()
+            held = control if click == left else Qt.KeyboardModifier.NoModifier
+            opens_behind(
+                lambda click=click, held=held, point=point: QTest.mouseClick(
+                    menu, click, held, point
+                )
+            )
+        # Shift+click: a new window of this profile; a plain click: here.
+        with patch.object(window, "_open_window", return_value=None) as opened:
+            QTest.mouseClick(button, left, Qt.KeyboardModifier.ShiftModifier)
+        opened.assert_called_once_with(name, states=[])
+        with patch.object(window, "_navigate_tab_to_url") as went:
+            QTest.mouseClick(button, left)
+        went.assert_called_once_with(here, "https://a.test/")
 
     def test_the_bookmarks_bar_shows_on_new_tab_until_you_choose(self):
         # With nothing imported the bar was hidden, so "missing" (ai review).
@@ -321,7 +373,7 @@ class WindowTests(unittest.TestCase):
         self.assertFalse(bar.empty.isVisible())
         # They open in the incognito window.
         before = len(incognito.tabs)
-        bar.opened.emit("https://a.test/", True)
+        bar.opened.emit("https://a.test/", "tab")
         self.assertEqual(len(incognito.tabs), before + 1)
         incognito.close()
 

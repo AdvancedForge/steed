@@ -34,6 +34,9 @@ ICONS = {
     "down": '<path d="M6 9l6 6 6-6"/>',
     "incognito": '<path d="M3 11h18M6 11l2-6h8l2 6"/><circle cx="7.5" cy="16" r="2.5"/>'
     '<circle cx="16.5" cy="16" r="2.5"/><path d="M10 16h4"/>',
+    # The toolbar's media button: what a click on it does (pause, or play).
+    "play": '<path fill="currentColor" d="M8 5.5v13l10.5-6.5z"/>',
+    "pause": '<path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>',
 }
 # Each profile's own colour for its letter in the toolbar.
 AVATAR_COLORS = ("#4f7cff", "#1b998b", "#f08a24", "#e0457b", "#2f9e44", "#5c6f84")

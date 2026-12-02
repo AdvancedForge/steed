@@ -166,8 +166,12 @@ refresh the manager. New Tab shows the first 24 bookmarks with **Manage all**.
 **Bookmarks bar.** View → **Bookmarks Bar** (`Ctrl+Shift+B`) shows your
 bookmarks under the toolbar in every window, in the order you keep them; a
 folder is one button that opens its bookmarks, and what does not fit goes
-under **»**. Click opens in the current tab, middle-click or `Ctrl`+click in a
-new one. Until you choose, it shows on New Tab pages only (as in Chrome and
+under **»**. As in Chrome, a click opens a bookmark in the current tab, a
+middle-click or `Ctrl`+click in a new tab behind it at the end of the strip
+(with `Shift` too, in front), and `Shift`+click in a new window: on the bar,
+in its folders' menus and in the bookmark manager (where a single click
+selects, so `Shift`+`Enter` or `Shift`+double-click opens a new window, and
+right-click offers Open in New Tab and Open in New Window). Until you choose, it shows on New Tab pages only (as in Chrome and
 Firefox), so you can find it; empty, it says where bookmarks come from, how to
 show it on every page, and offers **Import bookmarks…**. Turned on it shows on
 every page, as it does after an import brings bookmarks in (from another
@@ -348,10 +352,13 @@ shortcut, and Reader View's Exit button, show the one the command has now.
 
 The menu bar has six categories, in this order:
 
-- **Tools:** Settings, Keyboard Shortcuts, Passwords, Downloads, Extensions,
-  importing from another browser, clearing browsing data, User Scripts & Styles,
-  Ad Blocking and Website Permissions; More Tools (Bitwarden, Fill Login,
-  Dictation, Sync, Search Keywords), Help and Quit.
+- **Tools:** Print; Settings, Keyboard Shortcuts and Search Keywords;
+  Passwords, Fill Login, Bitwarden, Downloads and Extensions; importing from
+  another browser, Sync and clearing browsing data; User Scripts & Styles, Ad
+  Blocking, Website Permissions and Dictation; Help and Quit (Close Window is
+  under Tabs). Opened from the ☰ menu it leaves out what the ☰ menu shows
+  itself (Print, Settings, Downloads, Quit), and every panel is as tall as its
+  rows, moved up to fit on the screen rather than scrolling.
 - **Profile:** Create, switch, manage, rename or delete profiles, open private
   browsing and use Quick Switch shortcuts. **Manage Profiles…** shows them all
   in Settings → Profile. **Open Profile in New Window** opens any profile in a
@@ -382,7 +389,11 @@ The menu bar has six categories, in this order:
   security for Ad blocking, View for Style…, Everything for the rest), in the
   Settings tab if there is one, or else in the page's own tab (Back returns
   to the page). Settings says it holds all of Steed ("every Steed page is
-  under Everything"). Settings itself always goes back to its one tab. Agents
+  under Everything"), and `steed:everything` typed in the address bar opens
+  it there; `steed:extensions` (or `chrome://extensions`, `about:addons`)
+  opens Manage Extensions, and a `steed:` address that is no page shows
+  Steed's own note, in its light or dark colours, with a button to Settings →
+  Everything (not Chromium's white "This site can't be reached"). Settings itself always goes back to its one tab. Agents
   keeps a tab of its own either way.
 - **Bookmarks and History:** Bookmark This Page, Manage Bookmarks, Browsing
   History (with when you visited each page and its address, a long one
@@ -412,8 +423,9 @@ The menu bar has six categories, in this order:
   Shortcuts, where each can take a key. A page's right-click menu starts with
   the usual items, as in Chrome: Back, Forward, Reload, Save Page As…, Print…
   and Select All on a page; Copy and Search for “…” over a selection (no Copy
-  without one, as in Chrome); Open Link in New Tab or Window, Save Link As… and
-  Copy Link Address over a link; Save, Copy and Copy Address over an image.
+  without one, as in Chrome); Open Link in New Tab, New Window or Incognito
+  Window (a new tab in the incognito window already open, else a new one),
+  Save Link As… and Copy Link Address over a link; Save, Copy and Copy Address over an image.
   Your agent's items come together under one **Ask Agent ▸** after them (Help
   Me Write stays first in a text field), and View Page Source and Inspect
   last.
@@ -421,7 +433,8 @@ The menu bar has six categories, in this order:
   Middle-click closes the tab it was pressed on (the strip doesn't move while
   the button is down), and after closing tabs with the mouse the others keep
   their width until the pointer leaves the strip, so the next close button is
-  under it. Double-clicking empty strip space opens a tab, tabs
+  under it; the same holds for a tab closed any other way (Ctrl+W, a menu)
+  while the pointer is on the strip. Double-clicking empty strip space opens a tab, tabs
   drag to reorder, and the strip is keyboard navigable (arrow keys, Enter,
   Delete, Shift+F10). Clicking a tab gives its page the keyboard; choosing one
   with Enter keeps the keyboard in the strip. With more tabs than fit, tabs shrink evenly, keeping
@@ -429,9 +442,13 @@ The menu bar has six categories, in this order:
   letters (96 px; 84 px with compact density; the current tab keeps its
   title), and only then the row scrolls (mouse wheel, or
   the arrows at either end); the ⌄ tab search button at the end, always there
-  as in Chrome, lists every tab to search and pick from (as `Ctrl+Shift+E` does). As in Chrome, background tabs narrower than about 120 px
-  show no close button, even under the pointer (a click there selects the
-  tab; middle-click or Ctrl+W closes it); the current tab keeps its ×. **View → Tabs on the Side** shows them as a
+  as in Chrome, lists every tab to search and pick from (as `Ctrl+Shift+E` does). As in Chrome, every tab wide enough shows its close button
+  all the time, so a click meant to pick a tab never lands on a × that
+  appeared under the pointer (Style → Layout → Close buttons offers On hover
+  and active tab, Active tab only and Never instead); background tabs
+  narrower than about 120 px show none, even under the pointer (a click
+  there selects the tab; middle-click or Ctrl+W closes it); the current tab
+  keeps its ×. **View → Tabs on the Side** shows them as a
   vertical list. Pinned tabs show only their site icon, stay together at
   the start of the strip (a row at the top of side tabs), never join a group,
   and are saved with the session; new tabs never open inside the pinned block.
@@ -1194,13 +1211,22 @@ a sub-menu); Print…, Find in Page…, Save Page As…; Command Palette…,
 Settings…; then its sections, and **Quit Steed** last. It has no title or
 footer, so it shows whole without scrolling on a laptop screen; on a shorter
 one it stays below the button and its rows scroll. A second click on ☰ closes
-it. With *Simpler tabs and menus* (Settings → View) it is a Qt menu, as tall
+it, and so does one click anywhere outside it and its open sub-menus. It has
+the keyboard as soon as it opens, as other browsers' menus do: ↑ ↓ (Home,
+End) move through it, a letter goes to the next row starting with it, → or
+Enter opens a sub-menu at its first row, ← goes back, Enter chooses, and
+Escape closes one panel at a time; the window's shortcuts (Ctrl+Shift+P, F11…)
+close it and run. With *Simpler tabs and menus* (Settings → View) it is a Qt menu, as tall
 as the screen allows, scrolling past it.
 A section opened from the New Tab ☰ menu appears beside the menu (on its
 left when there is no room on the right), never over it, and a sub-menu
 (such as Extensions ›) opens as its own panel beside the section. Hovering
 only opens sub-menus; everything else (Settings, Downloads, …) needs a click,
-and a pick closes every panel, the ☰ menu under a sub-menu's sub-menu too. A
+and a pick closes every panel, the ☰ menu under a sub-menu's sub-menu too
+(New Tab's own ☰ dropdown as well). Steed's pages (Settings, Downloads,
+History, Style…) open in their tabs from every menu, as `Ctrl+J` opens
+Downloads; dialogs (Keyboard Shortcuts, Manage Extensions…) open beside the
+click. A
 section or sub-menu grows to fit its longest label and shortcut.
 Rows have no boxes, and the thin scrollbar sits on the left. With Liquid
 Glass (and Steed's own look) both kinds of menu are rounded and lit, but
@@ -1281,7 +1307,7 @@ searches Wikipedia, and the suggestion list leads with that search. Built in:
 `w` Wikipedia, `gh` GitHub, `yt` YouTube, `r` Reddit, `so` Stack Overflow,
 `maps` OpenStreetMap, `ddg` DuckDuckGo, `g` Google, `pypi` PyPI. They are
 listed under the search engine in **Settings → General** (search Settings for
-"keyword"); **Edit search keywords…** there (also Tools → More Tools → Search
+"keyword"); **Edit search keywords…** there (also Tools → Search
 Keywords…) adds your own search with a keyword (a keyword of 1–12 letters or
 digits, a name, and an `https://` address with `{q}` where the search text
 goes; up to 50), changes one (select it, edit it below, **Save Keyword**; a
@@ -1363,7 +1389,7 @@ filling a login with it has not been checked on a real desktop yet. 1Password's
 extension has not been tried (it also needs the 1Password app or account to
 pair with). Manage Extensions says the same. Without either extension you can
 import their exports into Steed's Passwords, or unlock your Bitwarden vault
-with Tools → More Tools → **Bitwarden…** so Steed fills its logins (see Passwords).
+with Tools → **Bitwarden…** so Steed fills its logins (see Passwords).
 
 **What works.** Qt WebEngine 6.11 runs content scripts, popups and background
 service workers, but gives extensions only part of Chrome's APIs (`alarms`,
@@ -1503,7 +1529,7 @@ every start, and Steed switches back on the ones you left on
 (`extensions.json`). Incognito windows have none, and no puzzle button.
 
 **Sync.** Extensions from the Chrome Web Store sync with your other computers
-(Tools → More Tools → Sync…): each computer downloads and installs the ones another
+(Tools → Sync…): each computer downloads and installs the ones another
 added, removes the ones another removed and follows switching on and off,
 without asking again. A download that fails is tried again at the next sync or
 start. Extensions added from a folder or file stay on their computer.
@@ -1516,7 +1542,7 @@ does not expose the builder's constructor, so `browser/webengine.py` calls Qt's 
 
 ### Sync between computers
 
-**Tools → More Tools → Sync…** keeps your computers in step through a folder you choose
+**Tools → Sync…** keeps your computers in step through a folder you choose
 that reaches all of them: one kept in step by Syncthing, Nextcloud or Dropbox,
 or a USB stick. Nothing goes to a Steed server. It syncs **bookmarks**, **saved
 groups**, the **reading list** (with its offline articles) and your **search
@@ -1623,9 +1649,10 @@ scanner.
 
 ### Media controls and Mini Player
 
-While a tab plays sound, a **⏸ title** button appears in the address bar (a
-`media` toolbar component; **▶** once paused), a filled chip with room on
-both sides so it reads as a button. Its menu offers **Pause/Play**,
+While a tab plays sound, a media button appears in the address bar (a
+`media` toolbar component): a pause icon (a play icon once paused) and the
+title cut short, the whole of it in its tooltip, on a filled chip with room
+on both sides so it reads as a control. Its menu offers **Pause/Play**,
 **Mute Tab**, **Go to Tab** and **Open Mini Player**; **View → Media → Play or Pause
 Media** and **View → Media → Mini Player** do the same. The title comes from the site's
 Media Session information when it gives one, otherwise the tab title.
@@ -1884,7 +1911,7 @@ incognito, and not while your passwords are locked; in a private session it
 uses the logins of the window you used last, not counting incognito windows.
 A cloud agent's sign-in always asks.
 
-**Bitwarden.** Tools → More Tools → **Bitwarden…** unlocks your Bitwarden vault for this
+**Bitwarden.** Tools → **Bitwarden…** unlocks your Bitwarden vault for this
 run (Steed uses the Bitwarden command line, `bw`; sign in to it once in a
 terminal with `bw login`). Its logins for a site then work like Steed's own
 saved logins, for agents' sign-ins and for routines, filled by Steed so no
@@ -1917,7 +1944,7 @@ for a passkey (WebAuthn "conditional" requests, which Chrome answers from the
 username field's autofill), Steed shows a bar, **Sign in to example.com with a
 saved passkey?**; **Choose…** lists your accounts, and the bar goes when you
 switch tabs, the page moves on or the site cancels. Passkeys sync with your
-other computers along with passwords (Tools → More Tools → Sync…, with the sync
+other computers along with passwords (Tools → Sync…, with the sync
 passphrase), sealed in the sync folder. Not possible here: using a passkey from
 a phone by QR code (that needs Bluetooth and Google's relay).
 
@@ -2146,7 +2173,7 @@ Only the tabs you tick are shared, and nothing is sent until you send it.
 ### Dictation
 
 Speak instead of typing, anywhere in Steed. Press `Ctrl+Shift+Space` (or
-**Tools → More Tools → Dictation → Dictate**) and talk; press it again to finish, or hold
+**Tools → Dictation → Dictate**) and talk; press it again to finish, or hold
 it while you talk and let go. A pill at the bottom of the window shows the
 microphone level and, on this computer, the words as they are recognized;
 `Escape` cancels. The text goes where the cursor was:
@@ -2443,4 +2470,4 @@ chooses the first download still shown. Select a row and use **Copy path** to co
 its full destination path,
 including when the file is still downloading or is no longer available.
 
-Open **Tools → Ad Blocking** (its sections are cards: Blocking, Sites to leave alone, Annoyances, What it can't block, Your own lists and rules, with **Save** at the foot) to download/update EasyList and EasyPrivacy, toggle filtering, list **sites to leave alone** (nothing is blocked on their pages, what they load from other hosts included; the site menu's **Block ads and trackers here** adds or removes one), turn on the **annoyances list** (off by default: Fanboy's Annoyance List from easylist.to, `https://easylist.to/easylist/fanboy-annoyance.txt`, which hides what EasyList leaves alone: a site's own pop-ups and promotions, newsletter boxes, cookie notices, which it includes from the EasyList Cookie List, and social buttons), and, under **Your own lists and rules** (open from the start once you have some), give the https addresses of **other lists** to download with them (up to five, in `adblock_lists`), or write **your own rules**, one per line in the same syntax as the lists: `||ads.example.com^` blocks a site's requests, `example.com##.cookie-banner` hides an element there, and `@@||example.com^` lets a site through (up to 1,000 rules, kept in `adblock_rules` in `config.json`). Your rules are compiled with the lists and survive list updates. Blocking is on from the start, with a short starter list of ad and tracker networks that ships with the browser; download the full lists for broader coverage. The page says whether blocking is on and what it uses, and shows how many requests were blocked since Steed started and the sites most of them came from; pages without ads or trackers on the lists have nothing to block, and new lists apply to pages you open or reload after the download. Turning the annoyances list or a list of your own on downloads it with EasyList and EasyPrivacy at once; turning one off removes its rules at once, downloading nothing. Rule compilation runs off the GUI thread, and a failed update keeps the last working rules: when EasyList or EasyPrivacy can't be downloaded nothing changes, and when an optional list can't be, the others update and it keeps its last copy (the page says which). Network blocking applies immediately, while cosmetic (CSS) hiding is applied once most of a page is there (before its last images and ad scripts finish), again when it has loaded, and once more a few seconds later for ads and pop-ups the page adds afterwards — reload pages after changing exceptions. Same-origin frames, including nested frames and `srcdoc`, receive their own CSS rules; each pass covers up to 32 documents and eight frame levels. Cross-origin frames cannot be inspected. Scriptlets and resource redirects are not enabled, and unsupported filters are not presented as full uBlock compatibility: the page says plainly, in one line, that ads a site plays from its own servers, such as YouTube's video ads, still show, and **More about what it blocks** adds that so can a site's own pop-ups and offers and the space it keeps empty for an ad (the annoyances list hides many such pop-ups; a rule of your own hides one). Each of the page's notes is one line.
+Open **Tools → Ad Blocking** (its sections are cards: Blocking, Sites to leave alone, Annoyances, What it can't block, Your own lists and rules, with **Save** at the foot) to download/update EasyList and EasyPrivacy, toggle filtering, list **sites to leave alone** (nothing is blocked on their pages, what they load from other hosts included; the site menu's **Block ads and trackers here** adds or removes one), turn on the **annoyances list** (off by default: Fanboy's Annoyance List from easylist.to, `https://easylist.to/easylist/fanboy-annoyance.txt`, which hides what EasyList leaves alone: a site's own pop-ups and promotions, newsletter boxes, cookie notices, which it includes from the EasyList Cookie List, and social buttons), and, under **Your own lists and rules** (open from the start once you have some), give the https addresses of **other lists** to download with them (up to five, in `adblock_lists`), or write **your own rules**, one per line in the same syntax as the lists: `||ads.example.com^` blocks a site's requests, `example.com##.cookie-banner` hides an element there, and `@@||example.com^` lets a site through (up to 1,000 rules, kept in `adblock_rules` in `config.json`). Your rules are compiled with the lists and survive list updates. Blocking is on from the start, with a short starter list of ad and tracker networks that ships with the browser; download the full lists for broader coverage. The page says whether blocking is on and what it uses, and shows how many requests were blocked since Steed started and the sites most of them came from; pages without ads or trackers on the lists have nothing to block, and new lists block on pages you open or reload after the download, while what they hide goes from pages already open at once (an offer a site has already drawn from a script or frame the list blocks, such as BBC's "Subscribe now" bar, stays until the page loads again). Turning the annoyances list or a list of your own on downloads it with EasyList and EasyPrivacy at once; turning one off removes its rules at once, downloading nothing. Rule compilation runs off the GUI thread, and a failed update keeps the last working rules: when EasyList or EasyPrivacy can't be downloaded nothing changes, and when an optional list can't be, the others update and it keeps its last copy (the page says which). Network blocking applies immediately, while cosmetic (CSS) hiding is applied once most of a page is there (before its last images and ad scripts finish), again when it has loaded, and once more a few seconds later for ads and pop-ups the page adds afterwards — reload pages after changing exceptions. Same-origin frames, including nested frames and `srcdoc`, receive their own CSS rules; each pass covers up to 32 documents and eight frame levels. Cross-origin frames cannot be inspected. Scriptlets and resource redirects are not enabled, and unsupported filters are not presented as full uBlock compatibility: the page says plainly, in one line, that ads a site plays from its own servers, such as YouTube's video ads, still show, and **More about what it blocks** adds that so can a site's own pop-ups and offers and the space it keeps empty for an ad (the annoyances list hides many such pop-ups; a rule of your own hides one). Each of the page's notes is one line.

@@ -59,6 +59,7 @@ from services.start_pages import (
     profile_title,
     workspace_name,
     workspace_section,
+    your_page_name,
 )
 from ui import media_controls
 from ui.address_bar import AddressBar
@@ -130,6 +131,9 @@ CHROME_NAMES = {
 
 # The floating find box's widest, about Chrome's.
 FIND_BOX_WIDTH = 400
+# The agent's banner at the foot of the page: at most this wide, so it stays
+# a small pill (its words wrap rather than spread across the page).
+LIVE_BAR_WIDTH = 640
 
 # Ask Agent ▸ in the page menu: ready-made requests, in the person's words.
 FILL_FORM = (
@@ -276,11 +280,21 @@ class BrowserPage(webengine.Page):
             window = getattr(tab, "browser_window", None)
             if (
                 window is not None
-                and action_page(self.url()) is not None
                 and kind == "link"
-                and not window.profile_manager.registry.start_pages.state(
-                    window.profile_manager.current_profile_name
-                )["html" if action_page(self.url()) == "newtab" else "welcome_html"]
+                and (
+                    (
+                        action_page(self.url()) is not None
+                        and not window.profile_manager.registry.start_pages.state(
+                            window.profile_manager.current_profile_name
+                        )[
+                            "html"
+                            if action_page(self.url()) == "newtab"
+                            else "welcome_html"
+                        ]
+                    )
+                    # Steed's own page for a steed: name that isn't one.
+                    or window._missing_steed_page(self.url())
+                )
             ):
                 QTimer.singleShot(
                     0, lambda: window._navigate_tab_to_url(tab, url.toString())
@@ -779,6 +793,10 @@ class BrowserWindow(QMainWindow):
         self.download_manager.blocked.connect(self._download_blocked)
         self.profile_manager.registry.updates.changed.connect(self._updates_known)
         self.adblock = self.profile_manager.registry.adblock
+        # New lists (the annoyances list turned on): open pages hide at once
+        # what they now cover. BBC's "Subscribe now" bar went only on reload
+        # (everyday review, round 10).
+        self.adblock.installed.connect(self._restyle_open_pages)
         self.navigation = self.profile_manager.registry.navigation
         self.tab_manager = None
         self.cookie_manager = None
@@ -1273,7 +1291,8 @@ class BrowserWindow(QMainWindow):
         close_window_action = QAction("Close Window", self)
         close_window_action.setShortcut(QKeySequence("Ctrl+Shift+W"))
         close_window_action.triggered.connect(self.close)
-        general_menu.addAction(close_window_action)
+        # With New Window and Close Tab (Tools had no room for it).
+        tabs_menu.addAction(close_window_action)
         new_window_action = QAction("New Window", self)
         new_window_action.setShortcut(QKeySequence("Ctrl+N"))
         new_window_action.triggered.connect(self.new_window)
@@ -1899,9 +1918,11 @@ class BrowserWindow(QMainWindow):
         # The floating box moved to the left, off the match it covered.
         self._find_box_left = False
         layout.addWidget(self.find_bar)
-        # Who is using the tab, with Take Back: a banner over the top of the
-        # page, not a bar above it, so handing a tab over never moves the
-        # page under the pointer (everyday, round 9).
+        # Who is using the tab, with Take Back: a small pill over the foot of
+        # the page, as Claude in Chrome shows it, not a bar above it, so
+        # handing a tab over never moves the page under the pointer
+        # (everyday, round 9), nor covers a site's header (its Donate link:
+        # walk, round 10).
         self.live_bar = QFrame(self)
         self.live_bar.setObjectName("AgentControlBar")
         self.live_bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
@@ -2530,7 +2551,7 @@ class BrowserWindow(QMainWindow):
                 sheet.replace("QFrame#PasswordBar", "QFrame#AgentControlBar")
                 + "QFrame#AgentControlBar { border: 1px solid "
                 + colors["accent"]
-                + "; border-radius: 12px; }"
+                + "; border-radius: 16px; }"
             )
 
     def _fade_stop(self):
@@ -3208,6 +3229,21 @@ class BrowserWindow(QMainWindow):
         page = tab.page()
         link = request.linkUrl() if request is not None else QUrl()
         media = request.mediaUrl() if request is not None else QUrl()
+        beside = next(
+            (a for a in menu.actions() if label(a) == "Open Link in New Window"), None
+        )
+        if (
+            beside is not None
+            and link.scheme() in ("http", "https")
+            and self.profile_manager.current_profile_name != "search"
+        ):
+            # As in Chrome (the everyday review missed it, round 10).
+            private = QAction("Open Link in Incognito Window", menu)
+            address = link.toString()
+            private.triggered.connect(lambda: self.open_in_incognito(address))
+            actions = menu.actions()
+            after = actions.index(beside) + 1
+            menu.insertAction(actions[after] if after < len(actions) else None, private)
         editable = request is not None and request.isContentEditable()
         selection = (request.selectedText() or "").strip() if request else ""
         navigation = [
@@ -4859,6 +4895,33 @@ class BrowserWindow(QMainWindow):
             tab.page(), script(new_tab), shown, world=webengine.STEED_WORLD
         )
 
+    def open_in_incognito(self, url):
+        """Open Link in Incognito Window: a new tab in front in the
+        incognito window already open, else a new incognito window, as in
+        Chrome."""
+        if self._closing or not url:
+            return None
+        target = next(
+            (
+                w
+                for w in QApplication.topLevelWidgets()
+                if isinstance(w, BrowserWindow)
+                and not w._closing
+                and not w.app_url
+                and w.profile_manager.current_profile_name == "search"
+            ),
+            None,
+        )
+        if target is None:
+            target = self._open_window("search", states=[])
+            if target is not None and target.tabs:
+                target._navigate_tab_to_url(target.tabs[0], url)
+            return target
+        target._new_tab(url=url, index=len(target.tabs))
+        target.raise_()
+        target.activateWindow()
+        return target
+
     def open_in_background(self, tab, url):
         """A new tab beside tab, leaving tab in front."""
         if self._closing:
@@ -5008,11 +5071,27 @@ class BrowserWindow(QMainWindow):
             bookmarks = []
         bar.set_bookmarks(bookmarks)
 
-    def _open_bookmark(self, url, new_tab):
-        if new_tab or not self.tabs:
-            self._new_tab(url=url)
-        else:
-            self._navigate_tab_to_url(self.tabs[self.current_tab_index], url)
+    def _open_bookmark(self, url, how="here"):
+        """A bookmark opened as its click asks (bookmarks_bar.how_to_open),
+        as in Chrome: "here" in this tab, "background" in a tab at the end
+        of the strip with this one staying in front, "tab" in a tab in
+        front, "window" in a new window."""
+        if self._closing:
+            return
+        if how == "window":
+            window = self._open_window(
+                self.profile_manager.current_profile_name, states=[]
+            )
+            if window is not None and window.tabs:
+                window._navigate_tab_to_url(window.tabs[0], url)
+            return
+        if how in ("background", "tab") or not self.tabs:
+            current = self.tabs[self.current_tab_index] if self.tabs else None
+            self._new_tab(url=url, index=len(self.tabs))
+            if how == "background" and current in self.tabs:
+                self._switch_tab(self.tabs.index(current))
+            return
+        self._navigate_tab_to_url(self.tabs[self.current_tab_index], url)
 
     # -- site apps (site_apps.py)
 
@@ -6224,13 +6303,19 @@ class BrowserWindow(QMainWindow):
             self.ask_typed(tab, url_text)
             self.address_bar.set_url(display_url(tab.url()))
             return
-        from services.navigation_service import settings_address
+        from services.navigation_service import extensions_address, settings_address
 
         if settings_address(url_text):
             # about:config and the like: Steed's Settings, its search ready.
             self._navigate_tab_to_url(tab, "steed:settings")
             if self.settings_dialog is not None:
                 self.settings_dialog.open_section("general", intent="search")
+            return
+        if extensions_address(url_text):
+            # steed:extensions (chrome://extensions…): Manage Extensions; the
+            # tab stays where it was (typed, it was ERR_FAILED: round 10).
+            self.address_bar.set_url(display_url(tab.url()))
+            self._open_extensions()
             return
         tab.workspace_exit_token = None
         self._take_back_tab(tab)
@@ -6383,14 +6468,14 @@ class BrowserWindow(QMainWindow):
         bar.raise_()
 
     def _place_live_bar(self):
-        """The banner of the agent using this tab: over the top of the
-        pages, in the middle, as wide as its words need (the page under it
-        stays where it is)."""
+        """The banner of the agent using this tab: a pill over the foot of
+        the pages, in the middle, as wide as its words need up to
+        LIVE_BAR_WIDTH (the page under it stays where it is)."""
         bar = getattr(self, "live_bar", None)
         area = getattr(self, "tab_container", None)
         if bar is None or area is None or bar.isHidden():
             return
-        room = max(200, area.width() - 24)
+        room = max(200, min(LIVE_BAR_WIDTH, area.width() - 24))
         layout = bar.layout()
         margins = layout.contentsMargins()
         button = self.take_back_button.sizeHint().width()
@@ -6404,9 +6489,17 @@ class BrowserWindow(QMainWindow):
             if layout.hasHeightForWidth()
             else bar.sizeHint().height()
         )
-        bar.resize(width, max(height, bar.minimumSizeHint().height()))
-        bar.move(area.mapTo(self, QPoint((area.width() - width) // 2, 8)))
+        height = max(height, bar.minimumSizeHint().height())
+        bar.resize(width, height)
+        bar.move(
+            area.mapTo(
+                self, QPoint((area.width() - width) // 2, area.height() - height - 12)
+            )
+        )
         bar.raise_()
+        overlay = getattr(self, "status_overlay", None)
+        if overlay is not None:
+            overlay._place()  # Its notes go above the pill.
 
     def _keep_find_box_off_match(self, page, text, case, active, total):
         """As Chrome's find box does, move out of the way of the match you
@@ -7004,8 +7097,10 @@ class BrowserWindow(QMainWindow):
             return
         name = media.title or media.tab.title() or "Media"
         self.address_bar.show_media(
-            ("⏸ " if media.playing else "▶ ") + name,
-            f"{'Playing' if media.playing else 'Paused'}: {name}",
+            name,
+            f"{'Playing' if media.playing else 'Paused'}: {name} · click for media "
+            "controls (play, mute, mini player)",
+            media.playing,
         )
 
     def _show_media_menu(self):
@@ -8259,6 +8354,20 @@ class BrowserWindow(QMainWindow):
             if idx == self.current_tab_index:
                 self._update_history_buttons()
                 self._agents_follow_page()
+
+    def _restyle_open_pages(self):
+        """The filter lists' hiding rules again on every open web page."""
+        if self._closing:
+            return
+        for tab in list(self.tabs):
+            if (
+                not sip.isdeleted(tab)
+                and not tab.workspace_name
+                and tab.url().scheme() in ("http", "https")
+                # Frozen or unloaded pages (memory saver) stay asleep.
+                and webengine.tab_state(tab.page()) == webengine.ACTIVE
+            ):
+                self.adblock.apply_cosmetic(tab)
 
     def _on_load_progress(self, tab: BrowserTab, progress: int):
         tab.load_progress = max(0, min(100, progress))
@@ -11159,18 +11268,10 @@ class BrowserWindow(QMainWindow):
         super().keyPressEvent(event)
 
     def _open_settings(self, section="general", *, intent="", _dialog_only=False):
+        """Settings in its tab, from every menu (New Tab's ☰ and right-click
+        menus too: one way everywhere, everyday review, round 10)."""
         if self._closing:
             return
-        if self._menu_anchor is not None and not _dialog_only:
-            dialog = SettingsDialog(
-                self.config, self, self.profile_manager.current_profile.httpUserAgent()
-            )
-            dialog.applied.connect(self._settings_applied)
-            dialog.open_section(
-                section if isinstance(section, str) else "general", intent=intent
-            )
-            self._present_dialog(dialog, modal=False)
-            return dialog
         if not _dialog_only:
             self._new_tab(url="steed:settings")
             if self.settings_dialog is not None:
@@ -11202,31 +11303,34 @@ class BrowserWindow(QMainWindow):
             return self.settings_dialog
 
     def _open_page_style(self, section=None):
-        """Style; section: a part of it to open at ("layout")."""
-        if self._menu_anchor is not None:
-            from ui.style_page import StylePage
-
-            dialog = QDialog(self)
-            dialog.setWindowTitle("Style")
-            page = StylePage(self, section=section)
-            QVBoxLayout(dialog).addWidget(page)
-            dialog.surface = page.surface
-            dialog.finished.connect(lambda _: page.dispose())
-            self._present_dialog(dialog, modal=False)
-            return dialog
+        """Style, in its tab from every menu; section: a part of it to open
+        at ("layout")."""
         tab = self._new_tab(url="steed:style", return_tab=True)
         self._show_section(tab, section)
         return tab
 
     def _show_section(self, tab, section):
-        """Scroll Steed's page in tab to a part of it (Style's Layout)."""
-        if (
-            section
-            and tab is not None
-            and tab.workspace_name == "style"
-            and hasattr(tab.workspace_controller, "show_section")
+        """Show a part of Steed's page in tab (Style's Layout, Settings →
+        Everything)."""
+        if not section or tab is None:
+            return
+        if tab.workspace_name == "settings" and self.settings_dialog is not None:
+            self.settings_dialog.open_section(section)
+        elif tab.workspace_name == "style" and hasattr(
+            tab.workspace_controller, "show_section"
         ):
             tab.workspace_controller.show_section(section)
+
+    def _missing_steed_page(self, url):
+        """url shows Steed's page for a steed:name that isn't one."""
+        name = your_page_name(url)
+        return (
+            name is not None
+            and self.profile_manager.registry.start_pages.your_page(
+                self.profile_manager.current_profile_name, name
+            )
+            is None
+        )
 
     def _show_browser_menu(self):
         """The toolbar's ☰: Steed's menu under the button, as tall as its
@@ -11440,21 +11544,27 @@ class BrowserWindow(QMainWindow):
         )
 
     def _open_management(self, name):
-        from ui.management_pages import PAGES, controller
+        """One of Steed's pages (Downloads, History…) in its tab, as Ctrl+J
+        opens Downloads, from every menu: from New Tab's ☰ Downloads was a
+        popup over the page and from the toolbar a tab (everyday review,
+        round 10)."""
+        from ui.management_pages import PAGES
 
         if self._closing or name not in PAGES:
             return
-        # Passwords is a full page with no dialog form.
-        if self._menu_anchor is not None and name != "passwords":
-            source = self.tabs[self.current_tab_index] if self.tabs else None
-            try:
-                dialog = controller(self, name, source)
-                dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-                return self._present_dialog(dialog, modal=False)
-            except (ValueError, OSError, sqlite3.Error) as error:
-                QMessageBox.warning(self, PAGES[name], str(error))
-                return
         return self._new_tab(url="steed:" + name, return_tab=True)
+
+    def _close_newtab_menu(self):
+        """New Tab's own ☰ dropdown closes once something in its panels is
+        chosen (it stayed open under what opened: everyday review, r10)."""
+        tab = self._current_browser_tab() if self.tabs else None
+        if tab is not None and self._builtin_menu_page(tab):
+            webengine.run_script(
+                tab.page(),
+                "document.querySelectorAll('details.browser-menu[open]')"
+                ".forEach(d => { d.open = false; })",
+                world=webengine.STEED_WORLD,
+            )
 
     def _embed_workspace(self, tab, name):
         if name == "settings":

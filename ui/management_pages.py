@@ -611,23 +611,27 @@ def controller(window, name, source_tab=None):
     registry = window.profile_manager.registry
     profile = window.profile_manager.current_profile_name
 
-    def open_url(url):
+    def open_url(url, how=None):
         if window._closing or window.profile_manager.current_profile_name != profile:
             raise ValueError("The display profile changed. Reopen this page.")
-        window._new_tab(url=url)
+        if how in ("background", "tab", "window"):
+            # A bookmark middle-clicked, Ctrl+clicked or Shift+clicked.
+            window._open_bookmark(url, how)
+        else:
+            window._new_tab(url=url)
 
     def opener(page):
         """Open a page from History or Bookmarks as other browsers do: the
         tab showing the list goes to it (a new tab when asked, or when the
         list is not in a tab)."""
 
-        def open_(url, new_tab=False):
+        def open_(url, new_tab=False, how=None):
             def showing(tab):
                 return getattr(tab.workspace_controller, "source", None) is page
 
             tab = next((t for t in window.tabs if showing(t)), None)
             if tab is None or new_tab:
-                open_url(url)
+                open_url(url, how)
                 return
             if (
                 window._closing

@@ -76,6 +76,23 @@ def settings_address(text) -> bool:
     )
 
 
+# Addresses for the extensions manager: Steed's, Chrome's and Firefox's.
+EXTENSIONS_ADDRESSES = (
+    "steed:extensions",
+    "steed://extensions",
+    "chrome://extensions",
+    "edge://extensions",
+    "brave://extensions",
+    "about:addons",
+)
+
+
+def extensions_address(text) -> bool:
+    """An address for the extensions manager (steed:extensions…)."""
+    text = (text or "").strip().lower().rstrip("/") if isinstance(text, str) else ""
+    return text in EXTENSIONS_ADDRESSES
+
+
 class NavigationService(QObject):
     """Accept engine pages or views; address parsing belongs only to user browsing."""
 

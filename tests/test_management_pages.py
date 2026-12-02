@@ -353,6 +353,52 @@ class ManagementPageTests(unittest.TestCase):
         )
         self.assertNotIn("blocked", other.url().toString())
 
+    def test_steed_everything_extensions_and_a_steed_page_that_isnt_one(self):
+        # steed:everything gave Chromium's white "This site can't be reached
+        # / ERR_FAILED" (power review, round 10) while Settings says every
+        # Steed page is under Everything; steed:extensions did too.
+        from services.navigation_service import extensions_address
+
+        for address in ("steed:extensions", "chrome://extensions/", "about:addons"):
+            self.assertTrue(extensions_address(address), address)
+        self.assertFalse(extensions_address("https://extensions.test/"))
+        window = self.window()
+        tab = window._new_tab(url="about:blank", return_tab=True)
+        window._navigate_to_url("steed:everything")
+        self.wait_for(lambda: tab.workspace_name == "settings")
+        self.assertEqual(window.settings_dialog._section, "everything")
+        # Manage Extensions; the tab typed in stays as it was.
+        other = window._new_tab(url="about:blank", return_tab=True)
+        with patch.object(window, "_open_extensions") as manage:
+            window._navigate_to_url("steed:extensions")
+        manage.assert_called_once_with()
+        self.assertIsNone(other.workspace_name)
+        self.assertEqual(window.address_bar.address_input.text(), "about:blank")
+        # A steed: name that is no page: Steed's own page in Steed's
+        # colours, dark when Steed is, leading to Settings → Everything.
+        window.profile_manager.registry.page_style.set_dark(True)
+        window._navigate_to_url("steed:nosuchpage")
+        proxy = type("Host", (), {"surface": type("S", (), {"page": other.page()})})
+        self.wait_for(
+            lambda: (
+                "There is no steed:nosuchpage page"
+                in (
+                    self.value(proxy, "document.body ? document.body.innerText : ''")
+                    or ""
+                )
+            )
+        )
+        self.assertEqual(
+            self.value(proxy, "document.documentElement.dataset.theme"), "dark"
+        )
+        self.assertNotEqual(
+            self.value(proxy, "getComputedStyle(document.body).backgroundColor"),
+            "rgb(255, 255, 255)",
+        )
+        self.value(proxy, "document.querySelector('a.button').click(); true")
+        self.wait_for(lambda: window.tabs[window.current_tab_index] is tab)
+        self.assertEqual(window.settings_dialog._section, "everything")
+
     def test_a_page_in_the_settings_tab_opens_in_a_new_tab(self):
         window, tab, host = self.opened("settings")
         count = len(window.tabs)
@@ -774,6 +820,43 @@ class ManagementPageTests(unittest.TestCase):
         self.wait_for(lambda: tab.workspace_name is None)
         self.wait_for(lambda: tab.url().toString() == self.origin + "/from-bookmarks")
         self.assertEqual(len(window.tabs), count + 1)
+
+    def test_a_middle_click_or_ctrl_click_opens_a_bookmark_behind_the_list(self):
+        # As in Chrome's bookmark manager (everyday review, round 10): a
+        # middle-click or Ctrl+click opens a bookmark in a tab behind the
+        # list, and Shift+Enter in a new window; the list stays in front.
+        window, tab, host = self.opened("bookmarks")
+        profile = window.profile_manager.current_profile_name
+        window.profile_manager.registry.start_pages.add_bookmark(
+            profile, self.origin + "/behind", "Behind"
+        )
+        row = "document.querySelector('tr[data-row]')"
+        self.wait_for(lambda: self.value(host, f"!!{row}"))
+        count = len(window.tabs)
+        self.value(
+            host,
+            f"{row}.dispatchEvent(new MouseEvent('auxclick',"
+            " {button: 1, bubbles: true, cancelable: true})); true",
+        )
+        self.wait_for(lambda: len(window.tabs) == count + 1)
+        self.assertIs(window.tabs[window.current_tab_index], tab)
+        self.assertEqual(tab.workspace_name, "bookmarks")
+        self.value(
+            host,
+            f"{row}.dispatchEvent(new MouseEvent('click',"
+            " {ctrlKey: true, detail: 1, bubbles: true})); true",
+        )
+        self.wait_for(lambda: len(window.tabs) == count + 2)
+        self.assertIs(window.tabs[window.current_tab_index], tab)
+        with patch.object(window, "_open_window", return_value=None) as opened:
+            self.value(
+                host,
+                f"{row}.dispatchEvent(new KeyboardEvent('keydown',"
+                " {key: 'Enter', shiftKey: true, bubbles: true})); true",
+            )
+            self.wait_for(lambda: opened.called)
+        opened.assert_called_once_with(profile, states=[])
+        self.assertEqual(tab.workspace_name, "bookmarks")
 
     def test_an_action_that_opens_nothing_keeps_the_page_and_close_leaves(self):
         window, tab, host = self.opened("tab-groups")

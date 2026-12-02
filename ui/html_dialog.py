@@ -628,6 +628,9 @@ class HtmlDialog(QDialog):
                 == QAbstractItemView.DragDropMode.InternalMove,
                 # What an empty list says (its "empty" property).
                 empty=str(widget.property("empty") or "")[:200],
+                # Rows that open somewhere (bookmarks): a middle-click or
+                # Ctrl+click opens one in a new tab ("open" with how).
+                opens=hasattr(widget, "open_as"),
             )
         elif isinstance(widget, QDialogButtonBox):
             node.update(
@@ -874,6 +877,7 @@ class HtmlDialog(QDialog):
                 "activate",
                 "move",
                 "menu",
+                "open",
             ) and isinstance(obj, (QListWidget, QTableWidget, QTreeWidget)):
                 item = self.objects.get(command.get("item"))
                 if item is None or sip.isdeleted(item):
@@ -932,6 +936,18 @@ class HtmlDialog(QDialog):
                         obj.customContextMenuRequested.emit(
                             obj.viewport().mapFromGlobal(self._menu_point(command))
                         )
+                elif (
+                    action == "open"
+                    and hasattr(obj, "open_as")
+                    and value in ("background", "tab", "window")
+                    and not isinstance(obj, QTreeWidget)
+                ):
+                    obj.setCurrentItem(
+                        item,
+                        QItemSelectionModel.SelectionFlag.Rows
+                        | QItemSelectionModel.SelectionFlag.ClearAndSelect,
+                    )
+                    obj.open_as.emit(item, value)
                 elif action in ("select", "activate"):
                     flag = QItemSelectionModel.SelectionFlag.Rows | (
                         QItemSelectionModel.SelectionFlag.Toggle

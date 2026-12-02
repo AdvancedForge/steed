@@ -691,6 +691,135 @@ class HtmlMenuTests(unittest.TestCase):
         )
         self.assertEqual(window._html_dialogs, [])
 
+    def test_the_menu_has_the_keyboard_and_one_click_outside_closes_it(self):
+        # The ☰ menu kept the keyboard (Ctrl+Shift+P and typing went
+        # nowhere), Escape seemed to do nothing, and with Tools open it took
+        # two clicks outside to go (power review, round 10). As in other
+        # menus: it has the keyboard at once (↑ ↓, a letter, → and ← for a
+        # sub-menu, Escape one panel at a time), the window's shortcuts still
+        # work, and one click outside closes every panel.
+        from PyQt6.QtWidgets import QApplication
+
+        window = self.window()
+
+        def key(code, modifiers=Qt.KeyboardModifier.NoModifier):
+            popup = QApplication.activePopupWidget()
+            self.assertIsNotNone(popup)
+            QTest.keyClick(popup.windowHandle(), code, modifiers)
+
+        def focused(menu):
+            return self.value(
+                menu, "document.activeElement?.querySelector('.label')?.textContent"
+            )
+
+        def open_root():
+            QTest.mouseClick(window.address_bar.menu_btn, Qt.MouseButton.LeftButton)
+            self.wait_for(lambda: window._html_menu is not None)
+            root = window._html_menu
+            self.ready(root)
+            self.wait_for(
+                lambda: (
+                    QApplication.focusWidget() is not None
+                    and QApplication.focusWidget().window() is root
+                )
+            )
+            return root
+
+        root = open_root()
+        key(Qt.Key.Key_Down)
+        self.wait_for(lambda: focused(root) == "New Tab")
+        key(Qt.Key.Key_T)
+        self.wait_for(lambda: focused(root) == "Tools")
+        key(Qt.Key.Key_Right)
+        self.wait_for(lambda: root.child is not None)
+        tools = root.child
+        self.ready(tools)
+        first = "document.querySelector('nav button:not(:disabled) .label').textContent"
+        self.wait_for(lambda: focused(tools) == self.value(tools, first))
+        key(Qt.Key.Key_Left)
+        self.wait_for(lambda: tools.closed)
+        self.assertFalse(root.closed)
+        # The menu it came from has the keyboard again, on that row.
+        self.wait_for(
+            lambda: (
+                QApplication.focusWidget() is not None
+                and QApplication.focusWidget().window() is root
+            )
+        )
+        key(Qt.Key.Key_Down)
+        self.wait_for(lambda: focused(root) == "Profile")
+        self.assertTrue(self.value(root, "document.hasFocus()"))
+        self.assertTrue(
+            self.value(root, "document.activeElement.matches(':focus-visible')")
+        )
+        key(Qt.Key.Key_Escape)
+        self.wait_for(lambda: root.closed)
+        # A shortcut with the menu open: every panel closes and it runs.
+        root = open_root()
+        self.click_row(root, "Tools")
+        self.wait_for(lambda: root.child is not None)
+        tools = root.child
+        self.ready(tools)
+        with patch.object(window, "_open_palette") as palette:
+            key(
+                Qt.Key.Key_P,
+                Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier,
+            )
+            self.wait_for(lambda: palette.called)
+        self.assertTrue(root.closed and tools.closed)
+        # One click outside both panels closes both.
+        root = open_root()
+        self.click_row(root, "Tools")
+        self.wait_for(lambda: root.child is not None)
+        tools = root.child
+        self.ready(tools)
+        outside = tools.mapFromGlobal(window.mapToGlobal(window.rect().bottomRight()))
+        outside -= QPoint(30, 30)
+        self.assertFalse(tools.rect().contains(outside))
+        self.assertFalse(root.geometry().contains(tools.mapToGlobal(outside)))
+        QTest.mouseClick(tools, Qt.MouseButton.LeftButton, pos=outside)
+        self.wait_for(lambda: root.closed and tools.closed)
+        self.assertIsNone(window._html_menu)
+
+    def test_tools_fits_and_shows_each_item_once(self):
+        # ☰ → Tools scrolled at 460 px with Quit Steed half hidden at its
+        # foot, and Bitwarden, Sync, Dictation and Search Keywords were
+        # buried under Tools → More Tools (power review, round 10). Tools is
+        # as tall as its rows (within the screen), leaves out what the ☰
+        # menu shows itself, and has those four in it.
+        from ui.html_menu import ROW, SEPARATOR
+
+        window = self.window()
+        QTest.mouseClick(window.address_bar.menu_btn, Qt.MouseButton.LeftButton)
+        self.wait_for(lambda: window._html_menu is not None)
+        root = window._html_menu
+        self.ready(root)
+        self.click_row(root, "Tools")
+        self.wait_for(lambda: root.child is not None)
+        tools = root.child
+        self.ready(tools)
+        labels = self.value(
+            tools,
+            "[...document.querySelectorAll('nav > *')].map(n => n.tagName === 'HR'"
+            " ? '---' : n.querySelector('.label').textContent)",
+        )
+        for item in ("Bitwarden…", "Sync…", "Dictation", "Search Keywords…"):
+            self.assertIn(item, labels)
+        for item in ("More Tools", "Print…", "Settings…", "Downloads…", "Quit Steed"):
+            self.assertNotIn(item, labels)
+        self.assertNotEqual(labels[0], "---")
+        self.assertNotIn(
+            "---", [a for a, b in zip(labels, labels[1:], strict=False) if a == b]
+        )
+        needed = 92 + sum(SEPARATOR if label == "---" else ROW for label in labels)
+        screen = tools.screen().availableGeometry()
+        self.assertEqual(tools.height(), min(needed, screen.height() - 16))
+        self.assertTrue(screen.contains(tools.geometry()))
+        # The Qt menu keeps them all (the top menu bar).
+        general = [a.text() for a in window._layout_menus["general"].actions()]
+        self.assertIn("Print…", general)
+        self.assertIn("Quit Steed", general)
+
     def click_row(self, host, text):
         self.value(
             host,
@@ -976,6 +1105,40 @@ class HtmlMenuTests(unittest.TestCase):
             window.tabs[window.current_tab_index].workspace_name, "settings"
         )
 
+    def test_new_tabs_menu_opens_steeds_pages_in_tabs_and_closes(self):
+        # From New Tab's ☰ (Tools → Downloads) Downloads was a popup placed
+        # over the dropdown it came from, left open; from the toolbar's ↓ a
+        # tab (everyday review, round 10). One way everywhere: a tab, as
+        # Ctrl+J; a dialog still opens beside the click, the dropdown closed.
+        window = self.window()
+        tab, proxy = self.newtab(window)
+        self.value(proxy, "document.querySelector('.browser-menu').open=true; true")
+        self.value(proxy, "document.querySelector('.browser-menu a').click(); true")
+        self.wait_for(lambda: window._html_menu is not None)
+        menu = window._html_menu
+        self.ready(menu)
+        self.click_row(menu, "Keyboard Shortcuts…")
+        self.wait_for(lambda: bool(window._html_dialogs))
+        self.wait_for(
+            lambda: (
+                self.value(proxy, "document.querySelector('.browser-menu').open")
+                is False
+            )
+        )
+        for dialog in list(window._html_dialogs):
+            dialog.reject()
+        self.wait_for(lambda: not window._html_dialogs)
+        self.value(proxy, "document.querySelector('.browser-menu').open=true; true")
+        self.value(proxy, "document.querySelector('.browser-menu a').click(); true")
+        self.wait_for(lambda: window._html_menu is not None)
+        menu = window._html_menu
+        self.ready(menu)
+        self.click_row(menu, "Downloads…")
+        self.wait_for(
+            lambda: window.tabs[window.current_tab_index].workspace_name == "downloads"
+        )
+        self.assertEqual(window._html_dialogs, [])
+
     def test_newtab_long_hover_opens_summary_and_category(self):
         window = self.window()
         tab, proxy = self.newtab(window)
@@ -1157,12 +1320,12 @@ class HtmlMenuTests(unittest.TestCase):
             menu,
             f"document.querySelector({selector('data-action', token)}).click(); true",
         )
-        self.wait_for(lambda: bool(window._html_dialogs))
-        host = window._html_dialogs[-1]
-        self.ready(host)
-        self.assertEqual(host.source.windowTitle(), "Downloads")
+        # A click opens it (in its tab, as Steed's pages open from every menu).
+        self.wait_for(
+            lambda: window.tabs[window.current_tab_index].workspace_name == "downloads"
+        )
+        self.assertFalse(window._html_dialogs)
         self.assertTrue(menu.closed)
-        host.reject()
         menu = window._show_html_menu(
             window._layout_menus["tabs"], window.mapToGlobal(QPoint(24, 24))
         )

@@ -477,6 +477,7 @@ class AddressBar(QWidget):
         self.media_btn.setAccessibleName("Media controls")
         self.media_btn.clicked.connect(self.media_requested.emit)
         self.media_shown = False
+        self.media_playing = True
         # Hidden in incognito windows, which have no extensions.
         # Pinned extensions' buttons, then the puzzle button listing them all.
         self.extensions_box = QWidget(self)
@@ -665,9 +666,16 @@ class AddressBar(QWidget):
         self.downloads_shown = False
         self.downloads_btn.hide()
 
-    def show_media(self, text: str, tooltip: str) -> None:
-        """What plays, cut to a short width (the tooltip has it whole) so a
-        long title never pushes the other buttons aside."""
+    def show_media(self, text: str, tooltip: str, playing: bool = True) -> None:
+        """A media control: a pause (or play) icon first, then what plays,
+        cut to a short width (the tooltip has it whole) so a long title
+        never pushes the other buttons aside. A glyph before a cut title
+        ("▶ The Dreamer / 3…") didn't read as one (everyday review, r10)."""
+        self.media_playing = playing
+        self.media_btn.setIcon(
+            icon("pause" if playing else "play", self.colors["ink"], 16)
+        )
+        self.media_btn.setIconSize(QSize(16, 16))
         self.media_btn.setText(
             self.media_btn.fontMetrics().elidedText(
                 text, Qt.TextElideMode.ElideRight, MEDIA_TEXT_WIDTH
@@ -1091,6 +1099,10 @@ class AddressBar(QWidget):
                 button.setIconSize(QSize(18, 18))
         if not self.downloads_btn.text() and self.downloads_shown:
             self.downloads_btn.setIcon(icon("download", colors["ink"], 18))
+        if self.media_shown:
+            self.media_btn.setIcon(
+                icon("pause" if self.media_playing else "play", colors["ink"], 16)
+            )
         self._update_site_icon()
         self._update_star()
         self._update_reader()

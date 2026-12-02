@@ -85,6 +85,7 @@ WORKSPACES = (
     "panels",
     "passwords",
     "layout",
+    "everything",
     "newtab-settings",
     "tab-groups",
     "permissions",
@@ -99,8 +100,10 @@ WORKSPACES = (
 )
 
 
-# Pages that became a part of another: steed:layout is Style's Layout.
-FOLDED = {"layout": ("style", "layout")}
+# Pages that are a part of another: steed:layout is Style's Layout, and
+# steed:everything Settings → Everything (Settings says "every Steed page is
+# under Everything": typed, it was Chromium's ERR_FAILED, power review, r10).
+FOLDED = {"layout": ("style", "layout"), "everything": ("settings", "everything")}
 
 
 def workspace_name(text):
@@ -163,6 +166,15 @@ def profile_note(profile, profiles):
 
 
 MAX_YOUR_PAGES = 30
+MISSING_PAGE_CSS = (
+    "body{margin:0;background:var(--bg);color:var(--ink);"
+    "font:16px/1.5 system-ui,sans-serif}"
+    "main{max-width:560px;margin:18vh auto;padding:0 24px}"
+    "h1{font-size:26px;line-height:1.25;margin:0 0 12px}p{color:var(--muted)}"
+    ".button{display:inline-block;margin-top:8px;padding:9px 16px;border-radius:999px;"
+    "background:var(--accent);color:var(--on-accent);text-decoration:none;"
+    "font-weight:600}.button:hover{background:var(--accent-hover)}"
+)
 
 
 class Recently:
@@ -192,8 +204,9 @@ YOUR_PAGE_BASE = (
     "font:16px/1.5 system-ui,sans-serif}a{color:var(--accent)}"
 )
 YOUR_PAGE_NAME = re.compile(r"[a-z][a-z0-9-]{0,31}")
-# Names Steed's own pages (and their helpers) keep.
-RESERVED_NAMES = frozenset({"newtab", "welcome", "action", *WORKSPACES})
+# Names Steed's own pages (and their helpers) keep; steed:extensions is
+# Manage Extensions.
+RESERVED_NAMES = frozenset({"newtab", "welcome", "action", "extensions", *WORKSPACES})
 
 
 def clean_page_name(value):
@@ -856,6 +869,29 @@ class StartPages(QObject):
             + YOUR_PAGE_BASE
             + "</style></head>"
             + page["html"]
+        ).encode()
+
+    def render_missing(self, profile, name):
+        """Steed's own page for a steed:name that isn't one (a page of yours
+        since removed, a mistyped name), in Steed's colours, light or dark,
+        pointing to Settings → Everything, where every Steed page is listed:
+        not Chromium's white "This site can't be reached" (power review,
+        round 10)."""
+        styles = self.registry.page_style
+        root_css = ROOT_CSS.read_text(encoding="utf-8") + styles.css(profile)
+        return (
+            '<!doctype html><html data-theme="'
+            + ("dark" if styles.dark(profile) else "light")
+            + '"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;; style-src &apos;unsafe-inline&apos;; base-uri &apos;none&apos;; object-src &apos;none&apos;; form-action &apos;none&apos;">'
+            + "<title>No such page</title><style>"
+            + root_css
+            + MISSING_PAGE_CSS
+            + "</style></head><body><main><h1>There is no steed:"
+            + escape(name)
+            + " page</h1><p>Steed's own pages are all listed in Settings, under"
+            + " Everything, and the pages you made under Your pages.</p><p>"
+            + '<a class="button" href="steed://everything/">Open Settings → '
+            + "Everything</a></p></main></body></html>"
         ).encode()
 
     def render_app(self, profile, identity):
@@ -2553,7 +2589,10 @@ class StartPageHandler(webengine.SchemeHandler):
                 request.fail("denied")
                 return
             try:
-                data = self.pages.render_yours(self.profile_name, yours)
+                if self.pages.your_page(self.profile_name, yours) is None:
+                    data = self.pages.render_missing(self.profile_name, yours)
+                else:
+                    data = self.pages.render_yours(self.profile_name, yours)
             except (OSError, ValueError):
                 request.fail("failed")
                 return

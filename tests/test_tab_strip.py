@@ -529,6 +529,23 @@ class TabStripTests(unittest.TestCase):
             ["grid", "visible"],
         )
 
+    def test_background_tabs_show_their_close_button_as_in_chrome(self):
+        # A click on the empty end of the Ad blocking tab, meant to pick it,
+        # hit its × (shown only under the pointer) and closed it; "the tabs
+        # slid and I closed a different tab" (everyday review, round 10). As
+        # in Chrome a tab wide enough shows its × all the time.
+        self.assertEqual(CHOICES["close_button"][1], "always")
+        for number in range(3):
+            self.strip.insert_tab(self.strip.count(), f"Ad blocking {number}")
+        self.wait(lambda: len(self.rendered()) == 4)
+        self.wait(lambda: self.js("document.getAnimations().length") == 0)
+        shown = self.js(
+            "[...document.querySelectorAll('.tab:not(.active):not(:hover) .close')]"
+            ".map(c => getComputedStyle(c).visibility === 'visible'"
+            " && c.getBoundingClientRect().width > 0)"
+        )
+        self.assertEqual(shown, [True, True, True])
+
     def test_a_new_current_tab_scrolls_into_view_once_it_has_grown_in(self):
         # With the row scrolling, a new tab at the end was scrolled to while
         # it was still growing in from nothing: once grown, it was out of
@@ -573,6 +590,55 @@ class TabStripTests(unittest.TestCase):
         self.assertEqual(set(self.js(widths)), {before})
         # Once the pointer leaves the strip, they share the room again.
         self.js("document.dispatchEvent(new MouseEvent('mouseleave'))")
+        self.wait(lambda: min(self.js(widths)) > before)
+
+    def test_closes_with_the_pointer_on_the_strip_keep_the_widths(self):
+        # The others kept their widths only after a × or middle-click: Ctrl+W
+        # with the pointer on the strip, or the current tab's own ×, let the
+        # row slide under the pointer (everyday review, round 10).
+        for number in range(8):
+            self.window._new_tab(url="about:blank", title=f"Hacker News {number}")
+        self.settle(len(self.window.tabs))
+        widths = (
+            "[...document.querySelectorAll('.tab')]"
+            ".map(t => Math.round(t.getBoundingClientRect().width))"
+        )
+        self.wait(lambda: self.js("document.getAnimations().length") == 0)
+        self.wait(lambda: len(set(self.js(widths)[:-1])) == 1)
+        before = self.js(widths)[0]
+        self.assertLess(before, 200)
+        self.js("document.dispatchEvent(new MouseEvent('mousemove')); true")
+        # Ctrl+W: the window closes the current tab.
+        count = len(self.window.tabs)
+        self.window._close_tab(self.window.current_tab_index)
+        self.wait(lambda: len(self.js(widths)) == count - 1)
+        self.wait(lambda: self.js("document.getAnimations().length") == 0)
+        self.assertEqual(set(self.js(widths)), {before})
+        # The current tab's own ×.
+        self.js("document.querySelector('.tab.active .close').click(); true")
+        self.wait(lambda: len(self.js(widths)) == count - 2)
+        self.wait(lambda: self.js("document.getAnimations().length") == 0)
+        self.assertEqual(set(self.js(widths)), {before})
+        # Once the pointer is anywhere off the strip (even with no
+        # mouseleave in the strip: one went missing after a hover card),
+        # they share the room again.
+        from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
+        from PyQt6.QtGui import QMouseEvent
+        from PyQt6.QtWidgets import QApplication
+
+        page = self.window.tabs[self.window.current_tab_index]
+        inside = QPoint(page.width() // 2, page.height() // 2)
+        QApplication.sendEvent(
+            page,
+            QMouseEvent(
+                QEvent.Type.MouseMove,
+                QPointF(inside),
+                QPointF(page.mapToGlobal(inside)),
+                Qt.MouseButton.NoButton,
+                Qt.MouseButton.NoButton,
+                Qt.KeyboardModifier.NoModifier,
+            ),
+        )
         self.wait(lambda: min(self.js(widths)) > before)
 
     def test_every_appearance_renders(self):
@@ -959,16 +1025,71 @@ class TabStripTests(unittest.TestCase):
         )
         link, submenus = menu_at(QPoint(40, 150))
         self.assertEqual(
-            [item for item in link if item != "---"][:4],
+            [item for item in link if item != "---"][:5],
             [
                 "Open Link in New Tab",
                 "Open Link in New Window",
+                "Open Link in Incognito Window",
                 "Save Link As…",
                 "Copy Link Address",
             ],
         )
         self.assertNotIn("Back", link)
         self.assertEqual(submenus["Ask Agent"][0], "About This Link")
+
+    def test_open_link_in_incognito_window(self):
+        # The link menu lacked it (everyday review, round 10). As in Chrome:
+        # the link opens in an incognito window, a new one or, when one is
+        # open, a new tab there.
+        from PyQt6.QtCore import QPoint, Qt, QUrl
+        from PyQt6.QtTest import QTest
+
+        tab = self.window._new_tab(url="about:blank", return_tab=True)
+        loaded = []
+        tab.loadFinished.connect(loaded.append)
+        tab.setHtml(
+            "<a href='https://example.com/private' style='position:absolute;"
+            "left:20px;top:20px;font-size:30px'>A link</a>",
+            QUrl("https://doc.test/"),
+        )
+        self.wait(lambda: bool(loaded))
+        target = tab.focusProxy() or tab
+        QTest.mouseClick(
+            target,
+            Qt.MouseButton.RightButton,
+            Qt.KeyboardModifier.NoModifier,
+            QPoint(40, 45),
+        )
+        self.wait(lambda: self.window._html_menu is not None)
+        popup = self.window._html_menu
+        self.wait(lambda: popup.surface.ready and popup.actions)
+        item = next(
+            a
+            for a in popup.actions.values()
+            if a.text() == "Open Link in Incognito Window"
+        )
+        popup.close()
+        item.trigger()
+        incognito = next(
+            w
+            for w in self.window._child_windows
+            if w.profile_manager.current_profile_name == "search"
+        )
+        self.addCleanup(incognito.close)
+        self.wait(
+            lambda: (
+                incognito.tabs
+                and incognito._tab_url(incognito.tabs[-1])
+                == "https://example.com/private"
+            )
+        )
+        count = len(incognito.tabs)
+        # Again: a new tab in that window, not another window.
+        self.assertIs(
+            self.window.open_in_incognito("https://example.com/two"), incognito
+        )
+        self.assertEqual(len(incognito.tabs), count + 1)
+        self.assertIs(incognito.tabs[incognito.current_tab_index], incognito.tabs[-1])
 
     def js_in(self, surface, code):
         results = []

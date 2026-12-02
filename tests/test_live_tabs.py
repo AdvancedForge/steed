@@ -746,8 +746,12 @@ class LiveTabsTests(unittest.TestCase):
 
     def test_handing_a_tab_over_never_moves_the_page(self):
         # Round 9 (everyday): the banner pushed the page down when a tab was
-        # handed over, so the page jumped under the pointer. It sits over the
-        # top of the page instead, in the middle, with Take Back.
+        # handed over, so the page jumped under the pointer. Over the top of
+        # the page it covered a site's header (Wikipedia's Donate: walk,
+        # round 10). A small pill over the foot of the page, in the middle,
+        # with Take Back, as Claude in Chrome shows it.
+        from browser.browser_window import LIVE_BAR_WIDTH
+
         window, view = self.window()
         area = window.tab_container
 
@@ -765,9 +769,16 @@ class LiveTabsTests(unittest.TestCase):
         page = before[1]
         bar = window.live_bar.geometry()
         self.assertTrue(page.contains(bar), (page, bar))
-        self.assertLess(bar.top() - page.top(), 20)
+        self.assertLess(page.bottom() - bar.bottom(), 20)
+        self.assertGreater(bar.top() - page.top(), page.height() // 2)
         self.assertLessEqual(abs(bar.center().x() - page.center().x()), 2)
         self.assertGreaterEqual(bar.height(), window.take_back_button.height())
+        self.assertLessEqual(bar.width(), LIVE_BAR_WIDTH)
+        # A note from Steed shows above it, not over Take Back.
+        window.status_bar.hide()
+        window.status_bar.showMessage("Saved.", 3000)
+        note = window.status_overlay.label.geometry()
+        self.assertLessEqual(note.bottom(), bar.top())
         # Round 10 (ai): "Take Back" alone read as jargon; it says what comes
         # back, and its tip what happens to the agent.
         self.assertEqual(window.take_back_button.text(), "Take back tab")

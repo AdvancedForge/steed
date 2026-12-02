@@ -1,8 +1,10 @@
 """The bookmarks bar under the toolbar (View → Bookmarks Bar, Ctrl+Shift+B).
 
 Bookmarks in the order you keep them; a folder is one button that opens its
-bookmarks. What does not fit goes under » at the end. Click opens in this
-tab, middle-click or Ctrl+click in a new one.
+bookmarks. What does not fit goes under » at the end. As in Chrome, a click
+opens a bookmark in this tab, a middle-click or Ctrl+click in a tab behind
+this one (with Shift, in front), and Shift+click in a new window: on the bar
+and in its folders' menus alike.
 """
 
 from PyQt6.QtCore import Qt, pyqtSignal
@@ -15,6 +17,47 @@ MAX_TEXT = 26
 def _short(text):
     text = " ".join((text or "").split())
     return text if len(text) <= MAX_TEXT else text[: MAX_TEXT - 1] + "…"
+
+
+def how_to_open(button, modifiers):
+    """Where a click on a bookmark opens it, as in Chrome: "here" (this
+    tab), "background" (a new tab behind this one), "tab" (a new tab in
+    front) or "window" (a new window)."""
+    control = bool(modifiers & Qt.KeyboardModifier.ControlModifier)
+    shift = bool(modifiers & Qt.KeyboardModifier.ShiftModifier)
+    if button == Qt.MouseButton.MiddleButton or control:
+        return "tab" if shift else "background"
+    return "window" if shift else "here"
+
+
+class BookmarkMenu(QMenu):
+    """A folder's bookmarks. A menu chooses an item on any button's release
+    (a middle-click loaded BBC News over the page: everyday review, round
+    10), so it remembers which button did."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.button = Qt.MouseButton.LeftButton
+        self.modifiers = Qt.KeyboardModifier.NoModifier
+
+    def mouseReleaseEvent(self, event):
+        self.button, self.modifiers = event.button(), event.modifiers()
+        super().mouseReleaseEvent(event)
+
+    def keyPressEvent(self, event):
+        # Enter chooses as a click does.
+        self.button, self.modifiers = Qt.MouseButton.LeftButton, event.modifiers()
+        super().keyPressEvent(event)
+
+    def add_bookmark(self, title, url, opened):
+        """An item opening url as its click asks (opened: url, how)."""
+        action = QAction(_short(title), self)
+        action.setToolTip(url)
+        action.triggered.connect(
+            lambda _=False: opened.emit(url, how_to_open(self.button, self.modifiers))
+        )
+        self.addAction(action)
+        return action
 
 
 def items_of(bookmarks):
@@ -38,7 +81,8 @@ def items_of(bookmarks):
 
 
 class LinkButton(QToolButton):
-    """A bookmark: click opens here, middle-click or Ctrl+click in a new tab."""
+    """A bookmark: click opens here, middle-click or Ctrl+click in a tab
+    behind this one, Shift+click in a new window (how_to_open)."""
 
     def __init__(self, title, url, bar):
         super().__init__(bar)
@@ -47,24 +91,34 @@ class LinkButton(QToolButton):
         self.setToolTip(f"{title}\n{url}")
         self.setAutoRaise(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-
+        self.modifiers = None  # Those of the click being released.
         self.clicked.connect(self._clicked)
 
     def _clicked(self):
-        control = QApplication.keyboardModifiers() & Qt.KeyboardModifier.ControlModifier
-        self.bar.opened.emit(self.url, bool(control))
+        modifiers = self.modifiers
+        if modifiers is None:  # The keyboard pressed it.
+            modifiers = QApplication.keyboardModifiers()
+        self.bar.opened.emit(
+            self.url, how_to_open(Qt.MouseButton.LeftButton, modifiers)
+        )
 
     def mouseReleaseEvent(self, event):
         if event.button() == Qt.MouseButton.MiddleButton and self.rect().contains(
             event.position().toPoint()
         ):
-            self.bar.opened.emit(self.url, True)
+            self.bar.opened.emit(
+                self.url, how_to_open(event.button(), event.modifiers())
+            )
             return
-        super().mouseReleaseEvent(event)
+        self.modifiers = event.modifiers()
+        try:
+            super().mouseReleaseEvent(event)
+        finally:
+            self.modifiers = None
 
 
 class BookmarksBar(QWidget):
-    opened = pyqtSignal(str, bool)  # url, in a new tab
+    opened = pyqtSignal(str, str)  # url, how (how_to_open)
     import_requested = pyqtSignal()
 
     def __init__(self, parent=None):
@@ -79,7 +133,7 @@ class BookmarksBar(QWidget):
         self.more.setToolTip("More bookmarks")
         self.more.setAutoRaise(True)
         self.more.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        self.more_menu = QMenu(self.more)
+        self.more_menu = BookmarkMenu(self.more)
         self.more.setMenu(self.more_menu)
         self.empty = QToolButton(self)
         self.empty.setEnabled(False)
@@ -145,12 +199,9 @@ class BookmarksBar(QWidget):
         self._fit()
 
     def _menu(self, links, parent):
-        menu = QMenu(parent)
+        menu = BookmarkMenu(parent)
         for title, url in links:
-            action = QAction(_short(title), menu)
-            action.setToolTip(url)
-            action.triggered.connect(lambda _=False, u=url: self.opened.emit(u, False))
-            menu.addAction(action)
+            menu.add_bookmark(title, url, self.opened)
         return menu
 
     def _fit(self):
@@ -168,19 +219,11 @@ class BookmarksBar(QWidget):
         self.more_menu.clear()
         for kind, title, value in hidden:
             if kind == "link":
-                action = QAction(_short(title), self.more_menu)
-                action.triggered.connect(
-                    lambda _=False, u=value: self.opened.emit(u, False)
-                )
-                self.more_menu.addAction(action)
+                self.more_menu.add_bookmark(title, value, self.opened)
             else:
-                sub = self.more_menu.addMenu(_short(title))
-                for link_title, url in value:
-                    action = QAction(_short(link_title), sub)
-                    action.triggered.connect(
-                        lambda _=False, u=url: self.opened.emit(u, False)
-                    )
-                    sub.addAction(action)
+                sub = self._menu(value, self.more_menu)
+                sub.setTitle(_short(title))
+                self.more_menu.addMenu(sub)
         self.more.setVisible(bool(hidden))
 
     def resizeEvent(self, event):

@@ -145,7 +145,22 @@ function update(entry, node) {
       }
       const tr = document.createElement('tr'); tr.dataset.row = row.id; tr.tabIndex = row.selected || (!node.rows.some(item => item.selected) && row === choosable[0]) ? 0 : -1; tr.setAttribute('aria-selected', row.selected);
       const send = (action, value, additive = false, extra = {}) => command(action, node.id, value, {item: row.id, additive, ...extra});
-      tr.onclick = event => send('select', null, event.ctrlKey || event.metaKey); tr.ondblclick = () => send('activate');
+      // Rows that open somewhere (bookmarks), as in Chrome: a middle-click or
+      // Ctrl+click opens one in a new tab behind (Shift: in front), Shift
+      // with Enter or a double-click in a new window.
+      const opens = !!node.opens, how = event => event.shiftKey ? 'tab' : 'background';
+      tr.onclick = event => {
+        if (opens && (event.ctrlKey || event.metaKey)) { if (event.detail <= 1) send('open', how(event)); return; }
+        send('select', null, event.ctrlKey || event.metaKey);
+      };
+      tr.ondblclick = event => {
+        if (opens && (event.ctrlKey || event.metaKey)) return;
+        if (opens && event.shiftKey) send('open', 'window'); else send('activate');
+      };
+      if (opens) {
+        tr.onmousedown = event => { if (event.button === 1) event.preventDefault(); };
+        tr.onauxclick = event => { if (event.button === 1) { event.preventDefault(); send('open', how(event)); } };
+      }
       // Right-click: the row's menu (Open, Copy, Remove…) where the list has one.
       // It opens where the click was (a key opens it at the row).
       tr.oncontextmenu = event => {
@@ -154,7 +169,12 @@ function update(entry, node) {
         send('menu', null, false, {x: Math.round(mouse ? event.clientX : box.left + 12), y: Math.round(mouse ? event.clientY : box.bottom)});
       };
       tr.onkeydown = event => {
-        if (event.key === 'Enter') { event.preventDefault(); send('activate'); }
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          if (opens && event.shiftKey) send('open', 'window');
+          else if (opens && (event.ctrlKey || event.metaKey)) send('open', 'background');
+          else send('activate');
+        }
         else if (event.key === ' ') { event.preventDefault(); send('select'); }
         else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           event.preventDefault(); const next = rowOf(tr, event.key === 'ArrowDown' ? 1 : -1);

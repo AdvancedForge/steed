@@ -103,7 +103,10 @@ class BrowserLayoutTests(unittest.TestCase):
 
     def test_menus_keep_everyday_items_and_tuck_the_rest_away(self):
         window = self.window()
-        for name, most in (("general", 17), ("view", 24), ("tabs", 18)):
+        # Tools: 20 since Bitwarden, Sync, Dictation and Search Keywords left
+        # More Tools (buried there: power review, round 10); its panel in
+        # the ☰ menu leaves out the four the ☰ menu shows itself (16).
+        for name, most in (("general", 20), ("view", 24), ("tabs", 18)):
             menu = window._layout_menus[name]
             items = [a for a in menu.actions() if not a.isSeparator() and a.isVisible()]
             self.assertLessEqual(len(items), most, name)

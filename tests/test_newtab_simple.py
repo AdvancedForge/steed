@@ -976,7 +976,7 @@ class SimpleNewTabTests(unittest.TestCase):
         self.assertNotIn("gear_in_menu=", html)
 
     def test_menus_are_compact_and_in_the_browser_colours(self):
-        from ui.html_menu import MAX_HEIGHT, WIDTH
+        from ui.html_menu import WIDTH
 
         self.settle()
 
@@ -988,7 +988,9 @@ class SimpleNewTabTests(unittest.TestCase):
             window._layout_menus["tabs"], window.mapToGlobal(QPoint(300, 120))
         )
         self.assertEqual(popup.width(), WIDTH)
-        self.assertLessEqual(popup.height(), MAX_HEIGHT)
+        # As tall as its rows, within the screen (none cut short at 460 px).
+        screen = popup.screen().availableGeometry()
+        self.assertTrue(screen.contains(popup.geometry()))
         self.assertEqual(popup._colors()["menu"], colors["menu"])
         script = (
             "getComputedStyle(document.documentElement)"
