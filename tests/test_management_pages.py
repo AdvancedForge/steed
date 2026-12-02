@@ -960,6 +960,40 @@ class ManagementPageTests(unittest.TestCase):
             )
         )
 
+    def test_website_permissions_with_nothing_kept_shows_one_empty_state(self):
+        # Design review: two near-identical empty boxes, one for each list,
+        # with two near-identical sentences. One empty state says it for
+        # both; a list shows once it has something.
+        window = self.window()
+        tab = window._new_tab(url="steed:permissions", return_tab=True)
+        host = tab.workspace_controller
+        self.ready(host)
+        dialog = host.source
+        if dialog.rules or (dialog.sites is not None and dialog.sites.rowCount()):
+            self.skipTest("Permissions from another test are kept")
+        lists = "document.querySelectorAll('.table-wrap').length"
+        self.wait_for(lambda: self.value(host, lists) == 1)
+        self.assertEqual(
+            self.value(host, "document.querySelectorAll('.empty-state').length"), 1
+        )
+        self.assertEqual(
+            self.value(host, "document.querySelector('.empty-title').textContent"),
+            "No website permissions yet",
+        )
+        self.assertNotIn(
+            "Site settings in", self.value(host, "document.body.innerText")
+        )
+        site_settings = dialog.site_settings
+        site_settings.set("a.example", "javascript", "block")
+        self.wait_for(lambda: self.value(host, lists) == 1)
+        self.wait_for(
+            lambda: "a.example" in self.value(host, "document.body.innerText")
+        )
+        self.assertEqual(
+            self.value(host, "document.querySelectorAll('.empty-state').length"), 0
+        )
+        site_settings.clear("a.example")
+
     def test_closing_a_page_in_the_settings_tab_goes_back_to_settings(self):
         window, tab, host = self.opened("settings")
         self.from_settings(host, "tab-groups")
