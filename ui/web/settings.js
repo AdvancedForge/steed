@@ -78,6 +78,7 @@ window.steedUI = {render(next) {
   if ($('browser_colours') && document.activeElement !== $('browser_colours')) $('browser_colours').value = next.browser_colours;
   if ($('browser_colours')) $('browser_colours').disabled = next.private;
   accent(next.accent);
+  if ($('bookmarks_bar_mode') && document.activeElement !== $('bookmarks_bar_mode')) $('bookmarks_bar_mode').value = next.bookmarks_bar;
   text('default-status', next.default_browser ? 'Steed opens links from other apps.' : 'Open links from other apps in Steed.');
   $('make-default').hidden = !!next.default_browser;
   show('error', !!next.error); text('error', next.error);
@@ -166,6 +167,7 @@ $('accent_choice').addEventListener('change', () => {
   else command('accent', {value: chosen});
 });
 $('accent_own').addEventListener('change', () => command('accent', {value: $('accent_own').value}));
+$('bookmarks_bar_mode').addEventListener('change', () => command('bookmarks_bar', {value: $('bookmarks_bar_mode').value}));
 document.addEventListener('click', event => {
   const nav = event.target.closest('button[data-section]');
   if (nav) { command('navigate', {section: nav.dataset.section}); return; }

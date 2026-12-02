@@ -1181,8 +1181,10 @@ folded away below it as advanced, and win over both. As in Chrome
 **Settings → View**: dark appearance, the colours, the **Accent colour**
 (Automatic, from the photo or theme; Blue, Purple, Teal, Green, Orange, Pink
 or Red; or your own from the picker beside it, for this profile, at once: the
-browser colour Style lists as *Accent: focus, selection, badges*), where the
-tabs go (along the top or bottom, or down the left or right side),
+browser colour Style lists as *Accent: focus, selection, badges*), the
+**Bookmarks bar** (Always, On New Tab only or Never, the same choice as View →
+Bookmarks Bar), where the tabs go (along the top or bottom, or down the left
+or right side),
 animations and simpler tabs and menus; **More in Style…** under View's
 heading opens Style. Style has the rest of the look (tab style and size, liquid glass,
 compact mode, colours, your own CSS), and Layout arranges the address bar's

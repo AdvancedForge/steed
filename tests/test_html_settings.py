@@ -498,6 +498,30 @@ class HtmlSettingsTests(unittest.TestCase):
         self.value(dialog, first + ".querySelector('button').click(); true")
         self.wait_for(lambda: any(t.workspace_name == "style" for t in window.tabs))
 
+    def test_view_chooses_when_the_bookmarks_bar_shows(self):
+        # The bookmarks bar showed and hid with no setting for it (power,
+        # round 12). View → Bookmarks Bar has Always, On New Tab only and
+        # Never; Settings → View offers the same choice, at once.
+        window, dialog = self.loaded(section="view")
+        mode = "document.getElementById('bookmarks_bar_mode').value"
+        # Not chosen yet: on New Tab only, as in Chrome.
+        self.wait_for(lambda: self.value(dialog, mode) == "newtab")
+        self.choose(dialog, "bookmarks_bar_mode", "always")
+        self.wait_for(lambda: self.config.get("bookmarks_bar") is True)
+        self.wait_for(lambda: not window.bookmarks_bar.isHidden())
+        self.wait_for(lambda: dialog.state["notice"] == "Saved.")
+        self.choose(dialog, "bookmarks_bar_mode", "never")
+        self.wait_for(lambda: self.config.get("bookmarks_bar") is False)
+        self.wait_for(lambda: window.bookmarks_bar.isHidden())
+        self.choose(dialog, "bookmarks_bar_mode", "newtab")
+        self.wait_for(lambda: self.config.get("bookmarks_bar") == "newtab")
+        # Chosen in the View menu, it shows here.
+        window.show_bookmarks_bar(True)
+        dialog.refresh()
+        self.wait_for(lambda: self.value(dialog, mode) == "always")
+        self.native_command(dialog, "bookmarks_bar", value="sometimes")
+        self.assertTrue(dialog.state["error"])
+
     def test_one_switch_hides_every_agent_feature(self):
         # A power user found agents everywhere (New Tab errands, the Tabs
         # menu) and no single switch to hide them.

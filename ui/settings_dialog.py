@@ -216,6 +216,7 @@ class SettingsDialog(QDialog):
             "tab_position": self._tab_position(),
             "browser_colours": self._browser_colours(),
             "accent": self._accent(),
+            "bookmarks_bar": self._bookmarks_bar(),
             "profiles": list(self._profiles),
             "profiles_available": self.manager is not None,
             "current_profile": self.manager.current_profile_name
@@ -320,6 +321,29 @@ class SettingsDialog(QDialog):
         except (KeyError, ValueError, OSError):
             return "photo"
         return "photo" if settings["match_theme"] else "neutral"
+
+    def _bookmarks_bar(self):
+        """View → Bookmarks bar: "always", "newtab" (on New Tab only, also
+        when not chosen yet) or "never"; config bookmarks_bar is true,
+        "newtab" or false (View → Bookmarks Bar is the same choice)."""
+        chosen = self.config.get("bookmarks_bar", None)
+        return {True: "always", False: "never"}.get(chosen, "newtab")
+
+    def _set_bookmarks_bar(self, mode):
+        if mode not in ("always", "newtab", "never"):
+            raise ValueError("Choose when the bookmarks bar shows.")
+        setter = getattr(self.window, "set_bookmarks_bar_mode", None)
+        if callable(setter):
+            setter(mode)  # Every window's bar and its View menu follow.
+            return
+        if mode != "newtab" and callable(
+            getattr(self.window, "show_bookmarks_bar", None)
+        ):
+            self.window.show_bookmarks_bar(mode == "always")
+            return
+        self.config.set(
+            "bookmarks_bar", {"always": True, "never": False}.get(mode, "newtab")
+        )
 
     def _accent(self):
         """View → Accent colour: the one you chose for this profile ("" for
@@ -700,6 +724,7 @@ class SettingsDialog(QDialog):
             "tab_position": {"position"},
             "browser_colours": {"value"},
             "accent": {"value"},
+            "bookmarks_bar": {"value"},
             "save": {"values", "version"},
             "cancel": set(),
             "reset": set(),
@@ -762,6 +787,9 @@ class SettingsDialog(QDialog):
                 self._notice = "Saved."
             elif action == "accent":
                 self._set_accent(command["value"])
+                self._notice = "Saved."
+            elif action == "bookmarks_bar":
+                self._set_bookmarks_bar(command["value"])
                 self._notice = "Saved."
             elif action == "save":
                 self._validate_values(command["values"])
