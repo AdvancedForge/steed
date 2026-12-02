@@ -247,5 +247,8 @@ It follows the page's scope (this profile, or every profile with the box at
 the bottom), like the rest of Style. Agents can propose one too:
 `{"personality": {"boldness": 80, "airiness": 30}}` in a style patch
 (`style_guide()`). Not yet: the browser's own toolbar accent keeps its colour
-(only Steed's pages take the personality's accent), and Welcome doesn't offer
-it yet.
+(only Steed's pages take the personality's accent). Welcome's first screen
+offers the four presets and Steed's own as cards, each drawn in its own
+tokens (`welcome_look_styles` in `services/start_pages.py`), beside a small
+browser in the page's; a choice applies through `ui.personality.apply`
+(Style's own Personality keeps its one undo).

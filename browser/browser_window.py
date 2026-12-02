@@ -13445,6 +13445,25 @@ class BrowserWindow(QMainWindow):
         self._settings_applied()
         registry.start_pages.changed.emit(profile)  # The page shows the answer.
 
+    def _welcome_look(self, name):
+        """Welcome's look: Steed's own or one of Style's four personalities,
+        at once (the page, and Steed's other pages and bars, take it on)."""
+        from ui import personality
+
+        axes = personality.MIDDLE if name == "own" else personality.PRESETS.get(name)
+        if axes is None:
+            return
+        registry = self.profile_manager.registry
+        try:
+            personality.apply(
+                registry,
+                self.config,
+                self.profile_manager.current_profile_name,
+                *axes,
+            )
+        except ValueError as error:
+            self.status_bar.showMessage(str(error), 5000)
+
     def _start_page_action(self, tab, url):
         if self._closing or tab not in self.tabs or action_page(tab.url()) is None:
             return
@@ -13522,6 +13541,13 @@ class BrowserWindow(QMainWindow):
             and [key for key, _ in params] == ["q", "a"]
         ):
             self._welcome_answer(params[0][1], params[1][1])
+        elif (
+            action == "welcome-look"
+            and action_page(tab.url()) == "welcome"
+            and len(params) == 1
+            and params[0][0] == "personality"
+        ):
+            self._welcome_look(params[0][1])
         elif action == "menu" and len(params) == 1 and params[0][0] == "name":
             self._newtab_menu_at(tab, params[0][1])
         elif action == "newtab-set" and params:

@@ -94,8 +94,8 @@ def tokens(boldness, airiness):
     return found
 
 
-def css(boldness, airiness, colors=None, dark=False):
-    """The personality's tokens as a :root rule ("" at the middle); colors:
+def declarations(boldness, airiness, colors=None, dark=False):
+    """The custom properties a personality sets ({} at the middle); colors:
     the page's palette (bg, surface, accent) for the accent's saturation."""
     found = tokens(boldness, airiness)
     if colors and clamp(boldness) != MIDDLE[0] and colors.get("accent"):
@@ -111,6 +111,49 @@ def css(boldness, airiness, colors=None, dark=False):
                 "--accent-text": text,
             }
         )
+    return found
+
+
+def css(boldness, airiness, colors=None, dark=False):
+    """The personality's tokens as a :root rule ("" at the middle)."""
+    found = declarations(boldness, airiness, colors, dark)
     if not found:
         return ""
     return ":root { " + "; ".join(f"{k}: {v}" for k, v in found.items()) + "; }\n"
+
+
+def named(chosen):
+    """Which preset a saved personality is: "own" for Steed's own (none, or
+    the middle), a preset's name, or "" for a mix of your own."""
+    axes = (chosen.get("boldness"), chosen.get("airiness")) if chosen else MIDDLE
+    if axes == MIDDLE:
+        return "own"
+    return next((name for name, place in PRESETS.items() if place == axes), "")
+
+
+def apply(registry, config, profile, boldness, airiness, all_profiles=False):
+    """Set a personality from outside Style (Welcome's look): the page card's
+    light, shadow, space and corners, the tokens, and the density, as Style's
+    Personality does (ui/style_page.py, which also keeps its one undo)."""
+    from browser.layout_preferences import LayoutConflict, preferences_from_config
+
+    boldness, airiness = clamp(boldness), clamp(airiness)
+    styles = registry.page_style
+    base = styles.get(profile)
+    values = dict(base)
+    values["lumen"] = {**base["lumen"], **card(boldness, airiness)}
+    values["personality"] = (
+        {}
+        if (boldness, airiness) == MIDDLE
+        else {"boldness": boldness, "airiness": airiness}
+    )
+    styles.save(profile, values, all_profiles=all_profiles, expected=base)
+    saved = preferences_from_config(config)
+    wanted = density(airiness)
+    if wanted != saved.density:
+        edited = saved.copy()
+        edited.set_density(wanted)
+        try:
+            registry.commit_layout(edited, base=saved)
+        except LayoutConflict:
+            pass  # Another window's layout since: it stays.

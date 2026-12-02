@@ -201,7 +201,8 @@ class WindowTests(unittest.TestCase):
         def chosen():
             found = []
             tab.page().runJavaScript(
-                "document.querySelectorAll('.answer.on').length", found.append
+                "document.querySelectorAll('.question .answer.on').length",
+                found.append,
             )
             self.wait(lambda: found)
             return found[0]
@@ -213,6 +214,42 @@ class WindowTests(unittest.TestCase):
         self.wait(lambda: chosen() == 1)
         self.assertEqual(tab.url().fragment(), "you")
         self.assertEqual(self.window.config.get("notifications_where"), "steed")
+
+    def test_a_look_from_welcome_sets_the_personality_at_once(self):
+        from ui import personality
+
+        registry = self.window.profile_manager.registry
+        profile = self.window.profile_manager.current_profile_name
+        tab = self.window.tabs[self.window.current_tab_index]
+        tab.setUrl(QUrl("steed://welcome/#look"))
+        self.wait(lambda: tab.url().host() == "welcome")
+        look = "steed://action/welcome-look?personality="
+        self.window._start_page_action(tab, QUrl(look + "minimal"))
+        self.assertEqual(
+            registry.page_style.get(profile)["personality"],
+            dict(
+                zip(
+                    ("boldness", "airiness"),
+                    personality.PRESETS["minimal"],
+                    strict=True,
+                )
+            ),
+        )
+        # Dense: Compact, in Settings → View's own place.
+        self.assertEqual(preferences_from_config(self.window.config).density, "compact")
+        html = registry.start_pages.render(profile, "welcome").decode()
+        self.assertIn('aria-pressed="true" href="' + look + 'minimal"', html)
+        self.window._start_page_action(tab, QUrl(look + "nonsense"))  # Ignored.
+        self.window._start_page_action(tab, QUrl(look + "own"))
+        self.assertEqual(registry.page_style.get(profile)["personality"], {})
+        self.assertEqual(
+            preferences_from_config(self.window.config).density, "comfortable"
+        )
+        # Only from Welcome.
+        tab.setUrl(QUrl("steed://newtab/"))
+        self.wait(lambda: tab.url().host() == "newtab")
+        self.window._start_page_action(tab, QUrl(look + "rich"))
+        self.assertEqual(registry.page_style.get(profile)["personality"], {})
 
     def test_only_from_welcome(self):
         tab = self.window.tabs[self.window.current_tab_index]

@@ -13,8 +13,13 @@ become Global, while other explicitly selected profiles are preserved.
 (the current one longer, in the accent; each a link back), one large choice
 a screen with a one-sentence intro, sliding sideways from one screen to the
 next (back slides the other way; an answer leaves the screen where it is):
-how Steed looks (a photo or colour background, marked **Chosen**, and a
-**Liquid glass** switch; both apply as you choose), four quick questions,
+how Steed looks (a personality first: **Steed's own**, **Calm**, **Bold**,
+**Minimal** or **Rich**, each card drawn in its own look, beside a small live
+browser in the page's colours whose tabs take turns; a choice applies at
+once, so the page, Steed's other pages and the bars take it on as you pick,
+and Style → Personality has every part of it one by one; then New Tab's
+photo or colour background, marked **Chosen**, and a **Liquid glass**
+switch, beside the same preview), four quick questions,
 one a screen, bringing
 your bookmarks, history and passwords from another browser (or from a
 bookmarks file you exported: **Import a bookmarks file…**), and bringing an

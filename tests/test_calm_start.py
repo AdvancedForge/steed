@@ -70,7 +70,8 @@ class PieceTests(unittest.TestCase):
         self.assertEqual(dots, ["look", "you", "bring", "agent"])
         screens = dict(re.findall(r'<section id="([\w-]+)"[^>]*data-dot="(\d)"', page))
         self.assertEqual(
-            list(screens), ["look", *welcome_screens(), "bring", "agent", "tour"]
+            list(screens),
+            ["look", "look-new-tab", *welcome_screens(), "bring", "agent", "tour"],
         )
         self.assertEqual({screens[s] for s in welcome_screens()}, {"2"})
         for (key, question, choices), screen in zip(
@@ -90,6 +91,36 @@ class PieceTests(unittest.TestCase):
         # One sentence under each step's heading.
         for intro in re.findall(r"</h1><p>(.*?)</p>", page):
             self.assertEqual(len(re.findall(r"[.!?](\s|$)", intro)), 1, intro)
+
+    def test_welcomes_look_offers_the_personalities_beside_a_live_preview(self):
+        # Design reviews: the personality control (Calm, Bold, Minimal, Rich)
+        # in the look step, each choice drawn in its own look, beside a
+        # small browser in the page's own.
+        import re
+
+        from services.start_pages import welcome_look_styles
+
+        page = welcome_steps("photo", glass=False)
+        look = page.split('<section id="look"')[1].split("</section>")[0]
+        names = re.findall(r"welcome-look\?personality=(\w+)", look)
+        self.assertEqual(names, ["own", "calm", "bold", "minimal", "rich"])
+        self.assertEqual(look.count('class="answer look on"'), 1)  # Steed's own.
+        self.assertIn('href="steed://style/"', look)  # Your own, one by one.
+        styles = welcome_look_styles(
+            {"bg": "#f5f7fb", "surface": "#ffffff", "accent": "#355ed6"}
+        )
+        self.assertNotEqual(styles["minimal"], styles["rich"])
+        self.assertIn("--radius-card", styles["rich"])
+        self.assertIn("--accent", styles["bold"])
+        chosen = welcome_steps("photo", glass=True, look="bold", looks=styles)
+        on = chosen.split('class="answer look on"')[1].split("</a>")[0]
+        self.assertIn("personality=bold", on)
+        # Your own mix from Style: none of them, and said.
+        self.assertNotIn("look on", welcome_steps("photo", False, look=""))
+        # The preview beside the looks and New Tab's background, with glass.
+        for screen in ("look", "look-new-tab"):
+            body = chosen.split(f'<section id="{screen}"')[1].split("</section>")[0]
+            self.assertIn('<div class="preview glass photo"', body)
 
     def test_welcome_shows_what_is_chosen(self):
         page = welcome_steps("color", glass=True)
@@ -356,14 +387,22 @@ class TipTests(unittest.TestCase):
         self.wait(lambda: js("innerHeight") > 400)
         from services.start_pages import welcome_screens
 
-        for step in ("look", *welcome_screens(), "bring", "agent", "tour"):
+        for step in (
+            "look",
+            "look-new-tab",
+            *welcome_screens(),
+            "bring",
+            "agent",
+            "tour",
+        ):
             tab.setUrl(QUrl(f"steed://welcome/#{step}"))  # As Next does.
             self.wait(lambda step=step: js(f"location.hash === '#{step}'"))
             js("scrollTo(0, 0); true")
             # Once the screen has slid in.
             self.wait(
                 lambda: js(
-                    "document.getAnimations().every(a => a.playState !== 'running')"
+                    "document.getAnimations().every(a => a.playState !== 'running'"
+                    " || a.effect.getTiming().iterations === Infinity)"
                 )
             )
             box = js(
@@ -407,13 +446,14 @@ class TipTests(unittest.TestCase):
             )
 
         js("document.querySelector('#look .actions .button').click(); true")
-        self.wait(lambda: js("location.hash") == "#you")
-        self.assertEqual(slide("you"), "slide-next")
-        js("document.querySelector('#you .actions .back').click(); true")
+        self.wait(lambda: js("location.hash") == "#look-new-tab")
+        self.assertEqual(slide("look-new-tab"), "slide-next")
+        js("document.querySelector('#look-new-tab .actions .back').click(); true")
         self.wait(lambda: js("location.hash") == "#look")
         self.assertEqual(slide("look"), "slide-back")
-        js("document.querySelector('#look .actions .button').click(); true")
+        js("document.querySelector('a.pip[href=\"#you\"]').click(); true")
         self.wait(lambda: js("location.hash") == "#you")
+        self.assertEqual(slide("you"), "slide-next")
         loaded.clear()
         window._start_page_action(
             tab, QUrl("steed://action/welcome-answer?q=ai&a=rarely")
