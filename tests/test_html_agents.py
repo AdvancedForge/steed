@@ -1857,6 +1857,37 @@ class HtmlAgentTests(unittest.TestCase):
             self.wait_for(lambda: self.value(sidebar, "$('claude-tools-row').hidden"))
         window.config.set("claude_code_tools", "browsing")
 
+    def test_settings_and_tools_chooses_codexs_extras(self):
+        window, sidebar = self.loaded()
+        agents = [("codex", "Codex"), ("claude", "Claude Code")]
+        with patch.object(sidebar, "_agent_choices", return_value=agents):
+            sidebar._publish()
+            self.wait_for(lambda: self.value(sidebar, "!$('codex-extras-row').hidden"))
+            self.assertEqual(
+                self.value(
+                    sidebar,
+                    "[$('codex-extras').value, [...$('codex-extras').options].map(o => o.text)]",
+                ),
+                [
+                    "browsing",
+                    [
+                        "What a browser chat needs (costs less)",
+                        "All of Codex's (skills, goals, image making, plugin tips)",
+                    ],
+                ],
+            )
+            self.value(
+                sidebar,
+                "$('codex-extras').value = 'all';"
+                " $('codex-extras').dispatchEvent(new Event('change')); true",
+            )
+            self.wait_for(lambda: window.config.get("codex_extras") == "all")
+        # Without Codex set up, there is nothing to choose.
+        with patch.object(sidebar, "_agent_choices", return_value=agents[1:]):
+            sidebar._publish()
+            self.wait_for(lambda: self.value(sidebar, "$('codex-extras-row').hidden"))
+        window.config.set("codex_extras", "browsing")
+
     def test_the_chat_list_says_what_agents_used_so_far(self):
         _, sidebar = self.loaded()
         self.connect_task(sidebar)

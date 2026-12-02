@@ -863,6 +863,7 @@ class AgentSidebar(QDockWidget):
             "page_offer": {"value"},
             "rest_minutes": {"value"},
             "claude_tools": {"value"},
+            "codex_extras": {"value"},
             "drop_attached": {"value"},
             "open_link": {"value"},
         }
@@ -965,6 +966,8 @@ class AgentSidebar(QDockWidget):
             self.set_rest_minutes(command["value"])
         elif action == "claude_tools" and isinstance(command["value"], str):
             self.set_claude_tools(command["value"])
+        elif action == "codex_extras" and isinstance(command["value"], str):
+            self.set_codex_extras(command["value"])
         elif action == "drop_attached" and isinstance(command["value"], str):
             self.drop_attached(command["value"])
         elif action == "open_link" and isinstance(command["value"], str):
@@ -1133,6 +1136,7 @@ class AgentSidebar(QDockWidget):
             page_offers=[list(choice) for choice in PAGE_OFFERS],
             **self._rest_state(),
             **self._claude_tools_state(choices),
+            **self._codex_extras_state(choices),
             # Another agent's conversation this chat carries on: it goes with
             # your next message (its agent's name, or None).
             carried=(self._carried.get(self._task_id) or (None,))[0],
@@ -2357,6 +2361,27 @@ class AgentSidebar(QDockWidget):
             "claude_tools": "own" if isinstance(chosen, list) else chosen,
             "claude_tools_choices": offered,
         }
+
+    def _codex_extras_state(self, choices):
+        """Codex's extras for new chats, to choose in Settings and tools
+        (only when Codex is one of your agents)."""
+        from services.codex_provider import EXTRAS, chosen_extras
+
+        if "codex" not in dict(choices):
+            return {"codex_extras": "", "codex_extras_choices": []}
+        return {
+            "codex_extras": chosen_extras(self._config()),
+            "codex_extras_choices": [list(choice) for choice in EXTRAS],
+        }
+
+    def set_codex_extras(self, value):
+        """What Codex brings to new chats besides its tools (EXTRAS)."""
+        from services.codex_provider import CODEX_EXTRAS, EXTRAS
+
+        config = self._config()
+        if config is not None and value in dict(EXTRAS):
+            config.set(CODEX_EXTRAS, value)
+        self._publish()
 
     def set_claude_tools(self, value):
         """What Claude Code brings to new chats: one of TOOL_SETS, or Your

@@ -79,13 +79,44 @@ def calling_steed(server):
     )
 
 
-def launch_settings(own_web_search=True):
+# What Codex brings to a Steed chat besides its tools for files, commands,
+# the web and your apps (Settings and tools → Codex's extras; config
+# codex_extras). Each is described in every request a chat makes, and a
+# browser chat uses none of them (round 13, measured in round 12's sessions):
+# its skills' list (5,865 characters), plugins to install (1,773), goals that
+# carry on by themselves (2,975) and image making, whose pictures a Steed
+# chat doesn't show (2,548): about 2,700 tokens a request in all. "all" keeps
+# them. Only these launch overrides: your own config files are never touched.
+CODEX_EXTRAS = "codex_extras"
+EXTRAS = (
+    ("browsing", "What a browser chat needs (costs less)"),
+    ("all", "All of Codex's (skills, goals, image making, plugin tips)"),
+)
+LEAN_SETTINGS = {
+    "skills.include_instructions": False,
+    "features.tool_suggest": False,
+    "features.goals": False,
+    "features.image_generation": False,
+}
+
+
+def chosen_extras(config):
+    """What Codex brings to new chats besides its tools: "browsing" (the
+    default) or "all"."""
+    value = config.get(CODEX_EXTRAS, "browsing") if config is not None else None
+    return value if value in dict(EXTRAS) else "browsing"
+
+
+def launch_settings(own_web_search=True, extras="all"):
     # Steed is a communication/tool provider. Preserve the user's native Codex
     # sandbox, approvals, tools, connectors and runtime settings, except its
-    # own web search when you turned that off in Agent permissions.
+    # own web search when you turned that off in Agent permissions, and the
+    # extras a browser chat doesn't use (LEAN_SETTINGS) unless you keep them.
     settings = {"features.code_mode_host": True}
     if not own_web_search:
         settings["web_search"] = "disabled"
+    if extras != "all":
+        settings.update(LEAN_SETTINGS)
     return settings
 
 
@@ -129,6 +160,8 @@ class CodexProvider(AgentProvider):
         self.workdir = None
         # Codex's own web search (Agent permissions; on by default).
         self.own_web_search = True
+        # What it brings besides its tools (chosen_extras).
+        self.extras = "browsing"
         # Its reply was stopped on purpose (Pause All Agents).
         self.interrupting = False
         self.resume_thread = None
@@ -187,7 +220,7 @@ class CodexProvider(AgentProvider):
             if self.keep and self.workdir is not None
             else Path(binding_file).parent
         )
-        settings = launch_settings(self.own_web_search)
+        settings = launch_settings(self.own_web_search, self.extras)
         arguments = [] if self.command is None else list(self.command[1:])
         arguments.append("--no-daemon")
         for key, value in settings.items():

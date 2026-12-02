@@ -605,6 +605,52 @@ class AgentProviderTests(unittest.TestCase):
         self.assertEqual(off[off.index('web_search="disabled"') - 1], "-c")
         self.assertLess(off.index('web_search="disabled"'), off.index("app-server"))
 
+    def test_codex_leaves_out_what_a_browser_chat_does_not_use(self):
+        # Round 13, measured in round 12's sessions: every request carried
+        # Codex's skills list (5,865 characters), plugins to install (1,773),
+        # goals (2,975) and image making (2,548), none of which a browser chat
+        # uses. Launch overrides only: the person's config files stay as
+        # they are.
+        from services.codex_provider import chosen_extras
+
+        lean = self.launched(CodexProvider, True)
+        for override in (
+            "skills.include_instructions=false",
+            "features.tool_suggest=false",
+            "features.goals=false",
+            "features.image_generation=false",
+        ):
+            self.assertIn(override, lean)
+            self.assertEqual(lean[lean.index(override) - 1], "-c")
+            self.assertLess(lean.index(override), lean.index("app-server"))
+        # Its tools for files, commands, the web and your apps stay.
+        self.assertFalse(any(a.startswith("features.apps") for a in lean))
+        self.assertFalse(any(a.startswith("features.plugins") for a in lean))
+        # All of Codex's: as it is in a terminal.
+        driver = CodexProvider(command=["agent-program"])
+        driver.extras = "all"
+        folder = Path(self.directory.name)
+        with patch.object(QProcess, "start"):
+            driver.start(folder / "discovery.json", folder / "binding.json")
+        driver.deadline.stop()
+        everything = driver.process.arguments()
+        driver.stopped = True
+        driver.deleteLater()
+        self.assertFalse(any(a.startswith("skills.") for a in everything))
+        self.assertFalse(any(a.startswith("features.goals") for a in everything))
+        # The choice, as saved (anything else is the default), and new chats
+        # get it from your settings.
+        for saved, chosen in ((None, "browsing"), ("all", "all"), ("x", "browsing")):
+            config = SimpleNamespace(get=lambda key, default=None, v=saved: v or default)
+            self.assertEqual(chosen_extras(config), chosen)
+        values = {"codex_extras": "all"}
+        self.manager.registry.config = SimpleNamespace(
+            config_dir=Path(self.directory.name) / "settings",
+            get=lambda key, default=None: values.get(key, default),
+        )
+        self.chat()
+        self.assertEqual(self.drivers[-1].extras, "all")
+
     def test_chats_follow_the_own_web_search_setting(self):
         from browser import access_levels
 

@@ -483,6 +483,10 @@ class AgentProviders(QObject):
                 from services.claude_code_provider import chosen_tools
 
                 driver.tool_set = chosen_tools(getattr(self.registry, "config", None))
+            if hasattr(driver, "extras"):
+                from services.codex_provider import chosen_extras
+
+                driver.extras = chosen_extras(getattr(self.registry, "config", None))
             driver.expected_task_id = task.task_id
             if session is not None and agent == "codex":
                 driver.resume_thread = session["id"]

@@ -824,6 +824,14 @@ window.steedUI = {focus() {
   }
   $("claude-tools").value = next.claude_tools || "browsing";
   visible("claude-tools-row", !!(next.claude_tools_choices || []).length);
+  // Codex's extras for new chats (shown when it is set up here).
+  const extras = JSON.stringify(next.codex_extras_choices || []);
+  if ($("codex-extras").dataset.known !== extras) {
+    $("codex-extras").replaceChildren(...(next.codex_extras_choices || []).map(([value, label]) => option(label, value)));
+    $("codex-extras").dataset.known = extras;
+  }
+  $("codex-extras").value = next.codex_extras || "browsing";
+  visible("codex-extras-row", !!(next.codex_extras_choices || []).length);
   const asks = JSON.stringify(next.cost_asks || []);
   for (const id of ["cost-ask", "usage-cost-ask"]) {
     if ($(id).dataset.known !== asks) {
@@ -1139,6 +1147,7 @@ $("claude-tools").addEventListener("change", () => {
   if (value === "__own") $("claude-tools").value = state?.claude_tools || "browsing";
   command("claude_tools", {value});
 });
+$("codex-extras").addEventListener("change", () => command("codex_extras", {value: $("codex-extras").value}));
 $("offer-page").addEventListener("click", () => {
   const page = state?.current_page;
   if (!page || attached.length >= 5) return;

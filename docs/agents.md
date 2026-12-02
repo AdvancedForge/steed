@@ -860,7 +860,22 @@ approval policy. It enables the bundled code runtime used by newer models and
 adds one task-bound Steed MCP connection. Codex can research, code and use its
 own integrations independently of Steed. Its normal capabilities are governed by
 Codex's settings; Steed is a communication and browser-tool provider, not an OS
-sandbox around the external agent. An installed native runtime is a trusted local
+sandbox around the external agent.
+
+**Codex's extras** (Settings and tools; `codex_extras` in `config.json`) chooses
+what else Codex brings to new chats. Each is described in every request a chat
+makes, and a browser chat uses none of them, so **What a browser chat needs
+(costs less)**, the default, starts Codex with launch overrides that leave them
+out: its skills' list (`-c skills.include_instructions=false`, 5,865 characters
+in round 12's sessions), plugins it would suggest installing
+(`features.tool_suggest=false`, 1,773), goals that carry on by themselves
+(`features.goals=false`, 2,975) and image making, whose pictures a Steed chat
+doesn't show (`features.image_generation=false`, 2,548): about 2,700 tokens a
+request in all. Its tools for files, commands and the web, your apps and your
+MCP servers stay. **All of Codex's** starts it as it is in a terminal. Steed
+never changes Codex's own config files. Codex's own instructions (about 21,000
+characters) and its subagent tools aren't something a launch override can leave
+out. An installed native runtime is a trusted local
 program with the same access it normally has outside this browser.
 
 The dedicated task-bound Steed server uses Codex's `approve` tool-admission mode.
