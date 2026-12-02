@@ -578,6 +578,87 @@ class MemoryModeTests(unittest.TestCase):
         self.assertIn("Unloading 1 tab", page.notice)
         self.wait(lambda: webengine.tab_state(typed.page()) == webengine.UNLOADED)
 
+    def test_unloading_a_sites_last_tab_ends_its_service_workers_process(self):
+        # A site's service worker kept the process its tab ran in, and all
+        # the tab used, for half a minute after the tab unloaded: steed:memory
+        # moved YouTube's 577 MB from Web pages to Background work.
+        import os
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        from browser import webengine
+
+        page = (
+            "<title>{0}</title><p id=s>waiting</p><script>"
+            "navigator.serviceWorker.register('/sw.js')"
+            ".then(() => navigator.serviceWorker.ready).then(() => {{"
+            " document.getElementById('s').textContent ="
+            " navigator.serviceWorker.controller ? 'served' : 'ready'; }});"
+            "</script>"
+        )
+        worker = (
+            "self.addEventListener('activate', e => e.waitUntil(clients.claim()));"
+            "self.addEventListener('fetch', e => e.respondWith(fetch(e.request)));"
+        )
+
+        class Site(BaseHTTPRequestHandler):
+            def do_GET(self):
+                if self.path == "/sw.js":
+                    body, kind = worker.encode(), "text/javascript"
+                else:
+                    body, kind = page.format(self.path).encode(), "text/html"
+                self.send_response(200)
+                self.send_header("Content-Type", kind)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Site)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        base = f"http://127.0.0.1:{server.server_port}"
+
+        def said(tab):
+            out = []
+            webengine.run_script(
+                tab.page(),
+                "document.getElementById('s') && document.getElementById('s')"
+                ".textContent",
+                out.append,
+                world=webengine.PAGE_WORLD,
+            )
+            self.wait(lambda: out)
+            return out[0]
+
+        def alive(pid):
+            return os.path.exists(f"/proc/{pid}")
+
+        first = self.window._new_tab(url=base + "/first", return_tab=True)
+        self.wait(lambda: said(first) in ("ready", "served"))
+        second = self.window._new_tab(url=base + "/second", return_tab=True)
+        self.wait(lambda: said(second) == "served")
+        self.window._switch_tab(0)
+        pids = {webengine.renderer_pid(first.page())}
+        self.window._discard_tab(first)
+        self.wait(lambda: webengine.tab_state(first.page()) == webengine.UNLOADED)
+        # Another tab of the site is open: its worker may be serving it, so
+        # whatever the first tab ran in stays.
+        self.settle(memory_modes.LEFTOVER_CHECK_MS / 1000 + 1)
+        self.assertTrue(all(alive(pid) for pid in pids))
+        pids.add(webengine.renderer_pid(second.page()))
+        self.window._discard_tab(second)
+        self.wait(lambda: webengine.tab_state(second.page()) == webengine.UNLOADED)
+        # The site's last tab unloaded: its process ends at once, not when
+        # the engine stops the idle worker 30 seconds later.
+        self.wait(lambda: not any(alive(pid) for pid in pids), timeout=15)
+        # The site works as before when its tab comes back, its worker too.
+        self.window._switch_tab(self.window.tabs.index(first))
+        self.wait(lambda: said(first) == "served")
+
     def test_unloading_tabs_gives_their_memory_back_to_the_system(self):
         # The engine keeps several MB in Steed's own process for each loaded
         # tab. Unloaded, that is freed, but the C heap keeps it until it is
@@ -747,11 +828,12 @@ class MemoryModeTests(unittest.TestCase):
         self.assertIn("helpers, in 2 processes", said[0])
         self.assertIn("1 program Steed started", said[0])
 
-    def test_a_sites_worker_left_after_unloading_is_counted_apart(self):
+    def test_a_sites_worker_left_after_closing_is_counted_apart(self):
         # Seconds after unloading 12 tabs, Steed "still used 2.6 GB": sites'
         # service workers keep their processes, and what their tabs used,
-        # for up to a minute after the tabs have gone. The page counts those
-        # apart, and Free memory now says they end soon.
+        # for up to a minute after the tabs have gone. Unloading a site's
+        # last tab now ends it (the test above); after closing one, the page
+        # counts it apart, and Free memory now says it ends soon.
         import threading
         from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -787,13 +869,10 @@ class MemoryModeTests(unittest.TestCase):
         )
         self.wait(lambda: tab.title() == "Ready")
         pid = webengine.renderer_pid(tab.page())
-        self.window._switch_tab(0)
-        self.wait(lambda: tab.page().recommendedState() != State.Active)
-        self.window._discard_tab(tab)
-        self.wait(lambda: tab.page().lifecycleState() == State.Discarded)
+        self.window._close_tab(self.window.tabs.index(tab))
+        self.wait(lambda: pid not in memory_modes._page_pids())
         # Its process lives on without a page, and is counted as such.
         self.assertTrue(Path(f"/proc/{pid}").exists())
-        self.assertNotIn(pid, memory_modes._page_pids())
         self.assertGreaterEqual(
             memory_modes.usage([self.window])["parts"]["background"]["count"], 1
         )
@@ -801,8 +880,8 @@ class MemoryModeTests(unittest.TestCase):
         memory = page.workspace_controller
         self.wait(lambda: memory.surface.ready)
         memory._freed(800, {"unloaded": 1, "inspectors": 0})
-        self.assertIn("Sites' background work still uses", memory.notice)
-        self.assertIn("it ends within a minute", memory.notice)
+        self.assertIn("Background work still uses", memory.notice)
+        self.assertIn("sites you closed, which end within a minute", memory.notice)
 
     def test_steed_pages_in_background_tabs_unload_and_come_back(self):
         # Settings, History, Memory… in background tabs kept their page and

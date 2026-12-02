@@ -243,8 +243,12 @@ and the drawing of every page: Qt WebEngine draws in Steed's own process, so
 this grows with the tabs loaded); web pages and Steed's own pages (the
 renderers); page processes without a page (sites' and extensions' background
 work: a site's service worker keeps its process, and what its tab used, for
-up to a minute after its last tab has unloaded or closed, so right after Free
-memory now the total is still high, and the page says so); the browser's
+up to a minute after its last tab has closed, and an extension's runs while
+it is on; when a site's last open page in a profile unloads, Steed ends the
+process its tab left with only that work, as Chrome's task manager's End
+process does, since unloading is for freeing memory, and the worker starts
+again in a new process when the site next needs it; right after Free memory
+now the page says what background work remains); the browser's
 helper processes; programs Steed started (an
 assistant's runtime such as Claude Code or Codex, its Agent tools, and what an
 assistant runs itself), each named by what runs — the program, or the script an

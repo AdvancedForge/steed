@@ -613,6 +613,120 @@ def free_now(windows, asked=True):
     return {"unloaded": unloaded, "inspectors": slept}
 
 
+# A site's service worker keeps the process its last tab ran in, and all the
+# tab used there (measured: a 280 MB test page's 280 MB, YouTube's 577 MB),
+# until the engine stops the idle worker about 30 seconds after its last
+# event: on steed:memory, unloading the tab moved its memory to "Background
+# work". Unloading is for freeing memory, so when an unloaded tab was its
+# site's last open page in its profile, Steed ends that process itself, as
+# Chrome's task manager's End process does; the site's worker starts again
+# in a new process when the site next needs it. A closed tab's ends as the
+# engine decides.
+LEFTOVER_CHECK_MS = 1000
+_leftovers = {}  # pid -> (its start time, profile, site)
+_leftover_timer = None
+
+
+def _started(pid):
+    """When a process started (clock ticks since boot), or None once it has
+    ended: a pid used again by another process does not match."""
+    try:
+        with open(f"/proc/{pid}/stat") as stream:
+            return int(stream.read().rsplit(")", 1)[1].split()[19])
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def _site(url):
+    """A page's site, roughly as the engine shares processes: its host's last
+    two labels (sites under co.uk count as one, which only keeps more)."""
+    return ".".join(url.host().lower().rstrip(".").split(".")[-2:])
+
+
+def _profile_key(page):
+    from PyQt6 import sip
+
+    return sip.unwrapinstance(page.profile())
+
+
+def end_leftover_soon(page, pid):
+    """A web tab in process pid has just unloaded: in a moment, end the
+    process if all it still runs is that site's background work."""
+    if pid <= 0 or page is None or page.url().scheme() not in ("http", "https"):
+        return
+    started = _started(pid)
+    if started is None:
+        return  # It ended with the page.
+    global _leftover_timer
+    _leftovers[pid] = (started, _profile_key(page), _site(page.url()))
+    if _leftover_timer is None:
+        _leftover_timer = QTimer()
+        _leftover_timer.setSingleShot(True)
+        _leftover_timer.timeout.connect(end_leftovers)
+    _leftover_timer.start(LEFTOVER_CHECK_MS)
+
+
+def _open_pages():
+    """Every page Steed has: tabs (unloaded ones too), pages in views,
+    sign-in sharing's hidden pages and background pages (watches...)."""
+    from PyQt6 import sip
+    from PyQt6.QtWidgets import QApplication
+
+    from browser import cookie_snapshot, webengine
+    from browser.browser_window import BrowserWindow
+
+    pages = list(webengine.hidden_pages())
+    for widget in QApplication.allWidgets():
+        if webengine.is_view(widget):
+            pages.append(widget.page())
+        elif isinstance(widget, BrowserWindow):
+            pages.extend(tab.page() for tab in widget.tabs)
+    for snapshot in list(cookie_snapshot._SNAPSHOTS):
+        if not snapshot.closed:
+            pages.append(snapshot.inspected)
+            pages.append(getattr(snapshot, "frontend", None))
+    return [page for page in pages if page is not None and not sip.isdeleted(page)]
+
+
+def end_leftovers():
+    """End the processes unloaded tabs left running only their site's
+    background work: none of Steed's pages runs in it, and no page of that
+    site is open in that profile (its worker may be serving one). How many."""
+    import signal
+
+    from browser import webengine
+
+    pending = dict(_leftovers)
+    _leftovers.clear()
+    if not pending:
+        return 0
+    pages = _open_pages()
+    used = {webengine.renderer_pid(page) for page in pages}
+    open_sites = {
+        (_profile_key(page), _site(page.url()))
+        for page in pages
+        if webengine.tab_state(page) != webengine.UNLOADED
+    }
+    renderers = {pid for pid, kind in _process_tree(os.getpid()) if kind == "renderer"}
+    ended = 0
+    for pid, (started, profile, site) in pending.items():
+        if pid in used or pid not in renderers or _started(pid) != started:
+            continue  # A page runs in it again, or it has ended.
+        if (profile, site) in open_sites:
+            # Its worker may be serving that page: it ends with the site's
+            # last tab, when that unloads.
+            _leftovers[pid] = (started, profile, site)
+            continue
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except OSError:
+            continue
+        ended += 1
+    if ended:
+        events().tab_unloaded.emit()
+    return ended
+
+
 # Below this share of system memory available, auto saver switches on; it
 # switches off again above RECOVER_SHARE, so it does not flap.
 LOW_SHARE = 0.10

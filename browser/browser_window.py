@@ -8837,6 +8837,7 @@ class BrowserWindow(QMainWindow):
                 return
             # The session keeps its scroll position while it is unloaded.
             tab.pending_scroll = self._tab_scroll(tab)
+            pid = webengine.renderer_pid(page)
             if webengine.lightest_state(page) == webengine.ACTIVE:
                 # Waking it for the handlers made it active; unload next check.
                 webengine.set_tab_state(page, webengine.FROZEN)
@@ -8849,6 +8850,10 @@ class BrowserWindow(QMainWindow):
 
             memory_trim.schedule()
             memory_modes.events().tab_unloaded.emit()
+            # Its site's service worker would keep the process, and all the
+            # tab used, for half a minute more: the last tab of its site
+            # ends it.
+            memory_modes.end_leftover_soon(page, pid)
 
         run_unload_handlers([page], discard, DISCARD_TIMEOUT_MS)
 
