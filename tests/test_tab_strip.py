@@ -529,6 +529,28 @@ class TabStripTests(unittest.TestCase):
             ["grid", "visible"],
         )
 
+    def test_a_new_current_tab_scrolls_into_view_once_it_has_grown_in(self):
+        # With the row scrolling, a new tab at the end was scrolled to while
+        # it was still growing in from nothing: once grown, it was out of
+        # sight past the row's end.
+        self.window.resize(1280, 800)
+        for _ in range(14):
+            self.window._new_tab(url="about:blank")
+            self.wait(lambda: self.js("document.getAnimations().length") == 0)
+        self.settle(len(self.window.tabs))
+        self.wait(
+            lambda: self.js(
+                "document.getElementById('strip').classList.contains('overflowing')"
+            )
+        )
+        shown = (
+            "(l => { const a = document.querySelector('.tab.active')"
+            ".getBoundingClientRect(), b = l.getBoundingClientRect();"
+            " return a.left >= b.left - 1 && a.right <= b.right + 1; })"
+            "(document.getElementById('tabs'))"
+        )
+        self.wait(lambda: self.js(shown))
+
     def test_after_closing_by_mouse_the_others_keep_their_widths(self):
         # Enough to shrink them, not so many they reach their narrowest.
         for number in range(8):
