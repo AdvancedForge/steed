@@ -1265,11 +1265,17 @@ class AgentSidebar(QDockWidget):
             # A green dot: the chat is open (connected, costing nothing until
             # you send a message) or working (its agent is replying now).
             chats = getattr(self.providers, "chats", None) or {}
+            rested = getattr(self.providers, "rested", None) or {}
             for choice in self._choices:
                 chat = chats.get(choice["id"]) or {}
                 choice["working"] = bool(
                     choice["live"] and (chat.get("current") or chat.get("queue"))
                 )
+                # Paused to free memory or make room: it carries on with your
+                # next message, so it isn't "closed" (round 13, ai: earlier
+                # chats "quietly became closed").
+                if choice["status"] == "interrupted" and choice["id"] in rested:
+                    choice["status"] = "paused"
             if self._task_id not in (t["id"] for t in self._choices):
                 if self._task_id is not None:
                     self._context += 1
@@ -1869,13 +1875,19 @@ class AgentSidebar(QDockWidget):
                 title = f"{name} isn't signed in"
                 hint = _after_first(hint)
             if reason == "rested":
-                # Its agent stopped while unused, to free memory: the chat
-                # goes on with your next message (AgentSidebar._wake_and_send).
-                title = f"{name} stopped to free memory"
-                hint = "It wasn't used for a while. Your next message starts it " + (
-                    "again, where it left off."
-                    if ended.get("can_continue")
-                    else "again, in a new chat."
+                # Its agent stopped while unused, to free memory or to make
+                # room for a new chat: the chat goes on with your next message
+                # (AgentSidebar._wake_and_send). Said plainly: paused (round
+                # 13, ai: "rests" and "closed" were unclear).
+                title = f"{name} is paused"
+                hint = (
+                    "Steed pauses a chat you aren't using, to free memory and make "
+                    "room for others. Your next message "
+                    + (
+                        "picks up where it left off."
+                        if ended.get("can_continue")
+                        else "starts it again, in a new chat."
+                    )
                 )
         stamp = reported_at_text(connection)
         if stamp:

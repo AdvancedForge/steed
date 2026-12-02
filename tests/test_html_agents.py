@@ -204,8 +204,19 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertTrue(self.value(sidebar, "$('ended').hidden"))
         self.assertEqual(
             self.value(sidebar, "$('activity-title').textContent"),
-            "The agent stopped to free memory",
+            "The agent is paused",
         )
+        # A new chat that paused another to start says so plainly (round 13,
+        # ai: "'…' rests to make room (Steed runs two chats at once)").
+        sidebar._state["set_aside"] = "Which of those tabs had a price"
+        sidebar._publish()
+        self.wait_for(
+            lambda: self.value(sidebar, "$('others-note').textContent").startswith(
+                "Paused “Which of those tabs had a price” to start this one; it "
+                "picks up where it left off when you go back to it."
+            )
+        )
+        sidebar._state["set_aside"] = ""
         # It couldn't start again (no room, say): your message comes back.
         with patch.object(sidebar, "_wake_and_send", return_value=False) as wake:
             self.input(sidebar, "Where were we?")

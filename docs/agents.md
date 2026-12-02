@@ -599,11 +599,12 @@ routine's, does): **+ New chat** with the same agent and model is that chat,
 and a chat with another agent closes it to make room, taking along anything
 you had typed in it (one with nothing typed in it closes first, and one you
 are typing in, in another window, stays open). With two chats in use, the
-one waiting for you that was used longest ago rests, without a question, when
+one waiting for you that was used longest ago pauses, without a question, when
 its conversation was saved: as an unused chat's agent does after a while, it
-stops and the chat stays, and your next message there starts it again where it
-left off; the new chat says so ("“Plan a trip” rests to make room (Steed runs
-two chats at once): your next message there starts it again."). Round 12's
+stops and the chat stays (marked "paused" in the chat list, not "closed"), and
+your next message there starts it again where it left off; the new chat says
+so ("Paused “Plan a trip” to start this one; it picks up where it left off
+when you go back to it."; round 13 found "rests" unclear). Round 12's
 question came over Summarise my tabs' own dialog (a dialog over a dialog) and
 a chat had to close. Only when no chat waiting could carry on like that (none
 saved, or one holds a tab you handed it) does Steed ask, in one short
@@ -1143,7 +1144,7 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   sidebar opens on your current conversation when it is about this page (or
   nothing was sent in it yet, or it is an outside agent's), else on a new
   chat (the other keeps going in the chat list; with two chats already in
-  use, one waiting for you rests to make room, and with both busy, the current
+  use, one waiting for you pauses to make room, and with both busy, the current
   one). A selection becomes a chip above an empty message
   box, **Quote: “…”** (× leaves it out; pointing at it shows the whole quote),
   with the cursor in the box for your question ("Ask about the words you

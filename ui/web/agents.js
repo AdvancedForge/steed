@@ -930,11 +930,14 @@ window.steedUI = {focus() {
   }
   visible("also-box", fresh && !next.ended && !!(next.also || []).length);
   visible("welcome-also-box", next.available && !!(next.also || []).length);
-  // A chat that rested to make room for this one says so, by name: no
-  // question first (round 12, ai: "Close a chat?" over another dialog).
-  const aside = next.set_aside ? `“${next.set_aside}” rests to make room (Steed runs two chats at once): your next message there starts it again.` : "";
+  // A chat that was paused to make room for this one says so, by name, in
+  // plain words: no question first (round 12, ai: "Close a chat?" over
+  // another dialog), and not "rests" (round 13, ai: unclear).
+  const aside = next.set_aside ? `Paused “${next.set_aside}” to start this one; it picks up where it left off when you go back to it.` : "";
   const others = next.others_live ? `${next.others_live === 1 ? "Your other chat keeps" : "Your other chats keep"} going in the chat list.` : "";
   text("others-note", [aside, others].filter(Boolean).join(" "));
+  // Why one was paused, for whoever asks: Steed keeps two agents running.
+  $("others-note").title = aside ? "Steed keeps two agents running at once, to save memory; the one you used longest ago pauses for a new chat." : "";
   visible("others-note", !!(aside || others));
   if (next.error && !switched) carryTo = null;  // No new chat came of it.
   // You cancelled switching agent: nothing to carry.
