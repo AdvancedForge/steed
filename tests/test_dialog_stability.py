@@ -137,6 +137,16 @@ class SummariseTabsTests(unittest.TestCase):
             )
             if question is None or question.closed:
                 return
+            # Never a dialog over a dialog (round 12, ai): Summarise closed
+            # before the chat started, so the question is alone.
+            seen.setdefault(
+                "under",
+                [
+                    h.source.windowTitle()
+                    for h in window._html_dialogs
+                    if h is not question and not h.closed
+                ],
+            )
             since = seen.setdefault("asked", time.monotonic())
             surface = question.surface
             if surface.ready and surface.stack.currentWidget() is surface.view:
@@ -158,6 +168,7 @@ class SummariseTabsTests(unittest.TestCase):
         source.go.click()
         self.wait_for(lambda: "drawn" in seen)
         self.assertTrue(seen["drawn"], "the question's page never loaded")
+        self.assertEqual(seen["under"], [])
         # The chat waiting longest closed, and the summary went to a new one.
         self.assertEqual(sidebar.closed, ["horse"])
         self.wait_for(lambda: host.closed)

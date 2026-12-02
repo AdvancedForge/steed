@@ -115,21 +115,17 @@ class CompareDialog(QDialog):
         def finish():
             # None for a tab that did not answer in time: the message says so.
             filled = [(*about[i], texts[i]) for i in range(len(tabs))]
+            window = self.window_
+            # Closed first: whatever starting the chat says or asks (no room
+            # for another chat) comes in the sidebar or alone, never over this
+            # dialog (round 12, ai: "Close a chat?" over it, with its Cancel
+            # under the question's own).
+            self.accept()
             # A summary is a request of its own: a new chat, your words, and
             # the pages as attachments (shown as chips), sent at once.
-            if (
-                self.window_.agent_message(
-                    attached_pages(SUMMARISE, filled), send=True, new_chat=True
-                )
-                is None
-            ):
-                sidebar = getattr(self.window_, "agent_sidebar", None)
-                self.status.setText(
-                    getattr(sidebar, "_error", "") or "A new chat could not start."
-                )
-                self.go.setEnabled(True)
-                return
-            self.accept()
+            window.agent_message(
+                attached_pages(SUMMARISE, filled), send=True, new_chat=True
+            )
 
         def got(index, text):
             if sip.isdeleted(self):
@@ -161,12 +157,10 @@ class CompareDialog(QDialog):
             if current in tabs
             else None
         )
+        # Closed first, as for Summarise: nothing starting a chat asks comes
+        # over it; why a chat couldn't start is said in the sidebar.
+        self.accept()
         task = window.agent_message(COMPARE, about=about)
         sidebar = getattr(window, "agent_sidebar", None)
-        if task is None or sidebar is None:
-            self.status.setText(
-                getattr(sidebar, "_error", "") or "A chat could not start."
-            )
-            return
-        sidebar.attach_tabs(task, tabs)
-        self.accept()
+        if task is not None and sidebar is not None:
+            sidebar.attach_tabs(task, tabs)

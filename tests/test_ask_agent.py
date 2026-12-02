@@ -369,8 +369,21 @@ class AskAgentTests(unittest.TestCase):
             self.assertEqual(send.call_args.args[0], "tides")
             self.assertEqual(self.sidebar.started, 2)
             self.sidebar._task_id = "pizza-form"
-            # With no room for another chat, the one shown takes it.
-            with patch.object(providers, "full", return_value=True):
+            # Two going, one waiting for you: room is made for a new chat (the
+            # waiting one rests), as with room to spare.
+            with (
+                patch.object(providers, "full", return_value=True),
+                patch.object(providers, "idle", return_value=["tides"]),
+            ):
+                task = self.window.ask_agent(self.tab, selection="Urchins.")
+            self.assertEqual(task, "new-task")
+            self.assertEqual(self.sidebar.started, 3)
+            # With no room for another chat (both busy), the one shown takes it.
+            self.sidebar._task_id = "pizza-form"
+            with (
+                patch.object(providers, "full", return_value=True),
+                patch.object(providers, "idle", return_value=[]),
+            ):
                 task = self.window.ask_agent(self.tab, selection="Starfish.")
             self.assertEqual(task, "pizza-form")
         self.service.external_tasks.difference_update({"pizza-form", "tides"})

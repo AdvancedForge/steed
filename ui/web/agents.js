@@ -898,8 +898,12 @@ window.steedUI = {focus() {
   }
   visible("also-box", fresh && !next.ended && !!(next.also || []).length);
   visible("welcome-also-box", next.available && !!(next.also || []).length);
-  text("others-note", next.others_live ? `${next.others_live === 1 ? "Your other chat keeps" : "Your other chats keep"} going in the chat list.` : "");
-  visible("others-note", !!next.others_live);
+  // A chat that rested to make room for this one says so, by name: no
+  // question first (round 12, ai: "Close a chat?" over another dialog).
+  const aside = next.set_aside ? `“${next.set_aside}” rests to make room (Steed runs two chats at once): your next message there starts it again.` : "";
+  const others = next.others_live ? `${next.others_live === 1 ? "Your other chat keeps" : "Your other chats keep"} going in the chat list.` : "";
+  text("others-note", [aside, others].filter(Boolean).join(" "));
+  visible("others-note", !!(aside || others));
   if (next.error && !switched) carryTo = null;  // No new chat came of it.
   // You cancelled switching agent: nothing to carry.
   if (next.switches_cancelled !== switchesCancelled) { switchesCancelled = next.switches_cancelled; carryTo = null; }

@@ -858,6 +858,29 @@ class AgentProviders(QObject):
         self.changed.emit()
         return True
 
+    def set_aside(self, task_id, starter=None):
+        """Rest a chat waiting for you, to make room for a new one, when it
+        can carry on: its conversation was saved (or nothing was sent in it),
+        so its next message starts it again where it left off. Not one
+        holding tabs you handed it, or a message or answer waiting. True once
+        rested (round 12, ai: "Close a chat?" came over Summarise my tabs, a
+        dialog over a dialog, and a chat had to close)."""
+        require_owner_thread(self)
+        chat = self.chats.get(task_id)
+        live_tabs = getattr(self.service, "live_tabs", None)
+        if (
+            chat is None
+            or task_id not in self.idle(starter)
+            or chat["held"]
+            or chat.get("cost_held")
+            or (live_tabs is not None and live_tabs.controlled(task_id))
+            or not (self.unused(task_id) or self.saved_session(task_id))
+            or not self.rest(task_id)
+        ):
+            return False
+        self.states[task_id] = f"{chat['agent']} rests to make room for another chat"
+        return True
+
     def replace(self, task_id, starter=None):
         """Close a chat that another agent's chat replaces (you chose to
         switch, and were told it closes), even mid-reply, to make room: it

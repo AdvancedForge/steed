@@ -4088,14 +4088,18 @@ class BrowserWindow(QMainWindow):
         """Whether to bring a page into this chat rather than a new one: it
         was about that page, nothing was sent in it yet, Steed doesn't run
         it (an outside agent's, which only that agent can start), or there is
-        no room for another chat."""
+        no room for another chat (all going and busy: one waiting for you
+        rests or closes to make room)."""
         providers = self.profile_manager.registry.agent_providers
         chat = providers.chats.get(task)
         return (
             chat is None
             or providers.unused(task)
             or about in chat.get("pages", ())
-            or providers.full(self.agent_sidebar)
+            or (
+                providers.full(self.agent_sidebar)
+                and not providers.idle(self.agent_sidebar)
+            )
         )
 
     def _chat_now_about(self, task, about):

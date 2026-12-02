@@ -1335,33 +1335,45 @@ class AgentProviderTests(unittest.TestCase):
         self.assertEqual(self.service.store.get(second).status, "interrupted")
         self.assertEqual(self.sidebar.state["error"], "")
 
-    def test_a_saved_chat_waiting_for_you_closes_only_once_you_say(self):
+    def test_a_saved_chat_waiting_for_you_rests_for_a_new_one_without_asking(self):
+        # Round 12 (ai): "Close a chat?" came over Summarise my tabs, a dialog
+        # over a dialog, and a chat had to close. A chat waiting for you whose
+        # conversation is saved rests instead (as an unused one does after a
+        # while): its next message starts it again where it left off.
         first = self.chat()
         self.send("Plan a trip")
         self.complete(first)
         second = self.chat()
         self.send("Find a kettle")
         self.complete(second)
-        # The first could carry on later (its conversation is saved), but it
-        # is not closed for the new chat behind your back: Steed asks.
         self.service.store.record_event(
             first,
             "agent.session",
             {"agent": "codex", "session_id": "thread-1", "cwd": self.directory.name},
         )
+        with patch.object(self.sidebar, "_choose_chat_to_end") as asked:
+            third = self.sidebar.start_chat()
+        asked.assert_not_called()
+        self.assertNotIn(third, (None, first, second))
+        self.assertEqual(set(self.manager.chats), {second, third})
+        self.assertEqual(self.interrupted_reason(first), "rested")
+        # The new chat says which rested, and how to carry on with it.
+        self.assertEqual(self.sidebar.state["set_aside"], "Plan a trip")
+        self.assertEqual(self.sidebar.state["error"], "")
+        self.sidebar.select_task(first)
+        self.assertTrue(self.sidebar.state["rested"])  # Its message box stays.
+        # One that couldn't carry on (nothing saved) is closed only once you
+        # say: Steed asks, and Cancel keeps both.
+        self.sidebar.select_task(third)
+        self.wait_for(lambda: self.manager.status(third) == "Codex ready")
+        self.send("Pack for it")
+        self.complete(third)
         with patch.object(
             self.sidebar, "_choose_chat_to_end", return_value=None
         ) as asked:
             self.assertIsNone(self.sidebar.start_chat())
-        asked.assert_called_once_with([first, second])
-        self.assertEqual(set(self.manager.chats), {first, second})
-        self.assertEqual(self.sidebar.state["error"], "")
-        # You chose it: it closes, and stays in the list to continue.
-        with patch.object(self.sidebar, "_choose_chat_to_end", return_value=first):
-            third = self.sidebar.start_chat()
-        self.assertNotIn(third, (None, first, second))
+        asked.assert_called_once_with([second, third])
         self.assertEqual(set(self.manager.chats), {second, third})
-        self.assertEqual(self.service.store.get(first).status, "interrupted")
 
     def test_another_agent_for_the_open_chat_is_a_new_chat_with_the_draft(self):
         self.manager.factories["claude"] = self.manager.factories["codex"]

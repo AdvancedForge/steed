@@ -598,14 +598,23 @@ does not count (one with a message waiting to go once it connects, such as a
 routine's, does): **+ New chat** with the same agent and model is that chat,
 and a chat with another agent closes it to make room, taking along anything
 you had typed in it (one with nothing typed in it closes first, and one you
-are typing in, in another window, stays open). With two chats in use, Steed
-never closes one behind your back: it asks, in one short question, which chat
-waiting for you to close, by name (**Close “Plan a trip”**, the one used
-longest ago, is the default: Enter), or **Cancel** (Escape) to start nothing.
-The closed chat stays in the list, and **Continue this chat** picks it up later
-when its conversation was saved. A chat that is replying, asking you something
-or typed in another window is never offered; when both are busy, Steed says
-to wait or stop one (**Stop chat**).
+are typing in, in another window, stays open). With two chats in use, the
+one waiting for you that was used longest ago rests, without a question, when
+its conversation was saved: as an unused chat's agent does after a while, it
+stops and the chat stays, and your next message there starts it again where it
+left off; the new chat says so ("“Plan a trip” rests to make room (Steed runs
+two chats at once): your next message there starts it again."). Round 12's
+question came over Summarise my tabs' own dialog (a dialog over a dialog) and
+a chat had to close. Only when no chat waiting could carry on like that (none
+saved, or one holds a tab you handed it) does Steed ask, in one short
+question and never over another dialog (Summarise my tabs and Compare close
+before the chat starts), which chat waiting for you to close, by name
+(**Close “Plan a trip”**, the one used longest ago, is the default: Enter), or
+**Cancel** (Escape) to start nothing. The closed chat stays in the list, and
+**Continue this chat** picks it up later when its conversation was saved. A
+chat that is replying, asking you something or typed in another window is
+never offered; when both are busy, Steed says to wait or stop one (**Stop
+chat**).
 
 Under the message box is the open chat's agent. Choose another there to start
 a new chat with it (it also becomes the agent for new chats). Once something
@@ -1068,7 +1077,8 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   sidebar opens on your current conversation when it is about this page (or
   nothing was sent in it yet, or it is an outside agent's), else on a new
   chat (the other keeps going in the chat list; with two chats already in
-  use, the current one). A selection becomes a chip above an empty message
+  use, one waiting for you rests to make room, and with both busy, the current
+  one). A selection becomes a chip above an empty message
   box, **Quote: “…”** (× leaves it out; pointing at it shows the whole quote),
   with the cursor in the box for your question ("Ask about the words you
   selected…"); when you send, the words go first, quoted under the page's
