@@ -169,6 +169,9 @@ class AgentProvider(QObject):
     # that at the end), so the chat's total grows as it works.
     usage_progress = pyqtSignal(object)
     turn_done = pyqtSignal()
+    # Anything at all came from the agent (a line of its output): a sign of
+    # life, so a quiet reply is told from a stuck one (AgentProviders.quiet).
+    alive = pyqtSignal()
     failed = pyqtSignal(str)
     # A short note for the chat about something the agent ran into that Steed
     # can see in its events (its Steed tools failing to start): tools_note().

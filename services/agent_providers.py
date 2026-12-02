@@ -28,6 +28,14 @@ from services.task_store import ACTIVE_STATUSES
 
 # Retained per conversation so the UI can say when the agent last reported.
 REPORTED_LIMIT = 256
+# A reply with no sign of life from its agent (nothing it wrote, no step in
+# the journal) for this long: the chat says so plainly, with Retry and Stop
+# (round 11: "Codex is thinking…" for 40+ seconds, the stream from its
+# service silent, and nothing said).
+QUIET_SECONDS = 45
+# Retry stops the reply and sends it again; a reply that hasn't stopped by
+# then closes the chat instead (its conversation is kept to continue).
+RETRY_SECONDS = 15
 # Chats Steed runs at once. One nothing was sent in yet does not hold a place.
 CHAT_LIMIT = 2
 LIMIT_MESSAGE = (
@@ -163,6 +171,12 @@ class AgentProviders(QObject):
         self.flush_timer = QTimer(self)
         self.flush_timer.setInterval(100)
         self.flush_timer.timeout.connect(self._flush)
+        # While a reply is under way: whether one has gone quiet (or a retry
+        # didn't stop it), said as soon as it happens.
+        self.quiet_timer = QTimer(self)
+        self.quiet_timer.setInterval(5000)
+        self.quiet_timer.timeout.connect(self._check_quiet)
+        self._quiet_shown = frozenset()
 
     def acp_agents(self):
         """ACP agents set up in Agents → ACP Agents (config "acp_agents")."""
@@ -519,6 +533,7 @@ class AgentProviders(QObject):
                 lambda report: self._progress(task.task_id, report)
             )
             driver.turn_done.connect(lambda: self._done(task.task_id))
+            driver.alive.connect(lambda: self._alive(task.task_id))
             driver.noted.connect(lambda text: self._noted(task.task_id, text))
             driver.looked_up.connect(
                 lambda lookup: self._looked_up(task.task_id, lookup)
@@ -888,6 +903,104 @@ class AgentProviders(QObject):
             "requests": len(chat["requests"]) if chat is not None else 0,
         }
 
+    def _alive(self, task_id):
+        """Its agent said something: a quiet reply is quiet no longer."""
+        if task_id in self.chats:
+            self._report(task_id)
+            if task_id in self._quiet_shown:
+                self._check_quiet()
+
+    def quiet(self, task_id):
+        """How many seconds the reply under way has gone with no sign of life
+        from its agent (nothing it wrote, no step in the task's journal), once
+        that is QUIET_SECONDS or more; else None: no reply under way, it waits
+        for you (a question, Pause All Agents, the cost you chose), it is
+        being retried, or it spoke lately."""
+        chat = self.chats.get(task_id)
+        if (
+            chat is None
+            or chat["current"] is None
+            or chat["requests"]
+            or chat.get("cost_held")
+            or chat.get("retry") is not None
+            or self.paused()
+        ):
+            return None
+        last = max(self.reported.get(task_id, 0.0), chat.get("sent_at", 0.0))
+        try:
+            events = self.service.store.recent_events(task_id, limit=1)
+        except (sqlite3.Error, KeyError, ValueError):
+            events = []
+        if events:
+            from datetime import datetime
+
+            try:
+                last = max(
+                    last, datetime.fromisoformat(events[-1].created_at).timestamp()
+                )
+            except (TypeError, ValueError):
+                pass
+        gone = time.time() - last
+        return int(gone) if gone >= QUIET_SECONDS else None
+
+    def _check_quiet(self):
+        """Every few seconds while replies are under way: a reply that went
+        quiet (or spoke again) is redrawn; one a retry didn't stop in time
+        closes, its conversation kept to continue."""
+        now = time.time()
+        for task_id, chat in list(self.chats.items()):
+            started = chat.get("retry_at")
+            if (
+                chat.get("retry") is not None
+                and started is not None
+                and now - started > RETRY_SECONDS
+            ):
+                self._failed(
+                    task_id,
+                    f"{chat['agent']} didn't answer, nor stop when asked, so Steed "
+                    "closed this chat.",
+                )
+        shown = frozenset(t for t in self.chats if self.quiet(t) is not None)
+        if shown != self._quiet_shown:
+            self._quiet_shown = shown
+            self.changed.emit()
+        if not any(chat["current"] for chat in self.chats.values()):
+            self.quiet_timer.stop()
+
+    def stop_reply(self, task_id):
+        """Trusted UI only: stop the reply under way, keeping the chat (its
+        turn ends as interrupted, as Pause All Agents stops it). True once
+        asked."""
+        require_owner_thread(self)
+        chat = self.chats.get(task_id)
+        if chat is None or chat["current"] is None:
+            return False
+        try:
+            return bool(chat["driver"].interrupt())
+        except (RuntimeError, ValueError, OSError):
+            return False
+
+    def retry(self, task_id):
+        """Trusted UI only: stop a reply that went quiet and send its message
+        again once it has stopped. A reply that doesn't stop within
+        RETRY_SECONDS closes the chat (its conversation is kept to continue).
+        True once asked."""
+        require_owner_thread(self)
+        chat = self.chats.get(task_id)
+        if chat is None or chat["current"] is None or chat.get("retry") is not None:
+            return False
+        chat["retry"], chat["retry_at"] = chat["current"], time.time()
+        if not self.stop_reply(task_id):
+            chat["retry"] = chat["retry_at"] = None
+            return False
+        self._noted(
+            task_id,
+            f"Asking {chat['agent']} again: it stops the reply that went quiet, "
+            "then gets your message once more.",
+        )
+        self.changed.emit()
+        return True
+
     def _report(self, task_id):
         """Note that the runtime reported something for this conversation."""
         self.reported.pop(task_id, None)
@@ -1141,6 +1254,9 @@ class AgentProviders(QObject):
             QTimer.singleShot(0, lambda: self._next(task_id))
             return
         chat["current"] = message
+        chat["sent_at"] = time.time()
+        if not self.quiet_timer.isActive():
+            self.quiet_timer.start()
         chat["activity"] = "sending"
         self.states[task_id] = f"{chat['agent']} replying… (follow-up messages queue)"
         self.changed.emit()
@@ -1313,6 +1429,12 @@ class AgentProviders(QObject):
             chat["activity"] = "ready"
             chat["discard_reply"] = False
             chat["items"].clear()
+            again, chat["retry"], chat["retry_at"] = chat.get("retry"), None, None
+            if again is not None:
+                # Retry: the reply that went quiet stopped; its message goes
+                # again, before anything queued after it.
+                chat["queue"].appendleft(again)
+                self.notes.pop(task_id, None)
             self.signed_out.pop(chat["agent_key"], None)  # It answered: signed in.
             self.states[task_id] = f"{chat['agent']} ready"
             self.changed.emit()

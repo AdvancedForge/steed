@@ -591,6 +591,77 @@ class AgentProviderTests(unittest.TestCase):
             self.messages(task)[-1]["text"], "Synthetic reply: And another thing"
         )
 
+    def test_a_reply_that_goes_quiet_says_so_and_retry_asks_again(self):
+        # Round 11 (power): "Codex is thinking…" for 40+ seconds, its last
+        # update time unchanged, no error, timeout or retry. The stream from
+        # Codex's service went silent; the chat now says so, with Retry.
+        task = self.chat("interruptible")
+        driver = self.drivers[-1]
+        given = []
+        original = driver.send
+
+        def send(message_id, text):
+            given.append((message_id, text))
+            return original(message_id, text)
+
+        with patch.object(driver, "send", side_effect=send):
+            self.send("Sum up this page")
+            self.wait_for(
+                lambda: any(
+                    "Partial answer" in m["text"]
+                    for m in self.messages(task)
+                    if m["role"] == "agent"
+                )
+            )
+            self.assertIsNone(self.manager.quiet(task))  # It just spoke.
+            self.sidebar.refresh()
+            self.assertIsNone(self.sidebar.state["quiet"])
+            with patch("services.agent_providers.QUIET_SECONDS", 0):
+                self.assertIsNotNone(self.manager.quiet(task))
+                self.sidebar.refresh()
+                quiet = self.sidebar.state["quiet"]
+                self.assertEqual(quiet["title"], "Codex isn't answering")
+                self.assertIn("Nothing has come from Codex since", quiet["text"])
+                self.assertIn("Retry asks again", quiet["text"])
+                self.assertEqual(
+                    self.sidebar.state["activity"]["title"], "Codex isn't answering"
+                )
+                self.sidebar._on_command(
+                    {"action": "retry_reply", "context": self.sidebar._context}
+                )
+                self.assertIsNone(self.manager.quiet(task))  # Being asked again.
+            self.complete(task, count=2)
+        # The same message went again, once the quiet reply stopped.
+        self.assertEqual(
+            [text for _, text in given], ["Sum up this page", "Sum up this page"]
+        )
+        self.assertEqual(given[0][0], given[1][0])
+        self.assertEqual(
+            self.messages(task)[-1]["text"], "Synthetic reply: Sum up this page"
+        )
+        self.assertIsNone(self.manager.chats[task].get("retry"))
+        self.sidebar.refresh()
+        self.assertIsNone(self.sidebar.state["quiet"])
+
+    def test_a_quiet_reply_that_wont_stop_closes_its_chat_and_says_why(self):
+        task = self.chat("hang")
+        self.send("Hello?")
+        self.wait_for(lambda: self.manager.chats[task]["current"] is not None)
+        # Codex never took the turn: nothing to stop, so Retry says so.
+        with patch("services.agent_providers.QUIET_SECONDS", 0):
+            self.sidebar.refresh()
+            self.assertIsNotNone(self.sidebar.state["quiet"])
+            self.sidebar._on_command(
+                {"action": "retry_reply", "context": self.sidebar._context}
+            )
+        self.assertIn("couldn't be asked to stop", self.sidebar.state["error"])
+        # A retry that doesn't stop the reply in time closes the chat, with why.
+        chat = self.manager.chats[task]
+        chat["retry"], chat["retry_at"] = chat["current"], 0.0
+        self.manager._check_quiet()
+        self.assertNotIn(task, self.manager.chats)
+        self.assertIn("didn't answer, nor stop when asked", self.manager.status(task))
+
     def test_the_chats_total_and_agent_activity_agree(self):
         # Round 7: Codex 139k in Agent Activity, 261k in the sidebar. The
         # last call's usage came after its turn ended: the sidebar showed it

@@ -775,6 +775,11 @@ window.steedUI = {focus() {
   // that reports a cost. Don't ask is the default.
   visible("usage-ask", !!used.cost);
   $("usage").title = next.usage ? `What ${next.agent_name || "the agent"} reported this chat used so far. It comes out of ${next.billed} (${plan ? "its usage limits" : used.billed ? "billed as you go" : "your plan's limits, or your bill if you pay as you go"}), not from Steed, which doesn't estimate it. Click for more.` : "";
+  // A reply with no sign of life for a while: said plainly, with Retry and
+  // Stop (round 11: "Codex is thinking…" for 40+ seconds, nothing else).
+  visible("quiet", !!next.quiet);
+  text("quiet-title", next.quiet ? next.quiet.title : "");
+  text("quiet-text", next.quiet ? next.quiet.text : "");
   // Past the amount you chose: the chat waits for your word.
   visible("cost-held", !!next.cost_held);
   text("cost-held-title", next.cost_held ? `This chat has used ${next.cost_held.spent}` : "");

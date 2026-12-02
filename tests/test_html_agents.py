@@ -150,6 +150,47 @@ class HtmlAgentTests(unittest.TestCase):
             [0, True, "none"],
         )
 
+    def test_a_quiet_reply_says_so_with_retry_and_stop(self):
+        # Round 11 (power): "Codex is thinking…" for 40+ seconds and nothing
+        # else; a reply with no sign of life now says so, with what to do.
+        window, sidebar = self.loaded()
+        providers = window.profile_manager.registry.agent_providers
+        self.connect_task(sidebar)
+        self.wait_for(lambda: self.value(sidebar, "state.active"))
+        self.assertTrue(self.value(sidebar, "$('quiet').hidden"))
+        with (
+            patch.object(providers, "quiet", return_value=60, create=True),
+            patch.object(providers, "retry", return_value=True, create=True) as retry,
+            patch.object(
+                providers, "stop_reply", return_value=True, create=True
+            ) as stop,
+        ):
+            sidebar.refresh()
+            self.wait_for(lambda: self.value(sidebar, "!$('quiet').hidden"))
+            self.assertEqual(
+                self.value(sidebar, "$('quiet-title').textContent"),
+                "The agent isn't answering",
+            )
+            self.assertIn(
+                "It may still be working, or its service may be stuck.",
+                self.value(sidebar, "$('quiet-text').textContent"),
+            )
+            self.assertEqual(
+                self.value(
+                    sidebar,
+                    "[...$('quiet').querySelectorAll('button')].map(b => b.textContent)",
+                ),
+                ["Retry", "Stop"],
+            )
+            self.value(sidebar, "$('quiet').querySelector('button').click(); true")
+            self.wait_for(lambda: retry.called)
+            self.value(
+                sidebar, "$('quiet').querySelectorAll('button')[1].click(); true"
+            )
+            self.wait_for(lambda: stop.called)
+        retry.assert_called_once_with(sidebar.state["task_id"])
+        stop.assert_called_once_with(sidebar.state["task_id"])
+
     def test_pages_read_in_a_private_window_link_to_the_steps(self):
         # Round 11 (ai): "Claude Code read books.toscrape.com in a private
         # window" showed no way to see which pages.
@@ -185,7 +226,8 @@ class HtmlAgentTests(unittest.TestCase):
         )
         with patch.object(sidebar, "open_details") as opened:
             self.value(
-                sidebar, "document.querySelector('.message.note .note-link').click(); true"
+                sidebar,
+                "document.querySelector('.message.note .note-link').click(); true",
             )
             self.wait_for(lambda: opened.called)
         opened.assert_called_once_with("Steps")
@@ -1150,7 +1192,9 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertIn(
             "count toward its usage limits, with no price per question", detail
         )
-        self.assertNotIn("$", detail + self.value(sidebar, "$('usage-text').textContent"))
+        self.assertNotIn(
+            "$", detail + self.value(sidebar, "$('usage-text').textContent")
+        )
         self.assertIn("its usage limits", self.value(sidebar, "$('usage').title"))
         # Nothing to ask before: no cost is reported to pass.
         self.assertTrue(self.value(sidebar, "$('usage-ask').hidden"))

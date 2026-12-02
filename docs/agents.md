@@ -719,6 +719,21 @@ anything, the card ends with **Last agent update HH:MM:SS**, a transport fact
 only. Messages the agent never read from a stopped chat show as **Not read by
 agent**.
 
+A reply with no sign of life for 45 seconds (nothing from the agent at all,
+not a word of its reply, a step or a tool call, and nothing in the chat's
+journal) says so plainly: the card reads **Codex isn't answering**, and a
+notice says "Nothing has come from Codex since 02:58:50. It may still be
+working, or its service may be stuck." with **Retry** and **Stop**. Retry
+stops that reply and sends your message again (the chat stays; a reply that
+doesn't stop within 15 seconds closes the chat instead, with why, and
+**Continue this chat** carries on where it was saved); Stop ends the reply
+and keeps the chat. Nothing shows while it waits for you (a question, an
+approval, Pause All Agents, the cost you chose to be asked at). Round 11's
+Codex chat that never answered had sent its request and got its service's
+first response, then nothing at all came back for minutes (its session log
+shows no reasoning, text or error); Codex itself only retries a silent
+stream after five minutes, so Steed says so sooner.
+
 When the agent is not signed in (Claude Code's "Not logged in · Please run
 /login", Codex's expired sign-in, an ACP agent's "authentication required"),
 the card says so, **Claude Code isn't signed in**, with how to sign in: run

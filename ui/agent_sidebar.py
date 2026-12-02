@@ -798,6 +798,9 @@ class AgentSidebar(QDockWidget):
             "switch_to": self.use_other_agent,
             "dismiss_note": self.dismiss_note,
             "keep_going": self.keep_going,
+            # A reply that went quiet: ask again, or stop it (the chat stays).
+            "retry_reply": lambda: self._reply_action("retry"),
+            "stop_reply": lambda: self._reply_action("stop_reply"),
             # Ask me before it passes an amount…: the one place for both
             # spending amounts, Settings → Agents → Spending.
             "spending": lambda: self.browser_window._open_settings(
@@ -927,6 +930,8 @@ class AgentSidebar(QDockWidget):
             "billed": "",
             # Past the amount you chose to be asked at: the chat waits for you.
             "cost_held": None,
+            # A reply with no sign of life for a while: {"title", "text"}.
+            "quiet": None,
             "ended": False,
             "can_continue": False,
             "agent_name": "",
@@ -1380,6 +1385,10 @@ class AgentSidebar(QDockWidget):
             billed=BILLING.get(used.billing) or whose_account(self.chat_agent(task_id)),
             cost_held=self._cost_held(task_id),
         )
+        quiet = self._quiet(task_id, counts["pending"], state["agent_name"])
+        if quiet is not None:
+            state["activity"] = {**state["activity"], "title": quiet["title"]}
+        state["quiet"] = quiet
         self._state = state
 
     def _with_reads(self, task_id, messages):
@@ -1707,6 +1716,47 @@ class AgentSidebar(QDockWidget):
             return None
         spent, limit = held
         return {"spent": dollars(spent), "limit": dollars(limit)}
+
+    def _quiet(self, task_id, pending, name):
+        """A reply with no sign of life from its agent for a while (round
+        11: "Codex is thinking…" for 40+ seconds, nothing else said): what
+        the chat says, plainly, with Retry and Stop; None otherwise (or
+        while it waits for you to answer something)."""
+        quiet = getattr(self.providers, "quiet", lambda _task: None)(task_id)
+        if quiet is None or pending:
+            return None
+        requests = getattr(getattr(self.service, "tab_reading", None), "requests", {})
+        if any(
+            key[0] == task_id and (request or {}).get("state") == "awaiting_approval"
+            for key, request in list(requests.items())
+        ):
+            return None  # It waits for you to say whether it may read a page.
+        since = time.strftime("%H:%M:%S", time.localtime(time.time() - quiet))
+        name = "the agent" if name in ("", "Agent") else name
+        return {
+            "title": f"{name[:1].upper()}{name[1:]} isn't answering",
+            "text": (
+                f"Nothing has come from {name} since {since}. It may still be "
+                "working, or its service may be stuck. Retry asks again; Stop "
+                "ends this reply and keeps the chat."
+            ),
+        }
+
+    def _reply_action(self, action):
+        """Retry or Stop on a reply that went quiet."""
+        task_id = self._task_id
+        act = getattr(self.providers, action, None)
+        if task_id is None or act is None:
+            return
+        if not act(task_id):
+            name = self.state.get("agent_name") or "The agent"
+            self._error = (
+                f"{name} couldn't be asked to stop this reply. Stop chat ends the "
+                "chat; your messages stay."
+            )
+        else:
+            self._error = ""
+        self.refresh()
 
     def keep_going(self):
         """The chat past your cost amount carries on (until it has spent as

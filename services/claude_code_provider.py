@@ -809,6 +809,8 @@ class ClaudeCodeProvider(AgentProvider):
 
     def _read(self):
         self.buffer.extend(bytes(self.process.read(LINE_LIMIT + 1)))
+        if self.buffer and not self.stopped:
+            self.alive.emit()  # Claude Code said something: not stuck.
         context = "message"
         try:
             while b"\n" in self.buffer and not self.stopped:
