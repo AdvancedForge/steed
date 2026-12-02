@@ -49,6 +49,7 @@ const ICONS = {
   import: 'M12 3v12M7 10l5 5 5-5M4 15v5h16v-5',
   shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
   lock: 'M6 11h12v10H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11',
+  unlocked: 'M6 11h12v10H6zM8.5 11V7.5a3.5 3.5 0 0 1 6.8-1.2',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   exit: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4.5 4.5',

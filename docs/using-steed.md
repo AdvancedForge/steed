@@ -1001,6 +1001,12 @@ browsing data):
   list. Incognito windows get it too. Some sites may misbehave; it applies to
   pages loaded afterwards.
 
+The site menu (the lock, or the icon before the address) opens with a header
+block that says how the page is protected, each line with its icon: whether
+the connection is secure, how many ads and trackers were blocked on the page
+(or why none were), and fingerprinting protection when it is on. Its
+switches follow.
+
 The site menu's **Forget this site when its tabs close** deletes the site's
 cookies (it and its subdomains) when its last tab in the profile closes or
 moves to another site, along with everything else it stores.

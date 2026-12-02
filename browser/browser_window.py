@@ -8487,18 +8487,32 @@ class BrowserWindow(QMainWindow):
         name = tab.url().host() or host
         menu.setTitle(name)
         menu.setProperty("steed_plain", True)
-        # First: whether anyone can listen in.
+        # First: whether anyone can listen in, then how this page is
+        # protected (as Firefox's shield says it): a header block of status
+        # lines with their icons, at full strength (as greyed-out rows they
+        # read as disabled: design review), then the switches.
         heading = menu.addAction(
             "Connection is secure" if secure else "Connection is not secure"
         )
         heading.setEnabled(False)
+        heading.setProperty("steed_header", True)
+        heading.setProperty("steed_icon", "lock" if secure else "unlocked")
+        heading.setProperty("steed_tone", "good" if secure else "warn")
+        blocker = self.adblock
+        for line in self._protection_lines(tab):
+            status = menu.addAction(line)
+            status.setEnabled(False)
+            status.setProperty("steed_header", True)
+            status.setProperty("steed_icon", "shield")
+            if line[:1].isdigit() or line.startswith("Fingerprinting"):
+                status.setProperty("steed_tone", "good")
+        menu.addSeparator()
         if secure:
             menu.addAction("Certificate…").triggered.connect(
                 lambda: self._show_certificate(name, tab.url().port(443))
             )
-        # How this page is protected, as Firefox's shield says it, with its
-        # switch: ad blocking on this site, on or off (the page loads again).
-        blocker = self.adblock
+        # The protection's switch: ad blocking on this site, on or off (the
+        # page loads again).
         if blocker.applies_now():
             here = menu.addAction("Block ads and trackers here")
             here.setCheckable(True)
@@ -8508,8 +8522,6 @@ class BrowserWindow(QMainWindow):
                 "doesn't work with blocking. The page loads again."
             )
             here.toggled.connect(lambda on: self._set_site_adblock(tab, on))
-        for line in self._protection_lines(tab):
-            menu.addAction(line).setEnabled(False)
         menu.addSeparator()
         for key, label in site_settings.LABELS.items():
             text = (
