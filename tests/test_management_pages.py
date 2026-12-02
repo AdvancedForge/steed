@@ -914,6 +914,52 @@ class ManagementPageTests(unittest.TestCase):
         )
         self.assertFalse(self.value(host, f"!!{state}.querySelector('button')"))
 
+    def test_bookmarks_line_up_their_addresses_and_folders_open_with_a_chevron(self):
+        # Design review: a bookmark's address sat under its icon, not its
+        # name; a "−" box opened folders; "Unfiled" named those in none.
+        window = self.window()
+        pages = window.profile_manager.registry.start_pages
+        profile = window.profile_manager.current_profile_name
+        pages.add_bookmark(profile, "https://loose.example/", "Loose")
+        window, tab, host = self.opened("bookmarks")
+        sub = "document.querySelector('.row-sub')"
+        self.wait_for(lambda: self.value(host, "!!" + sub))
+        self.assertEqual(
+            self.value(host, sub + ".textContent"), "https://loose.example/"
+        )
+        title = "document.querySelector('.row-title')"
+        # Where each line's text starts.
+        starts = (
+            "(node => { const r = document.createRange(); r.selectNodeContents(node);"
+            " return r.getBoundingClientRect().left; })"
+        )
+        self.assertAlmostEqual(
+            self.value(host, f"{starts}({sub})"),
+            self.value(host, f"{starts}({title})"),
+            delta=1,
+        )
+        self.assertEqual(self.value(host, f"getComputedStyle({sub}).fontSize"), "12px")
+        self.assertNotEqual(
+            self.value(host, f"getComputedStyle({sub}).color"),
+            self.value(host, f"getComputedStyle({title}).color"),
+        )
+        folders = "[...document.querySelectorAll('tbody tr:not([draggable])')]"
+        self.assertIn(
+            "Other bookmarks (1)",
+            self.value(host, folders + ".map(r => r.textContent)"),
+        )
+        chevron = "document.querySelector('.row-disclosure')"
+        self.assertEqual(self.value(host, chevron + ".textContent"), "")
+        self.assertEqual(
+            self.value(host, chevron + ".getAttribute('aria-expanded')"), "true"
+        )
+        self.value(host, chevron + ".click(); true")
+        self.wait_for(
+            lambda: (
+                self.value(host, chevron + ".getAttribute('aria-expanded')") == "false"
+            )
+        )
+
     def test_closing_a_page_in_the_settings_tab_goes_back_to_settings(self):
         window, tab, host = self.opened("settings")
         self.from_settings(host, "tab-groups")

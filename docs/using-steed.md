@@ -165,13 +165,15 @@ star is filled on pages you have bookmarked
 (a bookmark of theguardian.com that lands on /international), and Steed says
 when one is saved. **Bookmarks and History →
 Manage Bookmarks** shows your folders on the left, as in Chrome (All
-bookmarks, each folder with a folder inside another under it, then Unfiled,
+bookmarks, each folder with a folder inside another under it, then Other
+bookmarks (those in no folder),
 each with how many bookmarks it holds) and the chosen folder's bookmarks
-beside them, each with its site's icon; it searches names/addresses/folders,
+beside them, each with its site's icon and its address under its name (a
+chevron opens or closes a folder); it searches names/addresses/folders,
 moves a bookmark into a folder when you drag it onto one (or with its
 right-click **Move to Folder**), and edits names,
 addresses and folder labels while preserving bookmark IDs. Type a new folder name
-when saving/editing; an empty folder means Unfiled. Changes from another window
+when saving/editing; an empty folder means Other bookmarks. Changes from another window
 refresh the manager. New Tab shows the first 24 bookmarks with **Manage all**.
 
 **Bookmarks bar.** It shows your

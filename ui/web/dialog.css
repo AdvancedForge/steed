@@ -111,7 +111,21 @@ tbody tr:first-child.row-heading th { padding-top: 10px; }
 .table-wrap.empty .table-paging { justify-content: center; border-top: 0; padding: 26px 12px; }
 .table-wrap.empty .row-count { flex: none; font-size: var(--text-sm); }
 
-/* ---- Lists: row actions, empty states, timelines ---- */
+/* ---- Lists: two-line rows, disclosure, row actions, empty states ---- */
+/* A row of two lines (a bookmark's name, then its address): the second at
+   12px in the secondary ink, lined up under the first, past the icon. */
+.row-title { display: inline; }
+.row-sub { display: block; margin-top: 1px; font-size: var(--text-xs); color: var(--text-secondary); white-space: pre-wrap; overflow-wrap: anywhere; }
+td:has(> .row-icon) > .row-sub { padding-left: 27px; }
+/* A folder's disclosure chevron (turned down while open); a row with none
+   beside rows with one keeps their line. */
+.row-disclosure { display: inline-grid; place-items: center; width: 20px; height: 20px; min-height: 20px; padding: 0; margin: 0 4px 0 -4px; vertical-align: -5px;
+  border: 0; border-radius: var(--radius-chip); background: transparent; color: var(--text-tertiary); }
+.row-disclosure:hover:enabled { background: var(--soft); color: var(--ink); border: 0; }
+.row-disclosure svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
+  transition: transform var(--motion-micro) var(--ease-enter); }
+.row-disclosure[aria-expanded=true] svg { transform: rotate(90deg); }
+td.leaf { padding-left: calc(var(--space) + 20px); }
 /* What a row offers, as it is pointed at or has the keyboard: in place,
    so nothing appears below or moves (History's Open, Copy, Remove). */
 td.row-actions { width: 1%; white-space: nowrap; text-align: right; padding-top: 0; padding-bottom: 0; vertical-align: middle; }

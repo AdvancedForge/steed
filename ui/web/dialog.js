@@ -227,10 +227,24 @@ function update(entry, node) {
           // A folder inside a folder sits under it.
           if (row.depth > 0) td.style.paddingInlineStart = (12 + 18 * Math.min(row.depth, 12)) + 'px';
           if (row.checkable) { const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = row.checked; checkbox.onclick = event => { event.stopPropagation(); send('check', checkbox.checked); }; td.append(checkbox); }
-          if (row.expandable) { const button = document.createElement('button'); button.textContent = row.expanded ? '−' : '+'; button.className = 'row-button'; button.onclick = event => { event.stopPropagation(); send('expand'); }; td.append(button); }
+          // A disclosure chevron, turned down while open (a "−" box read as
+          // a control of its own: design review).
+          if (row.expandable) {
+            const button = document.createElement('button'); button.type = 'button'; button.className = 'row-disclosure';
+            button.setAttribute('aria-expanded', row.expanded); button.setAttribute('aria-label', row.expanded ? 'Close folder' : 'Open folder');
+            button.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5"/></svg>';
+            button.onclick = event => { event.stopPropagation(); send('expand'); }; td.append(button);
+          } else if (node.rows.some(item => item.expandable)) td.classList.add('leaf');
           if (node.reorder) for (const [label, direction] of [['↑', -1], ['↓', 1]]) { const button = document.createElement('button'); button.className = 'row-button'; button.textContent = label; button.onclick = event => { event.stopPropagation(); send('move', direction); }; td.append(button); }
         }
-        td.append(document.createTextNode(text));
+        // A list's row of two lines (a bookmark's name, then its address):
+        // the second smaller and quieter, under the first, past the icon.
+        const lines = !node.headers.length ? text.split('\n') : [text];
+        if (lines.length > 1) {
+          const title = document.createElement('span'); title.className = 'row-title'; title.textContent = lines[0];
+          const sub = document.createElement('span'); sub.className = 'row-sub'; sub.textContent = lines.slice(1).join('\n');
+          td.append(title, sub);
+        } else td.append(document.createTextNode(text));
         // Its whole text, where the cell shows only part (on hover).
         if (row.tips?.[index]) td.title = row.tips[index];
         // Only genuinely long values (addresses, paths) may break mid-word.
