@@ -212,6 +212,38 @@ class MediaTests(unittest.TestCase):
         self.wait(lambda: bar.media_btn.text() == "Paused")
         self.assertTrue(bar.media_btn.toolTip().startswith("Paused: The Dreamer"))
 
+    def test_paused_media_settles_to_its_play_icon_alone(self):
+        # Everyday review, round 12: a "Paused" pill stayed in the toolbar
+        # for a video stopped long before. Paused a while, or in a tab behind
+        # the one shown, it is the play icon alone, as Chrome's media button.
+        from browser.browser_window import MEDIA_PAUSED_QUIET
+
+        tab = self.playing_tab()
+        bar = self.window.address_bar
+        button = bar.media_btn
+        self.media.toggle()
+        self.wait(lambda: not self.media.playing)
+        self.wait(lambda: button.text() == "Paused")
+        self.assertTrue(self.window._media_quiet_timer.isActive())
+        # Another tab in front: its icon alone, still there to resume it.
+        other = self.window._new_tab(url="about:blank", return_tab=True)
+        self.assertIs(self.window.tabs[self.window.current_tab_index], other)
+        self.assertEqual(button.text(), "")
+        self.assertFalse(button.isHidden())
+        self.assertFalse(button.icon().isNull())
+        self.assertTrue(button.toolTip().startswith("Paused: Player"))
+        # Back on its tab: "Paused", until it has been paused a while.
+        self.window._switch_tab(self.window.tabs.index(tab))
+        self.assertEqual(button.text(), "Paused")
+        self.media.paused_since -= MEDIA_PAUSED_QUIET
+        self.window._media_quiet_timer.timeout.emit()
+        self.assertEqual(button.text(), "")
+        # Playing again: what plays.
+        self.media.play()
+        self.wait(lambda: self.media.playing)
+        self.wait(lambda: button.text() == "Player")
+        self.assertIsNone(self.media.paused_since)
+
     def test_the_mini_player_keeps_you_on_the_tab_and_selecting_it_brings_it_back(
         self,
     ):

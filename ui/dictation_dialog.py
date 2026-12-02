@@ -111,6 +111,7 @@ class DictationDialog(QDialog):
         self.test = QPushButton("Test microphone")
         self.test.clicked.connect(self._test)
         save = QPushButton("Save")
+        save.setProperty("primary", True)  # Enter in a field saves.
         save.clicked.connect(self.save)
         close = QPushButton("Close")
         close.clicked.connect(self.reject)

@@ -1,5 +1,7 @@
 let state = null, bridge = null, sequence = 0, context = null, seen = new Set(), placed = false;
 const nodes = new Map(), $ = id => document.getElementById(id);
+// What a dragged row carries: its token, for the list it is dropped on.
+const ROW_TYPE = 'application/x-steed-row';
 function command(action, id, value, extra = {}) {
   if (!bridge || !state) return;
   bridge.dispatch(JSON.stringify({generation: STEED_GENERATION, context, sequence: ++sequence, action, id, value, ...extra}));
@@ -160,6 +162,24 @@ function update(entry, node) {
         if (opens && (event.ctrlKey || event.metaKey)) return;
         if (opens && event.shiftKey) send('open', 'window'); else send('activate');
       };
+      // A row that drags (a bookmark) onto a row of a list that takes it (a
+      // folder in the bookmark manager).
+      if (node.drags) {
+        tr.draggable = true;
+        tr.ondragstart = event => { event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData(ROW_TYPE, row.id); tr.classList.add('dragging'); };
+        tr.ondragend = () => tr.classList.remove('dragging');
+      }
+      if (node.drops) {
+        const carried = event => event.dataTransfer?.types.includes(ROW_TYPE);
+        tr.ondragover = event => { if (!carried(event)) return; event.preventDefault(); event.dataTransfer.dropEffect = 'move'; tr.classList.add('drop-into'); };
+        tr.ondragleave = () => tr.classList.remove('drop-into');
+        tr.ondrop = event => {
+          tr.classList.remove('drop-into');
+          const source = carried(event) ? event.dataTransfer.getData(ROW_TYPE) : '';
+          if (!/^[0-9a-f]{24}$/.test(source)) return;
+          event.preventDefault(); send('drop', null, false, {source});
+        };
+      }
       if (opens) {
         tr.onmousedown = event => { if (event.button === 1) event.preventDefault(); };
         tr.onauxclick = event => { if (event.button === 1) { event.preventDefault(); send('open', how(event)); } };
@@ -189,6 +209,8 @@ function update(entry, node) {
         // The row's icon (a file's kind, a page's site), where the list has them.
         if (index === (node.icon_column || 0) && row.icon && node.icons?.[row.icon]) { const icon = document.createElement('img'); icon.className = 'row-icon'; icon.alt = ''; icon.src = node.icons[row.icon]; td.append(icon); }
         if (index === 0) {
+          // A folder inside a folder sits under it.
+          if (row.depth > 0) td.style.paddingInlineStart = (12 + 18 * Math.min(row.depth, 12)) + 'px';
           if (row.checkable) { const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = row.checked; checkbox.onclick = event => { event.stopPropagation(); send('check', checkbox.checked); }; td.append(checkbox); }
           if (row.expandable) { const button = document.createElement('button'); button.textContent = row.expanded ? '−' : '+'; button.className = 'row-button'; button.onclick = event => { event.stopPropagation(); send('expand'); }; td.append(button); }
           if (node.reorder) for (const [label, direction] of [['↑', -1], ['↓', 1]]) { const button = document.createElement('button'); button.className = 'row-button'; button.textContent = label; button.onclick = event => { event.stopPropagation(); send('move', direction); }; td.append(button); }

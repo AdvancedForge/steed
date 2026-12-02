@@ -184,6 +184,79 @@ class TabStripTests(unittest.TestCase):
         members = [i for i, tab in enumerate(window.tabs) if tab.group == "Shopping"]
         self.assertEqual(members, list(range(members[0], members[0] + 3)))
 
+    def test_a_tab_dropped_on_a_groups_tab_joins_the_group(self):
+        # Everyday review, round 12: a tab dragged onto the one tab of a
+        # group stayed out of it. Dropped on a group's tab it joins, as in
+        # Chrome; dropped before the group's first tab it stays outside.
+        window = self.window
+        for _ in range(3):
+            window._new_tab(url="about:blank")
+        self.settle(len(window.tabs))
+        window._set_tab_group_existing(1, "News")
+        self.wait(lambda: self.js("!!document.querySelector('.tab.grouped')"))
+        member, loose = window.tabs[1], window.tabs[3]
+        ids = [record["id"] for record in self.strip.records]
+
+        def drop(source, target, after):
+            edge = "box.right - 3" if after else "box.left + 3"
+            return self.js(
+                "(() => { const q = id => document.querySelector("
+                "'.tab[data-id=\"' + id + '\"]');"
+                f" const tab = q('{source}'), on = q('{target}');"
+                " const box = on.getBoundingClientRect();"
+                f" const x = {edge}, y = box.top + box.height / 2;"
+                " const data = new DataTransfer();"
+                " const fire = (node, type) => node.dispatchEvent(new DragEvent(type,"
+                " {bubbles: true, cancelable: true, dataTransfer: data,"
+                " clientX: x, clientY: y}));"
+                " fire(tab, 'dragstart'); fire(on, 'dragover'); fire(on, 'drop');"
+                " fire(tab, 'dragend'); return true; })()"
+            )
+
+        drop(ids[3], ids[1], after=False)  # Before the group's first tab.
+        self.wait(lambda: window.tabs.index(loose) == 1)
+        self.app.processEvents()
+        self.assertIsNone(loose.group)
+        drop(ids[3], ids[1], after=True)  # On the group's tab.
+        self.wait(lambda: loose.group == "News")
+        self.assertEqual(window.tabs.index(loose), window.tabs.index(member) + 1)
+
+    def test_side_tabs_show_where_a_group_ends_in_its_names_casing(self):
+        # Power review, round 12: a group of one tab in side tabs looked as
+        # if it held the four tabs under it, and "OSes" read "OSES".
+        window = self.window
+        for _ in range(3):
+            window._new_tab(url="about:blank")
+        window.set_side_tabs(True)
+        self.settle(len(window.tabs))
+        window._set_tab_group_existing(1, "OSes")
+        self.wait(
+            lambda: self.js(
+                "!!document.querySelector('.strip.vertical .group-chip')"
+                " && !!document.querySelector('.tab.group-end')"
+            )
+        )
+        look = json.loads(
+            self.js(
+                "JSON.stringify((() => {"
+                " const chip = document.querySelector('.group-chip');"
+                " return {name: chip.innerText.trim(),"
+                " transform: getComputedStyle(chip).textTransform,"
+                " tabs: [...document.querySelectorAll('.tab')].map(t => ({"
+                " grouped: t.classList.contains('grouped'),"
+                " end: t.classList.contains('group-end'),"
+                " gap: getComputedStyle(t).marginBottom,"
+                " fill: getComputedStyle(t).backgroundColor}))}; })())"
+            )
+        )
+        self.assertEqual(look["name"], "OSes")
+        self.assertEqual(look["transform"], "none")
+        member, below = look["tabs"][1], look["tabs"][2]
+        self.assertTrue(member["grouped"] and member["end"])
+        self.assertEqual(member["gap"], "8px")  # The group closes here.
+        self.assertFalse(below["grouped"] or below["end"])
+        self.assertNotEqual(member["fill"], below["fill"])  # Its colour's tint.
+
     def test_clicks_select_and_close_real_tabs(self):
         self.window._new_tab(url="about:blank")
         self.window._new_tab(url="about:blank")

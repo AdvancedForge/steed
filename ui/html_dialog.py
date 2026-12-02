@@ -30,6 +30,7 @@ from PyQt6.QtWidgets import (
     QLabel,
     QLineEdit,
     QListWidget,
+    QListWidgetItem,
     QPlainTextEdit,
     QPushButton,
     QScrollArea,
@@ -40,6 +41,7 @@ from PyQt6.QtWidgets import (
     QTabWidget,
     QTextEdit,
     QTreeWidget,
+    QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -48,7 +50,7 @@ from browser import webengine
 from ui.html_surface import HtmlSurface
 from ui.interface_mode import native
 
-ROLES = ("quote", "note", "card", "warning", "result")
+ROLES = ("quote", "note", "card", "warning", "result", "panes")
 # A table row that heads the rows under it (History's Today, Yesterday…): its
 # first cell spans the row, and it is never selected.
 HEADING_ROLE = Qt.ItemDataRole.UserRole + 41
@@ -332,9 +334,12 @@ class HtmlDialog(QDialog):
         else:
             self.reject()
 
-    def _press_default(self):
+    def _press_default(self, field=None):
         """Enter in a field also presses the dialog's default button (else
-        its first OK-like button), as in a native dialog."""
+        its first OK-like button, else its one main button when the field
+        has no Enter of its own), as in a native dialog. Enter did nothing
+        in small dialogs whose main button was neither (power review, round
+        12)."""
         if self.closed or sip.isdeleted(self.source):
             return
         shown = [b for b in self.source.findChildren(QPushButton) if not b.isHidden()]
@@ -352,6 +357,13 @@ class HtmlDialog(QDialog):
                 )
                 if chosen is not None:
                     break
+        if (
+            chosen is None
+            and field is not None
+            and not field.receivers(field.returnPressed)
+        ):
+            main = [b for b in shown if b.property("primary")]
+            chosen = main[0] if len(main) == 1 else None
         if chosen is not None and chosen.isEnabled():
             chosen.click()
 
@@ -553,6 +565,8 @@ class HtmlDialog(QDialog):
             )
         elif isinstance(widget, (QListWidget, QTableWidget, QTreeWidget)):
             rows = []
+            # How deep each row of a tree is (folders inside folders).
+            depths = []
             if isinstance(widget, QListWidget):
                 items = [widget.item(i) for i in range(widget.count())]
                 headers = []
@@ -567,14 +581,15 @@ class HtmlDialog(QDialog):
             else:
                 items = []
 
-                def visit(parent):
+                def visit(parent, depth):
                     for i in range(parent.childCount()):
                         item = parent.child(i)
                         items.append(item)
+                        depths.append(depth)
                         if item.isExpanded():
-                            visit(item)
+                            visit(item, depth + 1)
 
-                visit(widget.invisibleRootItem())
+                visit(widget.invisibleRootItem(), 0)
                 headers = [
                     widget.headerItem().text(i) for i in range(widget.columnCount())
                 ]
@@ -601,7 +616,7 @@ class HtmlDialog(QDialog):
                 self.table_offsets.get(key, 0), max(0, (len(items) - 1) // 500 * 500)
             )
             self.table_offsets[key] = offset
-            for item in items[offset : offset + 500]:
+            for position, item in enumerate(items[offset : offset + 500], offset):
                 if item is None or (hasattr(item, "isHidden") and item.isHidden()):
                     continue
                 if isinstance(widget, QTableWidget):
@@ -660,6 +675,7 @@ class HtmlDialog(QDialog):
                         "expanded": item.isExpanded()
                         if isinstance(widget, QTreeWidget)
                         else False,
+                        "depth": depths[position] if position < len(depths) else 0,
                     }
                 )
             node.update(
@@ -680,6 +696,11 @@ class HtmlDialog(QDialog):
                 # Rows that open somewhere (bookmarks): a middle-click or
                 # Ctrl+click opens one in a new tab ("open" with how).
                 opens=hasattr(widget, "open_as"),
+                # Rows that can be dragged (the "drags" property: bookmarks)
+                # onto the rows of a list that takes them (one with a
+                # "received" signal: the manager's folders).
+                drags=bool(widget.property("drags")),
+                drops=hasattr(widget, "received"),
             )
         elif isinstance(widget, QDialogButtonBox):
             node.update(
@@ -872,7 +893,7 @@ class HtmlDialog(QDialog):
                 obj.click()
             elif action == "enter" and isinstance(obj, QLineEdit):
                 obj.returnPressed.emit()
-                self._press_default()
+                self._press_default(obj)
             elif (
                 action == "enter"
                 and isinstance(obj, QComboBox)
@@ -929,6 +950,7 @@ class HtmlDialog(QDialog):
                 "move",
                 "menu",
                 "open",
+                "drop",
             ) and isinstance(obj, (QListWidget, QTableWidget, QTreeWidget)):
                 item = self.objects.get(command.get("item"))
                 if item is None or sip.isdeleted(item):
@@ -999,6 +1021,26 @@ class HtmlDialog(QDialog):
                         | QItemSelectionModel.SelectionFlag.ClearAndSelect,
                     )
                     obj.open_as.emit(item, value)
+                elif action == "drop" and hasattr(obj, "received"):
+                    # A row of a list that drags (a bookmark) dropped on this
+                    # row (a folder).
+                    source = self.objects.get(command.get("source"))
+                    if source is None or sip.isdeleted(source):
+                        raise ValueError("This row changed. Drag it again.")
+                    owner = (
+                        source.listWidget()
+                        if isinstance(source, QListWidgetItem)
+                        else source.treeWidget()
+                        if isinstance(source, QTreeWidgetItem)
+                        else None
+                    )
+                    if (
+                        owner is None
+                        or not owner.property("drags")
+                        or not owner.isVisibleTo(self.source)
+                    ):
+                        raise ValueError("This row can't be moved there.")
+                    obj.received.emit(item, source)
                 elif action in ("select", "activate"):
                     flag = QItemSelectionModel.SelectionFlag.Rows | (
                         QItemSelectionModel.SelectionFlag.Toggle

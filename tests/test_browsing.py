@@ -250,6 +250,34 @@ class BrowsingTests(unittest.TestCase):
         self.assertIsNone(window.split_pair)
         self.assertFalse(button.isVisible())
 
+    def test_side_tabs_menu_says_below_not_to_the_right(self):
+        # Power review, round 12: with tabs on the side the tab menu still
+        # said "New Tab to the Right".
+        window = self.window
+        window._new_tab(url="about:blank")
+
+        def labels():
+            with patch.object(window, "_show_html_menu") as shown:
+                window._show_tab_menu(0, QPoint(10, 10))
+            return [a.text() for a in shown.call_args.args[0].actions()]
+
+        self.assertIn("New Tab to the Right", labels())
+        self.assertIn("Close Tabs to the Right", labels())
+        window.set_side_tabs(True)
+        self.assertTrue(window.tab_bar.vertical)
+        shown = labels()
+        self.assertIn("New Tab Below", shown)
+        self.assertIn("Close Tabs Below", shown)
+        self.assertFalse([text for text in shown if "Right" in text])
+        before = len(window.tabs)
+        with patch.object(window, "_show_html_menu") as menu:
+            window._show_tab_menu(0, QPoint(10, 10))
+        next(
+            a for a in menu.call_args.args[0].actions() if a.text() == "New Tab Below"
+        ).trigger()
+        self.assertEqual(len(window.tabs), before + 1)
+        self.assertEqual(window.current_tab_index, 1)
+
     def test_a_split_side_in_the_mini_player_stays_there(self):
         window = self.window
         left, right = self.open("/left"), self.open("/right")

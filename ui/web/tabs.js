@@ -146,6 +146,7 @@ function tabNode(tab, siteColor) {
   }
   if (tab.group && state.appearance.grouping === "manual") {
     node.classList.add("grouped");
+    node.dataset.group = tab.group;
     node.style.setProperty("--group", tab.group_color);
   }
   if (siteColor) node.style.setProperty("--site", siteColor);
@@ -322,6 +323,13 @@ function render(next) {
       nodes.push(keptTabNode(tab, site));
     }
   }
+  // The last tab shown of each group: side tabs close the group after it, so
+  // the tabs below read as outside it.
+  nodes.forEach((node, i) => {
+    const next = nodes[i + 1];
+    node.classList?.toggle("group-end", node.classList.contains("grouped")
+      && !(next?.classList.contains("grouped") && next.dataset.group === node.dataset.group));
+  });
   const inline = look.new_tab_button === "after_tabs";
   if (inline) {
     inlineNew.title = keyed("New tab", keys.new_tab);
@@ -656,7 +664,14 @@ document.addEventListener("drop", event => {
   const after = tab.classList.contains("drop-after");
   let to = after ? target + 1 : target;
   if (to > from) to -= 1;
+  // Dropped on a group's tab (but before its first, which is before the
+  // group): it joins the group, as in Chrome. A group of one took no tab
+  // dropped on it (everyday review, round 12).
+  const into = tab.classList.contains("grouped") && tab.dataset.group !== state.tabs[from]?.group
+    && (after || !tab.previousElementSibling?.classList.contains("group-chip")) ? tab.dataset.group : null;
   if (from >= 0 && to !== from) command("move", {id: dragged, to});
+  if (from >= 0 && into) command("group_drop", {id: dragged, group: into});
+  dragged = null;  // Landed: its dragend must not tear it off.
 });
 document.addEventListener("dragend", event => {
   // Dropped outside every tab strip: tear the tab off into a new window.

@@ -155,6 +155,26 @@ class WindowTests(unittest.TestCase):
         self.window.quit_steed()
         self.wait(lambda: not self.windows())
 
+    def test_background_tabs_from_one_page_line_up_in_click_order(self):
+        # Five links middle-clicked left to right lined up last-first
+        # (everyday and power reviews, round 12). As in Chrome, each new
+        # background tab goes after the last one opened from the same tab.
+        window = self.window
+        other = window._new_tab(url="about:blank", return_tab=True)
+        window._switch_tab(window.tabs.index(self.tab))
+        background = QWebEnginePage.WebWindowType.WebBrowserBackgroundTab
+        opened = [self.tab.page().createWindow(background) for _ in range(3)]
+        tabs = [next(t for t in window.tabs if t.page() is p) for p in opened]
+        start = window.tabs.index(self.tab)
+        self.assertEqual(window.tabs[start + 1 : start + 4], tabs)
+        self.assertIs(window.tabs[window.current_tab_index], self.tab)
+        self.assertIs(window.tabs[start + 4], other)
+        # Another tab chosen and back: the next one goes beside the page again.
+        window._switch_tab(window.tabs.index(other))
+        window._switch_tab(window.tabs.index(self.tab))
+        fresh = self.tab.page().createWindow(background)
+        self.assertIs(window.tabs[start + 1].page(), fresh)
+
     def test_closing_a_window_leaves_the_windows_it_opened(self):
         second = self.window.new_window()
         incognito = second._open_window("search")
@@ -363,6 +383,62 @@ class WindowTests(unittest.TestCase):
         window.bookmarks_bar_action.trigger()
         window._switch_tab(window.tabs.index(newtab))
         self.assertTrue(bar.isHidden())
+
+    def test_the_bookmarks_bar_shows_always_on_new_tab_only_or_never(self):
+        # Power review, round 12: the bar showed on New Tab and in incognito
+        # but not on other pages, and there was no setting for it. View →
+        # Bookmarks Bar (and the bar's right-click) offers the three choices,
+        # as Firefox does; every window follows, incognito too.
+        window, bar = self.window, self.window.bookmarks_bar
+        view = next(a.menu() for a in window.menuBar().actions() if a.text() == "View")
+        choices = next(a.menu() for a in view.actions() if a.text() == "Bookmarks Bar")
+        labels = [a.text() for a in choices.actions()]
+        self.assertEqual(
+            labels,
+            [
+                "Always Show Bookmarks Bar",
+                "Show Bookmarks Bar on New Tab Only",
+                "Never Show Bookmarks Bar",
+            ],
+        )
+
+        def ticked():
+            return [a.text() for a in choices.actions() if a.isChecked()]
+
+        self.assertEqual(ticked(), ["Show Bookmarks Bar on New Tab Only"])
+        page = window._new_tab(url="about:blank", return_tab=True)
+        newtab = window._new_tab(url="steed:newtab", return_tab=True)
+        self.wait(lambda: bar.isVisible())
+        choices.actions()[0].trigger()  # Always.
+        self.assertEqual(ticked(), ["Always Show Bookmarks Bar"])
+        window._switch_tab(window.tabs.index(page))
+        self.assertTrue(bar.isVisible())
+        incognito = window._open_window("search")
+        try:
+            self.assertTrue(incognito.bookmarks_bar.isVisible())
+            choices.actions()[2].trigger()  # Never, New Tab too, everywhere.
+            self.assertTrue(bar.isHidden())
+            self.assertTrue(incognito.bookmarks_bar.isHidden())
+            window._switch_tab(window.tabs.index(newtab))
+            self.assertTrue(bar.isHidden())
+            self.assertFalse(window.config.get("bookmarks_bar"))
+            # New Tab only, chosen: kept so, an import doesn't change it.
+            choices.actions()[1].trigger()
+            self.assertEqual(ticked(), ["Show Bookmarks Bar on New Tab Only"])
+            self.wait(lambda: bar.isVisible())
+            window.bookmarks_imported(3)
+            self.assertEqual(window.config.get("bookmarks_bar"), "newtab")
+            window._switch_tab(window.tabs.index(page))
+            self.assertTrue(bar.isHidden())
+            # Incognito follows: its New Tab shows the bar.
+            self.wait(lambda: incognito.bookmarks_bar.isVisible())
+            # The bar's own right-click offers them too.
+            menu = window._bookmarks_bar_menu()
+            self.assertIn(
+                "Never Show Bookmarks Bar", [a.text() for a in menu.actions()]
+            )
+        finally:
+            incognito.close()
 
     def test_incognito_shows_the_bookmarks_of_the_profile_it_came_from(self):
         pages = self.window.profile_manager.registry.start_pages

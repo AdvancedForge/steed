@@ -163,12 +163,17 @@ star is filled on pages you have bookmarked
 (click it to edit), also when the site sent you on from the bookmarked address
 (a bookmark of theguardian.com that lands on /international), and Steed says
 when one is saved. **Bookmarks and History →
-Manage Bookmarks** searches names/addresses/folders, filters by folder, and edits names,
+Manage Bookmarks** shows your folders on the left, as in Chrome (All
+bookmarks, each folder with a folder inside another under it, then Unfiled,
+each with how many bookmarks it holds) and the chosen folder's bookmarks
+beside them, each with its site's icon; it searches names/addresses/folders,
+moves a bookmark into a folder when you drag it onto one (or with its
+right-click **Move to Folder**), and edits names,
 addresses and folder labels while preserving bookmark IDs. Type a new folder name
 when saving/editing; an empty folder means Unfiled. Changes from another window
 refresh the manager. New Tab shows the first 24 bookmarks with **Manage all**.
 
-**Bookmarks bar.** View → **Bookmarks Bar** (`Ctrl+Shift+B`) shows your
+**Bookmarks bar.** It shows your
 bookmarks under the toolbar in every window, in the order you keep them; a
 folder is one button that opens its bookmarks, and what does not fit goes
 under **»**. As in Chrome, a click opens a bookmark in the current tab, a
@@ -176,20 +181,24 @@ middle-click or `Ctrl`+click in a new tab behind it at the end of the strip
 (with `Shift` too, in front), and `Shift`+click in a new window: on the bar,
 in its folders' menus and in the bookmark manager (where a single click
 selects, so `Shift`+`Enter` or `Shift`+double-click opens a new window, and
-right-click offers Open in New Tab and Open in New Window). Until you choose, it shows on New Tab pages only (as in Chrome and
-Firefox), so you can find it; empty, it says "Press Ctrl+D to bookmark a page"
-(its tooltip says how to show it on every page) and offers **Import
-bookmarks…**. Turned on it shows on
-every page, as it does after an import brings bookmarks in (from another
-browser, a bookmarks file or the manager's Import…); once you have turned it
-off yourself, it stays off, on New Tab too, and imports leave it off.
+right-click offers Open in New Tab and Open in New Window). When it shows is
+yours to choose, as in Firefox: View → **Bookmarks Bar** (or a right-click on
+the bar) offers **Always Show Bookmarks Bar** (`Ctrl+Shift+B` turns it on
+and off), **Show Bookmarks Bar on New Tab Only** and **Never Show Bookmarks
+Bar**, and every window follows, incognito ones too. Until you choose, it
+shows on New Tab pages only (as in Chrome and Firefox), so you can find it;
+empty, it says "Press Ctrl+D to bookmark a page" (its tooltip says how to
+show it on every page) and offers **Import bookmarks…**. An import that
+brings bookmarks in (from another browser, a bookmarks file or the manager's
+Import…) shows it on every page, until you have chosen yourself: a choice
+you made stays, whatever is imported.
 Incognito windows show the bookmarks of the profile they were opened from, to
 open there, and a bookmark you add in incognito (Ctrl+D or the star) is saved
 to that profile ("Saved to Global's bookmarks"), as Firefox keeps bookmarks
 made in private windows; incognito keeps none of its own.
 Press **Ctrl+Shift+O** to open the manager directly.
 Type in its search field and press **Enter** to open the first matching bookmark;
-the current folder filter applies. If nothing matches, the manager stays open.
+the folder chosen on the left applies. If nothing matches, the manager stays open.
 To choose a different match, focus the results list, select it with the arrow
 keys, and press **Enter** (keypad Enter also works) to open the selected bookmark.
 Select a bookmark and click **Open**, or double-click it: as in other
@@ -419,11 +428,16 @@ The menu bar has six categories, in this order:
   colours, the first group taking the accent, or one of nine). A group's chip
   wears the strip's colours with the group's as a tint, an edge and a dot;
   folded away, it shows how many tabs it holds, an arrow, and its tabs as a
-  stack behind it. Right-click a tab for New Tab to the
+  stack behind it. As in Chrome, a click on the chip folds the group away,
+  every tab of it (folding the tab in front shows the next tab after the
+  group, else the one before, or a new tab when there is no other), and
+  another click opens it; choosing one of its tabs another way (tab search,
+  `Ctrl`+1…) opens it too. Right-click a tab for New Tab to the
   Right, Reload, Duplicate, Pin/Unpin, Mute, Copy Link Address, Add to New
   Group / Add to Group (once there are groups) / Remove from
   Group, Move Tab to Window, Close, Close Other Tabs, Close Tabs to the Right and
-  Reopen Closed Tab; **More** holds the rest (Keep This Tab Loaded, which sits
+  Reopen Closed Tab (with tabs on the side, New Tab Below and Close Tabs
+  Below); **More** holds the rest (Keep This Tab Loaded, which sits
   beside Mute instead while background tabs freeze or unload within the hour,
   as in Memory saver; Save to Reading List, Duplicate with History, Copy Clean Link, Send to Your Phone, Send
   Tab to Profile, Show Beside Current Tab). Duplicate Tab, Pin Tab, Mute Tab
@@ -439,6 +453,9 @@ The menu bar has six categories, in this order:
   Me Write stays first in a text field), and View Page Source and Inspect
   last.
   Tab, group and page right-click menus use Steed's own menu style.
+  Links middle-clicked (or `Ctrl`+clicked) on a page open in background tabs
+  after its tab, each after the one opened before it, so they line up in the
+  order you clicked them, as in Chrome; choosing another tab starts afresh.
   Middle-click closes the tab it was pressed on (the strip doesn't move while
   the button is down), and after closing tabs with the mouse the others keep
   their width until the pointer leaves the strip, so the next close button is
@@ -458,7 +475,9 @@ The menu bar has six categories, in this order:
   narrower than about 120 px show none, even under the pointer (a click
   there selects the tab; middle-click or Ctrl+W closes it); the current tab
   keeps its ×. **View → Tabs on the Side** shows them as a
-  vertical list. Pinned tabs show only their site icon, stay together at
+  vertical list; there a group's name stands over its tabs as you typed it,
+  its tabs sit indented on a tint of its colour, and a gap after its last tab
+  shows where it ends. Pinned tabs show only their site icon, stay together at
   the start of the strip (a row at the top of side tabs), never join a group,
   and are saved with the session; new tabs never open inside the pinned block.
   **Windows:** each window's tabs are saved separately, and reopening Steed
@@ -1682,7 +1701,9 @@ While a tab plays sound, a media button appears in the address bar (a
 `media` toolbar component): a pause icon and the title cut short (about
 100 pixels), the whole of it in its tooltip, on a filled chip with room on
 both sides so it reads as a control; once paused, a play icon and
-**Paused**. Its menu offers **Pause/Play**,
+**Paused**, and after two minutes paused (or at once when another tab is in
+front) the play icon alone, as Chrome's media button, still there to resume
+it. Its menu offers **Pause/Play**,
 **Mute Tab**, **Go to Tab** and **Open Mini Player**; **View → Media → Play or Pause
 Media** and **View → Media → Mini Player** do the same. The title comes from the site's
 Media Session information when the page's own title agrees (a video's title
@@ -2294,7 +2315,7 @@ Extension pages (popups, options and background pages) don't get this yet.
 
 1. Go to **Profile → New Profile** to open the HTML settings/profile workspace.
 2. Enter a name under **New profile** and choose **Create and open in a new
-   window**. The new profile opens in a window of its own; the window you were
+   window** (or press Enter in the name, as in a dialog). The new profile opens in a window of its own; the window you were
    in keeps its tabs. **Start with this window's look** (on unless you turn it
    off) gives it the style of the window you made it from (its colours, your
    CSS, glass, New Tab's background and whether the browser takes the photo's
@@ -2381,8 +2402,9 @@ group to its first tab with a count, and again to open it. A group stays one
 run of tabs: a web page opened beside a grouped tab joins its group (as in
 Chrome), while Steed's own pages (History, Bookmarks, Settings…) and tabs
 opened next to a collapsed group open after the group, outside it. As in
-Chrome, a tab dragged between two tabs of a group, or dropped on the group's
-name, joins the group, and one dragged out of its group's tabs leaves it.
+Chrome, a tab dragged between two tabs of a group, dropped on one of its tabs
+(a group of one too; before its first tab is before the group), or dropped on
+the group's name, joins the group, and one dragged out of its group's tabs leaves it.
 
 **Mouse gestures** (off; Settings → General). Hold the right button over a
 page and draw: ← Back, → Forward, ↓ New tab, ↓→ Close tab, ↑↓ Reload. A plain
@@ -2466,10 +2488,13 @@ Files that run programs when opened (`.AppImage`, `.sh`, `.deb`, `.rpm`, `.run`,
 `.desktop`, `.jar`, `.exe` and others) are saved only after you choose **Save**
 in a warning; downloads from sites on the dangerous-site lists are refused.
 
-While anything downloads, a **↓ 42%** button in the address bar shows overall
-progress (or **↓ …** while sizes are unknown) and opens Downloads; it reads
-**↓ Done** for a few seconds after the last one finishes, then settles to the
-downloads icon alone for an hour, and the status bar names the file. The button is a toolbar component (`downloads`) that a layout can
+While anything downloads, the downloads button in the address bar shows
+overall progress as a ring filling round its icon, as in Chrome (its tooltip
+says how far, "42% done"; a quarter ring while sizes are unknown), and opens
+Downloads; it shows a tick for a few seconds after the last one finishes,
+then settles to the downloads icon alone for an hour, and the status bar
+names the file. It keeps one size throughout, so the toolbar never moves
+under the pointer. The button is a toolbar component (`downloads`) that a layout can
 move or hide.
 
 Chromium already retries a dropped connection a few times on its own. A

@@ -209,19 +209,33 @@ class DownloadExtrasTests(unittest.TestCase):
         self.assertFalse(self.window._download_url(QUrl("file:///etc/passwd")))
 
     def test_the_toolbar_shows_progress_then_done_then_an_icon(self):
+        # Everyday review, round 12: "↓ 40%", "↓ Done" and then an icon alone
+        # moved the toolbar under the pointer. One size throughout: a ring
+        # round the icon for progress, a tick when done, then the icon.
         bar = self.window.address_bar
-        self.assertTrue(bar.downloads_btn.isHidden())
+        button = bar.downloads_btn
+        self.assertTrue(button.isHidden())
+        widths = []
+        bar.show_downloads("1 download in progress", progress=0.4)
+        self.app.processEvents()
+        widths.append(button.sizeHint().width())
+        self.assertEqual(button.text(), "")
         page = self.web_page()
         page.download(QUrl(self.origin + "/file"), "data.bin")
         self.wait(lambda: self.state() == "DownloadCompleted")
-        self.wait(lambda: bar.downloads_btn.text() == "↓ Done")
-        self.assertFalse(bar.downloads_btn.isHidden())
-        self.assertIn("data.bin", self.window.status_bar.currentMessage() + "data.bin")
-        # "↓ Done" settles to the downloads icon alone after a moment.
+        self.wait(lambda: bar.downloads_state == (None, True))
+        self.assertFalse(button.isHidden())
+        self.assertEqual(button.text(), "")
+        widths.append(button.sizeHint().width())
+        self.assertIn("Downloaded", button.toolTip())
+        # The tick settles to the downloads icon alone after a moment.
         self.assertTrue(self.window._downloads_settle.isActive())
         self.window._downloads_settle.timeout.emit()
-        self.assertEqual(bar.downloads_btn.text(), "")
-        self.assertFalse(bar.downloads_btn.icon().isNull())
+        self.assertEqual(bar.downloads_state, (None, False))
+        widths.append(button.sizeHint().width())
+        self.assertEqual(len(set(widths)), 1)
+        self.assertEqual(button.text(), "")
+        self.assertFalse(button.icon().isNull())
         self.assertFalse(bar.downloads_btn.isHidden())
         self.assertIn("Downloaded", bar.downloads_btn.toolTip())
         self.window._downloads_recent.stop()

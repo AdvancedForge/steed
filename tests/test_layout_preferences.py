@@ -367,7 +367,7 @@ class AddressBarLayoutTests(unittest.TestCase):
         )
         self.assertTrue(self.bar.downloads_btn.isHidden())
         self.assertTrue(self.bar.profile_btn.isHidden())
-        self.bar.show_downloads("↓ 40%", "1 download")
+        self.bar.show_downloads("1 download", progress=0.4)
         self.assertFalse(self.bar.downloads_btn.isHidden())
         self.bar.hide_downloads()
         self.assertTrue(self.bar.downloads_btn.isHidden())

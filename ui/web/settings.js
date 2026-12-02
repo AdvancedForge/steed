@@ -178,6 +178,15 @@ document.addEventListener('auxclick', event => {
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && state?.review) { event.preventDefault(); command('cancel_review', {}, true); }
 });
+// Enter in a small form's field (a new profile's name, a new name for one)
+// presses its main button, as in a dialog: it did nothing, and the person had
+// to scroll to find Create (power review, round 12). Settings' own fields
+// save on Enter as they are.
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Enter' || event.isComposing || !event.target.matches?.('input[type=text]:not([data-pref])')) return;
+  const main = event.target.closest('.settings-card')?.querySelector('.inline-actions button.primary:not(:disabled)');
+  if (main && !main.closest('[hidden]')) { event.preventDefault(); main.click(); }
+});
 new QWebChannel(qt.webChannelTransport, channel => { bridge = channel.objects.interface; bridge.ready(STEED_GENERATION); });
 
 // A setting's details: behind a small More after its line, opened with a

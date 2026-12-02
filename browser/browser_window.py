@@ -674,9 +674,16 @@ class BrowserTab(webengine.View):
             return opened.tabs[0] if opened is not None and opened.tabs else None
         if kind == "background_tab":
             current = window.tabs[window.current_tab_index] if window.tabs else None
-            tab = window._new_tab(return_tab=True)
+            opener = self if self in window.tabs else current
+            run = window._opened_run
+            tab = window._new_tab(
+                return_tab=True, index=window._background_tab_index(opener)
+            )
             if current in window.tabs:
                 window._switch_tab(window.tabs.index(current))
+            # Shown for a moment while it opened: still the same row.
+            window._opened_run = run
+            window._remember_opened(opener, tab)
             return tab
         return window._new_tab(return_tab=True)
 
@@ -792,6 +799,8 @@ def last_used_window(registry):
 
 # How long "↓ Done" shows after a download, and the downloads icon after it.
 DOWNLOAD_DONE_MS = 5000
+# Media paused this long (seconds) shows its play icon alone in the toolbar.
+MEDIA_PAUSED_QUIET = 120
 DOWNLOADS_ICON_MS = 60 * 60 * 1000
 
 
@@ -813,6 +822,10 @@ class BrowserWindow(QMainWindow):
         self.browser_window_id = uuid4().hex
         # The window that opened this one; None for the application's root window.
         self._opener = None
+        # Background tabs opened from one tab (middle-clicked links): (that
+        # tab, the tabs it opened), so each new one goes after the last, in
+        # click order, as in Chrome. Switching tabs starts afresh.
+        self._opened_run = None
         # Closing as part of quitting keeps this window in the saved session.
         self._keep_session = False
         self.config = Config()
@@ -1340,14 +1353,35 @@ class BrowserWindow(QMainWindow):
         self.full_screen_action.setShortcut(QKeySequence("F11"))
         self.full_screen_action.triggered.connect(self.toggle_full_screen)
         view_menu.addAction(self.full_screen_action)
-        self.bookmarks_bar_action = QAction("Bookmarks Bar", self)
+        # When the bookmarks bar shows, as Firefox offers it: always, on New
+        # Tab only (until you choose) or never. It showed on New Tab and in
+        # incognito but not on other pages, with no setting in sight (power
+        # review, round 12). Ctrl+Shift+B turns Always on and off.
+        bar_menu = view_menu.addMenu("Bookmarks Bar")
+        self.bookmarks_bar_action = QAction("Always Show Bookmarks Bar", self)
         self.bookmarks_bar_action.setCheckable(True)
-        self.bookmarks_bar_action.setChecked(
-            bool(self.config.get("bookmarks_bar", False))
-        )
         self.bookmarks_bar_action.setShortcut(QKeySequence("Ctrl+Shift+B"))
         self.bookmarks_bar_action.toggled.connect(self.show_bookmarks_bar)
-        view_menu.addAction(self.bookmarks_bar_action)
+        self.bookmarks_bar_new_tab_action = QAction(
+            "Show Bookmarks Bar on New Tab Only", self
+        )
+        self.bookmarks_bar_never_action = QAction("Never Show Bookmarks Bar", self)
+        for action, mode in (
+            (self.bookmarks_bar_new_tab_action, "newtab"),
+            (self.bookmarks_bar_never_action, "never"),
+        ):
+            action.setCheckable(True)
+            action.triggered.connect(
+                lambda _=False, mode=mode: self.set_bookmarks_bar_mode(mode)
+            )
+        bar_menu.addActions(
+            [
+                self.bookmarks_bar_action,
+                self.bookmarks_bar_new_tab_action,
+                self.bookmarks_bar_never_action,
+            ]
+        )
+        self._check_bookmarks_bar_mode()
         hints_action = QAction("Follow a Link with the Keyboard", self)
         hints_action.setShortcut(QKeySequence("Ctrl+;"))
         hints_action.triggered.connect(lambda: self.link_hints(new_tab=False))
@@ -1882,7 +1916,11 @@ class BrowserWindow(QMainWindow):
         self.profile_manager.registry.extensions.bridges.badges_changed.connect(
             self._extensions_changed
         )
-        # After a download: "↓ Done" for a moment, then the downloads icon
+        # Media paused a while: its button settles to an icon alone.
+        self._media_quiet_timer = QTimer(self)
+        self._media_quiet_timer.setSingleShot(True)
+        self._media_quiet_timer.timeout.connect(self._media_changed)
+        # After a download: a tick for a moment, then the downloads icon
         # alone for an hour (as in Chrome), then nothing.
         self._downloads_recent = QTimer(self)
         self._downloads_recent.setSingleShot(True)
@@ -1933,6 +1971,11 @@ class BrowserWindow(QMainWindow):
         self.bookmarks_bar.opened.connect(self._open_bookmark)
         self.bookmarks_bar.import_requested.connect(self._open_import)
         self.bookmarks_bar.setVisible(self._bookmarks_bar_mode() == "always")
+        # Right-click: when it shows, as in Chrome and Firefox.
+        self.bookmarks_bar.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.bookmarks_bar.customContextMenuRequested.connect(
+            self._show_bookmarks_bar_menu
+        )
         layout.addWidget(self.bookmarks_bar)
         self.loading_indicator = QProgressBar()
         self.loading_indicator.setRange(0, 100)
@@ -5021,26 +5064,50 @@ class BrowserWindow(QMainWindow):
         return host
 
     def show_bookmarks_bar(self, shown):
-        """Every window's bookmarks bar, on or off (kept for next time)."""
-        self.config.set("bookmarks_bar", bool(shown))
+        """Every window's bookmarks bar, on or off (kept for next time):
+        Always Show (Ctrl+Shift+B) on, or off: Never Show."""
+        self.set_bookmarks_bar_mode("always" if shown else "never")
+
+    def set_bookmarks_bar_mode(self, mode):
+        """When every window's bookmarks bar shows (kept for next time):
+        "always", "newtab" (on New Tab only) or "never". Incognito windows
+        follow it too."""
+        if mode not in ("always", "newtab", "never"):
+            return
+        self.config.set(
+            "bookmarks_bar",
+            True if mode == "always" else False if mode == "never" else "newtab",
+        )
         for window in QApplication.topLevelWidgets():
             if isinstance(window, BrowserWindow) and not window._closing:
                 bar = getattr(window, "bookmarks_bar", None)
                 if bar is None:
                     continue
-                bar.setVisible(bool(shown))
-                window.bookmarks_bar_action.blockSignals(True)
-                window.bookmarks_bar_action.setChecked(bool(shown))
-                window.bookmarks_bar_action.blockSignals(False)
+                window._check_bookmarks_bar_mode()
+                if mode != "newtab":
+                    bar.setVisible(mode == "always")
                 window._refresh_bookmarks_bar()
                 window._fit_bookmarks_bar()
 
+    def _check_bookmarks_bar_mode(self):
+        """View → Bookmarks Bar ticks the choice in force."""
+        mode = self._bookmarks_bar_mode()
+        for action, value in (
+            (self.bookmarks_bar_action, "always"),
+            (getattr(self, "bookmarks_bar_new_tab_action", None), "newtab"),
+            (getattr(self, "bookmarks_bar_never_action", None), "never"),
+        ):
+            if action is not None:
+                action.blockSignals(True)
+                action.setChecked(mode == value)
+                action.blockSignals(False)
+
     def _bookmarks_bar_mode(self):
-        """always (View → Bookmarks Bar on), never (turned off), or newtab:
-        not chosen yet, it shows on New Tab only, as in Chrome and Firefox, so
-        people find it (with nothing imported it was simply missing)."""
+        """always (Always Show), never (Never Show), or newtab: on New Tab
+        only, chosen or not chosen yet (as in Chrome and Firefox, so people
+        find it: with nothing imported it was simply missing)."""
         chosen = self.config.get("bookmarks_bar", None)
-        if chosen is None:
+        if chosen is None or chosen == "newtab":
             return "newtab"
         return "always" if chosen is True else "never"
 
@@ -5066,6 +5133,26 @@ class BrowserWindow(QMainWindow):
             bar.setVisible(shown)
             if shown:
                 self._refresh_bookmarks_bar()
+
+    def _bookmarks_bar_menu(self):
+        menu = QMenu(self)
+        menu.addAction("Manage Bookmarks…", self._manage_bookmarks)
+        menu.addSeparator()
+        menu.addActions(
+            [
+                self.bookmarks_bar_action,
+                self.bookmarks_bar_new_tab_action,
+                self.bookmarks_bar_never_action,
+            ]
+        )
+        return menu
+
+    def _show_bookmarks_bar_menu(self, position):
+        self._show_html_menu(
+            self._bookmarks_bar_menu(),
+            self.bookmarks_bar.mapToGlobal(position),
+            context=True,
+        )
 
     def bookmarks_imported(self, added):
         """After an import brings bookmarks in, the bookmarks bar shows them,
@@ -5678,6 +5765,27 @@ class BrowserWindow(QMainWindow):
             return None
         return tab
 
+    def _background_tab_index(self, opener):
+        """Where a background tab opened from opener goes: after the tabs
+        opener already opened in a row (five links middle-clicked left to
+        right line up in that order), else just after opener."""
+        if opener not in self.tabs:
+            return None
+        index = self.tabs.index(opener) + 1
+        run = self._opened_run
+        if run is not None and run[0] is opener:
+            while index < len(self.tabs) and self.tabs[index] in run[1]:
+                index += 1
+        return index
+
+    def _remember_opened(self, opener, tab):
+        if opener not in self.tabs or tab not in self.tabs:
+            return
+        run = self._opened_run
+        if run is None or run[0] is not opener:
+            run = self._opened_run = (opener, [])
+        run[1].append(tab)
+
     def _group_between(self, index):
         """The group whose tabs are on both sides of index, or None."""
         if not 0 < index < len(self.tabs):
@@ -5783,8 +5891,8 @@ class BrowserWindow(QMainWindow):
                 self._set_pinned(tab, True)
             if state.keep_loaded:
                 self._set_keep_loaded(tab, True)
-            # A collapsed group hides all but its first tab; restoring into one
-            # would keep the new tab invisible, so expand it deliberately.
+            # A collapsed group hides its tabs; restoring into one would
+            # keep the new tab invisible, so expand it deliberately.
             group = self.tab_manager.groups.get(state.group_id)
             if group is not None and group.collapsed:
                 group.collapsed = False
@@ -5841,6 +5949,9 @@ class BrowserWindow(QMainWindow):
             if 0 <= self.current_tab_index < len(self.tabs)
             else None
         )
+        if self._opened_run is not None and self._opened_run[0] is not self.tabs[index]:
+            # Another tab chosen: tabs opened next go beside it afresh.
+            self._opened_run = None
         # The keyboard was in the tab being left (Ctrl+Tab, Ctrl+H from a
         # page…): it goes to the one shown, not to whatever Qt picks next
         # once that tab hides (the tab strip).
@@ -5874,6 +5985,17 @@ class BrowserWindow(QMainWindow):
         ):
             self._leave_fullscreen()
         self.current_tab_index = index
+        folded = (
+            self.tab_manager.groups.get(self.tabs[index].group_id)
+            if self.tab_manager is not None and self.tabs[index].group_id
+            else None
+        )
+        if folded is not None and folded.collapsed:
+            # A tab of a folded group chosen (tab search, Ctrl+1…, a link
+            # to it): its group opens, as in Chrome.
+            folded.collapsed = False
+            self.tab_manager.save_groups()
+            self._sync_tab_group_labels()
         # What was typed for the tab being left: its suggestions go with it.
         if previous is not self.tabs[index]:
             self.address_bar.close_suggestions()
@@ -5896,6 +6018,12 @@ class BrowserWindow(QMainWindow):
         self.page_access_bar.update_for(self.tabs[index].url())
         self._fit_bookmarks_bar()
         self.passkey_bar.tab_changed(self.tabs[index])
+        if (
+            previous is not self.tabs[index]
+            and media_controls.controller().window is self
+        ):
+            # Paused media in the tab behind: its button goes quiet.
+            self._media_changed()
         self._update_reader_button()
         if self.address_bar.extension_pins:
             self._refresh_extension_pins()  # Badges can differ per tab.
@@ -7159,11 +7287,25 @@ class BrowserWindow(QMainWindow):
             self.address_bar.hide_media()
             return
         name = media.title or media.tab.title() or "Media"
+        # Paused a while (or in a tab behind this one): only its play icon,
+        # as Chrome's media button; a "Paused" pill stayed for a video
+        # stopped long before (everyday review, round 12).
+        quiet = False
+        if not media.playing:
+            from time import monotonic
+
+            current = self.tabs[self.current_tab_index] if self.tabs else None
+            paused = monotonic() - (media.paused_since or monotonic())
+            quiet = media.tab is not current or paused >= MEDIA_PAUSED_QUIET
+            timer = getattr(self, "_media_quiet_timer", None)
+            if not quiet and timer is not None:
+                timer.start(max(1, round((MEDIA_PAUSED_QUIET - paused) * 1000)))
         self.address_bar.show_media(
             name,
             f"{'Playing' if media.playing else 'Paused'}: {name} · click for media "
             "controls (play, mute, mini player)",
             media.playing,
+            quiet=quiet,
         )
 
     def _show_media_menu(self):
@@ -7740,12 +7882,13 @@ class BrowserWindow(QMainWindow):
         if count:
             self._downloads_recent.stop()
             self._downloads_settle.stop()
+            done = f", {round(fraction * 100)}% done" if fraction is not None else ""
             self.address_bar.show_downloads(
-                f"↓ {round(fraction * 100)}%" if fraction is not None else "↓ …",
                 with_keys(
-                    f"{count} download{'s' if count > 1 else ''} in progress",
+                    f"{count} download{'s' if count > 1 else ''} in progress{done}",
                     self.shortcut_keys.get("downloads", ""),
                 ),
+                progress=fraction if fraction is not None else -1,
             )
         elif not self._downloads_recent.isActive():
             self.address_bar.hide_downloads()
@@ -7757,21 +7900,19 @@ class BrowserWindow(QMainWindow):
         self.status_bar.showMessage(f"Downloaded {record.name}", 8000)
         if not self.download_manager.active():
             self.address_bar.show_downloads(
-                "↓ Done",
                 with_keys(
                     f"Downloaded {record.name} — open Downloads",
                     self.shortcut_keys.get("downloads", ""),
                 ),
+                done=True,
             )
             self._downloads_recent.start()
             self._downloads_settle.start()
 
     def _downloads_settled(self):
-        """ "↓ Done" has been seen: the downloads icon stays on its own."""
+        """Its tick has been seen: the downloads icon stays on its own."""
         if not self._closing and self._downloads_recent.isActive():
-            self.address_bar.show_downloads(
-                "", self.address_bar.downloads_btn.toolTip()
-            )
+            self.address_bar.show_downloads(self.address_bar.downloads_btn.toolTip())
 
     def _show_site_menu(self):
         """The site icon's menu: this site's zoom, JavaScript, autoplay, pop-ups."""
@@ -9617,7 +9758,9 @@ class BrowserWindow(QMainWindow):
         self._tab_menu_point = (tab, QPoint(position))
         web = tab.url().scheme() in ("http", "https")
         menu = QMenu(self)
-        menu.addAction("New Tab to the Right", lambda: self._new_tab(index=index + 1))
+        # Side tabs run downwards: "Below", as in Edge's vertical tabs.
+        after = "Below" if self.tab_bar.vertical else "to the Right"
+        menu.addAction(f"New Tab {after}", lambda: self._new_tab(index=index + 1))
         menu.addSeparator()
         menu.addAction("Reload", lambda: self._reload_tab(tab))
         menu.addAction("Duplicate", lambda: self._duplicate_tab(tab))
@@ -9701,7 +9844,7 @@ class BrowserWindow(QMainWindow):
             "Close Other Tabs", lambda: self._close_tabs_except(tab)
         ).setEnabled(not single)
         menu.addAction(
-            "Close Tabs to the Right", lambda: self._close_tabs_after(tab)
+            f"Close Tabs {after}", lambda: self._close_tabs_after(tab)
         ).setEnabled(index < len(self.tabs) - 1)
         menu.addSeparator()
         # Less everyday: one level down, so Close stays in view.
@@ -10478,17 +10621,17 @@ class BrowserWindow(QMainWindow):
         self.tab_bar.available_groups = [
             group.name for group in self.tab_manager.groups.values()
         ]
-        seen = set()
         visible_indices = []
         for i, tab in enumerate(self.tabs):
             self.tab_bar.set_tab_group(i, tab.group)
             group = self.tab_manager.groups.get(tab.group_id)
-            visible = not (group and group.collapsed and group.group_id in seen)
+            # A folded group shows only its chip, as in Chrome (it kept its
+            # first tab, so folding a group of one changed nothing but the
+            # chip: everyday review, round 12).
+            visible = not (group and group.collapsed)
             self.tab_bar.set_tab_visible(i, visible)
             if visible:
                 visible_indices.append(i)
-            if group:
-                seen.add(group.group_id)
         self.tab_bar.set_collapsed_groups(
             group.name for group in self.tab_manager.groups.values() if group.collapsed
         )
@@ -10499,8 +10642,21 @@ class BrowserWindow(QMainWindow):
                 if group.color in GROUP_COLORS
             }
         )
-        if self.tabs and self.current_tab_index not in visible_indices:
-            self._switch_tab(visible_indices[0])
+        if (
+            self.tabs
+            and visible_indices
+            and self.current_tab_index not in visible_indices
+        ):
+            # The nearest tab shown, after it first.
+            self._switch_tab(
+                min(
+                    visible_indices,
+                    key=lambda i: (
+                        i < self.current_tab_index,
+                        abs(i - self.current_tab_index),
+                    ),
+                )
+            )
         if dirty:
             # Only write when something actually changed: this runs on every
             # label refresh, and an fsync per navigation is needless I/O.
@@ -10961,10 +11117,35 @@ class BrowserWindow(QMainWindow):
             )
 
     def toggle_group(self, group_id):
+        """Fold a group away (all its tabs, as in Chrome) or open it again.
+        Folding the group of the tab in front shows the nearest tab outside
+        it first, the next one after the group, else the one before; with
+        no other tab, a new one."""
         group = self.tab_manager.groups[group_id]
+        if not group.collapsed and 0 <= self.current_tab_index < len(self.tabs):
+            if self.tabs[self.current_tab_index].group_id == group_id:
+                outside = self._nearest_tab_outside(group_id)
+                if outside is None:
+                    self._new_tab(index=len(self.tabs))
+                else:
+                    self._switch_tab(outside)
         group.collapsed = not group.collapsed
         self.tab_manager.save_groups()
         self._sync_tab_group_labels()
+
+    def _nearest_tab_outside(self, group_id):
+        """The index of the tab nearest the current one that is shown and
+        not in group_id, after it first; None if there is none."""
+        current = self.current_tab_index
+
+        def shown(i):
+            tab = self.tabs[i]
+            group = self.tab_manager.groups.get(tab.group_id)
+            return tab.group_id != group_id and not (group and group.collapsed)
+
+        after = [i for i in range(current + 1, len(self.tabs)) if shown(i)]
+        before = [i for i in range(current - 1, -1, -1) if shown(i)]
+        return (after or before or [None])[0]
 
     def _toggle_current_tab_group(self):
         if 0 <= self.current_tab_index < len(self.tabs):
