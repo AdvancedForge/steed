@@ -775,6 +775,43 @@ class ManagementPageTests(unittest.TestCase):
         self.wait_for(lambda: tab.url().toString() == self.origin + "/from-bookmarks")
         self.assertEqual(len(window.tabs), count + 1)
 
+    def test_a_middle_click_or_ctrl_click_opens_a_bookmark_behind_the_list(self):
+        # As in Chrome's bookmark manager (everyday review, round 10): a
+        # middle-click or Ctrl+click opens a bookmark in a tab behind the
+        # list, and Shift+Enter in a new window; the list stays in front.
+        window, tab, host = self.opened("bookmarks")
+        profile = window.profile_manager.current_profile_name
+        window.profile_manager.registry.start_pages.add_bookmark(
+            profile, self.origin + "/behind", "Behind"
+        )
+        row = "document.querySelector('tr[data-row]')"
+        self.wait_for(lambda: self.value(host, f"!!{row}"))
+        count = len(window.tabs)
+        self.value(
+            host,
+            f"{row}.dispatchEvent(new MouseEvent('auxclick',"
+            " {button: 1, bubbles: true, cancelable: true})); true",
+        )
+        self.wait_for(lambda: len(window.tabs) == count + 1)
+        self.assertIs(window.tabs[window.current_tab_index], tab)
+        self.assertEqual(tab.workspace_name, "bookmarks")
+        self.value(
+            host,
+            f"{row}.dispatchEvent(new MouseEvent('click',"
+            " {ctrlKey: true, detail: 1, bubbles: true})); true",
+        )
+        self.wait_for(lambda: len(window.tabs) == count + 2)
+        self.assertIs(window.tabs[window.current_tab_index], tab)
+        with patch.object(window, "_open_window", return_value=None) as opened:
+            self.value(
+                host,
+                f"{row}.dispatchEvent(new KeyboardEvent('keydown',"
+                " {key: 'Enter', shiftKey: true, bubbles: true})); true",
+            )
+            self.wait_for(lambda: opened.called)
+        opened.assert_called_once_with(profile, states=[])
+        self.assertEqual(tab.workspace_name, "bookmarks")
+
     def test_an_action_that_opens_nothing_keeps_the_page_and_close_leaves(self):
         window, tab, host = self.opened("tab-groups")
         host.source.accept()  # As an action that ends the page's form does.

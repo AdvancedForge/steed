@@ -166,8 +166,12 @@ refresh the manager. New Tab shows the first 24 bookmarks with **Manage all**.
 **Bookmarks bar.** View → **Bookmarks Bar** (`Ctrl+Shift+B`) shows your
 bookmarks under the toolbar in every window, in the order you keep them; a
 folder is one button that opens its bookmarks, and what does not fit goes
-under **»**. Click opens in the current tab, middle-click or `Ctrl`+click in a
-new one. Until you choose, it shows on New Tab pages only (as in Chrome and
+under **»**. As in Chrome, a click opens a bookmark in the current tab, a
+middle-click or `Ctrl`+click in a new tab behind it at the end of the strip
+(with `Shift` too, in front), and `Shift`+click in a new window: on the bar,
+in its folders' menus and in the bookmark manager (where a single click
+selects, so `Shift`+`Enter` or `Shift`+double-click opens a new window, and
+right-click offers Open in New Tab and Open in New Window). Until you choose, it shows on New Tab pages only (as in Chrome and
 Firefox), so you can find it; empty, it says where bookmarks come from, how to
 show it on every page, and offers **Import bookmarks…**. Turned on it shows on
 every page, as it does after an import brings bookmarks in (from another

@@ -4870,11 +4870,27 @@ class BrowserWindow(QMainWindow):
             bookmarks = []
         bar.set_bookmarks(bookmarks)
 
-    def _open_bookmark(self, url, new_tab):
-        if new_tab or not self.tabs:
-            self._new_tab(url=url)
-        else:
-            self._navigate_tab_to_url(self.tabs[self.current_tab_index], url)
+    def _open_bookmark(self, url, how="here"):
+        """A bookmark opened as its click asks (bookmarks_bar.how_to_open),
+        as in Chrome: "here" in this tab, "background" in a tab at the end
+        of the strip with this one staying in front, "tab" in a tab in
+        front, "window" in a new window."""
+        if self._closing:
+            return
+        if how == "window":
+            window = self._open_window(
+                self.profile_manager.current_profile_name, states=[]
+            )
+            if window is not None and window.tabs:
+                window._navigate_tab_to_url(window.tabs[0], url)
+            return
+        if how in ("background", "tab") or not self.tabs:
+            current = self.tabs[self.current_tab_index] if self.tabs else None
+            self._new_tab(url=url, index=len(self.tabs))
+            if how == "background" and current in self.tabs:
+                self._switch_tab(self.tabs.index(current))
+            return
+        self._navigate_tab_to_url(self.tabs[self.current_tab_index], url)
 
     # -- site apps (site_apps.py)
 

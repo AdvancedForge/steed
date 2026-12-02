@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from PyQt6.QtCore import QIODevice, QSaveFile, Qt
+from PyQt6.QtCore import QIODevice, QSaveFile, Qt, pyqtSignal
 from PyQt6.QtGui import QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
     QComboBox,
@@ -102,6 +102,25 @@ class BookmarkDialog(HtmlSettingsDialog):
         self.accept()
 
 
+class BookmarkList(QListWidget):
+    """The manager's bookmarks. A middle-click opens one in a tab behind
+    this one (with Shift, in front), as in Chrome's bookmark manager; in
+    Steed's page Ctrl+click does too, and Shift+Enter or Shift+double-click
+    opens it in a new window (dialog.js sends them as "open")."""
+
+    open_as = pyqtSignal(object, str)  # item, how (bookmarks_bar.how_to_open)
+
+    def mouseReleaseEvent(self, event):
+        item = self.itemAt(event.position().toPoint())
+        if event.button() == Qt.MouseButton.MiddleButton and item is not None:
+            from ui.bookmarks_bar import how_to_open
+
+            self.setCurrentItem(item)
+            self.open_as.emit(item, how_to_open(event.button(), event.modifiers()))
+            return
+        super().mouseReleaseEvent(event)
+
+
 class BookmarksDialog(HtmlSettingsDialog):
     def __init__(
         self, pages, profile, parent=None, *, open_url=None, close_on_open=True
@@ -126,15 +145,19 @@ class BookmarksDialog(HtmlSettingsDialog):
         filters.addWidget(self.folder)
         layout.addLayout(filters)
         self.search.setFocus()  # Opening Bookmarks lands here.
-        self.items = QListWidget()
+        self.items = BookmarkList()
         self.items.setProperty(
             "empty", "No bookmarks yet. Press Ctrl+D on a page to keep it here."
+        )
+        self.items.open_as.connect(
+            lambda item, how: self.open_url is not None and self.open_selected(how=how)
         )
         self.items.itemDoubleClicked.connect(
             lambda _: self.open_selected() if self.open_url else self.edit()
         )
         self.items.setToolTip(
             "Use the arrow keys to select a bookmark, then Enter to open. "
+            "Middle-click or Ctrl+click opens one in a new tab. "
             "Right-click one for more."
         )
         self.items.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
@@ -245,7 +268,12 @@ class BookmarksDialog(HtmlSettingsDialog):
         menu = QMenu(self)
         if self.open_url is not None:
             menu.addAction("Open", self.open_selected)
-            menu.addAction("Open in New Tab", lambda: self.open_selected(new_tab=True))
+            menu.addAction(
+                "Open in New Tab", lambda: self.open_selected(how="background")
+            )
+            menu.addAction(
+                "Open in New Window", lambda: self.open_selected(how="window")
+            )
         menu.addAction("Edit…", self.edit)
         menu.addAction(
             "Copy Address", lambda: QApplication.clipboard().setText(bookmark["url"])
@@ -286,22 +314,26 @@ class BookmarksDialog(HtmlSettingsDialog):
             self.items.setCurrentRow(0)
             self.open_selected()
 
-    def open_selected(self, new_tab=False):
+    def open_selected(self, new_tab=False, how=None):
+        """Open the chosen bookmark: here, or as how asks ("background",
+        "tab" or "window", as bookmarks_bar.how_to_open says)."""
         item = self.selected()
         if item is None or self.open_url is None:
             return
+        how = how or ("tab" if new_tab else "here")
         try:
             check_profile(self.pages, self.profile, self.profile_identity)
-            if new_tab:
-                self.open_url(item["url"], new_tab=True)
-            else:
+            if how == "here":
                 self.open_url(item["url"])
+            else:
+                self.open_url(item["url"], new_tab=True, how=how)
         except (OSError, ValueError):
             self.status.setText(
                 "Could not open this bookmark; reopen Bookmarks in the current profile."
             )
             return
-        if self.close_on_open:
+        # Opened behind it, the list stays to open more.
+        if self.close_on_open and how != "background":
             self.accept()
 
     def remove(self):
