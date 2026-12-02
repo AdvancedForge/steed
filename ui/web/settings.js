@@ -73,6 +73,8 @@ window.steedUI = {render(next) {
     version = next.draft_version;
   }
   if ($('tab_position') && document.activeElement !== $('tab_position')) $('tab_position').value = next.tab_position;
+  if ($('browser_colours') && document.activeElement !== $('browser_colours')) $('browser_colours').value = next.browser_colours;
+  if ($('browser_colours')) $('browser_colours').disabled = next.private;
   text('default-status', next.default_browser ? 'Steed opens links from other apps.' : 'Open links from other apps in Steed.');
   $('make-default').hidden = !!next.default_browser;
   show('error', !!next.error); text('error', next.error);
@@ -125,6 +127,7 @@ for (const field of fields) {
   field.addEventListener('change', () => command('set', {key: field.dataset.pref, value: value(), version: ++version}));
 }
 $('tab_position').addEventListener('change', () => command('tab_position', {position: $('tab_position').value}));
+$('browser_colours').addEventListener('change', () => command('browser_colours', {value: $('browser_colours').value}));
 document.addEventListener('click', event => {
   const nav = event.target.closest('button[data-section]');
   if (nav) { command('navigate', {section: nav.dataset.section}); return; }

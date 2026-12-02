@@ -50,6 +50,34 @@ class HtmlPageTests(unittest.TestCase):
         self.wait_for(lambda: self.value(controller, "$('dirty').hidden") is True)
         self.assertEqual(self.value(controller, where), before)
 
+    def test_the_browser_can_be_neutral_grey_whatever_the_photo(self):
+        # Dark was "very brown" (the desert photo's colour) with no neutral
+        # choice (power, round 9): Style offers neutral greys beside Theme.
+        window, _, controller = self.loaded()
+        pages = window.profile_manager.registry.start_pages
+        photo = {"color": "#8a5a3c", "path": "/nonexistent/photo.jpg"}
+        with patch.object(pages.photos, "current", return_value=photo):
+            controller.styles.set_dark(True)
+            window._apply_dark_mode()
+            self.assertNotEqual(window.address_bar.colors["toolbar"], "#1e1e1e")
+            self.wait_for(
+                lambda: self.value(controller, "$('colours').value") == "photo"
+            )
+            self.value(
+                controller,
+                "$('colours').value = 'neutral';"
+                " $('colours').dispatchEvent(new Event('change')); true",
+            )
+            self.wait_for(lambda: not pages.state("global")["settings"]["match_theme"])
+            self.assertEqual(window.address_bar.colors["toolbar"], "#1e1e1e")
+            self.assertIn("Neutral greys", controller.notice)
+            # The other way, and the New Tab's own choice shows here too.
+            pages.set_from_page("global", [("match_theme", "1")])
+            self.wait_for(
+                lambda: self.value(controller, "$('colours').value") == "photo"
+            )
+            self.assertNotEqual(window.address_bar.colors["toolbar"], "#1e1e1e")
+
     def test_the_colour_swatches_show_the_colours_in_use(self):
         # Navy and blue defaults showed over the brown theme the New Tab
         # photo gave the pages (power, round 9): each swatch shows what the

@@ -1095,8 +1095,13 @@ to edge.
 **Light or dark.** At the top of Style, **Theme** (Light or Dark) applies at
 once to every window and Steed's pages. It is the same setting as **Settings →
 View → Dark appearance**: change it in either place and the other shows it
-(incognito windows are always dark). Your own colours and CSS, and the browser
-colours one by one, are folded away below it as advanced. As in Chrome
+(incognito windows are always dark). Beside it, **Colours** says where the
+browser's colours come from: **From the New Tab photo** (the default: warm
+with a desert, blue with the sea) or **Neutral greys**, the same whatever the
+photo, for a plain grey dark. It applies at once to the profile, and is the
+same setting as **Settings → View → Colours** and the New Tab's *Browser
+colours*. Your own colours and CSS, and the browser colours one by one, are
+folded away below it as advanced, and win over both. As in Chrome
 (Settings → Appearance, then Customize Chrome), the everyday choices are in
 **Settings → View**: dark appearance, where the tabs go (along the top or
 bottom, or down the left or right side), animations and simpler tabs and

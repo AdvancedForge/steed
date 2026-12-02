@@ -144,6 +144,8 @@ class SettingsDialog(QDialog):
             self.manager.registry.settings_changed.connect(self.refresh)
             self.manager.registry.profile_usage_changed.connect(self.refresh)
             self.manager.registry.layout_changed.connect(self._layout_changed)
+            # View → Colours changed elsewhere (Style, the New Tab's panel).
+            self.manager.registry.start_pages.changed.connect(self._pages_changed)
         self.refresh()
 
     def _read_preferences(self):
@@ -191,6 +193,7 @@ class SettingsDialog(QDialog):
             "ua_warning": user_agent_mismatch(self._draft["user_agent_override"]),
             "keys": self._keys(),
             "tab_position": self._tab_position(),
+            "browser_colours": self._browser_colours(),
             "profiles": list(self._profiles),
             "profiles_available": self.manager is not None,
             "current_profile": self.manager.current_profile_name
@@ -266,6 +269,28 @@ class SettingsDialog(QDialog):
                 "The layout changed in another window. Choose again."
             ) from None
 
+    def _browser_colours(self):
+        """View → Colours: the New Tab photo's, or neutral greys (Style shows
+        the same choice; the New Tab's Browser colours is it too)."""
+        if self.manager is None or self.manager.is_search_profile():
+            return "neutral"
+        pages = self.manager.registry.start_pages
+        try:
+            settings = pages.state(self.manager.current_profile_name)["settings"]
+        except (KeyError, ValueError, OSError):
+            return "photo"
+        return "photo" if settings["match_theme"] else "neutral"
+
+    def _set_browser_colours(self, value):
+        if value not in ("photo", "neutral") or self.manager is None:
+            raise ValueError("Choose the photo's colours or neutral greys.")
+        if self.manager.is_search_profile():
+            raise ValueError("Incognito windows keep their own colours.")
+        self.manager.registry.start_pages.set_from_page(
+            self.manager.current_profile_name,
+            [("match_theme", "1" if value == "photo" else "0")],
+        )
+
     def _set_spending(self, kind, value):
         """One of the two amounts, from its list or typed (Other amount…)."""
         if value == OTHER_AMOUNT:
@@ -286,6 +311,10 @@ class SettingsDialog(QDialog):
 
     def _layout_changed(self, _preferences):
         self.refresh()
+
+    def _pages_changed(self, *_):
+        if not self._closed:
+            self.refresh()
 
     def open_section(self, section="general", *, intent=""):
         section = RENAMED.get(section, section)
@@ -590,6 +619,7 @@ class SettingsDialog(QDialog):
             "edit": {"key", "value", "version"},
             "set": {"key", "value", "version"},
             "tab_position": {"position"},
+            "browser_colours": {"value"},
             "save": {"values", "version"},
             "cancel": set(),
             "reset": set(),
@@ -646,6 +676,9 @@ class SettingsDialog(QDialog):
                         QTimer.singleShot(0, lambda: turned(on))
             elif action == "tab_position":
                 self._set_tab_position(command["position"])
+                self._notice = "Saved."
+            elif action == "browser_colours":
+                self._set_browser_colours(command["value"])
                 self._notice = "Saved."
             elif action == "save":
                 self._validate_values(command["values"])
@@ -824,6 +857,7 @@ class SettingsDialog(QDialog):
             self.manager.registry.settings_changed.disconnect(self.refresh)
             self.manager.registry.profile_usage_changed.disconnect(self.refresh)
             self.manager.registry.layout_changed.disconnect(self._layout_changed)
+            self.manager.registry.start_pages.changed.disconnect(self._pages_changed)
         self.surface.dispose()
         super().done(result)
 

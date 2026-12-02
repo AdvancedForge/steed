@@ -277,8 +277,10 @@ window.steedUI = {render(next) {
   showKeys(next.keys);
   state = next;
   $('theme').value = next.dark ? 'dark' : 'light';
-  // Incognito windows are always dark.
+  // Incognito windows are always dark, in their own purple.
   $('theme').disabled = next.private;
+  if (document.activeElement !== $('colours')) $('colours').value = next.colours;
+  $('colours').disabled = next.private;
   $('theme-hint').textContent = next.private ? 'Incognito windows are always dark.' : "Applies at once, to every window and Steed's pages. It is the same setting as Dark appearance in Settings → View.";
   if (context !== next.context) { context = next.context; sequence = 0; fill(next.values); $('all_profiles').checked = false; baseline = null; }
   guide(); chromeFields(); document.documentElement.dataset.theme = next.dark ? 'dark' : 'light';
@@ -335,6 +337,8 @@ $('reset').onclick = () => {
 };
 // Light or dark applies at once (the rest waits for Apply).
 $('theme').onchange = () => { paletteFields(); command('theme', {value: $('theme').value}); };
+// So do the browser's colours: the photo's, or neutral greys.
+$('colours').onchange = () => command('colours', {value: $('colours').value});
 // Settings → View, User Scripts, a layout to or from a file.
 for (const link of document.querySelectorAll('[data-open]')) link.onclick = () => command('open', {destination: link.dataset.open});
 $('reset-palette').onclick = () => { colors = {}; $('accent').value = state.defaults.accent; paletteFields(); };

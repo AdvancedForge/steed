@@ -433,6 +433,23 @@ class HtmlSettingsTests(unittest.TestCase):
         self.native_command(dialog, "tab_position", position="diagonal")
         self.assertTrue(dialog.state["error"])
 
+    def test_view_offers_neutral_greys_beside_dark(self):
+        # Dark was "very brown" (the desert photo's colour) with no neutral
+        # choice (power, round 9): View has the colours beside Dark appearance.
+        window, dialog = self.loaded(section="view")
+        pages = window.profile_manager.registry.start_pages
+        profile = window.profile_manager.current_profile_name
+        colours = "document.getElementById('browser_colours').value"
+        self.wait_for(lambda: self.value(dialog, colours) == "photo")
+        self.choose(dialog, "browser_colours", "neutral")
+        self.wait_for(lambda: not pages.state(profile)["settings"]["match_theme"])
+        self.wait_for(lambda: dialog.state["notice"] == "Saved.")
+        # Changed elsewhere (Style, the New Tab's panel), it shows here.
+        pages.set_from_page(profile, [("match_theme", "1")])
+        self.wait_for(lambda: self.value(dialog, colours) == "photo")
+        self.native_command(dialog, "browser_colours", value="sepia")
+        self.assertTrue(dialog.state["error"])
+
     def test_one_switch_hides_every_agent_feature(self):
         # A power user found agents everywhere (New Tab errands, the Tabs
         # menu) and no single switch to hide them.
