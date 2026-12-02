@@ -5692,7 +5692,10 @@ class BrowserWindow(QMainWindow):
             )
         live = service._grants.get(task_id)
         if live is not None and "submit" not in live[1].scope.actions:
-            who += " (you press its buttons and send its forms)"
+            from ui.tab_control import YOU_PRESS
+
+            # The same words as the choice you made giving it the tab.
+            return f"{who}. {YOU_PRESS}; Take Back stops it."
         return who + ". You can keep browsing; Take Back stops it."
 
     def _take_back_tab(self, tab):

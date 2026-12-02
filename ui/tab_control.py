@@ -25,9 +25,12 @@ from ui.html_dialog import HtmlSettingsDialog
 _ERRORS = (ValueError, RuntimeError, OSError, PermissionError, KeyError)
 # Your last choice is chosen next time; until you have chosen, the safe one.
 SEND_KEY = "agent_tab_buttons"
+# One wording for the choice, the popup's sentence and the banner above the
+# tab, so they never seem to say different things.
+YOU_PRESS = "You press buttons and send forms yourself"
 SEND_CHOICES = (
-    ("ask", "Ask me to press buttons and send forms"),
-    ("send", "Let it press buttons and send forms"),
+    ("ask", YOU_PRESS),
+    ("send", "It may press buttons and send forms"),
 )
 
 
@@ -116,7 +119,7 @@ def plain_summary(agent, views, send_forms):
             can + ", and press buttons and send forms, which can place an order, "
             "post something or change your account."
         )
-    return can + ", but you press any button and send any form yourself."
+    return can + f". {YOU_PRESS}: it shows you which one."
 
 
 def details(profile, views, send_forms):

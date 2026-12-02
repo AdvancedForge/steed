@@ -1031,9 +1031,9 @@ preserves that task page.
    keep to yourself (Steed hands over up to 50 at once and says so when you
    have more; the 50 you used most recently are ticked). Frozen and unloaded
    tabs can be handed over too: they wake when the agent takes them over. Then,
-   under **Buttons and forms** either **Ask me to press
-   buttons and send forms** (chosen until you choose otherwise) or **Let it
-   press buttons and send forms**; your last choice is chosen next time, here
+   under **Buttons and forms** either **You press buttons and send forms
+   yourself** (chosen until you choose otherwise) or **It may press buttons
+   and send forms**; your last choice is chosen next time, here
    and when an agent asks for your tabs. The dialog says in one plain sentence what the
    agent may do; **Show details** lists the profile, sites and exact actions.
    Steed's own pages (New Tab, Settings) have no web address to hand over: with
@@ -1045,7 +1045,8 @@ preserves that task page.
    close. Resolve any pending permission request first. Giving a tab the task
    already has, with the same choice, changes nothing.
 
-With **Ask me to press buttons and send forms**, the agent can read, scroll,
+With **You press buttons and send forms yourself** (the same words in the
+popup's sentence and the banner above the tab), the agent can read, scroll,
 follow links and fill in fields, but not press buttons, send forms or use
 screenshot clicks and key presses (`submit` and `computer` are left out of the
 grant). Steed cannot hold one particular submission for approval: on a live

@@ -43,8 +43,8 @@ class AgentControlUITests(unittest.TestCase):
         self.assertEqual(
             queue.dialog.summary.text(),
             f"The agent can see and read this page, scroll, follow links on "
-            f"{view.url().host()} and fill in forms, signed in as you, but you "
-            "press any button and send any form yourself.",
+            f"{view.url().host()} and fill in forms, signed in as you. You "
+            "press buttons and send forms yourself: it shows you which one.",
         )
         allow, _ = check_prompt(self, queue.dialog)
         self.assertIs(allow, queue.dialog.allow_button)

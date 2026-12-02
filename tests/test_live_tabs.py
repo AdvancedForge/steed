@@ -442,7 +442,7 @@ class LiveTabsTests(unittest.TestCase):
         self.assertEqual(dialog.sending.itemData(0), "ask")
         self.assertEqual(dialog.sending.currentData(), "ask")
         self.assertIn(
-            "you press any button and send any form yourself", dialog.summary.text()
+            "You press buttons and send forms yourself", dialog.summary.text()
         )
         self.assertIsInstance(dialog, HtmlSettingsDialog)  # Steed's own look.
         self.assertIsNotNone(dialog.presentation_host())
@@ -584,7 +584,7 @@ class LiveTabsTests(unittest.TestCase):
         dialog = TabControlDialog(window, task, "Codex")
         self.assertEqual(dialog.sending.currentData(), "ask")
         self.assertIn(
-            "you press any button and send any form yourself", dialog.summary.text()
+            "You press buttons and send forms yourself", dialog.summary.text()
         )
         self.assertNotIn("Send forms", dialog.details.text())
         dialog.give_button.click()
@@ -594,7 +594,15 @@ class LiveTabsTests(unittest.TestCase):
         self.assertNotIn("submit", grant.scope["actions"])
         self.assertNotIn("computer", grant.scope["actions"])
         self.assertIn("edit", grant.scope["actions"])
-        self.assertIn("you press its buttons", window.live_label.text())
+        # The menu, the sentence and the banner say it in the same words
+        # (round 8: "Ask me to press…" above "you press any button…").
+        self.assertEqual(
+            dialog.sending.currentText(), "You press buttons and send forms yourself"
+        )
+        self.assertIn(
+            "You press buttons and send forms yourself", window.live_label.text()
+        )
+        self.assertNotIn("Ask me", dialog.sending.currentText())
         (tab,) = self.command("browser.tabs", task_id=task)["tabs"]
         self.assertFalse(tab["may_press_buttons"])
         # It fills in the form…
