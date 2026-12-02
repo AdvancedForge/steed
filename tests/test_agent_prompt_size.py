@@ -61,6 +61,28 @@ class AgentPromptSizeTests(unittest.TestCase):
             self.assertIn(words, codex_provider.INSTRUCTIONS)
         self.assertLess(len(acp_provider.INSTRUCTIONS), CLAUDE_MOST)
 
+    def test_codex_is_told_how_to_call_steeds_tools_without_looking_them_up(self):
+        # Round 9: on each page question that read on, Codex's first model
+        # call only listed its tools to find read_tab's name (everyday:
+        # 18,079 of the turn's 59,358 input tokens; ai: 20,702 of 68,391).
+        provider = codex_provider.CodexProvider()
+        said = codex_provider.calling_steed(provider.server_name)
+        call = f"tools.mcp__{provider.server_name}__steed_browser_read_tab("
+        self.assertIn(call, said)
+        read_tab = next(t for t in TOOLS if t.command == "browser.read_tab")
+        self.assertEqual(read_tab.name, "steed_browser_read_tab")
+        for argument in read_tab.input_schema["properties"]:
+            self.assertIn(f"{argument}:", said)
+        self.assertIn("without looking them up", said)
+        self.assertLess(len(said), 400)
+        # And it goes with each chat Codex starts.
+        sent = []
+        provider._request = lambda method, params, _then: sent.append(params)
+        provider.discovery, provider.binding_file = "/nonexistent", "/nonexistent"
+        provider.cwd = "/nonexistent"
+        provider._config({"config": {}})
+        self.assertIn(said, sent[0]["developerInstructions"])
+
     def test_the_tools_a_chat_is_offered_stay_within_their_size(self):
         excluded = set(claude_code_provider.EXCLUDED_TOOLS)
         size = sum(

@@ -904,6 +904,11 @@ Code used to cut that one at about 4,100, and Codex adds it to every Steed
 tool's description it looks up); Claude Code's and Codex's own instructions
 from Steed are about 1,300 and 1,600 (`CHAT_BASICS` in
 `services/agent_provider.py`). Each tool's description says what it needs.
+Codex is also told how its own code calls Steed's tools in that chat
+(`tools.mcp__steed_…__steed_browser_read_tab({request_id, url, offset})`):
+round 9's Codex spent a whole model call on each page question that read on
+just listing its tools to find that name (18,079 of a turn's 59,358 input
+tokens; 20,702 of 68,391).
 `tests/test_agent_prompt_size.py` keeps them within those sizes.
 
 **A page sent again.** Asking about the same page again in a chat (an `@`

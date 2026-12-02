@@ -61,6 +61,20 @@ NO_OWN_SEARCH = (
 )
 
 
+def calling_steed(server):
+    """How Codex calls Steed's tools in this chat, said once in its
+    instructions. Without it Codex spent a whole model call on every page
+    question that read on, listing its tools to find read_tab (round 9:
+    18,079 of a turn's 59,358 input tokens, and 20,702 of 68,391)."""
+    name = f"tools.mcp__{server}__steed_"
+    return (
+        f" Steed's tools are {name}<name, dots as underscores>: call them"
+        " directly, without looking them up. To read on in a page:"
+        f" {name}browser_read_tab({{request_id: <a new id>, url: <its address>,"
+        " offset: <the offset you were given>})."
+    )
+
+
 def launch_settings(own_web_search=True):
     # Steed is a communication/tool provider. Preserve the user's native Codex
     # sandbox, approvals, tools, connectors and runtime settings, except its
@@ -275,6 +289,7 @@ class CodexProvider(AgentProvider):
             "config": config,
             "model": self.model,
             "developerInstructions": INSTRUCTIONS
+            + calling_steed(self.server_name)
             + ("" if self.own_web_search else NO_OWN_SEARCH),
         }
         if self.resume_thread is not None:
