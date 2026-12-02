@@ -112,7 +112,8 @@ class WindowTests(unittest.TestCase):
         submenus = [
             action.menu()
             for action in self.window.browser_menu.actions()
-            if action.menu() is not None
+            # The zoom row is one only in a plain menu.
+            if action.menu() is not None and not action.property("steed_zoom")
         ]
         self.assertIs(submenus[0], self.window._layout_menus["agents"])
         self.assertEqual(len(submenus), len(self.window._layout_menus))
@@ -126,7 +127,7 @@ class WindowTests(unittest.TestCase):
         submenus = [
             action.menu()
             for action in self.window.browser_menu.actions()
-            if action.menu() is not None
+            if action.menu() is not None and not action.property("steed_zoom")
         ]
         self.assertIs(submenus[-1], self.window._layout_menus["agents"])
         self.assertFalse(self.errands())

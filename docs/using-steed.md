@@ -1122,6 +1122,13 @@ custom CSS still win.
 The ☰ menus (toolbar and New Tab) and their sections use the toolbar's
 colours, including colours taken from the new tab photo, and are compact:
 about Chrome's menu width, as tall as their items (long sections scroll).
+The toolbar's ☰ menu itself starts with what people open it for, as in
+Chrome and Firefox, each with its key: New Tab, New Window, New Incognito
+Window; History, Downloads, Bookmarks; a **Zoom − 100% +** row with full
+screen (the menu stays open while you zoom; a plain menu shows the three as
+a sub-menu); Print…, Find in Page…, Save Page As…; Command Palette…,
+Settings…; then its sections, and **Quit Steed** last. It has no title or
+footer, so it shows whole without scrolling on a laptop screen.
 A section opened from the New Tab ☰ menu appears beside the menu (on its
 left when there is no room on the right), never over it, and a sub-menu
 (such as Extensions ›) opens as its own panel beside the section. Hovering
@@ -1180,7 +1187,8 @@ for it. Off by default; existing style settings are kept when it is added.
 The top menu bar and the bottom status bar are hidden by default; the
 toolbar's ☰ button and the new tab's ☰ open the same menus (the toolbar's ☰
 starts with New Tab, New Window, New Incognito Window, History, Downloads,
-Bookmarks, Command Palette and Settings, above the menus), and View → Show
+Bookmarks, a Zoom row, Print, Find, Save Page As, Command Palette and
+Settings, above the menus, and ends with Quit), and View → Show
 Top Menu Bar (Ctrl+Shift+M) or Show Bottom Status Bar brings them back. With
 the status bar hidden, its messages (not loading progress, nor which tab of how
 many is selected) show for a few seconds at the bottom left of the window.

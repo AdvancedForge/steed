@@ -13,6 +13,11 @@ from ui.menu_layout import ICONS, label
 
 # A compact popup: rows and separators in pixels (see menu.css).
 WIDTH, ROW, SEPARATOR, MAX_HEIGHT = 290, 31, 11, 460
+# The ☰ menu itself is as tall as its rows (up to the screen): it holds
+# what people open it for, Quit last, and scrolling hid that.
+ROOT_MAX_HEIGHT = 760
+# The ☰ menu's zoom row: its buttons, and the step each takes.
+ZOOM_STEPS = {"zoom-out": -1, "zoom-reset": 0, "zoom-in": 1}
 
 
 class HtmlMenu(QDialog):
@@ -118,12 +123,27 @@ class HtmlMenu(QDialog):
         painter.drawPixmap(0, 0, self.frosted)
         painter.end()
 
+    def _root(self):
+        """This is the ☰ menu itself (no title or footer: it is all rows)."""
+        return len(self.stack) == 1 and self.stack[0] is getattr(
+            self.owner, "browser_menu", None
+        )
+
     def _height(self, menu):
         """Just tall enough for the menu's rows (it scrolls past MAX_HEIGHT)."""
         visible = [a for a in menu.actions() if a.isVisible()]
         rows = sum(SEPARATOR if a.isSeparator() else ROW for a in visible)
-        chrome = 16 if self.context_menu and len(self.stack) == 1 else 92
-        return min(MAX_HEIGHT, rows + chrome)
+        bare = (self.context_menu or self._root()) and len(self.stack) == 1
+        chrome = 16 if bare else 92
+        return min(ROOT_MAX_HEIGHT if self._root() else MAX_HEIGHT, rows + chrome)
+
+    def _zoom_percent(self):
+        """The zoom of the page in front, for the ☰ menu's zoom row."""
+        owner = self.owner
+        if not getattr(owner, "tabs", None):
+            return 100
+        tab = owner.tabs[owner.current_tab_index]
+        return round(owner._visible_page(tab).zoomFactor() * 100)
 
     def _fit(self):
         """Resize to the menu now shown, keeping the top left corner."""
@@ -167,6 +187,7 @@ class HtmlMenu(QDialog):
                 continue
             token = old.get(id(action), token_hex(12))
             actions[token] = action
+            zoom = bool(action.property("steed_zoom"))
             rows.append(
                 {
                     "id": token,
@@ -176,7 +197,9 @@ class HtmlMenu(QDialog):
                     "enabled": action.isEnabled(),
                     "checked": action.isChecked(),
                     "checkable": action.isCheckable(),
-                    "submenu": action.menu() is not None,
+                    # The zoom row's own buttons, with the page's zoom.
+                    "zoom": self._zoom_percent() if zoom else 0,
+                    "submenu": action.menu() is not None and not zoom,
                     "editor": bool(action.property("steed_editor")),
                     "shortcut": action.shortcut().toString(),
                     "tip": action.statusTip()[:200],
@@ -189,8 +212,10 @@ class HtmlMenu(QDialog):
                 "title": menu.title() or "Browser menu",
                 "back": len(self.stack) > 1,
                 "context_menu": self.context_menu,
-                # A menu of its own (the site menu): no "Open in Settings".
-                "plain": bool(self.stack[0].property("steed_plain")),
+                # A menu of its own (the site menu): no "Open in Settings";
+                # the ☰ menu has no title either (Settings is a row in it).
+                "plain": bool(self.stack[0].property("steed_plain")) or self._root(),
+                "bare": self._root(),
                 "rows": rows,
                 "colors": self._colors(),
                 "glass": self.glass,
@@ -230,6 +255,17 @@ class HtmlMenu(QDialog):
             or not action.isVisible()
             or action.isSeparator()
         ):
+            return
+        if action.property("steed_zoom"):
+            # Its buttons zoom, the menu staying open, as in Chrome; full
+            # screen closes it. The row itself does nothing.
+            step = ZOOM_STEPS.get(command.get("action"))
+            if step is not None:
+                self.owner._zoom(step)
+                self.publish()
+            elif command.get("action") == "full-screen":
+                self.close()
+                self.owner.full_screen_action.trigger()
             return
         # Hovering only opens sub-menus; everything else needs a click.
         if command.get("action") == "hover" and action.menu() is None:

@@ -1782,15 +1782,28 @@ class BrowserWindow(QMainWindow):
         self.download_manager.changed.connect(self._downloads_changed)
         self.download_manager.finished.connect(self._download_finished)
         self.browser_menu = QMenu(self)
-        from ui.menu_layout import everyday
+        from ui.menu_layout import EVERYDAY_LAST, everyday
 
+        # Zoom − 100% + as one row of the ☰ menu (its buttons in Steed's
+        # menu; a sub-menu of the three in a plain one).
+        self.zoom_row = QMenu("Zoom", self)
+        self.zoom_row.addActions(
+            [self.zoom_out_action, self.zoom_reset_action, self.zoom_in_action]
+        )
+        self.zoom_row.menuAction().setProperty("steed_zoom", True)
         # Settings, History, Downloads and the like at the top; the rest in
-        # the menus below them.
-        for group in everyday(self._layout_menus):
+        # the menus below them, and Quit last.
+        for group in everyday(self._layout_menus, {"Zoom": self.zoom_row.menuAction()}):
             self.browser_menu.addActions(group)
             self.browser_menu.addSeparator()
         for menu in self._layout_menus.values():
             self.browser_menu.addMenu(menu)
+        self._browser_menu_last = [
+            action
+            for group in everyday(self._layout_menus, groups=(EVERYDAY_LAST,))
+            for action in group
+        ]
+        self._browser_menu_tail()
         self.address_bar.menu_btn.setMenu(self.browser_menu)
         self.address_bar.workspace_btn.setMenu(self.workspaces_menu)
         self.address_bar.profile_btn.setMenu(self._layout_menus["profile"])
@@ -2571,6 +2584,20 @@ class BrowserWindow(QMainWindow):
         browser_menu = getattr(self, "browser_menu", None)
         if browser_menu is not None:
             reorder_menus(browser_menu, menus, order)
+            self._browser_menu_tail()
+
+    def _browser_menu_tail(self) -> None:
+        """Quit at the very end of the ☰ menu, after its sub-menus (moved
+        menus are added after it), with a line above it."""
+        menu, last = self.browser_menu, getattr(self, "_browser_menu_last", [])
+        if not last:
+            return
+        if getattr(self, "_browser_menu_line", None) is None:
+            self._browser_menu_line = QAction(self)
+            self._browser_menu_line.setSeparator(True)
+        for action in (self._browser_menu_line, *last):
+            menu.removeAction(action)
+            menu.addAction(action)
 
     def _apply_sidebar_layout(self) -> None:
         """Move and resize the docked agent sidebar to match the layout.

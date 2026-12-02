@@ -223,6 +223,7 @@ ICONS = {
     "Quit Steed": "exit",
     "Find in Page…": "search",
     "Command Palette…": "command",
+    "Zoom": "zoom-in",
     "Zoom In": "zoom-in",
     "Zoom Out": "zoom-out",
     "Reader View": "book",
@@ -253,14 +254,20 @@ ICONS = {
 EVERYDAY = (
     ("New Tab", "New Window", "New Incognito Window"),
     ("Browsing History…", "Downloads…", "Manage Bookmarks…"),
-    ("Print…",),
+    # Zoom − 100% + on one row (the everyday review missed it, and Find, Save
+    # Page As and Quit, which Chrome's and Firefox's menus have).
+    ("Zoom",),
+    ("Print…", "Find in Page…", "Save Page As…"),
     ("Command Palette…", "Settings…"),
 )
+# The ☰ menu's very last items, after its sub-menus.
+EVERYDAY_LAST = ("Quit Steed",)
 
 
-def everyday(menus):
-    """EVERYDAY's actions, by group, found in the menus and their sub-menus."""
-    found = {}
+def everyday(menus, extra=None, groups=EVERYDAY):
+    """groups' actions (EVERYDAY's by default), by group, found in the menus
+    and their sub-menus; extra: {label: action} for items no menu holds."""
+    found = dict(extra or {})
     pending = [menu for menu in menus.values() if menu is not None]
     while pending:
         menu = pending.pop(0)
@@ -271,7 +278,7 @@ def everyday(menus):
                 found.setdefault(label(action), action)
     return [
         [found[text] for text in group if text in found]
-        for group in EVERYDAY
+        for group in groups
         if any(text in found for text in group)
     ]
 
