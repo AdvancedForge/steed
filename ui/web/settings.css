@@ -1,7 +1,7 @@
 .settings-shell { display: flex; flex-direction: column; height: 100dvh; min-height: 400px; }
 .scope-tag { color: var(--muted); font-size: var(--text-xs); padding: 5px 9px; border: 1px solid var(--border); border-radius: 20px; }
 .settings-body { display: flex; flex: 1; min-height: 0; }
-.settings-nav { width: 165px; flex-shrink: 0; padding: 23px 12px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 7px; }
+.settings-nav { width: 200px; flex-shrink: 0; padding: 23px 12px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 7px; }
 .settings-nav button { position: relative; border-color: transparent; background: transparent; text-align: left; min-height: var(--row); padding: calc(var(--space) - 4px) 14px; font-size: 13.5px; color: var(--ink); font-weight: 500; }
 .settings-nav button[aria-current="page"] { background: var(--soft); color: var(--accent); font-weight: 620; }
 /* The current section: the same accent bar as the management pages' sidebar. */
@@ -88,8 +88,6 @@ input[role="switch"]:focus-visible { outline: var(--focus-ring); outline-offset:
 
 .warning { color: var(--ink); border-left: 3px solid var(--accent); padding-left: 10px; }
 
-/* The header: a title, then a quiet line saying what is here. */
-.header .brand p { color: var(--muted); font-size: 13px; font-weight: 450; margin-top: 2px; }
 /* Search: matching settings from every section, still working in place. */
 .settings-search { font: inherit; font-size: 12px; width: 100%; padding: 9px 11px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: 12px; color: var(--ink); background: var(--bg); }
 .settings-search:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }

@@ -287,6 +287,29 @@ class HtmlSettingsTests(unittest.TestCase):
         self.wait_for(lambda: window.settings_dialog is None)
         self.assertEqual(self.config.config_file.read_bytes(), before)
 
+    def test_the_header_says_no_more_and_the_nav_fits_its_names(self):
+        # Design reviews (2026-12-02): "All of Steed in one place: every
+        # Steed page is under Everything." read like an internal note, and
+        # "Privacy & security" wrapped in the 140 px nav: the title alone,
+        # and a 200 px nav with every name on one line.
+        window, dialog = self.loaded()
+        self.assertEqual(
+            self.value(dialog, "document.querySelectorAll('.header p').length"), 0
+        )
+        self.assertGreaterEqual(
+            self.value(
+                dialog,
+                "document.querySelector('.settings-nav').getBoundingClientRect().width",
+            ),
+            200,
+        )
+        heights = self.value(
+            dialog,
+            "[...document.querySelectorAll('.settings-nav [data-section]')]"
+            ".map(b => Math.round(b.getBoundingClientRect().height))",
+        )
+        self.assertEqual(len(set(heights)), 1, heights)
+
     def test_initial_size_fits_a_small_logical_desktop(self):
         window = BrowserWindow()
         self.windows.append(window)
