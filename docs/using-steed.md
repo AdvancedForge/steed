@@ -172,8 +172,9 @@ middle-click or `Ctrl`+click in a new tab behind it at the end of the strip
 in its folders' menus and in the bookmark manager (where a single click
 selects, so `Shift`+`Enter` or `Shift`+double-click opens a new window, and
 right-click offers Open in New Tab and Open in New Window). Until you choose, it shows on New Tab pages only (as in Chrome and
-Firefox), so you can find it; empty, it says where bookmarks come from, how to
-show it on every page, and offers **Import bookmarks…**. Turned on it shows on
+Firefox), so you can find it; empty, it says "Press Ctrl+D to bookmark a page"
+(its tooltip says how to show it on every page) and offers **Import
+bookmarks…**. Turned on it shows on
 every page, as it does after an import brings bookmarks in (from another
 browser, a bookmarks file or the manager's Import…); once you have turned it
 off yourself, it stays off, on New Tab too, and imports leave it off.
