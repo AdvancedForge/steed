@@ -6,7 +6,7 @@ import unittest.mock
 
 import test_task_profiles as fixtures
 from PyQt6 import sip
-from PyQt6.QtCore import QEvent, Qt, QUrl
+from PyQt6.QtCore import QEvent, QPoint, QRect, Qt, QUrl
 from PyQt6.QtGui import QKeyEvent
 from PyQt6.QtWebEngineCore import QWebEngineSettings
 
@@ -710,7 +710,7 @@ class LiveTabsTests(unittest.TestCase):
         self.assertEqual(
             text,
             "An agent is using this tab for “Collaborate on the live page”. "
-            "You can keep browsing; Take Back stops it.",
+            "You can keep browsing.",
         )
         self.assertNotIn(task[:8], text)
         # A chat from the sidebar is named by its agent.
@@ -719,6 +719,69 @@ class LiveTabsTests(unittest.TestCase):
         self.assertTrue(
             window.live_label.text().startswith("Codex is using this tab."),
         )
+
+    def test_the_details_are_a_few_short_lines_without_counts(self):
+        # Round 9 (ai): Show details was a dense block of eleven lines with
+        # an oddly exact "102 actions". A few short lines, the time limit
+        # the only number.
+        from ui.tab_control import details
+
+        window, view = self.window()
+        for send in (False, True):
+            with self.subTest(send_forms=send):
+                text = details("work", [view], send)
+                lines = text.splitlines()
+                self.assertLessEqual(len(lines), 7)
+                self.assertNotRegex(text, r"\d+ actions")
+                self.assertNotIn("•", text)
+                self.assertIn("after 10 minutes", text)
+                self.assertIn("Take Back", text)
+                self.assertIn("Where: your work profile", text)
+                for line in lines:
+                    self.assertLessEqual(len(line.split()), 30, line)
+        self.assertIn(
+            "can't press buttons or send forms", details("work", [view], False)
+        )
+        self.assertIn("press buttons, send forms", details("work", [view], True))
+
+    def test_handing_a_tab_over_never_moves_the_page(self):
+        # Round 9 (everyday): the banner pushed the page down when a tab was
+        # handed over, so the page jumped under the pointer. It sits over the
+        # top of the page instead, in the middle, with Take Back.
+        window, view = self.window()
+        area = window.tab_container
+
+        def where():
+            self.app.processEvents()
+            return (
+                QRect(view.mapTo(window, QPoint(0, 0)), view.size()),
+                QRect(area.mapTo(window, QPoint(0, 0)), area.size()),
+            )
+
+        before = where()
+        self.share(window)
+        self.assertTrue(window.live_bar.isVisible())
+        self.assertEqual(where(), before)
+        page = before[1]
+        bar = window.live_bar.geometry()
+        self.assertTrue(page.contains(bar), (page, bar))
+        self.assertLess(bar.top() - page.top(), 20)
+        self.assertLessEqual(abs(bar.center().x() - page.center().x()), 2)
+        self.assertGreaterEqual(bar.height(), window.take_back_button.height())
+        # A sidebar opening narrows the pages: the banner follows.
+        window.resize(window.width() - 200, window.height())
+        self.wait_for(
+            lambda: (
+                abs(
+                    window.live_bar.geometry().center().x()
+                    - QRect(area.mapTo(window, QPoint(0, 0)), area.size()).center().x()
+                )
+                <= 2
+            )
+        )
+        window.take_back_button.click()
+        self.assertFalse(window.live_bar.isVisible())
+        self.assertEqual(where()[0].topLeft(), before[0].topLeft())
 
     def test_the_banner_says_when_the_agent_is_done_and_when_it_works_again(self):
         # Round 8 (ai): the banner stayed after the reply without saying why.

@@ -438,8 +438,10 @@ def background(automations, watches, day: date, *, days=1):
                     "title": f"Automation “{item['name']}”",
                     "first": stamp(oldest.get("started")),
                     "last": stamp(newest.get("ended") or newest.get("started")),
-                    "line": f"Ran {plural(len(runs), 'time')}; last: "
-                    + str(newest.get("outcome") or "")[:160],
+                    **said(
+                        f"Ran {plural(len(runs), 'time')}; last: ",
+                        newest.get("outcome"),
+                    ),
                 }
             )
     for watch in watches.list() if watches is not None else []:
@@ -454,11 +456,24 @@ def background(automations, watches, day: date, *, days=1):
                     "title": f"Watch “{watch.get('title') or watch.get('url', '')}”",
                     "first": stamp(looks[0].get("at")),
                     "last": stamp(looks[-1].get("at")),
-                    "line": f"Steed looked {plural(len(looks), 'time')}; last: "
-                    + str(looks[-1].get("found") or "")[:160],
+                    **said(
+                        f"Steed looked {plural(len(looks), 'time')}; last: ",
+                        looks[-1].get("found"),
+                    ),
                 }
             )
     return sorted(rows, key=lambda row: row["first"])
+
+
+def said(lead, last):
+    """A background job's line: what it did and, cut at a word, what it
+    last said ("line"), with the whole of it ("full") for hovering when cut
+    (round 9: lines stopped mid-word)."""
+    from services.watches import FOUND_SHOWN, at_word
+
+    whole = " ".join(str(last or "").split())
+    line = lead + at_word(whole, FOUND_SHOWN)
+    return {"line": line, "full": lead + whole if line != lead + whole else ""}
 
 
 def plural(count, word, many=None):

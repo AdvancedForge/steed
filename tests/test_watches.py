@@ -83,6 +83,24 @@ class PartsTests(unittest.TestCase):
         self.assertEqual(watches.quiet_note("QUIET"), "")
         self.assertEqual(watches.clean_text("  a \n\n  b   c "), "a\nb c")
 
+    def test_what_it_found_is_cut_at_a_word_never_mid_word(self):
+        # Round 9 (ai): "What it found" stopped at "(menu items like".
+        text = (
+            "Something changed, but not what you asked about: The visible "
+            "lifespan (25 to 30 years) and domestication facts (4000 BCE, "
+            "Botai, 3000 BCE) are unchanged; only the page chrome differed "
+            "(menu items like Donate and Log in moved)."
+        )
+        cut = watches.at_word(text, 160)
+        self.assertTrue(cut.endswith("…"))
+        self.assertLessEqual(len(cut), 160)
+        self.assertTrue(text.startswith(cut[:-1]))
+        self.assertEqual(text[len(cut) - 1], " ")  # Where a word ends.
+        self.assertEqual(watches.at_word("  No   change ", 160), "No change")
+        # The agent's sentence is kept whole, and so is what a look found.
+        self.assertEqual(watches.quiet_note("QUIET: " + text), text)
+        self.assertEqual(watches.verdict_of("NOTIFY: " + text), text)
+
 
 class WatchTests(unittest.TestCase):
     @classmethod
@@ -244,6 +262,80 @@ class WatchTests(unittest.TestCase):
         self.assertEqual(page.items.item(0, 1).text(), "when it's back in stock")
         page.deleteLater()
 
+    def test_the_example_price_is_in_the_pages_currency(self):
+        # Round 9 (ai): the Watch form said "e.g. when it's under $50" on a
+        # page priced in pounds (£51.77).
+        from ui.watch_dialog import WatchDialog
+
+        with patch.object(agent_once, "agent_commands", return_value={}):
+            dialog = WatchDialog(
+                self.service,
+                self.url,
+                "global",
+                "A Light in the Attic",
+                None,
+                "A Light in the Attic\n£51.77\nIn stock (22 available)",
+            )
+        self.assertEqual(
+            dialog.instruction.placeholderText(),
+            "e.g. when it's under £51 (empty: any change)",
+        )
+        dialog.deleteLater()
+        from ui.watch_dialog import price_example
+
+        for text, example in (
+            ("Now €1,299.99", "€1,200"),
+            ("¥ 100", "¥90"),
+            ("Only $8.99", "$8"),
+            ("£0.99 a month", "£0.99"),
+        ):
+            self.assertIn(f"under {example} ", price_example(text), text)
+
+    def test_the_examples_fit_what_was_selected(self):
+        # Round 9 (everyday): Watch This with Agent on a Wikipedia sentence
+        # about horses offered "when it's under $50".
+        from ui.watch_dialog import WatchDialog
+
+        sentence = (
+            "The horse (Equus ferus caballus) is a domesticated, one-toed, "
+            "hoofed mammal."
+        )
+        with patch.object(agent_once, "agent_commands", return_value={}):
+            prose = WatchDialog(
+                self.service,
+                self.url,
+                "global",
+                "Horse - Wikipedia",
+                "#p1",
+                sentence,
+                selected=sentence,
+            )
+            page = WatchDialog(
+                self.service, self.url, "global", "Horse", None, "Horses live long."
+            )
+            price = WatchDialog(
+                self.service,
+                self.url,
+                "global",
+                "Kettle",
+                "#price",
+                "Price: $59",
+                selected="Price: $59",
+            )
+        for dialog in (prose, page):
+            told = dialog.instruction.placeholderText()
+            self.assertNotIn("under", told)
+            self.assertNotIn("$", told)
+            self.assertIn("(empty: any change)", told)
+            self.assertNotIn("offers", dialog.then.placeholderText())
+        self.assertIn(
+            "number or date in it changes", prose.instruction.placeholderText()
+        )
+        self.assertIn("under $58", price.instruction.placeholderText())
+        self.assertIn("similar offers", price.then.placeholderText())
+        for dialog in (prose, page, price):
+            dialog.deleteLater()
+
     def test_making_a_watch_says_where_and_when_steed_looks(self):
         from PyQt6.QtWidgets import QLabel
 
@@ -366,6 +458,66 @@ class WatchTests(unittest.TestCase):
         with patch.object(agent_once, "agent_commands", return_value={}):
             self.look(watch)
         self.assertEqual(self.service.list()[0]["history"][-1]["now"], "")
+        page.deleteLater()
+
+    def test_what_it_found_shows_cut_at_a_word_and_whole_on_hover(self):
+        from ui.management_pages import controller
+
+        watch = self.service.add(self.url, "global", "Horse", "", None, "")
+        found = (
+            "Something changed, but not what you asked about: The visible "
+            "lifespan (25 to 30 years) and domestication facts (4000 BCE, "
+            "Botai, 3000 BCE) are unchanged; only the page chrome differed "
+            "(menu items like Donate and Log in moved)."
+        )
+        with patch.object(self.service, "_next"):
+            self.service._done(self.service.watches[0], found, read=False)
+        (saved,) = self.service.list()
+        self.assertEqual(saved["last_result"], found)  # Kept whole.
+        page = controller(self.window, "watches")
+        page.items.selectRow(0)
+        cell = page.items.item(0, 7)
+        self.assertTrue(cell.text().endswith("…"))
+        self.assertTrue(found.startswith(cell.text()[:-1]))
+        self.assertEqual(found[len(cell.text()) - 1], " ")
+        self.assertEqual(cell.toolTip(), found)
+        # Chosen, the whole of it shows under the table too.
+        self.assertIn("What it found: " + found, page.history.text())
+        self.assertEqual(watch["id"], saved["id"])
+        page.deleteLater()
+
+    def test_now_says_what_a_text_watch_looks_at(self):
+        # Round 9 (ai): the Horse watch's Now was empty while the book watch
+        # showed its price.
+        from ui.management_pages import controller
+
+        price = self.service.add(
+            self.url, "global", "Kettle", "when the price drops below $45"
+        )
+        self.service.add(self.url, "global", "Horse", "when the facts change")
+        self.service.add(self.url, "global", "Part", "", "#price", "Price: $59")
+        page = controller(self.window, "watches")
+        rows = lambda: {  # noqa: E731
+            page.items.item(r, 0).text(): page.items.item(r, 2).text()
+            for r in range(page.items.rowCount())
+        }
+        self.assertFalse(page.items.isColumnHidden(2))  # The part shows its text.
+        self.assertEqual(
+            rows(),
+            {
+                "Kettle": "Not looked yet",
+                "Horse": "The whole page",
+                "Part": "Price: $59",
+            },
+        )
+        with patch.object(agent_once, "agent_commands", return_value={}):
+            self.look(price)
+        self.assertEqual(rows()["Kettle"], "$59")
+        self.assertEqual(rows()["Horse"], "The whole page")
+        self.assertEqual(
+            watches.now_shown({"instruction": "under £30", "last_looked": 1.0}),
+            "No £ price seen",
+        )
         page.deleteLater()
 
     def test_a_watch_can_be_edited_from_the_watches_page(self):

@@ -307,7 +307,9 @@ if ($('quick_jobs')) {
 }
 
 // Agents → How much agents ask first: the mode (YOLO asks you first, in
-// Steed), with what the chosen one means right below it.
+// Steed), with what the chosen one means right below it. The menu always
+// shows what is set (or the choice YOLO's confirmation is asking about):
+// cancelled, it goes back, even while it still has the keyboard.
 function syncAgentMode(next) {
   const mode = next?.agent_mode, select = $('agent_mode');
   if (!mode || !select) return;
@@ -316,7 +318,8 @@ function syncAgentMode(next) {
     select.replaceChildren(...mode.choices.map(([value, label]) => new Option(label, value)));
     select.dataset.known = key;
   }
-  if (document.activeElement !== select) select.value = mode.value;
+  const shown = mode.asking || mode.value;
+  if (select.value !== shown) select.value = shown;
   const chosen = mode.choices.find(([value]) => value === select.value);
   $('agent_mode_help').textContent = chosen ? chosen[2] : '';
 }

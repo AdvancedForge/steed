@@ -287,6 +287,22 @@ class ActivityTests(unittest.TestCase):
         self.assertEqual(
             dialog.table.item(row, 2).text(), "Steed looked 1 time; last: No change"
         )
+        self.assertEqual(dialog.table.item(row, 2).toolTip(), "")
+        # A long finding is cut at a word, never mid-word (round 9: "…
+        # unchanged; only t"), with the whole of it on hover.
+        found = (
+            "Something changed, but not what you asked about: the lifespan (25 "
+            "to 30 years) and domestication facts (4000 BCE, Botai, 3000 BCE) "
+            "are unchanged; only the page's menus differed."
+        )
+        watches.looks.append({"at": now + 1, "found": found})
+        watches.looked.emit({}, found)
+        line = dialog.table.item(row, 2).text()
+        lead = "Steed looked 2 times; last: "
+        self.assertTrue(line.startswith(lead) and line.endswith("…"), line)
+        self.assertTrue(found.startswith(line[len(lead) : -1]))
+        self.assertEqual(found[len(line) - len(lead) - 1], " ")
+        self.assertEqual(dialog.table.item(row, 2).toolTip(), lead + found)
         dialog.deleteLater()
 
     def test_the_cost_line_says_this_chat_and_why_tokens_can_cost_little(self):

@@ -49,7 +49,7 @@ says what it does.
 - **YOLO**: nothing asks: agents may use your tabs, press buttons, send forms,
   sign in and download. Choosing it asks once, in plain words, what it means
   and that your site rules still apply, and offers to remove the starter list
-  with it. The bar above a tab an agent uses and Take Back stay, Pause All
+  with it. The banner over a tab an agent uses and Take Back stay, Pause All
   Agents stops everything, and your saved passwords are never handed over
   (Steed types them in itself). It stays on after a restart; the status bar
   and the ☰ button say so.
@@ -439,7 +439,9 @@ timeouts may leave an uncertain outcome and must never trigger automatic replay.
 
 YOLO is the fourth mode of **How much agents ask first** (Settings → Agents, or
 Agent permissions; the command palette's Approve All Agent Requests turns
-it on too), after a plain-words confirmation. It affects every connected agent
+it on too), after a plain-words confirmation whose highlighted button, the one
+Enter presses, is Cancel; cancelled, the menu goes back to the mode that is
+set. It affects every connected agent
 and profile and stays chosen after a restart. The status bar, the ☰ button and
 the sidebar mark it. Agents cannot enable it through MCP. Choosing another mode
 turns it off without another confirmation. Sites set to Ask every time still
@@ -1174,7 +1176,9 @@ preserves that task page.
    and send forms** (not offered in Always ask, where every button and form
    is yours); your last choice is chosen next time, here
    and when an agent asks for your tabs. The dialog says in one plain sentence what the
-   agent may do; **Show details** lists the profile, sites and exact actions.
+   agent may do; **Show details** adds a few short lines: the profile, the
+   sites, what it may and can't do, and that it stops at Take Back or after
+   10 minutes (no counts of actions).
    Steed's own pages (New Tab, Settings) have no web address to hand over: with
    one in front, the dialog offers **Your last website tab** (the one you had
    in front of you last in this window), and with no website open it says
@@ -1185,7 +1189,7 @@ preserves that task page.
    already has, with the same choice, changes nothing.
 
 With **You press buttons and send forms yourself** (the same words in the
-popup's sentence and the banner above the tab), the agent can read, scroll,
+popup's sentence and the banner over the tab), the agent can read, scroll,
 follow links and fill in fields, but not press buttons, send forms or use
 screenshot clicks and key presses (`submit` and `computer` are left out of the
 grant). Steed cannot hold one particular submission for approval: on a live
@@ -1194,7 +1198,9 @@ harmless button from one that sends something, and withholds them together.
 `steed_browser_tabs` reports `may_press_buttons: false` for such tabs; the
 agent fills the form in and calls `steed_browser_ask_person` with reason
 `confirm` and the button as its target, so you check the form and press it
-yourself, then hand the page back. The banner above the tab says so too.
+yourself, then hand the page back. The banner over the tab says so too: it
+sits over the top of the page, in the middle, with Take Back, so handing a tab
+over never moves the page under the pointer.
 4. The agent calls `steed_browser_tabs` to discover only those shared tabs and
    `steed_session_adopt` to obtain/reuse their session IDs. The selected tabs are
    also adopted automatically on approval. It uses the normal inspection/action
@@ -1505,8 +1511,10 @@ Gemini**. These open `chatgpt.com`, `claude.ai` and `gemini.google.com` in the
 chat sidebar beside your browsing (and your agent chat), using the current
 profile's ordinary cookies and sign-in. To use another HTTPS chat website, open
 it normally and choose **Current tab in chat sidebar** to move that exact page
-beside your browsing. **Back to tab**, or selecting its
-existing tab, returns it without reloading or copying its conversation. Changing
+beside your browsing. The tab in front stays where it was (moving a chat's own
+tab to the sidebar shows the tab you used before it). **Back to tab**, or
+selecting its existing tab, returns it without reloading or copying its
+conversation. Changing
 profiles closes the old profile's chat view. Its address, profile/loading status,
 **Share instructions…** and **Back to tab** controls now use themed, offline HTML.
 The website stays in its original profile's separate engine. Only its displayed

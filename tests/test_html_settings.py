@@ -1530,3 +1530,35 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertTrue(sip.isdeleted(page))
         self.assertTrue(sip.isdeleted(profile))
         self.assertEqual(dialog.result(), QDialog.DialogCode.Rejected)
+
+    def test_cancelling_yolo_shows_the_mode_that_is_set(self):
+        # Settings → Agents → YOLO → Cancel left the menu reading YOLO, with
+        # "Nothing asks…" under it: only a reload showed it wasn't saved.
+        from browser import access_levels
+
+        window, dialog = self.loaded(section="agents")
+        menu = "document.getElementById('agent_mode')"
+        self.wait_for(lambda: self.value(dialog, menu + ".value") == "public")
+        with patch.object(window, "_confirm_yolo", return_value=None) as asked:
+            # As a person picks it: the menu keeps the keyboard afterwards.
+            self.value(
+                dialog,
+                f"(() => {{ const f = {menu}; f.focus(); f.value = 'yolo';"
+                " f.dispatchEvent(new Event('change')); return true; })()",
+            )
+            self.wait_for(lambda: asked.called)
+        self.assertEqual(access_levels.agent_mode(window.config), "public")
+        self.wait_for(lambda: self.value(dialog, menu + ".value") == "public")
+        self.assertTrue(self.value(dialog, f"document.activeElement === {menu}"))
+        self.assertEqual(
+            self.value(
+                dialog, "document.getElementById('agent_mode_help').textContent"
+            ),
+            access_levels.MODES["public"][1],
+        )
+        # Agreeing turns it on, and the menu says so.
+        with patch.object(window, "_confirm_yolo", return_value="on"):
+            self.choose(dialog, "agent_mode", "yolo")
+            self.wait_for(lambda: access_levels.agent_mode(window.config) == "yolo")
+        self.wait_for(lambda: self.value(dialog, menu + ".value") == "yolo")
+        window.set_agent_mode("public")

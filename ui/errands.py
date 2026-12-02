@@ -1,7 +1,8 @@
 """New Tab's errands, one question at a time.
 
 Watch a price asks which page has the price, then opens the watch dialog for
-it (what to tell you about, how often). Fill a form asks which page has the
+it (what to tell you about, how often) over the tab you are on. Fill a form
+asks which page has the
 form (only tabs with one are offered) and what your notes say, then hands
 both to your assistant.
 """
@@ -197,7 +198,11 @@ class ErrandDialog(HtmlSettingsDialog):
                 window.ask_agent(tab, question=question, send=True)
 
         if tab is not None and tab in window.tabs:
-            window._switch_tab(window.tabs.index(tab))
+            if kind != "price":
+                # A form is filled in where you can see it: its tab comes to
+                # the front. A price is watched from where you are: the
+                # watch form names its page, and no tab changes by itself.
+                window._switch_tab(window.tabs.index(tab))
             self.accept()
             carry_on(tab)
             return

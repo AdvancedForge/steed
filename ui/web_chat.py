@@ -60,11 +60,14 @@ class WebChatDock(QDockWidget):
         self.status.setProperty("htmlStatus", True)
         self.status.setWordWrap(True)
         controls.addWidget(self.status)
+        # What it is, in plain words (round 9: "Website sign-in · MCP access
+        # is separate" meant nothing to a reviewer).
         note = QLabel(
-            "Website sign-in · MCP access is separate. "
-            "Preview instructions here; send in the website."
+            "Signed in as on its website. It can't use your tabs: Share "
+            "instructions… pastes text you check and send yourself."
         )
         note.setWordWrap(True)
+        self.note = note
         controls.addWidget(note)
         buttons = QHBoxLayout()
         self.prompt = QPushButton("Share instructions…")
@@ -127,8 +130,12 @@ class WebChatDock(QDockWidget):
         self.presentation.publish()
 
     def _loaded(self, ok):
+        from services.start_pages import profile_title
+
         profile = self.window.profile_manager.current_profile_name
-        profile = "Incognito" if profile == "search" else "Profile: " + profile
+        profile = (
+            "Incognito" if profile == "search" else "Profile: " + profile_title(profile)
+        )
         self.status.setText(
             ("Website ready" if ok else "Website could not load · reload its tab")
             + " · "

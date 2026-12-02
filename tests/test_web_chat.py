@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 import test_task_profiles as fixtures
 from PyQt6.QtCore import QUrl
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QLabel
 
 from browser.browser_window import BrowserWindow
 from ui.web_chat import WebChatPromptDialog
@@ -119,6 +119,61 @@ class WebChatTests(unittest.TestCase):
         self.assertEqual(
             self.value(view, "document.querySelector('textarea').value"), "Draft"
         )
+
+    def test_opening_a_website_chat_keeps_the_tab_you_were_on(self):
+        # Round 9 (ai): opening ChatGPT in the sidebar from Settings pulled the
+        # window back to the first tab. The tab in front stays.
+        window = self.window()
+        for _ in range(3):
+            window._new_tab(url="about:blank")
+        window._switch_tab(2)
+        here = window.tabs[2]
+        window._open_website_assistant("about:blank")
+        chat = window.web_chat_dock.view
+        self.assertIsNotNone(chat)
+        self.assertIsNot(chat, here)
+        self.assertIs(window.tabs[window.current_tab_index], here)
+        # A chat's own tab in front, moved to the sidebar: the tab used
+        # before it comes back, not the first.
+        view = self.chat(window)
+        self.assertIs(window.tabs[window.current_tab_index], view)
+        with patch(
+            "browser.browser_window.QMessageBox.information",
+            side_effect=AssertionError("Not a chat website"),
+        ):
+            window._dock_web_chat()
+        self.assertIs(window.web_chat_dock.view, view)
+        self.assertIs(window.tabs[window.current_tab_index], here)
+
+    def test_a_website_chat_sits_beside_the_page_not_over_it(self):
+        # With the agent sidebar closed, ChatGPT in the sidebar took the
+        # window's whole width: the page you were on was gone.
+        window = self.window()
+        window.resize(1280, 800)
+        window._open_website_assistant("about:blank")
+        dock = window.web_chat_dock
+        self.wait_for(lambda: dock.isVisible())
+        self.app.processEvents()
+        self.assertLess(dock.width(), window.width() // 2)
+        self.assertGreater(window.tab_container.width(), window.width() // 2)
+        self.assertTrue(window.tabs[window.current_tab_index].isVisible())
+
+    def test_the_chat_sidebar_says_what_it_is_in_plain_words(self):
+        # Round 9 (ai): its header said "Website sign-in · MCP access is
+        # separate. Preview instructions here; send in the website."
+        from services.start_pages import profile_title
+
+        window = self.window()
+        self.chat(window)
+        window._dock_web_chat()
+        dock = window.web_chat_dock
+        words = " ".join(label.text() for label in dock.controls.findChildren(QLabel))
+        self.assertNotIn("MCP", words)
+        self.assertIn("It can't use your tabs", words)
+        self.assertIn("you check and send yourself", words)
+        self.assertLessEqual(len(dock.note.text().split()), 20)
+        name = window.profile_manager.current_profile_name
+        self.assertIn("Profile: " + profile_title(name), dock.status.text())
 
     def test_the_website_chats_menu_opens_them_in_the_chat_sidebar(self):
         from unittest.mock import patch as patched

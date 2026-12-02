@@ -14,7 +14,42 @@ from PyQt6.QtWidgets import (
 )
 
 from services.agent_once import agent_name
-from services.watches import HOW_IT_LOOKS, INTERVAL_LABELS
+from services.watches import AMOUNT, HOW_IT_LOOKS, INTERVAL_LABELS, at_word
+
+
+def price_example(text):
+    """The example of what to tell you about, in the page's own currency: an
+    amount just under the first price it shows (round 9: "$50" on a page
+    priced in pounds), or None without a price."""
+    found = AMOUNT.search((text or "")[:3000])
+    if found is None:
+        return None
+    price = float(found["number"].replace(",", ""))
+    unit = 10 ** max(0, len(str(int(price))) - 2)
+    under = int(price // unit * unit)
+    if under >= price:
+        under -= unit
+    amount = f"{under:,}" if under > 0 else found["number"]
+    return f"e.g. when it's under {found['currency']}{amount} (empty: any change)"
+
+
+def examples(text, part=False):
+    """The examples in the form, fitting what is watched: a price where it
+    shows one; for words (a part you selected, a page without a price), a
+    change in them (round 9: "under $50" for a sentence about horses).
+    (what to tell you about, then)."""
+    price = price_example(text)
+    if price:
+        return price, "e.g. summarise what changed, or compare it with similar offers"
+    return (
+        (
+            "e.g. when a number or date in it changes"
+            if part
+            else "e.g. when something new is added, or a date changes"
+        )
+        + " (empty: any change)",
+        "e.g. summarise what changed",
+    )
 
 
 class WatchDialog(QDialog):
@@ -41,7 +76,7 @@ class WatchDialog(QDialog):
         self.setWindowTitle("Edit watch" if editing else "Watch with Agent")
         layout = QVBoxLayout(self)
         watched = QLabel(
-            f"“{' '.join(selected.split())[:160]}”\n{title}"
+            f"“{at_word(selected, 160)}”\n{title}"
             if selected
             else f"{title or url}\n{QUrl(url).host()}"
         )
@@ -51,9 +86,8 @@ class WatchDialog(QDialog):
         layout.addWidget(watched)
         layout.addWidget(QLabel("What should Steed tell you about?"))
         self.instruction = QLineEdit()
-        self.instruction.setPlaceholderText(
-            "e.g. when it's under $50 (empty: any change)"
-        )
+        told, then = examples(text, part=bool(selected or selector))
+        self.instruction.setPlaceholderText(told)
         self.instruction.setMaxLength(400)
         layout.addWidget(self.instruction)
         layout.addWidget(QLabel("How often to look"))
@@ -64,9 +98,7 @@ class WatchDialog(QDialog):
         layout.addWidget(self.every)
         layout.addWidget(QLabel("Then (optional)"))
         self.then = QLineEdit()
-        self.then.setPlaceholderText(
-            "e.g. summarise what changed, or compare it with similar offers"
-        )
+        self.then.setPlaceholderText(then)
         self.then.setMaxLength(400)
         layout.addWidget(self.then)
         self.then_now = QCheckBox("Start without asking me first")
@@ -75,6 +107,9 @@ class WatchDialog(QDialog):
             "asks your permission before acting on a site."
         )
         self.then_now.setEnabled(False)
+        # Greyed until there is something to start, but always in its place:
+        # appearing as you typed moved the Watch button under the pointer.
+        self.then_now.setProperty("keep_place", True)
         self.then.textChanged.connect(
             lambda text: self.then_now.setEnabled(bool(text.strip()))
         )

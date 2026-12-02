@@ -231,7 +231,10 @@ class ActivityDialog(HtmlSettingsDialog):
             for column, text in enumerate(
                 (other["title"], when, other["line"], "", "")
             ):
-                self.table.setItem(row, column, QTableWidgetItem(text))
+                item = QTableWidgetItem(text)
+                if column == 2 and other.get("full"):
+                    item.setToolTip(other["full"])  # The whole of a cut line.
+                self.table.setItem(row, column, item)
         for day in days:
             row = self.table.rowCount()
             self.table.insertRow(row)

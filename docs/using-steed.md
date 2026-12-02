@@ -620,7 +620,8 @@ closes either, as a popup closes. In the panel you can choose:
   assistant. **Watch a price** asks which page has the price (one of your
   tabs, the last one you used first, or an address you paste), then opens the
   same Watch with Agent dialog as the page menu, for what to tell you about
-  and how often. A pasted address that doesn't open (a page the site no
+  and how often. The tab in front stays where it is: the dialog names the
+  page it watches. A pasted address that doesn't open (a page the site no
   longer has) is said in the dialog, with the address to fix.
   **Fill a form from my notes** asks which page has the form
   (only tabs with at least two visible boxes to write your details in are
@@ -1993,7 +1994,11 @@ Ask Steed to keep an eye on a page for you. Right-click a page — or select the
 part you care about first (a price, a status, a list of replies) — and choose
 **Watch This with Agent…**. Say what matters in your own words ("tell me when
 it's under $50", "when grades are posted"; empty means any change) and how
-often to look (15 minutes to daily).
+often to look (15 minutes to daily). The example in the box fits what you
+watch: where there is a price, the page's own currency, a little under the
+first price it shows ("under £51" on a page at £51.77); for words (a sentence
+you selected, a page without a price), a change in them ("when a number or
+date in it changes").
 
 Steed reads the page in the background on that schedule, by itself (not in
 your tab, which can go elsewhere or close, even when an agent with tab control
@@ -2010,10 +2015,13 @@ the page. Saving a watch says so in a note at the top right of the window
 (click it to see your watches). **Watches** (Agents → Watches…, or
 `steed:watches`) lists them: what you asked about, what the page shows now
 (**Now**: for "below £45", the first amount in pounds on the page, such as
-£51.77; for a part you selected, the start of its text), how often, whether
+£51.77, or "No £ price seen"; for a part you selected, the start of its text;
+for a watch of the whole page's text, "The whole page"), how often, whether
 each is on or paused, when Steed last looked and what it found ("No change",
 what changed, "Couldn't read the page"; a change that isn't what you asked
-about says what it was, such as the price before and now). Under the list,
+about says what it was, such as the price before and now). A long finding is
+cut at a word, with the whole of it on hover and under the list once the
+watch is chosen (Agent activity's lines do the same). Under the list,
 the chosen watch's earlier looks (up to nine before the last, which the list
 shows): when, what each found and the value then. **Look now** looks straight
 away, even at a paused watch, and says it is looking and then when it looked
@@ -2034,7 +2042,8 @@ seen, to compare with).
 me to check". By
 default the notification says what happened and what will be done, and
 clicking it starts the agent; tick **Start without asking me first** to have it
-start at once (the notification then says it is on it). Either way the agent
+start at once (the notification then says it is on it; the switch is there,
+greyed, until Then has words, so typing never moves the form). Either way the agent
 gets a new message in the sidebar — which watch fired, what changed, and what
 you asked for — and still asks your permission before it reads or acts on a
 site, as in any conversation. The Watches page shows each watch's action.

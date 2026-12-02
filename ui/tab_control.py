@@ -13,12 +13,8 @@ from PyQt6.QtWidgets import QComboBox, QLabel, QListWidget, QListWidgetItem, QVB
 
 from services import live_tabs
 from services.agent_errors import AgentRequestError
-from services.live_tabs import LIVE_ACTIONS, SEND_ACTIONS, is_website, offered_tab
-from services.task_policy import (
-    MAX_SHARED_TABS,
-    live_operations,
-    network_needs_permission,
-)
+from services.live_tabs import is_website, offered_tab
+from services.task_policy import MAX_SHARED_TABS, network_needs_permission
 from ui import permission_prompt
 from ui.html_dialog import HtmlSettingsDialog
 
@@ -86,7 +82,7 @@ PLAIN_ERRORS = {
     "This tab is already shared with another task": "Another chat is using this "
     "tab. Take it back there first.",
     "Take back this tab before delegating it again": "An agent is already using "
-    "this tab. Press Take Back above it first.",
+    "this tab. Press Take Back at its top first.",
     "Close this tab's Developer Tools before delegating": "Close this tab's "
     "Developer Tools first.",
     "Choose tabs from one named profile": "Choose tabs from one profile.",
@@ -123,33 +119,35 @@ def plain_summary(agent, views, send_forms):
 
 
 def details(profile, views, send_forms):
-    """The exact permission, for anyone who wants it, in plain words."""
+    """The permission in a few short lines, for anyone who wants more than
+    the sentence (round 9: eleven dense lines, with an exact "102 actions",
+    read as a contract)."""
     from services.start_pages import profile_title
-    from ui.task_approval import ACTION_LABELS
 
-    actions = sorted(LIVE_ACTIONS | (SEND_ACTIONS if send_forms else set()))
     origins = sorted({_origin(view) for view in views})
     lines = [
-        f"Where: your {profile_title(profile)} profile, with its sign-ins and cookies.",
-        "Sites: " + ", ".join(origins),
-        "What it may do:",
-        *("• " + ACTION_LABELS[action] for action in actions),
-        "Take Back, above the tab, stops it at any time. Otherwise access ends "
-        f"after 10 minutes or {live_operations(len(views))} actions.",
-        "The pages keep running their own scripts while it works, so a button "
-        "it presses does whatever the site makes it do.",
+        f"Where: your {profile_title(profile)} profile, signed in as you.",
+        # Secure sites by name; a site without https says so.
+        "Sites: " + ", ".join(origin.removeprefix("https://") for origin in origins),
+        "It may read, scroll and see these pages, follow their links and fill "
+        "in boxes and choices"
+        + (
+            "; it may also press buttons, send forms and type anywhere on them."
+            if send_forms
+            else ". It can't press buttons or send forms."
+        ),
+        "It stops when you press Take Back, at the top of the tab, or after "
+        "10 minutes.",
     ]
     if send_forms:
         lines.append(
-            "A form sends everything in it, including hidden values the site "
-            "added. Password and file forms are left to you."
+            "A button does whatever the site makes it do, and a form sends all "
+            "it holds, even values the site hid. Password and file forms stay "
+            "yours."
         )
     if any(network_needs_permission(origin) for origin in origins):
-        lines.append(
-            "A site's name can lead to a device on your own network, such as a "
-            "router, and Steed can't tell until it looks the name up."
-        )
-    lines.append("What it reads leaves out what you typed into forms.")
+        lines.append("A site's name could lead to a device at home, such as a router.")
+    lines.append("What you typed into forms stays out of what it reads.")
     return "\n".join(lines)
 
 

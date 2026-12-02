@@ -390,7 +390,13 @@ class HtmlDialog(QDialog):
                 checkable=widget.isCheckable(),
                 checked=widget.isChecked(),
                 primary=bool(widget.property("primary")),
+                # The button Enter presses (a native dialog's default).
+                default=isinstance(widget, QPushButton) and widget.isDefault(),
             )
+            # Shown greyed while it can't be used, rather than hidden, so it
+            # appearing never moves what is below it.
+            if widget.property("keep_place"):
+                node["keep"] = True
             # A card: a large choice with a line saying what it is.
             detail = widget.property("detail")
             if isinstance(detail, str) and detail:
@@ -548,10 +554,22 @@ class HtmlDialog(QDialog):
                         else [item.text()]
                     )
                 icon = self.icon_name(item.icon(), icons) if with_icons else None
+                # A cell's whole text where it shows only part (on hover).
+                tips = (
+                    [
+                        widget.item(item.row(), i).toolTip()[:4000]
+                        if widget.item(item.row(), i)
+                        else ""
+                        for i in columns
+                    ]
+                    if isinstance(widget, QTableWidget)
+                    else []
+                )
                 rows.append(
                     {
                         "id": self.token(item),
                         "cells": cells,
+                        "tips": tips if any(tips) else [],
                         "icon": icon,
                         "selected": item.isSelected(),
                         "checkable": isinstance(widget, QListWidget)

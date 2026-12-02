@@ -73,7 +73,7 @@ function update(entry, node) {
     if (node.status) { element.setAttribute('role', 'status'); element.setAttribute('aria-live', 'polite'); }
     // A checkable button that opens something ("…") is a button, not a switch.
     if (node.checkable && !node.text.endsWith('…')) { element.setAttribute('aria-pressed', node.checked); element.classList.add('toggle'); }
-    if (node.kind === 'button') { element.dataset.tone = tone(node.text); element.dataset.primary = !!node.primary; }
+    if (node.kind === 'button') { element.dataset.tone = tone(node.text); element.dataset.primary = !!node.primary; element.dataset.default = !!node.default; element.dataset.keep = !!node.keep; }
   } else if (['input','text','number'].includes(node.kind)) {
     if (document.activeElement !== element && element.value !== String(node.value)) element.value = node.value;
     element.readOnly = !!node.readonly; element.placeholder = node.secret && node.has_value ? 'Stored value unchanged; type to replace' : node.placeholder || '';
@@ -162,6 +162,8 @@ function update(entry, node) {
           if (node.reorder) for (const [label, direction] of [['↑', -1], ['↓', 1]]) { const button = document.createElement('button'); button.className = 'row-button'; button.textContent = label; button.onclick = event => { event.stopPropagation(); send('move', direction); }; td.append(button); }
         }
         td.append(document.createTextNode(text));
+        // Its whole text, where the cell shows only part (on hover).
+        if (row.tips?.[index]) td.title = row.tips[index];
         // Only genuinely long values (addresses, paths) may break mid-word.
         if (/\S{28,}/.test(text)) td.classList.add('long');
         tr.append(td);
@@ -218,9 +220,21 @@ window.steedUI = {render(next) {
   emphasize();
   // A dialog's first text field has the keyboard, its text selected, as in
   // a native dialog: typing a tab group's name right away goes into it.
+  // Without one, its default button has it, so Enter presses that (Cancel
+  // in YOLO's confirmation, Deny in an agent's question).
   if (!placed && !next.workspace) {
-    const field = $('controls').querySelector('input[type=text]:not(:disabled):not([readonly]), input[type=password]:not(:disabled):not([readonly]), textarea:not(:disabled):not([readonly])');
-    if (field && (!document.activeElement || document.activeElement === document.body)) { field.focus(); field.select?.(); }
+    const field = $('controls').querySelector('input[type=text]:not(:disabled):not([readonly]), input[type=password]:not(:disabled):not([readonly]), textarea:not(:disabled):not([readonly])')
+      || $('controls').querySelector('button.control[data-default="true"]:not(:disabled)');
+    // A default button takes the keyboard without a focus ring (a ring on
+    // Deny beside a filled Allow read as two main buttons) until Tab moves.
+    if (field && (!document.activeElement || document.activeElement === document.body)) {
+      if (field.matches('button')) {
+        field.dataset.resting = 'true';
+        const wake = event => { if (event.type === 'blur' || event.key === 'Tab') { delete field.dataset.resting; document.removeEventListener('keydown', wake, true); field.removeEventListener('blur', wake); } };
+        document.addEventListener('keydown', wake, true); field.addEventListener('blur', wake);
+      }
+      field.focus(); field.select?.();
+    }
     placed = !!field;
   }
   for (const [id, entry] of nodes) if (!seen.has(id)) { entry.list?.remove(); nodes.delete(id); }

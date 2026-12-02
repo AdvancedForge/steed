@@ -116,6 +116,9 @@ class SettingsDialog(QDialog):
         self._review = None
         self._error = ""
         self._notice = ""
+        # How much agents ask first: the mode chosen while YOLO's confirmation
+        # is open (the menu shows it until you answer, then what is set).
+        self._asking_mode = ""
         try:
             from browser import default_browser
 
@@ -219,6 +222,7 @@ class SettingsDialog(QDialog):
 
         return {
             "value": access_levels.agent_mode(self.config),
+            "asking": self._asking_mode,
             "choices": [
                 [key, label, text] for key, (label, text) in access_levels.MODES.items()
             ],
@@ -227,9 +231,14 @@ class SettingsDialog(QDialog):
     def _set_agent_mode(self, mode):
         """After the command returns: YOLO asks you first, in its own popup."""
         if self._closed or self.window is None:
+            self._asking_mode = ""
             return
-        if self.window.set_agent_mode(mode):
-            self._notice = "Saved."
+        try:
+            if self.window.set_agent_mode(mode):
+                self._notice = "Saved."
+        finally:
+            # Cancelled or not, the menu shows what is set now.
+            self._asking_mode = ""
         self.refresh()
 
     def _quick_jobs(self):
@@ -717,6 +726,7 @@ class SettingsDialog(QDialog):
                 if command["value"] not in access_levels.MODES:
                     raise ValueError("Choose one of the four modes.")
                 mode = command["value"]
+                self._asking_mode = mode
                 QTimer.singleShot(0, lambda: self._set_agent_mode(mode))
             elif action == "make_default":
                 from browser import default_browser
