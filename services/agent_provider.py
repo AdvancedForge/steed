@@ -68,7 +68,9 @@ TOOL_WORDS = {
     "page.inspect": "a look at the page",
     "grant.request": "a permission request",
 }
-TOOL_NAME = re.compile(r"`(?:mcp__steed_[0-9a-f]+__)?(?:steed_)?([a-z]+)[._]([a-z_]+)`")
+TOOL_NAME = re.compile(
+    r"`(?:mcp__steed_(?:chat|[0-9a-f]+)__)?(?:steed_)?([a-z]+)[._]([a-z_]+)`"
+)
 
 
 def plain_tool_names(text):

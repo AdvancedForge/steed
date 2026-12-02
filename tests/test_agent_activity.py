@@ -376,6 +376,14 @@ class ActivityTests(unittest.TestCase):
             plain_tool_names("Use `steed_browser_request_control` or `ls -la`."),
             "Use a request to use your tabs or `ls -la`.",
         )
+        # By its full name in a chat, with the connection's name (round 13:
+        # the same in every chat).
+        from services.claude_code_provider import CHAT_SERVER
+
+        self.assertEqual(
+            plain_tool_names(f"Via `mcp__{CHAT_SERVER}__steed_page_inspect`."),
+            "Via a look at the page.",
+        )
         for instructions in (CLAUDE, CODEX):
             self.assertIn(PLAIN_WORDS, instructions)
 
