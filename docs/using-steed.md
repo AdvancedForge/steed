@@ -423,7 +423,8 @@ The menu bar has six categories, in this order:
   Right, Reload, Duplicate, Pin/Unpin, Mute, Copy Link Address, Add to New
   Group / Add to Group (once there are groups) / Remove from
   Group, Move Tab to Window, Close, Close Other Tabs, Close Tabs to the Right and
-  Reopen Closed Tab; **More** holds the rest (Keep This Tab Loaded, which sits
+  Reopen Closed Tab (with tabs on the side, New Tab Below and Close Tabs
+  Below); **More** holds the rest (Keep This Tab Loaded, which sits
   beside Mute instead while background tabs freeze or unload within the hour,
   as in Memory saver; Save to Reading List, Duplicate with History, Copy Clean Link, Send to Your Phone, Send
   Tab to Profile, Show Beside Current Tab). Duplicate Tab, Pin Tab, Mute Tab

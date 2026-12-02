@@ -9652,7 +9652,9 @@ class BrowserWindow(QMainWindow):
         self._tab_menu_point = (tab, QPoint(position))
         web = tab.url().scheme() in ("http", "https")
         menu = QMenu(self)
-        menu.addAction("New Tab to the Right", lambda: self._new_tab(index=index + 1))
+        # Side tabs run downwards: "Below", as in Edge's vertical tabs.
+        after = "Below" if self.tab_bar.vertical else "to the Right"
+        menu.addAction(f"New Tab {after}", lambda: self._new_tab(index=index + 1))
         menu.addSeparator()
         menu.addAction("Reload", lambda: self._reload_tab(tab))
         menu.addAction("Duplicate", lambda: self._duplicate_tab(tab))
@@ -9736,7 +9738,7 @@ class BrowserWindow(QMainWindow):
             "Close Other Tabs", lambda: self._close_tabs_except(tab)
         ).setEnabled(not single)
         menu.addAction(
-            "Close Tabs to the Right", lambda: self._close_tabs_after(tab)
+            f"Close Tabs {after}", lambda: self._close_tabs_after(tab)
         ).setEnabled(index < len(self.tabs) - 1)
         menu.addSeparator()
         # Less everyday: one level down, so Close stays in view.
