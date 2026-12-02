@@ -577,7 +577,6 @@ class HtmlSurface(QWidget):
             if self.disposed or not self.ready:
                 return
             menu = QMenu(self.view)
-            menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
             items = items if isinstance(items, list) else []
             for index, label in enumerate(items[:4]):
                 if isinstance(label, str) and label:
@@ -601,7 +600,11 @@ class HtmlSurface(QWidget):
                 else:
                     menu.addAction(webengine.menu_action(self.page, name))
             self.context_menu = menu
-            menu.popup(where)
+            from ui.html_menu import show_context_menu
+
+            if show_context_menu(menu, self, where) is menu:
+                # A Qt menu (no browser window here), freed once it closes.
+                menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
 
         webengine.run_in(
             self.page,

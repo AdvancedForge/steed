@@ -263,10 +263,16 @@ class DownloadDialog(HtmlSettingsDialog):
             menu.addAction(labels[action], lambda a=action: self.perform(a))
         if menu.isEmpty():
             return
-        menu.popup(
-            self.table.viewport().mapToGlobal(pos) if pos is not None else QCursor.pos()
-        )
+        from ui.html_menu import show_context_menu
+
         self.menu = menu
+        show_context_menu(
+            menu,
+            self,
+            self.table.viewport().mapToGlobal(pos)
+            if pos is not None
+            else QCursor.pos(),
+        )
 
     def perform(self, action):
         key = self.selected_key()

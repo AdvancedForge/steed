@@ -25,6 +25,41 @@ ROOT_MAX_HEIGHT = 760
 ZOOM_STEPS = {"zoom-out": -1, "zoom-reset": 0, "zoom-in": 1}
 
 
+def browser_window_of(widget):
+    """The browser window a widget is in (the one that shows Steed's
+    menus), or None for a widget on its own."""
+    while widget is not None and not hasattr(widget, "_show_html_menu"):
+        widget = widget.parentWidget()
+    return widget
+
+
+def show_context_menu(menu, widget, point):
+    """A right-click menu (a History row's, a download's, a Steed page's
+    Copy and Select All) at point, on the screen: Steed's one menu
+    component in a browser window (it was a small square Qt menu: design
+    review), else a Qt menu. Returns what shows it."""
+    window = browser_window_of(widget)
+    modal = QApplication.activeModalWidget()
+    if window is None or (modal is not None and modal is not window):
+        # A modal dialog blocks the window's own popups: a Qt menu, beside it.
+        menu.popup(point)
+        return menu
+    return window._show_html_menu(menu, point, context=True)
+
+
+def attach(button, menu, window):
+    """A toolbar button that opens menu under it as Steed's menu (in place
+    of QPushButton.setMenu's Qt menu); a press on it again closes it."""
+
+    def show():
+        window._show_html_menu(
+            menu, button.mapToGlobal(button.rect().bottomLeft()), trigger=button
+        )
+
+    button.clicked.connect(show)
+    return show
+
+
 class HtmlMenu(QDialog):
     def __init__(
         self,

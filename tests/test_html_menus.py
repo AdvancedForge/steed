@@ -1147,6 +1147,58 @@ class HtmlMenuTests(unittest.TestCase):
         self.assertEqual(shown[0], all(rows))
         tabs.close()
 
+    def test_rows_media_and_page_menus_are_steeds_menu(self):
+        # History rows had small square Qt menus, and so did downloads,
+        # bookmarks, the media button and Steed's pages' Copy menu (design
+        # reviews): every one is Steed's menu now.
+        from types import SimpleNamespace
+
+        from ui.html_menu import HtmlMenu
+        from ui.management_pages import HistoryDialog
+
+        window = self.window()
+
+        def shown(menu):
+            self.wait_for(lambda: window._html_menu is not None)
+            popup = window._html_menu
+            self.assertIsInstance(popup, HtmlMenu)
+            self.assertIs(popup.stack[0], menu)
+            self.ready(popup)
+            popup.close()
+            self.wait_for(lambda: window._html_menu is None)
+
+        history = window.history
+        history.record("https://one.test/", "One")
+        dialog = HistoryDialog(history, window, lambda *_: None)  # The window's.
+        dialog.items.selectRow(1)
+        dialog.items.setCurrentCell(1, 1)
+        dialog.row_menu()
+        shown(dialog.menu)
+        # The media button's menu.
+        tab = window.tabs[window.current_tab_index]
+        media = SimpleNamespace(
+            alive=lambda: True,
+            window=window,
+            tab=tab,
+            playing=True,
+            toggle=lambda: None,
+            show=lambda: None,
+        )
+        with patch("ui.media_controls.controller", return_value=media):
+            window._show_media_menu()
+        shown(window.media_menu)
+        # A Steed page's own right-click menu (Copy, Select All).
+        window._open_settings("general")
+        settings = window.settings_dialog
+        self.wait_for(lambda: settings.surface.ready)
+        settings.surface._context_menu(QPoint(40, 40))
+        self.wait_for(lambda: settings.surface.context_menu is not None)
+        shown(settings.surface.context_menu)
+        # The workspace button's menu opens under it.
+        window.address_bar.workspace_btn.show()
+        window.address_bar.workspace_btn.click()
+        shown(window.workspaces_menu)
+
     def test_menus_over_pages_are_solid_enough_to_read(self):
         # The tab menu's see-through glass let the page behind show through
         # its words (power review): menus stay rounded and lit, but solid.

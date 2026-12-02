@@ -1971,7 +1971,10 @@ class BrowserWindow(QMainWindow):
         # Steed's own ☰ menu (its zoom row, Quit last), not the Qt menu: a
         # QMenu here was cut off below Tabs on a laptop screen.
         self.address_bar.menu_btn.clicked.connect(self._show_browser_menu)
-        self.address_bar.workspace_btn.setMenu(self.workspaces_menu)
+        from ui.html_menu import attach
+
+        # Steed's menu under it, as every menu (setMenu showed a Qt one).
+        attach(self.address_bar.workspace_btn, self.workspaces_menu, self)
         self.address_bar.profile_btn.setMenu(self._layout_menus["profile"])
         self._show_profile_button()
         # A window opened incognito has no extensions to show either.
@@ -7468,7 +7471,6 @@ class BrowserWindow(QMainWindow):
             return
         tab = media.tab
         menu = QMenu(self)
-        menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         menu.addAction("Pause" if media.playing else "Play", media.toggle)
         muted = tab.page().isAudioMuted()
         menu.addAction(
@@ -7483,7 +7485,13 @@ class BrowserWindow(QMainWindow):
             menu.addAction("Close Mini Player", mini.close)
         self.media_menu = menu
         button = self.address_bar.media_btn
-        menu.popup(button.mapToGlobal(button.rect().bottomLeft()))
+        # Steed's menu, as every other (a Qt menu here was a second style).
+        self._show_html_menu(
+            menu,
+            button.mapToGlobal(button.rect().bottomLeft()),
+            context=True,
+            trigger=button,
+        )
 
     def open_mini_player(self, tab=None):
         """Float a tab's video in a small window that stays on top."""
