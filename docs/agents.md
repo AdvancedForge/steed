@@ -1193,7 +1193,11 @@ preserves that task page.
 #### Delegate normal live tabs
 
 1. Open the agent sidebar and select a connected task.
-2. Click **Give tab control…**. In "Let Codex use your tabs?" choose this tab or
+2. Click **Give tab control…** (or choose **Agents → Give Tab Control…**, also
+   in the command palette: it opens the sidebar and starts a chat when none is
+   open; while an agent uses the tab in front, **Agents → Take Back Tab** and
+   the palette's "Take Back Tab" end it as the banner's button does). In "Let
+   Codex use your tabs?" choose this tab or
    all open website tabs on this named profile, across its windows: each is
    listed with a tick, the most recently used first, so you can untick any you
    keep to yourself (Steed hands over up to 50 at once and says so when you

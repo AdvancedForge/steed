@@ -791,6 +791,36 @@ class LiveTabsTests(unittest.TestCase):
         self.assertFalse(window.live_bar.isVisible())
         self.assertEqual(where()[0].topLeft(), before[0].topLeft())
 
+    def test_the_palette_gives_and_takes_back_the_tab_in_front(self):
+        # Walk r10a: ">give tab" in the command palette found nothing.
+        from ui.agent_sidebar import AgentSidebar
+        from ui.command_palette import menu_commands
+
+        window, view = self.window()
+
+        def commands():
+            return {
+                text: action for _, text, action in menu_commands(window._layout_menus)
+            }
+
+        found = commands()
+        self.assertIn("Give Tab Control…", found)
+        self.assertNotIn("Take Back Tab", found)  # Nothing to take back yet.
+        with (
+            unittest.mock.patch.object(AgentSidebar, "start_chat") as start,
+            unittest.mock.patch.object(AgentSidebar, "delegate_tabs") as give,
+        ):
+            found["Give Tab Control…"].trigger()
+        self.assertIsNotNone(window.agent_sidebar)  # Shown, with a chat.
+        start.assert_called_once()
+        give.assert_called_once()
+        task, _, session = self.share(window)
+        self.assertEqual(self.service.backend.live_session(view), session)
+        take_back = commands()["Take Back Tab"]
+        take_back.trigger()
+        self.assertIsNone(self.service.backend.live_session(view))
+        self.assertNotIn("Take Back Tab", commands())
+
     def test_the_banner_says_when_the_agent_is_done_and_when_it_works_again(self):
         # Round 8 (ai): the banner stayed after the reply without saying why.
         # Control stays until Take Back; the banner says the agent is done.

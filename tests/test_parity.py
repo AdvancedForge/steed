@@ -402,6 +402,7 @@ class WindowTests(unittest.TestCase):
             [
                 "Agent Sidebar",
                 "Ask About This Page",
+                "Give Tab Control…",
                 "Watches…",
                 "Automations",
                 "Agent Activity",
