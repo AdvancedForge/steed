@@ -429,7 +429,8 @@ The menu bar has six categories, in this order:
   Middle-click closes the tab it was pressed on (the strip doesn't move while
   the button is down), and after closing tabs with the mouse the others keep
   their width until the pointer leaves the strip, so the next close button is
-  under it. Double-clicking empty strip space opens a tab, tabs
+  under it; the same holds for a tab closed any other way (Ctrl+W, a menu)
+  while the pointer is on the strip. Double-clicking empty strip space opens a tab, tabs
   drag to reorder, and the strip is keyboard navigable (arrow keys, Enter,
   Delete, Shift+F10). Clicking a tab gives its page the keyboard; choosing one
   with Enter keeps the keyboard in the strip. With more tabs than fit, tabs shrink evenly, keeping

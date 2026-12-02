@@ -18,6 +18,7 @@ from PyQt6.QtCore import (
 from PyQt6.QtGui import QColor, QImage, QPainter
 from PyQt6.QtWidgets import QHBoxLayout, QWidget
 
+from browser import webengine
 from browser.tab_appearance import TAB_WIDTH_RANGE, default_tabs
 from ui.html_surface import HtmlSurface
 
@@ -266,6 +267,8 @@ class TabStrip(QWidget):
         super().__init__(parent)
         self.density = "comfortable"
         self.appearance = default_tabs()
+        # Held tab widths: watching for the pointer to leave the strip.
+        self._watching = False
         self.records = []
         self.current = -1
         self.groups = {}
@@ -485,6 +488,7 @@ class TabStrip(QWidget):
 
     def dispose(self) -> None:
         self._timer.stop()
+        self._watch_pointer(False)
         self.surface.dispose()
 
     # ---------- Internals ----------
@@ -591,6 +595,38 @@ class TabStrip(QWidget):
             and all(c in "0123456789abcdef" for c in token)
         )
 
+    def _watch_pointer(self, on):
+        """While the strip keeps closed tabs' neighbours at their widths:
+        the pointer anywhere outside the strip lets them go. The page's own
+        mouseleave missed it once a tab's hover card had shown, and the tabs
+        stayed narrow (everyday review, round 10, walked again)."""
+        from PyQt6.QtWidgets import QApplication
+
+        app = QApplication.instance()
+        if on and not self._watching:
+            app.installEventFilter(self)
+        elif not on and self._watching:
+            app.removeEventFilter(self)
+        self._watching = on
+
+    def eventFilter(self, watched, event):
+        from PyQt6.QtCore import QEvent, QRect
+
+        if (
+            self._watching
+            and event.type() == QEvent.Type.MouseMove
+            and hasattr(event, "globalPosition")
+            and not QRect(self.mapToGlobal(QPoint(0, 0)), self.size()).contains(
+                event.globalPosition().toPoint()
+            )
+        ):
+            self._watch_pointer(False)
+            webengine.run_in(
+                self.surface.page,
+                "window.steedUI && steedUI.letGo && steedUI.letGo()",
+            )
+        return super().eventFilter(watched, event)
+
     def _command(self, command):
         action = command.get("action")
         tab_id = command.get("id")
@@ -634,6 +670,8 @@ class TabStrip(QWidget):
             self.tab_hovered.emit(index, self._point(command))
         elif action == "unhover":
             self.hover_ended.emit()
+        elif action == "hold":
+            self._watch_pointer(True)
         elif action == "drag_start" and index >= 0 and self._token(command):
             self.drag_started.emit(command["token"], index)
         elif action == "receive" and self._token(command):

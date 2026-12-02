@@ -592,6 +592,55 @@ class TabStripTests(unittest.TestCase):
         self.js("document.dispatchEvent(new MouseEvent('mouseleave'))")
         self.wait(lambda: min(self.js(widths)) > before)
 
+    def test_closes_with_the_pointer_on_the_strip_keep_the_widths(self):
+        # The others kept their widths only after a × or middle-click: Ctrl+W
+        # with the pointer on the strip, or the current tab's own ×, let the
+        # row slide under the pointer (everyday review, round 10).
+        for number in range(8):
+            self.window._new_tab(url="about:blank", title=f"Hacker News {number}")
+        self.settle(len(self.window.tabs))
+        widths = (
+            "[...document.querySelectorAll('.tab')]"
+            ".map(t => Math.round(t.getBoundingClientRect().width))"
+        )
+        self.wait(lambda: self.js("document.getAnimations().length") == 0)
+        self.wait(lambda: len(set(self.js(widths)[:-1])) == 1)
+        before = self.js(widths)[0]
+        self.assertLess(before, 200)
+        self.js("document.dispatchEvent(new MouseEvent('mousemove')); true")
+        # Ctrl+W: the window closes the current tab.
+        count = len(self.window.tabs)
+        self.window._close_tab(self.window.current_tab_index)
+        self.wait(lambda: len(self.js(widths)) == count - 1)
+        self.wait(lambda: self.js("document.getAnimations().length") == 0)
+        self.assertEqual(set(self.js(widths)), {before})
+        # The current tab's own ×.
+        self.js("document.querySelector('.tab.active .close').click(); true")
+        self.wait(lambda: len(self.js(widths)) == count - 2)
+        self.wait(lambda: self.js("document.getAnimations().length") == 0)
+        self.assertEqual(set(self.js(widths)), {before})
+        # Once the pointer is anywhere off the strip (even with no
+        # mouseleave in the strip: one went missing after a hover card),
+        # they share the room again.
+        from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
+        from PyQt6.QtGui import QMouseEvent
+        from PyQt6.QtWidgets import QApplication
+
+        page = self.window.tabs[self.window.current_tab_index]
+        inside = QPoint(page.width() // 2, page.height() // 2)
+        QApplication.sendEvent(
+            page,
+            QMouseEvent(
+                QEvent.Type.MouseMove,
+                QPointF(inside),
+                QPointF(page.mapToGlobal(inside)),
+                Qt.MouseButton.NoButton,
+                Qt.MouseButton.NoButton,
+                Qt.KeyboardModifier.NoModifier,
+            ),
+        )
+        self.wait(lambda: min(self.js(widths)) > before)
+
     def test_every_appearance_renders(self):
         for key, (choices, _) in CHOICES.items():
             for choice in choices:

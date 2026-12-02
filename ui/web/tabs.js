@@ -505,10 +505,24 @@ document.addEventListener("click", event => {
 // pointer leaves the strip, so the next tab's close button comes under it
 // (as in other browsers) instead of the row shifting.
 function closeByMouse(id) {
-  if (!vertical() && state.appearance.overflow === "shrink")
-    heldWidths = new Map([...document.querySelectorAll(".tab:not(.pinned)")].map(t => [t.dataset.id, t.getBoundingClientRect().width]));
+  holdWidths();
   command("close", {id});
 }
+function holdWidths() {
+  if (vertical() || state.appearance.overflow !== "shrink") return;
+  heldWidths = new Map([...document.querySelectorAll(".tab:not(.pinned)")].map(t => [t.dataset.id, t.getBoundingClientRect().width]));
+  // Steed lets them go once the pointer is anywhere off the strip (a
+  // mouseleave here can go missing).
+  command("hold");
+}
+function letGo() {
+  pointerOn = false;
+  if (heldWidths) { heldWidths = null; if (state) render(state); }
+}
+// The pointer is on the strip: a tab closed meanwhile any other way (Ctrl+W,
+// a menu) leaves the others their widths too, until the pointer leaves.
+let pointerOn = false;
+document.addEventListener("mousemove", () => { pointerOn = true; });
 // A middle-click closes the tab that was under the pointer when the button
 // went down, and the strip is not drawn again (nothing moves) until it comes
 // up: a tab loading or a new one arriving meanwhile can't put another tab there.
@@ -533,7 +547,7 @@ document.addEventListener("auxclick", event => { if (event.button === 1) event.p
 // held widths let go.
 document.addEventListener("mouseleave", () => {
   drawWaiting();
-  if (heldWidths) { heldWidths = null; if (state) render(state); }
+  letGo();
 });
 
 document.addEventListener("dblclick", event => {
@@ -653,10 +667,12 @@ document.addEventListener("dragend", event => {
 
 new ResizeObserver(() => { reportHeight(); overflow(); }).observe($("tabs"));
 
-window.steedUI = {render(next) {
+window.steedUI = {letGo, render(next) {
   // The surface can publish before the strip's first state arrives.
   if (!next || !next.appearance || !Array.isArray(next.tabs)) return true;
   if (middleId) { waiting = next; return true; }  // Drawn once the button is up.
+  if (pointerOn && !heldWidths && state && next.tabs.length
+      && state.tabs.some(tab => !next.tabs.find(other => other.id === tab.id))) holdWidths();
   state = next;
   document.documentElement.dataset.theme = next.dark ? "dark" : "light";
   render(next);
