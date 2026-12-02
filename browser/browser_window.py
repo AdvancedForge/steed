@@ -9283,7 +9283,9 @@ class BrowserWindow(QMainWindow):
                 if self._web_loads >= DICTATION_TIP_AFTER:
                     QTimer.singleShot(
                         1500,
-                        lambda: tips.offer(self, "dictation", self.address_bar),
+                        lambda: tips.offer(
+                            self, "dictation", self.address_bar, chrome=True
+                        ),
                     )
         if tab == self.tabs[self.current_tab_index]:
             self._update_history_buttons()
@@ -10147,6 +10149,7 @@ class BrowserWindow(QMainWindow):
             "side_tabs",
             bar,
             action=("Put tabs on the side", lambda: self.set_side_tabs(True)),
+            chrome=True,
         )
 
     def set_side_tabs(self, side):

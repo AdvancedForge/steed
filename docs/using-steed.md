@@ -2453,6 +2453,9 @@ keeps its own.
 **Tabs on the side.** View → Appearance → **Tabs on the Side** puts tabs in a
 list on the left (Style → Tabs also offers the right, and the width can be
 dragged); a one-time tip offers it once the tabs along the top get narrow.
+Tips about the window's own controls (this one, and dictation's) sit in one
+row in the toolbar beside their control, never over the page; in a window too
+narrow for that they wait for another time.
 The chevron at the end of the tab strip (**List and search all tabs**,
 Ctrl+Shift+E) lists every tab, with a search. Groups show as a heading over their tabs; click it to collapse the
 group to its first tab with a count, and again to open it. A group stays one

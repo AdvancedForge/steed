@@ -176,7 +176,7 @@ class TipTests(unittest.TestCase):
         self.assertEqual(tip.ok_button.text(), "Not now")
         # Its words whole, not cut by the buttons beside them.
         words = tip.findChild(QLabel)
-        self.assertGreaterEqual(words.height(), words.heightForWidth(words.width()))
+        self.assertGreaterEqual(words.width(), words.sizeHint().width())
         tip.action_button.click()
         self.wait(lambda: window.tab_bar.vertical)
         self.assertIn("side_tabs", window.config.get("tips_seen"))
@@ -186,6 +186,43 @@ class TipTests(unittest.TestCase):
         self.wait(lambda: not window.tab_bar.vertical)
         window._new_tab(url="about:blank")
         self.assertIsNone(getattr(window, "_tip", None))
+
+    def test_the_side_tabs_tip_sits_in_the_bars_never_over_the_page(self):
+        # Everyday and ai reviews, round 13: "Lots of tabs?" covered a weather
+        # site's header and the Downloads heading. It sits under the tab strip
+        # in the window's bars, in one row, and where it can't fit there it
+        # waits for later rather than cover the page.
+        from PyQt6.QtCore import QPoint, QRect
+
+        from ui import tips
+
+        window = self.window
+        window.resize(1280, 800)
+        window._new_tab(url="about:blank")
+        self.wait(lambda: window.tab_bar.width() > 1000)
+        while getattr(window, "_tip", None) is None and len(window.tabs) < 14:
+            window._new_tab(url="about:blank")
+        tip = window._tip
+        self.assertEqual(tip.key, "side_tabs")
+        page_top = window.tab_container.mapTo(window, QPoint(0, 0)).y()
+        strip = QRect(window.tab_bar.mapTo(window, QPoint(0, 0)), window.tab_bar.size())
+        self.assertLess(tip.geometry().bottom(), page_top)
+        self.assertGreater(tip.geometry().top(), strip.bottom())
+        # About under the tab just opened, at the strip's right.
+        self.assertGreater(tip.geometry().right(), strip.center().x())
+        tip.ok_button.click()
+        # Too narrow a window for it in one row: not shown, and not used up.
+        window.config.set("tips_seen", [])
+        window.resize(560, 700)
+        self.wait(lambda: window.width() <= 600)
+        self.assertIsNone(window._offer_side_tabs())
+        self.assertIsNone(getattr(window, "_tip", None))
+        self.assertNotIn("side_tabs", window.config.get("tips_seen"))
+        # A tip about the address bar sits over its bar, not the page.
+        window.resize(1280, 800)
+        self.wait(lambda: window.width() >= 1200)
+        bubble = tips.offer(window, "dictation", window.address_bar, chrome=True)
+        self.assertLess(bubble.geometry().bottom(), page_top)
 
     def test_a_tip_about_the_agent_panel_stays_off_its_chat(self):
         # Wider than the panel, it spilled over the toolbar beside it and
