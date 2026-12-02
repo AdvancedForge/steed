@@ -6,6 +6,8 @@ const RECENT_CHATS = 5;
 let bridge = null, state = null, context = null, draftVersion = 0, messagesKey = null, pendingSend = null;
 // null follows the default: details open until the first message or while something needs a look.
 let activityOpen = null, showAllChats = false, chatsOpen = false;
+// The cost line's details: shown once you click it.
+let usageOpen = false;
 // After New chat, typing goes to the new chat's message box.
 let focusComposer = false;
 // Another agent for the chat starts a new chat with it: what you typed comes
@@ -701,19 +703,24 @@ window.steedUI = {focus() {
   text("activity-title", next.activity.title);
   text("activity-hint", next.activity.hint);
   text("running-model", next.activity.model);
-  // What the agent reported using so far (growing as it replies), and
-  // whose money it is.
-  // Tokens, and what the agent says they cost at its price list (on a plan
-  // they come out of its limits, not a bill), on whose account: not Steed's.
+  // What the agent reported using so far (growing as it replies): one short
+  // line, with the rest (cache reads, whose account, Steed charges nothing,
+  // asking before an amount) a click away.
   const used = next.usage_parts || {};
-  const priced = used.cost ? `, about ${used.cost} at API prices${used.partial ? " (where reported)" : ""}` : "";
+  const tokens = used.tokens || next.usage;
+  text("usage", next.usage ? `This chat: ${used.cost ? `about ${used.cost}${used.partial ? " (where reported)" : ""} · ` : ""}${tokens}` : "");
+  visible("usage", !!next.usage);
   // "In this chat": a new chat starts from nothing, so its line can be lower
   // than the last one's; cache reads say why many tokens can cost little.
-  const cached = used.cached ? ` (${used.cached})` : "";
-  text("usage", next.usage ? `Used so far in this chat: ${used.tokens || next.usage}${cached}${priced}, on ${next.billed}. Steed charges nothing.` : ""); visible("usage", !!next.usage);
+  const cached = used.cached ? `${tokens} (${used.cached}). ` : "";
+  const priced = used.cost ? `About ${used.cost} at API prices${used.partial ? " (where reported)" : ""}, on ${next.billed}` : `${tokens} so far, on ${next.billed}`;
+  text("usage-detail", next.usage ? `${cached}${priced}: your plan's limits, or your bill if you pay as you go. Steed charges nothing.` : "");
+  if (!next.usage) usageOpen = false;
+  $("usage").setAttribute("aria-expanded", String(usageOpen));
+  visible("usage-more", !!next.usage && usageOpen);
   // No amount to ask at yet, and this agent reports a cost: set one here.
   visible("ask-cost", !!used.cost && !next.cost_ask);
-  $("usage").title = next.usage ? `What ${next.agent_name || "the agent"} reported this chat used so far. It comes out of ${next.billed} (your plan's limits, or your bill if you pay as you go), not from Steed, which doesn't estimate it. Settings and tools can ask you before a chat passes an amount.` : "";
+  $("usage").title = next.usage ? `What ${next.agent_name || "the agent"} reported this chat used so far. It comes out of ${next.billed} (your plan's limits, or your bill if you pay as you go), not from Steed, which doesn't estimate it. Click for more.` : "";
   // Past the amount you chose: the chat waits for your word.
   visible("cost-held", !!next.cost_held);
   text("cost-held-title", next.cost_held ? `This chat has used ${next.cost_held.spent}` : "");
@@ -945,6 +952,11 @@ $("cost-ask").addEventListener("change", () => {
 // Settings → Agents → Spending, where both amounts are (the one a chat may
 // reach before Steed asks, and a day's alert).
 $("ask-cost").addEventListener("click", () => command("spending"));
+$("usage").addEventListener("click", () => {
+  usageOpen = !usageOpen;
+  $("usage").setAttribute("aria-expanded", String(usageOpen));
+  visible("usage-more", usageOpen);
+});
 $("page-offer-choice").addEventListener("change", () => command("page_offer", {value: $("page-offer-choice").value}));
 $("claude-tools").addEventListener("change", () => {
   const value = $("claude-tools").value;

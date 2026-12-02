@@ -1600,17 +1600,19 @@ over the limit. Agents keep working: Pause All Agents stops them. Only costs
 the assistants report count, so Codex and models Steed runs itself never
 trigger it.
 
-In the chat itself, the status card at the top says what its agent reported
-using so far in this chat and whose account it comes out of ("Used so far in
-this chat: 58k tokens, about $0.16 at API prices, on your own Claude account.
-Steed charges nothing."): the cost is the agent's price-list figure, which is
-your bill if you pay as you go, and counts toward your plan's limits if you use
-a subscription. It counts the chat it carries on, and only grows within a
-chat; a new chat starts from nothing. When most of the tokens were earlier
-messages and pages read again from the agent's prompt cache, which costs about
-a tenth, it says so ("279k tokens (252k of them read again from its cache,
-which costs less), about $0.10"), which is why a long chat can cost less than
-a shorter one. Agents are asked to describe Steed's tools in plain words, and
+In the chat itself, the status card at the top says in one short line what
+its agent reported using so far in this chat ("This chat: about $0.16 · 58k
+tokens"); a click on it says the rest: whose account it comes out of ("About
+$0.16 at API prices, on your own Claude account: your plan's limits, or your
+bill if you pay as you go. Steed charges nothing."), and **Ask me before it
+passes an amount…** while none is chosen. The cost is the agent's price-list
+figure, which is your bill if you pay as you go, and counts toward your plan's
+limits if you use a subscription. It counts the chat it carries on, and only
+grows within a chat; a new chat starts from nothing. When most of the tokens
+were earlier messages and pages read again from the agent's prompt cache, which
+costs about a tenth, the details say so ("279k tokens (252k of them read again
+from its cache, which costs less)"), which is why a long chat can cost less
+than a shorter one. Agents are asked to describe Steed's tools in plain words, and
 a tool name in a reply (`browser.read_tab`) shows as words ("Steed's page
 reader"). The
 tokens grow while a reply is under way (Claude Code and Codex say what each
@@ -1632,7 +1634,7 @@ before a chat passes** and **Tell me when a day passes**, each with Never, the
 amounts above or **Other amount…** of your own up to $1,000. Agent activity
 shows and sets the same two under **Spending**, and **Ask me before it passes
 an amount…** under a chat's cost (shown while none is chosen) opens Settings
-there.
+there (it is in the cost line's details, a click away).
 
 **Ask me before a chat passes** (Settings → Agents → Spending, Agent
 activity, or Settings and tools in the agent panel: Don't ask, the default,

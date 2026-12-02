@@ -759,6 +759,7 @@ class HtmlAgentTests(unittest.TestCase):
                 {"input_tokens": tokens, "cost_usd": cost, "agent": "Claude Code"},
             )
         self.service.changed.emit()
+        # One short line; whose account it is and the rest are a click away.
         self.wait_for(
             lambda: (
                 self.value(
@@ -766,9 +767,16 @@ class HtmlAgentTests(unittest.TestCase):
                     "!document.getElementById('usage').hidden &&"
                     " document.getElementById('usage').textContent",
                 )
-                == "Used so far in this chat: 58k tokens, about $0.16 at API prices, "
-                "on your own account with its maker. Steed charges nothing."
+                == "This chat: about $0.16 · 58k tokens"
             )
+        )
+        self.assertTrue(self.value(sidebar, "$('usage-more').hidden"))
+        self.click(sidebar, "usage")
+        self.wait_for(lambda: self.value(sidebar, "!$('usage-more').hidden"))
+        self.assertEqual(
+            self.value(sidebar, "$('usage-detail').textContent"),
+            "About $0.16 at API prices, on your own account with its maker: your "
+            "plan's limits, or your bill if you pay as you go. Steed charges nothing.",
         )
         # Mostly read again from the agent's cache: many tokens, little cost,
         # and the line says why.
@@ -780,9 +788,14 @@ class HtmlAgentTests(unittest.TestCase):
         self.service.changed.emit()
         self.wait_for(
             lambda: (
+                self.value(sidebar, "$('usage').textContent")
+                == "This chat: about $0.16 (where reported) · 258k tokens"
+            )
+        )
+        self.assertTrue(
+            self.value(sidebar, "$('usage-detail').textContent").startswith(
                 "258k tokens (190k of them read again from its cache, which "
-                "costs less), about $0.16"
-                in self.value(sidebar, "document.getElementById('usage').textContent")
+                "costs less). About $0.16"
             )
         )
         self.assertIn("not from Steed", self.value(sidebar, "$('usage').title"))
