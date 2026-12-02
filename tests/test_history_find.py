@@ -179,6 +179,53 @@ class FindDialogTests(unittest.TestCase):
         dialog.close()
         config.set("remember_pages", False)
 
+    def test_find_says_what_its_agent_used(self):
+        # Round 13: what the agent reported using, and whose plan it said.
+        class Once(fixture.FakeOnce):
+            def __init__(self, command, prompt, parent=None, **_):
+                fixture.QObject.__init__(self, parent)
+                self.running = True
+
+                def answer():
+                    self.used.emit(
+                        {
+                            "agent": "Claude Code",
+                            "input_tokens": 4003,
+                            "output_tokens": 40,
+                            "cost_usd": 0.0123,
+                            "billing": "claude_plan",
+                            "plan": "Max",
+                        }
+                    )
+                    self.answered.emit("[1]")
+
+                fixture.QTimer.singleShot(0, answer)
+
+        self.window.history.record(
+            "https://news.example/heat-pumps", "Heat pumps, explained"
+        )
+        shown = []
+        with (
+            patch("services.agent_once.agent_command", return_value=["fake"]),
+            patch("services.agent_once.AgentOnce", Once),
+            patch.object(
+                fixture.BrowserWindow,
+                "_present_dialog",
+                lambda self, dialog, **_: shown.append(dialog),
+            ),
+        ):
+            self.window.find_in_history()
+            dialog = shown[0]
+            dialog.description.setText("that heat pump article")
+            dialog.search()
+            self.wait(lambda: not dialog.used.isHidden())
+        self.assertEqual(
+            dialog.used.text(),
+            "Claude Code used 4,043 tokens on your Claude Max plan ($0.01 at API "
+            "prices).",
+        )
+        dialog.close()
+
     def test_remembered_text_finds_pages_on_this_computer(self):
         class Once(fixture.FakeOnce):
             def __init__(self, command, prompt, parent=None, **_):

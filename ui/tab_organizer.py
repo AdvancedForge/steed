@@ -116,6 +116,12 @@ class OrganizeDialog(QDialog):
         self.status.setWordWrap(True)
         self.status.setProperty("role", "quote")
         layout.addWidget(self.status)
+        # What the agent reported using for it, and what that comes out of.
+        self.used = QLabel()
+        self.used.setWordWrap(True)
+        self.used.setProperty("role", "note")
+        self.used.hide()
+        layout.addWidget(self.used)
         self.table = QTableWidget(0, 2)
         self.table.setHorizontalHeaderLabels(["Group", "Tab"])
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
@@ -176,7 +182,14 @@ class OrganizeDialog(QDialog):
             )
             self.asking.answered.connect(self.show_plan)
             self.asking.failed.connect(self.status.setText)
+            self.asking.used.connect(self._used)
         self.finished.connect(lambda _: self.asking and self.asking.stop())
+
+    def _used(self, report):
+        from services.agent_activity import once_words
+
+        self.used.setText(once_words(report))
+        self.used.show()
 
     def _title(self, index):
         tab = self.tabs[index]

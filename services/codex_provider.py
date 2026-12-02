@@ -12,7 +12,7 @@ from uuid import uuid4
 
 from PyQt6.QtCore import QProcess, QTimer, pyqtSignal
 
-from services.agent_activity import plan_name
+from services.agent_activity import plan_name, remember_billing
 from services.agent_provider import (
     CHAT_BASICS,
     PLAIN_WORDS,
@@ -289,9 +289,8 @@ class CodexProvider(AgentProvider):
         the plan's name when it is on one."""
         if not self.billing:
             return {}
-        if self.plan:
-            return {"billing": self.billing, "plan": self.plan}
-        return {"billing": self.billing}
+        remember_billing(self.agent_name, self.billing, self.plan)
+        return {"billing": self.billing, **({"plan": self.plan} if self.plan else {})}
 
     def _config(self, result):
         # Inspect names only. Never log or persist account/configuration contents.

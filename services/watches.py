@@ -460,9 +460,10 @@ class WatchService(QObject):
         self.current = None
         QTimer.singleShot(1000, self.tick)
 
-    def _done(self, watch, result, read=True):
+    def _done(self, watch, result, read=True, used=None):
         """A look ended: when, and what it found (and the value it saw, when
-        it read the page), for the Watches page."""
+        it read the page), for the Watches page; and what the agent reported
+        using to judge it (used), for Agent activity."""
         found = at_word(result, FOUND_CHARS)
         watch["last_result"] = found
         watch["last_looked"] = time.time()
@@ -472,6 +473,7 @@ class WatchService(QObject):
                 "at": watch["last_looked"],
                 "found": found,
                 "now": watch.get("now", "") if read else "",
+                **({"usage": used} if used else {}),
             }
         )
         del history[:-HISTORY]
@@ -481,11 +483,11 @@ class WatchService(QObject):
         self.looked.emit(dict(watch), result)
         self._next()
 
-    def _fire(self, watch, summary):
+    def _fire(self, watch, summary, used=None):
         watch["last_summary"] = summary
         self._save()
         self.fired.emit(dict(watch), summary)
-        self._done(watch, summary)
+        self._done(watch, summary, used=used)
 
     # ----- Asking the agent -----
 
@@ -504,6 +506,8 @@ class WatchService(QObject):
         judge = self.judge = AgentOnce(
             self.agent(), prompt, self, timeout_ms=JUDGE_TIMEOUT_MS
         )
+        spent = {}
+        judge.used.connect(spent.update)
 
         def finished(reply):
             self.judge = None
@@ -512,15 +516,17 @@ class WatchService(QObject):
                 return
             verdict = verdict_of(reply)
             if verdict is None:  # No clear answer: say what changed instead.
-                self._fire(watch, change_summary(before, after))
+                self._fire(watch, change_summary(before, after), used=spent)
             elif verdict:
-                self._fire(watch, verdict)
+                self._fire(watch, verdict, used=spent)
             else:
                 # Not news, but the Watches page says what it found (the
                 # price now and before), in the agent's words or the change.
                 found = quiet_note(reply) or change_summary(before, after)
                 self._done(
-                    watch, f"Something changed, but not what you asked about: {found}"
+                    watch,
+                    f"Something changed, but not what you asked about: {found}",
+                    used=spent,
                 )
 
         judge.answered.connect(finished)

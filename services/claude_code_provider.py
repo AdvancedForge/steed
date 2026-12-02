@@ -12,7 +12,7 @@ from uuid import uuid4
 
 from PyQt6.QtCore import QProcess, QProcessEnvironment, QTimer, pyqtSignal
 
-from services.agent_activity import plan_name
+from services.agent_activity import plan_name, remember_billing
 from services.agent_provider import (
     CHAT_BASICS,
     PLAIN_WORDS,
@@ -596,9 +596,9 @@ class ClaudeCodeProvider(AgentProvider):
         the plan's name when it is on one."""
         if not self.billing:
             return {}
-        if self.billing == "claude_plan" and self.plan:
-            return {"billing": self.billing, "plan": self.plan}
-        return {"billing": self.billing}
+        plan = self.plan if self.billing == "claude_plan" else None
+        remember_billing(self.agent_name, self.billing, plan)
+        return {"billing": self.billing, **({"plan": plan} if plan else {})}
 
     def _note_text(self, item):
         if item not in self.turn_texts and len(self.turn_texts) < 256:

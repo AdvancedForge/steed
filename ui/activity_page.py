@@ -229,7 +229,7 @@ class ActivityDialog(HtmlSettingsDialog):
             if last != when:
                 when += "–" + last
             for column, text in enumerate(
-                (other["title"], when, other["line"], "", "")
+                (other["title"], when, other["line"], "", other.get("usage", ""))
             ):
                 item = QTableWidgetItem(text)
                 if column == 2 and other.get("full"):

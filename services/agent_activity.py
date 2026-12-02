@@ -283,6 +283,22 @@ PLAN_MAKERS = {"claude_plan": "Claude", "chatgpt_plan": "ChatGPT"}
 NOT_REPORTED = "plan not reported"
 
 
+# What each agent last said its use comes out of in a chat this run (its
+# kind and plan's name), for quick jobs, whose command line doesn't say it.
+_REPORTED = {}
+
+
+def remember_billing(agent, billing, plan=None):
+    """An agent's chat said what its use comes out of (billing, plan)."""
+    if billing in BILLING:
+        _REPORTED[agent] = {"billing": billing, **({"plan": plan} if plan else {})}
+
+
+def known_billing(agent):
+    """What the agent last said its use comes out of, or {}."""
+    return dict(_REPORTED.get(agent, {}))
+
+
 def plan_name(billing, value):
     """A plan's name as an agent reported it ("Claude Max", "max", "plus")
     in its maker's words ("Max", "Plus"), or None when it is not one of the
@@ -567,6 +583,13 @@ def background(automations, watches, day: date, *, days=1):
                         f"Ran {plural(len(runs), 'time')}; last: ",
                         newest.get("outcome"),
                     ),
+                    # What its agent steps reported using (quick jobs).
+                    "usage": reports_line(
+                        report
+                        for run in runs
+                        if isinstance(run.get("usage"), list)
+                        for report in run["usage"]
+                    ),
                 }
             )
     for watch in watches.list() if watches is not None else []:
@@ -585,6 +608,8 @@ def background(automations, watches, day: date, *, days=1):
                         f"Steed looked {plural(len(looks), 'time')}; last: ",
                         looks[-1].get("found"),
                     ),
+                    # What its agent reported using to judge the changes.
+                    "usage": reports_line(look.get("usage") for look in looks),
                 }
             )
     return sorted(rows, key=lambda row: row["first"])
@@ -737,6 +762,25 @@ def billed_line(day: TaskDay):
         + (f", {cost}" if cost else "")
         + (f" on {billed}" if billed else f" ({NOT_REPORTED})")
     )
+
+
+def once_words(report):
+    """What one quick job used (an AgentOnce report), as a chat says it:
+    "Claude Code used 4,003 tokens on your Claude Max plan ($0.01 at API
+    prices).", "Codex used 14k tokens (plan not reported)."."""
+    total = TaskDay("", "")
+    add_usage(total, report)
+    return f"{total.agent or 'The agent'} used {billed_line(total)}."
+
+
+def reports_line(reports):
+    """Quick jobs' reports added up (a watch's looks, an automation's runs),
+    as billed_line says them; "" when none reported anything."""
+    total = TaskDay("", "")
+    for report in reports:
+        if isinstance(report, dict):
+            add_usage(total, report)
+    return billed_line(total)
 
 
 def agents_line(days):

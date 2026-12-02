@@ -264,6 +264,29 @@ class CollabTests(unittest.TestCase):
         ]
         self.assertEqual(strip, order)
 
+    def test_organize_tabs_says_what_its_agent_used(self):
+        # Round 13: a quick job says what its agent reported using, and what
+        # that comes out of ("not reported" when the agent doesn't say).
+        tabs = self.pages(
+            ("Flights to Oslo", "https://air.test/oslo", "Fares"),
+            ("Flights home", "https://air.test/home", "Fares"),
+        )
+        plan = '{"groups": [{"name": "Flights", "tabs": [1, 2]}], "duplicates": []}'
+        fake = [
+            sys.executable,
+            str(Path(__file__).parent / "fixtures" / "fake_json_agent.py"),
+            "codex",
+            plan,
+        ]
+        with patch.object(agent_once, "agent_commands", return_value={"fake": fake}):
+            dialog = OrganizeDialog(self.window, tabs)
+        self.wait(lambda: dialog.apply_button.isEnabled())
+        self.assertFalse(dialog.used.isHidden())
+        self.assertEqual(
+            dialog.used.text(), "Your agent used 14k tokens (plan not reported)."
+        )
+        dialog.reject()
+
     def test_organize_tabs_says_what_it_left_out_and_lets_you_change_it(self):
         tabs = self.pages(
             ("Flights to Oslo", "https://air.test/oslo", "Fares"),

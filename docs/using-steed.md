@@ -2193,7 +2193,22 @@ each send one question to an assistant: your agent in the sidebar (the agent
 for new chats, the one Welcome set up) with the model chosen for it. Steed
 doesn't ask a second time. **Settings → Agents → Quick jobs use** picks
 another (a model you added, Codex, Claude Code), or goes back to **Your
-sidebar agent**. It gets only the question, with no browser access.
+sidebar agent**. It gets only the question, with no browser access, and none
+of the agent's own tools, skills, MCP servers or memory either: Claude Code
+runs with `--tools ""`, `--strict-mcp-config` and `--disable-slash-commands`
+(a request went from 22,176 tokens to 3,315 on a computer with Claude's apps,
+plugins and skills; "Reply with just: ok" now costs about 3,500), Codex with
+`--json` and launch overrides that leave out its skills list, shell, apps and
+plugins (55,785 characters a request to 42,597; about 10,900 tokens for the
+same question). Your own config files are never changed.
+
+What a quick job used shows where it ran: Find a page you saw and Organize
+Tabs say it under their status ("Claude Code used 4,043 tokens on your Claude
+Max plan ($0.01 at API prices)."), and Agent Activity's rows for watches and
+automations add up their looks' and runs' ("28k tokens on your ChatGPT Plus
+plan"). Claude Code says which kind of account it runs on with each job; the
+plan's name, and Codex's kind of account, are as the agent last said them in
+a chat; "(plan not reported)" when it hasn't said.
 
 **Tabs → Compare Tabs with Agent…** (or right-click → **Ask Agent ▸ Compare
 with Other Tabs…**) lists the window's web pages with the current tab (and the
