@@ -2436,7 +2436,8 @@ Incognito is a special profile that:
 Open it with **Profile → New Incognito Window** (`Ctrl+Shift+N`), or turn this
 window incognito with **Profile → Switch to Incognito** (`Ctrl+Shift+0`). In
 incognito the same item reads **Leave Incognito** and takes the window back to
-the profile it was using.
+the profile it was using, and the menu leaves out Rename and Delete Profile…,
+which never apply to incognito (Manage Profiles… still has them).
 
 An incognito window looks like no other: dark and purple whatever your
 profiles' style, with the same purple light whatever the site, and an

@@ -1675,14 +1675,9 @@ class BrowserWindow(QMainWindow):
         search_profile_action.setShortcut(QKeySequence("Ctrl+Shift+0"))
         search_profile_action.triggered.connect(self.toggle_incognito)
         profile_menu.addAction(search_profile_action)
-        # In incognito the same item (and shortcut) takes you back.
-        profile_menu.aboutToShow.connect(
-            lambda: self.incognito_action.setText(
-                "Leave Incognito"
-                if self.profile_manager.current_profile_name == "search"
-                else "Switch to Incognito"
-            )
-        )
+        self.rename_profile_action = rename_profile_action
+        self.delete_profile_action = delete_profile_action
+        profile_menu.aboutToShow.connect(self._profile_menu_showing)
         # Quick shortcuts submenu
         self.profile_shortcuts_menu = QMenu("Quick Switch", self)
         profile_menu.addMenu(self.profile_shortcuts_menu)
@@ -4971,6 +4966,7 @@ class BrowserWindow(QMainWindow):
         # Restore tabs for new profile
         shown = self._restore_tabs()
         self._closed_tabs_changed()
+        self._profile_menu_showing()
         if shown == "beside":
             self._say_open_beside(profile_name)
         if kept:
@@ -4983,6 +4979,17 @@ class BrowserWindow(QMainWindow):
                 + " to see them again.",
                 8000,
             )
+
+    def _profile_menu_showing(self):
+        """In incognito the same item (and shortcut) takes you back, and
+        Rename and Delete, which never apply to it, are not offered (design
+        review, 2026-12-02); Manage Profiles… still has them."""
+        private = self.profile_manager.current_profile_name == "search"
+        self.incognito_action.setText(
+            "Leave Incognito" if private else "Switch to Incognito"
+        )
+        self.rename_profile_action.setVisible(not private)
+        self.delete_profile_action.setVisible(not private)
 
     def _keys_through_menus(self, menu=None):
         """The window's shortcuts work while its Qt menus are open (menu and

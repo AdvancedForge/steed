@@ -277,6 +277,25 @@ class ProfileSessionTests(unittest.TestCase):
         )
         self.assertIsNone(window_shortcut(window, plain))
 
+    def test_incognitos_profile_menu_leaves_out_rename_and_delete(self):
+        window = self.window
+        menu = window._layout_menus["profile"]
+
+        def shown():
+            menu.aboutToShow.emit()
+            return [a.text() for a in menu.actions() if a.isVisible() and a.text()]
+
+        self.assertIn("Rename Profile…", shown())
+        self.assertIn("Delete Profile…", shown())
+        window._switch_to_profile("search")
+        items = shown()
+        self.assertNotIn("Rename Profile…", items)
+        self.assertNotIn("Delete Profile…", items)
+        self.assertIn("Leave Incognito", items)
+        self.assertIn("Manage Profiles…", items)
+        window.toggle_incognito()
+        self.assertIn("Rename Profile…", shown())
+
 
 if __name__ == "__main__":
     unittest.main()
