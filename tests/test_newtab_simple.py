@@ -753,6 +753,7 @@ class SimpleNewTabTests(unittest.TestCase):
 
         from PyQt6.QtGui import QIcon, QPixmap
 
+        from services.start_pages import site_hue
         from ui.tab_strip import icon_data
 
         history = self.window.profile_manager.registry.get_history("global")
@@ -764,8 +765,25 @@ class SimpleNewTabTests(unittest.TestCase):
             "document.querySelector("
             "'.top-sites a.site[data-site=\"news.example\"] .letter')"
         )
-        # Its first letter while its icon is unknown...
+        # Its first letter while its icon is unknown, on a colour of its own
+        # (a grey "W" read as unfinished: design review, 2026-12-02)...
         self.assertEqual(self.js(tab, tile + ".textContent"), "N")
+        hue = site_hue("news.example")
+        self.assertEqual(
+            self.js(tab, tile + ".style.getPropertyValue('--hue')").strip(), str(hue)
+        )
+        self.assertNotEqual(
+            self.js(tab, f"getComputedStyle({tile}).backgroundColor"),
+            self.js(
+                tab,
+                "(() => { const plain = document.createElement('span');"
+                " plain.className = 'letter';"
+                " document.querySelector('.top-sites').append(plain);"
+                " const colour = getComputedStyle(plain).backgroundColor;"
+                " plain.remove(); return colour; })()",
+            ),
+        )
+        self.assertNotEqual(site_hue("news.example"), site_hue("wikipedia.org"))
         # ...and its icon once a tab of the site has shown it, in place.
         pixmap = QPixmap(16, 16)
         pixmap.fill(QColor("#d24a3c"))
@@ -775,6 +793,7 @@ class SimpleNewTabTests(unittest.TestCase):
             self.window._on_tab_icon(page, icon)
         self.window._switch_tab(self.window.tabs.index(tab))
         self.wait(lambda: self.js(tab, f"!!{tile}.querySelector('img')"))
+        self.assertFalse(self.js(tab, f"{tile}.classList.contains('initial')"))
         # A New Tab drawn later has it from the start, after a restart too.
         self.pages.save_icons()
         self.pages.site_icons.clear()

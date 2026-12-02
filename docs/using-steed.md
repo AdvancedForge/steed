@@ -741,7 +741,8 @@ closes either, as a popup closes. In the panel you can choose:
   site goes by the name its titles end with, "Chrome Web Store", not "Google");
   a tile shows the site's icon once a tab of the site has shown it (kept in
   the profile's `site_icons.json`, forgotten with the site's history; not in
-  incognito), its first letter until then;
+  incognito), its first letter until then, on a colour of its own taken from
+  the site's name (the same each time);
   the × on a tile leaves that site out (its history stays), and its pin
   (beside it on hover) keeps the site there: pinned sites come first, in the
   order you pinned them, whatever your history says, show their pin all the

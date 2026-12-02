@@ -12787,7 +12787,8 @@ class BrowserWindow(QMainWindow):
             " + '\"] .letter');"
             " for (const face of tiles) { const image = document.createElement('img');"
             f" image.src = {json.dumps(data)}; image.alt = '';"
-            " face.replaceChildren(image); } return tiles.length; })()"
+            " face.classList.remove('initial'); face.replaceChildren(image); }"
+            " return tiles.length; })()"
         )
         for tab in self.tabs:
             if page_name(tab.url()) == "newtab":
