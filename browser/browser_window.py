@@ -11934,7 +11934,9 @@ class BrowserWindow(QMainWindow):
                 if self.profile_manager.is_search_profile()
                 else "your bookmarks"
             )
-            self.status_bar.showMessage(f"Saved to {where}.", 3000)
+            # Brief (it stayed too long: AI review, round 9); a click
+            # anywhere takes it away sooner.
+            self.status_bar.showMessage(f"Saved to {where}.", 2000)
 
     def _manage_bookmarks(self):
         return self._open_management("bookmarks")

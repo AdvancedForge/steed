@@ -1230,7 +1230,9 @@ Top Menu Bar (Ctrl+Shift+M) or Show Bottom Status Bar brings them back. With
 the status bar hidden, its messages (not loading progress, nor which tab of how
 many is selected; "Declined the cookie banner", "Saved…") show for a few
 seconds as a note at the bottom middle of the window, in the toolbar's
-colours the other way round, so they stand out in light and dark.
+colours the other way round, so they stand out in light and dark. A click
+anywhere takes the note away; "Saved to your bookmarks" shows for two
+seconds.
 
 Hovering a tab shows one card: its title and site, its state (frozen,
 unloaded, kept loaded, pinned) and, with previews on, a snapshot: live for
