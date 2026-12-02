@@ -12,6 +12,7 @@ from uuid import uuid4
 
 from PyQt6.QtCore import QProcess, QProcessEnvironment, QTimer, pyqtSignal
 
+from services.agent_activity import plan_name
 from services.agent_provider import (
     CHAT_BASICS,
     PLAIN_WORDS,
@@ -193,8 +194,10 @@ class ClaudeCodeProvider(AgentProvider):
         self.interrupting = False
         self.session_id = None
         self.model_info = None
-        # What its use comes out of, as its init says (claude_billing).
+        # What its use comes out of, as its init says (claude_billing), and
+        # its plan's name, as its account says ("Max"; plan_name).
         self.billing = None
+        self.plan = None
         self.process = QProcess(self)
         self.process.setReadChannel(QProcess.ProcessChannel.StandardOutput)
         parameters = QProcess.UnixProcessParameters()
@@ -411,6 +414,11 @@ class ClaudeCodeProvider(AgentProvider):
     def _initialized(self, result):
         if not isinstance(result, dict) or not isinstance(result.get("commands"), list):
             raise ValueError("Unsupported Claude Code protocol")
+        # Its account names the plan ("Claude Max"): only that name is kept,
+        # never the e-mail or organization beside it.
+        account = result.get("account")
+        if isinstance(account, dict):
+            self.plan = plan_name("claude_plan", account.get("subscriptionType"))
         self.status_deadline = time.monotonic() + 30
         self._control("mcp_status", self._status)
 
@@ -584,8 +592,13 @@ class ClaudeCodeProvider(AgentProvider):
             self.usage_progress.emit({**so_far, **self._billed()})
 
     def _billed(self):
-        """What a usage report says its tokens come out of, when known."""
-        return {"billing": self.billing} if self.billing else {}
+        """What a usage report says its tokens come out of, when known, with
+        the plan's name when it is on one."""
+        if not self.billing:
+            return {}
+        if self.billing == "claude_plan" and self.plan:
+            return {"billing": self.billing, "plan": self.plan}
+        return {"billing": self.billing}
 
     def _note_text(self, item):
         if item not in self.turn_texts and len(self.turn_texts) < 256:

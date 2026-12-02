@@ -8,8 +8,8 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QDockWidget
 
 from services.agent_activity import (
-    BILLING,
     CHAT_COST_ASK,
+    billed_words,
     chat_cost_ask,
     chat_total,
     usage_line,
@@ -76,14 +76,6 @@ PAGE_KEEP_MS = 60000
 def dollars(value):
     """$1, or $0.25 for an amount with cents."""
     return f"${value:.0f}" if float(value).is_integer() else f"${value:.2f}"
-
-
-def whose_account(agent):
-    """Whose account an agent's use comes out of, as a person would say it."""
-    return {
-        "claude": "your own Claude account",
-        "codex": "your own ChatGPT or OpenAI account",
-    }.get(agent, "your own account with its maker")
 
 
 _AGENT_MODELS = {
@@ -1485,8 +1477,10 @@ class AgentSidebar(QDockWidget):
             usage=usage_line(used),
             # The same, apart: worded as tokens and the price list's cost.
             usage_parts=usage_parts(used),
-            # Where the agent said (Codex: a ChatGPT plan or an API key).
-            billed=BILLING.get(used.billing) or whose_account(self.chat_agent(task_id)),
+            # What it comes out of, where the agent said (a Claude or ChatGPT
+            # plan, with its name when it said it, or an API key); "" when it
+            # didn't say, and the line says "plan not reported".
+            billed=billed_words(used.billing, used.plan),
             cost_held=self._cost_held(task_id),
         )
         quiet = self._quiet(task_id, counts["pending"], state["agent_name"])

@@ -318,10 +318,12 @@ class AgentProviderTests(unittest.TestCase):
         )
         (event,) = self.service.store.recent_events(task, kinds=("agent.usage",))
         self.assertEqual(event.payload["billing"], "chatgpt_plan")
+        # Round 13: the plan's name ("plus": Plus) goes with it, never the
+        # e-mail.
+        self.assertEqual(event.payload["plan"], "Plus")
         self.assertNotIn("example.com", json.dumps(event.payload))
-        self.assertNotIn("plus", json.dumps(event.payload))
         self.sidebar.refresh()
-        self.assertEqual(self.sidebar.state["billed"], "your ChatGPT plan")
+        self.assertEqual(self.sidebar.state["billed"], "your ChatGPT Plus plan")
         self.assertTrue(self.sidebar.state["usage_parts"]["plan"])
         self.assertEqual(self.sidebar.state["usage_parts"]["cost"], "")
 
@@ -641,7 +643,9 @@ class AgentProviderTests(unittest.TestCase):
         # The choice, as saved (anything else is the default), and new chats
         # get it from your settings.
         for saved, chosen in ((None, "browsing"), ("all", "all"), ("x", "browsing")):
-            config = SimpleNamespace(get=lambda key, default=None, v=saved: v or default)
+            config = SimpleNamespace(
+                get=lambda key, default=None, v=saved: v or default
+            )
             self.assertEqual(chosen_extras(config), chosen)
         values = {"codex_extras": "all"}
         self.manager.registry.config = SimpleNamespace(

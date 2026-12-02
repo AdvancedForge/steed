@@ -12,6 +12,7 @@ from uuid import uuid4
 
 from PyQt6.QtCore import QProcess, QTimer, pyqtSignal
 
+from services.agent_activity import plan_name
 from services.agent_provider import (
     CHAT_BASICS,
     PLAIN_WORDS,
@@ -149,8 +150,9 @@ class CodexProvider(AgentProvider):
         require_owner_thread(self)
         self.turn_usage = {}  # This turn's tokens so far (thread/tokenUsage).
         # What its use comes out of (account/read's kind): "chatgpt_plan",
-        # "openai_api", or None when Codex didn't say.
+        # "openai_api", or None when Codex didn't say; and its plan's name.
         self.billing = None
+        self.plan = None
         self.command = command
         self.environment = environment
         self.model = model
@@ -274,11 +276,22 @@ class CodexProvider(AgentProvider):
         account = result.get("account")
         kind = account.get("type") if isinstance(account, dict) else None
         self.billing = {"chatgpt": "chatgpt_plan", "apiKey": "openai_api"}.get(kind)
+        # And the plan's name ("plus": Plus), never the e-mail beside it.
+        self.plan = (
+            plan_name("chatgpt_plan", account.get("planType"))
+            if self.billing == "chatgpt_plan"
+            else None
+        )
         self._request("config/read", {"includeLayers": False}, self._config)
 
     def _billed(self):
-        """What a usage report says its tokens come out of, when known."""
-        return {"billing": self.billing} if self.billing else {}
+        """What a usage report says its tokens come out of, when known, with
+        the plan's name when it is on one."""
+        if not self.billing:
+            return {}
+        if self.plan:
+            return {"billing": self.billing, "plan": self.plan}
+        return {"billing": self.billing}
 
     def _config(self, result):
         # Inspect names only. Never log or persist account/configuration contents.

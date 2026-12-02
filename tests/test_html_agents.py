@@ -1062,7 +1062,7 @@ class HtmlAgentTests(unittest.TestCase):
                     "!document.getElementById('usage').hidden &&"
                     " document.getElementById('usage-text').textContent",
                 )
-                == "This chat: about $0.16 · 58k tokens"
+                == "This chat: about $0.16 · 58k tokens (plan not reported)"
             )
         )
         # Round 11: in plain words beside the tokens, what makes them grow.
@@ -1078,10 +1078,18 @@ class HtmlAgentTests(unittest.TestCase):
                 "Tokens measure the text"
             )
         )
-        self.assertEqual(
-            self.value(sidebar, "$('usage-detail').textContent"),
-            "About $0.16 at API prices, on your own account with its maker: your "
-            "plan's limits, or your bill if you pay as you go. Steed charges nothing.",
+        # Round 13: an agent that doesn't say what its use comes out of is
+        # not guessed at.
+        detail = self.value(sidebar, "$('usage-detail').textContent")
+        self.assertTrue(
+            detail.startswith("About $0.16 at API prices. Plan not reported: "), detail
+        )
+        self.assertTrue(
+            detail.endswith(
+                "didn't say which plan or account it uses (a plan's limits, or your "
+                "bill if you pay as you go). Steed charges nothing."
+            ),
+            detail,
         )
         # A reply under way: its tokens count in as they come, and the cost
         # says more is coming (round 9: "$0.08" stood still from 17k to 219k
@@ -1094,7 +1102,7 @@ class HtmlAgentTests(unittest.TestCase):
             self.wait_for(
                 lambda: (
                     self.value(sidebar, "$('usage-text').textContent")
-                    == "This chat: about $0.16 + … · 259k tokens"
+                    == "This chat: about $0.16 + … · 259k tokens (plan not reported)"
                 )
             )
             self.assertIn(
@@ -1105,7 +1113,7 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(
             lambda: (
                 self.value(sidebar, "$('usage-text').textContent")
-                == "This chat: about $0.16 · 58k tokens"
+                == "This chat: about $0.16 · 58k tokens (plan not reported)"
             )
         )
         # Mostly read again from the agent's cache: many tokens, little cost,
@@ -1119,7 +1127,8 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(
             lambda: (
                 self.value(sidebar, "$('usage-text').textContent")
-                == "This chat: about $0.16 (where reported) · 258k tokens"
+                == "This chat: about $0.16 (where reported) · 258k tokens (plan not "
+                "reported)"
             )
         )
         self.assertTrue(
@@ -1255,7 +1264,7 @@ class HtmlAgentTests(unittest.TestCase):
         task = self.connect_task(sidebar)
         self.wait_for(lambda: self.value(sidebar, "state.active"))
 
-        def used(billing, cost):
+        def used(billing, cost, plan=None):
             for tokens in (50000, 8000):
                 self.service.store.record_event(
                     task,
@@ -1265,6 +1274,7 @@ class HtmlAgentTests(unittest.TestCase):
                         "agent": "Claude Code",
                         **({"cost_usd": cost / 2} if cost else {}),
                         **({"billing": billing} if billing else {}),
+                        **({"plan": plan} if plan else {}),
                     },
                 )
             self.service.changed.emit()
@@ -1286,17 +1296,29 @@ class HtmlAgentTests(unittest.TestCase):
             "usage limits, with no price per question. Steed charges nothing.",
         )
         self.assertIn("its usage limits", self.value(sidebar, "$('usage').title"))
+        # Round 13: the plan's name, where the agent said it.
+        used("claude_plan", 0.16, plan="Max")
+        self.wait_for(
+            lambda: line() == "This chat: 116k tokens on your Claude Max plan"
+        )
+        self.assertTrue(
+            detail().startswith("About $0.32 at API prices, on your Claude Max plan:")
+        )
+        self.assertIn(
+            "It comes out of your Claude Max plan",
+            self.value(sidebar, "$('usage').title"),
+        )
         # With an API key: the price, and whose key it is billed to.
         used("anthropic_api", 0.16)
         self.wait_for(
             lambda: (
                 line()
-                == "This chat: about $0.32 · 116k tokens on your Anthropic API key"
+                == "This chat: about $0.48 · 174k tokens on your Anthropic API key"
             )
         )
         self.assertEqual(
             detail(),
-            "About $0.32 at API prices, on your Anthropic API key: billed to it as "
+            "About $0.48 at API prices, on your Anthropic API key: billed to it as "
             "you go. Steed charges nothing.",
         )
         # Codex with an API key reports tokens only: whose account, still.
@@ -1304,7 +1326,7 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(
             lambda: (
                 line()
-                == "This chat: about $0.32 (where reported) · 174k tokens on your "
+                == "This chat: about $0.48 (where reported) · 232k tokens on your "
                 "OpenAI API account"
             )
         )

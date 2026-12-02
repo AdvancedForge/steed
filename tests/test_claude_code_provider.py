@@ -1,5 +1,6 @@
 """Claude Code chats over the real child/Qt/gateway path with a synthetic runtime."""
 
+import json
 import sys
 import unittest
 import unittest.mock
@@ -158,9 +159,7 @@ class ClaudeCodeProviderTests(unittest.TestCase):
         # computer with Claude's apps connected) or its auto memory, which a
         # chat in a folder of its own never recalls.
         self.assertIn("--strict-mcp-config", lean)
-        self.assertEqual(
-            environments[-1].value("CLAUDE_CODE_DISABLE_AUTO_MEMORY"), "1"
-        )
+        self.assertEqual(environments[-1].value("CLAUDE_CODE_DISABLE_AUTO_MEMORY"), "1")
         # Its own web search turned off: not brought either.
         off = launched("browsing", own_web_search=False)
         self.assertNotIn("WebSearch", off[off.index("--tools") + 1].split(","))
@@ -337,8 +336,13 @@ class ClaudeCodeProviderTests(unittest.TestCase):
             )
         (event,) = self.service.store.recent_events(task, kinds=("agent.usage",))
         self.assertEqual(event.payload["billing"], "claude_plan")
+        # Round 13: its account names the plan ("Claude Max"), which the
+        # chat says; never who the account is.
+        self.assertEqual(event.payload["plan"], "Max")
+        for private in ("someone@example.com", "Synthetic Org"):
+            self.assertNotIn(private, json.dumps(event.payload))
         self.sidebar.refresh()
-        self.assertEqual(self.sidebar.state["billed"], "your Claude plan")
+        self.assertEqual(self.sidebar.state["billed"], "your Claude Max plan")
         self.assertTrue(self.sidebar.state["usage_parts"]["plan"])
         self.assertTrue(self.sidebar.state["usage_parts"]["billed"])
 
@@ -369,8 +373,9 @@ class ClaudeCodeProviderTests(unittest.TestCase):
         self.sidebar.refresh()
         before = self.sidebar.state["usage"]
         self.assertIn("$0.01", before)
-        # Whose money it is, said plainly.
-        self.assertEqual(self.sidebar.state["billed"], "your own Claude account")
+        # An agent that doesn't say what its use comes out of: nothing is
+        # guessed (the line says "plan not reported").
+        self.assertEqual(self.sidebar.state["billed"], "")
         # A reply under way: each model call's tokens count in as they come
         # (one call can come as several messages), its cost when it ends.
         driver = self.drivers[-1]

@@ -49,6 +49,8 @@ class TaskDay:
     # reports tokens, not dollars, and on a ChatGPT plan a question has no
     # price of its own.
     billing: str = ""
+    # The plan's name, where the agent said it (PLAN_NAMES): "Max", "Plus".
+    plan: str = ""
     # A reply is under way: its tokens count in as they come, its cost only
     # when it ends (the runtime says it then; Steed doesn't estimate it).
     pending: bool = False
@@ -191,19 +193,68 @@ BILLING = {
 # On a plan, a question has no price of its own: its tokens count toward the
 # plan's usage limits (a cost reported is what it would be at API prices).
 PLANS = frozenset({"chatgpt_plan", "claude_plan"})
+# The plans an agent names (Claude Code's account says "Claude Max", Codex's
+# account/read "plus"), as their makers write them. Only the plan's kind and
+# name are kept, never the account, e-mail or organization; a name not in
+# these lists is left unsaid rather than guessed at.
+PLAN_NAMES = {
+    "claude_plan": {
+        "pro": "Pro",
+        "max": "Max",
+        "ultra": "Ultra",
+        "team": "Team",
+        "enterprise": "Enterprise",
+    },
+    "chatgpt_plan": {
+        "free": "Free",
+        "go": "Go",
+        "plus": "Plus",
+        "pro": "Pro",
+        "prolite": "Pro Lite",
+        "promax": "Pro Max",
+        "team": "Team",
+        "business": "Business",
+        "enterprise": "Enterprise",
+        "edu": "Edu",
+    },
+}
+PLAN_MAKERS = {"claude_plan": "Claude", "chatgpt_plan": "ChatGPT"}
+# Said when the agent didn't say what its use comes out of.
+NOT_REPORTED = "plan not reported"
+
+
+def plan_name(billing, value):
+    """A plan's name as an agent reported it ("Claude Max", "max", "plus")
+    in its maker's words ("Max", "Plus"), or None when it is not one of the
+    plans of that kind (billing)."""
+    if not isinstance(value, str) or len(value) > 60:
+        return None
+    key = value.strip().lower()
+    for maker in PLAN_MAKERS.values():
+        key = key.removeprefix(maker.lower() + " ")
+    return PLAN_NAMES.get(billing, {}).get(key.replace(" ", "").replace("_", ""))
+
+
+def billed_words(billing, plan=None):
+    """What an agent's use comes out of, in words: "your Claude Max plan",
+    "your ChatGPT plan", "your Anthropic API key"; "" when it didn't say."""
+    if billing in PLAN_MAKERS and plan in PLAN_NAMES[billing].values():
+        return f"your {PLAN_MAKERS[billing]} {plan} plan"
+    return BILLING.get(billing, "")
 
 
 def used_words(name, day: TaskDay):
-    """One assistant's use in plain words, in the unit it reported: "Claude
-    Code $0.74", "Codex 276k tokens on your ChatGPT plan" (Steed never
-    prices tokens it was not given a price for). On a plan, tokens, as the
-    chat's line says it ("Claude Code 688k tokens on your Claude plan")."""
+    """One assistant's use in plain words, in the unit it reported, and what
+    it comes out of: "Claude Code $0.74 on your Anthropic API key", "Codex
+    276k tokens on your ChatGPT Plus plan" (Steed never prices tokens it was
+    not given a price for). On a plan, tokens, as the chat's line says it
+    ("Claude Code 688k tokens on your Claude Max plan"); "(plan not
+    reported)" when the agent didn't say."""
+    billed = billed_words(day.billing, day.plan)
+    whose = f" on {billed}" if billed else f" ({NOT_REPORTED})"
     if day.turns_with_cost and day.billing not in PLANS:
-        return f"{name} ${day.cost_usd:.2f}"
-    billed = BILLING.get(day.billing)
-    return f"{name} {tokens_text(day.tokens)} " + (
-        f"on {billed}" if billed else "(no price reported)"
-    )
+        return f"{name} ${day.cost_usd:.2f}" + whose
+    return f"{name} {tokens_text(day.tokens)}" + whose
 
 
 def _period_words(agents):
@@ -234,7 +285,7 @@ def spent_words(store, today: date):
         return ", ".join(
             f"{used_words(name, day)} (${day.cost_usd:.2f} at API prices)"
             if day.turns_with_cost and day.billing in PLANS
-            else f"{name} ${day.cost_usd:.2f} ({tokens_text(day.tokens)})"
+            else f"{name} {billed_line(day)}"
             if day.turns_with_cost
             else used_words(name, day)
             for name, day in sorted(agents.items(), key=lambda item: -item[1].tokens)
@@ -276,6 +327,8 @@ def add_usage(day_, payload):
     day_.agent = str(payload.get("agent") or day_.agent)[:80]
     if payload.get("billing") in BILLING:
         day_.billing = payload["billing"]
+        plan = payload.get("plan")
+        day_.plan = plan if plan in PLAN_NAMES.get(day_.billing, {}).values() else ""
     # A call reported after its turn ended belongs to that turn.
     if not payload.get("addendum"):
         day_.turns += 1
@@ -602,23 +655,48 @@ def totals_line(days):
     return parts[0] + ": " + ", ".join(parts[1:]) + "."
 
 
+def billed_line(day: TaskDay):
+    """What a task used, with what it comes out of, as the chat's line says
+    it: "58k tokens on your Claude Max plan ($0.16 at API prices)", "116k
+    tokens, $0.32 on your Anthropic API key", "55k tokens (plan not
+    reported)"; "" when the agent reported nothing."""
+    if not day.turns:
+        return ""
+    text = tokens_text(day.tokens)
+    cost = (
+        f"${day.cost_usd:.2f}"
+        + (" where reported" if day.turns_with_cost < day.turns else "")
+        if day.turns_with_cost
+        else ""
+    )
+    billed = billed_words(day.billing, day.plan)
+    if day.billing in PLANS:
+        return f"{text} on {billed}" + (f" ({cost} at API prices)" if cost else "")
+    return (
+        text
+        + (f", {cost}" if cost else "")
+        + (f" on {billed}" if billed else f" ({NOT_REPORTED})")
+    )
+
+
 def agents_line(days):
-    """Usage per assistant, biggest first: "Claude Code 45k tokens, $0.31"."""
+    """Usage per assistant, biggest first, with what it comes out of: "By
+    assistant: Claude Code 45k tokens on your Claude Max plan ($0.31 at API
+    prices); Codex 16k tokens (plan not reported)."."""
     totals = {}
     for day in days:
         if not day.turns:
             continue
-        name = day.agent or "Other"
-        tokens, cost, priced = totals.get(name, (0, 0.0, False))
-        totals[name] = (
-            tokens + day.tokens,
-            cost + day.cost_usd,
-            priced or day.turns_with_cost > 0,
-        )
+        total = totals.setdefault(day.agent or "Other", TaskDay("", ""))
+        total.input_tokens += day.input_tokens
+        total.output_tokens += day.output_tokens
+        total.cost_usd += day.cost_usd
+        total.turns += day.turns
+        total.turns_with_cost += day.turns_with_cost
+        if day.billing:
+            total.billing, total.plan = day.billing, day.plan
     parts = [
-        f"{name} {tokens_text(tokens)}" + (f", ${cost:.2f}" if priced else "")
-        for name, (tokens, cost, priced) in sorted(
-            totals.items(), key=lambda item: -item[1][0]
-        )
+        f"{name} {billed_line(total)}"
+        for name, total in sorted(totals.items(), key=lambda item: -item[1].tokens)
     ]
     return ("By assistant: " + "; ".join(parts) + ".") if parts else ""
