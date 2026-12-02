@@ -208,7 +208,7 @@
 .page-offer #decline-page { min-height: 0; padding: 3px 8px; border: 1px dashed var(--border); border-left: 0;
   border-radius: 0 999px 999px 0; background: none; box-shadow: none; color: var(--muted); font-size: 13px; cursor: pointer; }
 .page-offer #decline-page:hover { color: var(--ink); }
-.workspace .page-offer-choice select { margin-bottom: 8px; }
+.workspace .page-offer-choice select, .workspace .claude-tools select { margin-bottom: 8px; }
 .attached-tabs[hidden] { display: none; }
 .tab-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 3px 4px 3px 10px; border-radius: 999px;
   background: var(--soft); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -220,7 +220,7 @@
 /* What agents have used so far, under the chat list. */
 .workspace .spent { margin: 6px 10px 0; font-size: 11px; color: var(--muted); }
 /* A new chat's three ways to ask, under its question. */
-.workspace .ways { position: absolute; left: 16px; right: 16px; bottom: 10px; margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.workspace .ways { position: absolute; left: 16px; right: 16px; top: calc(28% + 2.6em); margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 12px; line-height: 1.4; color: var(--muted); }
 .workspace .ways strong { color: var(--ink); font-weight: 600; }
 .workspace .ways em { font-style: normal; color: var(--ink); }
 
