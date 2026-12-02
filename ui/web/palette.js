@@ -146,8 +146,27 @@ function draw() {
   list.querySelector('.selected')?.scrollIntoView({block: 'nearest'});
 }
 
+// A scope prefix ("% " from the tab strip's arrow, or "> " typed) is one
+// thing: Backspace at the start of the query takes all of it away, and
+// another prefix typed there replaces it. Backspace took only the space, and
+// ">theme" then searched "%>theme", finding nothing (design review, 2026-12-02).
+const scopeEnd = value => (/^[>%#*@]\s*/.exec(value) || [''])[0].length;
+function rescope(event) {
+  const query = $('query'), end = scopeEnd(query.value), at = query.selectionStart;
+  if (!end || at !== query.selectionEnd || at === 0 || at > end || event.ctrlKey || event.altKey || event.metaKey) return false;
+  if (event.key === 'Backspace') query.value = query.value.slice(end);
+  else if (event.key.length === 1 && '>%#*@'.includes(event.key)) query.value = event.key + query.value.slice(end);
+  else return false;
+  event.preventDefault();
+  const caret = event.key === 'Backspace' ? 0 : 1;
+  query.setSelectionRange(caret, caret);
+  filter();
+  return true;
+}
+
 $('query').addEventListener('input', filter);
 $('query').addEventListener('keydown', event => {
+  if (rescope(event)) return;
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault();
     if (shown.length) { selected = (selected + (event.key === 'ArrowDown' ? 1 : shown.length - 1)) % shown.length; draw(); }

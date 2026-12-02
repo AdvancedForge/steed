@@ -54,6 +54,14 @@ KEYWORDS = {
     "Give Tab Control…": "agent use my tab hand over share delegate",
     "Take Back Tab": "stop agent return tab",
 }
+# What narrows the search when typed first (and "@", which asks your agent).
+SCOPES = ">%#*@"
+
+
+def scope_end(text):
+    """Where the query after a scope prefix ("% ", ">") starts; 0 without one."""
+    found = re.match(r"[>%#*@]\s*", text or "")
+    return found.end() if found else 0
 
 
 def menu_commands(menus):
@@ -586,7 +594,33 @@ class NativeCommandPalette(CommandPalette):
             if key == Qt.Key.Key_Escape:
                 self.hide()
                 return True
+            if self._rescope(event):
+                return True
         return super().eventFilter(source, event)
+
+    def _rescope(self, event):
+        """As the page's palette: Backspace at the start of the query takes a
+        whole scope prefix ("% ") away, and another prefix typed there
+        replaces it (never "%>theme")."""
+        text, at = self.query.text(), self.query.cursorPosition()
+        end = scope_end(text)
+        modifiers = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+        if (
+            not end
+            or self.query.hasSelectedText()
+            or not 0 < at <= end
+            or modifiers & ~Qt.KeyboardModifier.ShiftModifier
+        ):
+            return False
+        if event.key() == Qt.Key.Key_Backspace:
+            self.query.setText(text[end:])
+            self.query.setCursorPosition(0)
+        elif event.text() and event.text() in SCOPES:
+            self.query.setText(event.text() + text[end:])
+            self.query.setCursorPosition(1)
+        else:
+            return False
+        return True
 
     def _ask_items(self, text):
         """ "@question": a row for each assistant that could answer it."""
