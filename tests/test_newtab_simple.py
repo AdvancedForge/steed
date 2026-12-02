@@ -1153,6 +1153,61 @@ class SimpleNewTabTests(unittest.TestCase):
         weak = {key: ratio for key, ratio in found.items() if ratio < 4.5}
         self.assertEqual(weak, {}, found)
 
+    def test_classic_cards_fit_a_1280_by_800_window(self):
+        # At 1280×800 the Bookmarks and Recently closed cards were cut off
+        # by the bottom edge under a centred 112 px name (both design
+        # reviews, 2026-12-02): the name is smaller and higher, the sites one
+        # row, and each card shows the rows the window has room for.
+        from types import SimpleNamespace
+
+        window, pages = self.window, self.pages
+        for number in range(24):
+            pages.add_bookmark(
+                "global", f"https://example{number}.org/", f"Bookmark {number}"
+            )
+        for number in range(8):
+            for visit in range(3):
+                window.history.record(f"https://site{number}.example/{visit}", "Page")
+        closed = [
+            SimpleNamespace(
+                state=SimpleNamespace(
+                    title=f"Closed {number}",
+                    url=f"https://closed{number}.example/",
+                    tab_id=f"tab{number}",
+                )
+            )
+            for number in range(10)
+        ]
+        registry = window.profile_manager.registry
+        entries = patch.object(registry.closed_tabs, "entries", return_value=closed)
+        entries.start()
+        self.addCleanup(entries.stop)
+        settings = pages.state("global")["settings"]
+        pages.configure("global", {**settings, "layout": "classic"})
+        window.resize(1280, 800)
+        tab = window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        self.wait(lambda: self.js(tab, "document.fonts.status") == "loaded")
+        self.settle()
+        layout = self.js(
+            tab,
+            "(() => { const cards = [...document.querySelectorAll('.card')];"
+            " return [innerWidth, innerHeight, Math.max(...cards.map(c =>"
+            " c.getBoundingClientRect().bottom)), cards.map(c => [...c"
+            ".querySelectorAll('.links li')].filter(l => l.offsetHeight).length),"
+            " document.querySelector('.wordmark').getBoundingClientRect().height,"
+            " new Set([...document.querySelectorAll('.top-sites li')].map(l =>"
+            " Math.round(l.getBoundingClientRect().top))).size]; })()",
+        )
+        width, height, bottom, rows, name, lines = layout
+        self.assertGreater(width, 1200, layout)
+        self.assertLess(height, 700, layout)  # As 1280×800 leaves the page.
+        self.assertLessEqual(bottom, height, layout)
+        self.assertEqual(len(rows), 2, layout)
+        self.assertTrue(all(count >= 5 for count in rows), layout)
+        self.assertLessEqual(name, 72, layout)
+        self.assertEqual(lines, 1, layout)
+
     def test_the_customize_panel_never_covers_the_search_box_or_chips(self):
         # The gear's panel opened over the search box and the errands you
         # were tuning (design review, 2026-12-02): it opens beside the page,

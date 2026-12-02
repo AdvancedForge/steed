@@ -2443,7 +2443,20 @@ SEARCH_FORM = (
 # Classic's sections: cards under the search box, in the same look.
 SECTIONS_CSS = """
 html:has(main.with-sections), body:has(main.with-sections) { height: auto; min-height: 100%; }
-main.simple.with-sections { margin: 12vh auto 64px; width: min(760px, 100% - 48px); padding-bottom: 0; }
+/* The name, the box and your cards fit a 1280×800 window: the name smaller
+   and higher than on the simple page (the cards were cut off at the bottom
+   edge under a centred 112 px name: both design reviews, 2026-12-02). */
+main.simple.with-sections { margin: 0 auto 64px; width: min(760px, 100% - 48px);
+  padding: max(24px, 5vh) 0 0; }
+main.with-sections .wordmark { font-size: clamp(48px, 6vw, 72px); margin-bottom: 18px; }
+/* One row of sites, as wide as the cards. */
+main.with-sections .top-sites { margin-top: 18px; max-width: none; flex-wrap: nowrap; }
+/* Each card shows the rows the window has room for (the rest are a click
+   away: Manage all, History). */
+.card .links li:nth-child(n+7) { display: none; }
+@media (min-height: 760px) { .card .links li:nth-child(n+7):nth-child(-n+9) { display: list-item; } }
+@media (min-height: 900px) { .card .links li:nth-child(n+7):nth-child(-n+13) { display: list-item; } }
+@media (min-height: 1100px) { .card .links li:nth-child(n+7) { display: list-item; } }
 /* Too narrow for the photo's credit beside the cards (a sidebar open): it
    goes under them instead of over them. */
 @media (max-width: 1240px) {
@@ -2451,7 +2464,7 @@ main.simple.with-sections { margin: 12vh auto 64px; width: min(760px, 100% - 48p
   body:has(main.with-sections) .credit { position: static; }
 }
 .sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px;
-  margin-top: 34px; text-align: left; }
+  margin-top: 24px; text-align: left; }
 .sections .card { padding: 18px 20px; border-radius: 20px; color: var(--ink);
   background: color-mix(in srgb, var(--surface) 86%, transparent); border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
   backdrop-filter: blur(22px) saturate(1.4); box-shadow: 0 18px 50px -24px #0008; }
