@@ -66,6 +66,11 @@ ERRANDS = (
 # What agents used so far (the chat list) is worked out again at most this
 # often, or when a chat finishes a reply.
 SPENT_SECONDS = 20
+# The hidden sidebar's page (an engine process of its own) is freed after
+# this long, as the command palette's is (round 11: memory held with no chat
+# in view); shown again, it loads at once with the chat as it was. Memory
+# settings that keep the palette loaded ("Preload and keep") keep it too.
+PAGE_KEEP_MS = 60000
 
 
 def dollars(value):
@@ -385,8 +390,35 @@ class AgentSidebar(QDockWidget):
 
     def showEvent(self, event):
         super().showEvent(event)
+        timer = getattr(self, "_sleep_timer", None)
+        if timer is not None:
+            timer.stop()
         self._chat_seen()
         self._publish()  # The page you are on now, to offer.
+
+    def hideEvent(self, event):
+        super().hideEvent(event)
+        if self._detached:
+            return
+        memory = getattr(self.browser_window, "_memory", None) or {}
+        keep = memory.get("palette_keep_seconds", 0)
+        if isinstance(keep, (int, float)) and keep < 0:
+            return  # Kept loaded, as the palette is.
+        timer = getattr(self, "_sleep_timer", None)
+        if timer is None:
+            from PyQt6.QtCore import QTimer
+
+            timer = self._sleep_timer = QTimer(self)
+            timer.setSingleShot(True)
+            timer.timeout.connect(self._sleep_page)
+        timer.start(PAGE_KEEP_MS)
+
+    def _sleep_page(self):
+        """Free the hidden sidebar's page (HtmlSurface.sleep): its chats keep
+        running, and it comes back as it was when shown."""
+        if self._detached or self.isVisible() or self.surface.isVisible():
+            return
+        self.surface.sleep()
 
     def page_changed(self):
         """The page you are on changed (you went to another tab, or this one

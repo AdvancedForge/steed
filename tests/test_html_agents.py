@@ -150,6 +150,48 @@ class HtmlAgentTests(unittest.TestCase):
             [0, True, "none"],
         )
 
+    def test_the_hidden_sidebar_frees_its_page_and_comes_back_as_it_was(self):
+        # Round 11 (power): memory held with no chat in view. Hidden a while,
+        # the sidebar's page is freed, as the palette's is; shown again, the
+        # chat and your draft are as they were.
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.service.messages.post_user(task, "Plan a trip")
+        sidebar.refresh()
+        self.input(sidebar, "And a hotel?")
+        with patch("ui.agent_sidebar.PAGE_KEEP_MS", 50):
+            sidebar.hide()
+            self.wait_for(lambda: sidebar.surface.asleep)
+        self.assertFalse(sidebar.surface.ready)
+        self.assertIn(task, self.service.external_tasks)  # The chat runs on.
+        sidebar.show()
+        self.wait_for(lambda: sidebar.surface.ready)
+        self.wait_for(lambda: self.value(sidebar, "composer.value") == "And a hotel?")
+        self.assertIn(
+            "Plan a trip",
+            self.value(sidebar, "$('messages').textContent"),
+        )
+        # Shown again within the minute, nothing is freed; nor with memory
+        # settings that keep the palette loaded (Preload and keep).
+        with patch("ui.agent_sidebar.PAGE_KEEP_MS", 300):
+            sidebar.hide()
+            sidebar.show()
+            for _ in range(5):
+                time.sleep(0.1)
+                self.app.processEvents()
+        self.assertFalse(sidebar.surface.asleep)
+        window = sidebar.browser_window
+        with (
+            patch("ui.agent_sidebar.PAGE_KEEP_MS", 50),
+            patch.dict(window._memory, {"palette_keep_seconds": -1}),
+        ):
+            sidebar.hide()
+            for _ in range(5):
+                time.sleep(0.1)
+                self.app.processEvents()
+        self.assertFalse(sidebar.surface.asleep)
+        sidebar.show()
+
     def test_a_chat_whose_agent_stopped_unused_keeps_its_message_box(self):
         # Round 11 (power): idle agents held 526 MB. One left unused stops;
         # its chat keeps the message box, and a message starts it again.

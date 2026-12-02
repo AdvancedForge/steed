@@ -675,6 +675,11 @@ off) keeps its agent. **Settings and tools → Stop unused agents** chooses
 after 5, 10 (the default), 30 or 60 minutes, or **Never**
 (`agent_rest_minutes` in config.json takes any number of minutes, shown as
 "(yours)"). Approvals says **Stopped while unused, to free memory**.
+The sidebar's own page (an engine process of its own) is freed too a minute
+after you hide it, as the command palette's is; shown again it loads at once,
+with the chat and your draft as they were (chats keep running meanwhile).
+Memory settings that keep the palette loaded (**Preload and keep**) keep it
+loaded too.
 
 **Chats and profiles.** A chat belongs to the profile of the window it
 started in (recorded with it; a continued chat keeps it). Only that profile's
