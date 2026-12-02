@@ -37,6 +37,41 @@ class AddressBarEditingTests(unittest.TestCase):
         self.field.selectAll()
         QTest.keyClicks(self.field, text)
 
+    def test_the_star_pops_when_this_page_is_bookmarked(self):
+        # "Saved to your bookmarks." duplicated the filled star (design
+        # review): the star fills as it swells to 1.15 and back in 200 ms
+        # when the page shown is bookmarked; a page already bookmarked, or
+        # less motion, just shows it filled.
+        from ui.address_bar import STAR_POP_MS
+
+        bar = self.bar
+        bar.colors = dict(bar.colors, glide=True)
+        url = "https://example.org/start"
+        bar.set_bookmarks([])
+        self.assertFalse(bar.bookmarked)
+        bar.set_bookmarks([("Start", url)])
+        self.assertTrue(bar.bookmarked)
+        animation = bar.star_animation
+        self.assertEqual(animation.duration(), STAR_POP_MS)
+        self.assertEqual(STAR_POP_MS, 200)
+        QTest.qWait(STAR_POP_MS + 150)
+        # Going to a page already bookmarked: no pop.
+        bar.star_animation = None
+        bar.set_url("https://example.org/other")
+        bar.set_bookmarks([("Start", url), ("Other", "https://example.org/other")])
+        self.assertIsNotNone(bar.star_animation)
+        QTest.qWait(STAR_POP_MS + 150)
+        bar.star_animation = None
+        bar.set_url(url)
+        self.assertTrue(bar.bookmarked)
+        self.assertIsNone(bar.star_animation)
+        # Less motion: filled, no pop.
+        bar.colors = dict(bar.colors, glide=False)
+        bar.set_bookmarks([])
+        bar.set_bookmarks([("Start", url)])
+        self.assertTrue(bar.bookmarked)
+        self.assertIsNone(bar.star_animation)
+
     def test_page_updates_do_not_erase_typing_or_redo(self):
         self.type("steed docs")
         self.field.undo()

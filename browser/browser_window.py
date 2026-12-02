@@ -156,6 +156,15 @@ FILL_FORM = (
     "I'll check it first."
 )
 EXTRACT_SELECTION = "Pull the key facts out of this into a short table I can copy."
+# For a selection: what people ask about a word or a passage (Fill a Form
+# there was beside the point: design review). Each waits in the message box
+# with the words quoted, as Extract This does.
+EXPLAIN_SELECTION = "Explain this in plain words."
+DEFINE_SELECTION = "What does this mean? A short definition, and how it's used here."
+TRANSLATE_SELECTION = "Translate this into {language}."
+MORE_LIKE_SELECTION = "Find a few more pages about this on the web, with their links."
+# A selection this short (words) is a term to define.
+DEFINE_WORDS = 4
 # New Tab's errands (each asks its questions in a dialog of its own).
 ERRANDS = ("price", "tabs", "form")
 EXTRACT_PAGE = (
@@ -840,6 +849,9 @@ def last_used_window(registry):
 
 # How long "↓ Done" shows after a download, and the downloads icon after it.
 DOWNLOAD_DONE_MS = 5000
+# A status message that tells the person something is not replaced by a
+# page's loading progress (or "Ready") for this long.
+STATUS_TELL_MS = 4000
 # Media paused this long (seconds) shows its play icon alone in the toolbar.
 MEDIA_PAUSED_QUIET = 120
 DOWNLOADS_ICON_MS = 60 * 60 * 1000
@@ -861,6 +873,10 @@ class BrowserWindow(QMainWindow):
         app_url: str | None = None,
     ):
         super().__init__()
+        from ui.chrome_style import quick_tooltips
+
+        # Tooltips after 400 ms, not Qt's 700 (design reviews).
+        quick_tooltips(QApplication.instance())
         # A site app's window (site_apps.py): one site, no tabs or address bar.
         self.app_url = app_url
         self.browser_window_id = uuid4().hex
@@ -1624,6 +1640,8 @@ class BrowserWindow(QMainWindow):
             view_menu.addAction(action)
             if mode == "%":
                 search_tabs_action = action
+            elif not mode:
+                palette_action = action
         for label, keys, step in (
             ("Next Tab", ("Ctrl+Tab", "Ctrl+PgDown"), 1),
             ("Previous Tab", ("Ctrl+Shift+Tab", "Ctrl+PgUp"), -1),
@@ -1803,6 +1821,7 @@ class BrowserWindow(QMainWindow):
             "workspace": switch_space,
             "downloads": downloads_action,
             "search_tabs": search_tabs_action,
+            "palette": palette_action,
             "reader": self.reader_action,
             "agents": self.agent_sidebar_action,
             "bookmarks_bar": self.bookmarks_bar_action,
@@ -1953,9 +1972,7 @@ class BrowserWindow(QMainWindow):
         self.address_bar.site_menu_requested.connect(self._show_site_menu)
         self.address_bar.bookmark_requested.connect(self._bookmark_current)
         self.address_bar.reader_requested.connect(self._toggle_reader)
-        self.address_bar.downloads_requested.connect(
-            lambda: self._open_management("downloads")
-        )
+        self.address_bar.downloads_requested.connect(self._show_downloads_menu)
         self.address_bar.media_requested.connect(self._show_media_menu)
         self.address_bar.extensions_requested.connect(self._show_extensions_menu)
         self.profile_manager.registry.extensions.changed.connect(
@@ -2144,6 +2161,8 @@ class BrowserWindow(QMainWindow):
 
         self.status_overlay = StatusOverlay(self)
         self.status_bar.messageChanged.connect(self.status_overlay.show_message)
+        self.status_bar.messageChanged.connect(self._status_said)
+        self._told = ("", 0.0)
         self.status_bar.addPermanentWidget(self.auto_approval_notice)
         # Permission and download signals are connected per tab in _new_tab
 
@@ -3583,12 +3602,38 @@ class BrowserWindow(QMainWindow):
         )
         menu.insertMenu(first, agent)
         web = tab.url().scheme() in ("http", "https")
-        if web:
-            in_field = editable is not None and editable()
-            agent.addAction(
-                "Fill This Form" if in_field else "Fill a Form on This Page",
-                lambda: self.ask_agent(tab, question=FILL_FORM),
+        in_field = editable is not None and editable()
+        if selection and not in_field:
+            # About a word or a passage: explain it, define a term, translate
+            # it, find more like it.
+            def ask(question):
+                return lambda: self.ask_agent(
+                    tab, selection=selected(), question=question
+                )
+
+            agent.addAction("Explain", ask(EXPLAIN_SELECTION))
+            if len(selection.split()) <= DEFINE_WORDS:
+                agent.addAction("Define", ask(DEFINE_SELECTION))
+            from PyQt6.QtCore import QLocale
+
+            from browser.page_translation import target_language
+
+            code = target_language(self.config)
+            language = QLocale.languageToString(
+                QLocale(code.replace("-", "_")).language()
             )
+            agent.addAction(
+                f"Translate into {language}",
+                ask(TRANSLATE_SELECTION.format(language=language)),
+            )
+            if web:
+                agent.addAction("Find More Like This", ask(MORE_LIKE_SELECTION))
+        if web:
+            if not selection or in_field:
+                agent.addAction(
+                    "Fill This Form" if in_field else "Fill a Form on This Page",
+                    lambda: self.ask_agent(tab, question=FILL_FORM),
+                )
             # Like About This Page, its ask waits in the message box: you
             # may say what to pull out before it goes.
             agent.addAction(
@@ -3604,7 +3649,7 @@ class BrowserWindow(QMainWindow):
                 for t in self.tabs
                 if t is not tab and t.url().scheme() in ("http", "https")
             ]
-            if others:
+            if others and not selection:
                 agent.addAction("Compare with Other Tabs…", self.compare_tabs)
         on_page = self.profile_manager.registry.automations.for_trigger(
             "page", self.profile_manager.current_profile_name
@@ -8328,6 +8373,163 @@ class BrowserWindow(QMainWindow):
         if not self._closing and self._downloads_recent.isActive():
             self.address_bar.show_downloads(self.address_bar.downloads_btn.toolTip())
 
+    def _show_downloads_menu(self):
+        """The toolbar's ↓: the latest downloads in a small popover under it,
+        as Chrome's (it opened the whole Downloads page: ai review, round
+        13), each with how far it has got, a click to open it and Show in
+        folder; All Downloads opens the page."""
+        from PyQt6.QtWidgets import QMenu
+
+        from ui.html_menu import WIDTH
+        from ui.interface_mode import native
+
+        if self._closing:
+            return
+        menu = QMenu(self)
+        menu.setTitle("Downloads")
+        menu.setProperty("steed_titled", True)
+        menu.setProperty("steed_plain", True)
+        menu.steed_rows = {}
+        self.downloads_menu = menu
+        self._fill_downloads_menu(menu)
+
+        def refresh():
+            if not sip.isdeleted(menu):
+                self._fill_downloads_menu(menu)
+
+        self.download_manager.changed.connect(refresh)
+
+        def gone(*_):
+            try:
+                self.download_manager.changed.disconnect(refresh)
+            except TypeError:
+                pass
+            if not sip.isdeleted(menu):
+                menu.deleteLater()
+
+        button = self.address_bar.downloads_btn
+        corner = button.rect().bottomLeft()
+        if (
+            not native()
+            and button.mapTo(self, button.rect().center()).x() > self.width() // 2
+        ):
+            # At the toolbar's right end: the popover's right edge on the button's.
+            corner = button.rect().bottomRight() - QPoint(WIDTH - 1, 0)
+        popup = self._show_html_menu(menu, button.mapToGlobal(corner), trigger=button)
+        if popup is None:
+            gone()
+        elif popup is menu:
+            menu.aboutToHide.connect(gone, Qt.ConnectionType.QueuedConnection)
+        else:
+            popup.finished.connect(gone)
+
+    # The downloads popover lists this many, newest first.
+    DOWNLOADS_SHOWN = 5
+
+    def _fill_downloads_menu(self, menu):
+        """The popover's rows, updated in place as downloads go on (the open
+        popover shows each change)."""
+        from pathlib import Path
+
+        from PyQt6.QtGui import QAction, QDesktopServices
+
+        from ui.download_dialog import reveal_file, size
+
+        manager = self.download_manager
+        private = self.profile_manager.is_search_profile()
+        records = [
+            (key, record)
+            for key, record in reversed(list(manager.records.items()))
+            # An incognito window's downloads are its own to list.
+            if private or key not in manager.private
+        ][: self.DOWNLOADS_SHOWN]
+        rows = menu.steed_rows
+        wanted = [key for key, _ in records] or ["empty"]
+        if list(rows) != wanted:
+            menu.clear()
+            rows.clear()
+            for key in wanted:
+                rows[key] = QAction(menu)
+                menu.addAction(rows[key])
+            menu.addSeparator()
+            every = QAction("All Downloads", menu)
+            every.setProperty("steed_icon", "download")
+            keys = self._keyed_actions["downloads"].shortcut()
+            every.setShortcut(keys)
+            every.setShortcutContext(Qt.ShortcutContext.WidgetShortcut)
+            every.triggered.connect(lambda: self._open_management("downloads"))
+            menu.addAction(every)
+        if not records:
+            empty = rows["empty"]
+            empty.setText("No downloads yet")
+            empty.setProperty("steed_header", True)
+            empty.setProperty("steed_icon", "download")
+            from browser.download_manager import download_folder
+
+            empty.setProperty("steed_detail", f"Files go to {download_folder()}")
+            empty.setEnabled(False)
+            return
+        for key, record in records:
+            action = rows[key]
+            share = None
+            state = record.state
+            running = key in manager.active()
+            done = state == "DownloadCompleted"
+            there = done and Path(record.path).exists()
+            amount = (
+                f"{size(record.received)} of {size(record.total)}"
+                if record.total > 0
+                else f"{size(record.received)} (size unknown)"
+            )
+            if running:
+                share = record.received / record.total if record.total > 0 else -1
+                detail = ("Paused · " if record.paused else "") + (
+                    f"{round(share * 100)}% · {amount}" if share >= 0 else amount
+                )
+            elif done:
+                detail = size(record.total or record.received) + (
+                    "" if there else " · moved or deleted"
+                )
+            elif state == "DownloadCancelled":
+                detail = "Cancelled"
+            else:
+                detail = "Failed" + (f": {record.error}" if record.error else "")
+            action.setText(record.name)
+            action.setProperty("steed_icon", "file")
+            action.setProperty("steed_detail", detail)
+            action.setProperty("steed_progress", share)
+            action.setStatusTip(record.path if done else "")
+
+            def reveal(path=record.path):
+                reveal_file(path)
+
+            def control(what, key=key):
+                return lambda: manager.control(key, what)
+
+            buttons = []
+            if running:
+                buttons.append(
+                    ("play", "Resume", control("resume"), True)
+                    if record.paused
+                    else ("pause", "Pause", control("pause"), True)
+                )
+                buttons.append(("close", "Cancel", control("cancel"), True))
+            elif there:
+                buttons.append(("folder", "Show in folder", reveal, False))
+            action.setProperty("steed_buttons", buttons)
+            # A click opens the file once it is there; until then, the page.
+            try:
+                action.triggered.disconnect()
+            except TypeError:
+                pass
+            if there:
+                url = manager.file_url(record)
+                action.triggered.connect(
+                    lambda _=False, url=url: QDesktopServices.openUrl(url)
+                )
+            else:
+                action.triggered.connect(lambda: self._open_management("downloads"))
+
     def _show_site_menu(self):
         """The site icon's menu: this site's zoom, JavaScript, autoplay, pop-ups."""
         from PyQt6.QtWidgets import QMenu
@@ -8347,18 +8549,32 @@ class BrowserWindow(QMainWindow):
         name = tab.url().host() or host
         menu.setTitle(name)
         menu.setProperty("steed_plain", True)
-        # First: whether anyone can listen in.
+        # First: whether anyone can listen in, then how this page is
+        # protected (as Firefox's shield says it): a header block of status
+        # lines with their icons, at full strength (as greyed-out rows they
+        # read as disabled: design review), then the switches.
         heading = menu.addAction(
             "Connection is secure" if secure else "Connection is not secure"
         )
         heading.setEnabled(False)
+        heading.setProperty("steed_header", True)
+        heading.setProperty("steed_icon", "lock" if secure else "unlocked")
+        heading.setProperty("steed_tone", "good" if secure else "warn")
+        blocker = self.adblock
+        for line in self._protection_lines(tab):
+            status = menu.addAction(line)
+            status.setEnabled(False)
+            status.setProperty("steed_header", True)
+            status.setProperty("steed_icon", "shield")
+            if line[:1].isdigit() or line.startswith("Fingerprinting"):
+                status.setProperty("steed_tone", "good")
+        menu.addSeparator()
         if secure:
             menu.addAction("Certificate…").triggered.connect(
                 lambda: self._show_certificate(name, tab.url().port(443))
             )
-        # How this page is protected, as Firefox's shield says it, with its
-        # switch: ad blocking on this site, on or off (the page loads again).
-        blocker = self.adblock
+        # The protection's switch: ad blocking on this site, on or off (the
+        # page loads again).
         if blocker.applies_now():
             here = menu.addAction("Block ads and trackers here")
             here.setCheckable(True)
@@ -8368,8 +8584,6 @@ class BrowserWindow(QMainWindow):
                 "doesn't work with blocking. The page loads again."
             )
             here.toggled.connect(lambda on: self._set_site_adblock(tab, on))
-        for line in self._protection_lines(tab):
-            menu.addAction(line).setEnabled(False)
         menu.addSeparator()
         for key, label in site_settings.LABELS.items():
             text = (
@@ -9082,6 +9296,25 @@ class BrowserWindow(QMainWindow):
             ):
                 self.adblock.apply_cosmetic(tab)
 
+    def _status_said(self, text):
+        """When the status line last said something (its text, the time)."""
+        self._told = (text or "", monotonic())
+
+    def _status_telling(self):
+        """Whether the status line is telling the person something (not
+        loading progress or "Ready") said in the last STATUS_TELL_MS: the
+        page's progress waits rather than replace it at once (a profile
+        switch's "Global's tabs are kept… (Ctrl+Shift+1)" went in an instant
+        under New Tab's "Loading… 0%")."""
+        text, at = getattr(self, "_told", ("", 0.0))
+        return (
+            bool(text)
+            and not text.startswith("Loading…")
+            and text != "Ready"
+            and self.status_bar.currentMessage() == text
+            and monotonic() - at < STATUS_TELL_MS / 1000
+        )
+
     def _on_load_progress(self, tab: BrowserTab, progress: int):
         tab.load_progress = max(0, min(100, progress))
         if (
@@ -9096,7 +9329,8 @@ class BrowserWindow(QMainWindow):
             tab.cosmetic_early = True
             self.adblock.apply_cosmetic(tab)
         if not self._closing and self.tabs and tab == self.tabs[self.current_tab_index]:
-            if progress < 100:  # 100 can come after the load has finished.
+            # 100 can come after the load has finished.
+            if progress < 100 and not self._status_telling():
                 self.status_bar.showMessage(f"Loading… {progress}%")
             self._update_loading_indicator()
 
@@ -9695,9 +9929,10 @@ class BrowserWindow(QMainWindow):
             # nothing broken (design review, 2026-12-02): no status for it.
             if (ok or not getattr(tab, "quiet_stop", False)) and not tab.workspace_name:
                 answered = ok or getattr(tab, "site_answered", False)
-                self.status_bar.showMessage(
-                    "Ready" if answered else "Error loading page"
-                )
+                if not (answered and self._status_telling()):
+                    self.status_bar.showMessage(
+                        "Ready" if answered else "Error loading page"
+                    )
             self.find_bar.page_loaded()
             self._update_loading_indicator()
         tab.quiet_stop = False
@@ -13315,32 +13550,61 @@ class BrowserWindow(QMainWindow):
             return
         tab = self.tabs[self.current_tab_index]
         saved = self._saved_bookmark(tab)
-        if saved is not None:
-            # Already bookmarked (the star is filled): edit that bookmark, its
-            # name and folder as they are, rather than save it again as new.
-            self._edit_bookmark(
-                saved["url"],
-                saved["title"],
-                identity=saved["id"],
-                folder=saved.get("folder", ""),
-                anchor=self._star_anchor(),
-            )
-            return
+        added = False
+        if saved is None:
+            # Saved at once, as Chrome's and Firefox's star does: the star
+            # fills (and pops), and its popover names it, files it or
+            # removes it. Escape keeps it.
+            profile = self._bookmarks_profile()
+            if profile is None:
+                return
+            try:
+                self.profile_manager.registry.start_pages.add_bookmark(
+                    profile, tab.url().toString(), tab.title()
+                )
+                saved = self._saved_bookmark(tab)
+            except (OSError, ValueError):
+                saved = None
+            if saved is None:
+                # An address that can't be kept as it is (a page of Steed's
+                # own): the full editor, where it can be changed first.
+                from ui.bookmarks_dialog import BookmarkDialog
+
+                self._edit_bookmark(
+                    tab.url().toString(),
+                    tab.title(),
+                    anchor=self._star_anchor(BookmarkDialog.popup_size[0]),
+                )
+                return
+            added = True
+            if self.profile_manager.is_search_profile():
+                # Incognito keeps none: where it went is worth a word.
+                self.status_bar.showMessage(
+                    f"Saved to {profile_title(profile)}'s bookmarks.", 3000
+                )
+        # Already bookmarked (the star is filled): that bookmark, its name and
+        # folder as they are, rather than saved again as new.
         self._edit_bookmark(
-            tab.url().toString(), tab.title(), anchor=self._star_anchor()
+            saved["url"],
+            saved["title"],
+            identity=saved["id"],
+            folder=saved.get("folder", ""),
+            anchor=self._star_anchor(),
+            bubble=True,
+            added=added,
         )
 
-    def _star_anchor(self):
+    def _star_anchor(self, width=None):
         """Where the bookmark bubble opens: under the address bar's star, its
         right edge with the star's, as Chrome's does; None with the address
         bar hidden (full screen, compact mode), so it opens over the page."""
-        from ui.bookmarks_dialog import BookmarkDialog
+        from ui.bookmarks_dialog import BUBBLE_SIZE
 
         field = getattr(self.address_bar, "address_input", None)
         if field is None or not field.isVisible():
             return None
         corner = field.mapToGlobal(QPoint(field.width(), field.height()))
-        return QPoint(corner.x() - BookmarkDialog.popup_size[0], corner.y() + 6)
+        return QPoint(corner.x() - (width or BUBBLE_SIZE[0]), corner.y() + 6)
 
     def _saved_bookmark(self, tab):
         """The bookmark the star shows for a tab (its address, or the one it
@@ -13364,7 +13628,15 @@ class BrowserWindow(QMainWindow):
         return next((b for b in bookmarks if address and b["url"] == address), None)
 
     def _edit_bookmark(
-        self, url="", title="", *, identity=None, folder="", anchor=None
+        self,
+        url="",
+        title="",
+        *,
+        identity=None,
+        folder="",
+        anchor=None,
+        bubble=False,
+        added=False,
     ):
         from ui.bookmarks_dialog import BookmarkDialog
 
@@ -13382,9 +13654,14 @@ class BrowserWindow(QMainWindow):
             title,
             identity=identity,
             folder=folder,
+            bubble=bubble,
+            added=added,
         )
         dialog.popup_anchor = anchor
-        if dialog.exec() == QDialog.DialogCode.Accepted and not self._closing:
+        accepted = dialog.exec() == QDialog.DialogCode.Accepted
+        if dialog.bubble:
+            return  # The star says it (it fills, or empties on Remove).
+        if accepted and not self._closing:
             # Saved: the star fills (bookmarks changed) and this says so.
             where = (
                 f"{profile_title(profile)}'s bookmarks"

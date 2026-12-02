@@ -1,5 +1,50 @@
 const $ = id => document.getElementById(id);
 let bridge = null, state = null, shown = [], selected = 0;
+// What the search is limited to: a chip before the box (removable with its ×
+// or Backspace), not characters in it ("%>theme" found nothing: design
+// review). Typed at the start, or chosen in the footer, a prefix becomes one.
+let scope = '';
+const SCOPES = {'>': ['Commands and settings', 'command'], '%': ['Tabs', 'tab'], '#': ['History', 'history'],
+  '*': ['Bookmarks', 'bookmark'], '@': ['Ask your agent', null]};
+const PLACEHOLDERS = {'>': 'Search commands and settings', '%': 'Search your tabs', '#': 'Search your history',
+  '*': 'Search your bookmarks', '@': 'Ask your agent about this page'};
+// 16 px line icons for what each row is (a column of TAB / SETTING labels
+// read as a table: design review); the words stay for screen readers.
+const KIND_ICONS = {
+  tab: 'M3 6h18v13H3zM3 10h18M8 6v4', closed: 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
+  history: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
+  bookmark: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z',
+  group: 'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5',
+  ask: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z',
+  setting: 'M4 8h10M18 8h2M4 16h2M10 16h10M16 6v4M8 14v4',
+  command: 'M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z',
+};
+function kindIcon(kind) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('class', 'kind-icon');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', KIND_ICONS[kind] || KIND_ICONS.command); svg.append(path);
+  return svg;
+}
+function setScope(next) {
+  scope = SCOPES[next] ? next : '';
+  $('scope').hidden = !scope;
+  $('scope-key').textContent = scope;
+  $('scope-name').textContent = scope ? SCOPES[scope][0] : '';
+  $('query').placeholder = PLACEHOLDERS[scope] || 'Search tabs, history, commands and settings, or @ to ask your agent';
+  for (const button of document.querySelectorAll('[data-scope]')) button.setAttribute('aria-pressed', button.dataset.scope === scope ? 'true' : 'false');
+}
+// A prefix at the start of the box (typed, or set as the box's value) goes
+// to the chip; the rest stays where it was.
+function absorb() {
+  const query = $('query'), value = query.value;
+  if (!value || !SCOPES[value[0]]) return;
+  const rest = value.slice(1).replace(/^\s+/, '');
+  const caret = Math.max(0, (query.selectionStart ?? value.length) - (value.length - rest.length));
+  setScope(value[0]);
+  query.value = rest;
+  query.setSelectionRange(caret, caret);
+}
 
 function command(action, values = {}) {
   if (!bridge || !state) return;
@@ -92,16 +137,16 @@ function askRows(body) {
   });
 }
 function filter() {
+  absorb();
   const typed = $('query').value.trim();
-  let query = typed.toLowerCase(), kind = null;
-  if (query[0] === '@') {
-    shown = state.ask ? askRows(typed.slice(1)) : [];
-    $('empty').textContent = state.ask ? 'Nothing matches' : 'Agents are off here (Settings → Agents, or an incognito window). % searches your tabs.';
+  let query = typed.toLowerCase();
+  const kind = scope ? SCOPES[scope][1] : null;
+  if (scope === '@') {
+    shown = state.ask ? askRows(typed) : [];
+    $('empty-text').textContent = state.ask ? 'Nothing matches' : 'Agents are off here (Settings → Agents, or an incognito window). % searches your tabs.';
     selected = 0; draw(); return;
   }
-  $('empty').textContent = 'Nothing matches';
-  const prefixes = {'>': 'command', '%': 'tab', '#': 'history', '*': 'bookmark'};
-  if (prefixes[query[0]]) { kind = prefixes[query[0]]; query = query.slice(1).trim(); }
+  $('empty-text').textContent = typed ? `Nothing matches “${typed}”` : 'Nothing matches';
   const ranked = [];
   for (const row of state.rows) {
     // * lists saved tab groups with the bookmarks.
@@ -124,6 +169,11 @@ function choose(row) {
   if (row.kind === 'ask') command('ask', {text: row.text});
   else command('choose', {id: row.id});
 }
+// Nothing matches: the words go to your search engine, in a new tab.
+function searchWeb() {
+  const text = $('query').value.trim();
+  if (text && scope !== '@') command('search', {text});
+}
 
 function draw() {
   const list = $('results'); list.replaceChildren();
@@ -136,43 +186,55 @@ function draw() {
     const text = document.createElement('span'); text.className = 'text';
     const title = document.createElement('span'); title.className = 'title'; title.textContent = row.title;
     const detail = document.createElement('span'); detail.className = 'detail'; detail.textContent = row.detail || '';
-    text.append(title, detail); item.append(badge, text);
+    text.append(title, detail); item.append(kindIcon(row.kind), badge, text);
+    item.title = badge.textContent;
     if (row.shortcut) { const key = document.createElement('kbd'); key.textContent = row.shortcut; item.append(key); }
+    if (row.toggle) {
+      // A setting that is on or off shows which, and changes here.
+      const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'switch';
+      toggle.setAttribute('role', 'switch'); toggle.setAttribute('aria-checked', row.on ? 'true' : 'false');
+      toggle.setAttribute('aria-label', row.title); toggle.title = (row.on ? 'On' : 'Off') + ': click to turn ' + (row.on ? 'off' : 'on');
+      toggle.onclick = event => { event.stopPropagation(); command('toggle', {id: row.id}); };
+      item.append(toggle);
+    }
     item.onmousemove = () => { if (selected !== index) { selected = index; draw(); } };
     item.onclick = () => choose(row);
     list.append(item);
   });
   $('empty').hidden = shown.length > 0;
+  const typed = $('query').value.trim();
+  const web = !shown.length && !!typed && scope !== '@';
+  $('search-web').hidden = !web;
+  $('search-web').textContent = web ? `Search the web for “${typed}”` : '';
   list.querySelector('.selected')?.scrollIntoView({block: 'nearest'});
 }
 
-// A scope prefix ("% " from the tab strip's arrow, or "> " typed) is one
-// thing: Backspace at the start of the query takes all of it away, and
-// another prefix typed there replaces it. Backspace took only the space, and
-// ">theme" then searched "%>theme", finding nothing (design review, 2026-12-02).
-const scopeEnd = value => (/^[>%#*@]\s*/.exec(value) || [''])[0].length;
-function rescope(event) {
-  const query = $('query'), end = scopeEnd(query.value), at = query.selectionStart;
-  if (!end || at !== query.selectionEnd || at === 0 || at > end || event.ctrlKey || event.altKey || event.metaKey) return false;
-  if (event.key === 'Backspace') query.value = query.value.slice(end);
-  else if (event.key.length === 1 && '>%#*@'.includes(event.key)) query.value = event.key + query.value.slice(end);
-  else return false;
+// Backspace at the start of the box takes the scope chip away (and a prefix
+// typed there replaces it: absorb).
+function unscope(event) {
+  const query = $('query');
+  if (event.key !== 'Backspace' || !scope || query.selectionStart !== 0 || query.selectionEnd !== 0
+      || event.ctrlKey || event.altKey || event.metaKey) return false;
   event.preventDefault();
-  const caret = event.key === 'Backspace' ? 0 : 1;
-  query.setSelectionRange(caret, caret);
+  setScope('');
   filter();
   return true;
 }
-
+$('scope-clear').addEventListener('click', () => { setScope(''); filter(); $('query').focus(); });
+for (const button of document.querySelectorAll('[data-scope]')) {
+  button.addEventListener('click', () => { setScope(button.dataset.scope); filter(); $('query').focus(); });
+}
+$('search-web').addEventListener('click', searchWeb);
 $('query').addEventListener('input', filter);
 $('query').addEventListener('keydown', event => {
-  if (rescope(event)) return;
+  if (unscope(event)) return;
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault();
     if (shown.length) { selected = (selected + (event.key === 'ArrowDown' ? 1 : shown.length - 1)) % shown.length; draw(); }
   } else if (event.key === 'Enter') {
     event.preventDefault();
     if (shown[selected]) choose(shown[selected]);
+    else searchWeb();
   } else if (event.key === 'Escape') {
     event.preventDefault(); command('close');
   }
@@ -181,18 +243,18 @@ $('query').addEventListener('keydown', event => {
 // Focus the box. A prefix it opened with ("% " for tabs, Ctrl+Shift+E) keeps
 // the caret after it: selected, the first letter typed replaced it (power
 // review, r11).
+// Focus the box (each opening starts it empty, its scope a chip): what was
+// typed meanwhile stays as typed, never selected for the next key to replace.
 window.steedPalette = {focus() {
-  const query = $('query');
-  query.focus();
-  if (state && state.mode && query.value === state.mode + ' ') query.setSelectionRange(query.value.length, query.value.length);
-  else query.select();
-}};
+  $('query').focus();
+}, query() { return [scope, $('query').value, $('query').selectionStart]; }};
 window.steedUI = {render(next) {
   if (!next || !Array.isArray(next.rows)) return true;
   const fresh = !state || state.context !== next.context;
   state = next;
   document.documentElement.dataset.theme = next.dark ? 'dark' : 'light';
-  if (fresh) { $('query').value = next.mode ? next.mode + ' ' : ''; filter(); }
+  if (fresh) { setScope(next.mode || ''); $('query').value = ''; filter(); }
+  else { const keep = selected; filter(); selected = Math.max(0, Math.min(keep, shown.length - 1)); draw(); }  // A setting changed here: its row shows it.
   $('query').focus();
   return true;
 }};

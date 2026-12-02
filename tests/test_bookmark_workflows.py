@@ -183,18 +183,25 @@ class BookmarkWorkflowTests(unittest.TestCase):
         self.assertEqual(dialog.title.text(), "My news")
         self.assertEqual(dialog.folder.currentText(), "Daily")
         self.assertEqual(self.pages.state("global")["bookmarks"], [saved])
-        # A page not bookmarked yet is saved as a new one, named by its title.
+        # A page not bookmarked yet is saved at once, as in Chrome and
+        # Firefox, named by its title: the popover edits it (Escape keeps it).
         shown.clear()
         tab.setHtml("<title>Notes</title>", QUrl("https://notes.example/"))
         self.wait(lambda: tab.title() == "Notes")
         with patch.object(BookmarkDialog, "exec", lambda dialog: shown.append(dialog)):
             window._bookmark_current()
-        self.assertEqual(shown[0].windowTitle(), "Save Bookmark")
+        self.assertEqual(shown[0].windowTitle(), "Bookmark Added")
         self.assertEqual(shown[0].title.text(), "Notes")
+        self.assertIn(
+            ("https://notes.example/", "Notes"),
+            [(b["url"], b["title"]) for b in self.pages.state("global")["bookmarks"]],
+        )
 
     def test_the_saved_note_is_brief_and_a_click_takes_it_away(self):
         # "Saved to your bookmarks" stayed on screen too long (AI review,
-        # round 9): it is brief, and a click anywhere takes it away.
+        # round 9): it is brief, and a click anywhere takes it away. (The
+        # star says it with its pop now; New Tab's Add bookmark still says
+        # it in words.)
         from PyQt6.QtCore import QPoint
 
         window = self.window
@@ -213,7 +220,7 @@ class BookmarkWorkflowTests(unittest.TestCase):
             patch.object(bar, "showMessage", wraps=bar.showMessage) as said,
             patch.object(BookmarkDialog, "exec", answer),
         ):
-            window._bookmark_current()
+            window._edit_bookmark("https://notes.example/", "Notes")
         text, timeout = said.call_args.args
         self.assertEqual(text, "Saved to your bookmarks.")
         self.assertLessEqual(timeout, 2000)

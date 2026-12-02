@@ -250,6 +250,61 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(self.window.config.get("adblock_exceptions"), [])
         self.wait(lambda: tab.title() == "blocked")
 
+    def test_the_site_menu_starts_with_a_header_block_of_its_status(self):
+        # "Connection is secure" and "1 ad or tracker blocked" were greyed
+        # rows that read as disabled (design review): they are a header block
+        # at the top, each with its icon, at full strength, then the switches.
+        from ui.interface_mode import native
+
+        if native():
+            self.skipTest("plain menus show plain rows")
+        tab = self.open()
+        self.window._switch_tab(self.window.tabs.index(tab))
+        blocker = self.window.adblock
+        page = tab.url().toString()
+        blocker.page_started(page)
+        blocker.note_blocked("ads.example", page)
+        self.window.config.update({"adblock_enabled": True})
+        self.window._show_site_menu()
+        popup = self.window._html_menu
+        self.wait(lambda: popup.surface.ready)
+        found = []
+
+        def run(script):
+            found.clear()
+            popup.surface.page.runJavaScript(script, found.append)
+            self.wait(lambda: found)
+            return found[0]
+
+        self.wait(lambda: run("document.querySelectorAll('.status-row').length") == 2)
+        rows = run(
+            "[...document.querySelectorAll('.status-row')].map(r => [r.querySelector('.label').textContent,"
+            " r.dataset.tone || '', !!r.querySelector('svg.status-icon path'),"
+            " getComputedStyle(r).opacity])"
+        )
+        self.assertEqual(
+            rows,
+            [
+                ["Connection is not secure", "warn", True, "1"],
+                ["1 ad or tracker blocked", "good", True, "1"],
+            ],
+        )
+        # Before every row you can choose, none of them a disabled row.
+        self.assertTrue(
+            run(
+                "(() => { const first = document.querySelector('nav button');"
+                " return [...document.querySelectorAll('.status-row')].every(r =>"
+                " r.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING); })()"
+            )
+        )
+        self.assertFalse(
+            run(
+                "[...document.querySelectorAll('nav button:disabled .label')]"
+                ".some(l => /Connection|blocked/.test(l.textContent))"
+            )
+        )
+        popup.close()
+
     def test_no_item_of_the_site_menu_is_cut_off(self):
         from ui.interface_mode import native
 

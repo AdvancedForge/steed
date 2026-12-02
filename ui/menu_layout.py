@@ -9,21 +9,25 @@ from PyQt6 import sip
 from PyQt6.QtWidgets import QMenu
 
 GROUPS = {
+    # Tools: at most about seven items to a group, each group one kind (17
+    # in one list, Bitwarden and Sync beside Customize New Tab: design
+    # review). Bitwarden, Sync, Dictation and Search Keywords were buried
+    # under More Tools (power review, round 10): each is in a group, or a
+    # sub-menu, named for its kind (SUBMENUS: Customize, Import and Sync).
     "general": (
-        ("Print…",),
+        ("Print…", "Settings…"),
+        # Your passwords and what sites may do (User Scripts & Styles with
+        # them: what power users reach for, two levels from ☰).
         (
-            "Settings…",
-            "Customize New Tab…",
-            "Layout Settings…",
-            "Keyboard Shortcuts…",
-            "Search Keywords…",
+            "Passwords…",
+            "Fill Login",
+            "Downloads…",
+            "Ad Blocking…",
+            "Website Permissions…",
+            "User Scripts & Styles…",
+            "Clear Browsing Data…",
         ),
-        # Bitwarden, Sync, Dictation and Search Keywords were buried under
-        # More Tools (power review, round 10): each beside its kind.
-        ("Passwords…", "Fill Login", "Bitwarden…", "Downloads…", "Extensions"),
-        ("Import from Another Browser…", "Sync…", "Clear Browsing Data…"),
-        # What power users reach for.
-        ("User Scripts & Styles…", "Ad Blocking…", "Website Permissions…", "Dictation"),
+        ("Extensions", "Dictation"),
     ),
     "tabs": (
         (
@@ -104,7 +108,22 @@ PALETTE_ONLY = {
 # each menu keeps what people reach for, and every command stays in the
 # command palette and keeps its shortcut.
 SUBMENUS = {
-    "general": (("Help", (("Welcome to Steed", "Crash Log…"),)),),
+    "general": (
+        # Making Steed yours: its look, keys and searches.
+        (
+            "Customize",
+            (
+                ("Customize New Tab…", "Layout Settings…"),
+                ("Keyboard Shortcuts…", "Search Keywords…"),
+            ),
+        ),
+        # Bringing your things in, and keeping computers in step.
+        (
+            "Import and Sync",
+            (("Import from Another Browser…", "Sync…", "Bitwarden…"),),
+        ),
+        ("Help", (("Welcome to Steed", "Crash Log…"),)),
+    ),
     "tabs": (
         (
             "More Tab Tools",
@@ -279,6 +298,8 @@ ICONS = {
     # The ☰ menu's rows all have one (icons on every row of a panel, or none).
     "New Incognito Window": "incognito",
     "Tools": "wrench",
+    "Customize": "brush",
+    "Import and Sync": "import",
     "Profile": "user",
     "Tabs": "tab",
     "View": "panel",

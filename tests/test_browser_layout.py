@@ -75,6 +75,107 @@ class BrowserLayoutTests(unittest.TestCase):
                 self.assertNotEqual(label, name)
                 self.assertTrue(label[0].isupper())
 
+    def test_toolbar_icons_say_what_they_are_after_400_ms(self):
+        # The key, puzzle and reader icons explained nothing until clicked
+        # (design reviews): each icon has a tooltip, shown after the pointer
+        # rests 400 ms (Qt's own wait is 700), in the chrome's colours.
+        from PyQt6.QtTest import QTest
+        from PyQt6.QtWidgets import QToolTip
+
+        window = self.window()
+        window.show()
+        window.activateWindow()
+        self.wait_for(window.isActiveWindow)
+        bar = window.address_bar
+        self.assertEqual(bar.extensions_btn.toolTip(), "Extensions")
+        self.assertTrue(bar.passwords_btn.toolTip().startswith("Passwords"))
+        for name, button in bar.buttons.items():
+            # The puzzle's box holds the button with the tooltip; the
+            # profile's says whose, once one shows.
+            if name not in ("extensions", "profile"):
+                self.assertTrue(button.toolTip(), name)
+        bar.set_reader(True)
+        self.assertTrue(bar.reader_action.toolTip().startswith("Reader View"))
+        self.assertIn("QToolTip", bar.styleSheet())
+        key = bar.passwords_btn
+        point = window.mapFromGlobal(key.mapToGlobal(key.rect().center()))
+        QTest.mouseMove(window.windowHandle(), point)
+        QTest.qWait(550)
+        self.assertTrue(QToolTip.isVisible())
+        self.assertTrue(QToolTip.text().startswith("Passwords"))
+        QToolTip.hideText()
+
+    def test_reader_view_shows_as_an_accent_reader_pill(self):
+        # Reader View's open state was a faint tint on the book (design
+        # review): open, the book is a pill reading "Reader" in the accent,
+        # inside the field beside the star; a click on it leaves.
+        from PyQt6.QtGui import QColor
+        from PyQt6.QtTest import QTest
+        from PyQt6.QtWidgets import QToolButton
+
+        window = self.window()
+        window.show()
+        bar = window.address_bar
+        field, pill = bar.address_input, bar.reader_pill
+        bar.set_url("https://example.org/article")
+        bar.set_reader(True)
+        self.assertTrue(bar.reader_action.isVisible())
+        self.assertFalse(pill.isVisible())
+        bar.set_reader(True, True)
+        self.assertFalse(bar.reader_action.isVisible())
+        self.assertTrue(pill.isVisible())
+        self.assertEqual(pill.text(), "Reader")
+        self.assertTrue(field.rect().contains(pill.geometry()))
+        self.assertGreaterEqual(field.textMargins().right(), pill.width())
+        star = next(
+            b
+            for b in field.findChildren(QToolButton)
+            if b.defaultAction() is bar.star_action
+        )
+        self.assertLessEqual(pill.geometry().right(), star.x())
+        sample = pill.grab().toImage().pixelColor(pill.width() - 5, pill.height() // 2)
+        accent = QColor(bar.colors["accent"])
+        self.assertLess(
+            max(
+                abs(sample.red() - accent.red()),
+                abs(sample.green() - accent.green()),
+                abs(sample.blue() - accent.blue()),
+            ),
+            24,
+        )
+        left = []
+        bar.reader_requested.connect(lambda: left.append(True))
+        QTest.mouseClick(pill, Qt.MouseButton.LeftButton)
+        self.assertEqual(left, [True])
+        bar.set_reader(True, False)
+        self.assertFalse(pill.isVisible())
+        self.assertTrue(bar.reader_action.isVisible())
+        self.assertEqual(field.textMargins().right(), 0)
+
+    def test_a_status_message_is_not_replaced_by_loading_progress_at_once(self):
+        # Switching profile, "Global's tabs are kept… (Ctrl+Shift+1)" went in
+        # an instant under New Tab's "Loading… 0%": a message that tells the
+        # person something stays a few seconds; progress and "Ready" wait.
+        from unittest.mock import patch
+
+        from browser import browser_window
+
+        window = self.window()
+        window.show()
+        tab = window.tabs[window.current_tab_index]
+        said = "Global's 3 tabs are kept for this window: switch back (Ctrl+Shift+1)"
+        window.status_bar.showMessage(said, 8000)
+        window._on_load_progress(tab, 0)
+        window._on_load_progress(tab, 40)
+        self.assertEqual(window.status_bar.currentMessage(), said)
+        later = browser_window.monotonic() + browser_window.STATUS_TELL_MS / 1000 + 1
+        with patch.object(browser_window, "monotonic", return_value=later):
+            window._on_load_progress(tab, 60)
+        self.assertEqual(window.status_bar.currentMessage(), "Loading… 60%")
+        # Progress never holds up progress.
+        window._on_load_progress(tab, 80)
+        self.assertEqual(window.status_bar.currentMessage(), "Loading… 80%")
+
     def test_a_new_window_starts_on_todays_defaults(self):
         window = self.window()
         self.assertEqual(
@@ -155,7 +256,13 @@ class BrowserLayoutTests(unittest.TestCase):
 
         general = window._layout_menus["general"]
         view = window._layout_menus["view"]
-        general_titles = [action.text() for action in general.actions()]
+        # Tools and its sub-menus (Layout Settings is under Tools → Customize).
+        general_titles = [action.text() for action in general.actions()] + [
+            inner.text()
+            for action in general.actions()
+            if action.menu() is not None
+            for inner in action.menu().actions()
+        ]
         view_titles = [action.text() for action in view.actions()]
         self.assertIn("Settings…", general_titles)
         self.assertIn("Layout Settings…", general_titles)

@@ -128,6 +128,8 @@ MEDIA_TEXT_WIDTH = 100
 # and the toolbar never moves under the pointer ("↓ 40%", "↓ Done" and then
 # an icon alone did: everyday review, round 12).
 DOWNLOAD_ICON = 22
+# The bookmark star's pop when a page is bookmarked (milliseconds).
+STAR_POP_MS = 200
 
 
 def download_icon(ink, accent, progress=None, done=False, size=DOWNLOAD_ICON):
@@ -556,6 +558,16 @@ class AddressBar(QWidget):
         )
         self.reader_action.triggered.connect(self.reader_requested.emit)
         self.reader_action.setVisible(False)
+        # Open, the book becomes a pill reading "Reader" in the accent (its
+        # faint tint said nothing: design review); a click on it leaves.
+        self.reader_pill = QPushButton("Reader", self.address_input)
+        self.reader_pill.setObjectName("ReaderPill")
+        self.reader_pill.setAccessibleName("Leave Reader View")
+        self.reader_pill.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.reader_pill.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.reader_pill.clicked.connect(self.reader_requested.emit)
+        self.reader_pill.hide()
+        self.address_input.installEventFilter(self)
         self.site_kind = "search"
         self.passwords_btn = QPushButton()
         self.passwords_btn.setAccessibleName("Passwords")
@@ -572,6 +584,7 @@ class AddressBar(QWidget):
         self.downloads_btn = QPushButton()
         self.downloads_btn.setObjectName("TextButton")
         self.downloads_btn.setAccessibleName("Downloads")
+        self.downloads_btn.setToolTip("Downloads")
         self.downloads_btn.clicked.connect(self.downloads_requested.emit)
         self.downloads_btn.setIconSize(QSize(DOWNLOAD_ICON, DOWNLOAD_ICON))
         self.downloads_shown = False
@@ -583,6 +596,7 @@ class AddressBar(QWidget):
         self.media_btn = QPushButton()
         self.media_btn.setObjectName("MediaButton")
         self.media_btn.setAccessibleName("Media controls")
+        self.media_btn.setToolTip("Media controls")
         self.media_btn.clicked.connect(self.media_requested.emit)
         self.media_btn.installEventFilter(self)
         self.media_shown = False
@@ -921,7 +935,13 @@ class AddressBar(QWidget):
         # Both checked by name: a bar being torn down has lost its attributes
         # while its button still hears of it.
         completer = getattr(self, "completer", None)
-        if watched is getattr(self, "media_btn", None):
+        if (
+            watched is getattr(self, "address_input", None)
+            and event.type() == QEvent.Type.Resize
+            and getattr(self, "reader_open", False)
+        ):
+            self._place_reader_pill()
+        elif watched is getattr(self, "media_btn", None):
             if event.type() in (QEvent.Type.Enter, QEvent.Type.Leave):
                 self.media_hovered = event.type() == QEvent.Type.Enter
                 if self.media_shown and not self.media_playing:
@@ -968,10 +988,47 @@ class AddressBar(QWidget):
         self.url_changed.emit(index.data(Qt.ItemDataRole.UserRole) or "")
 
     def set_bookmarks(self, entries) -> None:
-        """(title, url) pairs from the current profile's bookmarks."""
+        """(title, url) pairs from the current profile's bookmarks. The page
+        shown just bookmarked: its star pops (fills as it swells, 200 ms), as
+        the "Saved to your bookmarks" note did less well (design review)."""
+        url = getattr(self.address_input, "page_url", "") or ""
+        before = self.bookmarked
         self.bookmark_entries = list(entries)
         self._update_hosts()
         self._update_star()
+        if (
+            self.bookmarked
+            and not before
+            and url == (getattr(self.address_input, "page_url", "") or "")
+        ):
+            self._pop_star()
+
+    def _pop_star(self) -> None:
+        """The star fills and swells to 1.15 and back (STAR_POP_MS); with
+        less motion (Minimal effects, or liquid glass's still chrome) it
+        simply fills."""
+        from PyQt6.QtCore import QAbstractAnimation, QEasingCurve, QVariantAnimation
+
+        if not self.colors.get("glide"):
+            return
+        self._star_colors = (self.colors["accent"], self.colors["muted"])
+        animation = QVariantAnimation(self)
+        animation.setStartValue(0.0)
+        animation.setEndValue(1.0)
+        animation.setDuration(STAR_POP_MS)
+        animation.setEasingCurve(QEasingCurve.Type.OutCubic)
+        # Bound methods, not closures: they go with the bar (a closure over
+        # it outlived a bar torn down mid-pop and crashed).
+        animation.valueChanged.connect(self._star_frame)
+        animation.finished.connect(self._update_star)
+        self.star_animation = animation
+        animation.start(QAbstractAnimation.DeletionPolicy.DeleteWhenStopped)
+
+    def _star_frame(self, value) -> None:
+        from ui.chrome_style import star_frame
+
+        accent, muted = self._star_colors
+        self.star_action.setIcon(star_frame(accent, muted, float(value)))
 
     def _update_star(self) -> None:
         url = getattr(self.address_input, "page_url", "") or ""
@@ -1008,19 +1065,49 @@ class AddressBar(QWidget):
 
     def _update_reader(self) -> None:
         shown = self.reader_readable or self.reader_open
-        self.reader_action.setVisible(shown)
+        self.reader_action.setVisible(shown and not self.reader_open)
+        self.reader_pill.setVisible(self.reader_open)
+        self._place_reader_pill()
         if not shown:
             return
         colors = self.colors
-        self.reader_action.setIcon(
-            icon("book", colors["accent"] if self.reader_open else colors["muted"], 16)
+        self.reader_action.setIcon(icon("book", colors["muted"], 16))
+        self.reader_pill.setIcon(icon("book", colors.get("on_accent") or "#ffffff", 14))
+        self.reader_pill.setIconSize(QSize(14, 14))
+        tip = with_keys(
+            "Leave Reader View" if self.reader_open else "Reader View",
+            getattr(self, "keys", {}).get("reader", ""),
         )
-        self.reader_action.setToolTip(
-            with_keys(
-                "Leave Reader View" if self.reader_open else "Reader View",
-                getattr(self, "keys", {}).get("reader", ""),
-            )
+        self.reader_action.setToolTip(tip)
+        self.reader_pill.setToolTip(tip)
+
+    def _place_reader_pill(self) -> None:
+        """The Reader pill inside the field, left of its icons (the star);
+        the text stops short of it."""
+        from PyQt6.QtWidgets import QToolButton
+
+        field, pill = self.address_input, self.reader_pill
+        if not self.reader_open:
+            field.setTextMargins(0, 0, 0, 0)
+            return
+        pill.ensurePolished()
+        # Its icon, the word in its own (bold) font, and the padding.
+        words = pill.fontMetrics().horizontalAdvance(pill.text())
+        width = max(pill.sizeHint().width(), words + 14 + 6 + 18) + 4
+        height = max(18, field.height() - 10)
+        # Round ends whatever the field's height (density).
+        radius = f"border-radius: {height // 2}px;"
+        if pill.styleSheet() != radius:
+            pill.setStyleSheet(radius)
+        right = field.width() - 6
+        for button in field.findChildren(QToolButton):  # The field's icons.
+            if not button.isHidden() and button.x() > field.width() // 2:
+                right = min(right, button.x())
+        pill.setGeometry(
+            right - width - 2, (field.height() - height) // 2, width, height
         )
+        pill.raise_()
+        field.setTextMargins(0, 0, width + 6, 0)
 
     def show_keys(self, keys: dict) -> None:
         """Tooltips name the shortcuts the window's commands have now ("" for
@@ -1309,7 +1396,11 @@ class AddressBar(QWidget):
         glide.attach_field(self.address_input)
         glide.set_colors(colors)
         for button in self.findChildren(QPushButton):
-            if button.objectName() not in ("WarningBadge", "IncognitoBadge"):
+            if button.objectName() not in (
+                "WarningBadge",
+                "IncognitoBadge",
+                "ReaderPill",
+            ):
                 glide.attach(button)
 
     def show_paused(self, paused: bool) -> None:

@@ -118,6 +118,10 @@ Dark mode deepens the three shadows (they are what separates layers there).
 | `--ease-exit` | cubic-bezier(.4, 0, 1, 1) | Leaving |
 | `--popover-scale` | .96 | Popovers grow from this, at their anchor |
 
+Tabs slide to their new places when one closes or moves (`--motion-popover`
+on `--ease-enter`, FLIP in `tabs.js`), and a closed tab shrinks away where
+it was (`--motion-exit` on `--ease-exit`); with less motion nothing moves.
+
 With less motion (the desktop's reduce-motion setting, or Settings → View →
 Motion: Minimal) the durations drop to 120 ms and `--popover-scale` to 1:
 short fades, nothing moves.
@@ -170,6 +174,20 @@ Chrome. `ui.html_menu.show_context_menu(menu, widget, point)` shows any
 `QMenu` as this component from inside a browser window, and
 `ui.html_menu.attach(button, menu, window)` opens one under a toolbar
 button.
+
+A row can say more (properties on its `QAction`, read by
+`HtmlMenu.publish`): `steed_icon` names its line icon; `steed_detail` adds
+a second, quieter line (`--text-xs` in `--text-secondary`, the row
+`DETAIL` px taller); `steed_progress` (0-1, or -1 when unknown) a thin
+`--accent-fill` bar under it; `steed_buttons` (`[(icon, tip, run,
+keep_open)]`) its own 28 px icon buttons at the end, which run without
+closing the menu when `keep_open`; and `steed_header` shows it as a status
+line at full strength (an icon, `steed_tone` `good` or `warn` for its
+colour, an optional `steed_count` pill), not as a greyed-out row. The
+downloads popover (the toolbar's ↓) is built from these.
+
+Tooltips on Steed's own widgets show after 400 ms
+(`ui.chrome_style.TOOLTIP_DELAY_MS`, not Qt's 700) in the toolbar's colours.
 
 Still native, on purpose: the plain interface (Settings → View → Simpler
 tabs and menus, `ui.interface_mode.native()`), where every menu is Qt's;

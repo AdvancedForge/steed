@@ -545,10 +545,8 @@ class HtmlMenuTests(unittest.TestCase):
         self.wait_for(lambda: self.value(host, f"!!{field}"))
         self.assertEqual(self.value(host, field + ".type"), "text")
         # Says what an empty field means and what you can do with it.
-        self.assertEqual(
-            self.value(host, field + ".placeholder"),
-            "No folder: choose one, or type a name for a new one",
-        )
+        # (Short: "Folder (optional)"; the tooltip says how to add one.)
+        self.assertEqual(self.value(host, field + ".placeholder"), "Folder (optional)")
         # Across the bubble (the field's own width is no wider than its text).
         self.wait_for(
             lambda: self.value(
@@ -860,7 +858,9 @@ class HtmlMenuTests(unittest.TestCase):
         # foot, and Bitwarden, Sync, Dictation and Search Keywords were
         # buried under Tools → More Tools (power review, round 10). Tools is
         # as tall as its rows (within the screen), leaves out what the ☰
-        # menu shows itself, and has those four in it.
+        # menu shows itself, and has those four in it or in a sub-menu named
+        # for their kind. It had 17 items in one list, Bitwarden and Sync
+        # beside Customize New Tab (design review): at most seven a group.
         from ui.html_menu import ROW, SEPARATOR
 
         window = self.window()
@@ -877,8 +877,25 @@ class HtmlMenuTests(unittest.TestCase):
             "[...document.querySelectorAll('nav > *')].map(n => n.tagName === 'HR'"
             " ? '---' : n.querySelector('.label').textContent)",
         )
-        for item in ("Bitwarden…", "Sync…", "Dictation", "Search Keywords…"):
-            self.assertIn(item, labels)
+        groups = "\n".join(labels).split("\n---\n")
+        self.assertLessEqual(max(len(group.split("\n")) for group in groups), 7)
+        self.assertLessEqual(len([label for label in labels if label != "---"]), 11)
+        self.assertIn("Dictation", labels)
+        kinds = {
+            "Customize": (
+                "Customize New Tab…",
+                "Keyboard Shortcuts…",
+                "Search Keywords…",
+            ),
+            "Import and Sync": ("Import from Another Browser…", "Sync…", "Bitwarden…"),
+        }
+        menus = {a.text(): a.menu() for a in window._layout_menus["general"].actions()}
+        for kind, items in kinds.items():
+            self.assertIn(kind, labels)
+            inside = [a.text() for a in menus[kind].actions()]
+            for item in items:
+                self.assertIn(item, inside)
+                self.assertNotIn(item, labels)
         for item in ("More Tools", "Print…", "Settings…", "Downloads…", "Quit Steed"):
             self.assertNotIn(item, labels)
         self.assertNotEqual(labels[0], "---")
@@ -1624,6 +1641,235 @@ class HtmlMenuTests(unittest.TestCase):
         )
         self.wait_for(lambda: asked == [True])
         self.assertTrue(popup.closed)
+
+    def test_one_click_switches_from_one_toolbar_popover_to_another(self):
+        # With the puzzle's menu open, the first click on another toolbar
+        # button only closed it; a second opened that one's (design review).
+        # One click does both, as in Firefox, clicked as a person does
+        # (through the window, where the open menu takes the press).
+        from PyQt6.QtWidgets import QApplication
+
+        window = self.window()
+        bar = window.address_bar
+
+        def click_on(button):
+            point = button.mapToGlobal(button.rect().center())
+            local = window.mapFromGlobal(point)
+            handle = window.windowHandle()
+            QTest.mouseMove(handle, local)
+            QTest.mouseClick(
+                handle, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, local
+            )
+
+        QTest.mouseClick(bar.extensions_btn, Qt.MouseButton.LeftButton)
+        self.wait_for(lambda: window._html_menu is not None)
+        puzzle = window._html_menu
+        self.ready(puzzle)
+        self.assertIs(QApplication.activePopupWidget(), puzzle)
+        click_on(bar.menu_btn)
+        self.wait_for(lambda: window._html_menu not in (None, puzzle))
+        self.assertTrue(puzzle.closed)
+        root = window._html_menu
+        self.assertIs(root.stack[0], window.browser_menu)
+        self.ready(root)
+        # ...and back, the same.
+        click_on(bar.extensions_btn)
+        self.wait_for(lambda: window._html_menu not in (None, root))
+        self.assertTrue(root.closed)
+        again = window._html_menu
+        self.assertEqual(again.stack[0].title(), "Extensions")
+        self.ready(again)
+        # A press on the button that opened a menu still only closes it.
+        click_on(bar.extensions_btn)
+        self.wait_for(lambda: again.closed)
+        QTest.qWait(200)
+        self.assertIsNone(window._html_menu)
+
+    def test_the_downloads_button_opens_a_small_popover_of_recent_downloads(self):
+        # The toolbar's ↓ opened the whole Downloads page (ai review, round
+        # 13); Chrome shows a small dropdown. A popover under the button
+        # lists the latest downloads: how far each has got (a bar while it
+        # runs), a click to open a finished one, Show in folder, Pause and
+        # Cancel for a running one, and All Downloads for the page.
+        import tempfile
+        from types import SimpleNamespace
+
+        from browser.download_manager import DownloadRecord
+
+        window = self.window()
+        manager = window.download_manager
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        done_path = Path(folder.name) / "report.pdf"
+        done_path.write_bytes(b"%PDF-1.4 synthetic")
+        manager.records["done"] = DownloadRecord(
+            "done",
+            "report.pdf",
+            str(done_path),
+            "global",
+            state="DownloadCompleted",
+            received=2048,
+            total=2048,
+        )
+        manager.records["running"] = DownloadRecord(
+            "running",
+            "video.mp4",
+            str(Path(folder.name) / "video.mp4"),
+            "global",
+            received=45 * 1024 * 1024,
+            total=100 * 1024 * 1024,
+        )
+        asked = []
+        manager.requests["running"] = SimpleNamespace(
+            pause=lambda: asked.append("pause"),
+            resume=lambda: asked.append("resume"),
+            cancel=lambda: asked.append("cancel"),
+        )
+        self.addCleanup(manager.requests.pop, "running", None)
+        manager.changed.emit()
+        bar = window.address_bar
+        self.assertTrue(bar.downloads_btn.isVisible())
+
+        def open_popover():
+            QTest.mouseClick(bar.downloads_btn, Qt.MouseButton.LeftButton)
+            self.wait_for(lambda: window._html_menu is not None)
+            popup = window._html_menu
+            self.ready(popup)
+            self.assertEqual(popup.stack[0].title(), "Downloads")
+            return popup
+
+        popup = open_popover()
+        # A popover, not the page.
+        self.assertFalse(any(t.workspace_name == "downloads" for t in window.tabs))
+        rows = self.value(
+            popup,
+            "[...document.querySelectorAll('nav button.rich')].map(b =>"
+            " [b.querySelector('.label').textContent, b.querySelector('.detail').textContent,"
+            " b.querySelector('.progress .fill')?.style.width || ''])",
+        )
+        self.assertEqual(rows[0][0], "video.mp4")
+        self.assertTrue(rows[0][1].startswith("45% · 45 MB of 100 MB"), rows[0][1])
+        self.assertEqual(rows[0][2], "45%")
+        self.assertEqual(rows[1][:2], ["report.pdf", "2.0 KB"])
+        self.assertEqual(rows[1][2], "")
+        tips = self.value(
+            popup,
+            "[...document.querySelectorAll('.row-with-buttons')].map(w =>"
+            " [...w.querySelectorAll('.row-button')].map(b => b.title))",
+        )
+        self.assertEqual(tips, [["Pause", "Cancel"], ["Show in folder"]])
+        labels = self.value(
+            popup,
+            "[...document.querySelectorAll('nav .label')].map(l => l.textContent)",
+        )
+        self.assertEqual(labels[-1], "All Downloads")
+        # Pause: the download pauses, the popover stays.
+        self.value(popup, "document.querySelector('.row-button').click(); true")
+        self.wait_for(lambda: asked == ["pause"])
+        self.assertFalse(popup.closed)
+        # A click on a finished download opens it.
+        opened = []
+        with patch(
+            "PyQt6.QtGui.QDesktopServices.openUrl",
+            side_effect=lambda url: opened.append(url.toLocalFile()) or True,
+        ):
+            self.value(
+                popup,
+                "[...document.querySelectorAll('nav button.rich')]"
+                ".find(b => b.textContent.includes('report.pdf')).click(); true",
+            )
+            self.wait_for(lambda: opened == [str(done_path)])
+        self.wait_for(lambda: popup.closed)
+        # All Downloads: the page.
+        popup = open_popover()
+        self.value(
+            popup,
+            "[...document.querySelectorAll('nav button')]"
+            ".find(b => b.textContent.includes('All Downloads')).click(); true",
+        )
+        self.wait_for(
+            lambda: window.tabs[window.current_tab_index].workspace_name == "downloads"
+        )
+
+    def test_the_star_saves_at_once_and_opens_a_small_glass_popover(self):
+        # The star opened a 420 px "Save Bookmark" dialog with a heavy header,
+        # an Address field and Save / Cancel, then a "Saved to your
+        # bookmarks." note (design review). As in Chrome and Firefox, the
+        # star saves at once (it fills), and a 280 px glass popover under it,
+        # dimming nothing, names it and files it, with Done or Remove.
+        from PyQt6.QtCore import QTimer, QUrl
+
+        from ui.html_dialog import Scrim
+
+        window = self.window()
+        tab = window._new_tab(url="about:blank", return_tab=True)
+        tab.setHtml("<title>Tide pools</title>", QUrl("https://example.org/tides"))
+        self.wait_for(
+            lambda: tab.title() == "Tide pools" and not tab.page().isLoading()
+        )
+        pages = window.profile_manager.registry.start_pages
+        profile = window.profile_manager.current_profile_name
+        seen = {}
+
+        def look():
+            host = next((h for h in window._html_dialogs if not h.closed), None)
+            if host is None:
+                QTimer.singleShot(50, look)
+                return
+            try:
+                self.ready(host)
+                seen["saved"] = [b["url"] for b in pages.state(profile)["bookmarks"]]
+                seen["starred"] = window.address_bar.bookmarked
+                seen["popover"] = self.value(
+                    host, "document.body.classList.contains('popover-page')"
+                )
+                seen["width"] = host.width()
+                seen["title"] = self.value(
+                    host, "document.getElementById('title').textContent"
+                )
+                seen["scrim"] = bool(window.findChildren(Scrim))
+                seen["fields"] = self.value(
+                    host,
+                    "[...document.querySelectorAll('#controls input')].map(i =>"
+                    " i.placeholder || i.value)",
+                )
+                seen["buttons"] = self.value(
+                    host,
+                    "[...document.querySelectorAll('button.control')].map(b =>"
+                    " [b.textContent, b.classList.contains('primary')])",
+                )
+                removed = self.value(
+                    host,
+                    "(b => b ? (b.click(), true) : false)([...document"
+                    ".querySelectorAll('button.control')].find(b =>"
+                    " b.textContent === 'Remove'))",
+                )
+                if not removed:
+                    host.reject()
+            except Exception as error:  # Seen below; the popover must close.
+                seen["error"] = error
+                host.reject()
+
+        QTimer.singleShot(0, look)
+        with patch.object(window.status_bar, "showMessage") as said:
+            window._bookmark_current()
+        self.assertNotIn("error", seen)
+        self.assertEqual(seen["saved"], ["https://example.org/tides"])
+        self.assertTrue(seen["starred"])
+        self.assertTrue(seen["popover"])
+        self.assertEqual(seen["width"], 280)
+        self.assertEqual(seen["title"], "Bookmark Added")
+        self.assertFalse(seen["scrim"])
+        # The name and a folder; the address is the page's.
+        self.assertEqual(seen["fields"], ["Tide pools", "Folder (optional)"])
+        self.assertEqual(sorted(seen["buttons"]), [["Done", True], ["Remove", False]])
+        # No note: the star says it.
+        self.assertFalse(
+            [c for c in said.call_args_list if "Saved to" in str(c.args[:1])]
+        )
+        # Remove took it away, and the star empties.
+        self.assertEqual(pages.state(profile)["bookmarks"], [])
+        self.wait_for(lambda: not window.address_bar.bookmarked)
 
     def test_yolos_confirmation_highlights_cancel_and_enter_presses_it(self):
         # Its highlighted button was "Turn on YOLO" (ai, round 9): the risky

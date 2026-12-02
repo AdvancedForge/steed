@@ -249,7 +249,7 @@ actions; agents can continue to propose/edit authored pages through existing
 reviewed start-page tools. Home and New Tab addresses remain independently editable.
 
 The toolbar's **☰** button starts at the left edge. Open **Style → Layout** (or
-**Tools → Layout Settings…**) to move it, the navigation buttons, Passwords, zoom
+**Tools → Customize → Layout Settings…**) to move it, the navigation buttons, Passwords, zoom
 or the address field. The menu button and address field cannot be hidden. Layout
 also controls menu order, sidebar side/width and supported quick-action panels;
 it does not provide unrestricted dragging of every browser control. Existing saved

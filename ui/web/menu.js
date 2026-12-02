@@ -49,6 +49,7 @@ const ICONS = {
   import: 'M12 3v12M7 10l5 5 5-5M4 15v5h16v-5',
   shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
   lock: 'M6 11h12v10H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11',
+  unlocked: 'M6 11h12v10H6zM8.5 11V7.5a3.5 3.5 0 0 1 6.8-1.2',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   exit: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4.5 4.5',
@@ -70,6 +71,10 @@ const ICONS = {
   tab: 'M3 6h18v13H3zM3 10h18M8 6v4',
   panel: 'M4 5h16v14H4zM15 5v14',
   chevron: 'M9 6l6 6-6 6',
+  file: 'M6 3h8l4 4v14H6zM14 3v4h4',
+  folder: 'M3 6.5h6l2 2h10V19H3z',
+  pause: 'M8 5v14M16 5v14',
+  play: 'M7 5l12 7-12 7z',
 };
 function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -107,10 +112,23 @@ window.steedUI = {render(next) {
   items.classList.toggle('marks', next.rows.some(row => row.checkable || row.checked));
   // Icons on every row or on none: a panel whose rows don't all have one
   // shows none (half the ☰ rows had icons: design review).
-  const named = next.rows.filter(row => !row.separator);
+  const named = next.rows.filter(row => !row.separator && !row.header);
   items.classList.toggle('icons', named.length > 0 && named.every(row => row.icon || row.image));
+  const span = (cls, text) => { const element = document.createElement('span'); element.className = cls; element.textContent = text; return element; };
   for (const row of next.rows) {
     if (row.separator) { items.append(document.createElement('hr')); continue; }
+    if (row.header) {
+      // A status line (the site menu's "Connection is secure"): an icon, the
+      // words and a detail, at full strength, not a disabled row.
+      const block = document.createElement('div'); block.className = 'status-row'; block.setAttribute('role', 'note');
+      if (row.tone) block.dataset.tone = row.tone;
+      const mark = icon(row.icon); mark.setAttribute('class', 'status-icon');
+      const text = document.createElement('div'); text.className = 'text'; text.append(span('label', row.text));
+      if (row.detail) text.append(span('detail', row.detail));
+      block.append(mark, text);
+      if (row.count) block.append(span('count', row.count));
+      items.append(block); continue;
+    }
     if (row.zoom) {
       // Zoom − 100% + and full screen on one row, as in Chrome: the menu
       // stays open while you zoom.
@@ -134,13 +152,40 @@ window.steedUI = {render(next) {
     if (row.image && !row.checked) {
       const image = document.createElement('img'); image.className = 'icon image'; image.alt = ''; image.src = row.image;
       button.append(image);
-    } else button.append(icon(row.checked ? 'check' : row.icon)); button.classList.toggle('checked', !!row.checked); for (const [cls, text] of [['mark', row.checked ? '✓' : ''], ['label', row.text], ['shortcut', row.shortcut]]) { const span = document.createElement('span'); span.className = cls; span.textContent = text; button.append(span); }
+    } else button.append(icon(row.checked ? 'check' : row.icon)); button.classList.toggle('checked', !!row.checked);
+    button.append(span('mark', row.checked ? '✓' : ''));
+    if (row.detail || typeof row.progress === 'number') {
+      // Two lines (a download: its name, then how far it has got), with a
+      // thin bar while it runs (-1: its size is unknown).
+      button.classList.add('rich');
+      const text = document.createElement('span'); text.className = 'text'; text.append(span('label', row.text));
+      if (row.detail) text.append(span('detail', row.detail));
+      if (typeof row.progress === 'number') {
+        const bar = span('progress', ''), fill = span('fill', '');
+        if (row.progress < 0) bar.classList.add('unknown'); else fill.style.width = Math.round(Math.min(1, row.progress) * 100) + '%';
+        bar.append(fill); text.append(bar);
+      }
+      button.append(text);
+    } else button.append(span('label', row.text));
+    button.append(span('shortcut', row.shortcut));
     // A sub-menu's chevron: a 12 px line icon, not a "›" character.
     if (row.submenu) { const chevron = icon('chevron'); chevron.setAttribute('class', 'arrow'); button.append(chevron); }
     button.onclick = () => { clearTimeout(hover); command('activate', row.id, button); };
     // Only sub-menus open on hover; anything else waits for a click.
     if (row.submenu) button.onpointerenter = () => { clearTimeout(hover); hover = setTimeout(() => command("hover", row.id, button), 300); };
     button.onpointerleave = () => clearTimeout(hover);
+    if (row.buttons?.length) {
+      // Its own small buttons at the end (Show in folder, Cancel).
+      const wrap = document.createElement('div'); wrap.className = 'row-with-buttons';
+      wrap.append(button);
+      row.buttons.forEach(([name, tip], index) => {
+        const extra = document.createElement('button'); extra.className = 'row-button'; extra.title = tip;
+        extra.setAttribute('aria-label', tip + ': ' + row.text); extra.disabled = !row.enabled; extra.append(icon(name));
+        extra.onclick = () => command('row-button', row.id, extra, {index});
+        wrap.append(extra);
+      });
+      items.append(wrap); continue;
+    }
     items.append(button);
   }
   // Opened from the keyboard (→ or Enter on its row): its first row has it.

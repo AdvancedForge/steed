@@ -19,7 +19,12 @@ from PyQt6.QtGui import QColor, QImage, QPainter
 from PyQt6.QtWidgets import QHBoxLayout, QWidget
 
 from browser import webengine
-from browser.tab_appearance import TAB_WIDTH_RANGE, default_tabs
+from browser.tab_appearance import (
+    RAIL_SNAP,
+    RAIL_WIDTH,
+    TAB_WIDTH_RANGE,
+    default_tabs,
+)
 from ui.html_surface import HtmlSurface
 
 GROUP_COLORS = ("#4f7cff", "#9b5de5", "#1b998b", "#f08a24", "#e0457b", "#5c6f84")
@@ -122,8 +127,43 @@ def icon_tone(icon, size=32):
     return "dark" if dark / total >= 0.85 else "light" if light / total >= 0.85 else ""
 
 
+HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+def inactive_ink(chrome):
+    """The text of tabs at rest: a quiet tone of the toolbar's ink, at least
+    4.5:1 on everything the strip shows behind it (its colour, the
+    toolbar's, the light's base and each glow over it). Muted text at 74%
+    read faintly on photo colours (design review); "" when nothing is known."""
+    from ui.chrome_style import mix
+    from ui.contrast import TEXT, readable
+
+    palette = chrome.get("palette") or {}
+    ink = palette.get("ink")
+    if not HEX.match(ink or ""):
+        ink = "#e8edf6" if chrome.get("dark") else "#202b40"
+    behind = [
+        color
+        for color in (palette.get("strip"), chrome.get("toolbar"))
+        if HEX.match(color or "")
+    ]
+    light = chrome.get("light") or {}
+    base = light.get("base") if isinstance(light, dict) else None
+    if HEX.match(base or ""):
+        behind.append(base)
+        for glow in light.get("glows") or ():
+            color = glow[3] if isinstance(glow, (list, tuple)) and len(glow) > 3 else ""
+            if isinstance(color, str) and re.match(r"^#[0-9a-fA-F]{8}$", color):
+                behind.append(mix(base, "#" + color[3:], int(color[1:3], 16) / 255))
+    if not behind:
+        return ""
+    return readable(mix(ink, behind[0], 0.22), behind, TEXT)
+
+
 class ResizeGrip(QWidget):
-    """Drag the inner edge of side tabs to change their width."""
+    """Drag the inner edge of side tabs to change their width; narrower than
+    RAIL_SNAP, they snap to a rail of site icons (RAIL_WIDTH), and back out
+    to the narrowest tabs with titles."""
 
     def __init__(self, strip):
         super().__init__(strip)
@@ -145,7 +185,10 @@ class ResizeGrip(QWidget):
             if self.strip.appearance["position"] == "right":
                 delta = -delta
             low, high = TAB_WIDTH_RANGE
-            self.strip.setFixedWidth(int(max(low, min(high, width + delta))))
+            wanted = width + delta
+            self.strip.setFixedWidth(
+                RAIL_WIDTH if wanted < RAIL_SNAP else int(max(low, min(high, wanted)))
+            )
 
     def mouseReleaseEvent(self, event):
         if self.start is not None:
@@ -423,8 +466,11 @@ class TabStrip(QWidget):
         self.refresh()
 
     def show_keys(self, keys: dict) -> None:
-        """The + and list-all buttons name the shortcuts they have now."""
-        self.keys = {name: keys.get(name, "") for name in ("new_tab", "search_tabs")}
+        """The + and Search tabs buttons name the shortcuts they have now
+        (Search tabs also the whole palette's)."""
+        self.keys = {
+            name: keys.get(name, "") for name in ("new_tab", "search_tabs", "palette")
+        }
         self.refresh()
 
     def apply_appearance(self, appearance: dict) -> None:
@@ -569,11 +615,22 @@ class TabStrip(QWidget):
                 "row_height": self._row_height(),
                 "collapsed": sorted(self.collapsed),
                 "site_colors": sites,
-                "chrome": self.chrome,
+                "chrome": self._chrome_shown(),
                 "content_height": self.content_height,
                 "keys": self.keys,
             }
         )
+
+    def _chrome_shown(self):
+        """The chrome as the page gets it, with the resting tabs' text colour
+        (inactive_ink) among the palette's."""
+        ink = inactive_ink(self.chrome)
+        if not ink:
+            return self.chrome
+        return {
+            **self.chrome,
+            "palette": {**self.chrome.get("palette", {}), "tab_ink": ink},
+        }
 
     def _index(self, tab_id):
         return next(

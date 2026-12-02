@@ -1237,6 +1237,12 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   that can't be sent leaves your draft as you typed it, and the page goes
   with the next try. One click does it, even with a sub-menu open
   beside it (that click used to close the sub-menu only).
+- **Right-click a selection → Ask Agent ▸** is about the words: **Explain**,
+  **Define** (for a term of up to four words), **Translate into …** (your
+  language, the one Translate Page uses) and **Find More Like This**, each a
+  draft in the message box with the words quoted, then **Extract This**,
+  **Run Automation ▸** and **Watch This…** (a form or Compare with Other Tabs
+  were beside the point for a selected word: design review).
 - **Right-click a page → Ask Agent ▸** also has ready-made requests: **Fill a
   Form on This Page** (**Fill This Form** on a form field: a draft asking the
   agent to fill the form from what it knows about you and ask about the rest,

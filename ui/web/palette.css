@@ -9,22 +9,61 @@ body { box-sizing: border-box; margin: 0; border: 1px solid var(--glass-edge); b
   background: var(--glass-fill); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--sheen) 14%, transparent);
   font-family: var(--font-ui); }
 .palette { display: flex; flex-direction: column; height: 100%; }
-#query { margin: 10px; padding: 11px 14px; font: inherit; font-size: var(--text-md); border-radius: var(--radius-control);
-  border: 1px solid var(--line-strong); background: var(--raised); color: var(--text-primary); outline: none; }
-#query:focus { border-color: var(--accent-fill); box-shadow: 0 0 0 3px var(--accent-glow); }
+/* The search field: a magnifier, the scope as a removable chip, the box. */
+.search { display: flex; align-items: center; gap: 8px; margin: 10px; padding: 0 12px; border-radius: var(--radius-control);
+  border: 1px solid var(--line-strong); background: var(--raised); }
+.search:focus-within { border-color: var(--accent-fill); box-shadow: 0 0 0 3px var(--accent-glow); }
+.search-icon { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--text-tertiary); stroke-width: 2; stroke-linecap: round; }
+#query { flex: 1; min-width: 0; padding: 11px 0; font: inherit; font-size: var(--text-md); border: 0; background: none;
+  color: var(--text-primary); outline: none; }
+.scope { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 4px 0 8px;
+  border-radius: var(--radius-full); background: var(--accent-soft); color: var(--accent-text);
+  font-size: var(--text-xs); font-weight: var(--weight-label); }
+.scope[hidden] { display: none; }
+.scope kbd { padding: 0 5px; border-color: color-mix(in srgb, var(--accent-text) 40%, transparent); color: inherit; }
+#scope-clear { width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--radius-full); background: none;
+  color: inherit; font-size: var(--text-md); line-height: 1; cursor: default; }
+#scope-clear:hover { background: color-mix(in srgb, var(--accent-text) 16%, transparent); }
 #results { list-style: none; margin: 0; padding: 0 6px; flex: 1; overflow-y: auto; }
 #results li { display: flex; align-items: center; gap: 10px; min-height: var(--row-menu); padding: 6px 10px;
   border-radius: var(--radius-control); cursor: default; }
 #results li.selected { background: var(--accent-soft); }
-.badge { flex: none; width: 74px; font-size: var(--text-xs); font-weight: var(--weight-label); text-transform: uppercase;
-  letter-spacing: .4px; color: var(--text-tertiary); }
-.tab .badge { color: var(--accent-text); }
+/* What a row is: a 16 px icon (the words are for screen readers). */
+.kind-icon { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--text-secondary); stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round; }
+.tab .kind-icon, li.selected .kind-icon { stroke: var(--accent-text); }
+.badge { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#results li { position: relative; }
+/* A setting's switch, changed in place. */
+#results .switch { flex: none; position: relative; box-sizing: border-box; width: 34px; min-width: 34px; height: 20px; min-height: 20px;
+  max-height: 20px; padding: 0; border: 0; border-radius: var(--radius-full); line-height: 0;
+  background: var(--line-strong); cursor: default; transition: background-color var(--motion-micro) var(--ease-enter); }
+#results .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--knob); box-shadow: var(--elevation-1); transition: transform var(--motion-micro) var(--ease-enter); }
+#results .switch[aria-checked="true"] { background: var(--accent-fill); }
+#results .switch[aria-checked="true"]::after { transform: translateX(14px); }
+#results .switch:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .title { font-size: var(--text-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-primary); }
 .current .title::after { content: " · current"; color: var(--text-tertiary); font-size: var(--text-xs); }
 .detail { font-size: var(--text-xs); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 kbd { flex: none; font: var(--text-xs) var(--font-mono); padding: 2px 6px; border-radius: var(--radius-chip);
   border: 1px solid var(--line-strong); color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
-.empty { padding: 14px 20px; color: var(--text-secondary); }
-footer { display: flex; gap: 16px; padding: 8px 16px; border-top: 1px solid var(--line-subtle); font-size: var(--text-xs);
-  color: var(--text-tertiary); }
+/* Nothing matches: said in the middle, with the way on (the web). */
+.empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: 18px 20px; color: var(--text-secondary); text-align: center; }
+.empty[hidden] { display: none; }
+.empty svg { width: 28px; height: 28px; fill: none; stroke: var(--text-tertiary); stroke-width: 1.6; stroke-linecap: round; }
+.empty p { margin: 0; }
+#search-web { padding: 7px 14px; border: 0; border-radius: var(--radius-control); background: var(--accent-fill);
+  color: var(--on-accent); font: inherit; font-weight: var(--weight-label); cursor: default; }
+#search-web[hidden] { display: none; }
+/* The footer: its keys, then the scopes as key-cap chips that set one. */
+footer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 14px; border-top: 1px solid var(--line-subtle);
+  font-size: var(--text-xs); color: var(--text-tertiary); }
+.scopes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.scopes .lead { margin-right: 2px; }
+.scopes button { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px 0 3px; border: 0;
+  border-radius: var(--radius-full); background: none; color: inherit; font: inherit; cursor: default; }
+.scopes button:hover, .scopes button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); }
+.scopes kbd { padding: 0 5px; }

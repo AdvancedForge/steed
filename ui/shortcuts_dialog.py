@@ -1,4 +1,4 @@
-"""Tools → Keyboard Shortcuts…: every command and its shortcut, yours to change."""
+"""Tools → Customize → Keyboard Shortcuts…: every command and its shortcut, yours to change."""
 
 from PyQt6.QtCore import QKeyCombination, Qt, pyqtSignal
 from PyQt6.QtGui import QKeySequence

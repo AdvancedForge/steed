@@ -365,16 +365,78 @@ class CommandPalette(QDialog):
         for section, heading, element, name, words in settings_index():
             token = token_hex(8)
             self.items[token] = ("setting", None, (section, element))
-            rows.append(
-                {
-                    "id": token,
-                    "kind": "setting",
-                    "title": name,
-                    "detail": f"Settings › {heading}",
-                    "keywords": words,
-                }
-            )
+            row = {
+                "id": token,
+                "kind": "setting",
+                "title": name,
+                "detail": f"Settings › {heading}",
+                "keywords": words,
+            }
+            # One that is on or off shows which, and changes in place
+            # (design review): Enter still opens Settings at it.
+            on = self._switch_state(element)
+            if on is not None:
+                row.update(toggle=True, on=on)
+            rows.append(row)
         return rows
+
+    def _switch_state(self, key):
+        """Whether a setting that is on or off is on; None for any other
+        (or one about how Steed treats agents, changed only in Settings)."""
+        from browser import config_settings
+
+        setting = config_settings.described(key)
+        if (
+            setting is None
+            or setting.kind != "bool"
+            or not setting.editable
+            or setting.agents
+            or key == "agent_features"
+        ):
+            return None
+        window = self.browser
+        if key == "dark_mode":
+            return bool(
+                window.profile_manager.registry.page_style.dark(
+                    window.profile_manager.current_profile_name
+                )
+            )
+        return config_settings.current(window.config, setting) is True
+
+    def _toggle(self, token):
+        """A setting's switch in the palette: turned as Settings turns it,
+        the palette staying open with its row showing the change."""
+        from browser import config_settings
+
+        item = self.items.get(token)
+        if item is None or item[0] != "setting":
+            return
+        key = item[2][1]
+        on = self._switch_state(key)
+        if on is None:
+            return
+        window = self.browser
+        try:
+            changes = config_settings.validate(window.config, {key: not on})
+        except ValueError as error:
+            window.status_bar.showMessage(str(error), 5000)
+            return
+        config_settings.apply(window.profile_manager.registry, changes, window)
+        for row in self.shown_rows:
+            if row["id"] == token:
+                row["on"] = self._switch_state(key)
+        self._publish(self.shown_rows)
+
+    def _search(self, text):
+        """Nothing matched: the words go to your search engine, in a new tab."""
+        if not isinstance(text, str) or not text.strip() or len(text) > 2000:
+            return
+        window = self.browser
+        url = window.address_bar.search_address(text.strip())
+        if not url or window._closing:
+            return
+        self.hide()
+        window._new_tab(url=url)
 
     def _places(self, open_urls):
         """Bookmarks, then history, newest first, for pages not already open."""
@@ -475,20 +537,9 @@ class CommandPalette(QDialog):
     def present(self, mode=""):
         """Show commands and tabs; mode "%" starts on tabs, ">" on commands."""
         self.mode = mode
-        window = self.browser
         rows = self._rows()
         self._place()
-        self.surface.publish(
-            {
-                "context": self.context,
-                "rows": rows,
-                "mode": mode,
-                "ask": self._ask(),
-                "dark": window.profile_manager.registry.page_style.dark(
-                    window.profile_manager.current_profile_name
-                ),
-            }
-        )
+        self._publish(rows)
         self.show()
         self.raise_()
         self.activateWindow()
@@ -502,6 +553,21 @@ class CommandPalette(QDialog):
             )
         else:
             QTimer.singleShot(400, self._focus_when_shown)
+
+    def _publish(self, rows):
+        window = self.browser
+        self.shown_rows = rows
+        self.surface.publish(
+            {
+                "context": self.context,
+                "rows": rows,
+                "mode": self.mode,
+                "ask": self._ask(),
+                "dark": window.profile_manager.registry.page_style.dark(
+                    window.profile_manager.current_profile_name
+                ),
+            }
+        )
 
     def _focus_when_shown(self):
         if self.isVisible():
@@ -518,6 +584,12 @@ class CommandPalette(QDialog):
             return
         if command.get("action") == "ask":
             self._ask_agent(command.get("text"))
+            return
+        if command.get("action") == "toggle":
+            self._toggle(command.get("id"))
+            return
+        if command.get("action") == "search":
+            self._search(command.get("text"))
             return
         if command.get("action") != "choose":
             return

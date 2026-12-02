@@ -84,7 +84,7 @@ opens `steed:config`, every setting Steed keeps by its name, for advanced use
 (see [Configuration](configuration.md)). A typed `data:` or `view-source:` address opens as typed, spaces and
 all, as in Chrome (never searched, nor sent ahead as suggestions).
 
-Open **Tools → Customize New Tab**, or click Customize on a built-in page:
+Open **Tools → Customize → Customize New Tab**, or click Customize on a built-in page:
 
 - Check and drag sections to choose their presence and order: search, local
   background image, bookmarks, recently closed tabs, recent visits and news.
@@ -103,7 +103,7 @@ Open **Tools → Customize New Tab**, or click Customize on a built-in page:
   page. Both pages save together. The copied source is limited to 256 KB.
   Inline CSS/JavaScript and embedded data/blob images work. External resources
   cannot be loaded directly; ordinary links and HTTP(S) search-form navigation
-  still work. Tools → Customize New Tab remains available even when your
+  still work. Tools → Customize → Customize New Tab remains available even when your
   replacement has no Customize link.
 - For dashboards, a custom page can ask Steed for data with `fetch()`:
   `steed://newtab/api/fetch?url=<encoded https address>` (web data, no cookies,
@@ -161,12 +161,16 @@ One place to choose how much agents and your own pages may do, from the top:
 - **Local pages** (default Nothing): web data, open tabs, history and bookmarks
   for your custom New Tab and Welcome pages and panel apps, as above.
 
-Ctrl+D, or the star at the end of the address bar, saves an HTTP(S) page with
-an editable name and folder (Enter in either field saves, as in Firefox); the
-star is filled on pages you have bookmarked
-(click it to edit), also when the site sent you on from the bookmarked address
-(a bookmark of theguardian.com that lands on /international), and Steed says
-when one is saved. **Bookmarks and History →
+Ctrl+D, or the star at the end of the address bar, saves an HTTP(S) page at
+once, as Chrome's and Firefox's star does: the star fills, swelling a little
+and settling back (200 ms; it just fills with Motion: Minimal), and a small
+glass popover under it (**Bookmark Added**, 280 px) has its name and
+**Folder (optional)** to change (Enter in either saves, as in Firefox),
+**Done**, and **Remove** to take it away again; Escape keeps it. The star is
+filled on pages you have bookmarked
+(click it for the same popover, **Edit Bookmark**), also when the site sent you on from the bookmarked address
+(a bookmark of theguardian.com that lands on /international). A page Steed
+can't keep as it is opens the full editor, with its address. **Bookmarks and History →
 Manage Bookmarks** shows your folders on the left, as in Chrome (All
 bookmarks, each folder with a folder inside another under it, then Other
 bookmarks (those in no folder),
@@ -324,7 +328,7 @@ There is no general-purpose HTML app capability bridge in this milestone.
 - `Ctrl+Shift+U`: Read the selection or the article aloud (again: stop)
 - `Ctrl+Shift+F`: Search what you've read
 
-Every shortcut can be changed: **Tools → Keyboard Shortcuts…** (also Settings →
+Every shortcut can be changed: **Tools → Customize → Keyboard Shortcuts…** (also Settings →
 General → Keyboard shortcuts, and Settings → All pages; searching Settings for
 "shortcut", "keys" or "hotkey" finds it) lists every
 command with its shortcut; **Change…** (press the new keys), **No shortcut**,
@@ -380,10 +384,12 @@ shortcut, and Reader View's Exit button, show the one the command has now.
 
 The menu bar has six categories, in this order:
 
-- **Tools:** Print; Settings, Keyboard Shortcuts and Search Keywords;
-  Passwords, Fill Login, Bitwarden, Downloads and Extensions; importing from
-  another browser, Sync and clearing browsing data; User Scripts & Styles, Ad
-  Blocking, Website Permissions and Dictation; Help and Quit (Close Window is
+- **Tools:** at most about seven items to a group, each group one kind:
+  Print and Settings; Passwords, Fill Login, Downloads, Ad Blocking, Website
+  Permissions, User Scripts & Styles and Clear Browsing Data; Extensions and
+  Dictation; then **Customize ▸** (Customize New Tab, Layout Settings,
+  Keyboard Shortcuts, Search Keywords), **Import and Sync ▸** (Import from
+  Another Browser, Sync, Bitwarden), Help and Quit (Close Window is
   under Tabs). Opened from the ☰ menu it leaves out what the ☰ menu shows
   itself (Print, Settings, Downloads, Quit), and every panel is as tall as its
   rows, moved up to fit on the screen rather than scrolling.
@@ -532,9 +538,15 @@ The menu bar has six categories, in this order:
 - **Command palette and tab keys:** Ctrl+Shift+P (or ☰ → Command Palette…) opens a palette that runs any
   menu command or jumps to any open tab of this profile, in any window, by
   typing part of its name (`>` shows only commands, `%` only tabs, as
-  Firefox's address bar does). A prefix is one piece: Backspace right after it
-  removes all of it, and another prefix typed there replaces it ("% " then
-  ">theme" searches commands for "theme", not tabs for ">theme").
+  Firefox's address bar does). A prefix becomes a chip before the box (Tabs,
+  Commands and settings, History, Bookmarks, Ask your agent): its × or
+  Backspace at the start of the box removes it, and another prefix typed there
+  replaces it ("%" then ">theme" searches commands for "theme"). The footer's
+  key caps (> commands, % tabs, # history, * bookmarks, @ agent) set one with a
+  click. Each row shows what it is as a 16 px icon; a setting that is on or off
+  has its switch, which changes it in place (the palette stays open). When
+  nothing matches, the middle of the palette says so and offers **Search the
+  web for "…"** (Enter does it too), in a new tab.
   `>config` or `about:config` finds Every Setting by Name (`steed:config`), which is in no menu. `@` asks your agent, as in the address bar:
   "@question" offers one row per assistant, "@codex question" asks Codex, and
   Enter sends it with the current page when that is a web page (the rows say
@@ -560,8 +572,8 @@ The menu bar has six categories, in this order:
   to 1,200 pages, skipping pages already open) and opens them in a new tab:
   `#` shows only history, `*` only bookmarks, and typing without a prefix ranks
   open tabs, then bookmarks, then history and commands. With nothing typed it
-  lists tabs only. Ctrl+Shift+E opens it on tabs (`%`, with the caret after
-  it, ready to type) and Ctrl+Shift+Y on history
+  lists tabs only. Ctrl+Shift+E opens it on tabs (the Tabs chip, the box
+  ready to type) and Ctrl+Shift+Y on history
   (View → Keyboard Navigation → Search History…). Ctrl+Tab / Ctrl+Shift+Tab and
   Ctrl+PgDn / Ctrl+PgUp move to the next or previous tab, Ctrl+1–8 open that tab
   and Ctrl+9 the last one; tabs hidden in a collapsed group are skipped.
@@ -1027,6 +1039,12 @@ browsing data):
   list. Incognito windows get it too. Some sites may misbehave; it applies to
   pages loaded afterwards.
 
+The site menu (the lock, or the icon before the address) opens with a header
+block that says how the page is protected, each line with its icon: whether
+the connection is secure, how many ads and trackers were blocked on the page
+(or why none were), and fingerprinting protection when it is on. Its
+switches follow.
+
 The site menu's **Forget this site when its tabs close** deletes the site's
 cookies (it and its subdomains) when its last tab in the profile closes or
 moves to another site, along with everything else it stores.
@@ -1431,7 +1449,7 @@ space). **Complete addresses as you type** in Settings turns it off.
 
 ### Importing from another browser
 
-**Tools → Import from Another Browser…** (also **Settings → General → Import
+**Tools → Import and Sync → Import from Another Browser…** (also **Settings → General → Import
 from another browser**, and Import in Settings → All pages) lists the Chrome, Chromium, Brave,
 Edge, Vivaldi and Firefox profiles on this computer (including Snap and Flatpak
 installs, by each browser's own profile names) and imports into the current
@@ -1649,7 +1667,7 @@ every start, and Steed switches back on the ones you left on
 (`extensions.json`). Incognito windows have none, and no puzzle button.
 
 **Sync.** Extensions from the Chrome Web Store sync with your other computers
-(Tools → Sync…): each computer downloads and installs the ones another
+(Tools → Import and Sync → Sync…): each computer downloads and installs the ones another
 added, removes the ones another removed and follows switching on and off,
 without asking again. A download that fails is tried again at the next sync or
 start. Extensions added from a folder or file stay on their computer.
@@ -1662,7 +1680,7 @@ does not expose the builder's constructor, so `browser/webengine.py` calls Qt's 
 
 ### Sync between computers
 
-**Tools → Sync…** keeps your computers in step through a folder you choose
+**Tools → Import and Sync → Sync…** keeps your computers in step through a folder you choose
 that reaches all of them: one kept in step by Syncthing, Nextcloud or Dropbox,
 or a USB stick. Nothing goes to a Steed server. It syncs **bookmarks**, **saved
 groups**, the **reading list** (with its offline articles) and your **search
@@ -1804,7 +1822,8 @@ the tab that played sound most recently.
 
 **View → Reader View**, **F9**, or the book in the address bar (beside the
 star; it shows when a page reads as an article, by the same check Firefox
-uses, and is lit while the page is in Reader View) shows the current page's
+uses; while the page is in Reader View it becomes a **Reader** pill in the
+accent colour, and a click on the pill leaves) shows the current page's
 article as plain, calm text over the tab: site name, title, author, an estimated reading time,
 then headings, paragraphs, lists, quotes, code and captions. Footnote markers
 (a raised link to a note, "[2]", "[citation needed]") are left out so their
@@ -2096,7 +2115,7 @@ for a passkey (WebAuthn "conditional" requests, which Chrome answers from the
 username field's autofill), Steed shows a bar, **Sign in to example.com with a
 saved passkey?**; **Choose…** lists your accounts, and the bar goes when you
 switch tabs, the page moves on or the site cancels. Passkeys sync with your
-other computers along with passwords (Tools → Sync…, with the sync
+other computers along with passwords (Tools → Import and Sync → Sync…, with the sync
 passphrase), sealed in the sync folder. Not possible here: using a passkey from
 a phone by QR code (that needs Bluetooth and Google's relay).
 
@@ -2535,11 +2554,20 @@ keeps its own.
 **Tabs on the side.** View → Appearance → **Tabs on the Side** puts tabs in a
 list on the left (Style → Tabs also offers the right, and the width can be
 dragged); a one-time tip offers it once the tabs along the top get narrow.
+Dragged narrower than 120 px, side tabs snap to a 56 px rail of site icons
+(each tab's name in its hover card, a group a short bar of its colour), kept
+as the width (`vertical_width` 56); dragged out again they are the narrowest
+tabs with titles (160 px).
 Tips about the window's own controls (this one, and dictation's) sit in one
 row in the toolbar beside their control, never over the page; in a window too
 narrow for that they wait for another time.
-The chevron at the end of the tab strip (**List and search all tabs**,
-Ctrl+Shift+E) lists every tab, with a search. Groups show as a heading over their tabs; click it to collapse the
+The magnifier at the end of the tab strip (**Search tabs**, Ctrl+Shift+E;
+in side tabs a search pill with its words and key at the foot) lists every
+tab, with a search; its tooltip also names the whole command palette's key
+(tabs and commands, Ctrl+Shift+P). The current tab has one look: raised
+(its own fill, or the lit capsule behind it), never an accent glow; a
+group's tabs carry only a 3 px rail of its colour, under its name (12 px,
+semibold, after a chevron that turns as it folds). Groups show as a heading over their tabs; click it to collapse the
 group to its first tab with a count, and again to open it. A group stays one
 run of tabs: a web page opened beside a grouped tab joins its group (as in
 Chrome), while Steed's own pages (History, Bookmarks, Settings…) and tabs
@@ -2637,8 +2665,12 @@ in a warning; downloads from sites on the dangerous-site lists are refused.
 
 While anything downloads, the downloads button in the address bar shows
 overall progress as a ring filling round its icon, as in Chrome (its tooltip
-says how far, "42% done"; a quarter ring while sizes are unknown), and opens
-Downloads; it shows a tick for a few seconds after the last one finishes,
+says how far, "42% done"; a quarter ring while sizes are unknown). A click on
+it opens a small popover under it, as Chrome's: the five latest downloads,
+each with how far it has got (a thin bar while it runs), **Pause** and
+**Cancel** for a running one, a click to open a finished one and **Show in
+folder** beside it, and **All Downloads** (`Ctrl+J`) for the page. The
+button shows a tick for a few seconds after the last one finishes,
 then settles to the downloads icon alone for an hour, and the status bar
 names the file. It keeps one size throughout, so the toolbar never moves
 under the pointer. The button is a toolbar component (`downloads`) that a layout can

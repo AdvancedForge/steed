@@ -315,6 +315,9 @@ window.steedUI = {render(next) {
   document.body.classList.toggle('compact-page', !!next.compact);
   // Files are being dragged over a page that takes them (File library).
   document.body.classList.toggle('dropping', !!next.dropping);
+  // A popover under a toolbar control (the bookmark star): rounded glass.
+  document.body.classList.toggle('popover-page', !!next.popover);
+  document.documentElement.classList.toggle('popover', !!next.popover);
   document.querySelector('.dialog-header').hidden = next.header === false;
   document.body.dataset.page = next.workspace || 'dialog';
   // One page design: Steed's pages are a centred column, without a sidebar;

@@ -307,6 +307,55 @@ class AskAgentTests(unittest.TestCase):
         self.assertIn("Compare with Other Tabs…", errands(Request()))
         self.window._close_tab(self.window.tabs.index(other))
 
+    def test_a_selection_is_asked_about_as_words_not_as_a_form(self):
+        # A selected word offered "Fill a Form on This Page" (design review):
+        # for a selection, Ask Agent ▸ is about the words: Explain, Define (a
+        # term of a few words), Translate into your language, Find More Like
+        # This; each waits in the message box with the words quoted.
+        self.window.config.set("translate_language", "de")
+        menus = []
+
+        def errands(request):
+            menu = QMenu()
+            menus.append(menu)
+            menu.addAction("Back")
+            self.window._add_ask_agent_item(menu, self.tab, request)
+            found = next(a.menu() for a in menu.actions() if a.text() == "Ask Agent")
+            return {a.text(): a for a in found.actions() if not a.isSeparator()}
+
+        word = errands(Request(selection="photosynthesis"))
+        self.assertEqual(
+            list(word),
+            [
+                "About Selection",
+                "Explain",
+                "Define",
+                "Translate into German",
+                "Find More Like This",
+                "Extract This",
+                "Watch This…",
+            ],
+        )
+        passage = errands(
+            Request(selection="Plants turn light, water and air into sugar and oxygen.")
+        )
+        self.assertNotIn("Define", passage)
+        self.assertNotIn("Fill a Form on This Page", passage)
+        self.assertNotIn("Compare with Other Tabs…", passage)
+        word["Explain"].trigger()
+        self.assertTrue(self.sidebar.drafts[-1].startswith("Explain this"))
+        self.assertIn("> photosynthesis", self.sidebar.quotes[-1][1])
+        word["Translate into German"].trigger()
+        self.assertTrue(
+            self.sidebar.drafts[-1].startswith("Translate this into German.")
+        )
+        word["Define"].trigger()
+        self.assertTrue(self.sidebar.drafts[-1].startswith("What does this mean?"))
+        word["Find More Like This"].trigger()
+        self.assertTrue(self.sidebar.drafts[-1].startswith("Find a few more pages"))
+        # Typing in a field, a form is still the thing.
+        self.assertIn("Fill This Form", errands(Request(selection="x", editable=True)))
+
     def test_a_selection_goes_to_a_chat_about_its_page_and_you_type_there(self):
         providers = self.registry.agent_providers
 

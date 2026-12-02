@@ -246,6 +246,7 @@ class TabStripTests(unittest.TestCase):
                 " grouped: t.classList.contains('grouped'),"
                 " end: t.classList.contains('group-end'),"
                 " gap: getComputedStyle(t).marginBottom,"
+                " rail: getComputedStyle(t).boxShadow,"
                 " fill: getComputedStyle(t).backgroundColor}))}; })())"
             )
         )
@@ -255,7 +256,11 @@ class TabStripTests(unittest.TestCase):
         self.assertTrue(member["grouped"] and member["end"])
         self.assertEqual(member["gap"], "8px")  # The group closes here.
         self.assertFalse(below["grouped"] or below["end"])
-        self.assertNotEqual(member["fill"], below["fill"])  # Its colour's tint.
+        # Its colour as a 3 px rail, and only that: a tinted fill was a second
+        # "selected" look beside the current tab's (design review).
+        self.assertIn("3px 0px 0px 0px", member["rail"])
+        self.assertNotIn("3px 0px 0px 0px", below["rail"])
+        self.assertEqual(member["fill"], below["fill"])
 
     def test_clicks_select_and_close_real_tabs(self):
         self.window._new_tab(url="about:blank")
@@ -438,13 +443,12 @@ class TabStripTests(unittest.TestCase):
         # only once tabs overflow.
         self.assertFalse(shown("all-tabs"))
         # It says what it does: a bare chevron went unexplained (everyday
-        # review, r11).
+        # review, r11); a magnifier named Search tabs (design review).
         self.assertEqual(
-            shown("all-tabs", "title"), "List and search all tabs (Ctrl+Shift+E)"
+            shown("all-tabs", "title"),
+            "Search tabs (Ctrl+Shift+E) · tabs and commands: Ctrl+Shift+P",
         )
-        self.assertEqual(
-            shown("all-tabs", "getAttribute('aria-label')"), "List and search all tabs"
-        )
+        self.assertEqual(shown("all-tabs", "getAttribute('aria-label')"), "Search tabs")
         # A dozen tabs: they shrink, keeping part of their titles.
         for number in range(11):
             self.strip.insert_tab(self.strip.count(), f"Hacker News {number}")
@@ -817,16 +821,19 @@ class TabStripTests(unittest.TestCase):
         self.assertNotEqual(shadow, "none")  # Its tabs, stacked behind it.
         self.assertIn("click to show them", self.js(f"{chip}.title"))
 
-    def test_the_current_tab_stands_out_in_the_dark(self):
+    def test_the_current_tab_has_one_selected_look_raised_without_a_glow(self):
         # Everyday review, round 8: in dark mode the selected tab barely
-        # stood out. In the dark it has a line in the accent colour, in every
-        # look; a grouped one keeps its group's colour first.
+        # stood out; design review: an accent glow on the current tab and a
+        # tint on grouped tabs were two "selected" looks competing. One look:
+        # the current tab raised (its fill, or Lumen's lit capsule, and the
+        # first elevation), no accent line or glow, in every look and in the
+        # dark; a grouped one keeps its group's colour first.
         window = self.window
         window._new_tab(url="about:blank")
         window._new_tab(url="about:blank")
         window._switch_tab(1)
         self.wait(lambda: self.js("!!document.querySelector('.tab.active')"))
-        lined = """((looks, grouped) => {
+        looked = """((looks, grouped) => {
           if (!document.getElementById('still')) {
             const s = document.createElement('style'); s.id = 'still';
             s.nonce = document.querySelector('style[nonce]').nonce;
@@ -841,10 +848,14 @@ class TabStripTests(unittest.TestCase):
             const found = getComputedStyle(probe).color; probe.remove(); return found;
           };
           const tab = document.querySelector('.tab.active');
-          const accent = colour(getComputedStyle(tab).getPropertyValue('--tab-accent'));
           const other = document.querySelector('.tab:not(.active)');
+          const accent = colour(getComputedStyle(tab).getPropertyValue('--tab-accent'));
           const shadow = getComputedStyle(tab).boxShadow;
-          return [shadow.includes(accent), getComputedStyle(other).boxShadow.includes(accent),
+          const lit = document.getElementById('lit');
+          const raised = getComputedStyle(tab).backgroundColor !== getComputedStyle(other).backgroundColor
+            || (looks.includes('lumen') && !!lit && !lit.hidden && lit.offsetTop === tab.offsetTop)
+            || /rgba?\\(0, 0, 0/.test(shadow);
+          return [shadow.includes(accent), raised,
                   !grouped || shadow.startsWith(colour(tab.style.getPropertyValue('--group')))];
         })(%s, %s)"""
         for grouped in (False, True):
@@ -859,15 +870,13 @@ class TabStripTests(unittest.TestCase):
                     lambda: self.js("!!document.querySelector('.tab.active.grouped')")
                 )
             for looks in ([], ["lumen"], ["glass", "lumen"], ["glass", "frost"]):
-                with self.subTest(looks=looks, grouped=grouped):
-                    dark = json.dumps([*looks, "native-dark"])
-                    self.assertEqual(
-                        self.js(lined % (dark, json.dumps(grouped))),
-                        [True, False, True],
-                    )
-                    # In the light the looks are as they were.
-                    light = self.js(lined % (json.dumps(looks), json.dumps(grouped)))
-                    self.assertFalse(light[0])
+                for dark in (False, True):
+                    with self.subTest(looks=looks, grouped=grouped, dark=dark):
+                        shown = json.dumps([*looks, *(["native-dark"] if dark else [])])
+                        self.assertEqual(
+                            self.js(looked % (shown, json.dumps(grouped))),
+                            [False, True, True],
+                        )
 
     def test_pinned_tabs_stay_first_render_compact_and_persist(self):
         window = self.window
@@ -934,6 +943,240 @@ class TabStripTests(unittest.TestCase):
         top = LayoutPreferences()
         self.window.profile_manager.registry.commit_layout(top)
         self.assertFalse(grip.isVisibleTo(self.strip))
+
+    def test_side_tabs_dragged_narrow_snap_to_a_rail_of_site_icons(self):
+        # Side tabs stopped at about 155 px: no icon-only mode (design
+        # review, a Must). Dragged under 120 px they snap to a 56 px rail of
+        # site icons (titles in the hover card), kept as the width; dragged
+        # out again, the narrowest tabs with titles.
+        from PyQt6.QtCore import QEvent, QPointF, Qt
+        from PyQt6.QtGui import QMouseEvent
+
+        from browser.layout_preferences import preferences_from_config
+        from browser.tab_appearance import RAIL_WIDTH, TAB_WIDTH_RANGE
+
+        window = self.window
+        window._new_tab(url="about:blank")
+        window._new_tab(url="about:blank")
+        window._set_tab_group_existing(1, "News")
+        preferences = LayoutPreferences()
+        preferences.set_tabs({"position": "left", "vertical_width": 240})
+        window.profile_manager.registry.commit_layout(preferences)
+        grip = self.strip.grip
+
+        def mouse(kind, x, buttons):
+            point = QPointF(x, 10)
+            return QMouseEvent(
+                kind,
+                point,
+                point,
+                Qt.MouseButton.LeftButton,
+                buttons,
+                Qt.KeyboardModifier.NoModifier,
+            )
+
+        def drag(to):
+            held = Qt.MouseButton.LeftButton
+            grip.mousePressEvent(mouse(QEvent.Type.MouseButtonPress, 500, held))
+            grip.mouseMoveEvent(mouse(QEvent.Type.MouseMove, 500 + to, held))
+            grip.mouseReleaseEvent(
+                mouse(QEvent.Type.MouseButtonRelease, 500 + to, Qt.MouseButton.NoButton)
+            )
+
+        look = (
+            "JSON.stringify([...document.querySelectorAll('.tab')].map(t => {"
+            " const icon = t.querySelector('.favicon').getBoundingClientRect();"
+            " return [getComputedStyle(t.querySelector('.title')).display,"
+            " Math.round(icon.left + icon.width / 2 - innerWidth / 2)]; }))"
+        )
+        drag(-100)  # 140 px: still tabs with titles, at their narrowest.
+        self.assertEqual(self.strip.width(), TAB_WIDTH_RANGE[0])
+        drag(-60)  # Under 120: the rail.
+        self.assertEqual(self.strip.width(), RAIL_WIDTH)
+        saved = preferences_from_config(window.config)
+        self.assertEqual(saved.tabs["vertical_width"], RAIL_WIDTH)
+        self.wait(lambda: json.loads(self.js(look))[0][0] == "none")
+        for display, offset in json.loads(self.js(look)):
+            self.assertEqual(display, "none")  # Icons alone...
+            self.assertLessEqual(abs(offset), 2)  # ...in the middle of the rail.
+        # A group: a bar of its colour, no name.
+        chip = self.js(
+            "(c => [getComputedStyle(c).fontSize, getComputedStyle(c, '::before')"
+            ".backgroundColor])(document.querySelector('.group-chip'))"
+        )
+        self.assertEqual(chip[0], "0px")
+        self.assertNotEqual(chip[1], "rgba(0, 0, 0, 0)")
+        # Dragged out again: the narrowest tabs with titles.
+        drag(200)
+        self.assertGreaterEqual(self.strip.width(), TAB_WIDTH_RANGE[0])
+        self.wait(lambda: json.loads(self.js(look))[0][0] != "none")
+
+    def test_the_tab_search_button_is_a_magnifier_that_names_the_palette(self):
+        # The strip's ⌄ said "collapse" and opened tab search unexplained,
+        # and the palette was found only by accident (design reviews): a
+        # magnifier named "Search tabs", its tip naming the palette's key;
+        # side tabs show the words and the key.
+        from browser.layout_preferences import LayoutPreferences
+
+        button = "document.getElementById('all-tabs')"
+        self.wait(lambda: "Ctrl+Shift+P" in self.js(f"{button}.title"))
+        self.assertEqual(self.js(f"{button}.getAttribute('aria-label')"), "Search tabs")
+        self.assertEqual(
+            self.js(f"{button}.title"),
+            "Search tabs (Ctrl+Shift+E) · tabs and commands: Ctrl+Shift+P",
+        )
+        self.assertTrue(self.js(f"!!{button}.querySelector('svg circle')"))
+        shown = f"getComputedStyle({button}.querySelector('.label')).display"
+        self.assertEqual(self.js(shown), "none")  # Along the top: the icon.
+        preferences = LayoutPreferences()
+        preferences.set_tabs({"position": "left"})
+        self.window.profile_manager.registry.commit_layout(preferences)
+        self.wait(lambda: self.js(shown) != "none")
+        self.assertEqual(
+            self.js(f"{button}.innerText.replace(/\\s+/g, ' ').trim()"),
+            "Search tabs Ctrl+Shift+E",
+        )
+        with patch.object(self.window, "_open_palette") as opened:
+            self.js(f"{button}.click(); true")
+            self.wait(lambda: opened.called)
+        self.assertEqual(opened.call_args.args, ("%",))
+
+    def test_tabs_at_rest_read_at_4_5_to_1_on_any_strip_colour(self):
+        # Inactive tab text was low contrast against the strip's photo
+        # colours (design review): at least 4.5:1 on the strip's colour and
+        # the light behind it, whatever they are.
+        window = self.window
+        window._new_tab(url="about:blank")
+        window._new_tab(url="about:blank")
+        window._switch_tab(0)
+        measure = """(() => {
+          const rgb = value => { const i = document.createElement('i'); i.style.color = value;
+            document.body.append(i); const c = getComputedStyle(i).color; i.remove();
+            const n = c.replace('srgb', '').match(/[\\d.]+/g).map(Number);
+            return c.startsWith('color(') ? n.slice(0, 3).map(x => x * 255) : n.slice(0, 3); };
+          const lum = c => c.map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; })
+            .reduce((s, x, i) => s + x * [.2126, .7152, .0722][i], 0);
+          const ratio = (a, b) => { const [h, l] = [lum(a), lum(b)].sort((x, y) => y - x); return (h + .05) / (l + .05); };
+          const root = getComputedStyle(document.documentElement);
+          const behind = [root.getPropertyValue('--strip-bg'), root.getPropertyValue('--light-base')]
+            .map(v => v.trim()).filter(v => v && v !== 'transparent');
+          const tabs = [...document.querySelectorAll('.tab:not(.active):not(.pinned)')];
+          return Math.min(...tabs.flatMap(t => behind.map(b => ratio(rgb(getComputedStyle(t).color), rgb(b)))));
+        })()"""
+        for toolbar, dark in (
+            ("#8094ad", False),
+            ("#c9b28f", False),
+            ("#3a4a5e", True),
+            ("#5b6f86", True),
+        ):
+            with self.subTest(toolbar=toolbar, dark=dark):
+                palette = {
+                    "ink": "#e8edf6" if dark else "#202b40",
+                    "muted": "#5d6c83" if dark else "#a6b3c8",  # Poor on purpose.
+                    "border": "#888888",
+                    "hover": "#999999",
+                    "accent": "#355ed6",
+                    "strip": toolbar,
+                }
+                self.strip.set_chrome(toolbar, dark, palette=palette)
+                # The window's light, in the same colours, with a glow of the
+                # accent over it.
+                self.strip.set_light(
+                    {
+                        "base": toolbar,
+                        "glows": [[0.2, 0.0, 0.4, "#33355ed6"]] * 3,
+                        "origin": [0, 0],
+                        "size": [1000, 700],
+                        "motion": False,
+                    }
+                )
+                self.wait(
+                    lambda toolbar=toolbar: (
+                        self.js(
+                            "getComputedStyle(document.documentElement)"
+                            ".getPropertyValue('--strip-bg').trim()"
+                        )
+                        == toolbar
+                    )
+                )
+                self.wait(lambda: self.js(measure) >= 4.5, timeout=3)
+
+    def test_tabs_slide_into_place_and_a_closed_one_shrinks_away(self):
+        # Closing and reordering snapped (design review): the tabs slide to
+        # their new places in the motion tokens' time and a closed tab
+        # shrinks away where it was; with less motion, nothing moves.
+        from PyQt6.QtTest import QTest
+
+        window = self.window
+        for _ in range(3):
+            window._new_tab(url="about:blank")
+        self.settle(len(window.tabs))
+        self.wait(
+            lambda: self.js("document.documentElement.classList.contains('motion')")
+        )
+        self.js(
+            "window.__moves = []; const original = Element.prototype.animate;"
+            " Element.prototype.animate = function (frames, options) {"
+            " window.__moves.push([this.className, JSON.stringify(frames),"
+            " options.duration]); return original.call(this, frames, options); }; true"
+        )
+        moved = (
+            "window.__moves.filter(m => m[0].split(' ').includes('tab')"
+            " && m[1].includes('translate'))"
+        )
+        window._close_tab(1)
+        self.wait(lambda: len(self.js(moved)) > 0)
+        self.assertEqual(self.js(f"{moved}[0][2]"), 190)  # --motion-popover.
+        self.wait(lambda: self.js("window.__moves.some(m => m[0] === 'tab-ghost')"))
+        self.assertEqual(
+            self.js("window.__moves.find(m => m[0] === 'tab-ghost')[2]"), 160
+        )  # --motion-exit.
+        # The ghost is no tab: it doesn't count as one, and goes.
+        self.settle(len(window.tabs))
+        self.wait(lambda: not self.js("!!document.querySelector('.tab-ghost')"))
+        # A tab moved: the others slide.
+        self.js("window.__moves = []; true")
+        first = self.rendered()[0]["id"]
+        self.strip._command({"action": "move", "id": first, "to": 2})
+        self.wait(lambda: len(self.js(moved)) > 0)
+        # Less motion (Motion: Minimal): none.
+        window.config.set("visual_effects", "minimal")
+        window.apply_dark_mode()
+        self.strip.set_light({**self.strip.chrome["light"], "motion": False})
+        self.wait(
+            lambda: not self.js("document.documentElement.classList.contains('motion')")
+        )
+        self.js("window.__moves = []; true")
+        window._close_tab(0)
+        self.settle(len(window.tabs))
+        QTest.qWait(300)
+        self.assertEqual(self.js(f"{moved}.length"), 0)
+        self.assertFalse(self.js("window.__moves.some(m => m[0] === 'tab-ghost')"))
+
+    def test_the_new_tab_button_is_a_real_button_with_a_plus(self):
+        # In side tabs "New tab" read as plain text (design review): a +
+        # icon in a small box, its words, and a hover.
+        from browser.layout_preferences import LayoutPreferences
+
+        preferences = LayoutPreferences()
+        preferences.set_tabs({"position": "left"})
+        self.window.profile_manager.registry.commit_layout(preferences)
+        button = "document.getElementById('new-inline')"
+        self.wait(
+            lambda: self.js(
+                f"!!{button} && {button}.isConnected && !!document.querySelector"
+                "('.strip.vertical') && getComputedStyle("
+                f"{button}.querySelector('.label')).display === 'block'"
+            )
+        )
+        self.assertTrue(self.js(f"!!{button}.querySelector('svg.plus path')"))
+        self.assertEqual(self.js(f"{button}.innerText.trim()"), "New tab")
+        self.assertNotEqual(
+            self.js(
+                f"getComputedStyle({button}.querySelector('.plus')).borderTopWidth"
+            ),
+            "0px",
+        )
 
     def test_tab_right_click_menu_is_an_html_popup(self):
         from PyQt6.QtCore import QPoint

@@ -26,7 +26,16 @@ button:hover:enabled { background: none; border-color: transparent; }
 .scroll, .all-tabs { flex: none; width: 24px; height: 28px; margin-bottom: 4px; display: grid; place-items: center; color: var(--muted); border-radius: 8px; }
 .pos-bottom .scroll { margin: 4px 0 0; }
 .all-tabs { margin: 0; }
-.scroll svg, .all-tabs svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.scroll svg, .all-tabs svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Search tabs: a magnifier along the top; in side tabs, where there is
+   room, a search pill with its words and its key. */
+.all-tabs .label, .all-tabs .key { display: none; }
+.vertical .all-tabs { flex: 1; width: auto; height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 10px;
+  border-radius: var(--radius-control, 10px); background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.vertical .all-tabs .label { display: block; flex: 1; text-align: left; font-size: 12px; }
+.vertical .all-tabs .key { display: block; padding: 1px 5px; border-radius: var(--radius-chip, 6px); border: 1px solid var(--border);
+  font-family: inherit; font-size: 11px; line-height: 1.3; color: var(--muted); white-space: nowrap; }
+.vertical .all-tabs .key:empty { display: none; }
 .scroll:hover:enabled, .all-tabs:hover:enabled { background: var(--soft); color: var(--ink); }
 .scroll:disabled { opacity: .35; }
 .overflowing #new-inline { visibility: hidden; }
@@ -35,7 +44,9 @@ button:hover:enabled { background: none; border-color: transparent; }
 
 /* ---- Tab ---- */
 .tab { position: relative; display: flex; align-items: center; gap: 7px; height: var(--row); padding: 0 8px 0 10px;
-  flex: 0 1 var(--tab-max); min-width: var(--tab-min); max-width: var(--tab-max); color: var(--muted); cursor: default;
+  flex: 0 1 var(--tab-max); min-width: var(--tab-min); max-width: var(--tab-max); cursor: default;
+  /* At least 4.5:1 on the strip (tab_strip.inactive_ink). */
+  color: var(--tab-ink, var(--muted));
   outline: none; transition: background .12s, color .12s; }
 .overflow-scroll .tab, .overflow-wrap .tab { flex: 0 0 var(--tab-max); }
 /* Many tabs share the row, shrinking evenly (titles as wide as they can be)
@@ -133,21 +144,20 @@ button:hover:enabled { background: none; border-color: transparent; }
 .tab.split { outline: 1.5px solid color-mix(in srgb, var(--tab-accent) 70%, transparent); outline-offset: -3px; }
 .pos-bottom .tab.grouped { --group-line: inset 0 2px 0 var(--group); }
 .vertical .tab.grouped { --group-line: inset 3px 0 0 var(--group); margin-left: 8px; width: calc(100% - 8px); }
-/* Side tabs: a group's tabs sit on a tint of its colour under its name, and
-   a gap closes the group after its last tab, so the tabs below read as
-   outside it (a group of one looked as if it held the four tabs under it:
-   power review, round 12). */
-.vertical .tab.grouped:not(.active) { background: color-mix(in srgb, var(--group) 10%, transparent); }
-.vertical .tab.grouped:not(.active):hover { background: color-mix(in srgb, var(--group) 18%, transparent); }
+/* Side tabs: a group's tabs carry a 3 px rail of its colour under its name
+   (only the rail: a tinted fill was a second "selected" look beside the
+   current tab's: design review), and a gap closes the group after its last
+   tab, so the tabs below read as outside it (a group of one looked as if it
+   held the four tabs under it: power review, round 12). */
 .vertical .tab.group-end { margin-bottom: 8px; }
-/* In the dark the current tab also has a line in the accent colour on its
-   outer edge (the selected tab barely stood out in dark mode: everyday
-   review, round 8). It rides on --group-line, which every look's current
-   tab draws first, after the group's own colour. */
+/* One "selected" look: the current tab raised (its own fill, or Lumen's lit
+   capsule, and the first elevation), never an accent line or glow beside a
+   group's colour (two selected looks competed: design review). In the dark
+   it is raised the more (the selected tab barely stood out there: everyday
+   review, round 8). Its shadows still start with --group-line. */
 .tab { --current-line: 0 0 transparent; }
-:root.native-dark .tab.active { --current-line: inset 0 2px 0 var(--tab-accent); }
-:root.native-dark .pos-bottom .tab.active { --current-line: inset 0 -2px 0 var(--tab-accent); }
-:root.native-dark .vertical .tab.active { --current-line: inset 3px 0 0 var(--tab-accent); }
+.tab.active { --current-line: var(--elevation-1, 0 1px 2px rgb(0 0 0 / 8%)); }
+:root.native-dark .vertical .tab.active:not(:is(.style-underline, .style-minimal) *) { background: color-mix(in srgb, var(--ink) 12%, transparent); }
 .tab.active { --group-line: 0 0 transparent, var(--current-line); }
 .tab.active.grouped { --group-line: inset 0 -2px 0 var(--group), var(--current-line); }
 .pos-bottom .tab.active.grouped { --group-line: inset 0 2px 0 var(--group), var(--current-line); }
@@ -172,21 +182,36 @@ button:hover:enabled { background: none; border-color: transparent; }
 .pos-bottom .group-chip { margin: 5px 3px 0; }
 .style-pill.horizontal .group-chip { margin-bottom: 0; }
 /* The group's name as typed ("OSes" read "OSES": power review, round 12). */
-.vertical .group-chip { margin: 6px 0 2px; height: 24px; justify-content: flex-start; max-width: none; background: none; border: 0; color: var(--group); padding: 0 6px; font-size: 12px; }
-.vertical .group-chip::before { content: "▾"; font-size: 10px; width: auto; height: auto; border-radius: 0; background: none; }
+/* Side tabs: the group's name at 12 px semibold in its colour (80%), after a
+   12 px chevron that turns when the group folds (an 8 px ▾ read as a speck:
+   design review). */
+.vertical .group-chip { margin: 6px 0 2px; height: 24px; justify-content: flex-start; max-width: none; background: none; border: 0;
+  color: color-mix(in srgb, var(--group) 80%, var(--ink)); padding: 0 6px; font-size: 12px; font-weight: 600; }
+.vertical .group-chip::before { content: none; }
 .vertical .group-chip::after { content: none; }
-.vertical .group-chip[aria-expanded="false"]::before { content: "▸"; }
+.group-chip .chevron { display: none; }
+.vertical .group-chip .chevron { display: block; flex: none; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.2;
+  stroke-linecap: round; stroke-linejoin: round; transition: transform var(--motion-micro, 120ms) var(--ease-enter, ease); }
+.vertical .group-chip[aria-expanded="false"] .chevron { transform: rotate(-90deg); }
 .group-count { background: #fff3; border-radius: 6px; padding: 0 5px; font-size: 10.5px; }
 .vertical .group-count { background: var(--soft); color: var(--muted); }
 .group-chip:hover:enabled { background: color-mix(in srgb, var(--group) 34%, transparent); border-color: var(--group); filter: none; }
 .vertical .group-chip:hover:enabled { background: var(--soft); filter: none; }
 
 /* ---- New tab, drag feedback ---- */
-.new-tab { flex: none; width: 28px; height: 28px; margin: 0 2px 4px; display: grid; place-items: center; font-size: 19px; font-weight: 400; color: var(--muted); border-radius: 8px; }
+.new-tab { flex: none; width: 28px; height: 28px; margin: 0 2px 4px; display: grid; place-items: center; font-size: 19px; font-weight: 400; color: var(--muted); border-radius: 8px;
+  transition: background-color var(--motion-micro, 120ms), color var(--motion-micro, 120ms); }
+.new-tab .plus { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.new-tab .label { display: none; }
 .pos-bottom .new-tab { margin: 4px 2px 0; }
 .style-pill.horizontal .new-tab { margin: 0 2px; }
-.vertical .new-tab { display: flex; align-items: center; width: 100%; height: var(--row); justify-content: flex-start; padding-left: 12px; margin: 2px 0 0; }
-.vertical .new-tab::after { content: "New tab"; font-size: 12.5px; margin-left: 10px; }
+/* Side tabs: a row like a tab's, its + in a small rounded box, its words. */
+.vertical .new-tab { display: flex; align-items: center; gap: 10px; width: 100%; height: var(--row); justify-content: flex-start;
+  padding-left: 8px; margin: 2px 0 0; border-radius: var(--radius-control, 10px); font-size: 12.5px; }
+.vertical .new-tab .plus { box-sizing: border-box; width: 22px; height: 22px; padding: 3px; border-radius: var(--radius-chip, 6px);
+  border: 1px solid var(--border); }
+.vertical .new-tab .label { display: block; }
+.vertical .new-tab:hover:enabled .plus { border-color: var(--tab-accent); color: var(--tab-accent); }
 .new-tab:hover:enabled { background: var(--soft); color: var(--ink); }
 .tab.dragging { opacity: .45; }
 .group-chip.drop-into { outline: 2px solid var(--tab-accent); outline-offset: 2px; }
@@ -231,8 +256,7 @@ button:hover:enabled { background: none; border-color: transparent; }
 :root.glass .tab.active { color: var(--ink);
   background: linear-gradient(180deg, var(--glass-top), var(--glass-low));
   border-color: var(--glass-edge); backdrop-filter: blur(10px) saturate(180%);
-  box-shadow: var(--group-line), inset 0 1px 0 var(--glass-shine),
-    inset 0 -8px 14px -10px color-mix(in srgb, var(--glow) 70%, transparent), 0 4px 14px var(--glass-shade); }
+  box-shadow: var(--group-line), inset 0 1px 0 var(--glass-shine), 0 4px 14px var(--glass-shade); }
 :root.glass .tab:active { transform: scale(.97); }
 :root.glass .tab.grouped { box-shadow: var(--group-line); }
 :root.glass .new-tab { margin: 0 2px; border-radius: 50%; }
@@ -298,7 +322,7 @@ html.lumen:not(.native-dark) { --lit: rgb(255 255 255 / .82); --lit-low: rgb(255
 /* Every horizontal style becomes a capsule; the light behind the current
    one (#lit) glides from tab to tab. */
 html.lumen .tabs { position: relative; }
-html.lumen .tab { z-index: 1; font-weight: 500; color: color-mix(in srgb, var(--ink) 74%, transparent);
+html.lumen .tab { z-index: 1; font-weight: 500; color: var(--tab-ink, color-mix(in srgb, var(--ink) 74%, transparent));
   transition: background-color .14s, color .14s, transform .24s var(--stride); }
 html.lumen .strip.horizontal .tab { border-radius: calc(var(--row) / 2); }
 html.lumen .strip.vertical .tab { border-radius: 11px; }
@@ -331,3 +355,28 @@ html.lumen.motion .tab.entering { animation: tab-in .34s var(--stride); }
   stroke-linecap: round; stroke-linejoin: round; }
 .favicon.glyph.steed { color: var(--tab-accent); }
 .favicon.glyph.site { color: var(--muted); }
+
+/* ---- Side tabs as a rail of site icons: dragged narrower than 120 px they
+   snap to 56 (tab_appearance.RAIL_WIDTH), each tab its icon alone (its name
+   in the hover card), a group a short bar of its colour (design review: no
+   icon-only mode). ---- */
+.strip.vertical { container: strip / inline-size; }
+@container strip (max-width: 80px) {
+  .vertical .tab, .vertical .tab.grouped { justify-content: center; gap: 0; padding: 0; margin-left: 0; width: 100%; min-width: 0; }
+  .vertical .tab .title, .vertical .tab .close, .vertical .tab .audio { display: none; }
+  .vertical .group-chip { justify-content: center; height: 14px; margin: 4px 0 2px; padding: 0; font-size: 0; }
+  .vertical .group-chip .chevron { display: none; }
+  .vertical .group-chip::before, .vertical .group-chip[aria-expanded="false"]::before { content: ""; width: 20px; height: 4px;
+    border-radius: 999px; background: var(--group); }
+  .vertical .group-chip .group-count { display: none; }
+  .vertical .pinned-row { justify-content: center; }
+  .vertical .new-tab { justify-content: center; padding: 0; }
+  .vertical .new-tab .label { display: none; }
+  .vertical .tail { flex-direction: column; gap: 4px; }
+  .vertical .count { display: none; }
+  .vertical .all-tabs { flex: none; width: 32px; padding: 0; justify-content: center; }
+  .vertical .all-tabs .label, .vertical .all-tabs .key { display: none; }
+}
+
+/* A tab that closed, shrinking away where it was (tabs.js: slide). */
+.tab-ghost { z-index: 0; display: flex; align-items: center; box-sizing: border-box; overflow: hidden; }
