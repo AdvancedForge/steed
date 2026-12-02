@@ -2077,6 +2077,10 @@ class BrowserWindow(QMainWindow):
 
         self.page_access_bar = PageAccessBar(self)
         layout.addWidget(self.page_access_bar)
+        from ui.keyword_bar import KeywordSearchBar
+
+        self.keyword_bar = KeywordSearchBar(self)
+        layout.addWidget(self.keyword_bar)
         from ui.passkey_prompt import PasskeyBar
 
         self.passkey_bar = PasskeyBar(self)
@@ -2630,6 +2634,7 @@ class BrowserWindow(QMainWindow):
             getattr(self, "passkey_bar", None),
             getattr(self, "store_bar", None),
             getattr(self, "page_access_bar", None),
+            getattr(self, "keyword_bar", None),
         ):
             if bar is not None:
                 bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
@@ -6090,6 +6095,7 @@ class BrowserWindow(QMainWindow):
         self.handoff_bar.tab_changed()
         self.store_bar.update_for(self.tabs[index].url())
         self.page_access_bar.update_for(self.tabs[index].url())
+        self.keyword_bar.update_for(self.tabs[index])
         self._fit_bookmarks_bar()
         self.passkey_bar.tab_changed(self.tabs[index])
         if (
@@ -6644,9 +6650,29 @@ class BrowserWindow(QMainWindow):
         self._settings_maybe_unused()
         if getattr(tab, "agent_panel", False):
             self._return_agent_sidebar(tab)
-        self.navigation.navigate(tab, self._text_to_qurl(url_text))
+        target = self._text_to_qurl(url_text)
+        # A keyword search ("w steed"): its page is looked at once it loads,
+        # and a bar offers the web if it found nothing (ui/keyword_bar.py).
+        tab.keyword_search = self._keyword_search(url_text, target)
+        self.navigation.navigate(tab, target)
         self._update_page_actions()
         self._update_zoom()
+
+    def _keyword_search(self, url_text, target):
+        """(the keyword's site name, the words searched) when url_text is a
+        keyword search of a site, not of the web itself ("g", "ddg")."""
+        from browser import search_keywords
+
+        matched = search_keywords.match(url_text, self.config)
+        if matched is None:
+            return None
+        host = target.host().lower().removeprefix("www.")
+        engine = QUrl(self.config.get("search_engine", DEFAULT_SEARCH_ENGINE)).host()
+        if host == engine.lower().removeprefix("www.") or any(
+            host.startswith(key + ".") for key in SEARCH_NAMES
+        ):
+            return None
+        return matched[1], matched[2]
 
     def _text_to_qurl(self, url_text: str) -> QUrl:
         from browser import search_keywords
@@ -8805,6 +8831,7 @@ class BrowserWindow(QMainWindow):
             self._agents_follow_page()
             self.store_bar.update_for(url)
             self.page_access_bar.update_for(url)
+            self.keyword_bar.update_for(tab)
             self._fit_bookmarks_bar()
             self._update_history_buttons()
             # History can commit just after the address changes.
@@ -8878,6 +8905,7 @@ class BrowserWindow(QMainWindow):
         tab.load_progress = 0
         tab.site_answered = False  # Until a load fails with the site's own page.
         tab.load_error = False  # Until it fails (_load_failed).
+        self.keyword_bar.loading(tab)
         tab.cosmetic_early = False  # Ads hidden once the page shows, not at its end.
         self._clear_crash_panel(tab)
         self._navigation_event(tab, "onBeforeNavigate")
@@ -9326,6 +9354,10 @@ class BrowserWindow(QMainWindow):
                 ),
                 world=webengine.STEED_WORLD,
             )
+        # A keyword search's page: a bar offers the web if it found nothing.
+        searched, tab.keyword_search = getattr(tab, "keyword_search", None), None
+        if ok and searched:
+            self.keyword_bar.check(tab, *searched)
         if ok and getattr(self, "_lumen", False):
             self._read_theme_color(tab)
         if ok and tab is self._current_browser_tab():

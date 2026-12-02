@@ -273,6 +273,14 @@ class BrowserTests(unittest.TestCase):
                         b' href="/icon.png"></head><body>Icon</body></html>'
                     )
                     content_type = "text/html"
+                elif self.path.startswith("/wiki-search"):
+                    # A site's search that found nothing (MediaWiki's mark).
+                    payload = (
+                        b"<html><head><title>Search results</title></head><body>"
+                        b'<main><p class="mw-search-nonefound">There were no results'
+                        b" matching the query.</p></main></body></html>"
+                    )
+                    content_type = "text/html"
                 elif self.path == "/file":
                     payload = b"verified-download\n" * 4096
                     content_type = "application/octet-stream"
@@ -478,6 +486,53 @@ class BrowserTests(unittest.TestCase):
         self.wait_for(lambda: tab.title() == "With icon" and not tab.is_loading)
         self.assertEqual(bar.site_kind, "unlocked")
         self.assertEqual(field.quiet_prefix, 0)
+
+    def test_a_keyword_search_that_finds_nothing_offers_the_web(self):
+        # Everyday review, round 13: "w Sony WH-1000XM6" went to Wikipedia's
+        # search, which found nothing and "corrected" it to car articles,
+        # with no way on. A quiet bar offers the web search instead.
+        window, bar = self.window, self.window.keyword_bar
+        window.config.set(
+            "search_keywords",
+            {
+                "wk": ["Local wiki", self.origin + "/wiki-search?search={q}"],
+                "wf": ["Found wiki", self.origin + "/with-icon?search={q}"],
+            },
+        )
+        # The web's search engine elsewhere than the site searched.
+        engine = self.origin.replace("127.0.0.1", "localhost") + "/web?q="
+        window.config.set("search_engine", engine)
+        tab = window.tabs[window.current_tab_index]
+        window._navigate_tab_to_url(tab, "wk Sony WH-1000XM6")
+        self.wait_for(lambda: tab.url().path() == "/wiki-search" and not tab.is_loading)
+        self.wait_for(lambda: not bar.isHidden())
+        self.assertEqual(
+            bar.label.text(), "Local wiki found no match for “Sony WH-1000XM6”."
+        )
+        # The page changing its own address in place (Wikipedia adds "&ns0=1"
+        # once loaded) keeps it.
+        self.javascript("history.replaceState(null, '', location.href + '&ns0=1'); 1")
+        self.wait_for(lambda: tab.url().query().endswith("ns0=1"))
+        self.assertFalse(bar.isHidden())
+        # Another tab and back: it belongs to that page.
+        window._new_tab(self.local_page)
+        self.assertTrue(bar.isHidden())
+        window._switch_tab(window.tabs.index(tab))
+        self.assertFalse(bar.isHidden())
+        bar.web.click()  # The web search, for the same words, in this tab.
+        self.wait_for(lambda: tab.url().path() == "/web" and not tab.is_loading)
+        self.assertEqual(tab.url().query(), "q=Sony WH-1000XM6")
+        self.assertTrue(bar.isHidden())
+        # A search that found something, or an address typed: no bar.
+        window._navigate_tab_to_url(tab, "wf horse")
+        self.wait_for(lambda: tab.url().path() == "/with-icon" and not tab.is_loading)
+        window._navigate_tab_to_url(tab, self.origin + "/wiki-search?search=x")
+        self.wait_for(lambda: tab.url().path() == "/wiki-search" and not tab.is_loading)
+        self.wait_for(lambda: tab.title() == "Search results")
+        deadline = time.monotonic() + 1
+        while time.monotonic() < deadline:
+            self.app.processEvents()
+        self.assertTrue(bar.isHidden())
 
     def test_closed_tab_profile_isolation(self):
         self.window._new_tab(self.local_page)

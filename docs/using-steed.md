@@ -1387,6 +1387,15 @@ goes; up to 50), changes one (select it, edit it below, **Save Keyword**; a
 built-in one you change becomes yours) and removes one, built-in ones too
 (**Bring Back Steed's Keywords** restores those).
 
+A site's search that finds nothing ("No results", "Did you mean", or
+Wikipedia's "Showing results for" another search: `w Sony WH-1000XM6` found
+no article and listed cars) gets a quiet bar above the page: "Wikipedia found
+no match for “…”" with **Search DuckDuckGo** (your search engine), which
+searches the web for the same words in that tab. Nothing changes by itself:
+`w` still goes straight to an article whose title matches, and the bar goes
+with its page (`ui/keyword_bar.py`). Keywords that search the web themselves
+(`g`, `ddg`) never show it.
+
 Typing the start of a site you visit or bookmarked fills in the rest of its
 name, selected, so Enter goes there; keep typing to override it or press
 Backspace or Delete to drop it. Sites you visit come first, ranked by how many
