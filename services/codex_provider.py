@@ -74,12 +74,25 @@ def calling_steed(server):
     printed a tool's whole answer (text(r)), which escapes Steed's answer a
     second time: a page's rest read 13,220 characters for 6,576 of answer."""
     name = f"tools.mcp__{server}__steed_"
+    # Round 13 (ai): Codex guessed the arguments of the tools it was not
+    # shown (6 refused calls in two turns, 3 with a request_id the tool
+    # doesn't take) and listed all of them once (23,889 bytes, carried in
+    # the next requests): about 110k of 333k tokens and 25 s. Their exact
+    # shapes cost about 170 tokens a request.
     return (
         f" Steed's tools are {name}<name, dots as underscores>: call them"
-        " directly, without looking them up. To read on in a page:"
+        " directly, without looking them up, with these arguments (only"
+        " read_tab, request_control and their status take request_id):"
         f" {name}browser_read_tab({{request_id: <a new id>, url: <its address>,"
-        " offset: <the offset you were given>}). Print an answer as"
-        " text(r.content[0].text): the whole result is twice the size."
+        " offset: <the offset you were given>}) (url and offset to read on);"
+        " browser_request_control({request_id}), browser_control_status"
+        "({request_id}), browser_tabs({}), session_adopt({tab_id});"
+        " grant_request({scope}), session_open({profile}), session_navigate"
+        "({session_id, url}), page_inspect({session_id, find}), page_navigate"
+        "({session_id, snapshot_id, target_id}), page_act({session_id,"
+        " snapshot_id, target_id, operation}), page_fill({session_id,"
+        " snapshot_id, fields}). Print an answer as text(r.content[0].text):"
+        " the whole result is twice the size."
     )
 
 

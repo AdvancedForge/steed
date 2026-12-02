@@ -1129,7 +1129,14 @@ Codex is also told how its own code calls Steed's tools in that chat
 (`tools.mcp__steed_…__steed_browser_read_tab({request_id, url, offset})`):
 round 9's Codex spent a whole model call on each page question that read on
 just listing its tools to find that name (18,079 of a turn's 59,358 input
-tokens; 20,702 of 68,391). It is told to print a tool's answer as
+tokens; 20,702 of 68,391). Since round 14 it is told the exact arguments of
+the dozen tools a browsing chat uses (read_tab, request_control and their
+status, tabs, session_adopt, grant_request, session_open, session_navigate,
+page_inspect, page_navigate, page_act, page_fill; only the first ones take a
+`request_id`): round 13's Codex guessed them, six refused calls in two turns
+(three with a `request_id` the tool doesn't take) and one listing of all its
+tools, about 110k of the turns' 333k tokens and 25 s, for about 170 tokens a
+request. It is told to print a tool's answer as
 `text(r.content[0].text)`: printing the whole result escaped Steed's answer a
 second time (the rest of a PCMag page was 13,220 characters for 6,576 of
 answer, carried in every later call of the chat).
