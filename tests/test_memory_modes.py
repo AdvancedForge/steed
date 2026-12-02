@@ -286,12 +286,16 @@ class MemoryModeTests(unittest.TestCase):
         # "0 frozen and 0 unloaded" a minute after opening tabs reads as
         # not yet, not as not working.
         for mode, said in (
-            ("balanced", "Tabs you leave in the background unload after 4 hours."),
-            ("performance", "Background tabs stay loaded."),
+            (
+                "balanced",
+                "Balanced: tabs you leave in the background unload after 4 hours.",
+            ),
+            ("performance", "Performance: background tabs stay loaded."),
             (
                 "saver",
-                "Tabs you leave in the background freeze after 2 minutes and "
-                "unload after 15 minutes.",
+                "Memory saver: tabs you leave in the background freeze after 2 "
+                "minutes and unload after 15 minutes. To keep one tab running, "
+                "right-click it and choose Keep This Tab Loaded.",
             ),
         ):
             send("mode", mode=mode)
@@ -316,19 +320,17 @@ class MemoryModeTests(unittest.TestCase):
 
         self.wait(figures)
         text = shown[-1]
-        for plain in ("running", "unloaded to save memory"):
+        for plain in ("running", "frozen", "unloaded"):
             self.assertIn(plain, text)
-        # What sign-in sharing copies, so it doesn't read as copying logins.
-        self.assertIn(
-            "Copying Global's sign-ins (cookies, not passwords) to your other profiles",
-            text,
-        )
+        # A new install shares no sign-ins, and the card says so.
+        self.assertIn("Sign-in sharing", text)
+        self.assertNotIn("Copying Global's sign-ins", text)
         # The sign-in sharing settings say what they are for in plain words,
         # not how the web engine works inside ("Why cookie helpers: the web
         # engine can't list…" read as internals to a power user).
         options = []
         page.surface.page.runJavaScript(
-            "document.getElementById('options').innerText", options.append
+            "document.getElementById('options').textContent", options.append
         )
         self.wait(lambda: options)
         self.assertIn("Sharing your Global profile's sign-ins", options[0])
@@ -336,19 +338,16 @@ class MemoryModeTests(unittest.TestCase):
             self.assertNotIn(inside, options[0] + text)
         for jargon in ("awake", "inspector", " / "):
             self.assertNotIn(jargon, text)
-        # Beside the figures, a line each on what frozen and unloaded mean.
+        # Opened from the tabs figure: what frozen and unloaded mean.
         states = []
         page.surface.page.runJavaScript(
-            "document.getElementById('states').innerText", states.append
+            "document.querySelector('[data-key=tabs] p').textContent", states.append
         )
         self.wait(lambda: states)
         self.assertIn("Frozen", states[0])
         self.assertIn("still in memory", states[0])
         self.assertIn("Unloaded", states[0])
         self.assertIn("loads again when you select it", states[0])
-        self.assertIn(
-            "sign-in cookies into your other profiles, never passwords", states[0]
-        )
         usage = memory_modes.usage([self.window])
         self.assertTrue(usage["available"])
         self.assertGreater(usage["total_mb"], 0)
@@ -359,6 +358,123 @@ class MemoryModeTests(unittest.TestCase):
             {"context": "forged", "sequence": 99, "action": "mode", "mode": "balanced"}
         )
         self.assertEqual(memory_modes.values(self.config), before)
+
+    def test_memory_page_says_when_sign_in_sharing_is_off(self):
+        # Sharing off and only the Global profile: its helper reads cookies
+        # for the cookie list, and the card said "Copying Global's sign-ins
+        # to your other profiles" (round 8, power).
+        self.config.set("global_cookie_sharing_mode", "off")
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        page = tab.workspace_controller
+        self.wait(lambda: page.surface.ready)
+
+        def card():
+            page.publish()
+            out = []
+            # Its details too, which open on click.
+            page.surface.page.runJavaScript(
+                "document.getElementById('usage').textContent", out.append
+            )
+            self.wait(lambda: out)
+            return out[0] or ""
+
+        self.wait(lambda: "Sign-in sharing" in card())
+        text = card()
+        self.assertIn("Off", text)
+        self.assertIn("Each profile keeps its own sign-ins: nothing is copied", text)
+        self.assertNotIn("Copying", text)
+        # Sharing on, with no other profile to share with: says so.
+        self.config.set("global_cookie_sharing_mode", "on_switch")
+        self.wait(lambda: "no other profile" in card())
+        # With another profile it copies Global's sign-ins, never passwords.
+        self.window.profile_manager.create_profile("work")
+        self.wait(lambda: "Copying Global's sign-ins" in card())
+        self.assertIn("cookies, not passwords", card())
+
+    def test_memory_page_says_one_short_line_each_and_more_on_click(self):
+        # Paragraphs under every figure and setting were too much to read
+        # (round 8, power and everyday): one short line, the rest on click.
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        page = tab.workspace_controller
+        self.wait(lambda: page.surface.ready)
+
+        def run(script):
+            out = []
+            page.surface.page.runJavaScript(script, out.append)
+            self.wait(lambda: out)
+            return out[0]
+
+        self.wait(lambda: run("document.querySelectorAll('#usage .stat').length") > 3)
+        lines = run(
+            "[...document.querySelectorAll('#usage .stat')].map("
+            "s => (s.querySelector('summary') || s).innerText.replace(/\\n/g, ' '))"
+        )
+        for line in lines:
+            self.assertLessEqual(len(line), 45, line)
+        # What a figure counts opens on click, and stays open through the
+        # page's refreshes.
+        self.assertNotIn("keeps its own sign-ins", run("document.body.innerText"))
+        run("document.querySelector('[data-key=sharing] summary').click()")
+        page.publish()
+        self.wait(lambda: "keeps its own sign-ins" in run("document.body.innerText"))
+        # A setting is its name and its choice; what it does opens on click.
+        options = run("document.getElementById('options').innerText")
+        self.assertIn("Freeze background tabs", options)
+        self.assertNotIn("saving CPU and battery", options)
+        run("document.querySelector('#label-tab_freeze_minutes').click()")
+        self.wait(
+            lambda: (
+                "saving CPU and battery"
+                in run("document.getElementById('options').innerText")
+            )
+        )
+        # Free memory now's paragraph too.
+        self.assertNotIn(
+            "frees a closed command palette", run("document.body.innerText")
+        )
+
+    def test_memory_saver_says_its_timings_and_keeping_a_tab_is_at_hand(self):
+        # "Tabs freeze after 2 minutes and unload after 15, and onboarding
+        # didn't make that clear"; "never freeze this tab" wasn't next to the
+        # tab (round 8, power).
+        from PyQt6.QtCore import QPoint
+
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        page = tab.workspace_controller
+        self.wait(lambda: page.surface.ready)
+        buttons = []
+        page.surface.page.runJavaScript(
+            "[...document.querySelectorAll('#modes button')].map(b => b.innerText)",
+            buttons.append,
+        )
+        self.wait(lambda: buttons)
+        said = " | ".join(buttons[0]).replace("\n", " ")
+        self.assertIn("Memory saver Freeze after 2 min, unload after 15 min", said)
+        self.assertIn("Balanced Unload after 4 hours", said)
+        self.assertIn("Performance Tabs stay loaded", said)
+
+        def tab_menu():
+            with patch.object(self.window, "_show_html_menu") as shown:
+                self.window._show_tab_menu(0, QPoint(10, 10))
+            menu = shown.call_args.args[0]
+            more = next(a.menu() for a in menu.actions() if a.text() == "More")
+            return [a.text() for a in menu.actions()], [
+                a.text() for a in more.actions()
+            ]
+
+        # Balanced unloads after hours: one level down, under More.
+        memory_modes.apply_mode(self.config, "balanced")
+        self.changed()
+        top, more = tab_menu()
+        self.assertNotIn("Keep This Tab Loaded", top)
+        self.assertIn("Keep This Tab Loaded", more)
+        # Memory saver freezes within minutes: on the tab's own menu.
+        memory_modes.apply_mode(self.config, "saver")
+        self.changed()
+        top, more = tab_menu()
+        self.assertIn("Keep This Tab Loaded", top)
+        self.assertNotIn("Keep This Tab Loaded", more)
+        self.assertEqual(memory_modes.short_schedule(self.window._memory)[:6], "Freeze")
 
     def test_shift_escape_opens_the_memory_page(self):
         # Chrome's task manager key, from the page or the address bar.
@@ -619,9 +735,17 @@ class MemoryModeTests(unittest.TestCase):
         shown = self.page_text(page, "usage")
         for figure in ("1060 MB", "300 MB", "140 MB", "400 MB", "20 MB", "200 MB"):
             self.assertIn(figure, shown)
-        self.assertIn("background work, without a tab, in 1 process", shown)
-        self.assertIn("Browser helpers, in 2 processes", shown)
-        self.assertIn("Claude Code: 1 program Steed started", shown)
+        self.assertIn("Background work", shown)
+        self.assertIn("Browser helpers", shown)
+        # How many processes each counts opens on click.
+        said = []
+        page.surface.page.runJavaScript(
+            "document.getElementById('usage').textContent", said.append
+        )
+        self.wait(lambda: said)
+        self.assertIn("background work without a tab, in 1 process", said[0])
+        self.assertIn("helpers, in 2 processes", said[0])
+        self.assertIn("1 program Steed started", said[0])
 
     def test_a_sites_worker_left_after_unloading_is_counted_apart(self):
         # Seconds after unloading 12 tabs, Steed "still used 2.6 GB": sites'

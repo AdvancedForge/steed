@@ -3,20 +3,20 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-{{NONCE}}'; style-src 'nonce-{{NONCE}}'; connect-src 'none'; img-src 'none'; font-src 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Steed · Memory</title><style nonce="{{NONCE}}">{{STYLE}}{{EXTRA_STYLE}}</style></head>
 <body><main class="memory-shell">
-<header><h1>Memory &amp; performance</h1><p>Use less memory, or more for a smoother experience. Pick a mode, then adjust any setting.</p></header>
+<header><h1>Memory &amp; performance</h1><p>Pick a mode, then change any setting below.</p></header>
 <div id="error" role="alert" hidden></div><div id="notice" role="status" hidden></div>
 <p id="pressure" class="pressure" role="status" hidden></p>
 <section aria-labelledby="mode-heading"><h2 id="mode-heading">Mode</h2>
 <div id="modes" class="axis" role="radiogroup" aria-label="Memory mode"></div>
 <p class="axis-ends"><span>Least memory</span><span>Smoothest</span></p>
+<p id="schedule" class="hint schedule"></p>
 <p id="custom" class="hint" hidden>Custom: your settings below differ from every mode.</p></section>
 <section aria-labelledby="usage-heading"><h2 id="usage-heading">Right now</h2>
 <div id="usage" class="usage"></div>
-<p id="schedule" class="hint"></p>
-<dl id="states" class="states"><dt>Frozen</dt><dd>Paused in the background but still in memory: it comes back at once when you select it.</dd><dt>Unloaded</dt><dd>Closed to free its memory: the page loads again when you select it.</dd><dt>Sign-in sharing</dt><dd>Hidden pages that copy your Global profile's sign-in cookies into your other profiles, never passwords, when you share them (Settings → Privacy &amp; security).</dd></dl>
+
 <h3 id="heavy-heading" hidden>Tabs using the most</h3>
 <ol id="heavy" class="heavy" aria-labelledby="heavy-heading"></ol>
 <div class="actions"><button id="free" class="primary">Free memory now</button></div>
-<p class="hint">Unloads every tab in the background except those playing sound, shared with an agent, loading or kept loaded; each reloads when you select it. Also rests sign-in sharing when it is idle, frees a closed command palette and gives freed memory back to the system. Memory Steed's processes share is split between them, so the figures add up; tabs of one site may share a process, and are listed together.</p></section>
+<details id="free-more" class="more"><summary>What it does</summary><p class="hint">Unloads every tab in the background except those playing sound, shared with an agent, loading or kept loaded; each reloads when you select it. Also rests sign-in sharing when it is idle, frees a closed command palette and gives freed memory back to the system.</p></details></section>
 <section aria-labelledby="options-heading"><h2 id="options-heading">Settings</h2><div id="options"></div></section>
 </main><script nonce="{{NONCE}}">{{CHANNEL}}</script><script nonce="{{NONCE}}">"use strict"; const STEED_GENERATION = "{{GENERATION}}"; {{SCRIPT}}</script></body></html>

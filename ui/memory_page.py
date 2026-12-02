@@ -79,7 +79,13 @@ class MemoryPage(QWidget):
                 "ack": self.sequence,
                 "mode": memory_modes.mode(self.config),
                 "modes": [
-                    {"id": name, "label": memory_modes.MODE_LABELS[name]}
+                    {
+                        "id": name,
+                        "label": memory_modes.MODE_LABELS[name],
+                        "about": memory_modes.short_schedule(
+                            {**values, **memory_modes.preset(name)}
+                        ),
+                    }
                     for name in memory_modes.MODES
                 ],
                 "options": [
@@ -97,7 +103,8 @@ class MemoryPage(QWidget):
                     for key, spec in memory_modes.OPTIMIZATIONS.items()
                 ],
                 "usage": memory_modes.usage(self.windows()),
-                "schedule": memory_modes.schedule(memory_modes.effective(self.config)),
+                "sharing": self._sharing(),
+                "schedule": self._schedule(values),
                 "pressure": {
                     "low": memory_modes.monitor().low,
                     "available": None
@@ -113,6 +120,39 @@ class MemoryPage(QWidget):
             },
             force=True,
         )
+
+    def _schedule(self, values):
+        """Which mode is in force and when it freezes and unloads background
+        tabs, and how to keep one tab loaded when they go soon."""
+        current = memory_modes.effective(self.config)
+        if values["auto_saver"] and memory_modes.monitor().low:
+            name = "Memory saver, while memory is low"
+        else:
+            name = memory_modes.MODE_LABELS[memory_modes.mode(self.config)]
+        said = memory_modes.schedule(current)
+        said = f"{name}: {said[0].lower()}{said[1:]}"
+        if memory_modes.tabs_go_soon(current):
+            said += (
+                " To keep one tab running, right-click it and choose Keep This"
+                " Tab Loaded."
+            )
+        return said
+
+    def _sharing(self):
+        """Whether sign-in sharing copies anything now: on (Global's sign-ins
+        go to other profiles, or to sites chosen from the cookie list), and
+        how many profiles besides Global there are. Its hidden helpers run
+        for the cookie list too, so their count alone said "Copying Global's
+        sign-ins" with sharing off and no other profile."""
+        manager = self.window.profile_manager
+        registry = manager.registry
+        sites = any(state.get("opt_in") for state in registry.sharing.states.values())
+        others = [name for name in manager.list_profiles() if name != "global"]
+        return {
+            "on": bool(others) and (not registry.sharing_off() or sites),
+            "mode_off": registry.sharing_off(),
+            "profiles": len(others),
+        }
 
     def _changed(self):
         """Every window and the process-wide policies follow the new values."""

@@ -57,6 +57,7 @@ from services.start_pages import (
     page_name,
     profile_title,
     workspace_name,
+    workspace_section,
 )
 from ui import media_controls
 from ui.address_bar import AddressBar
@@ -69,7 +70,6 @@ from ui.chrome_style import (
 )
 from ui.devtools import DevToolsHost, DevToolsUnavailable
 from ui.find_bar import FindBar
-from ui.layout_dialog import LayoutDialog
 from ui.media_dialog import DesktopMediaDialog
 from ui.prompts import InputDialog as QInputDialog
 from ui.prompts import MessageBox as QMessageBox
@@ -771,7 +771,6 @@ class BrowserWindow(QMainWindow):
         self.apply_dark_mode()
         # Manual layout is presentation only and is shared by every window.
         self.layout_preferences = preferences_from_config(self.config)
-        self._layout_editing = False
         self.apply_layout(self.layout_preferences)
         self.show_shortcut_keys()
         self.profile_manager.registry.layout_changed.connect(self._layout_committed)
@@ -2678,38 +2677,12 @@ class BrowserWindow(QMainWindow):
                 position += 1
 
     def _open_layout_settings(self):
-        return self._open_management("layout")
-
-    def _layout_controller(self):
-        if self._layout_editing:
-            raise ValueError("Finish the open layout editor first.")
-        saved = preferences_from_config(self.config)
-        dialog = LayoutDialog(saved, self)
-        dialog.layout_changed.connect(self.apply_layout)
-        self._layout_editing = True
-
-        def finish(result):
-            try:
-                if result == QDialog.DialogCode.Accepted:
-                    self.profile_manager.registry.commit_layout(
-                        dialog.preferences, base=saved
-                    )
-            except LayoutConflict:
-                QMessageBox.warning(
-                    self,
-                    "Layout changed in another window",
-                    "Your settings were not saved because another window changed the same setting. Reopen Layout Settings to try again.",
-                )
-            finally:
-                self._layout_editing = False
-                self.apply_layout(preferences_from_config(self.config))
-
-        dialog.finished.connect(finish)
-        return dialog
+        """Layout (the address bar's buttons, menus, sidebar, panels) is part
+        of Style: open Style there."""
+        return self._open_page_style(section="layout")
 
     def _layout_committed(self, preferences) -> None:
-        if not self._layout_editing:
-            self.apply_layout(preferences.copy())
+        self.apply_layout(preferences.copy())
 
     def reset_layout(self) -> None:
         """Restore today's appearance and keep the saved layout files."""
@@ -4444,7 +4417,8 @@ class BrowserWindow(QMainWindow):
         current = self.profile_manager.current_profile_name
         for name in self.profile_manager.list_profiles():
             action = menu.addAction(
-                profile_title(name) + (" (this window)" if name == current else "")
+                profile_title(name)
+                + (" (this window's profile)" if name == current else "")
             )
             action.triggered.connect(
                 lambda _=False, n=name: self._pop_out_profile_named(n)
@@ -4951,6 +4925,19 @@ class BrowserWindow(QMainWindow):
         """Open a tab; defer=True waits to load it until it is selected."""
         if not url:
             url = self.config.get("new_tab_page", NEW_TAB) or NEW_TAB
+        section = workspace_section(url)
+        if section:
+            # steed:layout: Style, at its Layout section.
+            opened = self._new_tab(
+                url="steed:" + workspace_name(url),
+                title=title,
+                return_tab=True,
+                index=index,
+                defer=defer,
+                scroll=scroll,
+            )
+            self._show_section(opened, section)
+            return opened if return_tab else None
 
         workspace = workspace_name(url)
         agent_panel = workspace == "agents"
@@ -5789,6 +5776,13 @@ class BrowserWindow(QMainWindow):
         tab.workspace_exit_token = None
         self._take_back_tab(tab)
         workspace = workspace_name(url_text)
+        section = workspace_section(url_text)
+        if section:
+            # steed:layout: Style, at its Layout section.
+            self._navigate_tab_to_url(tab, "steed:" + workspace)
+            if self.tabs:
+                self._show_section(self.tabs[self.current_tab_index], section)
+            return
         if workspace and workspace != "agents":
             existing = next(
                 (t for t in self.tabs if t.workspace_name == workspace), None
@@ -6185,10 +6179,17 @@ class BrowserWindow(QMainWindow):
         tab = self.tabs[index]
         notes = []
         state = webengine.tab_state(tab.page()) if tab.page() is not None else None
+        # Which setting did it, and how to keep a tab running.
         if state == webengine.FROZEN:
-            notes.append("Frozen to save resources; resumes when selected")
+            notes.append(
+                "Frozen by Memory & performance; resumes when selected. "
+                "Right-click: Keep This Tab Loaded"
+            )
         elif state == webengine.UNLOADED:
-            notes.append("Unloaded to save memory; reloads when selected")
+            notes.append(
+                "Unloaded by Memory & performance; reloads when selected. "
+                "Right-click: Keep This Tab Loaded"
+            )
         if getattr(tab, "keep_loaded", False):
             notes.append("Kept loaded")
         if getattr(tab, "pinned", False):
@@ -7048,6 +7049,9 @@ class BrowserWindow(QMainWindow):
             menu.addAction("Certificate…").triggered.connect(
                 lambda: self._show_certificate(name, tab.url().port(443))
             )
+        # How this page is protected, as Firefox's shield says it.
+        for line in self._protection_lines(tab):
+            menu.addAction(line).setEnabled(False)
         menu.addSeparator()
         for key, label in site_settings.LABELS.items():
             text = (
@@ -7120,6 +7124,27 @@ class BrowserWindow(QMainWindow):
         self.site_menu = menu
         field = self.address_bar.address_input
         self._show_html_menu(menu, field.mapToGlobal(field.rect().bottomLeft()))
+
+    def _protection_lines(self, tab):
+        """The site menu's protection lines: ads and trackers blocked on the
+        page (or why none are), and fingerprinting protection when it is on."""
+        blocker = self.adblock
+        if not blocker.applies_now():
+            lines = ["Ad blocking is off"]
+        elif blocker.host_excluded(tab.url().host().lower()):
+            lines = ["Ad blocking is off for this site"]
+        else:
+            count = blocker.blocked_on(tab.url()) or 0
+            lines = [
+                "Nothing blocked on this page"
+                if not count
+                else "1 ad or tracker blocked"
+                if count == 1
+                else f"{count:,} ads and trackers blocked"
+            ]
+        if self.config.get("resist_fingerprinting", False):
+            lines.append("Fingerprinting protection on")
+        return lines
 
     def _show_certificate(self, host, port=443):
         """The site's certificate: who it was issued to and by, and when it
@@ -8732,6 +8757,22 @@ class BrowserWindow(QMainWindow):
             "Unmute Tab" if muted else "Mute Tab",
             lambda: tab in self.tabs and self._toggle_tab_mute(self.tabs.index(tab)),
         )
+
+        def keep_loaded(target):
+            keep = target.addAction(
+                "Keep This Tab Loaded",
+                lambda checked=False: self._set_keep_loaded(tab, checked),
+            )
+            keep.setCheckable(True)
+            keep.setChecked(getattr(tab, "keep_loaded", False))
+
+        # Memory saver freezes background tabs within minutes: keeping one
+        # running is then an everyday choice, beside Mute, not under More.
+        from browser import memory_modes
+
+        keep_here = memory_modes.tabs_go_soon(self._memory)
+        if keep_here:
+            keep_loaded(menu)
         copy = menu.addAction(
             "Copy Link Address",
             lambda: QApplication.clipboard().setText(tab.url().toString()),
@@ -8787,12 +8828,8 @@ class BrowserWindow(QMainWindow):
         menu.addSeparator()
         # Less everyday: one level down, so Close stays in view.
         more = menu.addMenu("More")
-        keep = more.addAction(
-            "Keep This Tab Loaded",
-            lambda checked=False: self._set_keep_loaded(tab, checked),
-        )
-        keep.setCheckable(True)
-        keep.setChecked(getattr(tab, "keep_loaded", False))
+        if not keep_here:
+            keep_loaded(more)
         more.addAction(
             "Save to Reading List", lambda: self.save_to_reading_list(tab)
         ).setEnabled(web)
@@ -8898,9 +8935,6 @@ class BrowserWindow(QMainWindow):
 
     def _commit_tab_width(self, width):
         """Save a dragged side-tab width for every window."""
-        if self._layout_editing:
-            # The open Layout Settings editor owns the next commit.
-            return
         saved = preferences_from_config(self.config)
         edited = saved.copy()
         edited.set_tabs({"vertical_width": width})
@@ -10464,19 +10498,32 @@ class BrowserWindow(QMainWindow):
         if _dialog_only:
             return self.settings_dialog
 
-    def _open_page_style(self):
+    def _open_page_style(self, section=None):
+        """Style; section: a part of it to open at ("layout")."""
         if self._menu_anchor is not None:
             from ui.style_page import StylePage
 
             dialog = QDialog(self)
-            dialog.setWindowTitle("Page Style")
-            page = StylePage(self)
+            dialog.setWindowTitle("Style")
+            page = StylePage(self, section=section)
             QVBoxLayout(dialog).addWidget(page)
             dialog.surface = page.surface
             dialog.finished.connect(lambda _: page.dispose())
             self._present_dialog(dialog, modal=False)
             return dialog
-        return self._new_tab(url="steed:style", return_tab=True)
+        tab = self._new_tab(url="steed:style", return_tab=True)
+        self._show_section(tab, section)
+        return tab
+
+    def _show_section(self, tab, section):
+        """Scroll Steed's page in tab to a part of it (Style's Layout)."""
+        if (
+            section
+            and tab is not None
+            and tab.workspace_name == "style"
+            and hasattr(tab.workspace_controller, "show_section")
+        ):
+            tab.workspace_controller.show_section(section)
 
     def _show_html_menu(self, menu, anchor, *, context=False, beside=None):
         from ui.html_menu import HtmlMenu

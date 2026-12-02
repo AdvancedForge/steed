@@ -55,7 +55,7 @@ class HtmlPageTests(unittest.TestCase):
             $('tab-tab_count').checked = true; $('layout-density').value = 'compact';
             $('save').click(); true""",
         )
-        # The page's one Apply style sets them; there is no second button.
+        # The page's one Save changes sets them; there is no second button.
         self.assertTrue(
             self.value(controller, "!document.getElementById('save-layout')")
         )
@@ -93,7 +93,7 @@ class HtmlPageTests(unittest.TestCase):
         )
 
     def test_apply_style_says_applied_where_you_pressed_it(self):
-        # Scrolled down to your own CSS, Apply style changed the colours
+        # Scrolled down to your own CSS, Save changes changed the colours
         # after a pause, and its "Saved" showed at the top of the page,
         # out of sight; Settings says "Saved." in its bottom bar.
         window, _, controller = self.loaded("style")
@@ -104,12 +104,10 @@ class HtmlPageTests(unittest.TestCase):
             " $('css').value = ':root { --accent: #2ec4b6; }';"
             " $('css').scrollIntoView(); $('save').click(); true",
         )
-        status = "document.querySelector('footer [role=status]')"
+        status = "document.querySelector('footer #notice')"
         self.assertTrue(self.value(controller, f"!!{status}"))
         self.wait_for(
-            lambda: self.value(controller, f"{status}.textContent").startswith(
-                "Applied"
-            )
+            lambda: self.value(controller, f"{status}.textContent").startswith("Saved")
         )
         self.assertFalse(self.value(controller, f"{status}.hidden"))
         self.assertIn(
@@ -205,7 +203,68 @@ class HtmlPageTests(unittest.TestCase):
         )
         footer = self.value(controller, "document.querySelector('footer').innerText")
         self.assertIn("all my profiles", footer)
-        self.assertIn("Tabs & toolbar, which always applies to every profile", footer)
+        self.assertIn("Tabs & toolbar and Layout are always for every profile", footer)
+
+    def test_layout_is_part_of_style_and_its_buttons_say_what_they_do(self):
+        # Appearance was on three pages (Settings → View, Style and Layout),
+        # and Apply style / Reload saved / Reset form were unclear when dark
+        # mode had applied at once (round 8, everyday). Layout is folded into
+        # Style; Settings → View keeps its switches and one link to Style.
+        from ui.management_pages import PAGES
+
+        self.assertNotIn("layout", PAGES)
+        window, tab, controller = self.loaded("settings")
+        view = self.value(
+            controller,
+            "[...document.querySelectorAll('[data-panel=view] .link-card button')]"
+            ".map(b => b.textContent)",
+        )
+        self.assertEqual(view, ["Open Style"])
+        style = window._new_tab(url="steed:layout", return_tab=True)
+        self.assertEqual(style.workspace_name, "style")
+        self.assertEqual(window.address_bar.address_input.text(), "steed:style")
+        page = style.workspace_controller
+        self.wait_for(lambda: page.surface.ready)
+        # Opened at its Layout section, with the address bar's buttons.
+        self.wait_for(
+            lambda: self.value(
+                page,
+                "Math.abs($('layout-section').getBoundingClientRect().top) < 40",
+            )
+        )
+        self.assertGreater(self.value(page, "$('toolbar-list').children.length"), 10)
+        self.assertEqual(
+            self.value(
+                page,
+                "[...document.querySelectorAll('footer .actions button')]"
+                ".map(b => b.textContent)",
+            ),
+            ["Steed's defaults", "Undo changes", "Save changes"],
+        )
+        self.assertIn(
+            "Light or dark changes at once",
+            self.value(page, "$('apply-hint').textContent"),
+        )
+        # An edit says it is unsaved until Save changes.
+        self.assertTrue(self.value(page, "$('dirty').hidden"))
+        self.value(page, "$('show-home').click(); true")
+        self.assertFalse(self.value(page, "$('dirty').hidden"))
+
+    def test_style_says_which_profiles_it_styles(self):
+        # "Whether my Style page accent CSS applies to every profile" (round
+        # 8, power): it names the profile, and what goes further.
+        window, _, controller = self.loaded("style")
+        scope = "$('profile').textContent"
+        self.wait_for(lambda: "Global" in self.value(controller, scope))
+        said = self.value(controller, scope)
+        self.assertIn("Styling the Global profile", said)
+        self.assertIn("apply to Global only", said)
+        self.assertIn("Tabs & toolbar and Layout apply to every profile", said)
+        self.assertNotIn("global", said)
+        self.assertIn(
+            "in this profile",
+            self.value(controller, "document.querySelector('[for=css]').textContent"),
+        )
 
     def test_style_names_the_shortcuts_commands_have_now(self):
         from browser import shortcuts
@@ -545,12 +604,13 @@ class HtmlPageTests(unittest.TestCase):
         dialog.apply()
         self.assertFalse(window.config.dark_mode)
         self.wait_for(lambda: self.value(controller, "$('theme').value") == "light")
-        # The three appearance pages link to each other.
+        # Style links to Settings → View, where the everyday switches are.
         self.value(
-            controller, "document.querySelector('[data-open=layout]').click(); true"
+            controller,
+            "document.querySelector('[data-open=settings_view]').click(); true",
         )
         self.wait_for(
-            lambda: window.tabs[window.current_tab_index].workspace_name == "layout"
+            lambda: window.tabs[window.current_tab_index].workspace_name == "settings"
         )
 
     def test_a_page_is_drawn_at_its_size_before_it_is_shown(self):

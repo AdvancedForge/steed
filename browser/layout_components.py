@@ -14,7 +14,7 @@ PANEL_ACTIONS = {
     "agents": "Agent sidebar",
     "downloads": "Downloads",
     "passwords": "Passwords",
-    "layout_settings": "Layout settings",
+    "layout_settings": "Style and layout",
 }
 TEXT_SIZES = ("normal", "large")
 PANEL_PLACEMENTS = ("top", "bottom")

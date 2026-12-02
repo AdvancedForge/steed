@@ -66,6 +66,33 @@ MAX_LAYOUT_NAME = 48
 # Key used inside the shared browser configuration file.
 CONFIG_KEY = "layout"
 
+# Every address bar button by what it shows, written one way (Style → Layout).
+TOOLBAR_LABELS = {
+    "back": "Back",
+    "forward": "Forward",
+    "reload": "Reload",
+    "home": "Home",
+    "zoom": "Zoom level (when not 100%)",
+    "passwords": "Passwords for this site",
+    "downloads": "Downloads",
+    "media": "Media controls (while something plays)",
+    "extensions": "Extensions",
+    "profile": "Profile (with more than one)",
+    "address": "Address and search (always visible)",
+    "menu": "Browser menu (always visible)",
+}
+# The address field and the ☰ button can move but never hide.
+TOOLBAR_FIXED = ("address", "menu")
+
+MENU_LABELS = {
+    "general": "Tools",
+    "profile": "Profile",
+    "tabs": "Tabs",
+    "view": "View",
+    "cookies": "Bookmarks and History",
+    "agents": "Agents",
+}
+
 
 def default_appearance() -> dict[str, Any]:
     """Return today's appearance, which is also the reset value."""

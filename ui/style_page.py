@@ -1,15 +1,32 @@
-"""Maintained HTML editor for the shared Steed stylesheet and browser bars."""
+"""Style: how Steed looks and where its parts go. The shared stylesheet and
+browser bars, and the layout (the address bar's buttons, the menus' order, the
+agent sidebar, quick-action panels and saved layouts), which had a page of its
+own until round 9."""
 
 from secrets import token_hex
+from uuid import uuid4
 
 from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QVBoxLayout, QWidget
 
-from browser.layout_components import TEXT_SIZES
+from browser.layout_components import (
+    DEFAULT_PANEL_ACTIONS,
+    MAX_PANEL_ACTIONS,
+    MAX_PANELS,
+    PANEL_ACTIONS,
+    TEXT_SIZES,
+    panel_id,
+)
 from browser.layout_preferences import (
     DEFAULT_DENSITY,
     DENSITIES,
+    MENU_LABELS,
+    SIDEBAR_SIDES,
+    SIDEBAR_WIDTH_RANGE,
+    TOOLBAR_FIXED,
+    TOOLBAR_LABELS,
     LayoutConflict,
+    default_appearance,
     preferences_from_config,
 )
 from browser.tab_appearance import (
@@ -21,12 +38,23 @@ from browser.tab_appearance import (
     default_tabs,
 )
 from services.page_style import CHROME_FIELDS, DEFAULTS, palette, style_guide
+from services.start_pages import profile_title
 from ui.html_surface import HtmlSurface
+
+# The parts of the page a link can open at (steed:layout opens Layout).
+SECTIONS = ("layout",)
+
+
+LAYOUT_FIELDS = frozenset(
+    ("tabs", "density", "text_size", "toolbar", "menus", "sidebar", "panels")
+)
 
 
 class StylePage(QWidget):
-    def __init__(self, window):
+    def __init__(self, window, section=None):
         super().__init__(window)
+        self.section = section if section in SECTIONS else None
+        self.section_token = 1 if self.section else 0
         self.window = window
         self.manager = window.profile_manager
         self.styles = self.manager.registry.page_style
@@ -68,20 +96,49 @@ class StylePage(QWidget):
         self.layout_base = preferences_from_config(self.window.config)
         self.publish()
 
+    def show_section(self, section):
+        """Scroll to a part of the page (Layout, for steed:layout)."""
+        if section in SECTIONS:
+            self.section = section
+            self.section_token += 1
+            self.publish()
+
     def _layout_state(self):
         layout = self.layout_base
+        today = default_appearance()
         return {
             "values": {
                 "tabs": layout.tabs,
                 "density": layout.density,
                 "text_size": layout.text_size,
+                "toolbar": {
+                    "order": layout.toolbar_order,
+                    "hidden": layout.hidden_toolbar,
+                },
+                "menus": layout.menu_order,
+                "sidebar": {"side": layout.sidebar_side, "width": layout.sidebar_width},
+                "panels": layout.panels,
             },
-            # What Reset form puts back.
+            # What Steed's defaults puts back.
             "defaults": {
                 "tabs": default_tabs(),
                 "density": DEFAULT_DENSITY,
                 "text_size": TEXT_SIZES[0],
+                "toolbar": today["toolbar"],
+                "menus": today["menus"]["order"],
+                "sidebar": today["sidebar"],
+                "panels": [],
             },
+            "toolbar_labels": TOOLBAR_LABELS,
+            "fixed": list(TOOLBAR_FIXED),
+            "menu_labels": MENU_LABELS,
+            "sidebar_range": list(SIDEBAR_WIDTH_RANGE),
+            "panel_actions": PANEL_ACTIONS,
+            "panel_defaults": DEFAULT_PANEL_ACTIONS,
+            "max_panels": MAX_PANELS,
+            "max_actions": MAX_PANEL_ACTIONS,
+            "named": layout.named_layouts,
+            "active": layout.active_layout,
             "choices": {
                 key: [
                     [value, VALUE_LABELS.get(value, value.title())] for value in values
@@ -121,17 +178,36 @@ class StylePage(QWidget):
                 "chrome_auto": self._automatic_colors(),
                 "profile": "Incognito · temporary for this session"
                 if profile == "search"
-                else profile,
+                else profile_title(profile),
+                "scope": self._scope(profile),
                 "private": profile == "search",
                 "dark": self.styles.dark(profile),
                 "error": self.error,
                 "notice": self.notice,
                 "external_changes": self.styles.get(profile) != self.base,
                 "layout": self._layout_state(),
+                "section": self.section,
+                "section_token": self.section_token,
                 "keys": keys_by_label(
                     self.window, ("Compact Mode", "Show Top Menu Bar")
                 ),
             }
+        )
+
+    def _scope(self, profile):
+        """Which profiles what you change here applies to: your colours, CSS
+        and bars are this profile's own (the power reviewer could not tell
+        whether the accent was every profile's or this one's)."""
+        if profile == "search":
+            return (
+                "Styling incognito windows until this incognito session ends. "
+                "Light or dark, Tabs & toolbar and Layout apply to every profile."
+            )
+        title = profile_title(profile)
+        return (
+            f"Styling the {title} profile: colours, your CSS, bars and the page "
+            f"look apply to {title} only, or to every profile with the box at the "
+            "bottom. Light or dark, Tabs & toolbar and Layout apply to every profile."
         )
 
     def command(self, command):
@@ -151,15 +227,20 @@ class StylePage(QWidget):
                 self._save_theme(command)
                 self.publish()
                 return
+            if action == "named":
+                self._named(command)
+                self.publish()
+                return
             if action == "open":
-                # The other appearance pages: Settings → View and Layout.
+                # Settings → View, and styles for websites, which your own
+                # CSS here doesn't touch; a layout to or from a file.
                 opener = {
                     "settings_view": lambda: self.window._open_settings("view"),
-                    "layout": self.window._open_layout_settings,
-                    # Styles for websites, which your own CSS here doesn't touch.
                     "userscripts": lambda: self.window._new_tab(
                         url="steed:userscripts"
                     ),
+                    "import_layout": self.window._import_layout,
+                    "export_layout": self.window._export_layout,
                 }.get(command.get("destination"))
                 if opener is None or set(command) != {
                     "context",
@@ -178,11 +259,13 @@ class StylePage(QWidget):
                 self.publish()
                 return
             fields = {"context", "sequence", "action", "values", "all_profiles"}
-            if action != "save" or set(command) - {"layout"} != fields:
+            if action != "save" or set(command) - {"layout", "layout_from"} != fields:
                 raise ValueError("Unsupported appearance request.")
-            # One Apply for the whole page: tabs and toolbar too.
+            # One Save for the whole page: tabs and layout too.
             layout = (
-                self._edited_layout(command["layout"]) if "layout" in command else None
+                self._edited_layout(command["layout"], command.get("layout_from"))
+                if "layout" in command
+                else None
             )
             self.styles.save(
                 self.manager.current_profile_name,
@@ -192,9 +275,9 @@ class StylePage(QWidget):
             )
             self.base = self.styles.get(self.manager.current_profile_name)
             self.notice = (
-                "Applied to all your profiles, and to new ones."
+                "Saved for all your profiles, and for new ones."
                 if command["all_profiles"]
-                else "Applied to this profile."
+                else "Saved for this profile."
             )
             if layout is not None:
                 self._commit_layout(layout)
@@ -224,34 +307,140 @@ class StylePage(QWidget):
             "dark": "Steed is dark, in every window.",
         }[value]
 
-    def _edited_layout(self, values):
-        """Tabs, spacing and text size as edited, or None when unchanged."""
+    def _edited_layout(self, values, shown=None):
+        """The layout as edited: tabs, spacing and text size, the address
+        bar's buttons, menus, sidebar and panels; None when unchanged. shown:
+        the saved values the form showed, so only what you changed is saved
+        over another window's changes (and a change to the same setting is a
+        conflict, not lost)."""
+        base = self.layout_base.copy()
+        if shown is not None:
+            self._apply_layout(base, shown)
+        edited = base.copy()
+        self._apply_layout(edited, values)
+        return None if edited.to_dict() == base.to_dict() else (base, edited)
+
+    def _apply_layout(self, edited, values):
+        required = {"tabs", "density", "text_size"}
         if not (
             isinstance(values, dict)
-            and set(values) == {"tabs", "density", "text_size"}
+            and required <= set(values) <= LAYOUT_FIELDS
             and isinstance(values["tabs"], dict)
         ):
             raise ValueError("Unsupported appearance request.")
         if values["density"] not in DENSITIES or values["text_size"] not in TEXT_SIZES:
             raise ValueError("Choose a listed spacing and text size.")
-        edited = self.layout_base.copy()
         edited.set_tabs(values["tabs"])
         edited.set_density(values["density"])
         edited.set_text_size(values["text_size"])
-        return None if edited.to_dict() == self.layout_base.to_dict() else edited
+        if "toolbar" in values:
+            toolbar = values["toolbar"]
+            if not (
+                isinstance(toolbar, dict)
+                and isinstance(toolbar.get("order"), list)
+                and isinstance(toolbar.get("hidden"), list)
+            ):
+                raise ValueError("Unsupported appearance request.")
+            edited.set_toolbar(toolbar["order"], toolbar["hidden"])
+        if "menus" in values:
+            if not isinstance(values["menus"], list):
+                raise ValueError("Unsupported appearance request.")
+            edited.set_menu_order(values["menus"])
+        if "sidebar" in values:
+            sidebar = values["sidebar"]
+            low, high = SIDEBAR_WIDTH_RANGE
+            if (
+                not isinstance(sidebar, dict)
+                or sidebar.get("side") not in SIDEBAR_SIDES
+                or type(sidebar.get("width")) is not int
+                or not low <= sidebar["width"] <= high
+            ):
+                raise ValueError(
+                    f"Choose a side, and a sidebar width from {low} to {high} pixels."
+                )
+            edited.set_sidebar(sidebar["side"], sidebar["width"])
+        if "panels" in values:
+            edited.set_panels(self._panels(values["panels"]))
 
-    def _commit_layout(self, edited):
-        """Tabs, spacing and text size are browser-wide: every window follows."""
+    @staticmethod
+    def _panels(panels):
+        """Quick-action panels as edited: a new one gets its id here."""
+        if not isinstance(panels, list) or len(panels) > MAX_PANELS:
+            raise ValueError(f"Keep at most {MAX_PANELS} quick-action panels.")
+        result = []
+        for panel in panels:
+            if not isinstance(panel, dict):
+                raise ValueError("Unsupported appearance request.")
+            actions = panel.get("actions")
+            if (
+                not isinstance(actions, list)
+                or not 1 <= len(actions) <= MAX_PANEL_ACTIONS
+                or any(name not in PANEL_ACTIONS for name in actions)
+            ):
+                raise ValueError(
+                    f"Give each panel one to {MAX_PANEL_ACTIONS} of the listed actions."
+                )
+            result.append(
+                {
+                    **panel,
+                    "kind": "quick_actions",
+                    "id": panel["id"] if panel_id(panel.get("id")) else uuid4().hex,
+                    "title": panel.get("title") or "Quick actions",
+                }
+            )
+        return result
+
+    def _named(self, command):
+        """Saved layouts: remember what is saved now under a name, use one
+        (at once, every window), or forget one."""
+        operation, name = command.get("op"), command.get("name")
+        if set(command) != {
+            "context",
+            "sequence",
+            "action",
+            "op",
+            "name",
+        } or operation not in ("save", "use", "delete"):
+            raise ValueError("Unsupported appearance request.")
+        base = preferences_from_config(self.window.config)
+        edited = base.copy()
+        done = {
+            "save": edited.save_named,
+            "use": edited.apply_named,
+            "delete": edited.delete_named,
+        }[operation](name if isinstance(name, str) else "")
+        if not done:
+            raise ValueError(
+                "Choose a saved layout."
+                if operation != "save"
+                else "That name can't be used: choose another, or delete a saved "
+                "layout first."
+            )
         try:
-            self.manager.registry.commit_layout(edited, base=self.layout_base)
+            self.manager.registry.commit_layout(edited, base=base)
+        except LayoutConflict:
+            self.error = "Another window changed the layout. Try again."
+            return
+        self.layout_base = preferences_from_config(self.window.config)
+        self.notice = {
+            "save": f"Saved the layout as {name.strip()}.",
+            "use": f"Using {name.strip()}, in every window.",
+            "delete": f"Deleted {name.strip()}.",
+        }[operation]
+
+    def _commit_layout(self, change):
+        """Tabs and the layout are browser-wide: every window follows."""
+        base, edited = change
+        try:
+            self.manager.registry.commit_layout(edited, base=base)
         except LayoutConflict:
             self.error = (
-                "Another window changed the tab and toolbar style. Reload saved "
-                "settings and apply again."
+                "Another window changed the tabs or layout. Undo changes and "
+                "save again."
             )
             return
         self.layout_base = preferences_from_config(self.window.config)
-        self.notice += " Tabs and toolbar changed in every window."
+        self.notice += " Tabs and layout changed in every window."
 
     def dispose(self):
         if self.disposed:

@@ -172,7 +172,13 @@ console, request and crash kind has a Steed name.
 
 **Memory & performance (`steed:memory`).** Open **View → Advanced → Memory & Performance…**,
 press **Shift+Esc** (Chrome's task manager key) or type `steed:memory`. Choose a mode on the axis from least memory to smoothest,
-then change any setting on its own (the mode then shows as Custom):
+then change any setting on its own (the mode then shows as Custom). Each
+mode's button says what it does to background tabs ("Freeze after 2 min,
+unload after 15 min"), and under them the mode in force says when tabs left in
+the background freeze and unload (so none frozen a minute after opening tabs
+reads as not yet) and how to keep one loaded. Each
+figure and setting is one short line; what a figure counts, and what a setting
+does, opens on click:
 
 | Setting | Memory saver | Balanced (default) | Performance |
 | --- | --- | --- | --- |
@@ -215,8 +221,10 @@ writes to land, and unloads only if the page answered; otherwise the tab stays
 frozen and is retried at a later check (three tries per session). Discord, for
 example, keeps its sign-in only by saving it at that moment. Tabs playing audio, shared with an agent,
 with DevTools open or still loading, and tabs you mark with
-**Keep This Tab Loaded** (tab right-click menu; a marked frozen tab wakes at
-once; the mark is saved with the session) are never frozen or unloaded, and Steed never goes further than Qt WebEngine recommends for a page
+**Keep This Tab Loaded** (tab right-click menu, beside Mute while tabs freeze
+or unload within the hour, else under More; a marked frozen tab wakes at
+once; the mark is saved with the session; a frozen or unloaded tab's hover card
+says which setting did it and points there) are never frozen or unloaded, and Steed never goes further than Qt WebEngine recommends for a page
 (a hidden page is frozen first and unloaded on a later check). Steed's own
 pages in background tabs (Settings, History, Memory, Downloads…) unload the
 same way, as Chrome unloads its `chrome://` tabs (`ui/page_sleep.py`,
@@ -242,10 +250,9 @@ assistant's runtime such as Claude Code or Codex, its Agent tools, and what an
 assistant runs itself), each named by what runs — the program, or the script an
 interpreter runs, never a word elsewhere in its command line — with "×2" for two
 of one, so the names add up to the count; tabs running,
-frozen and unloaded; sign-in sharing (the cookie inspectors) working and
-resting; and how much of the computer's memory is free — then when tabs left in the background freeze
-and unload with the settings in force (so none frozen a minute after opening
-tabs reads as not yet), and the tabs using the most (each page's
+frozen and unloaded; sign-in sharing, on or off (with sharing off, or no
+profile but Global, it says so: the cookie inspectors then only read cookies for
+the cookie list), with its inspectors working and resting; and how much of the computer's memory is free — then the tabs using the most (each page's
 renderer process, read from `/proc`; tabs of one site that share a process are
 listed together, incognito tabs without their titles), each with **Unload**,
 and **Free memory now**. That unloads every background tab except those that
@@ -370,8 +377,9 @@ future work. Implementation order and status live in [ROADMAP.md](../ROADMAP.md)
 ### Configurable browser layout — implemented (first milestone)
 
 Layout settings change the presentation of the browser chrome and nothing else.
-Open **Tools → Layout Settings…** to edit them, or **View → Reset Layout** to
-return to today's defaults. The first milestone covers manual editing:
+They are a section of the Style page (`steed:style`; `steed:layout` and
+**Tools → Layout Settings…** open Style there; until round 9 Layout was a page
+of its own), or use **View → Reset Layout** to return to today's defaults. The first milestone covers manual editing:
 
 - Show, hide and reorder the address bar buttons (Back, Forward, Reload, Home,
   Reset zoom, Passwords, Profile). Each button has a stable identifier, so a saved layout
@@ -384,7 +392,7 @@ return to today's defaults. The first milestone covers manual editing:
 - Place the agent sidebar on the left or right and remember its width.
 - Choose compact or comfortable control spacing.
 - **Tabs** (on the `steed:style` page, **Tabs & toolbar**, with control spacing
-  and browser text; Layout Settings keeps button and menu order): put the tab strip at the top or bottom, or as a vertical list on the
+  and browser text; its Layout section keeps button and menu order): put the tab strip at the top or bottom, or as a vertical list on the
   left or right (160–480 px wide; drag the inner edge to resize, saved for every
   window). Choose a style (Rounded, Pills, Underline,
   Boxed or Minimal), tab size, an accent colour, when close buttons show, where
@@ -400,15 +408,16 @@ return to today's defaults. The first milestone covers manual editing:
   delete one. **Reset Layout** restores today's appearance and keeps the saved
   layouts available.
 
-Edits preview in the current window; **Save** commits them to every window.
-**Cancel** restores the latest committed layout. Unrelated edits from another
-window are preserved; competing changes to the same setting are refused with a
-message so you can reopen the editor. Reset keeps committed named layouts.
-Sidebar width is saved through Layout Settings; dragging the dock only resizes
-it for that window and session.
+Style's **Save changes** commits them to every window; **Undo changes** puts
+back the committed layout. Only what you changed is saved: unrelated edits from
+another window are preserved, and competing changes to the same setting are
+refused with a message. Saved layouts act at once (save what is committed under
+a name, use one, delete one). Reset keeps committed named layouts. Sidebar
+width is saved there; dragging the dock only resizes it for that window and
+session.
 
 Settings stay reachable when controls are hidden. Menus cannot be hidden at all,
-`Layout Settings…` sits beside `Settings…` in Tools, `Reset Layout` stays in
+`Layout Settings…` (Style's Layout section) sits beside `Settings…` in Tools, `Reset Layout` stays in
 View, and `Home` was added to the Tabs menu so hiding the Home button does not
 remove the only route to it. Reload, Reset zoom, Passwords and the address bar
 keep their existing menu entries and keyboard shortcuts.
@@ -435,8 +444,8 @@ and two densities. Agent proposals use the portable format below.
 Choose a new filename; existing files are preserved. **View → Appearance → Import Layout…**
 validates the file and opens a preview of the actual control changes. Click
 **Apply layout** to commit, or Close to leave settings unchanged. Import changes
-appearance only and preserves named layouts. Save As in Layout Settings can name
-an imported appearance. **View → Appearance → Recover Previous Layout** restores the previous
+appearance only and preserves named layouts. Style → Layout → Saved layouts can
+name an imported appearance, and imports or exports one too. **View → Appearance → Recover Previous Layout** restores the previous
 committed appearance across windows and retains current named layouts; subsequent
 recovery swaps back. Preset-only edits do not erase the appearance recovery point.
 
@@ -470,11 +479,11 @@ both disk and in-memory settings on failure.
 
 ### Native quick-action panels and browser text — implemented
 
-Open **Tools → Layout Settings…**, scroll to **Quick-action panels**, and click
-**Add panel**. Set a title, top/bottom placement and neutral/accent appearance;
-choose one to eight actions and use Move action up/down to arrange them. Add up
-to two panels. Changes preview in this window; Save commits to all windows,
-Cancel discards the preview, and Reset removes panels while retaining named presets.
+Open **Style → Layout → Quick-action panels** (Tools → Layout Settings… opens
+it there) and click **Add a panel**. Set a name, above or below the page and a
+plain or accent look; tick one to eight actions and use ↑ and ↓ to arrange
+them. Add up to two panels. **Save changes** commits to all windows, **Undo
+changes** discards the edit, and Reset removes panels while retaining named presets.
 The Browser text selector provides normal or 15% larger menu, toolbar, tab,
 find/status and panel text. It does not change website font sizes or page zoom.
 
@@ -489,7 +498,7 @@ actions are rejected. Human review previews the actual native panels with inert
 buttons before applying them through the existing task-bound receipt workflow.
 
 Supported actions: New tab, Reload, Home, Address/search, Find in page, Zoom in,
-Zoom out, Reset zoom, Agent sidebar, Downloads, Passwords and Layout settings.
+Zoom out, Reset zoom, Agent sidebar, Downloads, Passwords and Style and layout.
 Real panels reuse the browser's QAction instances and their disabled/checkable
 state; applying a panel runs no action. Buttons execute only when the user clicks.
 Reload, Find and Zoom disable on native agent-chat tabs and restore on webpages.

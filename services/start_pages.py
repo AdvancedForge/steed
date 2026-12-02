@@ -99,19 +99,40 @@ WORKSPACES = (
 )
 
 
+# Pages that became a part of another: steed:layout is Style's Layout.
+FOLDED = {"layout": ("style", "layout")}
+
+
 def workspace_name(text):
     """Resolve maintained workspaces separately from authored start pages."""
     if not isinstance(text, str):
         return None
     for name in WORKSPACES:
         if text in ("steed:" + name, "steed://" + name, "steed://" + name + "/"):
-            return name
+            return FOLDED.get(name, (name,))[0]
+    return None
+
+
+def workspace_section(text):
+    """The part of a page an address opens at: "layout" for steed:layout
+    (Style's Layout section), else None."""
+    for name, (_, section) in FOLDED.items():
+        if text in ("steed:" + name, "steed://" + name, "steed://" + name + "/"):
+            return section
     return None
 
 
 def profile_title(name):
     """A profile's name as people read it: Steed's own is Global."""
     return {"global": "Global", "search": "Incognito"}.get(name, name)
+
+
+# What profiles are, where they first appear (the profile button, Settings →
+# Profile): "Global" and "Global (this window)" went unexplained.
+PROFILES_EXPLAINED = (
+    "Each profile keeps its own sign-ins, history and tabs; Global is the one "
+    "Steed starts with."
+)
 
 
 def look(settings):
@@ -2258,10 +2279,18 @@ body.glass .card p, body.glass .card .arrow, body.glass .section-actions { color
 """
 
 
+# Why an incognito window has no extensions or profile buttons: it belongs
+# to no profile, and extensions (each installed in a profile) don't run here.
+INCOGNITO_WHY = (
+    "Extensions don't run here, and it belongs to none of your profiles, so "
+    "their buttons aren't shown."
+)
 INCOGNITO_NOTE = (
     '<p class="incognito-note"><strong>You’re incognito</strong>'
     "Steed keeps no history of what you open here, and forgets its cookies"
-    " and site data when you close your last incognito window.</p>"
+    " and site data when you close your last incognito window. "
+    + INCOGNITO_WHY
+    + "</p>"
 )
 
 # One-click starts for your assistant (steed://action/errand?name=…).

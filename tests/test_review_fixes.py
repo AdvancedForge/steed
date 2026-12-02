@@ -216,6 +216,39 @@ class WindowTests(unittest.TestCase):
         dialog.search.setText("eyJ2IjoiMSJ9eyJ2")
         self.assertEqual(dialog.items.rowCount(), 1)
 
+    def test_profiles_say_what_they_are_where_they_first_appear(self):
+        # "What 'Global' means as a profile name, and how it differs from the
+        # picker's 'Global (this window)'" (round 8, power and everyday).
+        from pathlib import Path
+
+        from services.start_pages import PROFILES_EXPLAINED
+
+        window = self.window
+        window.profile_manager.create_profile("work")
+        window._update_profile_shortcuts()
+        button = window.address_bar.profile_btn
+        self.assertIn("Profile: Global", button.toolTip())
+        self.assertIn(PROFILES_EXPLAINED, button.toolTip())
+        window._fill_profile_windows_menu()
+        names = [a.text() for a in window.profile_windows_menu.actions()]
+        self.assertIn("Global (this window's profile)", names)
+        self.assertIn("work", names)
+        # Settings → Profile says it too.
+        page = Path(__file__).parents[1] / "ui" / "web" / "settings.html"
+        self.assertIn(PROFILES_EXPLAINED, page.read_text())
+
+    def test_incognito_says_why_extensions_and_profiles_are_missing(self):
+        # The incognito window dropped the extensions and profile buttons
+        # without a word (round 8, power).
+        from services.start_pages import INCOGNITO_NOTE, INCOGNITO_WHY
+
+        window = self.window
+        window._switch_to_profile("search")
+        bar = window.address_bar
+        self.assertFalse(bar.buttons["extensions"].isVisibleTo(window))
+        self.assertIn(INCOGNITO_WHY, bar.profile_btn.toolTip())
+        self.assertIn("Extensions don't run here", INCOGNITO_NOTE)
+
     def test_the_tab_menu_keeps_close_in_reach(self):
         self.window._new_tab(url="about:blank")
         with patch.object(self.window, "_show_html_menu") as shown:

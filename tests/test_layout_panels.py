@@ -7,7 +7,6 @@ from copy import deepcopy
 import qt_test_support
 import test_task_profiles as profiles
 from PyQt6 import sip
-from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QAction
 from PyQt6.QtWebEngineCore import QWebEngineSettings
 
@@ -21,7 +20,6 @@ from browser.layout_format import (
 )
 from browser.layout_preferences import LayoutPreferences
 from ui.layout_panel import QuickActionsPanel
-from ui.layout_panel_editor import PanelEditor
 
 
 class PanelFormatTests(unittest.TestCase):
@@ -79,13 +77,10 @@ class NativePanelTests(unittest.TestCase):
         self.app = qt_test_support.application()
         self.actions = {name: QAction(label) for name, label in PANEL_ACTIONS.items()}
         self.panel = None
-        self.editor = None
 
     def tearDown(self):
         if self.panel is not None:
             sip.delete(self.panel)
-        if self.editor is not None:
-            sip.delete(self.editor)
 
     def test_creation_is_inert_and_click_uses_the_existing_action(self):
         observed = []
@@ -130,35 +125,6 @@ class NativePanelTests(unittest.TestCase):
         self.panel = None
         self.actions["reload"].setEnabled(False)
         self.app.processEvents()
-
-    def test_editor_preserves_order_and_ids_and_bounds_panel_count(self):
-        self.editor = PanelEditor()
-        definition = deepcopy(PANEL_EXAMPLE)
-        definition["actions"] = ["agents", "find", "reload"]
-        self.editor.set_panels([definition])
-        self.editor.title.setText("Renamed")
-        self.editor._edit()
-        self.assertEqual(self.editor.panels[0]["id"], definition["id"])
-        self.assertEqual(self.editor.panels[0]["actions"], definition["actions"])
-        self.editor.add_panel()
-        self.editor.add_panel()
-        self.assertEqual(len(self.editor.panels), 2)
-        self.assertFalse(self.editor.add_button.isEnabled())
-        self.editor.remove_panel()
-        self.assertEqual(len(self.editor.panels), 1)
-
-    def test_editor_restores_an_invalid_action_selection(self):
-        self.editor = PanelEditor()
-        self.editor.add_panel()
-        for row in range(self.editor.actions.count()):
-            self.editor.actions.item(row).setCheckState(Qt.CheckState.Unchecked)
-        checked = [
-            self.editor.actions.item(i).data(Qt.ItemDataRole.UserRole)
-            for i in range(self.editor.actions.count())
-            if self.editor.actions.item(i).checkState() == Qt.CheckState.Checked
-        ]
-        self.assertEqual(len(checked), 1)
-        self.assertEqual(checked, self.editor.panels[0]["actions"])
 
 
 class BrowserPanelTests(unittest.TestCase):
@@ -225,21 +191,6 @@ class BrowserPanelTests(unittest.TestCase):
         window.reset_layout()
         self.assertEqual(window._layout_panels, [])
         self.assertLess(window.font().pointSizeF(), font_size)
-
-    def test_manual_panel_preview_cancel_keeps_global_settings_and_other_window(self):
-        first, second = self.window(), self.window()
-
-        def cancel(dialog):
-            dialog.panel_editor.add_panel()
-            self.assertEqual(len(first._layout_panels), 1)
-            self.assertEqual(second._layout_panels, [])
-            return 0
-
-        tab = first._open_layout_settings()
-        dialog = tab.workspace_controller.source
-        dialog.done(cancel(dialog))
-        self.assertEqual(first._layout_panels, [])
-        self.assertIsNone(self.config.get("layout"))
 
     def test_private_profile_retains_normal_native_actions_without_new_agent_access(
         self,

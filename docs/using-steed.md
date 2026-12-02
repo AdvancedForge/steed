@@ -373,8 +373,9 @@ The menu bar has six categories, in this order:
   that group, and opens Manage Tab Groups. Right-click a tab for New Tab to the
   Right, Reload, Duplicate, Pin/Unpin, Mute, Copy Link Address, Add to Group / Remove from
   Group, Move Tab to Window, Close, Close Other Tabs, Close Tabs to the Right and
-  Reopen Closed Tab; **More** holds the rest (Keep This Tab Loaded, Save to
-  Reading List, Duplicate with History, Copy Clean Link, Send to Your Phone, Send
+  Reopen Closed Tab; **More** holds the rest (Keep This Tab Loaded, which sits
+  beside Mute instead while background tabs freeze or unload within the hour,
+  as in Memory saver; Save to Reading List, Duplicate with History, Copy Clean Link, Send to Your Phone, Send
   Tab to Profile, Show Beside Current Tab). Duplicate Tab, Pin Tab, Mute Tab
   and Move Tab to New Window do the same for the current tab from **Tabs → More
   Tab Tools**, so they are in the command palette (">pin") and Keyboard
@@ -771,7 +772,10 @@ reopens it where it was.
 
 The icon at the start of the address bar opens the site's menu: whether the
 connection is secure, **Certificate…** (who it was issued to and by, when it
-expires and its SHA-256 fingerprint, fetched again from the site), this
+expires and its SHA-256 fingerprint, fetched again from the site), how the
+page is protected ("12 ads and trackers blocked", counted since the page
+loaded; "Ad blocking is off for this site" for a site you excepted; and
+"Fingerprinting protection on" while Resist fingerprinting is on), this
 site's JavaScript, autoplay, pop-ups and text enlarging, **Allow third-party
 cookies**, its zoom, **Always Open in Profile**, **Forget Site When Tabs
 Close**, **Clear Data for This Site…** and **Website Permissions…**.
@@ -1099,7 +1103,7 @@ photo with *Match the background* on) and can be fixed with a colour picker;
 the theme or photo, worked out from your fixed toolbar and accent. **Keep
 these colours** fixes them all as they are now, so a new photo no longer
 changes the browser; **All automatic** undoes that. The New Tab page uses
-your fixed toolbar and accent too. Apply style saves, per profile (or for
+your fixed toolbar and accent too. Save changes saves, per profile (or for
 all profiles). Page colours (backgrounds, cards and text inside Steed's own
 pages) are the separate *Theme colors* above them. By default Steed's pages
 (New Tab, Welcome, Settings, Style and the other built-in pages) take their
@@ -2114,8 +2118,11 @@ Extension pages (popups, options and background pages) don't get this yet.
    shortcuts. Reopening a profile menu action reuses this window's workspace.
 
 With more than one profile, the toolbar shows the window's profile (its letter
-and name) at the right; clicking it opens the Profile menu. Layout Settings can
-hide it.
+and name) at the right; clicking it opens the Profile menu, and hovering it says
+what profiles are (each keeps its own sign-ins, history and tabs; Global is the
+one Steed starts with), as Settings → Profile does. In **Open Profile in New
+Window** the window's own is marked "(this window's profile)". Style → Layout
+can hide it.
 
 Rename and archive show a review with the exact profile and proposed change.
 Archiving moves its complete directory to `deleted_profiles` for recovery.
@@ -2147,7 +2154,10 @@ An incognito window looks like no other: dark and purple whatever your
 profiles' style, with the same purple light whatever the site, and an
 **Incognito** badge at the right of the toolbar for as long as it is incognito.
 Its New Tab has its own colour instead of your profiles' photo and says what
-incognito keeps. A style you save in Style while incognito replaces this until
+incognito keeps. Extensions don't run in incognito (each is installed in a
+profile, and there is no per-extension "allow in incognito" yet), and an
+incognito window belongs to none of your profiles, so it shows neither the
+extensions nor the profile button: its New Tab and the badge's tooltip say so. A style you save in Style while incognito replaces this until
 the incognito session ends.
 
 **Profile → Quick Switch** lists existing profiles immediately at startup,

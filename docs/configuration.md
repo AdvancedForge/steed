@@ -68,7 +68,7 @@ session restore:
 | `steed:tasks` | Agent tasks, requests, grants, results, packages and reviews |
 | `steed:panels` | Profile dashboards, linked-source refresh, reviewed forms and agent instructions |
 | `steed:passwords` | Built-in password manager: search, edit, import and export logins |
-| `steed:layout` | Preview/save/cancel browser placement and named layouts |
+| `steed:layout` | Opens Style at its Layout section (the address bar's buttons, menus, sidebar, quick-action panels and saved layouts) |
 | `steed:newtab-settings` | Built-in start-page sections and custom New Tab/Welcome HTML |
 | `steed:tab-groups` | Create, rename, reorder, collapse and remove groups |
 | `steed:permissions` | Saved website permissions and their scope |
@@ -120,7 +120,10 @@ workspaces with isolated, off-the-record engines; their addresses are preserved
 in saved tabs. Website pages and authored New Tab HTML never receive their native
 bridge. Settings and Style support normal find, zoom and reload controls.
 
-Open **View → Page Style** or **Settings → View → Page style**:
+Open **View → Page Style** or **Settings → View → Page style**. Its first line
+says which profile it styles: colours, your CSS, the bars and the page look are
+that profile's own (or every profile's, with the box at the bottom); light or
+dark, Tabs & toolbar and Layout apply to every profile.
 
 1. Choose a base theme and edit individual **Theme colors** for backgrounds,
    cards, text, borders, hover states, accents and feedback. **Restore base palette
@@ -150,22 +153,33 @@ Open **View → Page Style** or **Settings → View → Page style**:
    Qt WebEngine's loading estimate. The percentage option uses an 18 px row for
    legibility. Progress follows the selected website tab and clears on completion,
    stop or failure; it is hidden for maintained workspaces and fullscreen video.
-4. Click **Apply style** for this profile, or check **Use this style in all my
-   profiles, and for new ones** first. The one Apply style also sets **Tabs & toolbar**
-   (tab position, style and size, control spacing and browser text), which
-   always apply to every window and profile. Synchronization replaces other appearance
+4. Click **Save changes** for this profile, or check **Use this style in all my
+   profiles, and for new ones** first. The one Save changes also sets **Tabs &amp; toolbar**
+   (tab position, style and size, control spacing and browser text) and
+   **Layout** (below), which always apply to every window and profile. Light or
+   dark is the one choice that changes at once (it is Settings → View's Dark
+   appearance); the bar at the bottom says so, and says **Unsaved changes** while
+   the page differs from what is saved. Synchronization replaces other appearance
    overrides in one atomic configuration write and updates open windows. It
    copies styling/bar preferences, not HTML, images, bookmarks, account data or
    toolbar layouts. Incognito edits last for this session and cannot sync outward.
-   The bar at the bottom, beside the button, says "Applying…" at once and then
-   "Applied to this profile." (or to all profiles), as Settings says "Saved."
+   The bar at the bottom, beside the button, says "Saving…" at once and then
+   "Saved for this profile." (or for all profiles), as Settings says "Saved."
    in its bottom bar; an error shows there too, wherever the page is scrolled.
+5. **Layout** (once a page of its own; `steed:layout` and Tools → Layout
+   Settings… now open Style there): show, hide and reorder the address bar's
+   buttons with ↑ and ↓ (the ☰ button and the address field move but never
+   hide), reorder the menus, put the agent sidebar left or right and set its
+   width, add up to two **Quick-action panels**, and keep **Saved layouts** (save
+   what is saved now under a name, use one at once, delete one, import or export
+   one as a file). Only what you change is saved over another window's changes;
+   a change to the same setting there stops with a message.
 
 Unsaved style fields stay in the form after an error. Conflicting saves from a
-second window stop with an explanation; **Reload saved** explicitly discards that
-form draft. Reloading the interface discards unsaved style fields and does not
-repeat a save. **Reset form** fills defaults, Tabs & toolbar included, without
-applying them. If custom CSS
+second window stop with an explanation; **Undo changes** puts back what is
+saved. Reloading the interface discards unsaved style fields and does not
+repeat a save. **Steed's defaults** fills Steed's own choices, Tabs &amp; toolbar and
+Layout included, without saving them. If custom CSS
 makes a page unusable, open **☰ → View → Appearance → Reset Page Style** or press
 **Ctrl+Alt+Shift+R** to recover with a native confirmation. The confirmation uses
 native styling so custom colors cannot hide it. Existing authored HTML and
@@ -184,10 +198,10 @@ menu and address-bar menu retain their native behavior. Custom HTML remains isol
 actions; agents can continue to propose/edit authored pages through existing
 reviewed start-page tools. Home and New Tab addresses remain independently editable.
 
-The toolbar's **☰** button starts at the left edge. Open **Tools → Layout Settings**
-to move it, the navigation buttons, Passwords, zoom or the address field. The menu
-button and address field cannot be hidden. Layout Settings also controls menu
-order, sidebar side/width, section order and supported quick-action panel placement;
+The toolbar's **☰** button starts at the left edge. Open **Style → Layout** (or
+**Tools → Layout Settings…**) to move it, the navigation buttons, Passwords, zoom
+or the address field. The menu button and address field cannot be hidden. Layout
+also controls menu order, sidebar side/width and supported quick-action panels;
 it does not provide unrestricted dragging of every browser control. Existing saved
 layouts gain the menu button on the left while retaining their other relative
 positions; new portable declarations publish its `menu` ID. Layout changes are

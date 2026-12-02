@@ -25,7 +25,6 @@ PAGES = {
     "activity": "Agent activity",
     "panels": "Agent dashboards",
     "passwords": "Passwords",
-    "layout": "Browser layout",
     "newtab-settings": "Customize start pages",
     "tab-groups": "Tab groups",
     "permissions": "Website permissions",
@@ -60,7 +59,7 @@ def page_title(name):
 # Pages whose Save closes their form: in a tab, Save keeps the page open,
 # showing what was saved, as Settings does. Any other action that closes a
 # page's form (running a skill…) keeps it too; Cancel and Close leave it.
-SAVE_STAYS = frozenset(("layout", "newtab-settings", "adblock"))
+SAVE_STAYS = frozenset(("newtab-settings", "adblock"))
 
 # Pages someone may keep open beside their browsing: shown in the Settings
 # tab (opened from Settings), they offer Open in new tab.
@@ -84,7 +83,6 @@ SHARED_PAGES = frozenset(
         "connections",
         "tasks",
         "activity",
-        "layout",
         "permissions",
         "agent-setup",
         "adblock",
@@ -586,8 +584,6 @@ def controller(window, name, source_tab=None):
         return ActivityDialog(
             registry.tasks, window, config=window.config, registry=registry
         )
-    if name == "layout":
-        return window._layout_controller()
     if name == "newtab-settings":
         from ui.start_page_dialog import StartPageDialog
 
