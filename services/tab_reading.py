@@ -38,8 +38,9 @@ PAGE_RULE = (
     "answer from your general knowledge and say plainly that this part isn't "
     "from the page; never present it as what the page says."
 )
-# Characters of a page an agent gets in one read (one part).
-TEXT_LIMIT = 20_000
+# Characters of a page an agent gets in one read (one part): most articles
+# in one read, a long one in a few (each read is a round trip to the agent).
+TEXT_LIMIT = 40_000
 # The most of a page kept to read on in, and how many pages are kept.
 KEEP_CHARS = 2_000_000
 KEPT_PAGES = 8

@@ -218,6 +218,34 @@ class AgentSidebarTests(unittest.TestCase):
             ],
         )
         self.assertNotIn("sequence", messages[0])
+        # One page read in parts, one after another: one line, not a line a
+        # part (Codex read "Horse gait" in two and the chat said so twice).
+        self.service.messages.post_user(task, "And the tölt?")
+        for request in ("r3", "r4"):
+            self.service.tab_reading.requests[(task, request)] = {
+                "title": "Horse gait",
+                "url": "https://en.example/Horse_gait",
+                "state": "answered",
+            }
+        for request, offset, length in (("r3", 0, 19998), ("r4", 19998, 3662)):
+            self.service.store.record_event(
+                task,
+                "tab_read.answered",
+                {
+                    "request_id": request,
+                    "offset": offset,
+                    "length": length,
+                    "total": 23660,
+                },
+            )
+        sidebar.refresh()
+        self.assertEqual(
+            [(m["role"], m["text"]) for m in sidebar.state["messages"]][3:],
+            [
+                ("user", "And the tölt?"),
+                ("note", "The agent read “Horse gait” (the whole page, in 2 parts)."),
+            ],
+        )
 
     def test_a_chat_shows_only_in_its_own_profiles_windows(self):
         work_window, work_sidebar = self.sidebar()

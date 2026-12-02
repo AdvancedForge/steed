@@ -1295,7 +1295,8 @@ class AgentSidebar(QDockWidget):
     def _with_reads(self, task_id, messages):
         """The chat's messages with a note where its agent read a page you
         have open (browser.read_tab): which page, and whether it got all of
-        it or a part (how much of how much)."""
+        it or a part (how much of how much). Reads of one page in a row (its
+        parts, one after another) share one note."""
         events = self.service.store.recent_events(
             task_id, limit=50, kinds=("tab_read.answered",)
         )
@@ -1304,7 +1305,8 @@ class AgentSidebar(QDockWidget):
             or "The agent"
         )
         requests = getattr(getattr(self.service, "tab_reading", None), "requests", {})
-        notes = []
+        said = {m["sequence"] for m in messages}
+        reads = []  # [first sequence, last sequence, title, total, start, end, parts]
         for event in events:
             read = event.payload
             offset, length, total = (
@@ -1315,23 +1317,49 @@ class AgentSidebar(QDockWidget):
             if not all(type(n) is int and n >= 0 for n in (offset, length, total)):
                 continue
             title = (requests.get((task_id, read.get("request_id"))) or {}).get("title")
+            last = reads[-1] if reads else None
+            if (
+                last is not None
+                and (last[2], last[3]) == (title, total)
+                and not any(last[1] < s < event.sequence for s in said)
+            ):
+                # The same page again, nothing said between: one note.
+                last[1] = event.sequence
+                last[4] = min(last[4], offset)
+                last[5] = max(last[5], offset + length)
+                last[6] += 1
+                continue
+            reads.append(
+                [
+                    event.sequence,
+                    event.sequence,
+                    title,
+                    total,
+                    offset,
+                    offset + length,
+                    1,
+                ]
+            )
+        notes = []
+        for first, _, title, total, start, end, parts in reads:
             page = f"“{title[:80]}”" if title else "the page"
-            if offset == 0 and length >= total:
-                text = f"{name} read {page} (the whole page)."
+            in_parts = f", in {parts} parts" if parts > 1 else ""
+            if start == 0 and end >= total:
+                text = f"{name} read {page} (the whole page{in_parts})."
             else:
                 text = (
-                    f"{name} read part of {page}: characters {offset + 1:,}–"
-                    f"{offset + length:,} of {total:,}"
-                    + ("." if offset + length >= total else "; the page goes on.")
+                    f"{name} read part of {page}: characters {start + 1:,}–"
+                    f"{end:,} of {total:,}{in_parts}"
+                    + ("." if end >= total else "; the page goes on.")
                 )
             notes.append(
                 {
-                    "id": f"read-{event.sequence}",
+                    "id": f"read-{first}",
                     "role": "note",
                     "text": text,
                     "state": "complete",
                     "delivery": "",
-                    "sequence": event.sequence,
+                    "sequence": first,
                 }
             )
         return [

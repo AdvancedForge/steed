@@ -85,11 +85,13 @@ what the page doesn't cover (what a word means, how two things differ) from
 general knowledge, saying plainly that part isn't from the page.
 `browser.read_tab` (the page in front, with your OK; a tab you handed to the
 chat with **Give tab control** is read without asking again, while pressing
-buttons and sending forms there keep their own rule) gives at most 20,000
-characters at a time, says which part it is and how long the page is, and
-reads on from an offset without asking again; the chat shows a line for each
-read, such as **Codex read part of “Horse – Wikipedia”: characters
-1–20,000 of 214,503; the page goes on**. The task's records keep only how
+buttons and sending forms there keep their own rule) gives at most 40,000
+characters at a time (most articles in one read), says which part it is and
+how long the page is, and reads on from an offset without asking again; the
+chat shows a line for each page read, such as **Codex read part of “Horse –
+Wikipedia”: characters 1–40,000 of 214,503; the page goes on** (parts of one
+page read one after another share a line: **Codex read “Horse gait” (the whole
+page, in 2 parts)**). The task's records keep only how
 much was read, never the words or the address.
 
 **The page you are on.** Above the message box, a dashed chip offers the web
