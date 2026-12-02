@@ -71,6 +71,32 @@ class CommandPaletteTests(unittest.TestCase):
         )
         return palette
 
+    def test_the_palette_is_glass_in_the_menus_panel(self):
+        # A dark rectangle with no blur and corners of its own (design
+        # review): the palette is the menus' rounded glass panel, on the
+        # tokens, in the window's light or dark.
+        palette = self.opened()
+        self.assertTrue(palette.surface.transparent)
+        self.assertIsNotNone(palette.backdrop)  # The frosted window behind.
+        style = "getComputedStyle(document.body)"
+        self.assertEqual(self.js(palette, f"{style}.borderTopLeftRadius"), "14px")
+        fill = self.js(
+            palette,
+            "(() => { const p = document.createElement('i');"
+            " p.style.background = 'var(--glass-fill)'; document.body.append(p);"
+            " const c = getComputedStyle(p).backgroundColor; p.remove(); return c; })()",
+        )
+        self.assertEqual(self.js(palette, f"{style}.backgroundColor"), fill)
+        self.assertIn("0.94", fill)  # Solid enough to read, glass all the same.
+        dark = self.window.profile_manager.registry.page_style.dark(
+            self.window.profile_manager.current_profile_name
+        )
+        self.assertEqual(
+            self.js(palette, "document.documentElement.dataset.theme"),
+            "dark" if dark else "light",
+        )
+        palette.hide()
+
     def test_menu_commands_include_nested_actions_with_their_path(self):
         commands = {
             text: path for path, text, _ in menu_commands(self.window._layout_menus)
@@ -193,7 +219,7 @@ class CommandPaletteTests(unittest.TestCase):
         self.assertTrue(
             settings(
                 "!document.querySelector('[data-panel=view]').hidden &&"
-                " document.getElementById('dark_mode').closest('.toggle-row')"
+                " document.getElementById('dark_mode').closest('.settings-card')"
                 ".classList.contains('found')"
             )
         )

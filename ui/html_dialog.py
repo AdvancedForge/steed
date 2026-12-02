@@ -165,6 +165,78 @@ def place_popup(widget, owner, anchor=None, size=(780, 640)):
     )
 
 
+class Scrim(QWidget):
+    """The window behind a modal dialog: dimmed (root.css --scrim, black at
+    40%) and softly blurred (--scrim-blur), with the dialog's shadow
+    (--elevation-3: 0 24px 64px at 28%) cast on it. A modal dialog with no
+    scrim (New Skill) read as floating loose over a page you could still use
+    (design review)."""
+
+    ALPHA = 102  # 40% of 255.
+    SHADOW = (24, 64, 0.28)  # Offset down, blur and strength (--elevation-3).
+
+    def __init__(self, window, dialog):
+        super().__init__(window)
+        self.dialog = dialog
+        self.setObjectName("SteedScrim")
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.backdrop = None
+        if window.isVisible():
+            from ui.chrome_style import blurred
+
+            # What the window shows, blurred a little, taken before the
+            # scrim covers it.
+            self.backdrop = blurred(window.grab(), 4)
+        self.setGeometry(window.rect())
+        window.installEventFilter(self)
+        self.show()
+        self.raise_()
+
+    def eventFilter(self, watched, event):
+        from PyQt6.QtCore import QEvent
+
+        if watched is self.parentWidget() and event.type() == QEvent.Type.Resize:
+            self.setGeometry(watched.rect())
+        return False
+
+    def paintEvent(self, event):
+        from PyQt6.QtCore import QRectF
+        from PyQt6.QtGui import QColor, QPainter, QPainterPath
+
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        if self.backdrop is not None and self.backdrop.size() == self.size():
+            painter.drawPixmap(0, 0, self.backdrop)
+        painter.fillRect(self.rect(), QColor(0, 0, 0, self.ALPHA))
+        dialog = self.dialog
+        if dialog is not None and not sip.isdeleted(dialog) and dialog.isVisible():
+            box = QRectF(
+                QRect(self.mapFromGlobal(dialog.geometry().topLeft()), dialog.size())
+            )
+            down, blur, strength = self.SHADOW
+            steps = 16
+            painter.setPen(Qt.PenStyle.NoPen)
+            for step in range(steps, 0, -1):
+                spread = blur * step / steps / 2
+                shape = QPainterPath()
+                shape.addRoundedRect(
+                    box.adjusted(-spread, -spread + down, spread, spread + down),
+                    20 + spread,
+                    20 + spread,
+                )
+                painter.setBrush(QColor(0, 0, 0, round(255 * strength / steps)))
+                painter.drawPath(shape)
+        painter.end()
+
+    def remove(self):
+        if not sip.isdeleted(self):
+            parent = self.parentWidget()
+            if parent is not None:
+                parent.removeEventFilter(self)
+            self.hide()
+            self.deleteLater()
+
+
 class HtmlDialog(QDialog):
     """A visual host, not a second settings implementation."""
 
@@ -270,6 +342,7 @@ class HtmlDialog(QDialog):
             self.publish()
 
     def showEvent(self, event):
+        self._dim(True)
         super().showEvent(event)
         if hasattr(self, "surface") and not self.closed:
             self.publish()
@@ -294,6 +367,42 @@ class HtmlDialog(QDialog):
 
             self._arrived = True
             open_window(self)
+
+    def hideEvent(self, event):
+        self._dim(False)
+        super().hideEvent(event)
+
+    def _dim(self, on):
+        """A modal dialog of its own dims the window behind it (Scrim)."""
+        scrim = getattr(self, "scrim", None)
+        if scrim is not None:
+            scrim.remove()
+            self.scrim = None
+        window = self.owner.window() if isinstance(self.owner, QWidget) else None
+        if (
+            on
+            and self.isWindow()
+            and self.isModal()
+            and window is not None
+            and not sip.isdeleted(window)
+            and window is not self
+        ):
+            self.scrim = Scrim(window, self)
+            # Its shadow, once the dialog shows where it is.
+            QTimer.singleShot(0, self._shade)
+
+    def _shade(self):
+        scrim = getattr(self, "scrim", None)
+        if scrim is not None and not sip.isdeleted(scrim):
+            scrim.update()
+
+    def moveEvent(self, event):
+        super().moveEvent(event)
+        self._shade()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._shade()
 
     def _take_keyboard(self):
         """A dialog of its own takes the keyboard once it has drawn, as a

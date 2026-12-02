@@ -1176,7 +1176,11 @@ class BrowserTests(unittest.TestCase):
         button = bar.profile_btn
         self.assertFalse(button.isHidden())
         self.assertEqual(button.text(), "default")
-        self.assertIs(button.menu(), window._layout_menus["profile"])
+        # Steed's one menu component under it, not a Qt menu.
+        self.assertIsNone(button.menu())
+        button.click()
+        self.assertIs(window._html_menu.stack[0], window._layout_menus["profile"])
+        window._html_menu.close()
         window.profile_manager.create_profile("work")
         window._switch_to_profile("work")
         self.assertEqual(button.text(), "work")

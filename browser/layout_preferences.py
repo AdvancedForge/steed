@@ -52,7 +52,7 @@ TOOLBAR_ORDER = (
 # always available.
 MENU_ITEMS = ("general", "profile", "tabs", "view", "cookies", "agents")
 
-DENSITIES = ("compact", "comfortable")
+DENSITIES = ("compact", "comfortable", "airy")
 DEFAULT_DENSITY = "comfortable"
 
 SIDEBAR_SIDES = ("left", "right")

@@ -17,6 +17,15 @@ from browser.config import DEFAULT_SEARCH_ENGINE
 from ui.settings_dialog import DEFAULTS, SettingsDialog
 
 
+def has_keyboard(field):
+    """Script: whether a field has the keyboard, or a select's control does
+    (Steed's pages show their own for selects: controls.js)."""
+    return (
+        f"(f => document.activeElement === f || !!window.steedControls"
+        f"?.controlOf(f)?.contains(document.activeElement))({field})"
+    )
+
+
 def themed(window):
     """A dark (or custom) theme is applied, beyond the always-present scroll
     bar rules."""
@@ -95,6 +104,97 @@ class HtmlSettingsTests(unittest.TestCase):
             dialog,
             f'document.querySelector(\'[data-profile="{token}"] button[data-action="{action}"]\').click(); true',
         )
+
+    def test_a_setting_jumped_to_wears_the_focus_ring_with_a_glow(self):
+        # The palette's jump lit "Dark appearance" with a square 1px outline
+        # inside its rounded card (design review): the ring follows the
+        # card's corners (radius + 2, 2px of the accent) and glows 1.2 s.
+        window, dialog = self.loaded(section="view")
+        window._open_settings("view", intent="find:dark_mode")
+        found = "document.querySelector('.found')"
+        self.wait_for(lambda: self.value(dialog, f"!!{found}"))
+        self.assertTrue(
+            self.value(
+                dialog,
+                f"{found}.matches('.settings-card') && {found}.contains($('dark_mode'))",
+            )
+        )
+        style = f"getComputedStyle({found})"
+        self.assertEqual(self.value(dialog, f"{style}.outlineStyle"), "solid")
+        self.assertEqual(self.value(dialog, f"{style}.outlineWidth"), "2px")
+        self.assertEqual(self.value(dialog, f"{style}.outlineOffset"), "2px")
+        self.assertEqual(self.value(dialog, f"{style}.borderTopLeftRadius"), "14px")
+        self.assertEqual(self.value(dialog, f"{style}.animationName"), "found-glow")
+        self.assertEqual(self.value(dialog, f"{style}.animationDuration"), "1.2s")
+        # In a card of several settings, its own row, rounded.
+        wanted = self.value(
+            dialog,
+            "[...document.querySelectorAll('.settings-card')].find(card =>"
+            " card.querySelectorAll('.toggle-row input[role=switch][id]').length > 1)"
+            ".querySelector('.toggle-row input[role=switch][id]').id",
+        )
+        section = self.value(
+            dialog, f"$('{wanted}').closest('[data-panel]').dataset.panel"
+        )
+        self.wait_for(lambda: not self.value(dialog, f"!!{found}"))
+        window._open_settings(section, intent="find:" + wanted)
+        self.wait_for(lambda: self.value(dialog, f"!!{found}"))
+        self.assertTrue(
+            self.value(
+                dialog,
+                f"{found}.matches('.toggle-row') && {found}.contains($('{wanted}'))",
+            )
+        )
+        self.assertEqual(self.value(dialog, f"{style}.borderTopLeftRadius"), "10px")
+
+    def test_one_density_control_sets_rows_everywhere(self):
+        # Density was one "Control spacing" list in Style, for the toolbar
+        # alone (design reviews): Compact, Comfortable or Airy, in Settings →
+        # View (and Style), sets the rows of the toolbar, tabs, menus and
+        # Steed's pages.
+        from browser.layout_preferences import DENSITIES
+        from ui.address_bar import DENSITY_METRICS
+
+        self.assertEqual(DENSITIES, ("compact", "comfortable", "airy"))
+        window, dialog = self.loaded(section="view")
+        group = "document.querySelector('[data-for=density]')"
+        self.wait_for(lambda: self.value(dialog, f"!!{group}"))
+        radios = f"[...{group}.querySelectorAll('[role=radio]')]"
+        self.assertEqual(
+            self.value(dialog, f"{radios}.map(r => r.textContent)"),
+            ["Compact", "Comfortable", "Airy"],
+        )
+        self.assertEqual(
+            self.value(dialog, "document.documentElement.dataset.density"),
+            "comfortable",
+        )
+        self.value(dialog, f"{radios}.at(-1).click(); true")
+        self.wait_for(lambda: window.layout_preferences.density == "airy")
+        self.wait_for(
+            lambda: (
+                self.value(dialog, "document.documentElement.dataset.density") == "airy"
+            )
+        )
+        row = "getComputedStyle(document.documentElement).getPropertyValue('--row').trim()"
+        self.assertEqual(self.value(dialog, row), "42px")
+        self.assertEqual(window.address_bar.density, "airy")
+        self.assertEqual(
+            window.address_bar.layout().spacing(), DENSITY_METRICS["airy"]["spacing"]
+        )
+        menu = window._show_html_menu(
+            window._layout_menus["tabs"], window.mapToGlobal(QPoint(300, 120))
+        )
+        self.wait_for(lambda: menu.surface.ready)
+        self.wait_for(
+            lambda: self.value(menu, "!!document.querySelector('nav button')")
+        )
+        self.assertEqual(
+            self.value(
+                menu, "getComputedStyle(document.querySelector('nav button')).height"
+            ),
+            "38px",
+        )
+        menu.close()
 
     def test_search_keywords_are_listed_and_edited_with_the_search_engine(self):
         # `w firefox` went to Wikipedia, but a power user found no list of
@@ -1135,9 +1235,7 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertEqual(window.config.get("agent_chat_cost_ask"), 3.5)
         # A chat's "Ask me before it passes an amount…" opens it here.
         window._open_settings("agents", intent="spending")
-        self.wait_for(
-            lambda: self.value(dialog, "document.activeElement === $('chat_cost_ask')")
-        )
+        self.wait_for(lambda: self.value(dialog, has_keyboard("$('chat_cost_ask')")))
         # Agent activity: the same two, set there too.
         page = ActivityDialog(self.service, window, config=window.config)
         self.assertEqual(page.limits["chat"].currentData(), "3.5")
@@ -1861,7 +1959,8 @@ class HtmlSettingsTests(unittest.TestCase):
             self.wait_for(lambda: asked.called)
         self.assertEqual(access_levels.agent_mode(window.config), "public")
         self.wait_for(lambda: self.value(dialog, menu + ".value") == "public")
-        self.assertTrue(self.value(dialog, f"document.activeElement === {menu}"))
+        # (On its control: Steed's pages show their own, controls.js.)
+        self.assertTrue(self.value(dialog, has_keyboard(menu)))
         self.assertEqual(
             self.value(
                 dialog, "document.getElementById('agent_mode_help').textContent"

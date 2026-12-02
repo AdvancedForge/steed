@@ -28,6 +28,17 @@ CARD_MARGIN = 6
 # One motion language: fast out, long settle ("stride").
 STRIDE = QEasingCurve.Type.OutQuint
 HOVER_MS, OPEN_MS, LIGHT_MS = 140, 240, 420
+# The design tokens' motion (root.css, docs/design-system.md#motion): menus
+# and popovers arrive in 190 ms, panels and dialogs in 260, less motion is a
+# 120 ms fade; all on --ease-enter, cubic-bezier(.2, .8, .2, 1).
+POPOVER_MS, PANEL_MS, FADE_MS = 190, 260, 120
+
+
+def enter_curve():
+    """--ease-enter, cubic-bezier(.2, .8, .2, 1), as a Qt easing curve."""
+    curve = QEasingCurve(QEasingCurve.Type.BezierSpline)
+    curve.addCubicBezierSegment(QPointF(0.2, 0.8), QPointF(0.2, 1.0), QPointF(1.0, 1.0))
+    return curve
 
 
 def level(config):
@@ -493,9 +504,11 @@ def _between(first, second, amount):
     )
 
 
-def open_window(window, rise=6):
-    """A popup arrives: fades in while settling up into place. (Desktops
-    that cannot fade windows just show it.)"""
+def open_window(window, rise=6, duration=PANEL_MS):
+    """A popup arrives: fades in while settling up into place, on the design
+    tokens' timing (a menu: POPOVER_MS and no rise, its page growing from
+    where it was opened; less motion: FADE_MS, no rise). Desktops that
+    cannot fade windows just show it."""
     from PyQt6.QtCore import QPoint
 
     final = window.pos()
@@ -503,8 +516,8 @@ def open_window(window, rise=6):
     animation = QVariantAnimation(window)
     animation.setStartValue(0.0)
     animation.setEndValue(1.0)
-    animation.setDuration(OPEN_MS)
-    animation.setEasingCurve(STRIDE)
+    animation.setDuration(duration)
+    animation.setEasingCurve(enter_curve())
 
     # Only its height moves: a popup that widens leftward while it arrives
     # (a menu under the puzzle button, its right edge on the button's) keeps

@@ -146,6 +146,54 @@ class SimpleNewTabTests(unittest.TestCase):
         self.wait(lambda: found)
         return found[0]
 
+    def test_light_mode_keeps_new_tab_light_over_a_photo(self):
+        # In light mode New Tab stayed dark navy beside a white sidebar
+        # (design review): over a photo or a dark colour it takes a pale
+        # scrim and dark text; in dark mode, the dark scrim and white text.
+        import re
+
+        from ui.contrast import contrast
+
+        settings = self.pages.state("global")["settings"]
+        self.pages.configure(
+            "global", {**settings, "background": "color", "color": "#000000"}
+        )
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        self.assertEqual(
+            self.js(tab, "document.documentElement.dataset.theme"), "light"
+        )
+        self.assertTrue(self.js(tab, "document.body.classList.contains('scrim')"))
+        ink = self.js(tab, "getComputedStyle(document.body).color")
+        self.assertEqual(
+            ink,
+            self.js(
+                tab,
+                "(() => { const p = document.createElement('i'); p.style.color ="
+                " 'var(--ink)'; document.body.append(p); const c ="
+                " getComputedStyle(p).color; p.remove(); return c; })()",
+            ),
+        )
+        scrim = self.js(
+            tab, "getComputedStyle(document.body, '::after').backgroundImage"
+        )
+        stops = [
+            float(a) for a in re.findall(r"rgba\(255, 255, 255, ([\d.]+)\)", scrim)
+        ]
+        self.assertEqual(len(stops), 3, scrim)
+        # Text reads over the thinnest part of the scrim, over black.
+        thinnest = round(255 * min(stops))
+        self.assertGreaterEqual(contrast("#202b40", "#" + f"{thinnest:02x}" * 3), 4.5)
+        self.window.profile_manager.registry.page_style.set_dark(True)
+        dark = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(dark)
+        self.wait(
+            lambda: self.js(dark, "document.documentElement.dataset.theme") == "dark"
+        )
+        self.assertEqual(
+            self.js(dark, "getComputedStyle(document.body).color"), "rgb(255, 255, 255)"
+        )
+
     def test_the_search_box_and_errands_keep_their_place_however_many_sites(self):
         # After a click the New Tab buttons sat at a different height in
         # each window (power review, round 9): the page was centred, so two

@@ -1,0 +1,247 @@
+# Steed's design system
+
+One set of design tokens and a few shared components make every Steed
+surface look and behave alike: Settings, Style, the management pages, the
+agent panel, New Tab, menus, dialogs and popovers. The tokens live in one
+file, `ui/web/root.css`, which every Steed page loads first (New Tab,
+Welcome and your own pages too); the components build on them.
+
+Your own look still wins. The roles are made from the palette people and
+agents already style (`--bg`, `--surface`, `--ink`, `--muted`,
+`--border`, `--accent` and the rest, from Style's colours, the New Tab
+photo or your own CSS), so changing one of those changes every role built
+on it. Any token can also be set directly in Style's CSS, for example
+`:root { --radius-card: 6px; --row-menu: 28px; }`.
+
+## Type
+
+| Token | Value | Use |
+|---|---|---|
+| `--font-ui` | Mona Sans (or the desktop's font: Style → Typeface) | All interface text |
+| `--font-title` | Mona Sans SemiExpanded | Page and dialog titles |
+| `--font-display` | Mona Sans Expanded | Display only: the New Tab name, the largest titles |
+| `--font-serif` | Georgia, Iowan Old Style, Noto Serif | Reader view and long answers |
+| `--font-mono` | the desktop's monospace | Code, technical details |
+| `--text-xs` | 12px | Meta, captions, shortcuts: the smallest text anywhere |
+| `--text-sm` | 13px | Body text of the interface |
+| `--text-md` | 15px | Emphasis, card titles |
+| `--text-lg` | 17px | Sub-sections |
+| `--text-xl` | 20px | Sections, dialog titles |
+| `--text-2xl` | 30px | Page titles |
+| `--text-3xl` | 44px | Display |
+| `--weight-text` | 450 | Text |
+| `--weight-label` | 600 | Labels, buttons, headings |
+| `--weight-display` | 700 | Titles and display |
+
+Times, sizes, counts and zoom use tabular numerals
+(`font-variant-numeric: tabular-nums`), so they don't jitter as they change.
+Nothing is set below 12 px (a test checks every shared and page stylesheet).
+
+## Colour roles
+
+| Token | Built from | Use |
+|---|---|---|
+| `--canvas` | `--bg` | The page |
+| `--raised` | `--surface` | Cards, fields |
+| `--overlay` | `--surface` (dark: 6% lighter) | Menus, popovers, dialogs |
+| `--line-subtle` | `--border` at 55% | Dividers inside a card |
+| `--line-strong` | `--border` | Edges of fields and cards |
+| `--text-primary` | `--ink` | What you read |
+| `--text-secondary` | between `--ink` and `--muted` | Descriptions, help |
+| `--text-tertiary` | `--muted` | Meta, shortcuts, placeholders |
+| `--accent-fill` | `--accent` | Primary buttons, switches, selection (text on it: `--on-accent`) |
+| `--accent-text` | `--accent`, clamped | Links and accent text |
+| `--accent-soft` | `--accent` at 14% | Chosen rows, highlights |
+| `--accent-glow` | `--accent` at 24% | Focus glow, the jump-to highlight |
+| `--danger`, `--danger-soft` | `--error`, `--error-bg` | Destructive actions, errors |
+| `--warning`, `--warning-soft` | `--warning`, `--warning-bg` | Warnings |
+| `--success`, `--success-soft` | `--green`, `--green-soft` | Saved, connected |
+| `--agent`, `--agent-soft` | a warm violet of its own | What an agent made or is doing |
+
+Every text role (primary, secondary, tertiary and `--accent-text`) reads at
+4.5:1 or more on canvas, raised and overlay, in light and dark, and on the
+colours taken from any New Tab photo (`ui.chrome_style.page_colors` clamps
+`--muted` and the photo's accent against all three). An accent the person
+picks is kept as chosen for buttons, with `--on-accent` text that reads on
+it; as text it is moved just far enough to read (`--accent-text`, written by
+`services.page_style.PageStyle.css`). Never use OS blue: every highlight is
+the accent.
+
+Incognito is a theme built from the same roles: a plum canvas and a violet
+accent (`services.page_style.incognito_style`).
+
+Light and dark reach every surface: Steed's pages, menus, dialogs, the
+command palette (the menus' glass panel) and New Tab, whose photo (or a dark
+colour) sits under a pale scrim with dark text in light mode and a dark
+scrim with white text in dark mode (62% white at its thinnest keeps text
+4.5:1 even over black). Steed's own error page, when it replaces Chromium's,
+gets the same tokens from `root.css`.
+
+## Shapes
+
+| Token | Value | Use |
+|---|---|---|
+| `--radius-chip` | 6px | Chips, checkboxes, small tags |
+| `--radius-control` | 10px | Inputs, buttons, menu rows, list items |
+| `--radius-card` | 14px | Menus, popovers, cards |
+| `--radius-sheet` | 20px | Dialogs, sheets, the page card |
+| `--radius-full` | 999px | Pills, switches, avatars only |
+
+Focus rings follow the element's own corners plus 2 px: `--focus-ring`
+(2 px of `--accent-fill`) at `--focus-offset` (2px).
+
+## Depth and materials
+
+| Token | Value | Use |
+|---|---|---|
+| `--elevation-1` | 0 1px 2px, 8% | Cards at rest, the current tab |
+| `--elevation-2` | 0 8px 24px, 16%, a 1px lit top edge | Menus, popovers |
+| `--elevation-3` | 0 24px 64px, 28% | Modal dialogs |
+| `--scrim` | black at 40% | Behind a modal dialog |
+| `--scrim-blur` | 8px | The scrim's blur |
+| `--glass-blur`, `--glass-saturate` | 24px, 1.4 | Glass: chrome, menus, popovers |
+| `--glass-fill`, `--glass-edge` | the overlay at 94%, a 10% hairline | Solid enough that words behind never show through |
+
+Dark mode deepens the three shadows (they are what separates layers there).
+
+## Motion
+
+| Token | Value | Use |
+|---|---|---|
+| `--motion-micro` | 120ms | Hover, focus, presses |
+| `--motion-popover` | 190ms | Menus and popovers opening |
+| `--motion-exit` | 160ms | Anything closing |
+| `--motion-panel` | 260ms | Panels and sheets |
+| `--motion-theme` | 400ms | Light/dark and colour changes cross-fade |
+| `--ease-enter` | cubic-bezier(.2, .8, .2, 1) | Entering |
+| `--ease-exit` | cubic-bezier(.4, 0, 1, 1) | Leaving |
+| `--popover-scale` | .96 | Popovers grow from this, at their anchor |
+
+With less motion (the desktop's reduce-motion setting, or Settings → View →
+Motion: Minimal) the durations drop to 120 ms and `--popover-scale` to 1:
+short fades, nothing moves.
+
+Menus grow from where they were opened (their button, the pointer, the row
+of their parent menu: `--origin`, set by `menu.js`) while their window fades
+in (`ui.lumen.open_window` with `POPOVER_MS` and `enter_curve()`, the same
+timing in Qt); dialogs arrive in `PANEL_MS`. The choice lists in Steed's pages
+grow in and shrink out (`--motion-exit`, `--ease-exit`). A menu closes at
+once: it is a window of its own, which not every desktop can fade (Wayland
+can't), and a close that waited would hold up the click that closed it.
+
+## Density
+
+| Token | Compact | Comfortable | Airy |
+|---|---|---|---|
+| `--row` | 28px | 34px | 42px |
+| `--row-menu` | 28px | 32px | 38px |
+| `--space` | 8px | 12px | 16px |
+| `--space-card` | 12px | 20px | 28px |
+
+One control sets it: Settings → View → Density (and the same choice in
+Style → Tabs & toolbar), saved in the layout (`density`: `compact`,
+`comfortable` or `airy`, `browser/layout_preferences.py`). Every Steed page
+gets it as its `data-density` attribute, which picks the column above (the
+Settings cards, the management pages' cards, rows and table cells, the
+choice controls); menus' rows follow it (`ROWS` in `ui/html_menu.py`), and so
+do the toolbar's buttons (28, 32 or 36 px, `ui.chrome_style.toolbar_stylesheet`),
+its spacing (`DENSITY_METRICS` in `ui/address_bar.py`) and the tab strip's
+rows. Changing it reaches every open page at once.
+
+## Components
+
+### Menus
+
+Every menu is one component (`ui/html_menu.py`, `ui/web/menu.*`): the ☰
+menu and its sub-menus, right-click menus on pages, links, images,
+selections and tabs, the site, key, profile and extensions menus, the media
+button's menu, the workspace button's, History, Bookmarks and Downloads rows' menus,
+and Steed's pages' own Copy / Select All menu. A panel with
+`--radius-card` corners and 6 px inside, rows of `--row-menu` (32 px at
+Comfortable) with a `--radius-control` highlight in `--accent-soft`,
+shortcuts in `--text-tertiary` with tabular numerals, a 12 px chevron icon
+for sub-menus, and the zoom row's −, 100% and + as 28 px targets.
+
+Icons go on every row of a panel or on none: a panel shows its icons only
+when each of its rows has one (`ICONS` in `ui/menu_layout.py`), so the ☰
+menu has an icon on every row and right-click menus have none, as in
+Chrome. `ui.html_menu.show_context_menu(menu, widget, point)` shows any
+`QMenu` as this component from inside a browser window, and
+`ui.html_menu.attach(button, menu, window)` opens one under a toolbar
+button.
+
+Still native, on purpose: the plain interface (Settings → View → Simpler
+tabs and menus, `ui.interface_mode.native()`), where every menu is Qt's;
+the top menu bar (Ctrl+Shift+M), a Qt menu bar; and the bookmarks bar's
+folders, which open a bookmark in a background tab on a middle-click or
+Ctrl+click, which only a Qt menu tells apart. A menu shown while a modal
+dialog is open stays Qt's (the dialog would block Steed's).
+
+### Choices
+
+Steed's pages never show the engine's `<select>` (a bright OS-blue list in a
+dark glass page). `ui/web/controls.js` and `controls.css`, loaded into
+every Steed page, turn each one into:
+
+- a **segmented control** for two to four short choices (each label up to
+  24 characters, 56 in all): a `radiogroup` of `radio` buttons; ← → ↑ ↓,
+  Home and End choose;
+- a **glass list** for more (or longer) choices: a `combobox` button that
+  opens a `listbox` popover in `--glass-fill` with `--radius-card` corners,
+  rows with a `--radius-control` highlight in `--accent-soft`, a tick on the
+  chosen one, a swatch for colour values (`#rrggbb`, or `data-swatch` on an
+  option), and labels like "Full: a glow in each site's colour" shown as a
+  name over what it does. ↓ ↑ Enter or Space open it; ↓ ↑ Home End Page Up
+  and Page Down move; letters jump (type-ahead); Enter or Space choose;
+  Escape closes without choosing (and goes no further); Tab leaves.
+
+Both are named by the select's `<label>` (`aria-labelledby`). The select
+stays in the page, hidden, as the source of truth: its id, value, options
+and events are what the page's code and tests use. Setting `select.value`
+(or `selectedIndex`, or an option's `selected`), replacing its options,
+or disabling or hiding it shows in the control; a choice in the control
+sets the select and fires `input` and `change` as a person's would.
+`<select data-control="segmented">` or `"list"` picks one by hand;
+`<html data-selects="native">` leaves a page's selects alone (the agent
+panel's, for now: `NATIVE_SELECT_PAGES` in `ui/html_surface.py`);
+`window.steedControls.enhance(select)` turns one on by hand.
+
+### Dialogs
+
+A modal dialog (one you must answer before going back to the window, such
+as New Skill) dims the window behind it: `ui.html_dialog.Scrim` covers the
+window with a lightly blurred copy of it under `--scrim` (black at 40%),
+and casts the dialog's `--elevation-3` shadow on it. Dialogs that aren't
+modal (a bookmark bubble, a website's question) dim nothing.
+
+### Focus
+
+Every focusable thing shows one ring when the keyboard reaches it:
+`--focus-ring` at `--focus-offset`, which follows the element's own corners
+(a 10-corner button gets a 12-corner ring). Text fields light their edge in
+`--accent-fill` with an `--accent-glow` halo instead. A setting the command
+palette jumps to wears the ring on its card (or on its own row, rounded, in
+a card of several) with a 1.2 s glow as it arrives.
+
+## Personality
+
+Style → Personality sets the whole look with one move: two sliders, Calm ↔
+Bold and Dense ↔ Airy, and four presets that place both (Calm, Bold,
+Minimal, Rich). It applies as you move, and one **Undo** puts back
+everything as it was before you began. `ui/personality.py` holds the
+mapping; the middle of both (50, 50, **Steed's own**) changes nothing.
+
+| Axis | What it sets | Where it is saved (and changeable on its own) |
+|---|---|---|
+| Calm ↔ Bold | the accent's saturation (kept 4.5:1 as text), line strength (`--line-strong`), glass (`--glass-fill`, `--glass-blur`), motion (`--motion-popover`, `--motion-panel`, `--popover-scale`) | the style's `personality` (tokens written by `PageStyle.css`; your CSS comes after and wins) |
+| Calm ↔ Bold | the light around the page and its shadow | Style → Page look (`lumen.light`, `lumen.card_shadow`) |
+| Dense ↔ Airy | the corners (`--radius-control`, `--radius-card`, `--radius-sheet`) | the style's `personality` |
+| Dense ↔ Airy | the page card's corners and the space around it | Style → Page look (`lumen.card_radius`, `lumen.card_margin`) |
+| Dense ↔ Airy | Compact, Comfortable or Airy | Settings → View → Density (the layout) |
+
+It follows the page's scope (this profile, or every profile with the box at
+the bottom), like the rest of Style. Agents can propose one too:
+`{"personality": {"boldness": 80, "airiness": 30}}` in a style patch
+(`style_guide()`). Not yet: the browser's own toolbar accent keeps its colour
+(only Steed's pages take the personality's accent), and Welcome doesn't offer
+it yet.

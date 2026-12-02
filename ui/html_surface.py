@@ -106,6 +106,9 @@ FAILURES = {
 # How long a page that can be closed (a dialog's) loads before its Close
 # button shows beside "Loading…".
 SLOW_MS = 3000
+# Pages whose <select>s stay the engine's own; every other page gets Steed's
+# choice controls (controls.js). The agent panel styles its own for now.
+NATIVE_SELECT_PAGES = frozenset({"agents"})
 
 
 def failure_text(name, reason, opened=False):
@@ -347,6 +350,9 @@ class HtmlSurface(QWidget):
             from ui.lumen import level
 
             state["effects"] = level(getattr(owner, "config", None) or Config())
+            # Compact, Comfortable or Airy (root.css's density tokens).
+            preferences = getattr(owner, "layout_preferences", None)
+            state["density"] = getattr(preferences, "density", "comfortable")
             # Settings may preview its unsaved global dark-mode preference.
             if style.get(profile)["theme"] != "system" or "dark" not in state:
                 state["dark"] = style.dark(profile)
@@ -384,7 +390,8 @@ class HtmlSurface(QWidget):
             html = html.replace(
                 "{{STYLE}}",
                 (assets / "root.css").read_text(encoding="utf-8")
-                + (assets / "theme.css").read_text(encoding="utf-8"),
+                + (assets / "theme.css").read_text(encoding="utf-8")
+                + (assets / "controls.css").read_text(encoding="utf-8"),
             )
             extra_style = assets / f"{self.asset}.css"
             if extra_style.exists():
@@ -412,7 +419,17 @@ class HtmlSurface(QWidget):
             html = (
                 html.replace(
                     '<html lang="en"',
-                    f'<html lang="en" data-effects="{level(Config())}"{theme}',
+                    f'<html lang="en" data-effects="{level(Config())}"{theme}'
+                    + (
+                        f' data-density="{look["density"]}"'
+                        if look.get("density") in ("compact", "comfortable", "airy")
+                        else ""
+                    )
+                    + (
+                        ' data-selects="native"'
+                        if self.asset in NATIVE_SELECT_PAGES
+                        else ""
+                    ),
                     1,
                 )
                 .replace(
@@ -431,6 +448,9 @@ class HtmlSurface(QWidget):
                 .replace(
                     "</body>",
                     '<script nonce="{{NONCE}}">'
+                    + (assets / "controls.js").read_text(encoding="utf-8")
+                    + "</script>"
+                    + '<script nonce="{{NONCE}}">'
                     + (assets / "lumen.js").read_text(encoding="utf-8")
                     + "</script></body>",
                     1,
@@ -506,6 +526,8 @@ class HtmlSurface(QWidget):
             self.page,
             "(() => { document.documentElement.dataset.effects = "
             + json.dumps(state.get("effects", "full"))
+            + "; document.documentElement.dataset.density = "
+            + json.dumps(state.get("density", "comfortable"))
             + "; let s = document.getElementById('steed-root-overrides');"
             "if (!s) { s = document.createElement('style'); s.id = 'steed-root-overrides';"
             "s.nonce = document.querySelector('style[nonce]').nonce;"
@@ -577,7 +599,6 @@ class HtmlSurface(QWidget):
             if self.disposed or not self.ready:
                 return
             menu = QMenu(self.view)
-            menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
             items = items if isinstance(items, list) else []
             for index, label in enumerate(items[:4]):
                 if isinstance(label, str) and label:
@@ -601,7 +622,11 @@ class HtmlSurface(QWidget):
                 else:
                     menu.addAction(webengine.menu_action(self.page, name))
             self.context_menu = menu
-            menu.popup(where)
+            from ui.html_menu import show_context_menu
+
+            if show_context_menu(menu, self, where) is menu:
+                # A Qt menu (no browser window here), freed once it closes.
+                menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
 
         webengine.run_in(
             self.page,

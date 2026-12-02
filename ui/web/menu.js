@@ -9,9 +9,12 @@ function command(action, id, button, extra = {}) {
 // (Measured to the fraction of a pixel: half a pixel short already cuts.)
 function fitLabels() {
   const text = document.createRange();
+  // Measured in the page's own pixels while the menu still grows in (its
+  // scale would make every label look shorter).
+  const scale = document.body.getBoundingClientRect().width / (document.body.offsetWidth || 1) || 1;
   const extra = Math.max(0, ...[...document.querySelectorAll('nav .label')].map(label => {
     text.selectNodeContents(label);
-    return text.getBoundingClientRect().width - label.getBoundingClientRect().width;
+    return (text.getBoundingClientRect().width - label.getBoundingClientRect().width) / scale;
   }));
   if (extra > 0.01) command('fit', null, null, {width: Math.ceil(innerWidth + extra + 2)});
 }
@@ -62,6 +65,11 @@ const ICONS = {
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 21a7.5 7.5 0 0 1 15 0',
   users: 'M9 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20a6 6 0 0 1 12 0M16 5.2a3.5 3.5 0 0 1 0 6.6M17.5 14.5A6 6 0 0 1 21 20',
   cookie: 'M20.5 12.5A8.5 8.5 0 1 1 11.5 3.5a3 3 0 0 0 4 4 3 3 0 0 0 5 5zM9 10h.01M14 15h.01M9 15h.01',
+  incognito: 'M3 11h18M6 11l2-6h8l2 6M7.5 18.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM16.5 18.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM10 16h4',
+  wrench: 'M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5a4 4 0 0 0-2-2zM14.5 6.5l3-3',
+  tab: 'M3 6h18v13H3zM3 10h18M8 6v4',
+  panel: 'M4 5h16v14H4zM15 5v14',
+  chevron: 'M9 6l6 6-6 6',
 };
 function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -74,6 +82,9 @@ window.steedUI = {render(next) {
   state = next; document.documentElement.dataset.theme = next.dark ? 'dark' : 'light';
   document.documentElement.classList.toggle('glass', !!next.glass);
   document.documentElement.classList.toggle('motion', !!next.motion);
+  // It grows from where it was opened (its button, the pointer, its row).
+  const [x, y] = next.origin || [0, 0];
+  document.documentElement.style.setProperty('--origin', x + 'px ' + y + 'px');
   // The browser's toolbar colours (checked: six-digit hex only).
   const css = {menu: '--surface', field: '--field', ink: '--ink', muted: '--muted', border: '--border', hover: '--soft', accent: '--accent'};
   for (const [key, name] of Object.entries(css)) {
@@ -94,7 +105,10 @@ window.steedUI = {render(next) {
   const signature = JSON.stringify(next.rows); if (key === signature) return true; key = signature;
   const items = document.getElementById('items'); items.replaceChildren();
   items.classList.toggle('marks', next.rows.some(row => row.checkable || row.checked));
-  items.classList.toggle('icons', next.rows.some(row => row.icon || row.image));
+  // Icons on every row or on none: a panel whose rows don't all have one
+  // shows none (half the ☰ rows had icons: design review).
+  const named = next.rows.filter(row => !row.separator);
+  items.classList.toggle('icons', named.length > 0 && named.every(row => row.icon || row.image));
   for (const row of next.rows) {
     if (row.separator) { items.append(document.createElement('hr')); continue; }
     if (row.zoom) {
@@ -120,7 +134,9 @@ window.steedUI = {render(next) {
     if (row.image && !row.checked) {
       const image = document.createElement('img'); image.className = 'icon image'; image.alt = ''; image.src = row.image;
       button.append(image);
-    } else button.append(icon(row.checked ? 'check' : row.icon)); button.classList.toggle('checked', !!row.checked); for (const [cls, text] of [['mark', row.checked ? '✓' : ''], ['label', row.text], ['shortcut', row.shortcut], ['arrow', row.submenu ? '›' : '']]) { const span = document.createElement('span'); span.className = cls; span.textContent = text; button.append(span); }
+    } else button.append(icon(row.checked ? 'check' : row.icon)); button.classList.toggle('checked', !!row.checked); for (const [cls, text] of [['mark', row.checked ? '✓' : ''], ['label', row.text], ['shortcut', row.shortcut]]) { const span = document.createElement('span'); span.className = cls; span.textContent = text; button.append(span); }
+    // A sub-menu's chevron: a 12 px line icon, not a "›" character.
+    if (row.submenu) { const chevron = icon('chevron'); chevron.setAttribute('class', 'arrow'); button.append(chevron); }
     button.onclick = () => { clearTimeout(hover); command('activate', row.id, button); };
     // Only sub-menus open on hover; anything else waits for a click.
     if (row.submenu) button.onpointerenter = () => { clearTimeout(hover); hover = setTimeout(() => command("hover", row.id, button), 300); };
@@ -133,6 +149,8 @@ window.steedUI = {render(next) {
 }};
 function rows() { return [...document.querySelectorAll('nav button:not(:disabled)')]; }
 document.getElementById('back').onclick = () => command('back');
+// Once it has grown in, its labels are measured again at full size.
+document.body.addEventListener('animationend', () => fitLabels());
 // The keyboard, as in other menus: Escape closes this panel (a sub-menu
 // first, then the menu it came from), ↑ ↓ Home End move, → or Enter opens a
 // sub-menu, ← goes back to the menu it came from, Enter chooses, and a letter
