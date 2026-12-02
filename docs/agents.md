@@ -984,6 +984,11 @@ or **Allow all commands for this chat**).
 terminal. **Your own list…** takes its tool names, separated by commas (add
 `Skill` for your skills, `Agent` for subagents); its tool search is always
 kept, since without it every Steed tool's description would go in each request.
+Steed's page tools (`browser.read_tab` and its status) are marked always
+loaded (`anthropic/alwaysLoad`), so a page question calls them in its first
+request: round 12's everyday chat spent a whole request (15,338 tokens) on the
+tool search only to load `read_tab`. The rest of Steed's tools wait behind the
+tool search; the two cost about 700 tokens a request.
 
 What Steed tells its own chats is short for the same reason: the Steed
 connection's guide for a chat (`CHAT_INSTRUCTIONS` in `agent_mcp.py`: which

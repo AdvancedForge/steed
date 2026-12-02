@@ -84,6 +84,13 @@ READ_ONLY_COMMANDS = frozenset(
 )
 
 
+# The tools a page question starts with, in every request from the start
+# (Claude Code's anthropic/alwaysLoad): the rest wait behind its tool search,
+# which costs a whole request on the first page question of each chat
+# (round 12: 15,338 tokens for everyday's, just to load read_tab).
+ALWAYS_LOADED = frozenset(("browser.read_tab", "browser.read_tab_status"))
+
+
 def read_browser_discovery(discovery):
     """Read only private, user-owned gateway metadata; never expose its token."""
     fd = os.open(discovery, os.O_RDONLY | os.O_NOFOLLOW)
@@ -492,6 +499,9 @@ def create_server(
                 inputSchema=tool.input_schema,
                 annotations=types.ToolAnnotations(readOnlyHint=True)
                 if tool.command in READ_ONLY_COMMANDS
+                else None,
+                _meta={"anthropic/alwaysLoad": True}
+                if tool.command in ALWAYS_LOADED
                 else None,
             )
             for tool in TOOLS

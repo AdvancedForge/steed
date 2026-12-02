@@ -3,6 +3,7 @@ instructions and the Steed connection's guide stay short (round 8's review:
 one page question cost 177k tokens, each of a turn's requests carrying
 Claude Code's whole set of tools and Steed's long guide)."""
 
+import asyncio
 import json
 import unittest
 
@@ -85,6 +86,32 @@ class AgentPromptSizeTests(unittest.TestCase):
         provider.cwd = "/nonexistent"
         provider._config({"config": {}})
         self.assertIn(said, sent[0]["developerInstructions"])
+
+    def test_the_page_tools_skip_claude_codes_tool_search(self):
+        # Round 12: everyday's first page question spent a whole request
+        # (15,338 tokens) on Claude Code's tool search, only to load
+        # read_tab; marked always loaded, it is in the first request.
+        from mcp import types
+
+        for binding in ("/nonexistent", None):
+            server = agent_mcp.create_server("/nonexistent", binding_file=binding)
+            handler = server.request_handlers[types.ListToolsRequest]
+            listed = asyncio.run(handler(types.ListToolsRequest(method="tools/list")))
+            loaded = {
+                tool.name
+                for tool in listed.root.tools
+                if (tool.meta or {}).get("anthropic/alwaysLoad") is True
+            }
+            self.assertEqual(
+                loaded, {"steed_browser_read_tab", "steed_browser_read_tab_status"}
+            )
+        # Few and small: every request of every chat carries them.
+        size = sum(
+            len(json.dumps([t.description, t.input_schema]))
+            for t in TOOLS
+            if t.command in agent_mcp.ALWAYS_LOADED
+        )
+        self.assertLess(size, 2_500)
 
     def test_the_tools_a_chat_is_offered_stay_within_their_size(self):
         excluded = set(claude_code_provider.EXCLUDED_TOOLS)
