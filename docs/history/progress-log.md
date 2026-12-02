@@ -7,6 +7,41 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**What the ninth reviews found — December 1, 2026.** The three users rated
+Steed 6, 6 and 5.5 out of 10, with no crashes. Fixed:
+- *Agents*: cancelling YOLO's confirmation leaves the menu on the mode that
+  is set, and Cancel is the button Enter presses; the tab-control banner
+  floats over the page instead of pushing it down; Watch a price and website
+  chats no longer change the tab in front; plainer words in website chats'
+  header, the handover details and "What your assistant can do"; watches
+  cut what they found at a word (whole on hover), say what a text watch
+  looks at, use the page's currency, suggest what fits the selection, and
+  the form no longer moves while you type.
+- *Chat and cost*: Codex is told its exact page tool and prints only the
+  answer (about a third less per page question, by the reviewers' own
+  logs); a Codex chat's tokens say they're on your ChatGPT plan; the chat
+  list keeps dollars and tokens apart; Codex's models are listed once each;
+  the model chip follows the assistant at once; a new chat's tips have room
+  and "What else agents do for you" says what Watches, Automations, Agent
+  Activity and Errands are for.
+- *Browsing*: any pick in the ☰ menu closes it, and submenus fit their
+  labels; narrow background tabs have no close button and the strip scrolls
+  past a minimum width; reader view's colour buttons work; right-click
+  menus start with the browser's usual items and keep the agent's under
+  Ask Agent ▸; typed data: and view-source: addresses open, and about:config
+  opens Settings' search; History has days and site icons; the find box
+  moves off the match; the bookmark note is brief; New Tab stays put.
+- *Power*: unloading a site's last tab ends the process its service worker
+  kept (it held the page's memory about 30 seconds); aboutamazon.com broke
+  on Steed's WebMCP support, not the blocker (fixed), sites left alone are
+  left alone for other companies' trackers too, and the site menu has
+  Block ads and trackers here; your own CSS colours reach the tabs, toolbar
+  and window, the swatches show the colours in use, and Neutral greys is a
+  choice beside dark; extension prompts are Steed's own and say the
+  profile; profiles say Delete everywhere (kept, recoverable); the Memory
+  page tags each tab's profile; link hints don't overlap; the Secure DNS
+  caption follows the setting.
+
 **A walk through before the ninth reviews — December 1, 2026.** On the
 merged build in the reviewers' sandbox: Welcome's "I'll explore myself"
 went straight to New Tab; a one-line question about Wikipedia's Horse page
