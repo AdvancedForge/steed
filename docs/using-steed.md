@@ -769,7 +769,10 @@ closes either, as a popup closes. In the panel you can choose:
   **All New Tab settings…** has the same switch.
 - **Hint in the search box** (shown): *Search or enter a web address* in the
   box until you type; *Hidden* leaves it empty over the picture. Incognito's
-  box always says it. **All New Tab settings…** has the same switch.
+  box always says it, and under it one line, *Nothing from this window is
+  saved.*, with **What's kept?** opening the rest (no history, cookies and
+  site data gone with the last incognito window, downloads stay, no
+  extensions, whose bookmarks). **All New Tab settings…** has the same switch.
 - **Settings button**: the gear as its own button, or *In the ☰ menu*, where
   Customize New Tab is the first row of the menu and opens the same panel in
   place (the gear stays when the New Tab ☰ menu is turned off in Style).

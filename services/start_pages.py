@@ -2251,8 +2251,18 @@ body.scrim .wordmark { text-shadow: 0 2px 24px #0006; }
   background: color-mix(in srgb, var(--surface) 45%, transparent); backdrop-filter: blur(6px); opacity: .9; }
 .errands a:hover { background: color-mix(in srgb, var(--surface) 80%, transparent); opacity: 1; }
 .credit { position: fixed; left: 16px; bottom: 12px; font-size: 12px; color: inherit; opacity: .8; text-decoration: none; }
-.incognito-note { margin: 18px auto 0; max-width: 520px; font-size: 14px; line-height: 1.5; opacity: .85; }
-.incognito-note strong { display: block; font-size: 16px; }
+/* Incognito: one line, and what is kept behind a disclosure (design reviews:
+   five centred lines were an explanation, not a design). */
+.incognito-note { margin: 18px auto 0; max-width: 520px; text-align: center; }
+.incognito-note .incognito-line { margin: 0; font-size: var(--text-md); font-weight: var(--weight-label); }
+.incognito-kept { margin-top: 6px; }
+.incognito-kept summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; list-style: none;
+  font-size: var(--text-sm); font-weight: var(--weight-label); opacity: .8; }
+.incognito-kept summary::-webkit-details-marker { display: none; }
+.incognito-kept summary::after { content: "›"; transition: transform var(--motion-micro) var(--ease-enter); }
+.incognito-kept[open] summary::after { transform: rotate(90deg); }
+.incognito-kept summary:hover { opacity: 1; }
+.incognito-kept p { margin: 8px 0 0; font-size: var(--text-sm); line-height: 1.5; opacity: .85; }
 .credit:hover { opacity: 1; text-decoration: underline; }
 .browser-menu { position: relative; font-size: 14px; }
 .browser-menu > summary { list-style: none; cursor: pointer; font-size: 0; display: grid; place-items: center;
@@ -2761,12 +2771,14 @@ def incognito_bookmarks(title):
     )
 
 
+# Under incognito's search box: one line, and the rest when asked.
 INCOGNITO_NOTE = (
-    '<p class="incognito-note"><strong>You’re incognito</strong>'
+    '<div class="incognito-note"><p class="incognito-line">'
+    "Nothing from this window is saved.</p>"
+    '<details class="incognito-kept"><summary>What’s kept?</summary><p>'
     "Steed keeps no history of what you open here, and forgets its cookies"
-    " and site data when you close your last incognito window. "
-    + INCOGNITO_WHY
-    + "</p>"
+    " and site data when you close your last incognito window. Files you"
+    " download stay where you save them. " + INCOGNITO_WHY + "</p></details></div>"
 )
 
 # One-click starts for your assistant (steed://action/errand?name=…).

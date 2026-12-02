@@ -876,7 +876,17 @@ class SimpleNewTabTests(unittest.TestCase):
         self.assertNotIn("--newtab-image: url(", html)
         self.assertNotIn("Photo:", html)
         self.assertIn("--newtab-color: #1d1630", html)
-        self.assertIn("You’re incognito", html)
+        # One line (design reviews: five centred lines), and what is kept
+        # behind a disclosure.
+        self.assertIn(
+            '<p class="incognito-line">Nothing from this window is saved.</p>', html
+        )
+        note = html.split('<div class="incognito-note">')[1].split("</div>")[0]
+        kept = note.split('<details class="incognito-kept">')[1]
+        self.assertIn("<summary>What’s kept?</summary>", kept)
+        for words in ("forgets its cookies", "Extensions don't run here"):
+            self.assertIn(words, kept)
+            self.assertNotIn(words, note.split("<details")[0])
         # Its plain search box says what it is for.
         self.assertIn('placeholder="Search or enter a web address"', html)
         self.assertIsNone(self.pages.theme_tint("search"))
