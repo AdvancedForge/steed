@@ -817,13 +817,22 @@ class LiveTabsTests(unittest.TestCase):
         found = commands()
         self.assertIn("Give Tab Control…", found)
         self.assertNotIn("Take Back Tab", found)  # Nothing to take back yet.
+        chat = self.task()
         with (
             unittest.mock.patch.object(AgentSidebar, "start_chat") as start,
             unittest.mock.patch.object(AgentSidebar, "delegate_tabs") as give,
         ):
+            # A new chat, still connecting.
+            start.side_effect = lambda *_: (
+                window.agent_sidebar.select_task(chat) or chat
+            )
             found["Give Tab Control…"].trigger()
-        self.assertIsNotNone(window.agent_sidebar)  # Shown, with a chat.
-        start.assert_called_once()
+            self.assertIsNotNone(window.agent_sidebar)  # Shown, with a chat.
+            start.assert_called_once()
+            give.assert_not_called()
+            # Connected: it asks which tabs to give (walk r11a: nothing came).
+            self.service.external_connection(chat, True)
+            self.wait_for(lambda: give.called)
         give.assert_called_once()
         task, _, session = self.share(window)
         self.assertEqual(self.service.backend.live_session(view), session)

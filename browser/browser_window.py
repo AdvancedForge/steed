@@ -4520,9 +4520,28 @@ class BrowserWindow(QMainWindow):
         sidebar = self.agent_sidebar
         if sidebar is None:
             return None
-        if not sidebar.state.get("can_delegate"):
-            sidebar.start_chat()
-        return sidebar.delegate_tabs()
+        if sidebar.state.get("can_delegate"):
+            return sidebar.delegate_tabs()
+        task = sidebar.start_chat()
+        if task is not None:
+            # A new chat connects first: the popup comes once it can take a
+            # tab (walk r11a: from the palette with no chat open, a chat
+            # started and nothing asked).
+            self._delegate_when_ready(task)
+        return None
+
+    def _delegate_when_ready(self, task, waited=0):
+        """Give tab control… in a chat still connecting, once it is
+        connected (up to a minute), unless you went to another chat."""
+        sidebar = self.agent_sidebar
+        if self._closing or sidebar is None or sidebar._task_id != task:
+            return
+        if sidebar.state.get("can_delegate"):
+            sidebar.delegate_tabs()
+        elif waited < AGENT_CONNECT_MS:
+            QTimer.singleShot(
+                250, lambda: self._delegate_when_ready(task, waited + 250)
+            )
 
     def _ask_about_current_page(self):
         """Agents → Ask About This Page: the page goes with your question, as

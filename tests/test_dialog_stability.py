@@ -162,6 +162,53 @@ class SummariseTabsTests(unittest.TestCase):
         self.assertIn("[Attached tab: Pizza order — ", sidebar.drafts[-1])
 
 
+class GiveTabControlTests(unittest.TestCase):
+    setUpClass = classmethod(live_fixture.LiveTabsTests.setUpClass.__func__)
+    tearDownClass = classmethod(live_fixture.LiveTabsTests.tearDownClass.__func__)
+    setUp = live_fixture.LiveTabsTests.setUp
+    tearDown = live_fixture.LiveTabsTests.tearDown
+    wait_for = live_fixture.LiveTabsTests.wait_for
+    command = live_fixture.LiveTabsTests.command
+    window = live_fixture.LiveTabsTests.window
+    task = live_fixture.LiveTabsTests.task
+
+    def test_with_no_chat_open_it_asks_once_the_new_chat_connects(self):
+        # Walk r11a: Give Tab Control from the palette with no chat open
+        # started a chat and showed nothing.
+        from ui.tab_control import TabControlDialog
+
+        window, view = self.window()
+        window.agent_sidebar_action.trigger()
+        sidebar = window.agent_sidebar
+        task = self.task()
+
+        def starting(agent=None, leaving=None):
+            # A new chat, still connecting; connected a moment later.
+            sidebar.select_task(task)
+            QTimer.singleShot(300, lambda: self.service.external_connection(task, True))
+            return task
+
+        shown = []
+        delegate = sidebar.delegate_tabs
+        with (
+            patch.object(sidebar, "start_chat", side_effect=starting),
+            patch.object(
+                sidebar,
+                "delegate_tabs",
+                side_effect=lambda: shown.append(delegate()) or shown[-1],
+            ),
+        ):
+            self.assertFalse(sidebar.state.get("can_delegate"))
+            window._give_tab_control()  # The palette's Give Tab Control…
+            self.wait_for(lambda: shown and shown[-1] is not None)
+        dialog = shown[-1]
+        self.assertIsInstance(dialog, TabControlDialog)
+        self.assertEqual(dialog.task_id, task)
+        self.assertEqual(dialog.which.itemText(0), "This tab: Live fixture")
+        self.assertIsNotNone(dialog.presentation_host())
+        dialog.reject()
+
+
 class WindowTests(unittest.TestCase):
     """A browser window in a temporary home, and a question to ask in it."""
 
