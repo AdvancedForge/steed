@@ -339,7 +339,8 @@ shortcut, and Reader View's Exit button, show the one the command has now.
 - `Ctrl+Shift+T`: Restore the most recently closed tab for this profile, with
   its Back and Forward pages; one of Steed's pages comes back where it was
   (Settings at its section, Style at Layout if it was there, a page shown in
-  the Settings tab with Back to Settings)
+  the Settings tab with Back to Settings). A New Tab closed as it opened
+  (nothing typed, nowhere gone) isn't kept, as in Chrome and Firefox
 - `Ctrl+Shift+N`: Open search profile in a separate window (incognito)
 - `Ctrl+Alt+N`: Make a new profile and open it in a separate window
 - `Ctrl+Shift+0`: Switch the current window to search profile

@@ -418,6 +418,24 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(window.current_tab_index, 1)
         self.assertFalse(window.restore_tab_action.isEnabled())
 
+    def test_a_new_tab_closed_as_it_opened_is_not_kept_in_recently_closed(self):
+        # Design review, 2026-12-02: Recently closed listed a blank "New Tab".
+        window = self.window
+        profile = window.profile_manager.current_profile_name
+        tab = window._new_tab("steed:newtab", return_tab=True)
+        self.wait_for(lambda: not tab.is_loading)
+        window._close_tab(window.tabs.index(tab))
+        self.assertFalse(window.closed_tabs.available(profile))
+        self.assertFalse(window.restore_tab_action.isEnabled())
+        # Something typed for it and it is kept, as a page it went to is.
+        tab = window._new_tab("steed:newtab", return_tab=True)
+        self.wait_for(lambda: not tab.is_loading)
+        self.assertIs(window.tabs[window.current_tab_index], tab)
+        window.address_bar.address_input.insert("half a thought")
+        window._close_tab(window.tabs.index(tab))
+        self.assertTrue(window.closed_tabs.available(profile))
+        self.assertTrue(window.restore_tab_action.isEnabled())
+
     def test_closed_tab_profile_isolation(self):
         self.window._new_tab(self.local_page)
         self.window._close_tab(1)

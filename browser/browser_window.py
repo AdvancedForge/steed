@@ -5876,7 +5876,7 @@ class BrowserWindow(QMainWindow):
         held = self.focusWidget()
         had_keyboard = held is not None and tab.isAncestorOf(held)
         profile_name = self.profile_manager.current_profile_name
-        if remember:
+        if remember and not self._blank_new_tab(tab, typing=tab is active):
             # Its Back and Forward come back with it (Ctrl+Shift+T).
             pages = (
                 b""
@@ -5902,6 +5902,23 @@ class BrowserWindow(QMainWindow):
         self._save_current_tabs()
         self._sync_tab_group_labels()
         self._closed_tabs_changed()
+
+    def _blank_new_tab(self, tab, *, typing=False):
+        """A New Tab closed as it opened: it went nowhere, and nothing was
+        typed for it (typing: its address bar is the one shown). As in Chrome
+        and Firefox it is not kept in Recently closed, which listed a blank
+        "New Tab" (design review, 2026-12-02)."""
+        if (
+            tab.workspace_name
+            or getattr(tab, "agent_panel", False)
+            or getattr(tab, "workspace_back", None)
+            or getattr(tab, "workspace_forward", None)
+            or page_name(QUrl(self._tab_url(tab))) != "newtab"
+            or tab.history().count() > 1
+        ):
+            return False
+        field = self.address_bar.address_input
+        return not (typing and field.editing() and field.text().strip())
 
     def _closed_tabs_changed(self):
         """Reopen Closed Tab (Ctrl+Shift+T) follows the profile's closed tabs
