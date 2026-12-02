@@ -1951,6 +1951,7 @@ TOUR = (
     ),
     (
         "Hand it errands",
+        "Errands are jobs you hand it in one click, like Watch a price. "
         "Right-click → Ask Agent ▸ fills in forms and pulls out facts. New "
         "Tab has errands too: if you don't see them, turn them on in its gear "
         "→ More options → Errands under the search box.",

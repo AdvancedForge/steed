@@ -331,13 +331,18 @@ class YourPagesDialog(HtmlSettingsDialog):
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowTitle("Your pages")
         layout = QVBoxLayout(self)
+        from ui import terms
+
         intro = QLabel(
-            "Dashboards and small tools of your own, opened as steed:<name> like "
-            "Steed's pages."
+            terms.line("pages")
+            + " Dashboards and small tools too, opened like Steed's pages."
         )
         intro.setWordWrap(True)
         intro.setProperty("role", "note")
         layout.addWidget(intro)
+        # None yet: what one looks like in use.
+        self.picture = terms.picture("pages")
+        layout.addWidget(self.picture)
         self.list = QListWidget()
         self.list.setProperty("empty", "No pages yet. Start with a dashboard.")
         self.list.itemDoubleClicked.connect(lambda _: self.open())
@@ -379,6 +384,7 @@ class YourPagesDialog(HtmlSettingsDialog):
             item = QListWidgetItem(text)
             item.setData(Qt.ItemDataRole.UserRole, page["name"])
             self.list.addItem(item)
+        self.picture.setVisible(not self.list.count())
         self._selection_changed()
 
     def _selection_changed(self):

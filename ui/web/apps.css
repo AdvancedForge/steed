@@ -16,3 +16,12 @@
 .apps-shell textarea { font: 12px monospace; background: var(--bg); color: var(--ink); border: 1px solid var(--border); border-radius: 8px; padding: 10px; width: 100%; resize: vertical; }
 .app { display: flex; gap: 8px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); }
 .app:first-child { border-top: 0; } .app .name { flex: 1; font-weight: 600; } code { font-size: 12px; }
+/* No apps yet: a picture of one in use (ui/terms.py), in the page's colours. */
+.empty-picture { margin: 16px auto 0; max-width: 340px; text-align: center; }
+.empty-picture svg { display: block; width: 240px; height: 120px; margin: 0 auto 8px; }
+.empty-picture .p-card { fill: var(--raised); stroke: var(--line-strong); }
+.empty-picture .p-soft { fill: var(--accent-soft); }
+.empty-picture .p-accent { fill: var(--accent-fill); }
+.empty-picture .p-line { fill: color-mix(in srgb, var(--ink) 14%, transparent); }
+.empty-picture text { font-family: var(--font-ui); font-size: 12px; fill: var(--text-secondary); }
+.empty-picture text.strong { font-size: 13px; font-weight: var(--weight-label); fill: var(--text-primary); }

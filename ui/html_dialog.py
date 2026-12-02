@@ -577,6 +577,14 @@ class HtmlDialog(QDialog):
             detail = widget.property("detail")
             if isinstance(detail, str) and detail:
                 node["detail"] = detail
+        elif isinstance(widget, QLabel) and widget.property("picture"):
+            # A small picture of something in use (an empty page's: ui/terms),
+            # drawn by the page from its own fixed pictures, by name.
+            node.update(
+                kind="picture",
+                name=str(widget.property("picture"))[:40],
+                text=widget.text()[:300],
+            )
         elif isinstance(widget, QLabel):
             from ui.panel_image import PanelImage
 

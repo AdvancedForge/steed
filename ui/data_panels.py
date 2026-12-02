@@ -244,8 +244,17 @@ class DataPanelController(HtmlSettingsDialog):
         self._rows = []
         content = QWidget()
         body = QVBoxLayout(content)
+        from ui import terms
+
+        intro = label(terms.line("panels"))
+        intro.setProperty("role", "note")
+        body.addWidget(intro)
         self.profile_label = label("")
         body.addWidget(self.profile_label)
+        # None yet: what one looks like in use.
+        self.picture = terms.picture("panels")
+        self.picture.setVisible(False)
+        body.addWidget(self.picture)
         row = QHBoxLayout()
         self.selector = QComboBox()
         self.selector.setAccessibleName("Dashboard")
@@ -355,6 +364,9 @@ class DataPanelController(HtmlSettingsDialog):
         key = self.selector.currentData()
         self.remove_button.setEnabled(
             bool(key) and not self.service.failure and not self.service._closed
+        )
+        self.picture.setVisible(
+            not key and not self.browser.profile_manager.is_search_profile()
         )
         if not key:
             self._clear()

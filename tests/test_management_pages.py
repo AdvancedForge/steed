@@ -46,6 +46,31 @@ class ManagementPageTests(unittest.TestCase):
         self.ready(host)
         return window, tab, host
 
+    def test_steeds_own_things_say_what_they_are_and_show_one_while_empty(self):
+        # Design reviews: Watches, Your pages, Packs, Agent dashboards and
+        # Panel apps came with no example; each page says what it is with
+        # one, and while empty shows a small picture of one in use.
+        from ui import terms
+
+        for page, key in (
+            ("watches", "watches"),
+            ("pages", "pages"),
+            ("packs", "packs"),
+            ("panels", "panels"),
+        ):
+            window, tab, host = self.opened(page)
+            figure = "document.querySelector('figure.picture')"
+            self.wait_for(lambda f=figure, h=host: self.value(h, f"!!{f}"))
+            self.assertTrue(self.value(host, f"!!{figure}.querySelector('svg rect')"))
+            self.assertEqual(
+                self.value(host, f"{figure}.querySelector('figcaption').textContent"),
+                terms.TERMS[key][3],
+            )
+            self.assertIn(terms.line(key), self.value(host, "document.body.innerText"))
+        window, tab, host = self.opened("apps")
+        self.wait_for(lambda: not self.value(host, "$('empty').hidden"))
+        self.assertTrue(self.value(host, "!!document.querySelector('#empty svg')"))
+
     def test_a_bookmark_dragged_onto_a_folder_moves_into_it(self):
         # Everyday review, round 12: the manager was a flat list. Folders sit
         # beside the bookmarks, and a bookmark dragged onto one moves there.

@@ -17,11 +17,21 @@ function children(container, definitions) {
   for (const element of [...container.children]) if (!wanted.includes(element)) element.remove();
   wanted.forEach((element, index) => { if (container.children[index] !== element) container.insertBefore(element, container.children[index] || null); });
 }
+// Small pictures of Steed's own things in use, for their pages while empty
+// (ui/terms.py, by name): fixed markup, never page text, drawn in the page's
+// own colours (dialog.css).
+const PICTURES = {
+  watches: '<rect class="p-card" x="16" y="10" width="208" height="100" rx="14"/><circle class="p-soft" cx="44" cy="38" r="15"/><path class="p-stroke" d="M34 38s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/><circle class="p-accent" cx="44" cy="38" r="2.5"/><text class="strong" x="68" y="35">Kettle, under £40</text><text x="68" y="51">Checked 2 h ago</text><rect class="p-soft" x="174" y="39" width="40" height="18" rx="9"/><text class="accent" x="194" y="52" text-anchor="middle">£38</text><polyline class="p-spark" points="34,94 62,86 90,90 118,80 146,84 174,74 200,78"/><circle class="p-accent" cx="200" cy="78" r="4"/>',
+  packs: '<path class="p-card" d="M70 10h78l22 22v78H70z"/><path class="p-stroke" d="M148 10v22h22"/><rect class="p-soft" x="84" y="42" width="72" height="18" rx="6"/><text x="92" y="55">reading</text><rect class="p-soft" x="84" y="64" width="72" height="18" rx="6"/><text x="92" y="77">/summary</text><rect class="p-soft" x="84" y="86" width="72" height="18" rx="6"/><text x="92" y="99">every day</text>',
+  pages: '<rect class="p-card" x="40" y="8" width="160" height="104" rx="14"/><text class="strong" x="56" y="32">steed:reading</text><rect class="p-soft" x="56" y="46" width="12" height="12" rx="3"/><rect class="p-line" x="76" y="48" width="96" height="8" rx="4"/><rect class="p-soft" x="56" y="66" width="12" height="12" rx="3"/><rect class="p-line" x="76" y="68" width="76" height="8" rx="4"/><rect class="p-accent" x="56" y="86" width="12" height="12" rx="3"/><rect class="p-line" x="76" y="88" width="88" height="8" rx="4"/>',
+  panels: '<rect class="p-card" x="12" y="10" width="140" height="100" rx="14"/><rect class="p-line" x="26" y="28" width="96" height="8" rx="4"/><rect class="p-line" x="26" y="44" width="110" height="8" rx="4"/><rect class="p-line" x="26" y="60" width="84" height="8" rx="4"/><rect class="p-agent" x="160" y="10" width="68" height="46" rx="12"/><circle class="p-accent" cx="178" cy="33" r="8"/><text class="strong" x="192" y="38">18°</text><rect class="p-agent" x="160" y="62" width="68" height="48" rx="12"/><rect class="p-soft" x="168" y="72" width="52" height="10" rx="5"/><rect class="p-soft" x="168" y="88" width="38" height="10" rx="5"/>',
+};
 function build(node) {
   const entry = {kind: node.kind}, el = tag => document.createElement(tag);
   let element;
   if (node.kind === 'label') element = el('p');
   else if (node.kind === 'image') element = el('img');
+  else if (node.kind === 'picture') element = el('figure');
   else if (node.kind === 'group') element = el('section');
   else if (node.kind === 'button') {
     element = el('button'); element.onclick = () => command('click', node.id);
@@ -61,7 +71,16 @@ function update(entry, node) {
   if (node.kind === 'table') element.classList.toggle('empty', !node.count);
   element.disabled = !node.enabled;
   if (node.role) element.dataset.role = node.role; else delete element.dataset.role;
-  if (node.kind === 'image') {
+  if (node.kind === 'picture') {
+    if (element.dataset.picture !== node.name || element.dataset.caption !== node.text) {
+      element.dataset.picture = node.name; element.dataset.caption = node.text;
+      const art = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      art.setAttribute('viewBox', '0 0 240 120'); art.setAttribute('aria-hidden', 'true');
+      art.innerHTML = PICTURES[node.name] || '';
+      const caption = document.createElement('figcaption'); caption.textContent = node.text;
+      element.replaceChildren(art, caption);
+    }
+  } else if (node.kind === 'image') {
     if (element.src !== node.value) element.src = node.value;
     element.alt = node.text;
     // An icon at its own size (drawn larger, so it stays crisp).
