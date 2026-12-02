@@ -46,20 +46,40 @@ SCRIPT = r"""
   host.style.cssText = "position:fixed;inset:0;z-index:2147483647;pointer-events:none;";
   const root = host.attachShadow({mode: "closed"});
   const style = document.createElement("style");
-  style.textContent = ".h{position:fixed;font:600 11px/1 system-ui,sans-serif;letter-spacing:.04em;" +
-    "padding:3px 4px;border-radius:5px;background:#ffd84d;color:#1b1b1b;box-shadow:0 1px 3px #0006;" +
-    "text-transform:uppercase}.h b{color:#9a7600}.h.off{display:none}";
+  // Small, on the corner of what they label (half above it), as Vimium's
+  // are: larger ones over the first letters hid Hacker News's titles.
+  style.textContent = ".h{position:fixed;font:700 10px/1 system-ui,sans-serif;letter-spacing:.02em;" +
+    "padding:2px 3px;border-radius:4px;background:#ffd84d;color:#1b1b1b;box-shadow:0 1px 2px #0007;" +
+    "border:1px solid #c9a400;text-transform:uppercase;white-space:nowrap}" +
+    ".h b{color:#9a7600}.h.off{display:none}";
   root.append(style);
   const marks = targets.map((el, i) => {
-    const r = el.getBoundingClientRect(), mark = document.createElement("span");
+    const mark = document.createElement("span");
     mark.className = "h";
-    mark.style.left = Math.max(0, r.left) + "px";
-    mark.style.top = Math.max(0, r.top) + "px";
     mark.textContent = labels[i];
     root.append(mark);
     return mark;
   });
   document.documentElement.append(host);
+  // Where each goes: its target's top-left corner, unless a label is there
+  // already; then just after it (or on the next line at the window's edge),
+  // so no label hides another (Hacker News's vote arrow and title sat 6 px
+  // apart, and their labels covered each other).
+  const placed = [];
+  marks.forEach((mark, i) => {
+    const r = targets[i].getBoundingClientRect(), w = mark.offsetWidth, h = mark.offsetHeight;
+    const start = Math.max(0, Math.min(innerWidth - w, r.left - 2));
+    let x = start, y = Math.max(0, Math.min(innerHeight - h, r.top - Math.round(h * 0.45)));
+    for (let tries = 0; tries < 40; tries++) {
+      const hit = placed.find((p) => x < p.x + p.w && p.x < x + w && y < p.y + p.h && p.y < y + h);
+      if (!hit) break;
+      x = hit.x + hit.w + 1;
+      if (x + w > innerWidth) { x = start; y = hit.y + hit.h + 1; }
+    }
+    mark.style.left = x + "px";
+    mark.style.top = y + "px";
+    placed.push({x, y, w, h});
+  });
   let typed = "";
   const done = () => {
     removeEventListener("keydown", key, true);
@@ -102,6 +122,8 @@ SCRIPT = r"""
   addEventListener("mousedown", done, true);
   addEventListener("scroll", done, true);
   window.__steedHints = done;
+  // Where the labels are (for Steed's own checks; this world only).
+  done.places = () => placed.filter((_, i) => !marks[i].classList.contains("off"));
   return targets.length;
 })()
 """

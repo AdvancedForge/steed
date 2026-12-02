@@ -284,8 +284,9 @@ There is no general-purpose HTML app capability bridge in this milestone.
 - `F11`: Full screen. A video (or any page) in full screen shows alone, over
   the whole screen without the bars or side panels; `Esc` or `F11` leaves it
 - `Ctrl+U`: The page's source, in a new tab
-- `Ctrl+;`: Follow a link with the keyboard (letters appear on everything you
-  can click; type one); `Ctrl+Shift+;` opens the chosen link in a new tab
+- `Ctrl+;`: Follow a link with the keyboard (small letters appear on the
+  corner of everything you can click, never on top of each other; type one);
+  `Ctrl+Shift+;` opens the chosen link in a new tab
 - `Ctrl+Shift+U`: Read the selection or the article aloud (again: stop)
 - `Ctrl+Shift+F`: Search what you've read
 
