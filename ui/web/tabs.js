@@ -267,7 +267,7 @@ function render(next) {
   else rootVar("--toolbar", null);
   document.documentElement.classList.toggle("native-dark", !!next.chrome?.dark);
   // The toolbar's own colours for text, borders, hovers and the accent.
-  const names = {ink: "--ink", muted: "--muted", border: "--border", hover: "--soft", strip: "--strip-bg"};
+  const names = {ink: "--ink", muted: "--muted", border: "--border", hover: "--soft", strip: "--strip-bg", tab_ink: "--tab-ink"};
   for (const [key, name] of Object.entries(names)) {
     const value = next.chrome?.palette?.[key];
     if (typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value)) rootVar(name, value);

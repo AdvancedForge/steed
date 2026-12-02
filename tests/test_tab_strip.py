@@ -1031,6 +1031,66 @@ class TabStripTests(unittest.TestCase):
             self.wait(lambda: opened.called)
         self.assertEqual(opened.call_args.args, ("%",))
 
+    def test_tabs_at_rest_read_at_4_5_to_1_on_any_strip_colour(self):
+        # Inactive tab text was low contrast against the strip's photo
+        # colours (design review): at least 4.5:1 on the strip's colour and
+        # the light behind it, whatever they are.
+        window = self.window
+        window._new_tab(url="about:blank")
+        window._new_tab(url="about:blank")
+        window._switch_tab(0)
+        measure = """(() => {
+          const rgb = value => { const i = document.createElement('i'); i.style.color = value;
+            document.body.append(i); const c = getComputedStyle(i).color; i.remove();
+            const n = c.replace('srgb', '').match(/[\\d.]+/g).map(Number);
+            return c.startsWith('color(') ? n.slice(0, 3).map(x => x * 255) : n.slice(0, 3); };
+          const lum = c => c.map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; })
+            .reduce((s, x, i) => s + x * [.2126, .7152, .0722][i], 0);
+          const ratio = (a, b) => { const [h, l] = [lum(a), lum(b)].sort((x, y) => y - x); return (h + .05) / (l + .05); };
+          const root = getComputedStyle(document.documentElement);
+          const behind = [root.getPropertyValue('--strip-bg'), root.getPropertyValue('--light-base')]
+            .map(v => v.trim()).filter(v => v && v !== 'transparent');
+          const tabs = [...document.querySelectorAll('.tab:not(.active):not(.pinned)')];
+          return Math.min(...tabs.flatMap(t => behind.map(b => ratio(rgb(getComputedStyle(t).color), rgb(b)))));
+        })()"""
+        for toolbar, dark in (
+            ("#8094ad", False),
+            ("#c9b28f", False),
+            ("#3a4a5e", True),
+            ("#5b6f86", True),
+        ):
+            with self.subTest(toolbar=toolbar, dark=dark):
+                palette = {
+                    "ink": "#e8edf6" if dark else "#202b40",
+                    "muted": "#5d6c83" if dark else "#a6b3c8",  # Poor on purpose.
+                    "border": "#888888",
+                    "hover": "#999999",
+                    "accent": "#355ed6",
+                    "strip": toolbar,
+                }
+                self.strip.set_chrome(toolbar, dark, palette=palette)
+                # The window's light, in the same colours, with a glow of the
+                # accent over it.
+                self.strip.set_light(
+                    {
+                        "base": toolbar,
+                        "glows": [[0.2, 0.0, 0.4, "#33355ed6"]] * 3,
+                        "origin": [0, 0],
+                        "size": [1000, 700],
+                        "motion": False,
+                    }
+                )
+                self.wait(
+                    lambda toolbar=toolbar: (
+                        self.js(
+                            "getComputedStyle(document.documentElement)"
+                            ".getPropertyValue('--strip-bg').trim()"
+                        )
+                        == toolbar
+                    )
+                )
+                self.wait(lambda: self.js(measure) >= 4.5, timeout=3)
+
     def test_tab_right_click_menu_is_an_html_popup(self):
         from PyQt6.QtCore import QPoint
 

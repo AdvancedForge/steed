@@ -44,7 +44,9 @@ button:hover:enabled { background: none; border-color: transparent; }
 
 /* ---- Tab ---- */
 .tab { position: relative; display: flex; align-items: center; gap: 7px; height: var(--row); padding: 0 8px 0 10px;
-  flex: 0 1 var(--tab-max); min-width: var(--tab-min); max-width: var(--tab-max); color: var(--muted); cursor: default;
+  flex: 0 1 var(--tab-max); min-width: var(--tab-min); max-width: var(--tab-max); cursor: default;
+  /* At least 4.5:1 on the strip (tab_strip.inactive_ink). */
+  color: var(--tab-ink, var(--muted));
   outline: none; transition: background .12s, color .12s; }
 .overflow-scroll .tab, .overflow-wrap .tab { flex: 0 0 var(--tab-max); }
 /* Many tabs share the row, shrinking evenly (titles as wide as they can be)
@@ -307,7 +309,7 @@ html.lumen:not(.native-dark) { --lit: rgb(255 255 255 / .82); --lit-low: rgb(255
 /* Every horizontal style becomes a capsule; the light behind the current
    one (#lit) glides from tab to tab. */
 html.lumen .tabs { position: relative; }
-html.lumen .tab { z-index: 1; font-weight: 500; color: color-mix(in srgb, var(--ink) 74%, transparent);
+html.lumen .tab { z-index: 1; font-weight: 500; color: var(--tab-ink, color-mix(in srgb, var(--ink) 74%, transparent));
   transition: background-color .14s, color .14s, transform .24s var(--stride); }
 html.lumen .strip.horizontal .tab { border-radius: calc(var(--row) / 2); }
 html.lumen .strip.vertical .tab { border-radius: 11px; }
