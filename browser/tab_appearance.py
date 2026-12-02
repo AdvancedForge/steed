@@ -38,7 +38,8 @@ LABELS = {
     "new_tab_button": "New tab button",
     "grouping": "Grouping",
     "overflow": "When tabs don't fit",
-    "accent": "Accent",
+    # Not "Accent": Style → Colours' Accent colour is another setting.
+    "accent": "Tab accent",
     "favicons": "Site icons",
     "tab_count": "Tab count",
     "vertical_width": "Side tab width",

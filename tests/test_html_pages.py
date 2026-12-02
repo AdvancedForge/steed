@@ -602,6 +602,13 @@ class HtmlPageTests(unittest.TestCase):
             said(dialog, "browser_colours"),
             ["Browser colours", ["From the background", "Neutral greys"]],
         )
+        # The tab strip's own accent has a name of its own.
+        self.assertEqual(
+            self.value(
+                style, "document.querySelector('label[for=tab-accent]').textContent"
+            ),
+            "Tab accent",
+        )
         # The mirror works both ways: Style's accent is Settings'.
         styles = style.styles
         self.value(
