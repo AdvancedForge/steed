@@ -1707,7 +1707,9 @@ bill if you pay as you go. Steed charges nothing."), and **Ask me before it
 passes an amount…** while none is chosen. The cost is the agent's price-list
 figure, which is your bill if you pay as you go, and counts toward your plan's
 limits if you use a subscription. It counts the chat it carries on, and only
-grows within a chat; a new chat starts from nothing. When most of the tokens
+grows within a chat; a new chat starts from nothing. While a reply is under
+way its tokens count in as they come, and the cost reads "about $0.08 + …":
+the agent reports a reply's cost when it ends (Steed doesn't estimate it). When most of the tokens
 were earlier messages and pages read again from the agent's prompt cache, which
 costs about a tenth, the details say so ("279k tokens (252k of them read again
 from its cache, which costs less)"), which is why a long chat can cost less

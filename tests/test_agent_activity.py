@@ -316,8 +316,20 @@ class ActivityTests(unittest.TestCase):
             )
         self.assertEqual(
             activity.chat_usage_parts(self.store, [first]),
-            {"tokens": "60k tokens", "cost": "$0.17", "partial": False, "cached": ""},
+            {
+                "tokens": "60k tokens",
+                "cost": "$0.17",
+                "partial": False,
+                "pending": False,
+                "cached": "",
+            },
         )
+        # A reply under way: its tokens count in, its cost is still to come.
+        going = activity.chat_usage_parts(
+            self.store, [first], {"input_tokens": 40000, "output_tokens": 0}
+        )
+        self.assertEqual((going["tokens"], going["cost"]), ("100k tokens", "$0.17"))
+        self.assertTrue(going["pending"])
         parts = activity.chat_usage_parts(self.store, [later])
         self.assertEqual(parts["tokens"], "279k tokens")
         self.assertEqual(parts["cost"], "$0.10")

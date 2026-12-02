@@ -792,6 +792,31 @@ class HtmlAgentTests(unittest.TestCase):
             "About $0.16 at API prices, on your own account with its maker: your "
             "plan's limits, or your bill if you pay as you go. Steed charges nothing.",
         )
+        # A reply under way: its tokens count in as they come, and the cost
+        # says more is coming (round 9: "$0.08" stood still from 17k to 219k
+        # tokens, then jumped to $0.39).
+        under_way = {"input_tokens": 200000, "output_tokens": 1000, "cached_tokens": 0}
+        with patch.object(
+            sidebar.providers, "so_far", lambda _task: under_way, create=True
+        ):
+            sidebar.refresh()
+            self.wait_for(
+                lambda: (
+                    self.value(sidebar, "$('usage').textContent")
+                    == "This chat: about $0.16 + … · 259k tokens"
+                )
+            )
+            self.assertIn(
+                "before the reply under way (its cost comes when it ends)",
+                self.value(sidebar, "$('usage-detail').textContent"),
+            )
+        sidebar.refresh()
+        self.wait_for(
+            lambda: (
+                self.value(sidebar, "$('usage').textContent")
+                == "This chat: about $0.16 · 58k tokens"
+            )
+        )
         # Mostly read again from the agent's cache: many tokens, little cost,
         # and the line says why.
         self.service.store.record_event(

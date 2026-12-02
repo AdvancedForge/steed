@@ -715,12 +715,14 @@ window.steedUI = {focus() {
   // asking before an amount) a click away.
   const used = next.usage_parts || {};
   const tokens = used.tokens || next.usage;
-  text("usage", next.usage ? `This chat: ${used.cost ? `about ${used.cost}${used.partial ? " (where reported)" : ""} · ` : ""}${tokens}` : "");
+  // A reply under way adds its cost when it ends: "+ …" until then.
+  const more = used.pending ? " + …" : "";
+  text("usage", next.usage ? `This chat: ${used.cost ? `about ${used.cost}${used.partial ? " (where reported)" : ""}${more} · ` : ""}${tokens}` : "");
   visible("usage", !!next.usage);
   // "In this chat": a new chat starts from nothing, so its line can be lower
   // than the last one's; cache reads say why many tokens can cost little.
   const cached = used.cached ? `${tokens} (${used.cached}). ` : "";
-  const priced = used.cost ? `About ${used.cost} at API prices${used.partial ? " (where reported)" : ""}, on ${next.billed}` : `${tokens} so far, on ${next.billed}`;
+  const priced = used.cost ? `About ${used.cost} at API prices${used.partial ? " (where reported)" : ""}${used.pending ? " before the reply under way (its cost comes when it ends)" : ""}, on ${next.billed}` : `${tokens} so far, on ${next.billed}`;
   text("usage-detail", next.usage ? `${cached}${priced}: your plan's limits, or your bill if you pay as you go. Steed charges nothing.` : "");
   if (!next.usage) usageOpen = false;
   $("usage").setAttribute("aria-expanded", String(usageOpen));
