@@ -431,8 +431,12 @@ popup, "Let Codex use this tab?", names the tabs (several: each with a tick to
 untick the ones the person keeps), says in
 one plain sentence what the agent may do and offers the same **Buttons and forms**
 choice as Give tab control (details on request). Poll
-`steed_browser_control_status`, then use `steed_browser_tabs` and
-`steed_session_adopt` after approval. The selected profile/sites are pinned;
+`steed_browser_control_status`; once approved, its answer (and
+`steed_browser_request_control`'s, when approved at once) lists the tabs as
+`steed_browser_tabs` does, with each one's `session_id` to work in (round 13:
+agents spent a whole request asking `steed_browser_tabs` after every
+approval, 14k and 16k tokens, and Steed's own chats no longer check
+`steed_browser_context` first, another 14k). The selected profile/sites are pinned;
 changed previews become `stale`. **Take back tab** returns tabs immediately. Status becomes
 `returned` after all selected tabs are returned, and repeating an old request ID
 never retakes them. The sidebar's **Give tab control…** remains available.

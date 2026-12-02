@@ -37,8 +37,10 @@ class AgentPromptSizeTests(unittest.TestCase):
             "browser.read_tab",
             "read on with offset",
             "a message says they handed you tabs",
-            "controlled_tabs above 0",
             "browser.request_control",
+            # Round 13: its answer lists the tabs, no browser.tabs call after;
+            # and no browser.context detour (a whole request, 13,934 tokens).
+            "its answer lists them",
             "grant.request",
             "profile='private'",
             # Round 9: a whole long page went back for one link.
@@ -51,6 +53,7 @@ class AgentPromptSizeTests(unittest.TestCase):
             self.assertIn(words, bound.instructions)
         # Outside agents (no chat of Steed's) keep the whole guide.
         plain = agent_mcp.create_server("/nonexistent")
+        self.assertNotIn("controlled_tabs", bound.instructions)
         self.assertGreater(len(plain.instructions), 4 * len(bound.instructions))
         self.assertIn("Discovery is already enabled", plain.instructions)
 

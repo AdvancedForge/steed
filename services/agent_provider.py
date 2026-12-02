@@ -104,8 +104,8 @@ CHAT_BASICS = (
 # instructions only in the tool descriptions it looks up (Codex).
 STEED_ROUTES = (
     "The page the person has open: browser.read_tab. Their own tabs: "
-    "browser.request_control (or browser.tabs when a message says they handed "
-    "you tabs, or browser.context reports controlled_tabs above 0). Other "
+    "browser.request_control (its answer lists them, with each session_id; "
+    "browser.tabs when a message says they handed you tabs). Other "
     "sites: grant.request an exact scope, then session.open(profile='private'), "
     "a private window the person doesn't see. "
 )
