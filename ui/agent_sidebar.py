@@ -1447,7 +1447,16 @@ class AgentSidebar(QDockWidget):
             else None
         )
         if model:
-            text = "Model: " + model["model"]
+            # As the model list names it ("GPT-6.1 Terra"), where it does.
+            from services import agent_models
+
+            config = self._config()
+            named = (
+                dict(agent_models.listed(config, self.chat_agent() or ""))
+                if config is not None
+                else {}
+            )
+            text = "Model: " + named.get(model["model"], model["model"])
             if model.get("provider"):
                 text += " · " + model["provider"]
             agent = model.get("agent", "the agent")

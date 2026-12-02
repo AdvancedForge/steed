@@ -842,7 +842,10 @@ chat's), and Steed remembers it per agent (`agent_models` in
 - **Codex:** its default, or any model Codex lists (Steed asks Codex's
   app-server `model/list` about once a day, in the background). Its default
   names the model your Codex `config.toml` sets, which is what Codex runs,
-  or Codex's own default when it sets none.
+  or Codex's own default when it sets none. Each model is listed once (the
+  default only as the default) and named one way ("GPT-6.2 Sol", where Codex
+  writes "GPT-6.2-Sol" beside "GPT-6.1 Terra"); the chat's model line names
+  the running model the same way.
 - **Claude Code:** its default, Fable, Opus, Sonnet or Haiku.
 - **ACP agents:** its default, or the models the agent reported when you last
   chatted with it; the one you choose is set with `session/set_model` when a

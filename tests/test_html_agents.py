@@ -2049,12 +2049,13 @@ class HtmlAgentTests(unittest.TestCase):
             sidebar._publish()
             self.wait_for(
                 lambda: (
-                    "GPT-6-Astra · Frontier intelligence for the most demanding work"
+                    "GPT-6 Astra · Frontier intelligence for the most demanding work"
                     in self.value(sidebar, f"({texts})('model')")
                 )
             )
+            # The default once, with what it is for.
             self.assertIn(
-                "GPT-6-Luna · Fast and affordable model for easier tasks",
+                "GPT-6 Luna (default) · Fast and affordable model for easier tasks",
                 self.value(sidebar, f"({texts})('model')"),
             )
         # By the message box: the name, and the hints while its list is open.

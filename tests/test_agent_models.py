@@ -2,6 +2,7 @@
 model names, the remembered choice, and Codex's own list of its models."""
 
 import os
+import re
 import stat
 import tempfile
 import textwrap
@@ -84,7 +85,7 @@ class ChoiceTests(unittest.TestCase):
         )
         self.assertEqual(
             options(config, "codex", "Codex")[0],
-            ("", "GPT-6.1-Terra (default)"),
+            ("", "GPT-6.1 Terra (default)"),
         )
         # Asked again and again (each keystroke in the agent panel), the file
         # is read only once it has changed.
@@ -93,7 +94,7 @@ class ChoiceTests(unittest.TestCase):
             for _ in range(3):
                 self.assertEqual(
                     options(config, "codex", "Codex")[0],
-                    ("", "GPT-6.1-Terra (default)"),
+                    ("", "GPT-6.1 Terra (default)"),
                 )
         self.assertEqual(reads.call_count, 0)
         # A model Codex didn't list is named as written; none set: Codex's own.
@@ -104,21 +105,64 @@ class ChoiceTests(unittest.TestCase):
         )
         settings.write_text('[profiles.big]\nmodel = "gpt-6.2-astra"\n')
         self.assertEqual(
-            options(config, "codex", "Codex")[0], ("", "GPT-6.2-Sol (default)")
+            options(config, "codex", "Codex")[0], ("", "GPT-6.2 Sol (default)")
         )
 
     def test_reported_lists_with_their_default(self):
         config = Config()
         self.assertEqual(options(config, "codex", "Codex"), [("", "Codex's default")])
         remember_list(config, "codex", [("gpt-6.2-sol", "GPT-6.2-Sol")], "gpt-6.2-sol")
+        # The default is listed once, as the default (round 9 listed it
+        # again under its own name).
+        self.assertEqual(
+            options(config, "codex", "Codex"), [("", "GPT-6.2 Sol (default)")]
+        )
+        # Chosen by its name, it stays in the list, as you chose it.
+        choose(config, "codex", "gpt-6.2-sol")
         self.assertEqual(
             options(config, "codex", "Codex"),
-            [("", "GPT-6.2-Sol (default)"), ("gpt-6.2-sol", "GPT-6.2-Sol")],
+            [("", "GPT-6.2 Sol (default)"), ("gpt-6.2-sol", "GPT-6.2 Sol")],
         )
         self.assertEqual(options(config, "model:Local"), [])
         self.assertEqual(options(config, "web:ChatGPT"), [])
         choose(config, "acp:Gemini", "gemini-3-pro")
         self.assertIn(("gemini-3-pro", "gemini-3-pro"), options(config, "acp:Gemini"))
+
+    def test_one_entry_per_model_with_names_written_one_way(self):
+        # Codex's list as the ai reviewer had it (round 9): eleven entries,
+        # "GPT-6.1 Terra" twice (the default, then by name) and names written
+        # three ways ("GPT-6.1 Terra", "GPT-6.2-Sol", "GPT-6-Luna").
+        config = Config()
+        names = (
+            ("gpt-6.2-sol", "GPT-6.2-Sol"),
+            ("gpt-6.2-astra", "GPT-6.2-Astra"),
+            ("gpt-6.1-terra", "GPT-6.1 Terra"),
+            ("gpt-6.1-sol", "GPT-6.1-Sol"),
+            ("gpt-6-astra", "GPT-6-Astra"),
+            ("gpt-6-sol", "GPT-6-Sol"),
+            ("gpt-6-luna", "GPT-6-Luna"),
+            ("gpt-5.6-sol", "GPT-5.6-Sol"),
+            ("gpt-5.6-terra", "GPT-5.6-Terra"),
+            ("gpt-5.6-luna", "GPT-5.6-Luna"),
+        )
+        remember_list(config, "codex", names, "gpt-6.2-sol")
+        (Path(self.codex_home.name) / "config.toml").write_text(
+            'model = "gpt-6.1-terra"\n'
+        )
+        found = options(config, "codex", "Codex")
+        labels = [label for _, label in found]
+        self.assertEqual(len(found), len(names))
+        self.assertEqual(len(set(labels)), len(labels), labels)
+        self.assertEqual([m for m, _ in found].count(""), 1)
+        self.assertEqual(sum(label.endswith("(default)") for label in labels), 1)
+        self.assertEqual(found[0], ("", "GPT-6.1 Terra (default)"))
+        self.assertNotIn("gpt-6.1-terra", [m for m, _ in found])
+        self.assertEqual(labels[1:4], ["GPT-6.2 Sol", "GPT-6.2 Astra", "GPT-6.1 Sol"])
+        self.assertIn("GPT-5.6 Luna", labels)
+        # Written one way: a space between the version and the name, never a
+        # dash; a name Codex gives as an id stays as written.
+        self.assertFalse([label for label in labels if re.search(r"\d-[A-Z]", label)])
+        self.assertEqual(agent_models.display_name("gpt-6.2-sol"), "gpt-6.2-sol")
 
     def test_broken_settings_are_ignored(self):
         config = Config(
@@ -157,10 +201,10 @@ class CodexListTests(unittest.TestCase):
             self.assertEqual(done, [True])
         self.assertEqual(
             listed(config, "codex"),
-            [("gpt-6.2-sol", "GPT-6.2-Sol"), ("gpt-6.2-astra", "GPT-6.2-Astra")],
+            [("gpt-6.2-sol", "GPT-6.2 Sol"), ("gpt-6.2-astra", "GPT-6.2 Astra")],
         )
         self.assertEqual(
-            options(config, "codex", "Codex")[0][1], "GPT-6.2-Sol (default)"
+            options(config, "codex", "Codex")[0][1], "GPT-6.2 Sol (default)"
         )
         self.assertLess(agent_models.list_age(config, "codex"), 60)
 
