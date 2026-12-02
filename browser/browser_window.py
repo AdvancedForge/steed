@@ -8778,15 +8778,13 @@ class BrowserWindow(QMainWindow):
                     return
 
     def _clear_browsing_history(self):
-        if (
-            QMessageBox.question(
-                self,
-                "Clear Browsing History",
-                "Clear browsing history and address suggestions for this profile?",
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.No,
-            )
-            == QMessageBox.StandardButton.Yes
+        # Its own step is where it turns red (History's Clear history… is
+        # neutral: design review), with Cancel first.
+        if QMessageBox.confirm(
+            self,
+            "Clear Browsing History",
+            "Clear browsing history and address suggestions for this profile?",
+            "Clear history",
         ):
             self.history.clear()
 
