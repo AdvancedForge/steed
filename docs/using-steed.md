@@ -1496,8 +1496,9 @@ first. Saving a page again refreshes it and marks it unread. Each profile keeps
 its own list (up to 500 pages) in `reading_list.json`; incognito keeps none.
 
 In reader view (also when reading offline), select text in a paragraph and
-press **Highlight**; click a highlight to add or change its note or to remove
-it. Highlights are kept per article in `reader_notes.json` (incognito: while
+press **Highlight** (grey until words are selected; clicked without a
+selection, it says what to do); click a highlight to add or change its note
+or to remove it. Highlights are kept per article in `reader_notes.json` (incognito: while
 reading only). **Export as E-book…** in the Reading List puts every article
 kept for offline reading into one EPUB file, a chapter each.
 
@@ -1597,7 +1598,7 @@ article as plain, calm text over the tab: site name, title, author, an estimated
 then headings, paragraphs, lists, quotes, code and captions. Footnote markers
 (a raised link to a note, "[2]", "[citation needed]") are left out so their
 numbers never run into the words; the notes themselves stay. **A− / A+** change
-the text size (14–30 px) and **Photo / Light / Sepia / Dark** the colours;
+the text size (14–30 px) and **Colours: Photo / Light / Sepia / Dark** the colours;
 both are remembered. **Photo** (the default) takes its colours from the New
 Tab photo and sets the text on a frosted card over a soft blur of it, with a
 glass toolbar (light or dark with the theme; plain colours without a photo). **F9**, **Esc** or **Exit reader** returns to the page, as does

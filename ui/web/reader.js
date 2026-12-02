@@ -91,10 +91,19 @@ function openNote(span) {
   $('note-text').focus();
 }
 function closeNote() { noting = null; $('note-editor').hidden = true; }
-document.addEventListener('selectionchange', () => { $('highlight').disabled = !selected(); });
+// Highlight is greyed until words are selected, and says so when clicked
+// (a greyed button that did nothing puzzled the AI review, round 9).
+let hintTimer = null;
+function hint(text) {
+  $('hint').textContent = text; $('hint').hidden = false;
+  clearTimeout(hintTimer); hintTimer = setTimeout(() => { $('hint').hidden = true; }, 4000);
+}
+document.addEventListener('selectionchange', () => { $('highlight').setAttribute('aria-disabled', String(!selected())); });
+$('highlight').onmousedown = event => event.preventDefault();  // Keeps the selection.
 $('highlight').onclick = () => {
   const span = selected();
-  if (span) { command('highlight', span); document.getSelection().removeAllRanges(); }
+  if (span) { command('highlight', span); document.getSelection().removeAllRanges(); $('hint').hidden = true; }
+  else hint('Select some words in one paragraph first, then click Highlight. Click a highlight to add a note.');
 };
 $('note-editor').onsubmit = event => {
   event.preventDefault();

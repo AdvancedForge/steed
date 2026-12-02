@@ -439,6 +439,31 @@ class ReaderTests(unittest.TestCase):
         settled()
         self.assertEqual(self.window.config.get("reader_theme"), "photo")
 
+    def test_the_bars_buttons_say_what_they_do(self):
+        # "Photo colours" and a greyed Highlight that did nothing puzzled
+        # the AI review (round 9): the colours are named as such, each
+        # button says what it does, and Highlight says how to use it.
+        tab = self.open()
+        panel = self.reader(tab)
+        page = panel.surface.page
+        self.assertEqual(
+            self.js(page, "document.getElementById('themes-label').textContent"),
+            "Colours",
+        )
+        titles = self.js(
+            page,
+            "[...document.querySelectorAll('.reader-bar button')]"
+            ".map(b => [b.textContent, b.title || b.getAttribute('aria-label')])",
+        )
+        self.assertTrue(all(title for _, title in titles), titles)
+        self.assertIn("New Tab photo", dict(titles)["Photo"])
+        self.js(page, "document.getElementById('highlight').click(); true")
+        self.wait(lambda: not self.js(page, "document.getElementById('hint').hidden"))
+        self.assertIn(
+            "Select some words",
+            self.js(page, "document.getElementById('hint').textContent"),
+        )
+
     def test_the_exit_button_names_reader_views_shortcut_now(self):
         from browser import shortcuts
 

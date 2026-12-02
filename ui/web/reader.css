@@ -5,7 +5,12 @@ body { margin: 0; background: var(--reader-bg); color: var(--reader-ink); }
 .reader-bar { position: sticky; top: 0; display: flex; gap: 6px; align-items: center; justify-content: center; padding: 8px; background: var(--reader-bg); border-bottom: 1px solid var(--reader-rule); z-index: 1; }
 .reader-bar button { background: transparent; color: var(--reader-ink); border: 1px solid var(--reader-rule); border-radius: 7px; padding: 5px 10px; font: 600 13px system-ui, sans-serif; cursor: pointer; }
 .reader-bar button[aria-checked=true] { background: var(--reader-ink); color: var(--reader-bg); }
-.reader-bar .themes { display: inline-flex; gap: 4px; margin: 0 8px; } .reader-bar .close { margin-left: 8px; }
+.reader-bar .themes { display: inline-flex; align-items: center; gap: 4px; margin: 0 8px; } .reader-bar .close { margin-left: 8px; }
+.reader-bar .themes-label { color: var(--reader-muted); font: 600 12px system-ui, sans-serif; margin-right: 2px; }
+.reader-bar button[aria-disabled=true] { opacity: .55; }
+.hint { position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 2; margin: 0; max-width: min(560px, calc(100% - 32px));
+  padding: 8px 12px; border-radius: 10px; background: var(--reader-ink); color: var(--reader-bg); font: 500 13px system-ui, sans-serif;
+  box-shadow: 0 6px 20px rgba(0,0,0,.18); }
 .reader { max-width: 68ch; margin: 0 auto; padding: 36px 24px 120px; font: var(--reader-size)/1.65 Georgia, "Iowan Old Style", "Noto Serif", serif; }
 .reader .site { color: var(--reader-muted); font: 600 13px system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; margin: 0; }
 .reader .meta.whole { margin-top: -1.5em; }
