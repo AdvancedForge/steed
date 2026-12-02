@@ -1285,7 +1285,12 @@ export every browser makes, a Chrome-family `Bookmarks` file, or Firefox's
 
 ### Extensions
 
-Steed runs Chrome extensions (Manifest V3). The puzzle button in the toolbar
+Steed runs Chrome extensions (Manifest V3). Each profile has its own
+extensions, as each has its own sign-ins: one added in Work is not in Global.
+The question before adding says which profile it goes in, Manage Extensions
+says whose extensions it lists, and the puzzle menu of a profile with none
+says so ("No extensions in Global: each profile has its own"). The puzzle
+button in the toolbar
 (also **Tools → Extensions**) lists the switched-on extensions with their
 icons; choosing one opens its popup under the button, at the size its page
 asks for (up to 800 × 600, as in Chrome; Escape or clicking elsewhere closes
@@ -1295,7 +1300,8 @@ Web Store** and **Add from Chrome Web Store Link…**.
 **Finding and adding.** Browse the Chrome Web Store in a tab: on an
 extension's page a bar offers **Add to Steed** (the store's own "Add to
 Chrome" button needs Chrome). Steed downloads the extension from the address
-Chrome itself uses, then shows what it is and asks: its name, version and icon,
+Chrome itself uses, then shows what it is and asks, in one of Steed's own
+dialogs: its name, version and icon,
 what it can do in plain words ("Read and change everything on all websites",
 "See the addresses and titles of your tabs"…) and, plainly, what Steed
 doesn't give extensions that it asks for ("Vimium will install and run. Steed

@@ -6782,6 +6782,14 @@ class BrowserWindow(QMainWindow):
                 action.toggled.connect(
                     lambda on, e=entry: extensions.set_pinned(name, e["id"], on)
                 )
+        if not extensions.installed(name):
+            # Each profile has its own (one added in Work was missing here).
+            from services.start_pages import profile_title
+
+            placeholder(
+                menu,
+                f"No extensions in {profile_title(name)}: each profile has its own",
+            )
         if menu.actions():
             menu.addSeparator()
         menu.addAction("Manage Extensions…").triggered.connect(self._open_extensions)

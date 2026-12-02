@@ -26,6 +26,21 @@ def missing_note(details) -> str:
     )
 
 
+def profile_note(window) -> str:
+    """Which profile an extension goes in: each has its own (Dark Reader added
+    in Work was missing from Global, with no word why: power, round 9)."""
+    from services.start_pages import profile_title
+
+    manager = getattr(window, "profile_manager", None)
+    if manager is None:
+        return ""
+    title = profile_title(manager.current_profile_name)
+    return (
+        f"\n\nIt goes in your {title} profile only: each profile has its own "
+        "extensions."
+    )
+
+
 def confirm(window, details) -> bool:
     """Ask before installing, listing what the extension asks for, in Steed's
     own look (a grey system box among Steed's pages: power, round 9)."""
@@ -38,6 +53,7 @@ def confirm(window, details) -> bool:
         + "It can:\n"
         + "\n".join(f"• {line}" for line in lines)
         + (missing_note(details) if details["unsupported"] else "")
+        + profile_note(window)
         + "\n\nAdd only extensions you trust."
     )
     icon = icon_from(details["icon"])
