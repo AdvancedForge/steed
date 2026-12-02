@@ -148,6 +148,12 @@
 .workspace .send { flex: none; display: grid; place-items: center; width: 36px; min-height: 36px; padding: 0; border-radius: 50%;
   border: 0; background: var(--soft); color: var(--muted); box-shadow: none; }
 .workspace .send.ready { background: var(--accent); color: var(--on-accent); }
+/* A reply under way: Send is Stop, a filled square on the ink colour. */
+.workspace .send .stop-square { display: none; }
+.workspace .send.stop .send-arrow { display: none; }
+.workspace .send.stop .stop-square { display: block; fill: currentColor; stroke: none; }
+.workspace .send.stop { background: var(--ink); color: var(--surface); opacity: 1; }
+.workspace .send.stop:hover:enabled { background: color-mix(in srgb, var(--ink) 82%, var(--surface)); }
 .workspace .send.ready:hover:enabled { background: var(--accent-hover); }
 .workspace .send:disabled { opacity: .5; }
 /* Give tab control… and Stop chat: the ⋯ at the top right of the chat's card

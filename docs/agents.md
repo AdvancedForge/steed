@@ -745,7 +745,12 @@ badge and open details on every new chat, chips, the model picker, and a row
 of **@ adds a tab**, **Give tab control…** and **Stop chat** under the message
 box. That row is gone: **Give tab control…** and **Stop chat** are in the
 **⋯** beside Send (with how to send a tab with **@** and use a skill with
-**/**), and the empty message box says "Message Codex… (@ adds a tab)". It shows **Sending**,
+**/**), and the empty message box says "Message Codex… (@ adds a tab)". While
+a reply is under way and nothing new is typed, Send is **Stop** (a square): it
+stops the reply and the chat stays (round 13, ai: no visible way to stop a
+running answer); typing makes it Send again, and the message waits its turn.
+Replies stream in as the agent writes them (Codex's and Claude Code's text
+deltas, drawn about ten times a second). It shows **Sending**,
 **Thinking**, **Working**, **Replying**, **Needs your input** or **Ready** for
 chats Steed runs, with a thin busy indicator and queued follow-up count. These
 are transient runtime states; they do not expose reasoning text or establish

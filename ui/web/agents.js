@@ -999,9 +999,18 @@ window.steedUI = {focus() {
   return true;
 }};
 
+// While a reply is under way and nothing new is typed, Send is Stop: it
+// stops the reply and keeps the chat (round 13, ai: no obvious way to stop a
+// running answer; Stop chat in the ⋯ ends the whole chat). Something typed
+// is sent as usual: it waits its turn.
+const stopping = () => !!(state?.replying && !composer.value.trim() && !pendingSend);
 function renderSend() {
-  $("send").disabled = !(state?.active || connecting(state) || resting(state)) || !!pendingSend;
-  $("send").classList.toggle("ready", !!composer.value.trim() && !$("send").disabled);
+  const stop = stopping();
+  $("send").classList.toggle("stop", stop);
+  $("send").disabled = !stop && (!(state?.active || connecting(state) || resting(state)) || !!pendingSend);
+  $("send").classList.toggle("ready", !stop && !!composer.value.trim() && !$("send").disabled);
+  $("send").setAttribute("aria-label", stop ? "Stop the reply" : "Send");
+  $("send").title = stop ? `Stop ${state?.agent_name || "the agent"}'s reply (the chat stays)` : "Send (Enter)";
 }
 
 function fitComposer() {
@@ -1236,8 +1245,10 @@ document.querySelector(".composer-box").addEventListener("click", event => {
 document.addEventListener("click", event => {
   const button = event.target.closest("button[data-action]");
   if (!button || button.disabled) return;
-  if (button.dataset.action === "send") send();
-  else {
+  if (button.dataset.action === "send") {
+    if (stopping()) command("stop_reply");
+    else send();
+  } else {
     if (button.dataset.action === "new_chat") { setChatsOpen(false); focusComposer = true; carryTo = carryText = null; }
     command(button.dataset.action);
   }

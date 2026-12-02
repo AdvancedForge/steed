@@ -191,6 +191,49 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertFalse(sidebar.surface.asleep)
         sidebar.show()
 
+    def test_a_reply_under_way_has_stop_beside_the_message_box(self):
+        # Round 13 (ai): no obvious way to stop a running answer (Stop chat,
+        # in the ⋯, ends the chat). While a reply is under way, Send is Stop:
+        # it stops the reply and the chat stays; typing makes it Send again.
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.service.messages.post_user(task, "Plan a trip")
+        with patch.object(sidebar, "_reply_under_way", return_value=True, create=True):
+            sidebar.refresh()
+            self.wait_for(
+                lambda: self.value(sidebar, "$('send').classList.contains('stop')")
+            )
+            self.assertEqual(
+                self.value(
+                    sidebar,
+                    "[$('send').getAttribute('aria-label'), $('send').disabled,"
+                    " getComputedStyle(document.querySelector('.stop-square')).display,"
+                    " getComputedStyle(document.querySelector('.send-arrow')).display]",
+                ),
+                ["Stop the reply", False, "block", "none"],
+            )
+            with patch.object(
+                sidebar.providers, "stop_reply", return_value=True, create=True
+            ) as stop:
+                self.click(sidebar, "send")
+                self.wait_for(lambda: stop.called)
+            stop.assert_called_once_with(task)
+            self.assertEqual(self.service.store.get(task).status, "created")
+            self.input(sidebar, "And a hotel?")
+            self.assertEqual(
+                self.value(
+                    sidebar,
+                    "[$('send').classList.contains('stop'),"
+                    " $('send').getAttribute('aria-label')]",
+                ),
+                [False, "Send"],
+            )
+        self.input(sidebar, "")
+        sidebar.refresh()
+        self.wait_for(
+            lambda: not self.value(sidebar, "$('send').classList.contains('stop')")
+        )
+
     def test_a_chat_whose_agent_stopped_unused_keeps_its_message_box(self):
         # Round 11 (power): idle agents held 526 MB. One left unused stops;
         # its chat keeps the message box, and a message starts it again.

@@ -1063,6 +1063,9 @@ class AgentSidebar(QDockWidget):
             "signin": False,
             "note": "",
             "earlier": [],
+            # A reply is under way: Send becomes Stop (it stops the reply,
+            # the chat stays).
+            "replying": False,
         }
 
     def _publish(self):
@@ -1513,6 +1516,7 @@ class AgentSidebar(QDockWidget):
             # didn't say, and the line says "plan not reported".
             billed=billed_words(used.billing, used.plan),
             cost_held=self._cost_held(task_id),
+            replying=active and self._reply_under_way(task_id),
         )
         quiet = self._quiet(task_id, counts["pending"], state["agent_name"])
         if quiet is not None:
