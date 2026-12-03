@@ -150,10 +150,6 @@ class SimpleNewTabTests(unittest.TestCase):
         # In light mode New Tab stayed dark navy beside a white sidebar
         # (design review): over a photo or a dark colour it takes a pale
         # scrim and dark text; in dark mode, the dark scrim and white text.
-        import re
-
-        from ui.contrast import contrast
-
         settings = self.pages.state("global")["settings"]
         self.pages.configure(
             "global", {**settings, "background": "color", "color": "#000000"}
@@ -174,16 +170,8 @@ class SimpleNewTabTests(unittest.TestCase):
                 " getComputedStyle(p).color; p.remove(); return c; })()",
             ),
         )
-        scrim = self.js(
-            tab, "getComputedStyle(document.body, '::after').backgroundImage"
-        )
-        stops = [
-            float(a) for a in re.findall(r"rgba\(255, 255, 255, ([\d.]+)\)", scrim)
-        ]
-        self.assertEqual(len(stops), 3, scrim)
-        # Text reads over the thinnest part of the scrim, over black.
-        thinnest = round(255 * min(stops))
-        self.assertGreaterEqual(contrast("#202b40", "#" + f"{thinnest:02x}" * 3), 4.5)
+        # The words read over it at 4.5:1, even over black (measured on the
+        # page itself: test_light_mode_reads_over_a_black_or_white_photo…).
         self.window.profile_manager.registry.page_style.set_dark(True)
         dark = self.window._new_tab(url="steed:newtab", return_tab=True)
         self.loaded(dark)
@@ -193,6 +181,141 @@ class SimpleNewTabTests(unittest.TestCase):
         self.assertEqual(
             self.js(dark, "getComputedStyle(document.body).color"), "rgb(255, 255, 255)"
         )
+
+    def test_light_mode_reads_over_a_black_or_white_photo_and_shows_the_rest(self):
+        # Light mode's pale scrim lay over the whole photo and washed it
+        # almost white (round 14's walk): a band of light sits behind the
+        # column of words only. Over a black photo and a white one, every
+        # word over the photo reads at 4.5:1 (the name, the sites' names,
+        # the photo's credit, the profile's name), the pencil at 3:1, and
+        # away from the words the photo shows as it is, also with the
+        # customize panel open.
+        import re
+
+        from PyQt6.QtGui import QColor
+
+        from ui.contrast import contrast
+
+        history = self.window.history
+        for number in range(6):
+            for visit in range(2):
+                history.record(f"https://site{number}.example/{visit}", "Page")
+        settings = self.pages.state("global")["settings"]
+        words = ".wordmark, .top-sites .name, .credit, .profile-note"
+
+        def hex_of(color):
+            return "#" + "".join(f"{v:02x}" for v in color.getRgb()[:3])
+
+        def worst(image, box, ink, opacity, step=2):
+            """The least contrast of ink on what is under a box's words (its
+            middle, where the letters are: the line's top and foot reach
+            the search box's shadow)."""
+            left, top, right, bottom = box
+            top, bottom = top + (bottom - top) * 0.2, bottom - (bottom - top) * 0.2
+            left, top, right, bottom = (round(v) for v in (left, top, right, bottom))
+            lowest = 21.0
+            for x in range(max(0, left), min(image.width(), right), step):
+                for y in range(max(0, top), min(image.height(), bottom), step):
+                    under = QColor(image.pixel(x, y))
+                    shown = QColor(
+                        *(
+                            round(opacity * a + (1 - opacity) * b)
+                            for a, b in zip(
+                                ink.getRgb()[:3], under.getRgb()[:3], strict=True
+                            )
+                        )
+                    )
+                    lowest = min(lowest, contrast(hex_of(shown), hex_of(under)))
+            return lowest
+
+        for fill in ("#000000", "#ffffff"):
+            picture = QImage(320, 200, QImage.Format.Format_RGB32)
+            picture.fill(QColor(fill))
+            buffer = QBuffer()
+            buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+            picture.save(buffer, "PNG")
+            data = bytes(buffer.data().toBase64()).decode()
+            self.pages.configure(
+                "global",
+                {
+                    **settings,
+                    "background": "image",
+                    "image": "data:image/png;base64," + data,
+                },
+            )
+            tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+            self.loaded(tab)
+            self.wait(lambda t=tab: self.js(t, "document.fonts.status") == "loaded")
+            self.assertTrue(self.js(tab, "document.body.classList.contains('scrim')"))
+            # A photo from the web's credit, and a second profile's name.
+            self.js(
+                tab,
+                "(() => { document.getElementById('steed-credit').innerHTML ="
+                " '<a class=credit href=#>Photo: Ada Lovelace · Unsplash</a>';"
+                " document.body.insertAdjacentHTML('afterbegin',"
+                " '<p class=profile-note>Work</p>'); return true; })()",
+            )
+            self.wait(
+                lambda t=tab: (
+                    self.js(t, "document.querySelectorAll('.top-sites .name').length")
+                    >= 6
+                )
+            )
+            for panel in (False, True):
+                if panel:  # The page makes room for it; the band follows.
+                    self.js(
+                        tab,
+                        "document.querySelector('.corner > .customize').open = true;"
+                        " document.body.style.transition = 'none'; true",
+                    )
+                self.settle()
+                # Where the words themselves are (inside a pill's padding),
+                # and the pencil.
+                found = self.js(
+                    tab,
+                    f"[...document.querySelectorAll('{words}')].map(e => {{"
+                    " const r = document.createRange(); r.selectNodeContents(e);"
+                    " const b = r.getBoundingClientRect(), s = getComputedStyle(e);"
+                    " return [e.className, b.left, b.top, b.right, b.bottom,"
+                    " s.color, +s.opacity]; }).concat([...document.querySelectorAll("
+                    "'.customize-button svg')].map(e => { const b ="
+                    " e.getBoundingClientRect(), s = getComputedStyle(e.parentElement);"
+                    " return ['customize-button', b.left, b.top, b.right, b.bottom,"
+                    " s.color, 1]; }))",
+                )
+                # The words go; what is under them stays (their glow too).
+                self.js(
+                    tab,
+                    "(() => { const s = document.createElement('style');"
+                    " s.id = 'hidden-words'; s.textContent ="
+                    f" '{words} {{ color: transparent !important; }}"
+                    " .customize-button svg { visibility: hidden; }';"
+                    " document.head.append(s); return true; })()",
+                )
+                self.settle(0.3)
+                shot = tab.grab().toImage()
+                self.js(tab, "document.getElementById('hidden-words').remove(); true")
+                for name, *box, color, opacity in found:
+                    if panel and "customize-button" in name:
+                        continue  # Open, it is the panel's own.
+                    ink = QColor(*(int(v) for v in re.findall(r"[\d.]+", color)[:3]))
+                    least = 3 if "customize-button" in name else 4.5
+                    self.assertGreaterEqual(
+                        worst(shot, box, ink, opacity), least, (fill, panel, name)
+                    )
+                if fill == "#000000" and not panel:
+                    # Away from the words the photo is as it is: black.
+                    for x, y in (
+                        (6, shot.height() // 2),
+                        (shot.width() - 6, shot.height() // 2),
+                    ):
+                        self.assertLess(
+                            QColor(shot.pixel(x, y)).lightness(), 40, (x, y)
+                        )
+            self.js(
+                tab,
+                "document.querySelector('.corner > .customize').open = false; true",
+            )
 
     def test_the_search_box_and_errands_keep_their_place_however_many_sites(self):
         # After a click the New Tab buttons sat at a different height in

@@ -76,9 +76,13 @@ tab strip's New Tabs (the toolbar badge's glyph, `TabStrip.set_private`).
 
 Light and dark reach every surface: Steed's pages, menus, dialogs, the
 command palette (the menus' glass panel) and New Tab, whose photo (or a dark
-colour) sits under a pale scrim with dark text in light mode and a dark
-scrim with white text in dark mode (62% white at its thinnest keeps text
-4.5:1 even over black). Steed's own error page, which replaces Chromium's
+colour) takes dark text in light mode, over a band of soft light behind the
+column of words only (60% `--sheen` at its core keeps text 4.5:1 even over
+black; it fades out to either side and above the name, so the photo shows
+whole around it, and follows the column when the customize panel opens; the
+pencil, the profile's name and the photo's credit have a 78% backing of
+their own; your CSS can set `--band`, its half-width), and white text over a
+dark scrim in dark mode. Steed's own error page, which replaces Chromium's
 (`ui/error_page.py`, `ui/web/error.css`), gets the same tokens from
 `root.css` and the profile's colours.
 

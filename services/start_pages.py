@@ -2340,13 +2340,30 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -2;
 body.scrim::after { content: ""; position: fixed; inset: 0; z-index: -1;
   background: linear-gradient(#0000004d, #00000026 40%, #00000066); }
 body.scrim { color: #fff; }
-/* Light mode keeps New Tab light: the photo (or a dark colour) under a pale
-   scrim with dark text, as the rest of the light browser (it stayed dark
-   navy beside a white sidebar: design review). At its thinnest, 62% white
-   keeps the text 4.5:1 over even a black photo. */
+/* Light mode keeps New Tab light, with dark text, as the rest of the light
+   browser (it stayed dark navy beside a white sidebar: design review), and
+   with a light touch: a band of soft light behind the column of words (the
+   name, the search box, the sites), fading out to either side and above
+   the name, so the photo shows whole around it (a pale scrim over all of
+   it washed it almost white: round 14's walk). Its core, 60% white, keeps
+   the text 4.5:1 over even a black photo; the corner controls and the
+   photo's credit, outside it, have a backing of their own. It follows the
+   column when the customize panel makes room. */
+body.scrim { --band: 350px; --band-top: max(12px, calc(37vh - 140px)); --band-shift: 0px; }
+body.scrim:has(main.with-sections) { --band: 410px; --band-top: 0px; }
 :root:not([data-theme=dark]) body.scrim::after {
-  background: linear-gradient(#ffffffbf, #ffffff9e 40%, #ffffffc7); }
+  background: color-mix(in srgb, var(--sheen) 60%, transparent);
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent calc(50% + var(--band-shift) - var(--band) - 120px),
+      #000 calc(50% + var(--band-shift) - var(--band)), #000 calc(50% + var(--band-shift) + var(--band)),
+      transparent calc(50% + var(--band-shift) + var(--band) + 120px)),
+    linear-gradient(transparent calc(var(--band-top) - 110px), #000 var(--band-top));
+  -webkit-mask-composite: source-in; mask-composite: intersect; }
 :root:not([data-theme=dark]) body.scrim { color: var(--ink); }
+:root:not([data-theme=dark]) body.scrim :is(.customize-button, .profile-note, .credit) {
+  background: color-mix(in srgb, var(--sheen) 78%, transparent); }
+:root:not([data-theme=dark]) body.scrim .customize-button:hover { background: color-mix(in srgb, var(--sheen) 92%, transparent); }
+:root:not([data-theme=dark]) body.scrim .credit { left: 8px; bottom: 8px; padding: 3px 9px; border-radius: var(--radius-full); opacity: 1; }
 .corner { position: fixed; top: 14px; right: 18px; display: flex; gap: 8px; align-items: center; z-index: 5; }
 /* One corner button, Customize: a pencil that says its name as you point
    at it, focus it, or open it. */
@@ -2439,12 +2456,13 @@ body.scrim .wordmark { text-shadow: 0 2px 24px #0006; }
 /* Under the corner's right edge, whatever buttons sit beside it. */
 .corner > .customize { position: static; }
 body { transition: padding-right var(--motion-panel) var(--ease-enter); }
-body:has(.corner > .customize[open]) { padding-right: calc(var(--customize-width) + 42px); }
+body:has(.corner > .customize[open]) { padding-right: calc(var(--customize-width) + 42px);
+  --band-shift: calc((var(--customize-width) + 42px) / -2); }
 @keyframes customize-in { from { opacity: 0; transform: translateX(12px); } }
 html:not([data-effects=minimal]) .corner > .customize[open]:not(.kept) > .panel {
   animation: customize-in var(--motion-panel) var(--ease-enter); }
 @media (max-width: 719px) {
-  body:has(.corner > .customize[open]) { padding-right: 0; }
+  body:has(.corner > .customize[open]) { padding-right: 0; --band-shift: 0px; }
   body:has(.corner > .customize[open]) main.simple { padding-top: 24px; }
   .corner > .customize > .panel { position: fixed; left: 12px; right: 12px; top: auto; bottom: 12px;
     width: auto; max-height: 50vh; }
@@ -2467,6 +2485,9 @@ html:not([data-effects=minimal]) .corner > .customize[open]:not(.kept) > .panel 
 .top-sites .name { max-width: 100%; text-align: center; line-height: 1.25; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 body.scrim .top-sites .name { text-shadow: 0 1px 6px #0009; }
+/* Dark words in light mode: a soft light around them, never a dark one. */
+:root:not([data-theme=dark]) body.scrim .top-sites .name {
+  text-shadow: 0 0 6px color-mix(in srgb, var(--sheen) 80%, transparent); }
 .top-sites .remove { position: absolute; top: -6px; right: 4px; display: grid; place-items: center; width: 20px; height: 20px;
   border-radius: 50%; font-size: 13px; line-height: 1; color: var(--ink); background: var(--surface); text-decoration: none;
   box-shadow: 0 2px 6px #0004; opacity: 0; transition: opacity .15s; }
