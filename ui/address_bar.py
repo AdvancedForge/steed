@@ -468,6 +468,8 @@ class AddressBar(QWidget):
     media_requested = pyqtSignal()
     extensions_requested = pyqtSignal()
     tab_switch_requested = pyqtSignal(str)
+    # The container label after the address was clicked.
+    container_requested = pyqtSignal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -627,6 +629,14 @@ class AddressBar(QWidget):
         self.workspace_btn.setAccessibleName("Workspace")
         self.workspace_btn.setToolTip("Switch workspace")
         self.workspace_shown = False
+        # The container of the tab in front (browser/containers.py), after
+        # the address as in Firefox: its name, with a dot of its colour.
+        self.container_btn = QPushButton(self)
+        self.container_btn.hide()
+        self.container_btn.setObjectName("TextButton")
+        self.container_btn.setAccessibleName("Container")
+        self.container_btn.clicked.connect(self.container_requested.emit)
+        self.container_shown = ("", "")
         # Which profile this window shows, when you have more than one; in
         # incognito always, as a badge (Steed's own menu opens from it).
         self.profile_btn = QPushButton(self)
@@ -677,6 +687,7 @@ class AddressBar(QWidget):
         for widget in list(self.buttons.values()) + [
             self.address_input,
             self.workspace_btn,
+            self.container_btn,
             self.paused_btn,
         ]:
             layout.removeWidget(widget)
@@ -703,6 +714,8 @@ class AddressBar(QWidget):
                     layout.addWidget(self.workspace_btn)
                 self.address_input.show()
                 layout.addWidget(self.address_input, 1)
+                if self.container_shown[0]:
+                    layout.addWidget(self.container_btn)
             elif name not in self.hidden_toolbar or (
                 name == "profile" and self.profile_private
             ):
@@ -743,6 +756,36 @@ class AddressBar(QWidget):
         self.workspace_btn.setText(name or "")
         self._apply_toolbar()
         self.workspace_btn.setVisible(self.workspace_shown)
+
+    def show_container(self, name: str, color: str = "") -> None:
+        """The container the tab in front is in (its name and colour), or
+        nothing when it is in none."""
+        if (name, color) == self.container_shown:
+            return
+        self.container_shown = (name, color)
+        button = self.container_btn
+        button.setText(name)
+        if name:
+            from PyQt6.QtGui import QPainter, QPixmap
+
+            dot = QPixmap(24, 24)
+            dot.fill(Qt.GlobalColor.transparent)
+            painter = QPainter(dot)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(color or "#8f8f9d"))
+            painter.drawEllipse(4, 4, 16, 16)
+            painter.end()
+            button.setIcon(QIcon(dot))
+            button.setIconSize(QSize(12, 12))
+            button.setToolTip(
+                f"This tab is in the {name} container: its own cookies and site "
+                "data, with this profile's bookmarks, history and passwords. "
+                "Click for containers."
+            )
+            button.setAccessibleName(f"Container: {name}")
+        self._apply_toolbar()
+        button.setVisible(bool(name))
 
     def show_profile(
         self, title: str, *, private: bool, shown: bool, bookmarks: str = ""

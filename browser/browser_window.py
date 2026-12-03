@@ -995,6 +995,10 @@ class BrowserWindow(QMainWindow):
         self.profile_manager.registry.page_style.changed.connect(
             self._appearance_changed
         )
+        # A container renamed, recoloured or deleted (browser/containers.py).
+        self.profile_manager.registry.containers.changed.connect(
+            self._containers_changed
+        )
         self.profile_manager.profiles_updated.connect(self._update_profile_shortcuts)
         self.profile_manager.registry.start_pages.photos.changed.connect(
             self._newtab_photo_changed
@@ -6036,6 +6040,10 @@ class BrowserWindow(QMainWindow):
 
         self.tabs.insert(index, tab)
         self.tab_bar.insert_tab(index, title or "New tab")
+        if tab.container:
+            from ui import container_tabs
+
+            container_tabs.mark(self, tab)
         self._switch_tab(index)
         self._sync_tab_group_labels()
 
@@ -6061,6 +6069,12 @@ class BrowserWindow(QMainWindow):
             self._offer_side_tabs()
         if return_tab:
             return tab
+
+    def _containers_changed(self, profile):
+        if not self._closing and profile == self.profile_manager.current_profile_name:
+            from ui import container_tabs
+
+            container_tabs.refresh(self)
 
     def _container_engine(self, key):
         """The engine profile of this window's profile's container key, made
@@ -6473,6 +6487,9 @@ class BrowserWindow(QMainWindow):
             self._refresh_extension_pins()  # Badges can differ per tab.
         self.tab_bar.set_current_tab(index)
         self.devtools.show_for(self.tabs[index])
+        from ui import container_tabs
+
+        container_tabs.show_in_front(self)
 
         # A picture of the tab being left: a small one for hover previews,
         # and the whole page to show if it is unloaded and comes back.
@@ -7702,6 +7719,11 @@ class BrowserWindow(QMainWindow):
             notes.append("Kept loaded")
         if getattr(tab, "pinned", False):
             notes.append("Pinned")
+        from ui import container_tabs
+
+        found = container_tabs.container_of(self, tab)
+        if found is not None:
+            notes.insert(0, f"In the {found['name']} container")
         snapshot = self.config.get("tab_previews", True) and not tab.workspace_name
         live = None
         if snapshot and index == self.current_tab_index:
@@ -11185,6 +11207,9 @@ class BrowserWindow(QMainWindow):
         self.tab_bar.insert_tab(index, tab.title() or state.title)
         self.tab_bar.set_tab_icon(index, tab.icon())
         self.tab_bar.set_tab_state(index, url=self._tab_url(tab))
+        from ui import container_tabs
+
+        container_tabs.mark(self, tab)
         tab.group = tab.group_id = None
         tab.pinned = False
         if state.pinned:

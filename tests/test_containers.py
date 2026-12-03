@@ -1,6 +1,7 @@
 """Containers: tabs of one profile with their own sign-ins (temporary homes,
 a local server and made-up cookies)."""
 
+import json
 import tempfile
 import threading
 import time
@@ -320,3 +321,67 @@ class ContainerSessionTests(WindowHarness):
         )
         self.assertEqual([s.container for s in states], ["work", "", ""])
         self.assertEqual(TabState("u", "t").container, "")
+
+
+class ContainerMarkTests(WindowHarness):
+    """A tab shows its container's colour and name."""
+
+    def record(self, tab):
+        return self.window.tab_bar.records[self.window.tabs.index(tab)]
+
+    def test_the_tab_strip_and_address_bar_show_the_container(self):
+        window, store = self.window, self.registry.containers
+        work = self.open("/echo", "work")
+        self.assertEqual(
+            (self.record(work)["container"], self.record(work)["container_color"]),
+            ("Work", "#ff9f00"),
+        )
+        self.assertEqual(window.address_bar.container_shown, ("Work", "#ff9f00"))
+        self.assertFalse(window.address_bar.container_btn.isHidden())
+        plain = self.open("/echo")
+        self.assertEqual(self.record(plain)["container"], "")
+        self.assertEqual(window.address_bar.container_shown, ("", ""))
+        self.assertTrue(window.address_bar.container_btn.isHidden())
+        # Renamed and recoloured: every tab shows it at once.
+        store.rename("global", "work", "Office")
+        store.recolor("global", "work", "#123456")
+        self.assertEqual(
+            (self.record(work)["container"], self.record(work)["container_color"]),
+            ("Office", "#123456"),
+        )
+        window._switch_tab(window.tabs.index(work))
+        self.assertEqual(window.address_bar.container_shown[0], "Office")
+        # The strip draws it: a line of its colour, its name said.
+        surface = window.tab_bar.surface
+        self.wait(lambda: surface.ready)
+
+        def drawn():
+            results = []
+            surface.page.runJavaScript(
+                "JSON.stringify([...document.querySelectorAll('.tab.contained')]"
+                ".map(t => [t.dataset.container, "
+                "getComputedStyle(t.querySelector('.container-line'))"
+                ".backgroundColor, t.getAttribute('aria-description')]))",
+                results.append,
+            )
+            self.wait(lambda: bool(results))
+            return json.loads(results[0])
+
+        self.wait(lambda: len(drawn()) == 1)
+        name, color, description = drawn()[0]
+        self.assertEqual((name, color), ("Office", "rgb(18, 52, 86)"))
+        self.assertIn("In the Office container", description)
+
+    def test_the_native_strip_says_it_in_the_tooltip(self):
+        from ui.native_tab_strip import NativeTabStrip
+
+        strip = NativeTabStrip()
+        self.addCleanup(strip.deleteLater)
+        strip.insert_tab(0, "Mail")
+        strip.set_tab_container(0, "Work", "#ff9f00")
+        strip.set_tab_container(0, "Bad", "red; x")  # Only real colours.
+        self.assertEqual(strip.records[0]["container"], "")
+        strip.set_tab_container(0, "Work", "#ff9f00")
+        strip._publish()
+        self.assertIn("in the Work container", strip.bar.tabToolTip(0))
+        self.assertEqual(strip.bar.tabTextColor(0).name(), "#ff9f00")

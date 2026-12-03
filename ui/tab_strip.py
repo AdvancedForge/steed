@@ -370,6 +370,10 @@ class TabStrip(QWidget):
                 "keep_loaded": False,
                 # "left" or "right": one of the two tabs of a split view.
                 "split": "",
+                # The container it is in (browser/containers.py): its name and
+                # colour (#rrggbb), "" for none.
+                "container": "",
+                "container_color": "",
             },
         )
         if self.current >= index:
@@ -417,6 +421,16 @@ class TabStrip(QWidget):
             update["site"] = site_of(values["url"])
             update["page"] = steed_page(values["url"])
         self._update(index, **update)
+
+    def set_tab_container(self, index: int, name: str, color: str) -> None:
+        """The container a tab is in, its colour drawn on the tab and its
+        name said; "" for none."""
+        valid = isinstance(color, str) and bool(re.fullmatch(r"#[0-9a-f]{6}", color))
+        self._update(
+            index,
+            container=str(name or "")[:MAX_TITLE] if valid else "",
+            container_color=color if valid else "",
+        )
 
     def set_current_tab(self, index: int) -> None:
         if 0 <= index < len(self.records) and index != self.current:
