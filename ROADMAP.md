@@ -79,22 +79,24 @@ daily-use workflow; they do not automatically block the agent milestones.
   Bitwarden 2026.10.2 installs and runs. Manual check: sign in to Bitwarden
   and fill a login on the desktop. Vimium's link hints work in a tab's top
   frame; extensions don't reach iframes yet.
-- **Open from the reviews (December 3, 2026).** Round 17 is working on:
-  every window of a profile coming back after a restart (today only the most
-  recently saved one does); the stall with the desktop's keyring locked (the
-  password vault's key is fetched on the GUI thread); Chrome extension APIs
-  Steed can supply itself (bookmarks, history, sessions, content scripts in
-  frames); scriptlets and resource redirects for the ad blocker (YouTube
-  ads); watches while Steed is closed; per-chat credentials for agents'
-  connection; checking the address a name resolves to before private-network
-  access (DNS rebinding); a brand-new window's white flash; the empty
-  sidebar when switching to side tabs; a group's chip scrolling away instead
-  of staying at its edge; accessibility (screen readers, high contrast,
-  keyboard only) and translation readiness, never tested so far; signing in
-  (staying signed in after a restart, signing in to other sites with an
-  account); sync between devices, named sessions, containers within one
-  profile, settings export and import; a check for a real GPU.
-- **Waiting on the engine (Qt WebEngine 6.11):** Allow in incognito per
+- **Left from round 17 (December 3, 2026).** Checks for you on a real
+  desktop: python -m browser.gpu_check, a restart with two windows, switching
+  to side tabs, and Orca. Accessibility: a Text size setting that follows the
+  desktop's (Steed's pages use fixed sizes), reflow at 300%, More contrast for
+  the toolbar, management lists announcing their selection. Translation: the
+  rest of the interface (about two weeks of marking, then about 50,000 words a
+  language), right-to-left stylesheets, the page right-click menu found by
+  English names. Containers: extensions in containers (opt-in, a crash risk to
+  solve first), "Clear data for this site" and "Forget site" reaching them,
+  colour dots in the container picker. Signing in: allowing one provider on
+  one site (Chrome's way) instead of the whole site, real security keys and
+  real accounts untried. Watches: a notification sent while Steed is closed
+  opens nothing; extensions don't run in those checks. Extensions: frame
+  navigation events, chrome.search. Ad blocking: uBlock Origin's newest
+  YouTube scriptlets. History sync (it would need sealing like passwords).
+  Tests: test_management_pages' Back/Forward test is flaky on main too, and a
+  window's tearDown can hang deleting a profile (html_surface.dispose).
+- **Waiting on the engine (Qt WebEngine 6.11):** checking addresses for your own tabs (Chromium's Local Network Access; agents' pages are checked, with a gap when the engine looks a name up again); phone passkeys and the desktop's passkey store; Allow in incognito per
   extension (it won't load extensions off the record; fallback: an opt-in,
   memory-backed temporary profile loading only chosen extensions from
   Steed's copy, never their data); about 12 MB of software drawing per loaded
@@ -113,7 +115,12 @@ daily-use workflow; they do not automatically block the agent milestones.
   bookmarks bar, steed:config (an about:config-style editor), several grants
   per chat side by side, an agent's private pages as tabs you watch, answers
   that show where on the page they came from, Layout folded into Style with
-  clearer names, sentence case, a harder quick-job set.
+  clearer names, sentence case, a harder quick-job set; in round 17: every
+  window restored, the keyring stall, per-chat credentials, the address check
+  on agents' pages, extension bookmarks/history/sessions and frames, YouTube
+  ads, watches while closed, the white flash, side tabs, the sticky group
+  label, accessibility, translation, sign-in fixes, settings export and
+  import, named sessions, sync choices, containers.
 - **Bookmarks B1 — implemented above:** per-profile search/folder labels, stable-ID
   editing and atomic HTML import/export. Hierarchical empty-folder management and
   sync remain optional follow-ups.
