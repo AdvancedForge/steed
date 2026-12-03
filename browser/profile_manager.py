@@ -203,6 +203,7 @@ class ProfileRegistry(QObject):
         privacy.install_fingerprint_guard(
             profile, bool(self.config.get("resist_fingerprinting", False))
         )
+        privacy.install_storage_access(profile)
         cookie_banners.install(profile, cookie_banners.wanted(self.config))
         webengine.block_third_party_cookies(
             profile, self._third_party_blocked(), self._third_party_allowed("search")
@@ -645,6 +646,7 @@ class ProfileRegistry(QObject):
         privacy.install_fingerprint_guard(
             profile, bool(self.config.get("resist_fingerprinting", False))
         )
+        privacy.install_storage_access(profile)
         from browser import cookie_banners
 
         cookie_banners.install(profile, cookie_banners.wanted(self.config))

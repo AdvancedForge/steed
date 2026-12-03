@@ -16,6 +16,12 @@ Everyday browsing: the welcome tour, New Tab and bookmarks, tabs, profiles, pass
 
 [Welcome, New Tab and bookmarks](using-steed.md#welcome-new-tab-and-bookmarks), [Usage](using-steed.md#usage), [Profiles and stored data](using-steed.md#profiles-and-stored-data), [Tabs and groups](using-steed.md#tabs-and-groups), [Cookies and global sharing](using-steed.md#cookies-and-global-sharing), [Downloads and ad blocking](using-steed.md#downloads-and-ad-blocking).
 
+## [Signing in to sites](sign-in.md)
+
+Staying signed in after a restart, signing in with another site's account, passkeys and security keys: what works and what doesn't.
+
+[Staying signed in after a restart](sign-in.md#staying-signed-in-after-a-restart), [Signing in with another site's account](sign-in.md#signing-in-with-another-sites-account), [Passkeys and security keys](sign-in.md#passkeys-and-security-keys).
+
 ## [Configuration](configuration.md)
 
 Settings, `config.json` keys and where Steed keeps its data.

@@ -337,3 +337,74 @@ def install_fingerprint_guard(profile, on: bool) -> None:
                 frames=True,
             )
         )
+
+
+# The Storage Access API: a frame from another site (an account provider's
+# sign-in frame, a comment widget) asks for its cookies. Qt WebEngine 6.11 has
+# no storage-access permission, so it refused every request, even from a
+# frame that has its cookies (third-party cookies allowed, everywhere or on
+# that site): sites that ask first stayed signed out. Such a frame now hears
+# yes, as in Chrome. One without them (Block third-party cookies) is still
+# refused; asked after a click in it, Steed offers to allow third-party
+# cookies on the page's site, as Chrome asks "Allow ... to use cookies?".
+STORAGE_PREFIX = "\x01steedstorage "
+STORAGE_ACCESS = r"""
+(() => {
+  const proto = Document.prototype;
+  const ask = proto.requestStorageAccess;
+  const has = proto.hasStorageAccess;
+  if (typeof ask !== "function" || typeof has !== "function") return;
+  const TOKEN = __TOKEN__;
+  const post = console.debug.bind(console);
+  const stringify = JSON.stringify;
+  const framed = window.top !== window;
+  const activation = navigator.userActivation;
+  Object.defineProperty(proto, "requestStorageAccess", {
+    configurable: true,
+    writable: true,
+    value: function requestStorageAccess(...kinds) {
+      // Storage beyond cookies ({all: true}...) stays the engine's answer.
+      if (kinds.length) return ask.apply(this, kinds);
+      const pressed = framed && activation && activation.isActive;
+      return has.call(this).then((granted) => {
+        if (granted) return undefined;
+        if (pressed) {
+          post("\x01steedstorage " + stringify({ token: TOKEN, site: location.hostname }));
+        }
+        return ask.call(this);
+      });
+    },
+  });
+})();
+"""
+# Pages can't learn it: only Steed's script in them sends it.
+_STORAGE_TOKEN = secrets.token_hex(16)
+
+
+def install_storage_access(profile) -> None:
+    """Answer the Storage Access API in a profile's pages and frames."""
+    from browser import webengine
+
+    webengine.add_profile_script(
+        profile,
+        "steed-storage-access",
+        STORAGE_ACCESS.replace("__TOKEN__", repr(_STORAGE_TOKEN)),
+        world=webengine.PAGE_WORLD,
+        when="start",
+        frames=True,
+    )
+
+
+def storage_access_asked(message: str) -> str | None:
+    """The site a frame's request for its cookies came from (a host), or
+    None when the message isn't one from Steed's script."""
+    import json
+
+    try:
+        data = json.loads(message[len(STORAGE_PREFIX) :])
+    except ValueError:
+        return None
+    if not isinstance(data, dict) or data.get("token") != _STORAGE_TOKEN:
+        return None
+    site = data.get("site")
+    return site.lower() if isinstance(site, str) and site else None
