@@ -292,6 +292,17 @@ class BrowserPage(webengine.Page):
             return False
         if (
             is_main_frame
+            and window is not None
+            and kind in ("link", "typed")
+            and url.scheme() in ("http", "https")
+        ):
+            from ui import container_tabs
+
+            # A site that always opens in a container (browser/containers.py).
+            if container_tabs.follow_rule(window, self.parent(), url):
+                return False
+        if (
+            is_main_frame
             and kind == "link"
             and webengine.is_local(self.url())
             and url.scheme() in ("http", "https")
@@ -8899,6 +8910,9 @@ class BrowserWindow(QMainWindow):
             action.triggered.connect(
                 lambda _=False, name_=name_: self.set_site_profile(host, name_)
             )
+        from ui import container_tabs
+
+        container_tabs.add_site_rules(self, menu, host)
         if not self.profile_manager.is_search_profile():
             self._add_agent_site_menu(menu, tab.url().host() or host)
         # Short enough for the menu's width (the longer name was cut off).

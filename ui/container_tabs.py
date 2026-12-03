@@ -254,6 +254,20 @@ def label_menu(window):
         skip=tab.container,
         none="No container",
     )
+    found = container_of(window, tab)
+    host = tab.url().host()
+    if found is not None and tab.url().scheme() in ("http", "https") and host:
+        manager = window.profile_manager
+        store, profile = manager.registry.containers, manager.current_profile_name
+        site = host.removeprefix("www.")
+        always = menu.addAction(f"Always open {site} in {found['name']}")
+        always.setCheckable(True)
+        always.setChecked(store.site_container(profile, host) == tab.container)
+        always.toggled.connect(
+            lambda on: store.set_site_container(
+                profile, host, tab.container if on else None
+            )
+        )
     menu.addSeparator()
     menu.addAction("Manage containers…", lambda: manage(window))
     button = window.address_bar.container_btn
@@ -376,3 +390,70 @@ def new_container(window, open_tab=True):
     if open_tab:
         window._new_tab(index=len(window.tabs), container=made["id"])
     return made
+
+
+# ---------- Sites that always open in a container ----------
+
+
+def follow_rule(window, tab, url):
+    """A site that always opens in a container, opened in a tab of another (or
+    of none): it opens in a tab of its own container beside, as in Firefox,
+    and a tab that showed nothing yet (New Tab, a blank one) closes. True
+    when it went there."""
+    manager = window.profile_manager
+    if (
+        manager.is_search_profile()
+        or window.app_url
+        or tab not in window.tabs
+        or tab.workspace_name
+        or getattr(tab, "agent_panel", False)
+        or getattr(tab, "agent_page", None) is not None
+    ):
+        return False
+    store, profile = manager.registry.containers, manager.current_profile_name
+    key = store.site_container(profile, url.host())
+    found = store.get(profile, key)
+    if found is None or key == tab.container:
+        return False
+    # What the tab shows now: its address already names where it is going.
+    item = tab.history().currentItem()
+    shown = item.url().scheme() if item.isValid() else ""
+    blank = shown not in ("http", "https", "file")
+    index = window.tabs.index(tab)
+    window._new_tab(url=url.toString(), index=index + 1, container=key)
+    site = url.host().removeprefix("www.")
+
+    def settle():
+        # After the engine's call: the tab it asked about may close now.
+        if window._closing:
+            return
+        if blank and tab in window.tabs and len(window.tabs) > 1:
+            window._close_tab(window.tabs.index(tab), remember=False)
+        window.status_bar.showMessage(
+            f"Opened in {found['name']}: {site} always opens there.", 5000
+        )
+
+    QTimer.singleShot(0, settle)
+    return True
+
+
+def add_site_rules(window, menu, host):
+    """The site menu's Always open in container ▸ (No rule, or one)."""
+    if window.profile_manager.is_search_profile() or not host:
+        return None
+    manager = window.profile_manager
+    store, profile = manager.registry.containers, manager.current_profile_name
+    chosen = store.site_container(profile, host) or ""
+    rules = menu.addMenu("Always open in container")
+    for item in [{"id": "", "name": "No rule"}, *containers(window)]:
+        action = rules.addAction(item["name"])
+        if item["id"]:
+            action.setIcon(dot(color_hex(item["color"])))
+        action.setCheckable(True)
+        action.setChecked(chosen == item["id"])
+        action.triggered.connect(
+            lambda _=False, key=item["id"]: store.set_site_container(
+                profile, host, key or None
+            )
+        )
+    return rules

@@ -601,3 +601,77 @@ class OpenInContainerTests(WindowHarness):
         self.assertIsNone(
             container_tabs.link_menu(private, menu, private.tabs[0], QUrl(self.origin))
         )
+
+
+class SiteRuleTests(WindowHarness):
+    """Always open this site in a container."""
+
+    def test_a_typed_site_opens_in_its_container_and_the_blank_tab_goes(self):
+        window, store = self.window, self.registry.containers
+        store.set_site_container("global", "127.0.0.1", "banking")
+        blank = window._new_tab(url="about:blank", return_tab=True)
+        window._navigate_tab_to_url(blank, self.origin + "/echo?typed")
+        self.wait(
+            lambda: any(
+                t.container == "banking"
+                and t.url().toString() == self.origin + "/echo?typed"
+                for t in window.tabs
+            ),
+            "not opened in Banking",
+        )
+        self.wait(lambda: blank not in window.tabs, "the blank tab stayed")
+        self.assertIn("always opens there", window.status_bar.currentMessage())
+
+    def test_a_link_to_it_opens_beside_and_the_page_stays(self):
+        window, store = self.window, self.registry.containers
+        page = self.open("/echo?page")
+        self.titled(page, "cookie none")
+        store.set_site_container("global", "127.0.0.1", "work")
+        page.page().runJavaScript("document.getElementById('out').click()")
+        self.wait(
+            lambda: any(t.container == "work" for t in window.tabs), "no Work tab"
+        )
+        self.assertIn(page, window.tabs)
+        self.assertEqual(page.url().toString(), self.origin + "/echo?page")
+        work = next(t for t in window.tabs if t.container == "work")
+        self.assertEqual(window.tabs.index(work), window.tabs.index(page) + 1)
+        # In its own container, its links stay where they are.
+        self.titled(work, "cookie none")
+        count = len(window.tabs)
+        work.page().runJavaScript("document.getElementById('out').click()")
+        self.wait(lambda: work.url().toString() == self.origin + "/echo")
+        self.assertEqual(len(window.tabs), count)
+
+    def test_the_site_menu_and_the_label_set_the_rule(self):
+        from ui import container_tabs
+
+        window, store = self.window, self.registry.containers
+        page = self.open("/echo?menu")
+        self.titled(page, "cookie none")
+        menu = QMenu()
+        rules = container_tabs.add_site_rules(window, menu, "127.0.0.1")
+        self.assertEqual(
+            [a.text() for a in rules.actions()][:3], ["No rule", "Personal", "Work"]
+        )
+        self.assertTrue(rules.actions()[0].isChecked())
+        choose(rules, "Shopping")
+        self.assertEqual(store.site_container("global", "127.0.0.1"), "shopping")
+        choose(rules, "No rule")
+        self.assertIsNone(store.site_container("global", "127.0.0.1"))
+        # From the address bar's label, while the tab is in one.
+        work = self.open("/echo?label", "work")
+        self.titled(work, "cookie none")
+        shown = []
+        with patch.object(
+            window, "_show_html_menu", side_effect=lambda m, *a, **k: shown.append(m)
+        ):
+            container_tabs.label_menu(window)
+        choose(shown[-1], "Always open 127.0.0.1 in Work")
+        self.assertEqual(store.site_container("global", "127.0.0.1"), "work")
+        # The site menu offers it, beside Always open in profile.
+        with patch.object(
+            window, "_show_html_menu", side_effect=lambda m, *a, **k: shown.append(m)
+        ):
+            window._show_site_menu()
+        names = [a.text() for a in shown[-1].actions()]
+        self.assertIn("Always open in container", names)
