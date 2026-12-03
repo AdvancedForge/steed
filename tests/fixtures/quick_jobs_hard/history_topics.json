@@ -1,0 +1,3588 @@
+{
+ "job": "history_topics",
+ "about": "Group into Topics, the hard set: a week of made-up pages (up to 64) where topics share a word (python, bass, crane, pitch), a site or a language, with a few big topics or many small ones and pages that belong nowhere; expected: the groups of page numbers that belong together (pages in no group are left out). Evaluation only: never train or fine-tune a model on these tasks or their expected answers.",
+ "tasks": [
+  {
+   "id": "python-code-or-snake",
+   "input": {
+    "pages": [
+     {
+      "title": "Ball python care sheet: heat and humidity",
+      "url": "https://reptilecare.example/ball-python"
+     },
+     {
+      "title": "Reading CSV files with Python",
+      "url": "https://devdocs.example/python/csv"
+     },
+     {
+      "title": "IndentationError: unexpected indent — Q&A",
+      "url": "https://stackhelp.example/q/77012"
+     },
+     {
+      "title": "Ball python not eating? 9 reasons",
+      "url": "https://reptilecare.example/not-eating"
+     },
+     {
+      "title": "Frozen mice: what size for a young python?",
+      "url": "https://reptilecare.example/feeder-size"
+     },
+     {
+      "title": "Exercise 12: FizzBuzz — Learn Python course",
+      "url": "https://learncode.example/python/ex12"
+     },
+     {
+      "title": "Python list comprehensions explained",
+      "url": "https://devdocs.example/python/comprehensions"
+     },
+     {
+      "title": "Exotic pet vets near Millbrook",
+      "url": "https://exoticvets.example/millbrook"
+     },
+     {
+      "title": "Weather for Bristol — 10-day forecast",
+      "url": "https://skycast.example/bristol"
+     },
+     {
+      "title": "Lottery results — Saturday",
+      "url": "https://lottoline.example/results"
+     },
+     {
+      "title": "Python virtual environments: venv in 5 minutes",
+      "url": "https://devdocs.example/python/venv"
+     },
+     {
+      "title": "Python shedding problems: a stuck shed",
+      "url": "https://reptilecare.example/stuck-shed"
+     },
+     {
+      "title": "Vivarium 120 cm with heat mat — ReptileShop",
+      "url": "https://reptileshop.example/viv-120"
+     },
+     {
+      "title": "Python dictionaries: a cheat sheet",
+      "url": "https://devdocs.example/python/dicts"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      2,
+      3,
+      6,
+      7,
+      11,
+      14
+     ],
+     [
+      1,
+      4,
+      5,
+      8,
+      12,
+      13
+     ]
+    ]
+   }
+  },
+  {
+   "id": "java-coffee-and-spring",
+   "input": {
+    "pages": [
+     {
+      "title": "How to dial in espresso",
+      "url": "https://brewbar.example/espresso-dial-in"
+     },
+     {
+      "title": "What to sow in March",
+      "url": "https://gardenwise.example/sow-march"
+     },
+     {
+      "title": "Café de olla: receta tradicional",
+      "url": "https://cocina.example/cafe-de-olla"
+     },
+     {
+      "title": "Dictionary: serendipity",
+      "url": "https://wordbook.example/serendipity"
+     },
+     {
+      "title": "Raised bed kits — GardenHub",
+      "url": "https://gardenhub.example/raised-beds"
+     },
+     {
+      "title": "Kaffeebohnen richtig lagern",
+      "url": "https://kaffeetest.example/bohnen-lagern"
+     },
+     {
+      "title": "Single-origin Java beans: tasting notes",
+      "url": "https://brewbar.example/java-beans"
+     },
+     {
+      "title": "Slug-proofing your vegetable patch",
+      "url": "https://gardenwise.example/slugs"
+     },
+     {
+      "title": "Tomato seedlings: when to pot on",
+      "url": "https://gardenwise.example/tomato-seedlings"
+     },
+     {
+      "title": "NullPointerException in Java: how to avoid it — Q&A",
+      "url": "https://stackhelp.example/q/2180"
+     },
+     {
+      "title": "Spring Boot: your first REST controller",
+      "url": "https://springguide.example/rest-controller"
+     },
+     {
+      "title": "Java records explained",
+      "url": "https://devdocs.example/java/records"
+     },
+     {
+      "title": "Spring bulbs that come back every year",
+      "url": "https://gardenwise.example/spring-bulbs"
+     },
+     {
+      "title": "Burr grinder vs blade grinder",
+      "url": "https://brewbar.example/grinders"
+     },
+     {
+      "title": "Pour-over ratio calculator",
+      "url": "https://brewbar.example/ratio"
+     },
+     {
+      "title": "Maven or Gradle for a Java project?",
+      "url": "https://buildtools.example/maven-gradle"
+     },
+     {
+      "title": "Java streams: map, filter, collect",
+      "url": "https://devdocs.example/java/streams"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      10,
+      11,
+      12,
+      16,
+      17
+     ],
+     [
+      1,
+      3,
+      6,
+      7,
+      14,
+      15
+     ],
+     [
+      2,
+      5,
+      8,
+      9,
+      13
+     ]
+    ]
+   }
+  },
+  {
+   "id": "bass-guitar-or-fishing",
+   "input": {
+    "pages": [
+     {
+      "title": "Fishing licence: buy online",
+      "url": "https://govinfo.example/fishing-licence"
+     },
+     {
+      "title": "Bass amp settings explained",
+      "url": "https://amptalk.example/bass-eq"
+     },
+     {
+      "title": "Walking bass lines for beginners",
+      "url": "https://fretwork.example/walking-bass"
+     },
+     {
+      "title": "Easy lentil soup",
+      "url": "https://cookquick.example/lentil-soup"
+     },
+     {
+      "title": "Speed test",
+      "url": "https://netspeed.example/"
+     },
+     {
+      "title": "Short-scale bass guitars under $400",
+      "url": "https://fretwork.example/short-scale"
+     },
+     {
+      "title": "Largemouth bass lures that work in autumn",
+      "url": "https://tacklebox.example/autumn-lures"
+     },
+     {
+      "title": "Halloumi traybake",
+      "url": "https://cookquick.example/halloumi"
+     },
+     {
+      "title": "Bass guitar: your first 10 lessons",
+      "url": "https://fretwork.example/bass-lessons"
+     },
+     {
+      "title": "Catch and release: handling bass safely",
+      "url": "https://anglerhub.example/catch-release"
+     },
+     {
+      "title": "Best lakes for bass fishing near Millbrook",
+      "url": "https://tacklebox.example/millbrook-lakes"
+     },
+     {
+      "title": "Chickpea curry in 20 minutes",
+      "url": "https://cookquick.example/chickpea-curry"
+     },
+     {
+      "title": "Spinning rods under $100",
+      "url": "https://tacklebox.example/spinning-rods"
+     },
+     {
+      "title": "Slap bass technique — Vidstream",
+      "url": "https://vidstream.example/watch?v=sl4p"
+     },
+     {
+      "title": "A week of vegetarian dinners",
+      "url": "https://mealplan.example/veggie-week"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      2,
+      3,
+      6,
+      9,
+      14
+     ],
+     [
+      1,
+      7,
+      10,
+      11,
+      13
+     ],
+     [
+      4,
+      8,
+      12,
+      15
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cranes-birds-or-building",
+   "input": {
+    "pages": [
+     {
+      "title": "Builders' quotes: what to check",
+      "url": "https://buildright.example/quotes"
+     },
+     {
+      "title": "Bi-fold doors: costs and fitting",
+      "url": "https://doorworks.example/bifold"
+     },
+     {
+      "title": "Chew toys for teething puppies — PetPlace",
+      "url": "https://petplace.example/chew-toys"
+     },
+     {
+      "title": "Mini crane hire for lifting steel beams",
+      "url": "https://buildhire.example/mini-crane"
+     },
+     {
+      "title": "Crane migration map, live",
+      "url": "https://birdnerd.example/crane-map"
+     },
+     {
+      "title": "Marsh Lane hide: opening times",
+      "url": "https://wetlandtrust.example/marsh-lane"
+     },
+     {
+      "title": "Whooping cranes return to the wetlands",
+      "url": "https://wildplanet.example/cranes-return"
+     },
+     {
+      "title": "Puppy classes near Millbrook",
+      "url": "https://goodboy.example/classes-millbrook"
+     },
+     {
+      "title": "Choosing a vet: what to ask",
+      "url": "https://petcare.example/vets"
+     },
+     {
+      "title": "Birdwatching binoculars: 8x42 or 10x42?",
+      "url": "https://birdnerd.example/binoculars"
+     },
+     {
+      "title": "Identifying waders in winter",
+      "url": "https://birdnerd.example/waders"
+     },
+     {
+      "title": "Lyrics: Autumn Leaves",
+      "url": "https://songwords.example/autumn-leaves"
+     },
+     {
+      "title": "Puppy vaccination schedule",
+      "url": "https://petcare.example/vaccinations"
+     },
+     {
+      "title": "Kitchen extension: do I need planning permission?",
+      "url": "https://govinfo.example/planning-extension"
+     },
+     {
+      "title": "Bin collection days — Millbrook Council",
+      "url": "https://millbrook-council.example/bins"
+     },
+     {
+      "title": "Puppy crate training in a week",
+      "url": "https://goodboy.example/crate"
+     },
+     {
+      "title": "Steel beam sizes for a knock-through",
+      "url": "https://buildright.example/rsj-sizes"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      5,
+      6,
+      7,
+      10,
+      11
+     ],
+     [
+      1,
+      2,
+      4,
+      14,
+      17
+     ],
+     [
+      3,
+      8,
+      9,
+      13,
+      16
+     ]
+    ]
+   }
+  },
+  {
+   "id": "mouse-pet-or-desk",
+   "input": {
+    "pages": [
+     {
+      "title": "Standing desks under $400",
+      "url": "https://officefit.example/standing-desks"
+     },
+     {
+      "title": "Mouse mat, extra large — Bigbox",
+      "url": "https://bigbox.example/p/xl-mouse-mat"
+     },
+     {
+      "title": "Ergonomic keyboards reviewed",
+      "url": "https://techcompare.example/ergo-keyboards"
+     },
+     {
+      "title": "Monitor arms: single or dual?",
+      "url": "https://officefit.example/monitor-arms"
+     },
+     {
+      "title": "Halloumi traybake",
+      "url": "https://cookquick.example/halloumi"
+     },
+     {
+      "title": "Easy lentil soup",
+      "url": "https://cookquick.example/lentil-soup"
+     },
+     {
+      "title": "Mouse cage size: how big is big enough?",
+      "url": "https://smallpets.example/mouse-cage"
+     },
+     {
+      "title": "Wireless mouse for small hands",
+      "url": "https://techcompare.example/small-mouse"
+     },
+     {
+      "title": "Fancy mice as pets: a beginner's guide",
+      "url": "https://smallpets.example/fancy-mice"
+     },
+     {
+      "title": "Roast vegetables with tahini",
+      "url": "https://cookquick.example/roast-veg"
+     },
+     {
+      "title": "How tall is the Eiffel Tower? — Search",
+      "url": "https://findit.example/search?q=eiffel+tower+height"
+     },
+     {
+      "title": "Silent spinner mouse wheel — PetPlace",
+      "url": "https://petplace.example/silent-wheel"
+     },
+     {
+      "title": "Chickpea curry in 20 minutes",
+      "url": "https://cookquick.example/chickpea-curry"
+     },
+     {
+      "title": "What do pet mice eat?",
+      "url": "https://smallpets.example/mouse-food"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      7,
+      9,
+      12,
+      14
+     ],
+     [
+      1,
+      2,
+      3,
+      4,
+      8
+     ],
+     [
+      5,
+      6,
+      10,
+      13
+     ]
+    ]
+   }
+  },
+  {
+   "id": "pitch-three-ways",
+   "input": {
+    "pages": [
+     {
+      "title": "Book the 3G pitch — Riverside Leisure",
+      "url": "https://riverside-leisure.example/pitch-booking"
+     },
+     {
+      "title": "Grassroots coaching badge: how to start",
+      "url": "https://coachkit.example/badge"
+     },
+     {
+      "title": "Sakura Japanese, chapter 6 exercises",
+      "url": "https://studyjapan.example/ch6"
+     },
+     {
+      "title": "How to pitch to angel investors",
+      "url": "https://founderkit.example/angels"
+     },
+     {
+      "title": "Pitch deck template for startups",
+      "url": "https://founderkit.example/pitch-deck"
+     },
+     {
+      "title": "Japanese pitch accent, explained",
+      "url": "https://kanastudy.example/pitch-accent"
+     },
+     {
+      "title": "Japanese particles は and が",
+      "url": "https://kanastudy.example/wa-ga"
+     },
+     {
+      "title": "Startup valuation calculator",
+      "url": "https://founderkit.example/valuation"
+     },
+     {
+      "title": "JLPT N5 vocabulary list",
+      "url": "https://kanastudy.example/n5-vocab"
+     },
+     {
+      "title": "Hiragana chart with stroke order",
+      "url": "https://kanastudy.example/hiragana"
+     },
+     {
+      "title": "Small-sided games for kids",
+      "url": "https://coachkit.example/small-sided"
+     },
+     {
+      "title": "Under-9s football drills: passing",
+      "url": "https://coachkit.example/u9-passing"
+     },
+     {
+      "title": "City zoo welcomes twin red panda cubs",
+      "url": "https://localwire.example/red-pandas"
+     },
+     {
+      "title": "Demo day application — Launchpad accelerator",
+      "url": "https://launchpad.example/apply"
+     },
+     {
+      "title": "Seed round term sheet, explained",
+      "url": "https://founderkit.example/term-sheet"
+     },
+     {
+      "title": "Football bibs, 10-pack — Bigbox",
+      "url": "https://bigbox.example/p/bibs"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      1,
+      2,
+      11,
+      12,
+      16
+     ],
+     [
+      4,
+      5,
+      8,
+      14,
+      15
+     ],
+     [
+      3,
+      6,
+      7,
+      9,
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "id": "mercury-planet-or-fish",
+   "input": {
+    "pages": [
+     {
+      "title": "Weather for Bristol — 10-day forecast",
+      "url": "https://skycast.example/bristol"
+     },
+     {
+      "title": "Beginner telescopes under $300",
+      "url": "https://skywatch.example/beginner-scopes"
+     },
+     {
+      "title": "Daily word puzzle #512",
+      "url": "https://wordgame.example/512"
+     },
+     {
+      "title": "Pregnancy week 20: what's happening",
+      "url": "https://bumptobaby.example/week-20"
+     },
+     {
+      "title": "Fish to avoid in pregnancy (mercury)",
+      "url": "https://bumptobaby.example/fish-mercury"
+     },
+     {
+      "title": "Dark sky sites near Millbrook",
+      "url": "https://darksky.example/millbrook"
+     },
+     {
+      "title": "Hospital bag checklist",
+      "url": "https://bumptobaby.example/hospital-bag"
+     },
+     {
+      "title": "Best pushchairs for newborns",
+      "url": "https://babygear.example/pushchairs"
+     },
+     {
+      "title": "Mercury at greatest elongation: how to spot it",
+      "url": "https://skywatch.example/mercury-elongation"
+     },
+     {
+      "title": "Moon phases calendar",
+      "url": "https://skywatch.example/moon-phases"
+     },
+     {
+      "title": "Antenatal classes near Millbrook",
+      "url": "https://bumptobaby.example/classes-millbrook"
+     },
+     {
+      "title": "Saturn's rings through a small telescope",
+      "url": "https://skywatch.example/saturn-rings"
+     },
+     {
+      "title": "Maternity leave: what you're entitled to",
+      "url": "https://govinfo.example/maternity-leave"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      2,
+      6,
+      9,
+      10,
+      12
+     ],
+     [
+      4,
+      5,
+      7,
+      8,
+      11,
+      13
+     ]
+    ]
+   }
+  },
+  {
+   "id": "rust-bike-or-code",
+   "input": {
+    "pages": [
+     {
+      "title": "error[E0502]: cannot borrow as mutable — Q&A",
+      "url": "https://stackhelp.example/q/50211"
+     },
+     {
+      "title": "Rustlings exercises: structs",
+      "url": "https://rustlings.example/structs"
+     },
+     {
+      "title": "Rust lifetimes explained",
+      "url": "https://devdocs.example/rust/lifetimes"
+     },
+     {
+      "title": "Restoring a 1980s racer, part 3",
+      "url": "https://retrocycles.example/racer-part-3"
+     },
+     {
+      "title": "Loft insulation: how thick should it be?",
+      "url": "https://energysaver.example/loft"
+     },
+     {
+      "title": "Ancient shipwreck found off the coast",
+      "url": "https://worldwire.example/shipwreck"
+     },
+     {
+      "title": "Cargo workspaces",
+      "url": "https://devdocs.example/rust/cargo-workspaces"
+     },
+     {
+      "title": "Repainting a steel frame at home",
+      "url": "https://bikefix.example/repaint"
+     },
+     {
+      "title": "Removing rust from a steel bike frame",
+      "url": "https://bikefix.example/rust-frame"
+     },
+     {
+      "title": "Smart thermostats compared",
+      "url": "https://homegear.example/thermostats"
+     },
+     {
+      "title": "Time zones: meeting planner",
+      "url": "https://worldclock.example/planner"
+     },
+     {
+      "title": "Draught-proofing doors and windows",
+      "url": "https://diyhome.example/draughts"
+     },
+     {
+      "title": "Downtube shifters: how to set them up",
+      "url": "https://retrocycles.example/downtube-shifters"
+     },
+     {
+      "title": "Heat pumps vs gas boilers: running costs",
+      "url": "https://energysaver.example/heat-pumps"
+     },
+     {
+      "title": "The Rust Book: ownership",
+      "url": "https://rustbook.example/ownership"
+     },
+     {
+      "title": "Vintage road bike: replacing the cables",
+      "url": "https://bikefix.example/cables"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      4,
+      8,
+      9,
+      13,
+      16
+     ],
+     [
+      1,
+      2,
+      3,
+      7,
+      15
+     ],
+     [
+      5,
+      10,
+      12,
+      14
+     ]
+    ]
+   }
+  },
+  {
+   "id": "swift-code-or-birds",
+   "input": {
+    "pages": [
+     {
+      "title": "PDF to Word converter",
+      "url": "https://pdfkit.example/to-word"
+     },
+     {
+      "title": "Soft play party packages — Jumpers",
+      "url": "https://jumpers.example/parties"
+     },
+     {
+      "title": "Dinosaur balloons, 20-pack — Bigbox",
+      "url": "https://bigbox.example/p/dino-balloons"
+     },
+     {
+      "title": "Recording swift calls to attract a colony",
+      "url": "https://birdnerd.example/swift-calls"
+     },
+     {
+      "title": "Party bags for 6-year-olds",
+      "url": "https://partystuff.example/party-bags"
+     },
+     {
+      "title": "Swift brick for a new build",
+      "url": "https://birdnerd.example/swift-bricks"
+     },
+     {
+      "title": "SwiftUI lists and navigation",
+      "url": "https://devdocs.example/swift/swiftui-lists"
+     },
+     {
+      "title": "Dinosaur birthday cake ideas",
+      "url": "https://cakecraft.example/dinosaur"
+     },
+     {
+      "title": "Publishing your first app: a checklist",
+      "url": "https://appmaker.example/first-app"
+     },
+     {
+      "title": "Dinosaur party invitation template",
+      "url": "https://partystuff.example/invite-dino"
+     },
+     {
+      "title": "Swift optionals in 10 minutes",
+      "url": "https://devdocs.example/swift/optionals"
+     },
+     {
+      "title": "Swifts are back: when they arrive in May",
+      "url": "https://wildplanet.example/swifts-arrive"
+     },
+     {
+      "title": "Unexpectedly found nil while unwrapping — Q&A",
+      "url": "https://stackhelp.example/q/61190"
+     },
+     {
+      "title": "Swift nest boxes: where to put them",
+      "url": "https://birdnerd.example/swift-boxes"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      7,
+      9,
+      11,
+      13
+     ],
+     [
+      4,
+      6,
+      12,
+      14
+     ],
+     [
+      2,
+      3,
+      5,
+      8,
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "id": "shells-beach-or-scripts",
+   "input": {
+    "pages": [
+     {
+      "title": "Change of address checklist",
+      "url": "https://govinfo.example/change-address"
+     },
+     {
+      "title": "sed and awk for beginners",
+      "url": "https://devdocs.example/bash/sed-awk"
+     },
+     {
+      "title": "Bash loops: for, while and until",
+      "url": "https://devdocs.example/bash/loops"
+     },
+     {
+      "title": "Identify British seashells",
+      "url": "https://coastlife.example/seashell-id"
+     },
+     {
+      "title": "Seashell crafts for kids",
+      "url": "https://crafty.example/seashell-crafts"
+     },
+     {
+      "title": "Match report: Rovers 2–1 Albion",
+      "url": "https://scoreline.example/rovers-albion"
+     },
+     {
+      "title": "Writing your first cron job",
+      "url": "https://devdocs.example/bash/cron"
+     },
+     {
+      "title": "Bubble wrap, 50 m roll — Bigbox",
+      "url": "https://bigbox.example/p/bubble-wrap"
+     },
+     {
+      "title": "Packing boxes, 20-pack — Bigbox",
+      "url": "https://bigbox.example/p/boxes-20"
+     },
+     {
+      "title": "Rock pooling at low tide: a guide",
+      "url": "https://coastlife.example/rock-pooling"
+     },
+     {
+      "title": "Shell script: check if a file exists — Q&A",
+      "url": "https://stackhelp.example/q/638"
+     },
+     {
+      "title": "Broadband at a new address: what to do",
+      "url": "https://netcompare.example/moving"
+     },
+     {
+      "title": "Shell collecting on the beach: what you can take",
+      "url": "https://coastlife.example/shell-collecting"
+     },
+     {
+      "title": "Removal companies: quotes in 24 hours",
+      "url": "https://movemates.example/quotes"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      4,
+      5,
+      10,
+      13
+     ],
+     [
+      2,
+      3,
+      7,
+      11
+     ],
+     [
+      1,
+      8,
+      9,
+      12,
+      14
+     ]
+    ]
+   }
+  },
+  {
+   "id": "one-shop-three-plans",
+   "input": {
+    "pages": [
+     {
+      "title": "Two-person tent — Bigbox",
+      "url": "https://bigbox.example/p/tent-2p"
+     },
+     {
+      "title": "Hospital bag checklist",
+      "url": "https://bumptobaby.example/hospital-bag"
+     },
+     {
+      "title": "Why do cats purr?",
+      "url": "https://curious.example/cats-purr"
+     },
+     {
+      "title": "Changing bag — Bigbox",
+      "url": "https://bigbox.example/p/changing-bag"
+     },
+     {
+      "title": "Baby monitor with camera — Bigbox",
+      "url": "https://bigbox.example/p/baby-monitor"
+     },
+     {
+      "title": "Wild camping rules in Scotland",
+      "url": "https://outdoorsy.example/wild-camping-scotland"
+     },
+     {
+      "title": "Newborn sleep: what to expect",
+      "url": "https://bumptobaby.example/newborn-sleep"
+     },
+     {
+      "title": "Head torch, 300 lumens — Bigbox",
+      "url": "https://bigbox.example/p/head-torch"
+     },
+     {
+      "title": "Sleeping bag rated to −5 °C — Bigbox",
+      "url": "https://bigbox.example/p/sleeping-bag"
+     },
+     {
+      "title": "Camping stoves: gas or liquid fuel?",
+      "url": "https://outdoorsy.example/stoves"
+     },
+     {
+      "title": "Change of address checklist",
+      "url": "https://govinfo.example/change-address"
+     },
+     {
+      "title": "Removal companies: quotes in 24 hours",
+      "url": "https://movemates.example/quotes"
+     },
+     {
+      "title": "Broadband at a new address: what to do",
+      "url": "https://netcompare.example/moving"
+     },
+     {
+      "title": "Packing boxes, 20-pack — Bigbox",
+      "url": "https://bigbox.example/p/boxes-20"
+     },
+     {
+      "title": "Camping chairs, pair — Bigbox",
+      "url": "https://bigbox.example/p/camp-chairs"
+     },
+     {
+      "title": "Two-bed flats to rent in Headingley",
+      "url": "https://letfinder.example/leeds/headingley"
+     },
+     {
+      "title": "Campsites in the Lake District",
+      "url": "https://campfinder.example/lake-district"
+     },
+     {
+      "title": "Bubble wrap, 50 m roll — Bigbox",
+      "url": "https://bigbox.example/p/bubble-wrap"
+     },
+     {
+      "title": "Infant car seat — Bigbox",
+      "url": "https://bigbox.example/p/infant-car-seat"
+     },
+     {
+      "title": "Lottery results — Saturday",
+      "url": "https://lottoline.example/results"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      1,
+      6,
+      8,
+      9,
+      10,
+      15,
+      17
+     ],
+     [
+      2,
+      4,
+      5,
+      7,
+      19
+     ],
+     [
+      11,
+      12,
+      13,
+      14,
+      16,
+      18
+     ]
+    ]
+   }
+  },
+  {
+   "id": "one-video-site",
+   "input": {
+    "pages": [
+     {
+      "title": "A perfect French omelette — Vidstream",
+      "url": "https://vidstream.example/watch?v=0mlt"
+     },
+     {
+      "title": "Knife skills: dicing an onion — Vidstream",
+      "url": "https://vidstream.example/watch?v=kn1f"
+     },
+     {
+      "title": "20-minute HIIT for beginners — Vidstream",
+      "url": "https://vidstream.example/watch?v=h11t"
+     },
+     {
+      "title": "Strumming patterns for beginners — Vidstream",
+      "url": "https://vidstream.example/watch?v=strm"
+     },
+     {
+      "title": "Kettlebell basics — Vidstream",
+      "url": "https://vidstream.example/watch?v=k3tl"
+     },
+     {
+      "title": "Homemade ramen broth — Vidstream",
+      "url": "https://vidstream.example/watch?v=r4mn"
+     },
+     {
+      "title": "One-pot pasta in 15 minutes — Vidstream",
+      "url": "https://vidstream.example/watch?v=p4st"
+     },
+     {
+      "title": "Full-body stretch in 10 minutes — Vidstream",
+      "url": "https://vidstream.example/watch?v=str3"
+     },
+     {
+      "title": "Tune a guitar by ear — Vidstream",
+      "url": "https://vidstream.example/watch?v=tun3"
+     },
+     {
+      "title": "Fresh gnocchi from scratch — Vidstream",
+      "url": "https://vidstream.example/watch?v=gn0c"
+     },
+     {
+      "title": "Learn your first 3 guitar chords — Vidstream",
+      "url": "https://vidstream.example/watch?v=gch1"
+     },
+     {
+      "title": "Barre chords without the pain — Vidstream",
+      "url": "https://vidstream.example/watch?v=b4rr"
+     },
+     {
+      "title": "Low-impact cardio at home — Vidstream",
+      "url": "https://vidstream.example/watch?v=l0wi"
+     },
+     {
+      "title": "Cat vs cucumber compilation — Vidstream",
+      "url": "https://vidstream.example/watch?v=c4tcu"
+     },
+     {
+      "title": "An easy fingerpicking song — Vidstream",
+      "url": "https://vidstream.example/watch?v=f1ng"
+     },
+     {
+      "title": "Yoga for lower back pain — Vidstream",
+      "url": "https://vidstream.example/watch?v=y0ga"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      3,
+      5,
+      8,
+      13,
+      16
+     ],
+     [
+      4,
+      9,
+      11,
+      12,
+      15
+     ],
+     [
+      1,
+      2,
+      6,
+      7,
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "id": "docs-for-work-and-wedding",
+   "input": {
+    "pages": [
+     {
+      "title": "Meeting notes: Q4 planning — Docs",
+      "url": "https://docs.example/d/q4-planning-notes"
+     },
+     {
+      "title": "Wedding venues near the coast",
+      "url": "https://bigday.example/venues/coast"
+     },
+     {
+      "title": "Party bags for 6-year-olds",
+      "url": "https://partystuff.example/party-bags"
+     },
+     {
+      "title": "Dinosaur party invitation template",
+      "url": "https://partystuff.example/invite-dino"
+     },
+     {
+      "title": "Q4 report draft — Docs",
+      "url": "https://docs.example/d/q4-report"
+     },
+     {
+      "title": "Wedding catering: buffet or sit-down?",
+      "url": "https://bigday.example/catering"
+     },
+     {
+      "title": "Order of service, draft — Docs",
+      "url": "https://docs.example/d/order-of-service"
+     },
+     {
+      "title": "Dinosaur birthday cake ideas",
+      "url": "https://cakecraft.example/dinosaur"
+     },
+     {
+      "title": "Project Falcon — Sprint 14 — Board",
+      "url": "https://taskboard.example/b/falcon/sprint-14"
+     },
+     {
+      "title": "Dinosaur balloons, 20-pack — Bigbox",
+      "url": "https://bigbox.example/p/dino-balloons"
+     },
+     {
+      "title": "Q4 numbers — Sheets",
+      "url": "https://sheets.example/d/q4-numbers"
+     },
+     {
+      "title": "Wedding budget — Sheets",
+      "url": "https://sheets.example/d/wedding-budget"
+     },
+     {
+      "title": "Speed test",
+      "url": "https://netspeed.example/"
+     },
+     {
+      "title": "Q4 review — Slides",
+      "url": "https://slides.example/d/q4-review"
+     },
+     {
+      "title": "Wedding guest list — Sheets",
+      "url": "https://sheets.example/d/wedding-guests"
+     },
+     {
+      "title": "Soft play party packages — Jumpers",
+      "url": "https://jumpers.example/parties"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      1,
+      5,
+      9,
+      11,
+      14
+     ],
+     [
+      2,
+      6,
+      7,
+      12,
+      15
+     ],
+     [
+      3,
+      4,
+      8,
+      10,
+      16
+     ]
+    ]
+   }
+  },
+  {
+   "id": "encyclopedia-trip-and-homework",
+   "input": {
+    "pages": [
+     {
+      "title": "Flights to Catania — compare fares",
+      "url": "https://skyfare.example/to/cta"
+     },
+     {
+      "title": "Dictionary: serendipity",
+      "url": "https://wordbook.example/serendipity"
+     },
+     {
+      "title": "Battle of the Somme — Openwiki",
+      "url": "https://openwiki.example/wiki/Battle_of_the_Somme"
+     },
+     {
+      "title": "Puppy classes near Millbrook",
+      "url": "https://goodboy.example/classes-millbrook"
+     },
+     {
+      "title": "Choosing a vet: what to ask",
+      "url": "https://petcare.example/vets"
+     },
+     {
+      "title": "Trench warfare — Openwiki",
+      "url": "https://openwiki.example/wiki/Trench_warfare"
+     },
+     {
+      "title": "Hiking Mount Etna: guided tours",
+      "url": "https://sicilywalks.example/etna"
+     },
+     {
+      "title": "Catania hotels near the old town",
+      "url": "https://staybook.example/catania/old-town"
+     },
+     {
+      "title": "Mount Etna — Openwiki",
+      "url": "https://openwiki.example/wiki/Mount_Etna"
+     },
+     {
+      "title": "Causes of the First World War — Openwiki",
+      "url": "https://openwiki.example/wiki/Causes_of_World_War_I"
+     },
+     {
+      "title": "Chew toys for teething puppies — PetPlace",
+      "url": "https://petplace.example/chew-toys"
+     },
+     {
+      "title": "GCSE history: WW1 source questions",
+      "url": "https://revisewise.example/history/ww1-sources"
+     },
+     {
+      "title": "Puppy crate training in a week",
+      "url": "https://goodboy.example/crate"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      1,
+      7,
+      8,
+      9
+     ],
+     [
+      3,
+      6,
+      10,
+      12
+     ],
+     [
+      4,
+      5,
+      11,
+      13
+     ]
+    ]
+   }
+  },
+  {
+   "id": "government-site-four-errands",
+   "input": {
+    "pages": [
+     {
+      "title": "Heat pump grant: how to apply",
+      "url": "https://govinfo.example/heat-pump-grant"
+     },
+     {
+      "title": "Bubble wrap, 50 m roll — Bigbox",
+      "url": "https://bigbox.example/p/bubble-wrap"
+     },
+     {
+      "title": "Draught-proofing doors and windows",
+      "url": "https://diyhome.example/draughts"
+     },
+     {
+      "title": "Pension calculator",
+      "url": "https://moneytalk.example/pension-calc"
+     },
+     {
+      "title": "2019 Fennec hatchback — dealer listing",
+      "url": "https://autolot.example/listing/55120"
+     },
+     {
+      "title": "Car finance calculator",
+      "url": "https://motorpages.example/finance"
+     },
+     {
+      "title": "Removal companies: quotes in 24 hours",
+      "url": "https://movemates.example/quotes"
+     },
+     {
+      "title": "Questions to ask when buying a used car",
+      "url": "https://motorpages.example/used-questions"
+     },
+     {
+      "title": "Annuity or drawdown?",
+      "url": "https://moneytalk.example/annuity-drawdown"
+     },
+     {
+      "title": "Loft insulation: how thick should it be?",
+      "url": "https://energysaver.example/loft"
+     },
+     {
+      "title": "Smart thermostats compared",
+      "url": "https://homegear.example/thermostats"
+     },
+     {
+      "title": "Car insurance quotes compared",
+      "url": "https://insurecompare.example/car"
+     },
+     {
+      "title": "Combining old workplace pensions",
+      "url": "https://moneytalk.example/combine-pensions"
+     },
+     {
+      "title": "Change of address checklist",
+      "url": "https://govinfo.example/change-address"
+     },
+     {
+      "title": "Broadband at a new address: what to do",
+      "url": "https://netcompare.example/moving"
+     },
+     {
+      "title": "Dictionary: serendipity",
+      "url": "https://wordbook.example/serendipity"
+     },
+     {
+      "title": "State pension age: check yours",
+      "url": "https://govinfo.example/pension-age"
+     },
+     {
+      "title": "Check a car's MOT history",
+      "url": "https://govinfo.example/mot-history"
+     },
+     {
+      "title": "Packing boxes, 20-pack — Bigbox",
+      "url": "https://bigbox.example/p/boxes-20"
+     },
+     {
+      "title": "Two-bed flats to rent in Headingley",
+      "url": "https://letfinder.example/leeds/headingley"
+     },
+     {
+      "title": "Used hatchbacks under £8,000",
+      "url": "https://motorpages.example/used-hatchbacks"
+     },
+     {
+      "title": "Heat pumps vs gas boilers: running costs",
+      "url": "https://energysaver.example/heat-pumps"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      5,
+      6,
+      8,
+      12,
+      18,
+      21
+     ],
+     [
+      2,
+      7,
+      14,
+      15,
+      19,
+      20
+     ],
+     [
+      4,
+      9,
+      13,
+      17
+     ],
+     [
+      1,
+      3,
+      10,
+      11,
+      22
+     ]
+    ]
+   }
+  },
+  {
+   "id": "spanish-class-and-mexico-trip",
+   "input": {
+    "pages": [
+     {
+      "title": "Verbos reflexivos con ejemplos",
+      "url": "https://hablamos.example/reflexivos"
+     },
+     {
+      "title": "Spanish verbs: ser vs estar",
+      "url": "https://hablamos.example/ser-estar"
+     },
+     {
+      "title": "Mexico City weather in February",
+      "url": "https://skycast.example/cdmx-february"
+     },
+     {
+      "title": "Bin collection days — Millbrook Council",
+      "url": "https://millbrook-council.example/bins"
+     },
+     {
+      "title": "Tarte Tatin facile — la recette de grand-mère",
+      "url": "https://cuisinefacile.example/tarte-tatin"
+     },
+     {
+      "title": "Teotihuacan: getting there from Mexico City",
+      "url": "https://travelnotes.example/teotihuacan"
+     },
+     {
+      "title": "Spanish flashcards — deck 3",
+      "url": "https://flashdeck.example/es/deck-3"
+     },
+     {
+      "title": "Apfelstrudel nach Wiener Art",
+      "url": "https://kochen.example/apfelstrudel"
+     },
+     {
+      "title": "Subjuntivo: ejercicios para principiantes",
+      "url": "https://hablamos.example/subjuntivo"
+     },
+     {
+      "title": "Vuelos baratos a Ciudad de México",
+      "url": "https://vuelaya.example/cdmx"
+     },
+     {
+      "title": "Which apples are best for baking?",
+      "url": "https://orchardguide.example/baking-apples"
+     },
+     {
+      "title": "Pick-your-own apples near Millbrook",
+      "url": "https://orchardguide.example/pick-your-own"
+     },
+     {
+      "title": "Do I need a tourist card for Mexico?",
+      "url": "https://travelrules.example/mexico"
+     },
+     {
+      "title": "Apple crumble with oats",
+      "url": "https://bakebook.example/apple-crumble"
+     },
+     {
+      "title": "Daily Spanish lesson 41 — Lingopath",
+      "url": "https://lingopath.example/es/41"
+     },
+     {
+      "title": "Spanish podcast for beginners, episode 12",
+      "url": "https://audiolingo.example/es/ep12"
+     },
+     {
+      "title": "Hoteles en el centro de Oaxaca",
+      "url": "https://hospedaje.example/oaxaca-centro"
+     },
+     {
+      "title": "Mercado de Oaxaca: qué comer",
+      "url": "https://travelnotes.example/oaxaca-mercado"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      1,
+      2,
+      7,
+      9,
+      15,
+      16
+     ],
+     [
+      3,
+      6,
+      10,
+      13,
+      17,
+      18
+     ],
+     [
+      5,
+      8,
+      11,
+      12,
+      14
+     ]
+    ]
+   }
+  },
+  {
+   "id": "kyoto-trip-and-japanese-class",
+   "input": {
+    "pages": [
+     {
+      "title": "Japanese pitch accent, explained",
+      "url": "https://kanastudy.example/pitch-accent"
+     },
+     {
+      "title": "Kyoto bus day pass: where to buy",
+      "url": "https://kyoto-navi.example/bus-pass"
+     },
+     {
+      "title": "Tea ceremony experience in Uji",
+      "url": "https://travelnotes.example/uji-tea"
+     },
+     {
+      "title": "Flights to Osaka Kansai — compare fares",
+      "url": "https://skyfare.example/to/kix"
+     },
+     {
+      "title": "How tall is the Eiffel Tower? — Search",
+      "url": "https://findit.example/search?q=eiffel+tower+height"
+     },
+     {
+      "title": "伏見稲荷大社へのアクセス",
+      "url": "https://kyoto-navi.example/fushimi-inari"
+     },
+     {
+      "title": "Ryokan in Gion with a private onsen",
+      "url": "https://staybook.example/kyoto/gion-ryokan"
+     },
+     {
+      "title": "JLPT N5 vocabulary list",
+      "url": "https://kanastudy.example/n5-vocab"
+     },
+     {
+      "title": "Japanese particles は and が",
+      "url": "https://kanastudy.example/wa-ga"
+     },
+     {
+      "title": "Japan Rail Pass: is it worth it?",
+      "url": "https://railgo.example/jr-pass"
+     },
+     {
+      "title": "Match report: Rovers 2–1 Albion",
+      "url": "https://scoreline.example/rovers-albion"
+     },
+     {
+      "title": "京都の紅葉スポット10選",
+      "url": "https://kyoto-navi.example/koyo-10"
+     },
+     {
+      "title": "Sakura Japanese, chapter 6 exercises",
+      "url": "https://studyjapan.example/ch6"
+     },
+     {
+      "title": "Hiragana chart with stroke order",
+      "url": "https://kanastudy.example/hiragana"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      2,
+      3,
+      4,
+      6,
+      7,
+      10,
+      12
+     ],
+     [
+      1,
+      8,
+      9,
+      13,
+      14
+     ]
+    ]
+   }
+  },
+  {
+   "id": "french-flat-german-car-bread",
+   "input": {
+    "pages": [
+     {
+      "title": "High-hydration dough: shaping tips",
+      "url": "https://breadlab.example/shaping"
+     },
+     {
+      "title": "Dutch oven bread at 250 °C",
+      "url": "https://breadlab.example/dutch-oven"
+     },
+     {
+      "title": "Assurance habitation pour locataire",
+      "url": "https://assurmoi.example/locataire"
+     },
+     {
+      "title": "Gebrauchtwagen bis 10.000 € — Autobörse",
+      "url": "https://autoboerse.example/bis-10000"
+     },
+     {
+      "title": "Appartement T2 à louer — Lyon 7e",
+      "url": "https://logis.example/lyon-7/t2-4410"
+     },
+     {
+      "title": "Dossier de location : les pièces à fournir",
+      "url": "https://logis.example/guide/dossier"
+     },
+     {
+      "title": "Kfz-Versicherung vergleichen",
+      "url": "https://versichern.example/kfz"
+     },
+     {
+      "title": "Sourdough starter: a day-by-day guide",
+      "url": "https://breadlab.example/starter"
+     },
+     {
+      "title": "Weather for Bristol — 10-day forecast",
+      "url": "https://skycast.example/bristol"
+     },
+     {
+      "title": "Quartiers de Lyon : où habiter ?",
+      "url": "https://vivrealyon.example/quartiers"
+     },
+     {
+      "title": "Kombi, Baujahr 2019, 82.000 km",
+      "url": "https://autoboerse.example/inserat/77321"
+     },
+     {
+      "title": "Sourdough starter not rising? 7 fixes",
+      "url": "https://breadlab.example/starter-not-rising"
+     },
+     {
+      "title": "Pain au levain : la recette",
+      "url": "https://boulangerie.example/levain"
+     },
+     {
+      "title": "Worauf beim Gebrauchtwagenkauf achten?",
+      "url": "https://autoratgeber.example/gebrauchtwagen"
+     },
+     {
+      "title": "Studio meublé, Croix-Rousse — 650 €/mois",
+      "url": "https://logis.example/lyon-4/studio-2981"
+     },
+     {
+      "title": "Banneton basket, 1 kg — BakeShop",
+      "url": "https://bakeshop.example/banneton"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      3,
+      5,
+      6,
+      10,
+      15
+     ],
+     [
+      4,
+      7,
+      11,
+      14
+     ],
+     [
+      1,
+      2,
+      8,
+      12,
+      13,
+      16
+     ]
+    ]
+   }
+  },
+  {
+   "id": "rome-trip-and-augustus-essay",
+   "input": {
+    "pages": [
+     {
+      "title": "Parcel tracking — PP4471902",
+      "url": "https://parcelpost.example/track/pp4471902"
+     },
+     {
+      "title": "Hotel Trastevere Garden — rooms",
+      "url": "https://staybook.example/rome/trastevere-garden"
+     },
+     {
+      "title": "Flights to Rome Fiumicino — compare fares",
+      "url": "https://skyfare.example/to/fco"
+     },
+     {
+      "title": "Res Gestae Divi Augusti: English translation",
+      "url": "https://classicstexts.example/res-gestae"
+     },
+     {
+      "title": "HIST 204 essay: deadline and word count",
+      "url": "https://uni-classics.example/hist204/essay"
+     },
+     {
+      "title": "Weather in Rome in April",
+      "url": "https://skycast.example/rome-april"
+     },
+     {
+      "title": "Battle of Actium, 31 BC — Openwiki",
+      "url": "https://openwiki.example/wiki/Battle_of_Actium"
+     },
+     {
+      "title": "Vatican Museums: skip-the-line tips",
+      "url": "https://travelnotes.example/vatican-tips"
+     },
+     {
+      "title": "Why do cats purr?",
+      "url": "https://curious.example/cats-purr"
+     },
+     {
+      "title": "How to cite ancient sources in Chicago style",
+      "url": "https://writewell.example/cite-ancient"
+     },
+     {
+      "title": "Library catalogue: The Roman Revolution",
+      "url": "https://unilib.example/catalogue/roman-revolution"
+     },
+     {
+      "title": "Rome metro map",
+      "url": "https://metroroma.example/map"
+     },
+     {
+      "title": "Day trip from Rome to Ostia Antica",
+      "url": "https://travelnotes.example/ostia"
+     },
+     {
+      "title": "Suetonius, Life of Augustus",
+      "url": "https://classicstexts.example/suetonius-augustus"
+     },
+     {
+      "title": "Roma Pass: what's included",
+      "url": "https://romaticket.example/roma-pass"
+     },
+     {
+      "title": "Augustus and the end of the Republic — lecture notes",
+      "url": "https://uni-classics.example/lectures/augustus"
+     },
+     {
+      "title": "Colosseum tickets and opening hours",
+      "url": "https://romaticket.example/colosseo"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      2,
+      3,
+      6,
+      8,
+      12,
+      13,
+      15,
+      17
+     ],
+     [
+      4,
+      5,
+      7,
+      10,
+      11,
+      14,
+      16
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dinosaur-party-and-fossil-homework",
+   "input": {
+    "pages": [
+     {
+      "title": "Puppy vaccination schedule",
+      "url": "https://petcare.example/vaccinations"
+     },
+     {
+      "title": "Time zones: meeting planner",
+      "url": "https://worldclock.example/planner"
+     },
+     {
+      "title": "Dinosaur party invitation template",
+      "url": "https://partystuff.example/invite-dino"
+     },
+     {
+      "title": "Year 3 homework: fossil project sheet — Greenfield School",
+      "url": "https://greenfield-school.example/y3/fossils"
+     },
+     {
+      "title": "Chew toys for teething puppies — PetPlace",
+      "url": "https://petplace.example/chew-toys"
+     },
+     {
+      "title": "Dinosaur balloons, 20-pack — Bigbox",
+      "url": "https://bigbox.example/p/dino-balloons"
+     },
+     {
+      "title": "Mary Anning: the fossil hunter (for kids)",
+      "url": "https://kidspedia.example/mary-anning"
+     },
+     {
+      "title": "Make a salt-dough fossil: a science activity",
+      "url": "https://sciencefun.example/salt-dough-fossil"
+     },
+     {
+      "title": "Dinosaur birthday cake ideas",
+      "url": "https://cakecraft.example/dinosaur"
+     },
+     {
+      "title": "Soft play party packages — Jumpers",
+      "url": "https://jumpers.example/parties"
+     },
+     {
+      "title": "How fossils form — Kids Encyclopedia",
+      "url": "https://kidspedia.example/fossils"
+     },
+     {
+      "title": "Party games for a small flat",
+      "url": "https://partystuff.example/indoor-games"
+     },
+     {
+      "title": "Choosing a vet: what to ask",
+      "url": "https://petcare.example/vets"
+     },
+     {
+      "title": "Best food for a growing puppy",
+      "url": "https://goodboy.example/puppy-food"
+     },
+     {
+      "title": "Party bags for 6-year-olds",
+      "url": "https://partystuff.example/party-bags"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      3,
+      6,
+      9,
+      10,
+      12,
+      15
+     ],
+     [
+      4,
+      7,
+      8,
+      11
+     ],
+     [
+      1,
+      5,
+      13,
+      14
+     ]
+    ]
+   }
+  },
+  {
+   "id": "big-wedding-and-baby",
+   "input": {
+    "pages": [
+     {
+      "title": "Nappy sizes explained",
+      "url": "https://bumptobaby.example/nappies"
+     },
+     {
+      "title": "Wedding DJs near Millbrook — reviews",
+      "url": "https://bigday.example/djs"
+     },
+     {
+      "title": "Wedding photographers: questions to ask",
+      "url": "https://bigday.example/photographers"
+     },
+     {
+      "title": "Baby names: the top 100 for 2026",
+      "url": "https://namebook.example/top-100"
+     },
+     {
+      "title": "Speed test",
+      "url": "https://netspeed.example/"
+     },
+     {
+      "title": "Wedding invitation wording ideas",
+      "url": "https://bigday.example/invitations"
+     },
+     {
+      "title": "Antenatal classes near Millbrook",
+      "url": "https://bumptobaby.example/classes-millbrook"
+     },
+     {
+      "title": "City zoo welcomes twin red panda cubs",
+      "url": "https://localwire.example/red-pandas"
+     },
+     {
+      "title": "Barn weddings at Oakfield Farm",
+      "url": "https://oakfieldfarm.example/weddings"
+     },
+     {
+      "title": "Bridal shops: booking a fitting",
+      "url": "https://bridal.example/fittings"
+     },
+     {
+      "title": "Wedding venues near the coast",
+      "url": "https://bigday.example/venues/coast"
+     },
+     {
+      "title": "Wedding rings: white gold or platinum?",
+      "url": "https://ringcraft.example/metals"
+     },
+     {
+      "title": "Best pushchairs for newborns",
+      "url": "https://babygear.example/pushchairs"
+     },
+     {
+      "title": "Hospital bag checklist",
+      "url": "https://bumptobaby.example/hospital-bag"
+     },
+     {
+      "title": "Hen party ideas that aren't a pub crawl",
+      "url": "https://bigday.example/hen-party"
+     },
+     {
+      "title": "Wedding catering: buffet or sit-down?",
+      "url": "https://bigday.example/catering"
+     },
+     {
+      "title": "How to write a wedding seating plan",
+      "url": "https://bigday.example/seating"
+     },
+     {
+      "title": "Wedding cake flavours, ranked",
+      "url": "https://cakecraft.example/wedding-flavours"
+     },
+     {
+      "title": "Cot mattress guide",
+      "url": "https://babygear.example/cot-mattress"
+     },
+     {
+      "title": "Newborn sleep: what to expect",
+      "url": "https://bumptobaby.example/newborn-sleep"
+     },
+     {
+      "title": "Giving notice of marriage: how it works",
+      "url": "https://govinfo.example/marriage-notice"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      2,
+      3,
+      6,
+      9,
+      10,
+      11,
+      12,
+      15,
+      16,
+      17,
+      18,
+      21
+     ],
+     [
+      1,
+      4,
+      7,
+      13,
+      14,
+      19,
+      20
+     ]
+    ]
+   }
+  },
+  {
+   "id": "big-trip-job-marathon",
+   "input": {
+    "pages": [
+     {
+      "title": "What to eat before a long run",
+      "url": "https://runfar.example/fuel"
+     },
+     {
+      "title": "Vatican Museums: skip-the-line tips",
+      "url": "https://travelnotes.example/vatican-tips"
+     },
+     {
+      "title": "Senior product designer — Northwind careers",
+      "url": "https://northwind.example/careers/senior-designer"
+     },
+     {
+      "title": "Flights to Rome Fiumicino — compare fares",
+      "url": "https://skyfare.example/to/fco"
+     },
+     {
+      "title": "Common design interview questions",
+      "url": "https://uxcraft.example/interview-questions"
+     },
+     {
+      "title": "Day trip from Rome to Ostia Antica",
+      "url": "https://travelnotes.example/ostia"
+     },
+     {
+      "title": "16-week marathon training plan",
+      "url": "https://runfar.example/marathon-plan"
+     },
+     {
+      "title": "Where to eat carbonara in Rome",
+      "url": "https://travelnotes.example/rome-carbonara"
+     },
+     {
+      "title": "Portfolio tips for UX designers",
+      "url": "https://uxcraft.example/portfolio-tips"
+     },
+     {
+      "title": "Weather in Rome in April",
+      "url": "https://skycast.example/rome-april"
+     },
+     {
+      "title": "Cover letter template for designers",
+      "url": "https://hireme.example/cover-letter-design"
+     },
+     {
+      "title": "Product designer, remote — Jobfinder",
+      "url": "https://jobfinder.example/j/88213"
+     },
+     {
+      "title": "City Marathon 2027: entry and race pack",
+      "url": "https://citymarathon.example/entry"
+     },
+     {
+      "title": "Roma Pass: what's included",
+      "url": "https://romaticket.example/roma-pass"
+     },
+     {
+      "title": "Hotel Trastevere Garden — rooms",
+      "url": "https://staybook.example/rome/trastevere-garden"
+     },
+     {
+      "title": "Lyrics: Autumn Leaves",
+      "url": "https://songwords.example/autumn-leaves"
+     },
+     {
+      "title": "Rome metro map",
+      "url": "https://metroroma.example/map"
+     },
+     {
+      "title": "Colosseum tickets and opening hours",
+      "url": "https://romaticket.example/colosseo"
+     },
+     {
+      "title": "Marathon shoes with more cushioning",
+      "url": "https://shoeroom.example/cushion"
+     },
+     {
+      "title": "How to negotiate a salary offer",
+      "url": "https://moneytalk.example/salary"
+     },
+     {
+      "title": "Energy gels compared",
+      "url": "https://runfar.example/gels"
+     },
+     {
+      "title": "Taper week: what to do",
+      "url": "https://runfar.example/taper"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      2,
+      4,
+      6,
+      8,
+      10,
+      14,
+      15,
+      17,
+      18
+     ],
+     [
+      3,
+      5,
+      9,
+      11,
+      12,
+      20
+     ],
+     [
+      1,
+      7,
+      13,
+      19,
+      21,
+      22
+     ]
+    ]
+   }
+  },
+  {
+   "id": "eight-small-topics",
+   "input": {
+    "pages": [
+     {
+      "title": "Party games for a small flat",
+      "url": "https://partystuff.example/indoor-games"
+     },
+     {
+      "title": "Party bags for 6-year-olds",
+      "url": "https://partystuff.example/party-bags"
+     },
+     {
+      "title": "Self-assessment deadline: 31 January",
+      "url": "https://govinfo.example/self-assessment"
+     },
+     {
+      "title": "Soft play party packages — Jumpers",
+      "url": "https://jumpers.example/parties"
+     },
+     {
+      "title": "Cycling to work in the rain: what to wear",
+      "url": "https://bikecompare.example/rain-gear"
+     },
+     {
+      "title": "Choosing a vet: what to ask",
+      "url": "https://petcare.example/vets"
+     },
+     {
+      "title": "16-week marathon training plan",
+      "url": "https://runfar.example/marathon-plan"
+     },
+     {
+      "title": "Burr grinder vs blade grinder",
+      "url": "https://brewbar.example/grinders"
+     },
+     {
+      "title": "Café de olla: receta tradicional",
+      "url": "https://cocina.example/cafe-de-olla"
+     },
+     {
+      "title": "Puppy classes near Millbrook",
+      "url": "https://goodboy.example/classes-millbrook"
+     },
+     {
+      "title": "Energy gels compared",
+      "url": "https://runfar.example/gels"
+     },
+     {
+      "title": "Pour-over ratio calculator",
+      "url": "https://brewbar.example/ratio"
+     },
+     {
+      "title": "Kitchen fitters near Millbrook — reviews",
+      "url": "https://tradefinder.example/kitchen-fitters"
+     },
+     {
+      "title": "Bike locks, rated",
+      "url": "https://bikecompare.example/locks"
+     },
+     {
+      "title": "Python virtual environments: venv in 5 minutes",
+      "url": "https://devdocs.example/python/venv"
+     },
+     {
+      "title": "Mileage allowance rates",
+      "url": "https://govinfo.example/mileage-rates"
+     },
+     {
+      "title": "Weather for Bristol — 10-day forecast",
+      "url": "https://skycast.example/bristol"
+     },
+     {
+      "title": "Exercise 12: FizzBuzz — Learn Python course",
+      "url": "https://learncode.example/python/ex12"
+     },
+     {
+      "title": "Splashback tiles: 20 ideas",
+      "url": "https://tilestyle.example/splashbacks"
+     },
+     {
+      "title": "Induction hobs compared",
+      "url": "https://homegear.example/induction"
+     },
+     {
+      "title": "Puppy crate training in a week",
+      "url": "https://goodboy.example/crate"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      15,
+      18
+     ],
+     [
+      6,
+      10,
+      21
+     ],
+     [
+      3,
+      16
+     ],
+     [
+      8,
+      9,
+      12
+     ],
+     [
+      7,
+      11
+     ],
+     [
+      13,
+      19,
+      20
+     ],
+     [
+      5,
+      14
+     ],
+     [
+      1,
+      2,
+      4
+     ]
+    ]
+   }
+  },
+  {
+   "id": "seven-small-topics",
+   "input": {
+    "pages": [
+     {
+      "title": "Pitch deck template for startups",
+      "url": "https://founderkit.example/pitch-deck"
+     },
+     {
+      "title": "Draught-proofing doors and windows",
+      "url": "https://diyhome.example/draughts"
+     },
+     {
+      "title": "Cycling to work in the rain: what to wear",
+      "url": "https://bikecompare.example/rain-gear"
+     },
+     {
+      "title": "Heat pump grant: how to apply",
+      "url": "https://govinfo.example/heat-pump-grant"
+     },
+     {
+      "title": "Crane migration map, live",
+      "url": "https://birdnerd.example/crane-map"
+     },
+     {
+      "title": "Smart thermostats compared",
+      "url": "https://homegear.example/thermostats"
+     },
+     {
+      "title": "Why do cats purr?",
+      "url": "https://curious.example/cats-purr"
+     },
+     {
+      "title": "What do pet mice eat?",
+      "url": "https://smallpets.example/mouse-food"
+     },
+     {
+      "title": "How to pitch to angel investors",
+      "url": "https://founderkit.example/angels"
+     },
+     {
+      "title": "Banneton basket, 1 kg — BakeShop",
+      "url": "https://bakeshop.example/banneton"
+     },
+     {
+      "title": "Trade-in value for my old phone",
+      "url": "https://swapit.example/trade-in"
+     },
+     {
+      "title": "Bike locks, rated",
+      "url": "https://bikecompare.example/locks"
+     },
+     {
+      "title": "High-hydration dough: shaping tips",
+      "url": "https://breadlab.example/shaping"
+     },
+     {
+      "title": "Silent spinner mouse wheel — PetPlace",
+      "url": "https://petplace.example/silent-wheel"
+     },
+     {
+      "title": "Identifying waders in winter",
+      "url": "https://birdnerd.example/waders"
+     },
+     {
+      "title": "Birdwatching binoculars: 8x42 or 10x42?",
+      "url": "https://birdnerd.example/binoculars"
+     },
+     {
+      "title": "Fancy mice as pets: a beginner's guide",
+      "url": "https://smallpets.example/fancy-mice"
+     },
+     {
+      "title": "Phone 17 battery test",
+      "url": "https://gadgetlab.example/phone-17-battery"
+     },
+     {
+      "title": "Dutch oven bread at 250 °C",
+      "url": "https://breadlab.example/dutch-oven"
+     },
+     {
+      "title": "Cycle to work scheme: how it works",
+      "url": "https://govinfo.example/cycle-to-work"
+     },
+     {
+      "title": "Lottery results — Saturday",
+      "url": "https://lottoline.example/results"
+     },
+     {
+      "title": "Seed round term sheet, explained",
+      "url": "https://founderkit.example/term-sheet"
+     },
+     {
+      "title": "Phone 17 vs Phone 16: should you upgrade?",
+      "url": "https://techcompare.example/phone-17-vs-16"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      2,
+      4,
+      6
+     ],
+     [
+      3,
+      12,
+      20
+     ],
+     [
+      11,
+      18,
+      23
+     ],
+     [
+      10,
+      13,
+      19
+     ],
+     [
+      5,
+      15,
+      16
+     ],
+     [
+      1,
+      9,
+      22
+     ],
+     [
+      8,
+      14,
+      17
+     ]
+    ]
+   }
+  },
+  {
+   "id": "mostly-one-offs",
+   "input": {
+    "pages": [
+     {
+      "title": "Dictionary: serendipity",
+      "url": "https://wordbook.example/serendipity"
+     },
+     {
+      "title": "How tall is the Eiffel Tower? — Search",
+      "url": "https://findit.example/search?q=eiffel+tower+height"
+     },
+     {
+      "title": "Roast vegetables with tahini",
+      "url": "https://cookquick.example/roast-veg"
+     },
+     {
+      "title": "City zoo welcomes twin red panda cubs",
+      "url": "https://localwire.example/red-pandas"
+     },
+     {
+      "title": "Halloumi traybake",
+      "url": "https://cookquick.example/halloumi"
+     },
+     {
+      "title": "Parcel tracking — PP4471902",
+      "url": "https://parcelpost.example/track/pp4471902"
+     },
+     {
+      "title": "Wedding venues near the coast",
+      "url": "https://bigday.example/venues/coast"
+     },
+     {
+      "title": "How to write a wedding seating plan",
+      "url": "https://bigday.example/seating"
+     },
+     {
+      "title": "Used hatchbacks under £8,000",
+      "url": "https://motorpages.example/used-hatchbacks"
+     },
+     {
+      "title": "Chickpea curry in 20 minutes",
+      "url": "https://cookquick.example/chickpea-curry"
+     },
+     {
+      "title": "Easy lentil soup",
+      "url": "https://cookquick.example/lentil-soup"
+     },
+     {
+      "title": "Car insurance quotes compared",
+      "url": "https://insurecompare.example/car"
+     },
+     {
+      "title": "Lottery results — Saturday",
+      "url": "https://lottoline.example/results"
+     },
+     {
+      "title": "Wedding cake flavours, ranked",
+      "url": "https://cakecraft.example/wedding-flavours"
+     },
+     {
+      "title": "2019 Fennec hatchback — dealer listing",
+      "url": "https://autolot.example/listing/55120"
+     },
+     {
+      "title": "Wedding DJs near Millbrook — reviews",
+      "url": "https://bigday.example/djs"
+     },
+     {
+      "title": "Weather for Bristol — 10-day forecast",
+      "url": "https://skycast.example/bristol"
+     },
+     {
+      "title": "Questions to ask when buying a used car",
+      "url": "https://motorpages.example/used-questions"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      7,
+      8,
+      14,
+      16
+     ],
+     [
+      9,
+      12,
+      15,
+      18
+     ],
+     [
+      3,
+      5,
+      10,
+      11
+     ]
+    ]
+   }
+  },
+  {
+   "id": "two-topics-seven-one-offs",
+   "input": {
+    "pages": [
+     {
+      "title": "Lyrics: Autumn Leaves",
+      "url": "https://songwords.example/autumn-leaves"
+     },
+     {
+      "title": "What to eat before a long run",
+      "url": "https://runfar.example/fuel"
+     },
+     {
+      "title": "Energy gels compared",
+      "url": "https://runfar.example/gels"
+     },
+     {
+      "title": "Annuity or drawdown?",
+      "url": "https://moneytalk.example/annuity-drawdown"
+     },
+     {
+      "title": "Bin collection days — Millbrook Council",
+      "url": "https://millbrook-council.example/bins"
+     },
+     {
+      "title": "Why do cats purr?",
+      "url": "https://curious.example/cats-purr"
+     },
+     {
+      "title": "Daily word puzzle #512",
+      "url": "https://wordgame.example/512"
+     },
+     {
+      "title": "Combining old workplace pensions",
+      "url": "https://moneytalk.example/combine-pensions"
+     },
+     {
+      "title": "16-week marathon training plan",
+      "url": "https://runfar.example/marathon-plan"
+     },
+     {
+      "title": "Taper week: what to do",
+      "url": "https://runfar.example/taper"
+     },
+     {
+      "title": "City Marathon 2027: entry and race pack",
+      "url": "https://citymarathon.example/entry"
+     },
+     {
+      "title": "Ancient shipwreck found off the coast",
+      "url": "https://worldwire.example/shipwreck"
+     },
+     {
+      "title": "Pension calculator",
+      "url": "https://moneytalk.example/pension-calc"
+     },
+     {
+      "title": "State pension age: check yours",
+      "url": "https://govinfo.example/pension-age"
+     },
+     {
+      "title": "Speed test",
+      "url": "https://netspeed.example/"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      2,
+      3,
+      9,
+      10,
+      11
+     ],
+     [
+      4,
+      8,
+      13,
+      14
+     ]
+    ]
+   }
+  },
+  {
+   "id": "long-week-eight-topics",
+   "input": {
+    "pages": [
+     {
+      "title": "Weather for Bristol — 10-day forecast",
+      "url": "https://skycast.example/bristol"
+     },
+     {
+      "title": "Wedding photographers: questions to ask",
+      "url": "https://bigday.example/photographers"
+     },
+     {
+      "title": "Puppy crate training in a week",
+      "url": "https://goodboy.example/crate"
+     },
+     {
+      "title": "Flights to Rome Fiumicino — compare fares",
+      "url": "https://skyfare.example/to/fco"
+     },
+     {
+      "title": "Bridal shops: booking a fitting",
+      "url": "https://bridal.example/fittings"
+     },
+     {
+      "title": "Puppy classes near Millbrook",
+      "url": "https://goodboy.example/classes-millbrook"
+     },
+     {
+      "title": "What to eat before a long run",
+      "url": "https://runfar.example/fuel"
+     },
+     {
+      "title": "Python virtual environments: venv in 5 minutes",
+      "url": "https://devdocs.example/python/venv"
+     },
+     {
+      "title": "Wedding DJs near Millbrook — reviews",
+      "url": "https://bigday.example/djs"
+     },
+     {
+      "title": "Barn weddings at Oakfield Farm",
+      "url": "https://oakfieldfarm.example/weddings"
+     },
+     {
+      "title": "Energy gels compared",
+      "url": "https://runfar.example/gels"
+     },
+     {
+      "title": "Bass amp settings explained",
+      "url": "https://amptalk.example/bass-eq"
+     },
+     {
+      "title": "Heat pumps vs gas boilers: running costs",
+      "url": "https://energysaver.example/heat-pumps"
+     },
+     {
+      "title": "Heat pump grant: how to apply",
+      "url": "https://govinfo.example/heat-pump-grant"
+     },
+     {
+      "title": "Reading CSV files with Python",
+      "url": "https://devdocs.example/python/csv"
+     },
+     {
+      "title": "Why do cats purr?",
+      "url": "https://curious.example/cats-purr"
+     },
+     {
+      "title": "Wedding invitation wording ideas",
+      "url": "https://bigday.example/invitations"
+     },
+     {
+      "title": "Slap bass technique — Vidstream",
+      "url": "https://vidstream.example/watch?v=sl4p"
+     },
+     {
+      "title": "Rome metro map",
+      "url": "https://metroroma.example/map"
+     },
+     {
+      "title": "Marathon shoes with more cushioning",
+      "url": "https://shoeroom.example/cushion"
+     },
+     {
+      "title": "Draught-proofing doors and windows",
+      "url": "https://diyhome.example/draughts"
+     },
+     {
+      "title": "Weather in Rome in April",
+      "url": "https://skycast.example/rome-april"
+     },
+     {
+      "title": "Bass guitar: your first 10 lessons",
+      "url": "https://fretwork.example/bass-lessons"
+     },
+     {
+      "title": "Choosing a vet: what to ask",
+      "url": "https://petcare.example/vets"
+     },
+     {
+      "title": "Roma Pass: what's included",
+      "url": "https://romaticket.example/roma-pass"
+     },
+     {
+      "title": "Lottery results — Saturday",
+      "url": "https://lottoline.example/results"
+     },
+     {
+      "title": "16-week marathon training plan",
+      "url": "https://runfar.example/marathon-plan"
+     },
+     {
+      "title": "Short-scale bass guitars under $400",
+      "url": "https://fretwork.example/short-scale"
+     },
+     {
+      "title": "Puppy vaccination schedule",
+      "url": "https://petcare.example/vaccinations"
+     },
+     {
+      "title": "Invoices 2026 — Sheets",
+      "url": "https://sheets.example/d/invoices-2026"
+     },
+     {
+      "title": "IndentationError: unexpected indent — Q&A",
+      "url": "https://stackhelp.example/q/77012"
+     },
+     {
+      "title": "Allowable expenses for freelancers",
+      "url": "https://taxhelp.example/freelance-expenses"
+     },
+     {
+      "title": "Wedding venues near the coast",
+      "url": "https://bigday.example/venues/coast"
+     },
+     {
+      "title": "Python list comprehensions explained",
+      "url": "https://devdocs.example/python/comprehensions"
+     },
+     {
+      "title": "Self-assessment deadline: 31 January",
+      "url": "https://govinfo.example/self-assessment"
+     },
+     {
+      "title": "Python dictionaries: a cheat sheet",
+      "url": "https://devdocs.example/python/dicts"
+     },
+     {
+      "title": "Giving notice of marriage: how it works",
+      "url": "https://govinfo.example/marriage-notice"
+     },
+     {
+      "title": "Wedding catering: buffet or sit-down?",
+      "url": "https://bigday.example/catering"
+     },
+     {
+      "title": "Smart thermostats compared",
+      "url": "https://homegear.example/thermostats"
+     },
+     {
+      "title": "Hotel Trastevere Garden — rooms",
+      "url": "https://staybook.example/rome/trastevere-garden"
+     },
+     {
+      "title": "Walking bass lines for beginners",
+      "url": "https://fretwork.example/walking-bass"
+     },
+     {
+      "title": "Speed test",
+      "url": "https://netspeed.example/"
+     },
+     {
+      "title": "Taper week: what to do",
+      "url": "https://runfar.example/taper"
+     },
+     {
+      "title": "Chew toys for teething puppies — PetPlace",
+      "url": "https://petplace.example/chew-toys"
+     },
+     {
+      "title": "Wedding rings: white gold or platinum?",
+      "url": "https://ringcraft.example/metals"
+     },
+     {
+      "title": "Hen party ideas that aren't a pub crawl",
+      "url": "https://bigday.example/hen-party"
+     },
+     {
+      "title": "Where to eat carbonara in Rome",
+      "url": "https://travelnotes.example/rome-carbonara"
+     },
+     {
+      "title": "Income tax calculator 2026/27",
+      "url": "https://taxhelp.example/calculator"
+     },
+     {
+      "title": "Day trip from Rome to Ostia Antica",
+      "url": "https://travelnotes.example/ostia"
+     },
+     {
+      "title": "Vatican Museums: skip-the-line tips",
+      "url": "https://travelnotes.example/vatican-tips"
+     },
+     {
+      "title": "City Marathon 2027: entry and race pack",
+      "url": "https://citymarathon.example/entry"
+     },
+     {
+      "title": "Best food for a growing puppy",
+      "url": "https://goodboy.example/puppy-food"
+     },
+     {
+      "title": "Loft insulation: how thick should it be?",
+      "url": "https://energysaver.example/loft"
+     },
+     {
+      "title": "Mileage allowance rates",
+      "url": "https://govinfo.example/mileage-rates"
+     },
+     {
+      "title": "Exercise 12: FizzBuzz — Learn Python course",
+      "url": "https://learncode.example/python/ex12"
+     },
+     {
+      "title": "Colosseum tickets and opening hours",
+      "url": "https://romaticket.example/colosseo"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      4,
+      19,
+      22,
+      25,
+      40,
+      47,
+      49,
+      50,
+      56
+     ],
+     [
+      2,
+      5,
+      9,
+      10,
+      17,
+      33,
+      37,
+      38,
+      45,
+      46
+     ],
+     [
+      8,
+      15,
+      31,
+      34,
+      36,
+      55
+     ],
+     [
+      3,
+      6,
+      24,
+      29,
+      44,
+      52
+     ],
+     [
+      13,
+      14,
+      21,
+      39,
+      53
+     ],
+     [
+      30,
+      32,
+      35,
+      48,
+      54
+     ],
+     [
+      7,
+      11,
+      20,
+      27,
+      43,
+      51
+     ],
+     [
+      12,
+      18,
+      23,
+      28,
+      41
+     ]
+    ]
+   }
+  },
+  {
+   "id": "long-week-sizes-vary",
+   "input": {
+    "pages": [
+     {
+      "title": "Hospital bag checklist",
+      "url": "https://bumptobaby.example/hospital-bag"
+     },
+     {
+      "title": "Dutch oven bread at 250 °C",
+      "url": "https://breadlab.example/dutch-oven"
+     },
+     {
+      "title": "How to write a wedding seating plan",
+      "url": "https://bigday.example/seating"
+     },
+     {
+      "title": "PDF to Word converter",
+      "url": "https://pdfkit.example/to-word"
+     },
+     {
+      "title": "Wedding cake flavours, ranked",
+      "url": "https://cakecraft.example/wedding-flavours"
+     },
+     {
+      "title": "Car finance calculator",
+      "url": "https://motorpages.example/finance"
+     },
+     {
+      "title": "Largemouth bass lures that work in autumn",
+      "url": "https://tacklebox.example/autumn-lures"
+     },
+     {
+      "title": "Questions to ask when buying a used car",
+      "url": "https://motorpages.example/used-questions"
+     },
+     {
+      "title": "Pain au levain : la recette",
+      "url": "https://boulangerie.example/levain"
+     },
+     {
+      "title": "Best pushchairs for newborns",
+      "url": "https://babygear.example/pushchairs"
+     },
+     {
+      "title": "How tall is the Eiffel Tower? — Search",
+      "url": "https://findit.example/search?q=eiffel+tower+height"
+     },
+     {
+      "title": "Day trip from Rome to Ostia Antica",
+      "url": "https://travelnotes.example/ostia"
+     },
+     {
+      "title": "City zoo welcomes twin red panda cubs",
+      "url": "https://localwire.example/red-pandas"
+     },
+     {
+      "title": "Nappy sizes explained",
+      "url": "https://bumptobaby.example/nappies"
+     },
+     {
+      "title": "Check a car's MOT history",
+      "url": "https://govinfo.example/mot-history"
+     },
+     {
+      "title": "Colosseum tickets and opening hours",
+      "url": "https://romaticket.example/colosseo"
+     },
+     {
+      "title": "Maven or Gradle for a Java project?",
+      "url": "https://buildtools.example/maven-gradle"
+     },
+     {
+      "title": "What to eat before a long run",
+      "url": "https://runfar.example/fuel"
+     },
+     {
+      "title": "Newborn sleep: what to expect",
+      "url": "https://bumptobaby.example/newborn-sleep"
+     },
+     {
+      "title": "Taper week: what to do",
+      "url": "https://runfar.example/taper"
+     },
+     {
+      "title": "Banneton basket, 1 kg — BakeShop",
+      "url": "https://bakeshop.example/banneton"
+     },
+     {
+      "title": "Roma Pass: what's included",
+      "url": "https://romaticket.example/roma-pass"
+     },
+     {
+      "title": "Where to eat carbonara in Rome",
+      "url": "https://travelnotes.example/rome-carbonara"
+     },
+     {
+      "title": "Wedding DJs near Millbrook — reviews",
+      "url": "https://bigday.example/djs"
+     },
+     {
+      "title": "Wedding venues near the coast",
+      "url": "https://bigday.example/venues/coast"
+     },
+     {
+      "title": "16-week marathon training plan",
+      "url": "https://runfar.example/marathon-plan"
+     },
+     {
+      "title": "Weather in Rome in April",
+      "url": "https://skycast.example/rome-april"
+     },
+     {
+      "title": "Baby names: the top 100 for 2026",
+      "url": "https://namebook.example/top-100"
+     },
+     {
+      "title": "Rome metro map",
+      "url": "https://metroroma.example/map"
+     },
+     {
+      "title": "Flights to Rome Fiumicino — compare fares",
+      "url": "https://skyfare.example/to/fco"
+     },
+     {
+      "title": "Bin collection days — Millbrook Council",
+      "url": "https://millbrook-council.example/bins"
+     },
+     {
+      "title": "City Marathon 2027: entry and race pack",
+      "url": "https://citymarathon.example/entry"
+     },
+     {
+      "title": "Antenatal classes near Millbrook",
+      "url": "https://bumptobaby.example/classes-millbrook"
+     },
+     {
+      "title": "Used hatchbacks under £8,000",
+      "url": "https://motorpages.example/used-hatchbacks"
+     },
+     {
+      "title": "Spinning rods under $100",
+      "url": "https://tacklebox.example/spinning-rods"
+     },
+     {
+      "title": "Wedding invitation wording ideas",
+      "url": "https://bigday.example/invitations"
+     },
+     {
+      "title": "Hotel Trastevere Garden — rooms",
+      "url": "https://staybook.example/rome/trastevere-garden"
+     },
+     {
+      "title": "Sourdough starter not rising? 7 fixes",
+      "url": "https://breadlab.example/starter-not-rising"
+     },
+     {
+      "title": "Lyrics: Autumn Leaves",
+      "url": "https://songwords.example/autumn-leaves"
+     },
+     {
+      "title": "Cot mattress guide",
+      "url": "https://babygear.example/cot-mattress"
+     },
+     {
+      "title": "Spring Boot: your first REST controller",
+      "url": "https://springguide.example/rest-controller"
+     },
+     {
+      "title": "Barn weddings at Oakfield Farm",
+      "url": "https://oakfieldfarm.example/weddings"
+     },
+     {
+      "title": "Giving notice of marriage: how it works",
+      "url": "https://govinfo.example/marriage-notice"
+     },
+     {
+      "title": "Java streams: map, filter, collect",
+      "url": "https://devdocs.example/java/streams"
+     },
+     {
+      "title": "Java records explained",
+      "url": "https://devdocs.example/java/records"
+     },
+     {
+      "title": "Fishing licence: buy online",
+      "url": "https://govinfo.example/fishing-licence"
+     },
+     {
+      "title": "High-hydration dough: shaping tips",
+      "url": "https://breadlab.example/shaping"
+     },
+     {
+      "title": "Wedding photographers: questions to ask",
+      "url": "https://bigday.example/photographers"
+     },
+     {
+      "title": "Best lakes for bass fishing near Millbrook",
+      "url": "https://tacklebox.example/millbrook-lakes"
+     },
+     {
+      "title": "Vatican Museums: skip-the-line tips",
+      "url": "https://travelnotes.example/vatican-tips"
+     },
+     {
+      "title": "2019 Fennec hatchback — dealer listing",
+      "url": "https://autolot.example/listing/55120"
+     },
+     {
+      "title": "Car insurance quotes compared",
+      "url": "https://insurecompare.example/car"
+     },
+     {
+      "title": "Marathon shoes with more cushioning",
+      "url": "https://shoeroom.example/cushion"
+     },
+     {
+      "title": "Bridal shops: booking a fitting",
+      "url": "https://bridal.example/fittings"
+     },
+     {
+      "title": "Hen party ideas that aren't a pub crawl",
+      "url": "https://bigday.example/hen-party"
+     },
+     {
+      "title": "Wedding catering: buffet or sit-down?",
+      "url": "https://bigday.example/catering"
+     },
+     {
+      "title": "Sourdough starter: a day-by-day guide",
+      "url": "https://breadlab.example/starter"
+     },
+     {
+      "title": "NullPointerException in Java: how to avoid it — Q&A",
+      "url": "https://stackhelp.example/q/2180"
+     },
+     {
+      "title": "Catch and release: handling bass safely",
+      "url": "https://anglerhub.example/catch-release"
+     },
+     {
+      "title": "Wedding rings: white gold or platinum?",
+      "url": "https://ringcraft.example/metals"
+     },
+     {
+      "title": "Parcel tracking — PP4471902",
+      "url": "https://parcelpost.example/track/pp4471902"
+     },
+     {
+      "title": "Energy gels compared",
+      "url": "https://runfar.example/gels"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      3,
+      5,
+      24,
+      25,
+      36,
+      42,
+      43,
+      48,
+      54,
+      55,
+      56,
+      60
+     ],
+     [
+      12,
+      16,
+      22,
+      23,
+      27,
+      29,
+      30,
+      37,
+      50
+     ],
+     [
+      1,
+      10,
+      14,
+      19,
+      28,
+      33,
+      40
+     ],
+     [
+      18,
+      20,
+      26,
+      32,
+      53,
+      62
+     ],
+     [
+      6,
+      8,
+      15,
+      34,
+      51,
+      52
+     ],
+     [
+      2,
+      9,
+      21,
+      38,
+      47,
+      57
+     ],
+     [
+      17,
+      41,
+      44,
+      45,
+      58
+     ],
+     [
+      7,
+      35,
+      46,
+      49,
+      59
+     ]
+    ]
+   }
+  },
+  {
+   "id": "long-week-languages",
+   "input": {
+    "pages": [
+     {
+      "title": "Bubble wrap, 50 m roll — Bigbox",
+      "url": "https://bigbox.example/p/bubble-wrap"
+     },
+     {
+      "title": "Bass guitar: your first 10 lessons",
+      "url": "https://fretwork.example/bass-lessons"
+     },
+     {
+      "title": "Bass amp settings explained",
+      "url": "https://amptalk.example/bass-eq"
+     },
+     {
+      "title": "Verbos reflexivos con ejemplos",
+      "url": "https://hablamos.example/reflexivos"
+     },
+     {
+      "title": "Broadband at a new address: what to do",
+      "url": "https://netcompare.example/moving"
+     },
+     {
+      "title": "Change of address checklist",
+      "url": "https://govinfo.example/change-address"
+     },
+     {
+      "title": "Packing boxes, 20-pack — Bigbox",
+      "url": "https://bigbox.example/p/boxes-20"
+     },
+     {
+      "title": "Weather for Bristol — 10-day forecast",
+      "url": "https://skycast.example/bristol"
+     },
+     {
+      "title": "Choosing a vet: what to ask",
+      "url": "https://petcare.example/vets"
+     },
+     {
+      "title": "Best pushchairs for newborns",
+      "url": "https://babygear.example/pushchairs"
+     },
+     {
+      "title": "Walking bass lines for beginners",
+      "url": "https://fretwork.example/walking-bass"
+     },
+     {
+      "title": "Do I need a tourist card for Mexico?",
+      "url": "https://travelrules.example/mexico"
+     },
+     {
+      "title": "Seashell crafts for kids",
+      "url": "https://crafty.example/seashell-crafts"
+     },
+     {
+      "title": "Rock pooling at low tide: a guide",
+      "url": "https://coastlife.example/rock-pooling"
+     },
+     {
+      "title": "Hospital bag checklist",
+      "url": "https://bumptobaby.example/hospital-bag"
+     },
+     {
+      "title": "Daily Spanish lesson 41 — Lingopath",
+      "url": "https://lingopath.example/es/41"
+     },
+     {
+      "title": "Mexico City weather in February",
+      "url": "https://skycast.example/cdmx-february"
+     },
+     {
+      "title": "Cover letter template for designers",
+      "url": "https://hireme.example/cover-letter-design"
+     },
+     {
+      "title": "Fish to avoid in pregnancy (mercury)",
+      "url": "https://bumptobaby.example/fish-mercury"
+     },
+     {
+      "title": "Product designer, remote — Jobfinder",
+      "url": "https://jobfinder.example/j/88213"
+     },
+     {
+      "title": "Cat vs cucumber compilation — Vidstream",
+      "url": "https://vidstream.example/watch?v=c4tcu"
+     },
+     {
+      "title": "Daily word puzzle #512",
+      "url": "https://wordgame.example/512"
+     },
+     {
+      "title": "Vuelos baratos a Ciudad de México",
+      "url": "https://vuelaya.example/cdmx"
+     },
+     {
+      "title": "Spanish verbs: ser vs estar",
+      "url": "https://hablamos.example/ser-estar"
+     },
+     {
+      "title": "Puppy classes near Millbrook",
+      "url": "https://goodboy.example/classes-millbrook"
+     },
+     {
+      "title": "Portfolio tips for UX designers",
+      "url": "https://uxcraft.example/portfolio-tips"
+     },
+     {
+      "title": "How tall is the Eiffel Tower? — Search",
+      "url": "https://findit.example/search?q=eiffel+tower+height"
+     },
+     {
+      "title": "Best food for a growing puppy",
+      "url": "https://goodboy.example/puppy-food"
+     },
+     {
+      "title": "Pregnancy week 20: what's happening",
+      "url": "https://bumptobaby.example/week-20"
+     },
+     {
+      "title": "How to negotiate a salary offer",
+      "url": "https://moneytalk.example/salary"
+     },
+     {
+      "title": "Identify British seashells",
+      "url": "https://coastlife.example/seashell-id"
+     },
+     {
+      "title": "Hoteles en el centro de Oaxaca",
+      "url": "https://hospedaje.example/oaxaca-centro"
+     },
+     {
+      "title": "Chew toys for teething puppies — PetPlace",
+      "url": "https://petplace.example/chew-toys"
+     },
+     {
+      "title": "Ancient shipwreck found off the coast",
+      "url": "https://worldwire.example/shipwreck"
+     },
+     {
+      "title": "Removal companies: quotes in 24 hours",
+      "url": "https://movemates.example/quotes"
+     },
+     {
+      "title": "Common design interview questions",
+      "url": "https://uxcraft.example/interview-questions"
+     },
+     {
+      "title": "Puppy vaccination schedule",
+      "url": "https://petcare.example/vaccinations"
+     },
+     {
+      "title": "Short-scale bass guitars under $400",
+      "url": "https://fretwork.example/short-scale"
+     },
+     {
+      "title": "Puppy crate training in a week",
+      "url": "https://goodboy.example/crate"
+     },
+     {
+      "title": "Maternity leave: what you're entitled to",
+      "url": "https://govinfo.example/maternity-leave"
+     },
+     {
+      "title": "Shell collecting on the beach: what you can take",
+      "url": "https://coastlife.example/shell-collecting"
+     },
+     {
+      "title": "Spanish podcast for beginners, episode 12",
+      "url": "https://audiolingo.example/es/ep12"
+     },
+     {
+      "title": "Mercado de Oaxaca: qué comer",
+      "url": "https://travelnotes.example/oaxaca-mercado"
+     },
+     {
+      "title": "Two-bed flats to rent in Headingley",
+      "url": "https://letfinder.example/leeds/headingley"
+     },
+     {
+      "title": "Spanish flashcards — deck 3",
+      "url": "https://flashdeck.example/es/deck-3"
+     },
+     {
+      "title": "Antenatal classes near Millbrook",
+      "url": "https://bumptobaby.example/classes-millbrook"
+     },
+     {
+      "title": "Teotihuacan: getting there from Mexico City",
+      "url": "https://travelnotes.example/teotihuacan"
+     },
+     {
+      "title": "Slap bass technique — Vidstream",
+      "url": "https://vidstream.example/watch?v=sl4p"
+     },
+     {
+      "title": "Subjuntivo: ejercicios para principiantes",
+      "url": "https://hablamos.example/subjuntivo"
+     },
+     {
+      "title": "Senior product designer — Northwind careers",
+      "url": "https://northwind.example/careers/senior-designer"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      12,
+      17,
+      23,
+      32,
+      43,
+      47
+     ],
+     [
+      4,
+      16,
+      24,
+      42,
+      45,
+      49
+     ],
+     [
+      9,
+      25,
+      28,
+      33,
+      37,
+      39
+     ],
+     [
+      1,
+      5,
+      6,
+      7,
+      35,
+      44
+     ],
+     [
+      10,
+      15,
+      19,
+      29,
+      40,
+      46
+     ],
+     [
+      18,
+      20,
+      26,
+      30,
+      36,
+      50
+     ],
+     [
+      2,
+      3,
+      11,
+      38,
+      48
+     ],
+     [
+      13,
+      14,
+      31,
+      41
+     ]
+    ]
+   }
+  },
+  {
+   "id": "apples-phone-and-bike",
+   "input": {
+    "pages": [
+     {
+      "title": "Match report: Rovers 2–1 Albion",
+      "url": "https://scoreline.example/rovers-albion"
+     },
+     {
+      "title": "Phone 17 battery test",
+      "url": "https://gadgetlab.example/phone-17-battery"
+     },
+     {
+      "title": "Tarte Tatin facile — la recette de grand-mère",
+      "url": "https://cuisinefacile.example/tarte-tatin"
+     },
+     {
+      "title": "Apfelstrudel nach Wiener Art",
+      "url": "https://kochen.example/apfelstrudel"
+     },
+     {
+      "title": "Pick-your-own apples near Millbrook",
+      "url": "https://orchardguide.example/pick-your-own"
+     },
+     {
+      "title": "Bike locks, rated",
+      "url": "https://bikecompare.example/locks"
+     },
+     {
+      "title": "Apple crumble with oats",
+      "url": "https://bakebook.example/apple-crumble"
+     },
+     {
+      "title": "Which apples are best for baking?",
+      "url": "https://orchardguide.example/baking-apples"
+     },
+     {
+      "title": "Cycling to work in the rain: what to wear",
+      "url": "https://bikecompare.example/rain-gear"
+     },
+     {
+      "title": "E-bikes under $1,500 tested",
+      "url": "https://bikecompare.example/ebikes-1500"
+     },
+     {
+      "title": "Trade-in value for my old phone",
+      "url": "https://swapit.example/trade-in"
+     },
+     {
+      "title": "SIM-only deals compared",
+      "url": "https://netcompare.example/sim-only"
+     },
+     {
+      "title": "Phone 17 vs Phone 16: should you upgrade?",
+      "url": "https://techcompare.example/phone-17-vs-16"
+     },
+     {
+      "title": "Cycle to work scheme: how it works",
+      "url": "https://govinfo.example/cycle-to-work"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      3,
+      4,
+      5,
+      7,
+      8
+     ],
+     [
+      2,
+      11,
+      12,
+      13
+     ],
+     [
+      6,
+      9,
+      10,
+      14
+     ]
+    ]
+   }
+  }
+ ]
+}
