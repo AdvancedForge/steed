@@ -102,6 +102,8 @@ class SignInSite(BaseHTTPRequestHandler):
                 "document.title = 'storage:done';"
                 "})();</script>"
             )
+        if route == ("rp.localhost", "/passkey"):
+            return self.send("<title>rp-passkey</title><p>Sign in with a passkey")
         if route == ("rp.localhost", "/popup"):
             return self.send(
                 "<title>rp-popup</title><script>"
@@ -276,6 +278,60 @@ class FedCmTests(unittest.TestCase):
     def test_your_own_flag_keeps_fedcm(self):
         flags = self.flags("--enable-features=FedCm")
         self.assertFalse(any("FedCm" in f for f in flags if "disable" in f))
+
+
+class PasskeyTests(WindowTestCase):
+    """What a site hears about passkeys and security keys (WebAuthn).
+
+    Qt WebEngine 6.11 on Linux has no passkeys of its own and none from a
+    phone; Steed keeps passkeys in its vault (browser/passkeys.py) and hands
+    other requests to the engine, which reaches USB security keys."""
+
+    CREATE = (
+        "navigator.credentials.create({publicKey: {rp: {name: 'RP'},"
+        " user: {id: new Uint8Array([1, 2, 3]), name: 'alice',"
+        " displayName: 'Alice'}, challenge: new Uint8Array(16),"
+        " pubKeyCredParams: [{type: 'public-key', alg: -7},"
+        " {type: 'public-key', alg: -257}], timeout: 3000}})"
+        ".then(() => window.failed = 'none', e => window.failed = e.name), true"
+    )
+
+    def test_sites_hear_at_once_which_passkeys_steed_offers(self):
+        tab = self.open(self.site.rp + "/passkey", "rp-passkey")
+        # The engine's own answer never came (Qt 6.11), and sites that ask
+        # before offering passkeys waited for ever.
+        self.evaluate(
+            tab,
+            "PublicKeyCredential.getClientCapabilities()"
+            ".then(c => window.caps = JSON.stringify(c)), true",
+        )
+        self.wait(lambda: self.evaluate(tab, "window.caps || ''"))
+        caps = json.loads(self.evaluate(tab, "window.caps"))
+        self.assertTrue(caps["passkeyPlatformAuthenticator"])
+        self.assertTrue(caps["userVerifyingPlatformAuthenticator"])
+        self.assertTrue(caps["conditionalGet"])
+        self.assertFalse(caps["hybridTransport"])
+        self.assertFalse(caps["conditionalCreate"])
+
+    def test_security_keys_still_work_after_a_site_asks(self):
+        # Asking the engine broke the page's later requests to it: each failed
+        # at once ("NotSupportedError"), so a security key was never asked.
+        self.window.config.set("steed_passkeys", False)
+        tab = self.open(self.site.rp + "/passkey", "rp-passkey")
+        self.evaluate(tab, "PublicKeyCredential.getClientCapabilities(), true")
+        self.evaluate(
+            tab,
+            "window.stop = new AbortController();"
+            + self.CREATE.replace(
+                "timeout: 3000}", "timeout: 60000}, signal: window.stop.signal"
+            ),
+        )
+        time.sleep(1.5)
+        self.app.processEvents()
+        self.assertEqual(self.evaluate(tab, "window.failed || ''"), "")
+        self.evaluate(tab, "window.stop.abort(), true")
+        self.wait(lambda: self.evaluate(tab, "window.failed || ''"))
+        self.assertEqual(self.evaluate(tab, "window.failed"), "AbortError")
 
 
 class PopupSignInTests(WindowTestCase):

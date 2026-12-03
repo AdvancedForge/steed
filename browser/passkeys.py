@@ -365,6 +365,21 @@ SHIM = r"""
   if (typeof PublicKeyCredential === "function") {
     PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable = () => Promise.resolve(true);
     PublicKeyCredential.isConditionalMediationAvailable = () => Promise.resolve(true);
+    // What Steed offers. The engine's own answer never comes (Qt 6.11), and
+    // asking it leaves the page's later requests failing at once
+    // (NotSupportedError), so a security key was never asked for.
+    const capabilities = {
+      conditionalCreate: false,
+      conditionalGet: true,
+      hybridTransport: false,
+      passkeyPlatformAuthenticator: true,
+      relatedOrigins: false,
+      signalAllAcceptedCredentials: false,
+      signalCurrentUserDetails: false,
+      signalUnknownCredential: false,
+      userVerifyingPlatformAuthenticator: true,
+    };
+    PublicKeyCredential.getClientCapabilities = () => Promise.resolve({ ...capabilities });
   }
 })();
 """
