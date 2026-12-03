@@ -78,6 +78,8 @@ class TabMap(QWidget):
         self.suggested = None
         self.asking = None
         self.status = ""
+        # What your agent said it used for its suggestions, in words.
+        self.used = ""
         self.idle = QTimer(self)
         self.idle.setSingleShot(True)
         self.idle.timeout.connect(self.released.emit)
@@ -470,11 +472,18 @@ class TabMap(QWidget):
         )
         self.asking.answered.connect(lambda reply: self._suggested(reply, ids))
         self.asking.failed.connect(self._failed)
+        self.asking.used.connect(self._used)
+        self.used = ""
         self.status = (
             f"Asking {agent_name(command)} (it sees only these tabs' titles and "
             "addresses)…"
         )
         self.publish()
+
+    def _used(self, report):
+        from services.agent_activity import once_words
+
+        self.used = once_words(report) if isinstance(report, dict) else ""
 
     def _suggested(self, reply, ids):
         from ui.tab_organizer import parse_plan
@@ -493,6 +502,8 @@ class TabMap(QWidget):
                 f"{count} suggested group{'s' * (count != 1)}. Drag one onto New "
                 "group or press Make group to keep it."
             )
+        if self.used:
+            self.status += " " + self.used
         if self.isVisible():
             self.publish()
 

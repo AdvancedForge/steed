@@ -347,6 +347,10 @@ class TabMapTests(unittest.TestCase):
             self.assertNotIn("Weather", prompt)  # In a group already.
             self.assertNotIn("Welcome", prompt)  # Not a web page.
             self.assertIn("Asking", tab_map.status)
+            # What it used, as every quick job says it (never an estimate).
+            tab_map.asking.used.emit(
+                {"agent": "Claude Code", "input_tokens": 1800, "output_tokens": 90}
+            )
             tab_map.asking.answered.emit(
                 "Here: "
                 + json.dumps(
@@ -361,6 +365,16 @@ class TabMapTests(unittest.TestCase):
             self.wait(lambda: ["suggested", "Trip to Lisbon", 3] in self.names(tab_map))
             self.assertIn(["suggested", "Headphones", 2], self.names(tab_map))
             self.assertIn(["group", "Daily", 1], self.names(tab_map))
+            self.assertIn("Claude Code used 1,890 tokens", tab_map.status)
+            self.wait(
+                lambda: (
+                    "Claude Code used"
+                    in self.js(
+                        tab_map.surface.page,
+                        "document.getElementById('status').textContent",
+                    )
+                )
+            )
             # Made a group like any suggestion.
             suggestion = next(c for c in tab_map.clusters if c["name"] == "Headphones")
             tab_map.command(
