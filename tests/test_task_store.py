@@ -167,7 +167,6 @@ class TaskStoreTests(unittest.TestCase):
         self.store.close()
         with sqlite3.connect(self.path) as connection:
             connection.execute("DROP INDEX grants_one_requested_per_task")
-            connection.execute("DROP INDEX grants_one_approved_per_slot")
             connection.execute(
                 "CREATE UNIQUE INDEX grants_one_live_per_task ON grants(task_id) WHERE status IN ('requested','approved')"
             )
@@ -177,7 +176,7 @@ class TaskStoreTests(unittest.TestCase):
         old = self.store.request_grant(task.task_id, {"actions": ["read"]})
         self.store.approve_with_rule(task.task_id, old.grant_id, "fixture")
         replacement = self.store.request_grant(
-            task.task_id, {"actions": ["read", "visual"]}
+            task.task_id, {"actions": ["read", "visual"]}, widens=old.grant_id
         )
         before = self.store.events(task.task_id)
         append = self.store._append
@@ -205,55 +204,75 @@ class TaskStoreTests(unittest.TestCase):
             self.store.grant(task.task_id, replacement.grant_id).status, "approved"
         )
 
-    def test_a_chat_holds_a_grant_for_its_tabs_and_one_for_a_private_window(self):
+    def test_a_chat_holds_several_grants_each_of_its_kind(self):
         # Round 12/13: one approved grant a chat, so an agent holding your tab
         # had to give it back to read another site in a private window.
-        task = self.store.create("Tabs and a private window").task_id
-        tabs = self.store.request_grant(
-            task, {"profile": "existing:work", "origins": ["https://a.example"]}
-        )
-        self.store.approve_with_rule(task, tabs.grant_id, "fixture")
-        private = self.store.request_grant(
-            task, {"profile": "private", "origins": ["https://b.example"]}
-        )
-        self.store.approve_with_rule(task, private.grant_id, "fixture")
-        self.assertEqual(
-            [(g.slot, g.status) for g in self.store.grants(task)],
-            [("tabs", "approved"), ("private", "approved")],
-        )
-        # Another private window takes the private one's place only.
-        again = self.store.request_grant(
-            task, {"profile": "private", "origins": ["https://c.example"]}
-        )
-        self.store.approve_with_rule(task, again.grant_id, "fixture")
-        self.assertEqual(
-            [(g.slot, g.status) for g in self.store.grants(task)],
-            [("tabs", "approved"), ("private", "ended"), ("private", "approved")],
-        )
-        self.assertEqual(
-            self.store.events(task)[-2].payload,
-            {"grant_id": private.grant_id, "reason": "replaced"},
-        )
-        # Still one approved grant in each slot, whatever writes it.
-        extra = self.store.request_grant(
-            task, {"profile": "private", "origins": ["https://d.example"]}
-        )
-        with self.assertRaises(sqlite3.IntegrityError):
-            self.store.resolve_grant(task, extra.grant_id, "approved")
+        task = self.store.create("Tabs, signed-in pages and private windows").task_id
 
-    def test_schema_21_grants_move_into_their_slots(self):
+        def approved(scope, **how):
+            record = self.store.request_grant(task, scope, **how)
+            return self.store.approve_with_rule(task, record.grant_id, "fixture")
+
+        tabs = approved(
+            {"profile": "existing:work", "origins": ["https://a.example"]},
+            kind="tabs",
+        )
+        signed_in = approved(
+            {"profile": "existing:work", "origins": ["https://mail.example"]}
+        )
+        wiki = approved({"profile": "private", "origins": ["https://b.example"]})
+        news = approved({"profile": "private", "origins": ["https://c.example"]})
+        self.assertEqual(
+            [(g.kind, g.status) for g in self.store.grants(task)],
+            [
+                ("tabs", "approved"),
+                ("profile", "approved"),
+                ("private", "approved"),
+                ("private", "approved"),
+            ],
+        )
+        # Widening one ends only that one.
+        wider = approved(
+            {"profile": "private", "origins": ["https://b.example"], "actions": []},
+            widens=wiki.grant_id,
+        )
+        statuses = {g.grant_id: g.status for g in self.store.grants(task)}
+        self.assertEqual(statuses[wiki.grant_id], "ended")
+        self.assertEqual(
+            {statuses[g.grant_id] for g in (tabs, signed_in, news, wider)},
+            {"approved"},
+        )
+        (ended,) = [e for e in self.store.events(task) if e.kind == "grant.ended"]
+        self.assertEqual(
+            ended.payload, {"grant_id": wiki.grant_id, "reason": "widened"}
+        )
+        # Only an approved grant of the same kind can be widened.
+        with self.assertRaises(ValueError):
+            self.store.request_grant(
+                task,
+                {"profile": "private", "origins": ["https://a.example"]},
+                widens=tabs.grant_id,
+            )
+
+    def test_schema_21_grants_get_their_kind(self):
         task = self.store.create("Schema 21 grants").task_id
         tabs = self.store.request_grant(
-            task, {"profile": "existing:work", "origins": ["https://a.example"]}
+            task,
+            {
+                "profile": "existing:work",
+                "origins": ["https://a.example"],
+                "actions": ["live", "read"],
+            },
         )
         self.store.approve_with_rule(task, tabs.grant_id, "fixture")
         pending = self.store.request_grant(
-            task, {"profile": "private", "origins": ["https://b.example"]}
+            task, {"profile": "existing:work", "origins": ["https://b.example"]}
         )
         self.store.close()
         with sqlite3.connect(self.path) as connection:
-            connection.execute("DROP INDEX grants_one_approved_per_slot")
-            connection.execute("ALTER TABLE grants DROP COLUMN slot")
+            connection.execute("DROP INDEX grants_by_task")
+            connection.execute("ALTER TABLE grants DROP COLUMN kind")
+            connection.execute("ALTER TABLE grants DROP COLUMN widens")
             connection.execute(
                 "CREATE UNIQUE INDEX grants_one_approved_per_task ON grants(task_id) "
                 "WHERE status = 'approved'"
@@ -261,13 +280,12 @@ class TaskStoreTests(unittest.TestCase):
             connection.execute("PRAGMA user_version=21")
         self.store = TaskStore(self.path)
         self.assertEqual(
-            [(g.grant_id, g.slot) for g in self.store.grants(task)],
-            [(tabs.grant_id, "tabs"), (pending.grant_id, "private")],
+            [(g.grant_id, g.kind, g.widens) for g in self.store.grants(task)],
+            [(tabs.grant_id, "tabs", ""), (pending.grant_id, "profile", "")],
         )
         indexes = {
             row[1] for row in self.store._db.execute("PRAGMA index_list(grants)")
         }
-        self.assertIn("grants_one_approved_per_slot", indexes)
         self.assertNotIn("grants_one_approved_per_task", indexes)
         self.assertEqual(
             self.store._db.execute("PRAGMA user_version").fetchone()[0], 22

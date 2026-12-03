@@ -396,16 +396,29 @@ Grant errors report stable codes, maintained explanations and a field when known
 such as `invalid_scope` / `origins` or `invalid_app_scope` /
 `connector_permissions`. They never echo arbitrary exceptions, submitted secrets
 or storage paths. Exact repeated requests return the existing pending/approved
-grant. A chat holds up to two approved grants side by side, each with its own
-scope, limits, expiry and revocation: one for the person's own signed-in
-profile (the tabs they hand over and that profile's pages) and one for
-everything else (private windows, the chat's files, apps and code). A
-different scope of the same kind can request replacement while the old grant
-remains usable; approval atomically ends the old grant of that kind and closes
-its task sessions, and the other grant and its pages carry on. Reopen/adopt
-pages after replacement. A different pending request must finish before
-another can be queued. The task database migrates to schema 22 (each grant
-records which of the two it is; earlier grants are sorted by their profile).
+grant. A chat holds several grants at once, each as narrow as what was asked
+and each with its own sites, kind, actions, limits, expiry and revocation
+(`services/chat_grants.py`). There are three kinds: **your tabs** (the tabs
+you hand over, one grant for them all), **your profile** (pages the agent
+opens itself in your signed-in profile) and **private** (a private window,
+and the chat's files, apps and code). A request the chat's grants already
+allow returns that grant and asks nobody. A request of the same kind for the
+exact same sites (and network reach) widens that grant: the popup says "It
+adds to what it already may do there", and once approved its pages keep going
+under the wider scope with fresh time and budgets (the old record ends as
+`widened`). Anything else (other sites, another kind) is a grant of its own
+beside the others; nothing replaces a grant or closes its pages any more. A
+chat holds at most six grants besides your tabs (each keeps its own pages
+open, and pages use memory): a seventh is refused with `grant_limit`, in
+plain words, until the person revokes one. A page works under the grant it
+was opened with (`session.open` takes a `grant_id`, else the chat's latest
+for that profile) and goes only to that grant's sites; an action that names
+no page (notes, files, apps) uses the narrowest grant that allows it. Approvals
+→ Steps says which: "Opened a private window, under its access to
+wikipedia.org", "Used its access to save notes and drafts". A different
+pending request must finish before another can be queued. The task database
+migrates to schema 22 (each grant records its kind and the grant it widens;
+earlier grants get their kind from their profile).
 Migrations only go forward, and Steed first copies an older database aside,
 beside it (`tasks.sqlite.schema21.bak`, private to you, kept as it was before
 any change); if it can't make the copy it changes nothing and says so. A
@@ -484,17 +497,12 @@ message from the sidebar starts with a line saying so ("[Steed: the person
 handed you control of this tab…]", with each tab's title and address and
 whether it may press buttons), and with another when they are taken back, so
 it works in those tabs instead of opening a private window. While it holds
-them it can still read other sites in a private window of its own: a chat
-holds the tab grant and a private-window grant side by side (round 12/13 had
-one per chat, so a private read beside held tabs meant giving them back, in a
-popup saying "Codex stops using your tab"). The private window asks or not as
-anywhere else (Read public sites reads public sites without asking), and
-**Take back tab**, the tab's expiry or revoking the tab's grant end only the
-tab's part. Only other access in the person's own profile takes the tabs'
-place: that always asks, even where the mode would not, in one popup that
-says the tab comes back to them ("Codex stops using your tab “best hiking
-boots”: it comes back to you"); refused, the tabs stay the agent's; allowed,
-they come back and the chat says why (only YOLO answers it without asking).
+them it can still read other sites in a private window of its own, or other
+sites in your profile: each is a grant of its own beside the tabs' (round
+12/13 had one per chat, so a private read beside held tabs meant giving them
+back, in a popup saying "Codex stops using your tab"; that popup is gone).
+Each asks or not as anywhere else, and **Take back tab**, the tab's expiry or
+revoking the tab's grant end only the tabs' part.
 `steed_browser_context` reports them as `controlled_tabs`, and a control request for them is approved at
 once with the existing grant, without a second popup. A popup already open when
 they were handed over still applies its own **Buttons and forms** choice. A chat
@@ -609,9 +617,8 @@ process. Local access is off when the browser starts.
    polls `steed_grant_list` for the decision, then opens a session with the exact
    approved profile. You can keep browsing on that same profile.
 6. Revoke/cancel through **Agents → Approvals**, or disable local agent
-   access to cancel connected tasks. Revoking one of a chat's two grants (its
-   tabs', or its private window's) ends that one and its pages; revoking the
-   last cancels the task. Closing the adapter cancels its unfinished
+   access to cancel connected tasks. Revoking one of a chat's grants ends that
+   one and its pages only; revoking the last cancels the task. Closing the adapter cancels its unfinished
    task. Use `steed_task_finish` after completing a workflow.
    The same connection can then start another task; it receives a new identity
    and must request fresh permissions. An active task cannot be replaced.
@@ -1488,8 +1495,8 @@ preserves that task page.
    "Open a website first". Anything that goes wrong is said in plain words.
 3. **Give control** (then **Cancel**) is the approval; no second permission screen follows.
    The chat's earlier access to your tabs is replaced by a fresh scope (its
-   pages close); a private window it holds stays open beside them. Resolve any
-   pending permission request first. Giving a tab the task
+   pages close); its other grants (private windows, pages in your profile)
+   stay as they are. Resolve any pending permission request first. Giving a tab the task
    already has, with the same choice, changes nothing.
 
 With **You press buttons and send forms yourself** (the same words in the

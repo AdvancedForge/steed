@@ -165,7 +165,7 @@ class LiveTabs:
             service._discard_sessions(task_id, ended=live)
             service._grants.remove(task_id, live[0])
             service.store.resolve_grant(task_id, live[0], "ended", reason="replaced")
-        record = service._request_grant(task_id, scope.payload())
+        record = service._request_grant(task_id, scope.payload(), kind=TABS)
         for view in views:
             view.browser_window._bind_live_tasks(service)
         for view in views:
@@ -243,8 +243,8 @@ class LiveTabs:
             + ("it" if len(held) == 1 else "them")
             + ": browser.tabs gives each one's session (session.adopt if it has "
             "none); you can follow links on the same sites. No grant request is "
-            "needed for them. For other sites, a private window (grant.request "
-            "with profile='private') sits beside them: you keep the tabs. "
+            "needed for them. Other access (a private window, or other sites in "
+            "their profile) is a grant of its own beside them: you keep the tabs. "
             + (
                 "You may press buttons and send forms."
                 if presses
@@ -333,7 +333,7 @@ class LiveTabs:
         if existing is not None:
             service._owned(task_id, existing)
             return service.backend.inspect(existing)
-        grant = service._authorize(task_id, "live", profile=profile)
+        grant = service._authorize(task_id, "live", slot=TABS, profile=profile)
         if service._session_count(task_id, grant) >= grant.scope.max_sessions:
             raise TaskPermissionError("session_budget_exceeded")
         snapshot = service.backend.adopt_session(

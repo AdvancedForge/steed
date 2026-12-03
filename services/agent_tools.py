@@ -788,7 +788,7 @@ TOOLS = (
     ),
     tool(
         "grant.request",
-        "Request reviewed access. Exact repeats return the same grant. A changed scope requests replacement; old sessions close only once the replacement is approved. A private-window grant (profile=private) and one for the person's own tabs are held side by side: asking for a private window for other sites keeps the tabs they handed you. Poll grant.list. Minimal browser scope: origins=[https://example.com], profile=private, actions=[navigate,inspect,read,attach,live]. Hostname network access is inferred and reviewed.",
+        "Request reviewed access, as narrow as the work needs. A chat holds several grants at once (up to 6, besides tabs the person hands you), each with its own sites, profile, actions and limits; the person may revoke any one. A request already allowed returns that grant. The same profile and exact same origins widens that grant (its pages keep going); other sites or another profile add a grant of their own. Poll grant.list. Minimal browser scope: origins=[https://example.com], profile=private, actions=[navigate,inspect,read,attach,live]. Hostname network access is inferred and reviewed.",
         {"scope": SCOPE},
         ("scope",),
     ),
@@ -841,8 +841,12 @@ TOOLS = (
     ),
     tool(
         "session.open",
-        "Open a task page after approval using the exact granted profile. profile=private creates isolated off-the-record storage. mode=live runs normal JavaScript/background traffic with live/read approval. Omitted mode uses live when the grant includes live, otherwise restricted. Explicit mode=restricted disables website scripts. Show it with session.watch before screenshots.",
-        {"profile": string(140), "mode": {**string(), "enum": ["restricted", "live"]}},
+        "Open a task page after approval using the exact granted profile. profile=private creates isolated off-the-record storage. The page works under one grant: grant_id (from grant.request or grant.list) picks which, else the latest for that profile; it goes only to that grant's sites. mode=live runs normal JavaScript/background traffic with live/read approval. Omitted mode uses live when the grant includes live, otherwise restricted. Explicit mode=restricted disables website scripts. Show it with session.watch before screenshots.",
+        {
+            "profile": string(140),
+            "mode": {**string(), "enum": ["restricted", "live"]},
+            "grant_id": string(64),
+        },
     ),
     tool(
         "session.navigate",

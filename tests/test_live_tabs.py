@@ -1046,15 +1046,16 @@ class LiveTabsTests(unittest.TestCase):
             "you keep the tabs", self.service.live_tabs.handover_note(task, set())
         )
 
-    def test_other_signed_in_access_beside_your_tab_says_the_tab_comes_back(self):
-        # Access in your own profile takes the place of the tabs you handed
-        # over: that one still asks, saying so.
+    def test_other_signed_in_access_sits_beside_your_tab(self):
+        # Rounds 12-14: access in your own profile took the place of the tabs
+        # you handed over ("The agent stops using your tab"). Now it is a
+        # grant of its own, beside them.
         from PyQt6.QtWidgets import QLabel
 
         from ui.task_approval import TaskApprovalDialog
 
         window, view = self.window()
-        task, grant, _ = self.share(window)
+        task, grant, tab = self.share(window)
         scope = {
             "origins": ["https://example.org"],
             "profile": "existing:work",
@@ -1062,23 +1063,23 @@ class LiveTabsTests(unittest.TestCase):
         }
         asked = self.command("grant.request", task_id=task, scope=scope)
         self.assertEqual(asked.status, "requested")
+        self.assertEqual(asked.kind, "profile")
         dialog = TaskApprovalDialog(self.service, self.service.store.get(task), asked)
         try:
             said = " ".join(label.text() for label in dialog.findChildren(QLabel))
-            self.assertIn(
-                ". The agent stops using your tab “" + view.title()[:60] + "”: it "
-                "comes back to you.",
-                said,
-            )
+            self.assertNotIn("stops using", said)
         finally:
             dialog.deleteLater()
         self.service.approve_grant(task, asked.grant_id)
-        self.assertIsNone(self.service.backend.live_session(view))
-        (returned,) = self.service.store.recent_events(
-            task, limit=1, kinds=("session.live_returned",)
+        self.assertEqual(self.service.backend.live_session(view), tab)
+        self.assertEqual(
+            {g.grant_id: (g.kind, g.status) for g in self.service.store.grants(task)},
+            {
+                grant.grant_id: ("tabs", "approved"),
+                asked.grant_id: ("profile", "approved"),
+            },
         )
-        self.assertEqual(returned.payload["reason"], "replaced")
-        self.assertEqual(self.service.store.grant(task, grant.grant_id).status, "ended")
+        self.assertEqual(self.title(task, tab), "Live fixture")
 
     def test_each_of_a_chats_grants_is_revoked_on_its_own(self):
         window, view = self.window()
@@ -1828,7 +1829,9 @@ class LiveTabsTests(unittest.TestCase):
         )
         request = window.delegate_tabs(task)
         self.assertEqual(request.status, "requested")
-        self.assertNotIn(page_session.session_id, self.service._sessions)
+        # The page it opened in your profile stays: your tabs are a grant of
+        # their own, beside it.
+        self.assertIn(page_session.session_id, self.service._sessions)
         self.assertIsNone(self.service.backend.live_session(view))
         self.service.deny_grant(task, request.grant_id)
         self.assertFalse(window.live_bar.isVisible())

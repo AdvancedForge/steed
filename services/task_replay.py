@@ -53,6 +53,9 @@ STEPS = {
     "permission.denied": "Was refused: {reason}",
     "agents.paused": "Agents were paused",
     "download.finished": "Downloaded a file",
+    # A chat holds several grants: which one an action used, when several
+    # would have done (TaskServices._grant_for).
+    "grant.chosen": "Used its access to {access}",
 }
 # After these, the page is photographed (when pictures are on).
 # No picture while a filled password or card field is showing.
@@ -113,14 +116,21 @@ def describe(event, operations, *, site="", private=False):
         return None
     url = _plain_url(payload.get("url"))
     if event.kind == "session.opened":
+        # Under which of its grants (a chat holds several).
+        under = _words(payload.get("under"))
+        under = f", under its access to {under}" if under else ""
         if not url:
             # A new page, blank until it goes somewhere ("Went to" follows).
-            return "Opened a private window" if private else "Opened a new page"
+            return (
+                "Opened a private window" if private else "Opened a new page"
+            ) + under
         url = urlsplit(url)._replace(path="", query="", fragment="").geturl()
+        return template.format(url=_words(url) or "a page") + under
     host = (urlsplit(site).hostname or "") if site else ""
     return template.format(
         url=_words(url) or "a page",
         reason=_words(payload.get("reason")) or "no reason given",
+        access=_words(payload.get("access")) or "what it was given",
         site=_words(host or url) or "a page",
         on=f" on {host}" if host else "",
     )

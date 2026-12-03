@@ -30,7 +30,9 @@ class AgentPagesTests(unittest.TestCase):
                 "origins": [self.origin],
                 "profile": "private",
                 "allow_private_network": True,
-                "max_sessions": count,
+                # Room for a page it may have open already (a request for
+                # the same sites widens that grant).
+                "max_sessions": count + 1,
                 "actions": ["navigate", "inspect", "read", "attach", "live"],
             },
         )

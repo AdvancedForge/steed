@@ -68,15 +68,19 @@ class TaskGrant:
     status: str
     created_at: str
     expires_at: str
-    # "tabs" (the person's signed-in profile) or "private" (the rest): a chat
-    # holds one approved grant in each (services/chat_grants).
-    slot: str = "private"
+    # "private", "profile" or "tabs" (services/chat_grants): a chat holds
+    # several grants at once, each of one kind.
+    kind: str = "private"
+    # The grant this request widens (same kind, same sites), or "".
+    widens: str = ""
 
 
-def scope_slot(scope):
-    """The slot a requested scope fills (services/chat_grants.grant_slot)."""
-    profile = scope.get("profile", "private") if isinstance(scope, dict) else ""
-    return "private" if profile == "private" else "tabs"
+def scope_kind(scope):
+    """The kind of grant a scope from before schema 22 was: a private
+    window's, your tabs' (live in your profile) or your profile's."""
+    if not isinstance(scope, dict) or scope.get("profile", "private") == "private":
+        return "private"
+    return "tabs" if "live" in (scope.get("actions") or ()) else "profile"
 
 
 def timestamp() -> str:
@@ -166,27 +170,31 @@ class TaskStore:
                         "ALTER TABLE worker_runs ADD COLUMN environment_sha256 TEXT NOT NULL DEFAULT ''"
                     )
                     self._db.execute("DROP TABLE IF EXISTS worker_package_approvals")
-            # Schema 22: a chat holds an approved grant for the person's tabs
-            # and one for a private window side by side, one in each slot
-            # (round 15), instead of one in all.
+            # Schema 22: a chat holds several grants at once, each of a kind
+            # (round 15), instead of one approved grant in all; a request
+            # may widen a grant of the same kind for the same sites.
             columns = {row[1] for row in self._db.execute("PRAGMA table_info(grants)")}
-            if columns and "slot" not in columns:
+            if columns and "kind" not in columns:
                 self._db.execute(
-                    "ALTER TABLE grants ADD COLUMN slot TEXT NOT NULL DEFAULT 'private' "
-                    "CHECK(slot IN ('private', 'tabs'))"
+                    "ALTER TABLE grants ADD COLUMN kind TEXT NOT NULL DEFAULT 'private' "
+                    "CHECK(kind IN ('private', 'profile', 'tabs'))"
                 )
                 for grant_id, scope in self._db.execute(
                     "SELECT grant_id, scope FROM grants"
                 ).fetchall():
                     try:
-                        slot = scope_slot(json.loads(scope))
+                        kind = scope_kind(json.loads(scope))
                     except ValueError:
-                        slot = "private"
-                    if slot != "private":
+                        kind = "private"
+                    if kind != "private":
                         self._db.execute(
-                            "UPDATE grants SET slot = ? WHERE grant_id = ?",
-                            (slot, grant_id),
+                            "UPDATE grants SET kind = ? WHERE grant_id = ?",
+                            (kind, grant_id),
                         )
+            if columns and "widens" not in columns:
+                self._db.execute(
+                    "ALTER TABLE grants ADD COLUMN widens TEXT NOT NULL DEFAULT ''"
+                )
             self._db.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS tasks (
@@ -222,15 +230,17 @@ class TaskStore:
                         'exhausted', 'ended')),
                     created_at TEXT NOT NULL,
                     expires_at TEXT NOT NULL DEFAULT '',
-                    slot TEXT NOT NULL DEFAULT 'private'
-                        CHECK(slot IN ('private', 'tabs'))
+                    kind TEXT NOT NULL DEFAULT 'private'
+                        CHECK(kind IN ('private', 'profile', 'tabs')),
+                    widens TEXT NOT NULL DEFAULT ''
                 );
                 DROP INDEX IF EXISTS grants_one_live_per_task;
                 DROP INDEX IF EXISTS grants_one_approved_per_task;
+                DROP INDEX IF EXISTS grants_one_approved_per_slot;
                 CREATE UNIQUE INDEX IF NOT EXISTS grants_one_requested_per_task
                     ON grants(task_id) WHERE status = 'requested';
-                CREATE UNIQUE INDEX IF NOT EXISTS grants_one_approved_per_slot
-                    ON grants(task_id, slot) WHERE status = 'approved';
+                CREATE INDEX IF NOT EXISTS grants_by_task
+                    ON grants(task_id, status);
                 CREATE TABLE IF NOT EXISTS artifacts (
                     artifact_id TEXT PRIMARY KEY,
                     task_id TEXT NOT NULL REFERENCES tasks(task_id),
@@ -319,26 +329,40 @@ class TaskStore:
             self._append(task_id, "task.created", {})
         return self.get(task_id)
 
-    def request_grant(self, task_id, scope) -> TaskGrant:
+    def request_grant(self, task_id, scope, *, kind=None, widens="") -> TaskGrant:
+        """A pending grant of a kind (services/chat_grants; by default from
+        its profile), or one widening the approved grant widens (same kind,
+        same sites)."""
         if self.get(task_id).status not in ACTIVE_STATUSES:
             raise ValueError("Task is no longer active")
         if any(grant.status == "requested" for grant in self.grants(task_id)):
             raise ValueError("This task already has a pending or approved grant")
+        kind = kind or scope_kind(scope)
+        if kind not in ("private", "profile", "tabs"):
+            raise ValueError("Unknown kind of grant")
+        if widens:
+            target = self.grant(task_id, widens)
+            if target.status != "approved" or target.kind != kind:
+                raise ValueError("Only an approved grant of the same kind widens")
         grant_id = uuid4().hex
         with self._db:
             self._db.execute(
-                "INSERT INTO grants(grant_id, task_id, scope, status, created_at, slot) "
-                "VALUES (?, ?, ?, 'requested', ?, ?)",
+                "INSERT INTO grants(grant_id, task_id, scope, status, created_at, "
+                "kind, widens) VALUES (?, ?, ?, 'requested', ?, ?, ?)",
                 (
                     grant_id,
                     task_id,
                     json.dumps(scope, sort_keys=True, allow_nan=False),
                     timestamp(),
-                    scope_slot(scope),
+                    kind,
+                    widens,
                 ),
             )
             self._append(
-                task_id, "grant.requested", {"grant_id": grant_id, "scope": scope}
+                task_id,
+                "grant.requested",
+                {"grant_id": grant_id, "scope": scope, "kind": kind}
+                | ({"widens": widens} if widens else {}),
             )
         return self.grant(task_id, grant_id)
 
@@ -352,6 +376,7 @@ class TaskStore:
             raise KeyError("Grant does not belong to this task")
         values = dict(row)
         values["scope"] = json.loads(values["scope"])
+        values.pop("slot", None)  # An earlier build of schema 22's, unused.
         return TaskGrant(**values)
 
     def grants(self, task_id=None) -> list[TaskGrant]:
@@ -449,11 +474,12 @@ class TaskStore:
                 r.rule_id == rule_id for r in self.approval_rules()
             ):
                 raise ValueError("Saved approval is no longer available")
-            # Only the grant in its own slot: a private window leaves the
-            # tabs you handed over with the chat, and the other way round.
-            for previous in self.grants(task_id):
-                if previous.status == "approved" and previous.slot == grant.slot:
-                    self._resolve_grant(previous, "ended", reason="replaced")
+            # A chat's other grants stay as they are; a request that widens
+            # one takes its place (its pages go on under the wider scope).
+            if grant.widens:
+                previous = self.grant(task_id, grant.widens)
+                if previous.status == "approved":
+                    self._resolve_grant(previous, "ended", reason="widened")
             self._resolve_grant(
                 grant,
                 "approved",
