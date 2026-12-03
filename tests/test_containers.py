@@ -676,3 +676,62 @@ class SiteRuleTests(WindowHarness):
             window._show_site_menu()
         names = [a.text() for a in shown[-1].actions()]
         self.assertIn("Always open in container", names)
+
+
+class ContainerPolicyTests(WindowHarness):
+    """What the ad blocker, user scripts, site settings, extensions and agents
+    do in a container."""
+
+    def test_the_ad_blocker_and_your_user_scripts_run_in_containers(self):
+        work = self.open("/echo", "work")
+        engine = work.page().profile()
+        self.assertIsNotNone(getattr(engine, "adblock_interceptor", None))
+        scripts = self.registry.user_scripts("global")
+        scripts.save({"name": "Tint", "sites": "127.0.0.1", "css": "p{color:red}"})
+        own = {
+            s.name()
+            for s in self.window.profile_manager.current_profile.scripts().toList()
+        }
+        inside = {s.name() for s in engine.scripts().toList()}
+        tint = {name for name in own if name.startswith("steed-user")}
+        self.assertTrue(tint)
+        self.assertLessEqual(tint, inside)
+        # Password and passkey capture too: the profile's vault serves them.
+        self.assertIn("steed-password-capture", inside)
+        self.assertIn("steed-passkeys", inside)
+
+    def test_extensions_stay_with_the_profiles_own_tabs(self):
+        work = self.open("/echo", "work")
+        engine = work.page().profile()
+        attached = [p for p, _ in self.registry.extensions.profiles.values()]
+        self.assertNotIn(engine, attached)
+        self.assertIsNone(getattr(engine, "steed_rules", None))
+
+    def test_a_sites_third_party_cookie_choice_reaches_its_containers(self):
+        from browser import webengine
+
+        work = self.open("/echo", "work")
+        engine = work.page().profile()
+        calls = []
+        with patch.object(
+            webengine,
+            "block_third_party_cookies",
+            side_effect=lambda *a: calls.append(a),
+        ):
+            self.registry.site_settings("global").set(
+                "example.com", "third_party_cookies", "allow"
+            )
+        self.assertIn(engine, [call[0] for call in calls])
+
+    def test_container_tabs_are_not_handed_to_agents(self):
+        from services import live_tabs
+
+        work = self.open("/echo", "work")
+        plain = self.open("/echo")
+        self.titled(plain, "cookie none")
+        self.titled(work, "cookie none")
+        self.assertFalse(live_tabs.is_website(work))
+        self.assertTrue(live_tabs.is_website(plain))
+        self.window._switch_tab(self.window.tabs.index(work))
+        self.assertIsNone(self.window._give_tab_control())
+        self.assertIn("not handed to agents", self.window.status_bar.currentMessage())

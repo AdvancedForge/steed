@@ -4891,6 +4891,15 @@ class BrowserWindow(QMainWindow):
             self.status_bar.showMessage("Agents are not available in incognito.", 5000)
             return None
         tab = self._current_browser_tab()
+        if tab is not None and tab.container:
+            # Its sign-ins stay apart from agents (browser/containers.py).
+            self.status_bar.showMessage(
+                "Tabs in a container are not handed to agents. To hand this one "
+                "over, right-click its tab: Containers → Reopen in container → "
+                "No container.",
+                8000,
+            )
+            return None
         if tab is None or tab.url().scheme() not in ("http", "https"):
             self.status_bar.showMessage(
                 "Open a website first: Give tab control hands the tab in front to "
