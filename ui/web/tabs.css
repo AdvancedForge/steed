@@ -214,6 +214,11 @@ button:hover:enabled { background: none; border-color: transparent; }
 .vertical .new-tab:hover:enabled .plus { border-color: var(--tab-accent); color: var(--tab-accent); }
 .new-tab:hover:enabled { background: var(--soft); color: var(--ink); }
 .tab.dragging { opacity: .45; }
+/* Scrolled past its first tabs, a group's chip stays at the edge (tabs.js
+   stickChips), drawn over the tabs passing under it on the strip's colour. */
+.group-chip.stuck { position: relative; z-index: 3; background: linear-gradient(color-mix(in srgb, var(--group) 20%, transparent),
+  color-mix(in srgb, var(--group) 20%, transparent)), var(--strip-bg); }
+.vertical .group-chip.stuck { background: var(--strip-bg); }
 .group-chip.drop-into { outline: 2px solid var(--tab-accent); outline-offset: 2px; }
 .tab.drop-before::before, .tab.drop-after::before { content: ""; position: absolute; background: var(--tab-accent); border-radius: 2px; }
 .horizontal .tab.drop-before::before { left: -2px; top: 4px; bottom: 4px; width: 3px; border: 0; height: auto; }

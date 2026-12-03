@@ -253,6 +253,28 @@ function groupChip(name, color, members, collapsed) {
 
 function vertical() { return ["left", "right"].includes(state.appearance.position); }
 
+// A group's chip stays at the edge of the scrolled tabs while its tabs pass
+// under it, as in Chrome, and goes with the group's last tab (it scrolled
+// away with the row, leaving the group's tabs unnamed).
+function stickChips() {
+  const list = $("tabs");
+  if (!state) return;
+  const side = vertical();
+  const edge = side ? list.scrollTop : list.scrollLeft;
+  for (const chip of list.querySelectorAll(".group-chip")) {
+    let last = chip;
+    for (let node = chip.nextElementSibling; node?.classList.contains("tab")
+      && node.dataset.group === chip.dataset.group; node = node.nextElementSibling) last = node;
+    const from = side ? chip.offsetTop : chip.offsetLeft;
+    const size = side ? chip.offsetHeight : chip.offsetWidth;
+    const end = side ? last.offsetTop + last.offsetHeight : last.offsetLeft + last.offsetWidth;
+    const shift = Math.max(0, Math.min(edge - from, end - from - size));
+    chip.classList.toggle("stuck", shift > 0);
+    const moved = shift > 0 ? `translate${side ? "Y" : "X"}(${Math.round(shift)}px)` : "";
+    if (chip.style.transform !== moved) chip.style.transform = moved;
+  }
+}
+
 // The glass bottom line opens under the current tab, between its side outlines.
 function placeGap() {
   const tab = document.querySelector(".tab.active");
@@ -377,6 +399,7 @@ function render(next) {
   $("count").textContent = `${next.tabs.length} tab${next.tabs.length === 1 ? "" : "s"}`;
   if (vertical()) list.scrollTop = scroll; else list.scrollLeft = scroll;
   overflow();
+  stickChips();
   placeGap();
   const active = list.querySelector(".tab.active");
   if (active && !dragged && active.dataset.id !== shownActive) {
@@ -528,6 +551,8 @@ $("scroll-back").addEventListener("click", () => scrollTabs(-1));
 $("scroll-forward").addEventListener("click", () => scrollTabs(1));
 $("all-tabs").addEventListener("click", () => command("list"));
 $("tabs").addEventListener("scroll", overflow);
+$("tabs").addEventListener("scroll", stickChips);
+addEventListener("resize", stickChips);
 // When the strip gets its size (it is first drawn before it has one, as on
 // a restart) and once new tabs have grown in (Lumen): measure again, the lit
 // capsule too, which otherwise stayed where it was first measured, between
