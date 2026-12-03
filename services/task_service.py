@@ -108,8 +108,8 @@ class TaskService(QObject):
     # An agent's call through its connection was answered (task id, command,
     # refusal code; "" when it was done): a chat's runaway guard counts them.
     call_answered = pyqtSignal(str, str, str)
-    # A chat's agent opened a private window of its own (task id, session id):
-    # ui/agent_pages may show it as a tab you watch.
+    # A chat's agent opened a page of its own (task id, session id), in a
+    # private window or your profile: ui/agent_pages may show it as a tab.
     page_opened = pyqtSignal(str, str)
 
     def __init__(
@@ -2692,26 +2692,38 @@ class TaskService(QObject):
             raise
         self._sessions[snapshot.session_id] = task_id
         self.changed.emit()
-        if profile == "private":
-            self.page_opened.emit(task_id, snapshot.session_id)
+        # A page of its own (private, or in your profile): ui/agent_pages may
+        # show it as a tab you watch.
+        self.page_opened.emit(task_id, snapshot.session_id)
         return snapshot
 
     def watch_view(self, task_id, session_id):
         """Trusted UI, never an agent command: a view of one of a chat's own
-        pages in a private window, for you to watch as a tab (ui/agent_pages),
-        read-only until you take over. Showing it gives the agent nothing:
-        the page stays in its private window, with none of your sign-ins."""
+        pages, in a private window or in your signed-in profile, for you to
+        watch as a tab (ui/agent_pages), read-only until you take over.
+        Showing it gives the agent nothing: the page stays where it is (a
+        private window, with none of your sign-ins, or your own profile).
+        Tabs you handed over are already yours to see."""
         require_owner_thread(self)
         self._usable()
         self._owned(task_id, session_id, allow_user=True)
         live = self.session_grant(task_id, session_id)
         if (
             live is None
-            or live[1].scope.profile != "private"
+            or self._grants.kind(live[0]) == TABS
             or self.backend.live_view(session_id) is not None
         ):
-            raise ValueError("Only an agent's own private pages show as tabs")
+            raise ValueError("Only an agent's own pages show as tabs")
         return self.backend.attach_view(session_id, trusted=True)
+
+    def page_profile(self, task_id, session_id):
+        """The profile a chat's page is in: "private", or its signed-in
+        profile's name ("work"), or "" when it isn't the chat's."""
+        live = self.session_grant(task_id, session_id)
+        if live is None:
+            return ""
+        profile = live[1].scope.profile
+        return profile if profile == "private" else profile.removeprefix("existing:")
 
     def _session_changed(self, snapshot):
         if self._closed or self.failure or snapshot.session_id not in self._sessions:

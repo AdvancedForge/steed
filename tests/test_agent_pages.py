@@ -165,6 +165,57 @@ class AgentPagesTests(unittest.TestCase):
         config.set("agent_pages_most", 40)
         self.assertEqual(agent_pages.most(config), agent_pages.MOST_DEFAULT)
 
+    def test_a_page_in_your_profile_is_a_watchable_tab_of_that_profile_only(self):
+        from browser.browser_window import BrowserWindow
+
+        window, _ = self.window()
+        task = self.task()
+        record = self.command(
+            "grant.request",
+            task_id=task,
+            scope={
+                "origins": [self.origin],
+                "profile": "existing:work",
+                "allow_private_network": True,
+                "actions": ["navigate", "inspect", "read", "attach"],
+            },
+        )
+        self.service.approve_grant(task, record.grant_id)
+        self.page_fixtures["/signed"] = (
+            b"<html><title>Signed-in fixture</title><body>Yours</body></html>"
+        )
+        session = self.command(
+            "session.open", task_id=task, profile="existing:work"
+        ).session_id
+        self.command(
+            "session.navigate",
+            task_id=task,
+            session_id=session,
+            url=self.origin + "/signed",
+        )
+        self.wait_for(lambda: self.service.backend.inspect(session).load_success)
+        # The chat's line offers it too.
+        window._toggle_agent_sidebar(True)
+        window.agent_sidebar._task_id = task
+        (note,) = window.agent_sidebar._reads_out_of_sight(task, "Codex", [])
+        self.assertEqual(note["watch"], session)
+        # Never in another profile's window.
+        other = BrowserWindow()
+        self.windows.append(other)
+        with self.assertRaises(ValueError):
+            agent_pages.show(other, task, session)
+        tab = agent_pages.show(window, task, session)
+        panel = tab.agent_page
+        self.assertEqual(tab.title(), "Signed-in fixture")
+        self.assertEqual(
+            panel.label.text(),
+            "The agent's page · your work profile, with your sign-ins · its "
+            "scripts are off",
+        )
+        # Its scripts are off: watch-only, no take over.
+        self.assertFalse(panel.take_button.isVisibleTo(panel))
+        self.assertTrue(panel.view.input_shield.enabled)
+
     def test_the_agents_watch_brings_its_tab_to_the_front(self):
         window, _ = self.window()
         task = self.task()

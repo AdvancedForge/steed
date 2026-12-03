@@ -2061,7 +2061,7 @@ class AgentSidebar(QDockWidget):
             }
             if (
                 offered
-                and windows == {"private"}
+                and windows <= {"private", "own"}
                 and session is not None
                 and self.service._sessions.get(session) == task_id
             ):

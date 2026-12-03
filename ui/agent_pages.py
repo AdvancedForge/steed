@@ -116,6 +116,8 @@ class AgentPagePanel(QWidget):
         self.tab = None
         self._ended = False
         self.setObjectName("AgentPage")
+        # "private", or the signed-in profile it is in ("work").
+        self.profile = service.page_profile(task_id, session_id)
         self.view = service.watch_view(task_id, session_id)
         self.view.setParent(self)
         self.view.show()
@@ -217,8 +219,13 @@ class AgentPagePanel(QWidget):
             words = self.handoff_text + f" Give it back to {self.who} when you're done."
         elif owned:
             words = f"You have {self.who}'s page · it waits until you give it back"
-        else:
+        elif self.profile == "private":
             words = f"{self.name}'s page · a private window, none of your sign-ins"
+        else:
+            words = (
+                f"{self.name}'s page · your {self.profile} profile, with your "
+                "sign-ins" + ("" if self.live() else " · its scripts are off")
+            )
         self.label.setText(words)
         mine = self.service._watchers.get(self.session_id) is self
         self.take_button.setVisible(not owned and mine and self.live())
@@ -341,6 +348,13 @@ def show(window, task_id, session_id, *, background=False):
             panel.reveal()
         return panel.tab
     service = window.profile_manager.registry.tasks
+    profile = service.page_profile(task_id, session_id)
+    if profile not in ("private", window.profile_manager.current_profile_name):
+        # A page in your signed-in profile shows only among that profile's
+        # tabs, never in another profile's window.
+        raise ValueError(
+            f"Its page is in your {profile} profile: show it from a {profile} window."
+        )
     watcher = service._watchers.get(session_id)
     if watcher is not None and not sip.isdeleted(watcher):
         # Its watch window is open (session.watch): that, not a second view.

@@ -167,7 +167,12 @@ tab can't move to another window. Its tab closes when the agent closes the
 page, its access ends or the chat ends (closing the tab yourself leaves the
 agent its page), and a chat shows at most three at once, the oldest making
 room. The agent's own `session.watch` brings that tab to the front, and so
-does its request for your help there. **Settings → Agents → New chats → The
+does its request for your help there. Pages it opens in your signed-in
+profile (under a grant of that kind, not the tabs you handed over) show the
+same way, among that profile's tabs only (another profile's window refuses
+them): "Codex's page · your work profile, with your sign-ins", and when the
+page's scripts are off, "· its scripts are off", with no **Take over** (watch
+only; a page with scripts off isn't one you can use directly). **Settings → Agents → New chats → The
 agent's pages** chooses **Offer them in the chat** (the default: nothing
 joins your tabs unless you ask, as in Chrome and Firefox, where work done
 out of sight adds no tabs), **Show them as tabs as it works** (each private
