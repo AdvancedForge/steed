@@ -326,6 +326,14 @@ def actions(menus):
     return found
 
 
+def adopt(action, command):
+    """An action that joins a menu only later (as its menu fills): its id
+    and its label now."""
+    name(action, command)
+    action.setText(text(command))
+    return action
+
+
 def assign(menus):
     """Give every action in the menus its command's id, from the English
     label it was made with, and its label in the language Steed is shown

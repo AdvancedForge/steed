@@ -1,0 +1,293 @@
+"""Text in Steed's translated surfaces is marked for translation (browser/i18n.py,
+docs/translation.md): its menus, its command palette, Settings' headings and
+Welcome. Each is shown in a made-up language (en-XA) that brackets every
+marked text; anything plain wasn't marked, and fails here, by name. And the
+translation template (browser/locale/steed.pot) has every marked text."""
+
+import ast
+import re
+import tempfile
+import unittest
+from html.parser import HTMLParser
+from pathlib import Path
+from unittest.mock import patch
+
+from PyQt6.QtCore import QCoreApplication, QEvent
+from qt_test_support import application, keep_directory
+
+from browser import i18n
+
+ROOT = Path(__file__).resolve().parents[1]
+WEB = ROOT / "ui" / "web"
+# What is never translated: Steed's name.
+BRANDS = {"Steed"}
+
+
+def marked(text):
+    """Whether a text was shown through the made-up language (its brackets),
+    or has nothing to translate."""
+    text = text.strip()
+    return (
+        "[" in text
+        or "]" in text
+        or text in BRANDS
+        or not re.search(r"[A-Za-z]{2}", text)
+    )
+
+
+class Texts(HTMLParser):
+    """A page's text and its title, aria-label and placeholder attributes,
+    each with the tags around it."""
+
+    SKIP = ("script", "style", "svg", "kbd")
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.found, self.open = [], []
+
+    def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        self.open.append((tag, values))
+        for name in ("title", "aria-label", "placeholder"):
+            if values.get(name):
+                self.found.append((self.path() + f"@{name}", values[name]))
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        self.open.pop()
+
+    def handle_endtag(self, tag):
+        while self.open:
+            if self.open.pop()[0] == tag:
+                break
+
+    def handle_data(self, data):
+        if data.strip() and not any(tag in self.SKIP for tag, _ in self.open):
+            self.found.append((self.path(), data))
+
+    def path(self):
+        return " ".join(
+            tag + "".join("." + c for c in (values.get("class") or "").split()[:1])
+            for tag, values in self.open
+        )
+
+
+def texts(html):
+    parser = Texts()
+    parser.feed(html)
+    return parser.found
+
+
+def unmarked(found):
+    return [f"{where}: {text.strip()!r}" for where, text in found if not marked(text)]
+
+
+class TranslationGuardTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = application()
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        keep_directory(self.directory)
+        self.home = patch("pathlib.Path.home", return_value=Path(self.directory.name))
+        self.home.start()
+        i18n.use(i18n.PSEUDO_LONG)
+        self.windows = []
+
+    def tearDown(self):
+        for window in self.windows:
+            window.close()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        i18n.use(i18n.ENGLISH)
+        self.home.stop()
+
+    def test_every_menu_item_is_marked(self):
+        from browser.browser_window import BrowserWindow
+
+        window = BrowserWindow()
+        window.show()
+        self.windows.append(window)
+        # The lists that fill as they open, filled now.
+        window._fill_closed_windows_menu()
+        window._fill_workspaces_menu()
+        window._fill_saved_groups_menu()
+        window._fill_extensions_menu()
+        window._fill_profile_windows_menu()
+        window._profile_menu_showing()
+        found, seen = [], set()
+
+        def walk(menu, path):
+            for action in menu.actions():
+                if action.isSeparator():
+                    continue
+                if not action.property("steed_user_text"):
+                    found.append((path, action.text()))
+                sub = action.menu()
+                if sub is not None and id(sub) not in seen:
+                    seen.add(id(sub))
+                    walk(sub, f"{path} › {action.text()}")
+
+        for name, menu in window._layout_menus.items():
+            walk(menu, name)
+        walk(window.browser_menu, "☰")
+        self.assertGreater(len(found), 150)
+        self.assertEqual(
+            unmarked(found),
+            [],
+            "Menu text not marked for translation: a new command goes in "
+            "ui/commands.py; other words in tr() (docs/translation.md).",
+        )
+
+    def test_every_word_of_the_palette_is_marked(self):
+        page = i18n.translate_html((WEB / "palette.html").read_text(encoding="utf-8"))
+        self.assertEqual(unmarked(texts(page)), [], "palette.html: data-i18n")
+        # Its script: what it shows goes through steedT().
+        script = (WEB / "palette.js").read_text(encoding="utf-8")
+        script = re.sub(r"//[^\n]*", "", script)
+        script = i18n.SCRIPT_TEXT.sub("", script)
+        prose = [
+            literal
+            for literal in re.findall(r"'([^'\\\n]*)'|\"([^\"\\\n]*)\"", script)
+            for literal in literal
+            if re.search(r"[A-Za-z]{2,}[ :,.?!…][A-Za-z“]", literal)
+            and not re.search(r"[#\[\]()=>{}]|^\.|\.[a-z]+$", literal)
+        ]
+        self.assertEqual(prose, [], "palette.js: shown text not in steedT()")
+        # The plain (Qt) palette's words, in Python.
+        self.assertEqual(
+            self.unwrapped(ROOT / "ui" / "command_palette.py"),
+            [],
+            "ui/command_palette.py: shown text not in tr()",
+        )
+
+    def unwrapped(self, path, functions=None):
+        """Literal text handed straight to Qt as what it shows (a label,
+        placeholder, list item or tooltip) in path, or in its functions named:
+        anything but a key (entry["name"]) outside tr() and its kin."""
+        shown = {
+            "QAction": 0,
+            "QListWidgetItem": 0,
+            "QLabel": 0,
+            "QPushButton": 0,
+            "addAction": 0,
+            "addMenu": 0,
+            "setText": 0,
+            "setTitle": 0,
+            "setToolTip": 0,
+            "setStatusTip": 0,
+            "setPlaceholderText": 0,
+            "setAccessibleName": 0,
+            "placeholder": 1,
+        }
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        scopes = (
+            [
+                node
+                for node in ast.walk(tree)
+                if isinstance(node, ast.FunctionDef) and node.name in functions
+            ]
+            if functions
+            else [tree]
+        )
+        found = []
+        for scope in scopes:
+            for node in ast.walk(scope):
+                if not isinstance(node, ast.Call):
+                    continue
+                name = getattr(node.func, "attr", None) or getattr(node.func, "id", "")
+                if name not in shown or len(node.args) <= shown[name]:
+                    continue
+                text = node.args[shown[name]]
+                keys = {
+                    id(sub.slice)
+                    for sub in ast.walk(text)
+                    if isinstance(sub, ast.Subscript)
+                }
+                for part in ast.walk(text):
+                    if (
+                        isinstance(part, ast.Constant)
+                        and isinstance(part.value, str)
+                        and re.search(r"[A-Za-z]{2}", part.value)
+                        and id(part) not in keys
+                        and not self.inside_tr(text, part)
+                    ):
+                        found.append(f"{path.name}:{node.lineno}: {part.value!r}")
+        return found
+
+    @staticmethod
+    def inside_tr(argument, literal):
+        """Whether literal is inside tr() (or its kin) within argument."""
+        for node in ast.walk(argument):
+            if (
+                isinstance(node, ast.Call)
+                and (getattr(node.func, "id", None) or getattr(node.func, "attr", None))
+                in ("tr", "trn", "tr_html", "tr_attr", "N_")
+                and any(literal is sub for sub in ast.walk(node))
+            ):
+                return True
+        return False
+
+    def test_the_menus_lists_are_marked_where_they_are_filled(self):
+        # Filled after the menus are labelled (commands.assign()), so their
+        # own words are in tr() where they are made.
+        functions = {
+            "_fill_skills_menu",
+            "_fill_automations_menu",
+            "_fill_commands_menu",
+            "_fill_extensions_menu",
+            "_fill_closed_windows_menu",
+            "_closed_window_label",
+            "_fill_workspaces_menu",
+            "_fill_saved_groups_menu",
+            "_fill_profile_windows_menu",
+            "_profile_menu_showing",
+            "_update_zoom",
+        }
+        self.assertEqual(
+            self.unwrapped(ROOT / "browser" / "browser_window.py", functions), []
+        )
+
+    def test_every_settings_heading_is_marked(self):
+        page = i18n.translate_html((WEB / "settings.html").read_text(encoding="utf-8"))
+        headings = [
+            (where, text)
+            for where, text in texts(page)
+            if re.search(r"\b(h1|h2|h3|title)\b", where.split("@")[0].split()[-1])
+            or "nav.settings-nav" in where
+            or "div.section-heading" in where
+        ]
+        self.assertGreater(len(headings), 50)
+        self.assertEqual(unmarked(headings), [], "settings.html: data-i18n")
+
+    def test_every_word_of_welcome_is_marked(self):
+        from services.start_pages import welcome_steps
+
+        for agents in (True, False):
+            page = welcome_steps(
+                "photo",
+                True,
+                ready=("Codex", "Claude Code"),
+                given={"ai": "daily", "weight": "light", "notify": "off"},
+                agents=agents,
+                look="",
+            )
+            found = texts(page)
+            self.assertGreater(len(found), 90)
+            self.assertEqual(unmarked(found), [], "Welcome: tr_html()/tr()")
+
+    def test_the_template_has_every_marked_text(self):
+        from browser import i18n_extract
+
+        with patch("builtins.print"):
+            stale = i18n_extract.main(["--check"])
+        self.assertEqual(
+            stale,
+            0,
+            "browser/locale/steed.pot is out of date: run "
+            ".venv/bin/python -m browser.i18n_extract --update",
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1884,6 +1884,8 @@ class BrowserWindow(QMainWindow):
         # Each command by its id from here on (its label is display text).
         commands.name(self.zoom_reset_action, "reset_zoom")
         commands.assign(self._layout_menus)
+        # Put in Workspaces as it fills.
+        commands.adopt(self.switch_workspace_action, "switch_workspace")
         arrange(self._layout_menus)
         from browser import shortcuts
 
