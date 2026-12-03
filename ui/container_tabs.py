@@ -476,7 +476,7 @@ def clearing_containers(window, since, kinds, done):
 
     def finish(summary):
         engines = _engines_with_data(window)
-        if not engines or window._closing:
+        if not engines:
             done(summary)
             return
         count = len(engines)
@@ -521,7 +521,9 @@ def _clear_engines(window, engines, since, kinds, then):
             engine.clearHttpCache()
         if "cookies" in kinds and since <= 0:
             webengine.cookie_store(engine).deleteAllCookies()
-    if "cookies" not in kinds:
+    if "cookies" not in kinds or window._closing:
+        # Closing (Clear on exit): cookies and cache only, at once; no
+        # hidden pages while the window and its profiles go.
         then()
         return
     history = window.history.entries() if window.history is not None else []

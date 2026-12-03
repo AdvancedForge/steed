@@ -766,6 +766,26 @@ class ContainerClearingTests(WindowHarness):
         self.assertIn("container", said)
         self.titled(self.open("/echo?hour", "work"), "cookie none")
 
+    def test_clear_on_exit_signs_out_of_the_containers(self):
+        from browser import webengine
+
+        work = self.open("/set?who=work", "work")
+        self.titled(work, "set work")
+        engine = work.page().profile()
+        self.window.config.set("clear_on_exit", ["cookies"])
+        cleared = []
+        store = webengine.cookie_store(engine)
+        with patch.object(type(store), "deleteAllCookies", lambda s: cleared.append(s)):
+            self.window._closing = True
+            try:
+                said = []
+                self.window.clear_browsing_data(0, ["cookies"], said.append)
+                self.wait(lambda: said)
+            finally:
+                self.window._closing = False
+        self.assertIn(store, cleared)
+        self.assertIn("(and in 1 container)", said[0])
+
     def test_containers_never_used_are_left_alone(self):
         said = self.clear(0, ["cookies"])
         self.assertNotIn("container", said)
