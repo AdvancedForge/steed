@@ -9320,6 +9320,19 @@ class BrowserWindow(QMainWindow):
         self.codec_warning = box
         box.show()
 
+    def _page_closed_itself(self, tab):
+        """window.close() from a page the engine lets close: one a script
+        opened, such as a "Sign in with…" pop-up that has answered the page
+        that opened it. Its tab closes, as in Chrome (the tab beside it, the
+        one that opened it, is in front again). It isn't kept in Recently
+        closed: you didn't close it. A moment later, out of the engine's
+        call."""
+        QTimer.singleShot(0, lambda: self._close_closed_page(tab))
+
+    def _close_closed_page(self, tab):
+        if not self._closing and not sip.isdeleted(tab) and tab in self.tabs:
+            self._close_tab(self.tabs.index(tab), remember=False)
+
     def _security_key(self, request):
         """A site asks to use a security key (WebAuthn)."""
         if self._closing:
@@ -11049,6 +11062,7 @@ class BrowserWindow(QMainWindow):
     PAGE_SIGNALS = (
         "loadingChanged",
         "webAuthUxRequested",
+        "windowCloseRequested",
         "lifecycleStateChanged",
         "recentlyAudibleChanged",
         "audioMutedChanged",
@@ -11075,6 +11089,7 @@ class BrowserWindow(QMainWindow):
         tab.page().recentlyAudibleChanged.connect(lambda _: self._on_tab_audio(tab))
         tab.page().lifecycleStateChanged.connect(lambda _: self._on_tab_lifecycle(tab))
         tab.page().webAuthUxRequested.connect(self._security_key)
+        tab.page().windowCloseRequested.connect(lambda: self._page_closed_itself(tab))
         tab.page().renderProcessTerminated.connect(
             lambda status, code: self._tab_crashed(tab, status, code)
         )
