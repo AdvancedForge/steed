@@ -2415,6 +2415,29 @@ plugins and skills; "Reply with just: ok" now costs about 3,500), Codex with
 plugins (55,785 characters a request to 42,597; about 10,900 tokens for the
 same question). Your own config files are never changed.
 
+**A model on this computer** can answer quick jobs instead. When Settings
+opens, Steed looks for Ollama (port 11434), LM Studio (1234), llama.cpp's
+server (8080) and vLLM (8000) on 127.0.0.1 and lists their chat models in
+**Quick jobs use** as "On this computer: qwen3:4b (Ollama)"; **Look again**
+looks once more after you start one. Steed never downloads or starts a model:
+you start the server with a model you have. **Your own endpoint…** takes any
+OpenAI-compatible address and model: on this computer or your network
+(http), or elsewhere over https (a hosted model with a key is added in
+**Add an assistant** instead). Under the choice Steed says where the answers
+come from: "Answered on this computer: nothing leaves it." A model of yours
+is asked at temperature 0 for the job's JSON shape (servers that can't shape
+answers are asked plainly), and gets a smaller question: Find a page you saw
+sends the 60 pages most like your words (not 400), Group into Topics the
+newest 80, Organize Tabs 60 tabs by site and path, a watch's check 1,500
+characters of the page before and now; small models often read only 4,096
+tokens. **When its answer doesn't fit** (not the job's shape, no answer, or
+too slow), your sidebar agent answers instead and the job says so ("qwen3:4b
+on this computer gave an answer Steed couldn't use, so Claude Code answers
+instead."); choose **Say so, and ask no one else** to keep everything on this
+computer (`quick_job_fallback`). What it used reads "qwen3:4b used 1.2k
+tokens on this computer." Find a page you saw's **Find with** lists the same
+models.
+
 What a quick job used shows where it ran: Find a page you saw and Organize
 Tabs say it under their status ("Claude Code used 4,043 tokens on your Claude
 Max plan ($0.01 at API prices)."), and Agent Activity's rows for watches and

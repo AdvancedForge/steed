@@ -34,6 +34,12 @@ Any assistant you like: a model Steed runs itself, Codex, Claude Code, ACP agent
 
 [Every assistant in one place](agents.md#every-assistant-in-one-place), [Cloud agents and chatbots with connectors](agents.md#cloud-agents-and-chatbots-with-connectors), [Any model, nothing else to install](agents.md#any-model-nothing-else-to-install), [Staying in charge](agents.md#staying-in-charge), [Replaying what an agent did](agents.md#replaying-what-an-agent-did), [Tools websites offer (WebMCP)](agents.md#tools-websites-offer-webmcp), [Daily browser access and permission diagnostics](agents.md#daily-browser-access-and-permission-diagnostics), [Unsafe automatic agent approval (YOLO mode)](agents.md#unsafe-automatic-agent-approval-yolo-mode), [External-agent conversation sidebar](agents.md#external-agent-conversation-sidebar), [HTTP connection](agents.md#http-connection), [Shared tools and permissions](agents.md#shared-tools-and-permissions), [What your agents did](agents.md#what-your-agents-did), [When the agent needs you](agents.md#when-the-agent-needs-you), [Watching and taking control](agents.md#watching-and-taking-control), [Continuing previous work](agents.md#continuing-previous-work), [Checking an archived app receipt](agents.md#checking-an-archived-app-receipt), [Results and connection limits](agents.md#results-and-connection-limits).
 
+## [Quick job evaluation](quick-job-evaluation.md)
+
+Measuring quick jobs (Find a page you saw, Organize Tabs, watches…) on a model on this computer, Claude Code, Codex or your own command, with made-up tasks.
+
+[Running it](quick-job-evaluation.md#running-it), [How each job is scored](quick-job-evaluation.md#how-each-job-is-scored), [Adding tasks](quick-job-evaluation.md#adding-tasks).
+
 ## [Agent task services](task-services.md)
 
 How agent tasks, permissions, approvals, files, workers and app connections work inside Steed.

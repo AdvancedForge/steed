@@ -262,6 +262,9 @@ BILLING = {
     "openai_api": "your OpenAI API account",
     "claude_plan": "your Claude plan",
     "anthropic_api": "your Anthropic API key",
+    # A quick job a model of yours answered (services.local_models).
+    "local": "this computer",
+    "own_server": "your own server",
 }
 # On a plan, a question has no price of its own: its tokens count toward the
 # plan's usage limits (a cost reported is what it would be at API prices).

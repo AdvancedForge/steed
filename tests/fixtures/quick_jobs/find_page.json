@@ -1,0 +1,1144 @@
+{
+ "job": "find_page",
+ "about": "Find a page you saw: a description and a month of made-up history (newest first); expected: the page numbers that count as found ([] when none fits).",
+ "tasks": [
+  {
+   "id": "heat-pump-last-week",
+   "input": {
+    "description": "that heat pump article last week",
+    "today": "2026-11-20",
+    "pages": [
+     {
+      "title": "Lisbon in 4 days: an itinerary",
+      "url": "https://travelnotes.example/lisbon",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Flights from Dublin to Lisbon",
+      "url": "https://skyfare.example/dub-lis",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Python asyncio tutorial for beginners",
+      "url": "https://devdocs.example/python/asyncio",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Best budget mechanical keyboards 2026",
+      "url": "https://keyreview.example/budget",
+      "visited": "2026-11-18"
+     },
+     {
+      "title": "Hotel Alfama Lisbon: rooms and prices",
+      "url": "https://staybook.example/alfama",
+      "visited": "2026-11-18"
+     },
+     {
+      "title": "How to repot a fiddle leaf fig",
+      "url": "https://leafy.example/fiddle",
+      "visited": "2026-11-17"
+     },
+     {
+      "title": "Rust ownership explained with diagrams",
+      "url": "https://devdocs.example/rust/ownership",
+      "visited": "2026-11-16"
+     },
+     {
+      "title": "Chess openings for beginners: the Italian game",
+      "url": "https://chessclub.example/italian",
+      "visited": "2026-11-15"
+     },
+     {
+      "title": "Weekly meal plan: vegetarian, under 30 minutes",
+      "url": "https://cookquick.example/plan",
+      "visited": "2026-11-14"
+     },
+     {
+      "title": "Heat pumps vs gas boilers: running costs compared",
+      "url": "https://energysaver.example/heat-pumps",
+      "visited": "2026-11-13"
+     },
+     {
+      "title": "Insulating a loft yourself: step by step",
+      "url": "https://diyhome.example/loft",
+      "visited": "2026-11-12"
+     },
+     {
+      "title": "City council meeting minutes, November",
+      "url": "https://townhall.example/minutes",
+      "visited": "2026-11-11"
+     },
+     {
+      "title": "Trail running shoes review: grip on wet rock",
+      "url": "https://runfar.example/trail-shoes",
+      "visited": "2026-11-10"
+     },
+     {
+      "title": "Mortgage overpayment calculator",
+      "url": "https://moneytools.example/overpay",
+      "visited": "2026-11-09"
+     },
+     {
+      "title": "Electric bike buying guide",
+      "url": "https://wheelwise.example/ebikes",
+      "visited": "2026-11-08"
+     },
+     {
+      "title": "Solar panel grants for homeowners",
+      "url": "https://energysaver.example/solar-grants",
+      "visited": "2026-11-06"
+     },
+     {
+      "title": "Podcast: the future of fusion power",
+      "url": "https://sciencecast.example/fusion",
+      "visited": "2026-11-05"
+     },
+     {
+      "title": "Knitting a simple scarf: pattern",
+      "url": "https://yarnworks.example/scarf",
+      "visited": "2026-11-03"
+     },
+     {
+      "title": "Sourdough starter troubleshooting",
+      "url": "https://breadlab.example/starter",
+      "visited": "2026-11-02"
+     },
+     {
+      "title": "The history of the bicycle, in pictures",
+      "url": "https://wonderblog.example/bicycle",
+      "visited": "2026-10-28"
+     }
+    ]
+   },
+   "expected": {
+    "pages": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "lisbon-hotel",
+   "input": {
+    "description": "the hotel in Lisbon I looked at",
+    "today": "2026-11-20",
+    "pages": [
+     {
+      "title": "Lisbon in 4 days: an itinerary",
+      "url": "https://travelnotes.example/lisbon",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Flights from Dublin to Lisbon",
+      "url": "https://skyfare.example/dub-lis",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Python asyncio tutorial for beginners",
+      "url": "https://devdocs.example/python/asyncio",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Best budget mechanical keyboards 2026",
+      "url": "https://keyreview.example/budget",
+      "visited": "2026-11-18"
+     },
+     {
+      "title": "Hotel Alfama Lisbon: rooms and prices",
+      "url": "https://staybook.example/alfama",
+      "visited": "2026-11-18"
+     },
+     {
+      "title": "How to repot a fiddle leaf fig",
+      "url": "https://leafy.example/fiddle",
+      "visited": "2026-11-17"
+     },
+     {
+      "title": "Rust ownership explained with diagrams",
+      "url": "https://devdocs.example/rust/ownership",
+      "visited": "2026-11-16"
+     },
+     {
+      "title": "Chess openings for beginners: the Italian game",
+      "url": "https://chessclub.example/italian",
+      "visited": "2026-11-15"
+     },
+     {
+      "title": "Weekly meal plan: vegetarian, under 30 minutes",
+      "url": "https://cookquick.example/plan",
+      "visited": "2026-11-14"
+     },
+     {
+      "title": "Heat pumps vs gas boilers: running costs compared",
+      "url": "https://energysaver.example/heat-pumps",
+      "visited": "2026-11-13"
+     },
+     {
+      "title": "Insulating a loft yourself: step by step",
+      "url": "https://diyhome.example/loft",
+      "visited": "2026-11-12"
+     },
+     {
+      "title": "City council meeting minutes, November",
+      "url": "https://townhall.example/minutes",
+      "visited": "2026-11-11"
+     },
+     {
+      "title": "Trail running shoes review: grip on wet rock",
+      "url": "https://runfar.example/trail-shoes",
+      "visited": "2026-11-10"
+     },
+     {
+      "title": "Mortgage overpayment calculator",
+      "url": "https://moneytools.example/overpay",
+      "visited": "2026-11-09"
+     },
+     {
+      "title": "Electric bike buying guide",
+      "url": "https://wheelwise.example/ebikes",
+      "visited": "2026-11-08"
+     },
+     {
+      "title": "Solar panel grants for homeowners",
+      "url": "https://energysaver.example/solar-grants",
+      "visited": "2026-11-06"
+     },
+     {
+      "title": "Podcast: the future of fusion power",
+      "url": "https://sciencecast.example/fusion",
+      "visited": "2026-11-05"
+     },
+     {
+      "title": "Knitting a simple scarf: pattern",
+      "url": "https://yarnworks.example/scarf",
+      "visited": "2026-11-03"
+     },
+     {
+      "title": "Sourdough starter troubleshooting",
+      "url": "https://breadlab.example/starter",
+      "visited": "2026-11-02"
+     },
+     {
+      "title": "The history of the bicycle, in pictures",
+      "url": "https://wonderblog.example/bicycle",
+      "visited": "2026-10-28"
+     }
+    ]
+   },
+   "expected": {
+    "pages": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "rust-diagrams",
+   "input": {
+    "description": "rust thing with diagrams",
+    "today": "2026-11-20",
+    "pages": [
+     {
+      "title": "Lisbon in 4 days: an itinerary",
+      "url": "https://travelnotes.example/lisbon",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Flights from Dublin to Lisbon",
+      "url": "https://skyfare.example/dub-lis",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Python asyncio tutorial for beginners",
+      "url": "https://devdocs.example/python/asyncio",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Best budget mechanical keyboards 2026",
+      "url": "https://keyreview.example/budget",
+      "visited": "2026-11-18"
+     },
+     {
+      "title": "Hotel Alfama Lisbon: rooms and prices",
+      "url": "https://staybook.example/alfama",
+      "visited": "2026-11-18"
+     },
+     {
+      "title": "How to repot a fiddle leaf fig",
+      "url": "https://leafy.example/fiddle",
+      "visited": "2026-11-17"
+     },
+     {
+      "title": "Rust ownership explained with diagrams",
+      "url": "https://devdocs.example/rust/ownership",
+      "visited": "2026-11-16"
+     },
+     {
+      "title": "Chess openings for beginners: the Italian game",
+      "url": "https://chessclub.example/italian",
+      "visited": "2026-11-15"
+     },
+     {
+      "title": "Weekly meal plan: vegetarian, under 30 minutes",
+      "url": "https://cookquick.example/plan",
+      "visited": "2026-11-14"
+     },
+     {
+      "title": "Heat pumps vs gas boilers: running costs compared",
+      "url": "https://energysaver.example/heat-pumps",
+      "visited": "2026-11-13"
+     },
+     {
+      "title": "Insulating a loft yourself: step by step",
+      "url": "https://diyhome.example/loft",
+      "visited": "2026-11-12"
+     },
+     {
+      "title": "City council meeting minutes, November",
+      "url": "https://townhall.example/minutes",
+      "visited": "2026-11-11"
+     },
+     {
+      "title": "Trail running shoes review: grip on wet rock",
+      "url": "https://runfar.example/trail-shoes",
+      "visited": "2026-11-10"
+     },
+     {
+      "title": "Mortgage overpayment calculator",
+      "url": "https://moneytools.example/overpay",
+      "visited": "2026-11-09"
+     },
+     {
+      "title": "Electric bike buying guide",
+      "url": "https://wheelwise.example/ebikes",
+      "visited": "2026-11-08"
+     },
+     {
+      "title": "Solar panel grants for homeowners",
+      "url": "https://energysaver.example/solar-grants",
+      "visited": "2026-11-06"
+     },
+     {
+      "title": "Podcast: the future of fusion power",
+      "url": "https://sciencecast.example/fusion",
+      "visited": "2026-11-05"
+     },
+     {
+      "title": "Knitting a simple scarf: pattern",
+      "url": "https://yarnworks.example/scarf",
+      "visited": "2026-11-03"
+     },
+     {
+      "title": "Sourdough starter troubleshooting",
+      "url": "https://breadlab.example/starter",
+      "visited": "2026-11-02"
+     },
+     {
+      "title": "The history of the bicycle, in pictures",
+      "url": "https://wonderblog.example/bicycle",
+      "visited": "2026-10-28"
+     }
+    ]
+   },
+   "expected": {
+    "pages": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "ebike-guide",
+   "input": {
+    "description": "a guide about electric bikes",
+    "today": "2026-11-20",
+    "pages": [
+     {
+      "title": "Lisbon in 4 days: an itinerary",
+      "url": "https://travelnotes.example/lisbon",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Flights from Dublin to Lisbon",
+      "url": "https://skyfare.example/dub-lis",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Python asyncio tutorial for beginners",
+      "url": "https://devdocs.example/python/asyncio",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Best budget mechanical keyboards 2026",
+      "url": "https://keyreview.example/budget",
+      "visited": "2026-11-18"
+     },
+     {
+      "title": "Hotel Alfama Lisbon: rooms and prices",
+      "url": "https://staybook.example/alfama",
+      "visited": "2026-11-18"
+     },
+     {
+      "title": "How to repot a fiddle leaf fig",
+      "url": "https://leafy.example/fiddle",
+      "visited": "2026-11-17"
+     },
+     {
+      "title": "Rust ownership explained with diagrams",
+      "url": "https://devdocs.example/rust/ownership",
+      "visited": "2026-11-16"
+     },
+     {
+      "title": "Chess openings for beginners: the Italian game",
+      "url": "https://chessclub.example/italian",
+      "visited": "2026-11-15"
+     },
+     {
+      "title": "Weekly meal plan: vegetarian, under 30 minutes",
+      "url": "https://cookquick.example/plan",
+      "visited": "2026-11-14"
+     },
+     {
+      "title": "Heat pumps vs gas boilers: running costs compared",
+      "url": "https://energysaver.example/heat-pumps",
+      "visited": "2026-11-13"
+     },
+     {
+      "title": "Insulating a loft yourself: step by step",
+      "url": "https://diyhome.example/loft",
+      "visited": "2026-11-12"
+     },
+     {
+      "title": "City council meeting minutes, November",
+      "url": "https://townhall.example/minutes",
+      "visited": "2026-11-11"
+     },
+     {
+      "title": "Trail running shoes review: grip on wet rock",
+      "url": "https://runfar.example/trail-shoes",
+      "visited": "2026-11-10"
+     },
+     {
+      "title": "Mortgage overpayment calculator",
+      "url": "https://moneytools.example/overpay",
+      "visited": "2026-11-09"
+     },
+     {
+      "title": "Electric bike buying guide",
+      "url": "https://wheelwise.example/ebikes",
+      "visited": "2026-11-08"
+     },
+     {
+      "title": "Solar panel grants for homeowners",
+      "url": "https://energysaver.example/solar-grants",
+      "visited": "2026-11-06"
+     },
+     {
+      "title": "Podcast: the future of fusion power",
+      "url": "https://sciencecast.example/fusion",
+      "visited": "2026-11-05"
+     },
+     {
+      "title": "Knitting a simple scarf: pattern",
+      "url": "https://yarnworks.example/scarf",
+      "visited": "2026-11-03"
+     },
+     {
+      "title": "Sourdough starter troubleshooting",
+      "url": "https://breadlab.example/starter",
+      "visited": "2026-11-02"
+     },
+     {
+      "title": "The history of the bicycle, in pictures",
+      "url": "https://wonderblog.example/bicycle",
+      "visited": "2026-10-28"
+     }
+    ]
+   },
+   "expected": {
+    "pages": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "keyboards-recent",
+   "input": {
+    "description": "keyboard reviews from a couple of days ago",
+    "today": "2026-11-20",
+    "pages": [
+     {
+      "title": "Lisbon in 4 days: an itinerary",
+      "url": "https://travelnotes.example/lisbon",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Flights from Dublin to Lisbon",
+      "url": "https://skyfare.example/dub-lis",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Python asyncio tutorial for beginners",
+      "url": "https://devdocs.example/python/asyncio",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Best budget mechanical keyboards 2026",
+      "url": "https://keyreview.example/budget",
+      "visited": "2026-11-18"
+     },
+     {
+      "title": "Hotel Alfama Lisbon: rooms and prices",
+      "url": "https://staybook.example/alfama",
+      "visited": "2026-11-18"
+     },
+     {
+      "title": "How to repot a fiddle leaf fig",
+      "url": "https://leafy.example/fiddle",
+      "visited": "2026-11-17"
+     },
+     {
+      "title": "Rust ownership explained with diagrams",
+      "url": "https://devdocs.example/rust/ownership",
+      "visited": "2026-11-16"
+     },
+     {
+      "title": "Chess openings for beginners: the Italian game",
+      "url": "https://chessclub.example/italian",
+      "visited": "2026-11-15"
+     },
+     {
+      "title": "Weekly meal plan: vegetarian, under 30 minutes",
+      "url": "https://cookquick.example/plan",
+      "visited": "2026-11-14"
+     },
+     {
+      "title": "Heat pumps vs gas boilers: running costs compared",
+      "url": "https://energysaver.example/heat-pumps",
+      "visited": "2026-11-13"
+     },
+     {
+      "title": "Insulating a loft yourself: step by step",
+      "url": "https://diyhome.example/loft",
+      "visited": "2026-11-12"
+     },
+     {
+      "title": "City council meeting minutes, November",
+      "url": "https://townhall.example/minutes",
+      "visited": "2026-11-11"
+     },
+     {
+      "title": "Trail running shoes review: grip on wet rock",
+      "url": "https://runfar.example/trail-shoes",
+      "visited": "2026-11-10"
+     },
+     {
+      "title": "Mortgage overpayment calculator",
+      "url": "https://moneytools.example/overpay",
+      "visited": "2026-11-09"
+     },
+     {
+      "title": "Electric bike buying guide",
+      "url": "https://wheelwise.example/ebikes",
+      "visited": "2026-11-08"
+     },
+     {
+      "title": "Solar panel grants for homeowners",
+      "url": "https://energysaver.example/solar-grants",
+      "visited": "2026-11-06"
+     },
+     {
+      "title": "Podcast: the future of fusion power",
+      "url": "https://sciencecast.example/fusion",
+      "visited": "2026-11-05"
+     },
+     {
+      "title": "Knitting a simple scarf: pattern",
+      "url": "https://yarnworks.example/scarf",
+      "visited": "2026-11-03"
+     },
+     {
+      "title": "Sourdough starter troubleshooting",
+      "url": "https://breadlab.example/starter",
+      "visited": "2026-11-02"
+     },
+     {
+      "title": "The history of the bicycle, in pictures",
+      "url": "https://wonderblog.example/bicycle",
+      "visited": "2026-10-28"
+     }
+    ]
+   },
+   "expected": {
+    "pages": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "vegetarian-plan",
+   "input": {
+    "description": "the plan with quick vegetarian dinners",
+    "today": "2026-11-20",
+    "pages": [
+     {
+      "title": "Lisbon in 4 days: an itinerary",
+      "url": "https://travelnotes.example/lisbon",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Flights from Dublin to Lisbon",
+      "url": "https://skyfare.example/dub-lis",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Python asyncio tutorial for beginners",
+      "url": "https://devdocs.example/python/asyncio",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Best budget mechanical keyboards 2026",
+      "url": "https://keyreview.example/budget",
+      "visited": "2026-11-18"
+     },
+     {
+      "title": "Hotel Alfama Lisbon: rooms and prices",
+      "url": "https://staybook.example/alfama",
+      "visited": "2026-11-18"
+     },
+     {
+      "title": "How to repot a fiddle leaf fig",
+      "url": "https://leafy.example/fiddle",
+      "visited": "2026-11-17"
+     },
+     {
+      "title": "Rust ownership explained with diagrams",
+      "url": "https://devdocs.example/rust/ownership",
+      "visited": "2026-11-16"
+     },
+     {
+      "title": "Chess openings for beginners: the Italian game",
+      "url": "https://chessclub.example/italian",
+      "visited": "2026-11-15"
+     },
+     {
+      "title": "Weekly meal plan: vegetarian, under 30 minutes",
+      "url": "https://cookquick.example/plan",
+      "visited": "2026-11-14"
+     },
+     {
+      "title": "Heat pumps vs gas boilers: running costs compared",
+      "url": "https://energysaver.example/heat-pumps",
+      "visited": "2026-11-13"
+     },
+     {
+      "title": "Insulating a loft yourself: step by step",
+      "url": "https://diyhome.example/loft",
+      "visited": "2026-11-12"
+     },
+     {
+      "title": "City council meeting minutes, November",
+      "url": "https://townhall.example/minutes",
+      "visited": "2026-11-11"
+     },
+     {
+      "title": "Trail running shoes review: grip on wet rock",
+      "url": "https://runfar.example/trail-shoes",
+      "visited": "2026-11-10"
+     },
+     {
+      "title": "Mortgage overpayment calculator",
+      "url": "https://moneytools.example/overpay",
+      "visited": "2026-11-09"
+     },
+     {
+      "title": "Electric bike buying guide",
+      "url": "https://wheelwise.example/ebikes",
+      "visited": "2026-11-08"
+     },
+     {
+      "title": "Solar panel grants for homeowners",
+      "url": "https://energysaver.example/solar-grants",
+      "visited": "2026-11-06"
+     },
+     {
+      "title": "Podcast: the future of fusion power",
+      "url": "https://sciencecast.example/fusion",
+      "visited": "2026-11-05"
+     },
+     {
+      "title": "Knitting a simple scarf: pattern",
+      "url": "https://yarnworks.example/scarf",
+      "visited": "2026-11-03"
+     },
+     {
+      "title": "Sourdough starter troubleshooting",
+      "url": "https://breadlab.example/starter",
+      "visited": "2026-11-02"
+     },
+     {
+      "title": "The history of the bicycle, in pictures",
+      "url": "https://wonderblog.example/bicycle",
+      "visited": "2026-10-28"
+     }
+    ]
+   },
+   "expected": {
+    "pages": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "solar-money",
+   "input": {
+    "description": "money towards solar panels",
+    "today": "2026-11-20",
+    "pages": [
+     {
+      "title": "Lisbon in 4 days: an itinerary",
+      "url": "https://travelnotes.example/lisbon",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Flights from Dublin to Lisbon",
+      "url": "https://skyfare.example/dub-lis",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Python asyncio tutorial for beginners",
+      "url": "https://devdocs.example/python/asyncio",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Best budget mechanical keyboards 2026",
+      "url": "https://keyreview.example/budget",
+      "visited": "2026-11-18"
+     },
+     {
+      "title": "Hotel Alfama Lisbon: rooms and prices",
+      "url": "https://staybook.example/alfama",
+      "visited": "2026-11-18"
+     },
+     {
+      "title": "How to repot a fiddle leaf fig",
+      "url": "https://leafy.example/fiddle",
+      "visited": "2026-11-17"
+     },
+     {
+      "title": "Rust ownership explained with diagrams",
+      "url": "https://devdocs.example/rust/ownership",
+      "visited": "2026-11-16"
+     },
+     {
+      "title": "Chess openings for beginners: the Italian game",
+      "url": "https://chessclub.example/italian",
+      "visited": "2026-11-15"
+     },
+     {
+      "title": "Weekly meal plan: vegetarian, under 30 minutes",
+      "url": "https://cookquick.example/plan",
+      "visited": "2026-11-14"
+     },
+     {
+      "title": "Heat pumps vs gas boilers: running costs compared",
+      "url": "https://energysaver.example/heat-pumps",
+      "visited": "2026-11-13"
+     },
+     {
+      "title": "Insulating a loft yourself: step by step",
+      "url": "https://diyhome.example/loft",
+      "visited": "2026-11-12"
+     },
+     {
+      "title": "City council meeting minutes, November",
+      "url": "https://townhall.example/minutes",
+      "visited": "2026-11-11"
+     },
+     {
+      "title": "Trail running shoes review: grip on wet rock",
+      "url": "https://runfar.example/trail-shoes",
+      "visited": "2026-11-10"
+     },
+     {
+      "title": "Mortgage overpayment calculator",
+      "url": "https://moneytools.example/overpay",
+      "visited": "2026-11-09"
+     },
+     {
+      "title": "Electric bike buying guide",
+      "url": "https://wheelwise.example/ebikes",
+      "visited": "2026-11-08"
+     },
+     {
+      "title": "Solar panel grants for homeowners",
+      "url": "https://energysaver.example/solar-grants",
+      "visited": "2026-11-06"
+     },
+     {
+      "title": "Podcast: the future of fusion power",
+      "url": "https://sciencecast.example/fusion",
+      "visited": "2026-11-05"
+     },
+     {
+      "title": "Knitting a simple scarf: pattern",
+      "url": "https://yarnworks.example/scarf",
+      "visited": "2026-11-03"
+     },
+     {
+      "title": "Sourdough starter troubleshooting",
+      "url": "https://breadlab.example/starter",
+      "visited": "2026-11-02"
+     },
+     {
+      "title": "The history of the bicycle, in pictures",
+      "url": "https://wonderblog.example/bicycle",
+      "visited": "2026-10-28"
+     }
+    ]
+   },
+   "expected": {
+    "pages": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "attic-insulation",
+   "input": {
+    "description": "how to insulate the attic",
+    "today": "2026-11-20",
+    "pages": [
+     {
+      "title": "Lisbon in 4 days: an itinerary",
+      "url": "https://travelnotes.example/lisbon",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Flights from Dublin to Lisbon",
+      "url": "https://skyfare.example/dub-lis",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Python asyncio tutorial for beginners",
+      "url": "https://devdocs.example/python/asyncio",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Best budget mechanical keyboards 2026",
+      "url": "https://keyreview.example/budget",
+      "visited": "2026-11-18"
+     },
+     {
+      "title": "Hotel Alfama Lisbon: rooms and prices",
+      "url": "https://staybook.example/alfama",
+      "visited": "2026-11-18"
+     },
+     {
+      "title": "How to repot a fiddle leaf fig",
+      "url": "https://leafy.example/fiddle",
+      "visited": "2026-11-17"
+     },
+     {
+      "title": "Rust ownership explained with diagrams",
+      "url": "https://devdocs.example/rust/ownership",
+      "visited": "2026-11-16"
+     },
+     {
+      "title": "Chess openings for beginners: the Italian game",
+      "url": "https://chessclub.example/italian",
+      "visited": "2026-11-15"
+     },
+     {
+      "title": "Weekly meal plan: vegetarian, under 30 minutes",
+      "url": "https://cookquick.example/plan",
+      "visited": "2026-11-14"
+     },
+     {
+      "title": "Heat pumps vs gas boilers: running costs compared",
+      "url": "https://energysaver.example/heat-pumps",
+      "visited": "2026-11-13"
+     },
+     {
+      "title": "Insulating a loft yourself: step by step",
+      "url": "https://diyhome.example/loft",
+      "visited": "2026-11-12"
+     },
+     {
+      "title": "City council meeting minutes, November",
+      "url": "https://townhall.example/minutes",
+      "visited": "2026-11-11"
+     },
+     {
+      "title": "Trail running shoes review: grip on wet rock",
+      "url": "https://runfar.example/trail-shoes",
+      "visited": "2026-11-10"
+     },
+     {
+      "title": "Mortgage overpayment calculator",
+      "url": "https://moneytools.example/overpay",
+      "visited": "2026-11-09"
+     },
+     {
+      "title": "Electric bike buying guide",
+      "url": "https://wheelwise.example/ebikes",
+      "visited": "2026-11-08"
+     },
+     {
+      "title": "Solar panel grants for homeowners",
+      "url": "https://energysaver.example/solar-grants",
+      "visited": "2026-11-06"
+     },
+     {
+      "title": "Podcast: the future of fusion power",
+      "url": "https://sciencecast.example/fusion",
+      "visited": "2026-11-05"
+     },
+     {
+      "title": "Knitting a simple scarf: pattern",
+      "url": "https://yarnworks.example/scarf",
+      "visited": "2026-11-03"
+     },
+     {
+      "title": "Sourdough starter troubleshooting",
+      "url": "https://breadlab.example/starter",
+      "visited": "2026-11-02"
+     },
+     {
+      "title": "The history of the bicycle, in pictures",
+      "url": "https://wonderblog.example/bicycle",
+      "visited": "2026-10-28"
+     }
+    ]
+   },
+   "expected": {
+    "pages": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "chess-opening",
+   "input": {
+    "description": "that chess opening page",
+    "today": "2026-11-20",
+    "pages": [
+     {
+      "title": "Lisbon in 4 days: an itinerary",
+      "url": "https://travelnotes.example/lisbon",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Flights from Dublin to Lisbon",
+      "url": "https://skyfare.example/dub-lis",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Python asyncio tutorial for beginners",
+      "url": "https://devdocs.example/python/asyncio",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Best budget mechanical keyboards 2026",
+      "url": "https://keyreview.example/budget",
+      "visited": "2026-11-18"
+     },
+     {
+      "title": "Hotel Alfama Lisbon: rooms and prices",
+      "url": "https://staybook.example/alfama",
+      "visited": "2026-11-18"
+     },
+     {
+      "title": "How to repot a fiddle leaf fig",
+      "url": "https://leafy.example/fiddle",
+      "visited": "2026-11-17"
+     },
+     {
+      "title": "Rust ownership explained with diagrams",
+      "url": "https://devdocs.example/rust/ownership",
+      "visited": "2026-11-16"
+     },
+     {
+      "title": "Chess openings for beginners: the Italian game",
+      "url": "https://chessclub.example/italian",
+      "visited": "2026-11-15"
+     },
+     {
+      "title": "Weekly meal plan: vegetarian, under 30 minutes",
+      "url": "https://cookquick.example/plan",
+      "visited": "2026-11-14"
+     },
+     {
+      "title": "Heat pumps vs gas boilers: running costs compared",
+      "url": "https://energysaver.example/heat-pumps",
+      "visited": "2026-11-13"
+     },
+     {
+      "title": "Insulating a loft yourself: step by step",
+      "url": "https://diyhome.example/loft",
+      "visited": "2026-11-12"
+     },
+     {
+      "title": "City council meeting minutes, November",
+      "url": "https://townhall.example/minutes",
+      "visited": "2026-11-11"
+     },
+     {
+      "title": "Trail running shoes review: grip on wet rock",
+      "url": "https://runfar.example/trail-shoes",
+      "visited": "2026-11-10"
+     },
+     {
+      "title": "Mortgage overpayment calculator",
+      "url": "https://moneytools.example/overpay",
+      "visited": "2026-11-09"
+     },
+     {
+      "title": "Electric bike buying guide",
+      "url": "https://wheelwise.example/ebikes",
+      "visited": "2026-11-08"
+     },
+     {
+      "title": "Solar panel grants for homeowners",
+      "url": "https://energysaver.example/solar-grants",
+      "visited": "2026-11-06"
+     },
+     {
+      "title": "Podcast: the future of fusion power",
+      "url": "https://sciencecast.example/fusion",
+      "visited": "2026-11-05"
+     },
+     {
+      "title": "Knitting a simple scarf: pattern",
+      "url": "https://yarnworks.example/scarf",
+      "visited": "2026-11-03"
+     },
+     {
+      "title": "Sourdough starter troubleshooting",
+      "url": "https://breadlab.example/starter",
+      "visited": "2026-11-02"
+     },
+     {
+      "title": "The history of the bicycle, in pictures",
+      "url": "https://wonderblog.example/bicycle",
+      "visited": "2026-10-28"
+     }
+    ]
+   },
+   "expected": {
+    "pages": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "no-stock-market",
+   "input": {
+    "description": "something about stock market crashes",
+    "today": "2026-11-20",
+    "pages": [
+     {
+      "title": "Lisbon in 4 days: an itinerary",
+      "url": "https://travelnotes.example/lisbon",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Flights from Dublin to Lisbon",
+      "url": "https://skyfare.example/dub-lis",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Python asyncio tutorial for beginners",
+      "url": "https://devdocs.example/python/asyncio",
+      "visited": "2026-11-19"
+     },
+     {
+      "title": "Best budget mechanical keyboards 2026",
+      "url": "https://keyreview.example/budget",
+      "visited": "2026-11-18"
+     },
+     {
+      "title": "Hotel Alfama Lisbon: rooms and prices",
+      "url": "https://staybook.example/alfama",
+      "visited": "2026-11-18"
+     },
+     {
+      "title": "How to repot a fiddle leaf fig",
+      "url": "https://leafy.example/fiddle",
+      "visited": "2026-11-17"
+     },
+     {
+      "title": "Rust ownership explained with diagrams",
+      "url": "https://devdocs.example/rust/ownership",
+      "visited": "2026-11-16"
+     },
+     {
+      "title": "Chess openings for beginners: the Italian game",
+      "url": "https://chessclub.example/italian",
+      "visited": "2026-11-15"
+     },
+     {
+      "title": "Weekly meal plan: vegetarian, under 30 minutes",
+      "url": "https://cookquick.example/plan",
+      "visited": "2026-11-14"
+     },
+     {
+      "title": "Heat pumps vs gas boilers: running costs compared",
+      "url": "https://energysaver.example/heat-pumps",
+      "visited": "2026-11-13"
+     },
+     {
+      "title": "Insulating a loft yourself: step by step",
+      "url": "https://diyhome.example/loft",
+      "visited": "2026-11-12"
+     },
+     {
+      "title": "City council meeting minutes, November",
+      "url": "https://townhall.example/minutes",
+      "visited": "2026-11-11"
+     },
+     {
+      "title": "Trail running shoes review: grip on wet rock",
+      "url": "https://runfar.example/trail-shoes",
+      "visited": "2026-11-10"
+     },
+     {
+      "title": "Mortgage overpayment calculator",
+      "url": "https://moneytools.example/overpay",
+      "visited": "2026-11-09"
+     },
+     {
+      "title": "Electric bike buying guide",
+      "url": "https://wheelwise.example/ebikes",
+      "visited": "2026-11-08"
+     },
+     {
+      "title": "Solar panel grants for homeowners",
+      "url": "https://energysaver.example/solar-grants",
+      "visited": "2026-11-06"
+     },
+     {
+      "title": "Podcast: the future of fusion power",
+      "url": "https://sciencecast.example/fusion",
+      "visited": "2026-11-05"
+     },
+     {
+      "title": "Knitting a simple scarf: pattern",
+      "url": "https://yarnworks.example/scarf",
+      "visited": "2026-11-03"
+     },
+     {
+      "title": "Sourdough starter troubleshooting",
+      "url": "https://breadlab.example/starter",
+      "visited": "2026-11-02"
+     },
+     {
+      "title": "The history of the bicycle, in pictures",
+      "url": "https://wonderblog.example/bicycle",
+      "visited": "2026-10-28"
+     }
+    ]
+   },
+   "expected": {
+    "pages": []
+   }
+  }
+ ]
+}

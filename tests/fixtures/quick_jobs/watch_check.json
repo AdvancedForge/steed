@@ -1,0 +1,127 @@
+{
+ "job": "watch_check",
+ "about": "A watch's check: what the person asked for and a made-up page before and now; expected: whether to notify, and words the summary should mention.",
+ "tasks": [
+  {
+   "id": "price-drops-under",
+   "input": {
+    "instruction": "price under $50",
+    "title": "Brightline Kettle",
+    "url": "https://shop.example/kettle",
+    "before": "Brightline Electric Kettle 1.7 L\nStainless steel, rapid boil, auto shut-off.\nPrice: $59.99\nAdd to basket\nFree delivery over $30.",
+    "after": "Brightline Electric Kettle 1.7 L\nStainless steel, rapid boil, auto shut-off.\nPrice: $44.99\nAdd to basket\nFree delivery over $30."
+   },
+   "expected": {
+    "notify": true,
+    "mentions": [
+     "44.99"
+    ]
+   }
+  },
+  {
+   "id": "price-drops-not-enough",
+   "input": {
+    "instruction": "price under $50",
+    "title": "Brightline Kettle",
+    "url": "https://shop.example/kettle",
+    "before": "Brightline Electric Kettle 1.7 L\nStainless steel, rapid boil, auto shut-off.\nPrice: $59.99\nAdd to basket\nFree delivery over $30.",
+    "after": "Brightline Electric Kettle 1.7 L\nStainless steel, rapid boil, auto shut-off.\nPrice: $54.99\nAdd to basket\nFree delivery over $30."
+   },
+   "expected": {
+    "notify": false,
+    "mentions": [
+     "59.99",
+     "54.99"
+    ]
+   }
+  },
+  {
+   "id": "reviews-only",
+   "input": {
+    "instruction": "price under $50",
+    "title": "Brightline Kettle",
+    "url": "https://shop.example/kettle",
+    "before": "Brightline Electric Kettle 1.7 L\nStainless steel, rapid boil, auto shut-off.\nPrice: $59.99\n4.5 stars (120 reviews)\nAdd to basket\nFree delivery over $30.",
+    "after": "Brightline Electric Kettle 1.7 L\nStainless steel, rapid boil, auto shut-off.\nPrice: $59.99\n4.5 stars (121 reviews)\nAdd to basket\nFree delivery over $30."
+   },
+   "expected": {
+    "notify": false,
+    "mentions": []
+   }
+  },
+  {
+   "id": "back-in-stock",
+   "input": {
+    "instruction": "back in stock",
+    "title": "Trail Shoe X",
+    "url": "https://runfar.example/shop/trail-x",
+    "before": "Trail Shoe X\nSize 42\nOut of stock\nGet an email when it's back",
+    "after": "Trail Shoe X\nSize 42\nIn stock: ships in 2 days\nAdd to basket"
+   },
+   "expected": {
+    "notify": true,
+    "mentions": []
+   }
+  },
+  {
+   "id": "still-out-of-stock",
+   "input": {
+    "instruction": "back in stock",
+    "title": "Trail Shoe X",
+    "url": "https://runfar.example/shop/trail-x",
+    "before": "Trail Shoe X\nSize 42\nOut of stock\nGet an email when it's back",
+    "after": "Trail Shoe X\nSize 42\nOut of stock\nGet an email when it's back\nNew colours coming in spring"
+   },
+   "expected": {
+    "notify": false,
+    "mentions": []
+   }
+  },
+  {
+   "id": "designer-job",
+   "input": {
+    "instruction": "a new job for a senior designer",
+    "title": "Careers at Northwind",
+    "url": "https://northwind.example/careers",
+    "before": "Open roles\nBackend Engineer\nSupport Specialist",
+    "after": "Open roles\nBackend Engineer\nSupport Specialist\nSenior Product Designer"
+   },
+   "expected": {
+    "notify": true,
+    "mentions": [
+     "designer"
+    ]
+   }
+  },
+  {
+   "id": "tickets-on-sale",
+   "input": {
+    "instruction": "when tickets go on sale",
+    "title": "The Lanterns, live",
+    "url": "https://venue.example/lanterns",
+    "before": "The Lanterns, live at Riverside Hall\nDate: 14 March\nTickets: to be announced",
+    "after": "The Lanterns, live at Riverside Hall\nDate: 14 March\nTickets on sale Friday 10am"
+   },
+   "expected": {
+    "notify": true,
+    "mentions": [
+     "friday"
+    ]
+   }
+  },
+  {
+   "id": "train-delayed-not-cancelled",
+   "input": {
+    "instruction": "if my train is cancelled",
+    "title": "08:12 to Leeds",
+    "url": "https://railgo.example/status/0812",
+    "before": "08:12 to Leeds\nPlatform 4\nOn time",
+    "after": "08:12 to Leeds\nPlatform 4\nDelayed 5 minutes"
+   },
+   "expected": {
+    "notify": false,
+    "mentions": []
+   }
+  }
+ ]
+}

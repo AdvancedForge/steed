@@ -486,23 +486,64 @@ if ($('chat_cost_ask')) {
   window.steedUI.render = next => { const done = render(next); syncSpending(next); return done; };
 }
 
-// Agents → Quick jobs: your sidebar agent (the default), or another; and how
+// Agents → Quick jobs: your sidebar agent (the default), or another (a model
+// on this computer, or your own endpoint: its address and model, here); what
+// happens when a model of yours gives an answer that doesn't fit; and how
 // hard they think (as each agent is set, by default).
+// A line's details that change with what is chosen (its ⓘ shows when there
+// are some).
+function moreText(id, text) {
+  const more = $(id);
+  if (!more) return;
+  more.textContent = text ? ' ' + text : '';
+  if (more.nextElementSibling?.classList.contains('more-toggle')) more.nextElementSibling.hidden = !text;
+}
+let quickOwn = false;  // "Your own endpoint…" chosen: its fields show.
+let quickUsed = null;  // Its address and model, sent with Use it.
 function syncQuickJobs(next) {
-  for (const id of ['quick_jobs', 'quick_effort', 'chat_effort', 'chat_replies']) {
-    const jobs = next?.[id], select = $(id);
+  const local = next?.quick_jobs?.local;
+  // Your own endpoint, once it is what quick jobs use: its fields close.
+  if (quickOwn && quickUsed && local?.chosen && local.address === quickUsed.address
+      && local.model === quickUsed.model) quickOwn = false;
+  for (const id of ['quick_jobs', 'quick_effort', 'chat_effort', 'chat_replies', 'quick_fallback']) {
+    const jobs = id === 'quick_fallback' ? next?.quick_jobs?.local?.fallback : next?.[id], select = $(id);
     if (!jobs || !select) continue;
     const key = JSON.stringify(jobs.choices);
     if (select.dataset.known !== key) {
       select.replaceChildren(...jobs.choices.map(([value, label]) => new Option(label, value)));
       select.dataset.known = key;
     }
-    if (document.activeElement !== select) select.value = jobs.value;
+    if (id === 'quick_jobs' && quickOwn) select.value = 'local:own';
+    else if (document.activeElement !== select) select.value = jobs.value;
   }
+  if (!local || !$('quick_local_note')) return;
+  $('quick_local_own').hidden = !quickOwn;
+  $('quick_fallback_row').hidden = !local.chosen || quickOwn;
+  $('quick_local_note').textContent = local.note || '';
+  moreText('quick_local_more', local.more);
+  $('quick_local_look').disabled = !!local.looking;
+  for (const [id, key] of [['quick_local_address', 'address'], ['quick_local_model', 'model']])
+    if (document.activeElement !== $(id) && !$(id).value) $(id).value = local[key] || '';
 }
 if ($('quick_jobs')) {
-  for (const id of ['quick_jobs', 'quick_effort', 'chat_effort', 'chat_replies'])
-    if ($(id)) $(id).addEventListener('change', () => command(id, {value: $(id).value}));
+  for (const id of ['quick_jobs', 'quick_effort', 'chat_effort', 'chat_replies', 'quick_fallback'])
+    if ($(id)) $(id).addEventListener('change', () => {
+      const value = $(id).value;
+      if (id === 'quick_jobs') {
+        quickOwn = value === 'local:own';
+        if (quickOwn) {
+          if (state) syncQuickJobs(state);
+          $('quick_local_address').focus();
+          return;
+        }
+      }
+      command(id, {value});
+    });
+  $('quick_local_use').addEventListener('click', () => {
+    quickUsed = {address: $('quick_local_address').value.trim().replace(/\/+$/, ''), model: $('quick_local_model').value.trim()};
+    command('quick_local', {value: 'use', address: $('quick_local_address').value, model: $('quick_local_model').value});
+  });
+  $('quick_local_look').addEventListener('click', () => command('quick_local', {value: 'look', address: '', model: ''}));
   const render = window.steedUI.render;
   window.steedUI.render = next => { const done = render(next); syncQuickJobs(next); return done; };
 }
@@ -528,6 +569,12 @@ function syncNewChats(next) {
     }
     if (document.activeElement !== select || select.value.startsWith('__')) select.value = choice.value;
   }
+  // Keep one chat ready: on or off, and the memory it holds.
+  if (chats.keep_ready && $('new_chat_ready')) {
+    $('new_chat_ready').checked = !!chats.keep_ready.value;
+    $('new_chat_ready_note').textContent = chats.keep_ready.note || '';
+    moreText('new_chat_ready_more', chats.keep_ready.more);
+  }
   $('new_chat_model_row').hidden = (chats.model?.choices || []).length < 2;
   // What the chosen model is for, in plain words ("Fast, for everyday questions.").
   const said = (chats.model?.hints || {})[chats.model?.value || ''] || '';
@@ -537,6 +584,7 @@ function syncNewChats(next) {
 if ($('new_chat_agent')) {
   for (const [id, key] of NEW_CHATS)
     $(id).addEventListener('change', () => command('new_chats', {key: key === 'rest' ? 'rest_minutes' : key, value: $(id).value}));
+  $('new_chat_ready').addEventListener('change', () => command('new_chats', {key: 'keep_ready', value: $('new_chat_ready').checked ? 'on' : 'off'}));
   const render = window.steedUI.render;
   window.steedUI.render = next => { const done = render(next); syncNewChats(next); return done; };
 }

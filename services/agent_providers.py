@@ -53,6 +53,62 @@ def rest_minutes(config):
     return value
 
 
+# Settings → Agents → New chats → Keep one chat ready (off unless you turn it
+# on; round 14's recommendation): after a reply, when there is room, one
+# hidden chat with the agent and model for new chats starts, so the next new
+# chat (Ask Agent on another page) doesn't wait 1-3 s for its agent to
+# connect. Nothing is sent in it until a window takes it; unused, it stops
+# after the idle time above (rest_minutes), and leaves no chat behind.
+KEEP_READY = "agent_keep_ready"
+# Room for it: this much memory free besides it (an idle agent with its
+# Steed tools held 526 MB in round 11, which READY_MB rounds).
+READY_ROOM_MB = 2048
+READY_MB = 500
+
+
+def keep_ready(config):
+    """Whether one chat is kept ready (KEEP_READY)."""
+    return bool(config.get(KEEP_READY, False)) if config is not None else False
+
+
+def memory_free_mb():
+    """The memory this computer has available, in MB (None: unknown)."""
+    try:
+        with open("/proc/meminfo", encoding="ascii") as meminfo:
+            for line in meminfo:
+                if line.startswith("MemAvailable:"):
+                    return int(line.split()[1]) // 1024
+    except (OSError, ValueError, IndexError):
+        pass
+    return None
+
+
+def tree_mb(pid):
+    """The memory a process and the processes it started hold, in MB."""
+    children = {}
+    for entry in os.listdir("/proc"):
+        if not entry.isdigit():
+            continue
+        try:
+            with open(f"/proc/{entry}/stat", encoding="utf-8") as stat:
+                parent = int(stat.read().rsplit(")", 1)[1].split()[1])
+        except (OSError, IndexError, ValueError):
+            continue
+        children.setdefault(parent, []).append(int(entry))
+    total, waiting = 0, [pid]
+    while waiting:
+        current = waiting.pop()
+        try:
+            with open(f"/proc/{current}/status", encoding="utf-8") as status:
+                for line in status:
+                    if line.startswith("VmRSS:"):
+                        total += int(line.split()[1])
+        except (OSError, ValueError, IndexError):
+            pass
+        waiting.extend(children.get(current, ()))
+    return total // 1024
+
+
 # A runaway guard, not a spending limit: the same Steed call refused this
 # many times in a row within one reply stops the reply, with a line in the
 # chat (round 12, ai: Codex was refused page.inspect again and again, and the
@@ -221,6 +277,9 @@ class AgentProviders(QObject):
         # Chats whose agent stopped while unused (task -> agent key): the
         # next message there starts it again.
         self.rested = {}
+        # Chats kept ready (keep_ready) that no window has taken yet: not
+        # listed anywhere until one does (claim).
+        self.spares = set()
         self.rest_timer = QTimer(self)
         self.rest_timer.setInterval(30000)
         self.rest_timer.timeout.connect(self._rest_idle)
@@ -408,6 +467,7 @@ class AgentProviders(QObject):
         continues=None,
         starter=None,
         profile=None,
+        spare=False,
     ):
         """Start a chat. resume: a Claude Code session id to continue as a
         copy; continues: a closed Steed chat whose saved conversation (Claude
@@ -415,7 +475,8 @@ class AgentProviders(QObject):
         starting it, which takes along what it had typed in a chat closed to
         make room. profile: the profile the chat belongs to (else starter's
         window's, or the chat it continues'): only that profile's windows
-        show it, and what it reads of your tabs is that profile's."""
+        show it, and what it reads of your tabs is that profile's. spare: a
+        chat kept ready, hidden until a window takes it (claim)."""
         require_owner_thread(self)
         self.service._usable()
         session = None
@@ -559,6 +620,9 @@ class AgentProviders(QObject):
                 "held": False,
             }
             self.chats[task.task_id] = chat
+            if spare:
+                self.spares.add(task.task_id)
+                self.service.store.record_event(task.task_id, "chat.spare", {})
             self.agent_names[task.task_id] = name
             self.states[task.task_id] = f"Starting {name}…"
             driver.request_resolved.connect(
@@ -694,6 +758,88 @@ class AgentProviders(QObject):
             ),
             None,
         )
+
+    def _new_chat_choice(self):
+        """(agent, model) a new chat starts with: the agent chosen for new
+        chats (else the first set up) and the model chosen for it."""
+        from services import agent_models
+
+        config = getattr(self.registry, "config", None)
+        choices = [key for key, _ in self.agent_choices()]
+        saved = config.get("new_chat_agent") if config is not None else None
+        agent = saved if saved in choices else next(iter(choices), None)
+        if agent is None:
+            return None, None
+        return agent, agent_models.chosen(config, agent) if config is not None else None
+
+    def ready(self):
+        """The chat kept ready that is running now, or None."""
+        return next((t for t in self.spares if t in self.chats), None)
+
+    def _keep_one_ready(self):
+        """After a reply: with Keep one chat ready on, start one hidden chat
+        with the agent and model for new chats, when there is room (another
+        chat may start and READY_ROOM_MB are free) and none is ready yet."""
+        config = getattr(self.registry, "config", None)
+        if (
+            not keep_ready(config)
+            or self.service._closed
+            or self.service.failure
+            or self.paused()
+            or self.ready() is not None
+            or len(self.chats) >= CHAT_LIMIT
+        ):
+            return
+        agent, model = self._new_chat_choice()
+        if agent is None or agent.startswith("web:"):
+            return
+        if self.unused_chat(agent, model) is not None:
+            return  # One nothing was sent in is ready already.
+        free = memory_free_mb()
+        if free is not None and free < READY_ROOM_MB:
+            return
+        try:
+            self.new_chat(model=model, agent=agent, spare=True)
+        except (ValueError, RuntimeError, OSError, sqlite3.Error):
+            return
+
+    def claim(self, task_id, starter=None):
+        """A window takes a chat kept ready as its new chat: it is listed from
+        now on, and belongs to that window's profile."""
+        if task_id not in self.spares:
+            return
+        self.spares.discard(task_id)
+        profile = chat_profile_of(starter)
+        if profile and profile != "search":
+            try:
+                self.service.store.record_event(
+                    task_id, "chat.profile", {"profile": profile}
+                )
+            except sqlite3.Error:
+                self.service._fatal()
+
+    def ready_memory(self):
+        """The memory the chat kept ready holds now, in MB (None: none)."""
+        task_id = self.ready()
+        process = (
+            getattr(self.chats[task_id]["driver"], "process", None) if task_id else None
+        )
+        pid = process.processId() if process is not None else 0
+        return tree_mb(pid) if pid else None
+
+    def _discard_spare(self, task_id):
+        """A chat kept ready that nobody took stops after the idle time; it
+        leaves nothing listed (it was never yours)."""
+        chat = self.chats.get(task_id)
+        if chat is None:
+            return
+        self.states[task_id] = f"{chat['agent']} kept ready, unused: stopped"
+        self.stopped[task_id] = "closed"
+        self._stop(task_id)
+        self._end_chat(task_id, False)
+        if not self.chats:
+            self.rest_timer.stop()
+        self.changed.emit()
 
     def _agents_paused(self, paused):
         """Pause All Agents is a kill switch: a reply under way stops (the
@@ -848,7 +994,9 @@ class AgentProviders(QObject):
                 or (live_tabs is not None and live_tabs.controlled(task_id))
             ):
                 continue
-            if self.unused(task_id) or self.saved_session(task_id):
+            if task_id in self.spares:
+                self._discard_spare(task_id)
+            elif self.unused(task_id) or self.saved_session(task_id):
                 self.rest(task_id)
 
     def rest(self, task_id):
@@ -1617,6 +1765,8 @@ class AgentProviders(QObject):
             self.replied.emit(task_id)
             # Let the provider consume the rest of its notification batch first.
             QTimer.singleShot(0, lambda: self._next(task_id))
+            # Keep one chat ready: the next new chat connects at once.
+            QTimer.singleShot(0, self._keep_one_ready)
         except (ValueError, RuntimeError, sqlite3.Error):
             self._failed(
                 task_id, "Chat storage is unavailable; no work will be retried."

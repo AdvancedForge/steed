@@ -154,6 +154,8 @@ class SettingsDialog(QDialog):
         # How much agents ask first: the mode chosen while YOLO's confirmation
         # is open (the menu shows it until you answer, then what is set).
         self._asking_mode = ""
+        # Looking for models on this computer, for Agents → Quick jobs.
+        self._finder = None
         try:
             from browser import default_browser
 
@@ -189,6 +191,10 @@ class SettingsDialog(QDialog):
             # New profile's "Add this window's extensions too" lists them.
             self.manager.registry.extensions.changed.connect(self._pages_changed)
         self.refresh()
+        # Agents → Quick jobs offers the models on this computer it finds.
+        from PyQt6.QtCore import QTimer
+
+        QTimer.singleShot(0, self._look_for_models)
 
     def _read_preferences(self):
         return {
@@ -419,11 +425,107 @@ class SettingsDialog(QDialog):
         }
 
     def _quick_jobs(self):
-        from services import agent_once
+        from services import agent_once, local_models
 
         choices = agent_once.quick_job_choices(self.config)
+        choices.append((local_models.OWN, "Your own endpoint…"))
         chosen = agent_once.helper_chosen(self.config) or ""
-        return {"value": chosen, "choices": [list(choice) for choice in choices]}
+        return {
+            "value": chosen,
+            "choices": [list(choice) for choice in choices],
+            "local": self._quick_local(chosen),
+        }
+
+    def _look_for_models(self):
+        """Look for models on this computer (Ollama, LM Studio, llama.cpp's
+        server, vLLM on their default ports) for Quick jobs to offer."""
+        from services import local_models
+
+        if self._closed or (self._finder is not None and not self._finder.finished):
+            return
+        self._finder = local_models.Finder(self)
+        self._finder.done.connect(self._publish)
+        self._finder.look()
+        self._publish()
+
+    def _quick_local(self, chosen):
+        """Agents → Quick jobs, for a model of yours: where its answers come
+        from (and whether anything leaves this computer), what happens when
+        one doesn't fit, and what Steed found when it looked."""
+        from urllib.parse import urlsplit
+
+        from services import agent_once, local_models
+
+        picked = local_models.parse_key(chosen)
+        sidebar = agent_once.sidebar_command(self.config)
+        name = agent_once.agent_name(sidebar) if sidebar else "Your sidebar agent"
+        name = name[:1].upper() + name[1:]
+        fallback = local_models.fallback(self.config)
+        last = self.config.get("quick_job_local")
+        last = last if isinstance(last, dict) else {}
+        looking = self._finder is not None and not self._finder.finished
+        found = local_models.found()
+        more = ""
+        if looking:
+            note = "Looking for a model on this computer…"
+        elif picked is not None:
+            host = urlsplit(picked[0]).hostname
+            instead = fallback == "agent" and sidebar
+            note = {
+                "computer": "Answered on this computer: nothing leaves it"
+                + (f" unless {name} answers instead." if instead else "."),
+                "network": f"Answered by your server at {host}"
+                + (f", or {name} when it can't." if instead else ": nothing goes "
+                   "beyond your network."),
+                "remote": f"Answered at {host}"
+                + (f", or {name} when it can't." if instead else "."),
+            }[local_models.where(picked[0])]  # fmt: skip
+            if instead:
+                more = (
+                    f"{name} answers when its answer isn't the shape the job asked "
+                    "for, or it doesn't answer: then the question goes to it."
+                )
+            if local_models.looked() and not local_models.running(*picked):
+                note, more = (
+                    "It isn't answering now: start it, then Look again.",
+                    note + (" " + more if more else ""),
+                )
+        elif found:
+            count = sum(len(s["models"]) for s in found)
+            note = (
+                f"{count} model{'s' * (count != 1)} found on this computer; with "
+                "one, nothing leaves it."
+            )
+            more = (
+                "Found: "
+                + ", ".join(
+                    f"{s['server']} ({len(s['models'])} model"
+                    f"{'s' * (len(s['models']) != 1)})"
+                    for s in found
+                )
+                + ". Start another server, then Look again to add its models."
+            )
+        else:
+            note = "No model found on this computer."
+            more = (
+                "Start Ollama, LM Studio, llama.cpp's server or vLLM with a model "
+                "you have, then Look again. Steed never downloads one."
+            )
+        return {
+            "chosen": picked is not None,
+            "looking": looking,
+            "note": note,
+            "more": more,
+            "address": picked[0] if picked else last.get("base_url", ""),
+            "model": picked[1] if picked else last.get("model", ""),
+            "fallback": {
+                "value": fallback,
+                "choices": [
+                    ["agent", f"{name} answers instead"],
+                    ["off", "Say so, and ask no one else"],
+                ],
+            },
+        }
 
     def _publish(self):
         if not self._closed:
@@ -930,6 +1032,8 @@ class SettingsDialog(QDialog):
             "make_default": set(),
             "spending": {"kind", "value"},
             "quick_jobs": {"value"},
+            "quick_local": {"value", "address", "model"},
+            "quick_fallback": {"value"},
             "quick_effort": {"value"},
             "chat_effort": {"value"},
             "chat_replies": {"value"},
@@ -1121,6 +1225,25 @@ class SettingsDialog(QDialog):
                 if not isinstance(command["value"], str):
                     raise ValueError("Choose an assistant.")
                 agent_once.choose_quick_jobs(self.config, command["value"])
+                self._notice = "Saved."
+            elif action == "quick_local":
+                from services import local_models
+
+                if command["value"] == "look":
+                    self._look_for_models()
+                elif command["value"] == "use":
+                    address = local_models.clean_endpoint(command["address"])
+                    model = local_models.clean_name(command["model"])
+                    local_models.choose(self.config, local_models.key(address, model))
+                    self._notice = "Saved. Quick jobs use it."
+                else:
+                    raise ValueError("Choose a model of yours.")
+            elif action == "quick_fallback":
+                from services import local_models
+
+                if command["value"] not in dict(local_models.FALLBACKS):
+                    raise ValueError("Choose what happens when an answer doesn't fit.")
+                self.config.set("quick_job_fallback", command["value"])
                 self._notice = "Saved."
             elif action == "agent_mode":
                 from PyQt6.QtCore import QTimer
