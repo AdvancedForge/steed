@@ -6,7 +6,7 @@ address bar names it, as Firefox does.
 """
 
 from PyQt6 import sip
-from PyQt6.QtCore import QTimer
+from PyQt6.QtCore import QTimer, QUrl
 
 from browser.containers import color_hex
 
@@ -461,3 +461,91 @@ def add_site_rules(window, menu, host):
             )
         )
     return rules
+
+
+# ---------- Clearing browsing data ----------
+
+
+def clearing_containers(window, since, kinds, done):
+    """Clear browsing data reaches the profile's containers too: done is
+    wrapped so that, before it says what was cleared, each container that
+    keeps anything has its cache and its cookies and site data (of the sites
+    visited since then; all of its cookies for all time) cleared as well."""
+    if not {"cache", "cookies"} & set(kinds):
+        return done
+
+    def finish(summary):
+        engines = _engines_with_data(window)
+        if not engines or window._closing:
+            done(summary)
+            return
+        count = len(engines)
+        note = f" (and in {count} container{'s' * (count != 1)})"
+
+        def said():
+            if summary.startswith("Cleared") and summary.count(".") >= 1:
+                first, _, rest = summary.partition(".")
+                done(first + note + "." + rest)
+            else:
+                done(summary)
+
+        _clear_engines(window, engines, since, kinds, said)
+
+    return finish
+
+
+def _engines_with_data(window):
+    """The engine profiles of this profile's containers that keep anything
+    (in use now, or with a folder from before)."""
+    from browser.containers import FOLDER
+
+    manager = window.profile_manager
+    store, profile = manager.registry.containers, manager.current_profile_name
+    folder = store.folder(profile)
+    if folder is None:
+        return []
+    keys = [
+        item["id"]
+        for item in store.entries(profile)
+        if (profile, item["id"]) in store.engines
+        or (folder / FOLDER / item["id"]).exists()
+    ]
+    return [e for e in (store.engine(profile, key) for key in keys) if e is not None]
+
+
+def _clear_engines(window, engines, since, kinds, then):
+    from browser import site_data, webengine
+
+    for engine in engines:
+        if "cache" in kinds:
+            engine.clearHttpCache()
+        if "cookies" in kinds and since <= 0:
+            webengine.cookie_store(engine).deleteAllCookies()
+    if "cookies" not in kinds:
+        then()
+        return
+    history = window.history.entries() if window.history is not None else []
+    hosts = {QUrl(e.url).host() for e in history if since <= 0 or e.time >= since} - {
+        ""
+    }
+    origins = site_data.origins_for(hosts) + window._origins_seen(
+        lambda host: host in hosts
+    )
+    pending = list(engines)
+
+    def next_job():
+        # One at a time: each job briefly runs a hidden page of its own.
+        if not pending or window._closing:
+            then()
+            return
+        job = site_data.SiteDataJob(pending.pop(0), origins, clear=True, parent=window)
+
+        def ended(*_):
+            job.deleteLater()
+            next_job()
+
+        job.finished.connect(ended)
+        job.failed.connect(ended)
+        job.start()
+
+    next_job()

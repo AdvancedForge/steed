@@ -9748,6 +9748,10 @@ class BrowserWindow(QMainWindow):
         if name == "search":
             done("Incognito windows keep nothing to clear.")
             return None
+        from ui import container_tabs
+
+        # The profile's containers too (browser/containers.py).
+        done = container_tabs.clearing_containers(self, since, kinds, done)
         cleared = []
         entries = self.history.entries() if self.history is not None else []
         recent = {QUrl(e.url).host() for e in entries if since <= 0 or e.time >= since}

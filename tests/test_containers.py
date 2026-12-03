@@ -735,3 +735,38 @@ class ContainerPolicyTests(WindowHarness):
         self.window._switch_tab(self.window.tabs.index(work))
         self.assertIsNone(self.window._give_tab_control())
         self.assertIn("not handed to agents", self.window.status_bar.currentMessage())
+
+
+class ContainerClearingTests(WindowHarness):
+    """Clear browsing data reaches the profile's containers."""
+
+    def clear(self, since, kinds):
+        said = []
+        self.window.clear_browsing_data(since, kinds, said.append)
+        self.wait(lambda: said, "never finished")
+        return said[0]
+
+    def test_clearing_cookies_signs_out_of_the_containers_too(self):
+        work = self.open("/set?who=work", "work")
+        self.titled(work, "set work")
+        plain = self.open("/set?who=profile")
+        self.titled(plain, "set profile")
+        said = self.clear(0, ["cookies", "cache"])
+        self.assertIn("(and in 1 container)", said)
+        self.titled(self.open("/echo?after", "work"), "cookie none")
+        self.titled(self.open("/echo?after"), "cookie none")
+
+    def test_the_last_hour_clears_the_sites_visited_in_it(self):
+        work = self.open("/set?who=work", "work")
+        self.titled(work, "set work")
+        # The profile's history (containers share it) says which sites.
+        history = self.registry.get_history("global")
+        self.wait(lambda: any("/set?who=work" in e.url for e in history.entries()))
+        said = self.clear(time.time() - 3600, ["cookies"])
+        self.assertIn("container", said)
+        self.titled(self.open("/echo?hour", "work"), "cookie none")
+
+    def test_containers_never_used_are_left_alone(self):
+        said = self.clear(0, ["cookies"])
+        self.assertNotIn("container", said)
+        self.assertEqual(self.registry.containers.engines, {})
