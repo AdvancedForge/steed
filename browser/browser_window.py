@@ -3815,16 +3815,22 @@ class BrowserWindow(QMainWindow):
                 )
 
                 def watched(watch):
+                    from services.background_watches import mode
                     from services.watches import INTERVAL_LABELS
                     from ui.assistant_choice import ensure
                     from ui.notifications import show_toast
 
                     every = INTERVAL_LABELS.get(watch["every"], "").lower()
                     asked = watch["instruction"]
+                    when = (
+                        "while it's open"
+                        if mode(self.config) == "off"
+                        else "even while it's closed"
+                    )
                     show_toast(
                         self,
                         f"Watching {watch['title'][:80]}",
-                        f"Steed looks {every} while it's open and tells you "
+                        f"Steed looks {every} {when} and tells you "
                         + (f"“{asked[:80]}”." if asked else "about any change.")
                         + " Click to see your watches.",
                         lambda: self._new_tab(url="steed:watches", return_tab=True),
@@ -3913,6 +3919,28 @@ class BrowserWindow(QMainWindow):
             )
 
         registry.watches.signed_out.connect(signed_out)
+
+        def added(_watch):
+            # The first watch: keep checking while Steed is closed? Asked
+            # once, after the watch is saved (its form or an agent's).
+            from ui import keep_checking
+
+            if keep_checking.should_ask(registry.config):
+                window = window_for(None)
+                if window is not None:
+                    registry.config.set("watch_background_asked", True)
+                    QTimer.singleShot(
+                        0, lambda: keep_checking.ask(window, registry.config)
+                    )
+
+        registry.watches.added.connect(added)
+        # As Steed starts: the timer (when on) still runs this checkout.
+        from services import background_watches
+
+        try:
+            background_watches.refresh(registry.config)
+        except (OSError, ValueError) as error:
+            logger.warning("Could not update the watch timer: %s", error)
 
         def routine_ran(routine, text):
             window = window_for(routine)

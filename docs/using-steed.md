@@ -2315,10 +2315,10 @@ date in it changes").
 
 Steed reads the page in the background on that schedule, by itself (not in
 your tab, which can go elsewhere or close, even when an agent with tab control
-moves it), in the same profile, so your sign-ins apply, and only while Steed
-is open; the Watch dialog, the Watches page and the note after saving say so
-plainly ("Steed looks at the page itself, with your sign-ins, and only while
-Steed is open"). It compares the text (only the selected part, if you
+moves it), in the same profile, so your sign-ins apply, while Steed is open,
+and while it's closed too if you choose (below); the Watch dialog, the
+Watches page and the note after saving say which plainly ("Steed looks at the
+page itself, with your sign-ins, and only while Steed is open"). It compares the text (only the selected part, if you
 chose one — clocks and ads elsewhere on the page don't count). When it
 changed and you said what matters, it asks the assistant for quick jobs (see below) with just the before and after
 text, run once from its command line with no browser access, whether this is
@@ -2349,6 +2349,38 @@ Watches page shows "Sign in again", and watching picks up from the last text
 seen once the page is readable again. Incognito pages are never
 watched. Watches live in `~/.custom_browser/watches.json` (with the last text
 seen, to compare with).
+
+**Keep checking while Steed is closed.** After your first watch Steed asks
+whether to keep checking while it's closed (**Keep checking** or **Only while
+Steed is open**); the Watches page (also Settings → All pages → Watches) has
+the same choice under the list: **Only while Steed is open** (the default),
+**Also while it's closed, with a timer on this computer**, or **Also while
+it's closed, from my own scheduler**. The timer is a systemd user timer,
+`steed-watches.timer` with `steed-watches.service` in
+`~/.config/systemd/user/` (another data folder gets one of its own), which
+runs while you're logged in. Every 15 minutes it runs `steed --check-watches`
+(with Steed's own PATH, so it finds the agents Steed finds), which does nothing while Steed is
+open, nor when no watch is due (it reads only `watches.json` then, in a
+moment); otherwise it looks at the watches that are due as Steed does, each on
+its own schedule and in its own profile with that profile's sign-ins, ad
+blocking and your scripts (never incognito), tells you on your desktop (as
+Settings → General → Notifications says; *Only inside Steed* waits for
+Steed), and quits. A timer, rather than a program left running as Chrome's
+background apps are: nothing stays in memory between checks, a check missed
+while the computer slept runs when it wakes, and it goes cleanly. Steed and a
+check never run at once: they share the data folder's lock, so the check
+does nothing while Steed is open, and Steed starting stops a check under way
+(within seconds) and looks at that watch again itself. A watch that asks
+your agent about a change uses your plan's usage or tokens each time it's
+checked, whether Steed is open or not; the question and the Watches page say
+so. With Pause all agents on when Steed closed, or agent features off, a
+check tells a change as it is and asks no agent; a paused watch is never
+checked. **Only while Steed is open** removes the timer (`systemctl --user
+disable --now`, both files deleted); **From my own scheduler** adds nothing
+and shows the command to run from cron or a unit of your own (without
+systemd, that is the choice offered). When the checkout moves, Steed points
+the timer at its new place as it starts. A check's last run is kept in
+`watch_check.json`.
 
 **Then…** (optional) says what your agent should do when the watch fires:
 "summarise what changed", "compare it with similar offers", "draft a reply for

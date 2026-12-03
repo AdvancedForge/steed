@@ -124,20 +124,22 @@ class WatchesDialog(HtmlSettingsDialog):
         super().__init__(parent)
         import time
 
+        from services.background_watches import how_it_looks
         from services.watches import (
             FOUND_SHOWN,
-            HOW_IT_LOOKS,
             INTERVAL_LABELS,
             at_word,
             now_shown,
         )
+        from ui.keep_checking import KeepChecking
 
         self.time, self.labels, self.now_shown = time, INTERVAL_LABELS, now_shown
         self.shown = lambda text: at_word(text, FOUND_SHOWN)
         self.service, self.open_url = service, open_url
         self.setWindowTitle("Watches")
         body = QVBoxLayout(self)
-        how = QLabel(HOW_IT_LOOKS)
+        config = service.registry.config
+        how = QLabel(how_it_looks(config))
         how.setWordWrap(True)
         how.setProperty("role", "warning")
         body.addWidget(how)
@@ -202,6 +204,11 @@ class WatchesDialog(HtmlSettingsDialog):
                 self.pause_button = button
         body.addLayout(row)
         needs_selection(self.items, chosen)
+        # Settings → Watches: whether they are checked while Steed is closed.
+        self.keep_checking = KeepChecking(
+            config, self, on_change=lambda: how.setText(how_it_looks(config))
+        )
+        body.addWidget(self.keep_checking)
         self.items.itemSelectionChanged.connect(self._pause_label)
         self.items.itemSelectionChanged.connect(self._show_history)
         self.looking = None  # The watch you asked to look at now.

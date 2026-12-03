@@ -38,13 +38,6 @@ MAX_WATCHES = 50
 # Whether Pause all agents was on when Steed last closed (a record).
 AGENTS_HELD = "agents_paused_at_close"
 MAX_TEXT = 8000
-# Said where you make a watch and on the Watches page: whose sign-ins, and
-# when it looks.
-HOW_IT_LOOKS = (
-    "Steed looks at the page itself, with your sign-ins, and only while Steed "
-    "is open: nothing is checked while it's closed, and missed looks happen "
-    "soon after it starts."
-)
 # What the Watches page shows of each watch's last looks.
 HISTORY = 10
 # An amount with its currency, as pages and people write prices: £45, $ 1,299.99.
@@ -230,6 +223,7 @@ class WatchService(QObject):
     found, so Steed can show it when it opens."""
 
     changed = pyqtSignal()
+    added = pyqtSignal(dict)  # a new watch (Steed asks then whether to keep checking)
     fired = pyqtSignal(dict, str)  # the watch, what to say
     signed_out = pyqtSignal(dict)  # the watch, which now meets a sign-in page
     looked = pyqtSignal(dict, str)  # the watch, what this look found
@@ -311,6 +305,7 @@ class WatchService(QObject):
         watch["now"] = now_value(watch, watch["last_text"])
         self.watches.append(watch)
         self._save()
+        self.added.emit(dict(watch))
         return dict(watch)
 
     def edit(self, watch_id, instruction="", every="hourly", then="", then_mode="ask"):
