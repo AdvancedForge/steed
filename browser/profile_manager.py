@@ -950,6 +950,14 @@ def last_used_owner(registry):
     )
 
 
+def registry_open(config) -> bool:
+    """Whether a window on this data folder is open already (they share one
+    registry, made by the first and gone with the last)."""
+    app = QApplication.instance()
+    registries = getattr(app, "_browser_profile_registries", {})
+    return str(config.config_dir.resolve()) in registries
+
+
 class ProfileManager(QObject):
     profile_changed = pyqtSignal(str)
     profiles_updated = pyqtSignal()

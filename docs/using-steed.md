@@ -490,7 +490,9 @@ The menu bar has six categories, in this order:
   every tab of it (folding the tab in front shows the next tab after the
   group, else the one before, or a new tab when there is no other), and
   another click opens it; choosing one of its tabs another way (tab search,
-  `Ctrl`+1…) opens it too. Right-click a tab for New tab to the
+  `Ctrl`+1…) opens it too. When more tabs are open than fit and the row (or
+  the side list) scrolls, a group's chip stays at its edge while the group's
+  tabs pass under it, and goes with its last tab. Right-click a tab for New tab to the
   right, Reload, Duplicate, Pin/Unpin, Mute, Copy link address, Add to new
   group / Add to group (once there are groups) / Remove from
   group, Move tab to window, Close, Close other tabs, Close tabs to the right and
@@ -1351,7 +1353,10 @@ colour the pages wear now (yours, your CSS's, or the photo's). By default Steed'
 (New Tab, Welcome, Settings, Style and the other built-in pages) take their
 colours from the photo too; turn off *Steed pages take their colours from the
 New Tab photo* in Style to keep the plain theme. Theme colours you pick and
-custom CSS still win.
+custom CSS still win. A tab about to show New Tab or another of Steed's pages
+(a new window's first tab too) wears the page's background colour until the
+page draws, so nothing flashes white in a dark theme; websites start on the
+engine's white, as in Chrome, since many expect it.
 
 ### Menus
 
@@ -2742,7 +2747,9 @@ dragged); a one-time tip offers it once the tabs along the top get narrow.
 Dragged narrower than 120 px, side tabs snap to a 56 px rail of site icons
 (each tab's name in its hover card, a group a short bar of its colour), kept
 as the width (`vertical_width` 56); dragged out again they are the narrowest
-tabs with titles (160 px).
+tabs with titles (160 px). Moving tabs between the top and the side draws them
+plainly in their new place until the strip has drawn them there, so the
+sidebar is never empty for that moment.
 Tips about the window's own controls (this one, and dictation's) sit in one
 row in the toolbar beside their control, never over the page; in a window too
 narrow for that they wait for another time.
@@ -2772,6 +2779,17 @@ snapshot of it (taken when you last left it; about 15 KB in memory, never
 saved), with its title and site, in both the HTML and native tab strips. Tabs
 not shown since Steed started show only their title and site. **Tab previews
 on hover** in Settings turns them off.
+
+**After a restart.** With **Restore tabs on startup** on (the default), Steed
+reopens every window that was open when it closed, for every profile, as Chrome
+does: each with its tabs, tab groups, pinned tabs and the tab it was on, at its
+size and place (maximized if it was; on Wayland the desktop chooses where a
+window goes). That holds whether you quit, logged out, or Steed crashed or was
+stopped: the windows, their tabs and which profiles are open are saved as they
+change. A window you closed while another stayed open does not come back
+(**Tabs → Reopen closed window** does that), nor do incognito windows and site
+apps. The startup profile (Settings → General) is the one Steed opens when no
+profile had a window open, and whenever restoring is off.
 
 **Session history.** Every 10 minutes Steed records this profile's open windows
 and tabs (only when they changed; also once when Steed quits), keeping the last

@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from PyQt6 import sip
-from PyQt6.QtCore import QCoreApplication, QEvent, Qt
+from PyQt6.QtCore import QCoreApplication, QEvent, Qt, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import tab_manager
@@ -150,6 +150,45 @@ class TabWindowTests(unittest.TestCase):
         self.assertIn("not allowed in this workspace", sidebar._error)
         root.switch_workspace("Main")
         self.assertEqual(root.workspace_agents(), "allowed")
+
+    def test_a_new_window_wears_steeds_colour_until_its_page_draws(self):
+        # The engine's white showed first in a new window, a flash before New
+        # Tab in a dark theme. Websites keep the white they expect.
+        import re
+
+        from browser.config import Config
+
+        Config().update({"dark_mode": True})
+        window = self.root().new_window()
+        self.windows.append(window)
+        tab = window.tabs[window.current_tab_index]
+        before = tab.page().backgroundColor()
+        self.assertLess(before.lightness(), 80)
+
+        def wait(done):
+            deadline = time.monotonic() + WAIT_SECONDS
+            while not done():
+                self.assertLess(time.monotonic(), deadline)
+                self.app.processEvents()
+                time.sleep(0.01)
+
+        # The colour the page then draws itself: no change when it comes.
+        def drawn():
+            found = []
+            tab.page().runJavaScript(
+                "location.protocol === 'steed:' && document.body"
+                " ? getComputedStyle(document.body).backgroundColor : ''",
+                found.append,
+            )
+            wait(lambda: found)
+            return found[0] if found[0] not in ("", "rgba(0, 0, 0, 0)") else None
+
+        wait(lambda: drawn() is not None)
+        colour = drawn()
+        rgb = [int(n) for n in re.findall(r"\d+", colour)[:3]]
+        self.assertEqual([before.red(), before.green(), before.blue()], rgb)
+        tab.setUrl(QUrl("data:text/html,<p>A site</p>"))
+        wait(lambda: tab.page().backgroundColor().name() == "#ffffff")
 
     def test_second_window_starts_fresh_and_each_window_saves_its_own_tabs(self):
         root = self.root()
