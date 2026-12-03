@@ -6,8 +6,13 @@ question and read a JSON answer of a known shape. They are small enough for a
 small model on this computer, and the harness here says how well one does:
 accuracy, how often its answer has the job's shape, how long each question
 takes and the tokens it reports. Run it against a model on this computer,
-Claude Code, Codex or a command of your own, and compare; keep the results to
-fine-tune a model and measure it again.
+Claude Code, Codex or a command of your own, and compare; then measure a
+fine-tuned model the same way.
+
+Answers from Claude Code and Codex are for comparison only: providers' terms
+generally forbid using their output to train other models, so training data
+for a local model comes from open models (with licences that allow it) and
+rule-based checks, never from Claude's or OpenAI's answers.
 
 The tasks are made up: invented pages, titles, tabs and addresses (every
 address is a `*.example` one), never real browsing data.
@@ -45,7 +50,7 @@ Options:
 | `--plain` | Don't ask a local server for the job's JSON shape (Steed asks; this measures a model without it). |
 | `--timeout S` | Seconds a question may take (default 120). |
 | `--json FILE` | Write the summary and every task's result (job, id, score, in shape, seconds, tokens, the answer as read). |
-| `--keep-replies` | Keep each reply in that file too (for fine-tuning data). |
+| `--keep-replies` | Keep each reply in that file too (to compare answers; an open model's replies may also seed training data, never Claude's or OpenAI's). |
 | `--quiet` | No line per task while it runs. |
 
 The report:
