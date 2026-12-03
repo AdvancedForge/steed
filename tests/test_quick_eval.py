@@ -332,7 +332,7 @@ class HardSetTests(unittest.TestCase):
         self.tasks = quick_eval.load_tasks(HARD)
 
     def test_expected_answers_score_fully_and_wrong_ones_do_not(self):
-        self.assertEqual(set(self.tasks), set(JOBS) - {"style_request"})
+        self.assertEqual(set(self.tasks), set(JOBS))
         self.assertGreaterEqual(sum(len(t) for t in self.tasks.values()), 200)
         for job, tasks in self.tasks.items():
             self.assertGreaterEqual(len(tasks), 30, job)
@@ -392,6 +392,20 @@ class HardSetTests(unittest.TestCase):
             t["expected"]["needs_agent"] for t in self.tasks["needs_agent"]
         )
         self.assertTrue(0.4 <= share <= 0.6, share)
+        # A look's prompt (the same for any assistant) lists every value
+        # Style by talking may change, as it is now; a task names only those.
+        from services import look
+
+        names = {"style." + ".".join(path) for path in look.STYLE}
+        names |= {"preferences." + key for key in look.APPEARANCE}
+        names |= {"layout." + ".".join(path) for path in look.LAYOUT}
+        for task in self.tasks["style_request"]:
+            given, expected = task["input"], task["expected"]
+            self.assertEqual(set(given["now"]), names, task["id"])
+            named = {name for need in expected["change"] for name in need}
+            self.assertLessEqual(named | set(expected.get("may", {})), names)
+            prompt = JOBS["style_request"].prompt(given, True)
+            self.assertLessEqual(len(prompt), most, task["id"])
 
     def test_it_is_made_up_and_marked_for_evaluation_only(self):
         text = ""

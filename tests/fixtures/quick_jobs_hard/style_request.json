@@ -1,0 +1,2286 @@
+{
+ "job": "style_request",
+ "about": "Style by talking, the hard set: vague moods (like a library at night), changes relative to the values now, two requests in one sentence, contradictions and second thoughts, requests in German, French, Spanish and Italian, and things Style has no setting for; input: a made-up request and Style's values as they are now (named as Style by talking names them); expected: the changes asked for (each {name: value, {any}, {min, max} or {hue}}, any one name of each) and those that may also change; nothing else should. Evaluation only: never train or fine-tune a model on these tasks or their expected answers.",
+ "tasks": [
+  {
+   "id": "library-at-night",
+   "input": {
+    "request": "like a library at night",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "preferences.dark_mode": true
+     },
+     {
+      "style.personality.boldness": {
+       "max": 40
+      },
+      "style.lumen.light": {
+       "max": 70
+      },
+      "preferences.visual_effects": {
+       "any": [
+        "balanced",
+        "minimal"
+       ]
+      },
+      "style.accent": {
+       "hue": [
+        15,
+        50
+       ]
+      },
+      "layout.tabs.accent": "orange"
+     }
+    ],
+    "may": {
+     "preferences.dark_pages": true,
+     "style.lumen.card_shadow": {
+      "max": 100
+     },
+     "style.lumen.font": null,
+     "style.lumen.titles": null,
+     "style.colours": null,
+     "style.personality.airiness": {
+      "max": 50
+     },
+     "layout.density": {
+      "any": [
+       "compact",
+       "comfortable"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "calmer-and-denser-from-bold-and-airy",
+   "input": {
+    "request": "calmer and denser",
+    "now": {
+     "style.personality.boldness": 80,
+     "style.personality.airiness": 75,
+     "style.lumen.light": 150,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 16,
+     "style.lumen.card_margin": 9,
+     "style.lumen.card_shadow": 140,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "airy",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "style.personality.boldness": {
+       "max": 70
+      },
+      "style.lumen.light": {
+       "max": 130
+      },
+      "preferences.visual_effects": {
+       "any": [
+        "balanced",
+        "minimal"
+       ]
+      }
+     },
+     {
+      "style.personality.airiness": {
+       "max": 65
+      },
+      "layout.density": {
+       "any": [
+        "comfortable",
+        "compact"
+       ]
+      }
+     }
+    ],
+    "may": {
+     "style.lumen.card_shadow": {
+      "max": 130
+     },
+     "style.lumen.card_margin": {
+      "max": 8
+     },
+     "style.lumen.card_radius": {
+      "max": 15
+     },
+     "layout.tabs.size": "compact"
+    }
+   }
+  },
+  {
+   "id": "sunny-beach-morning",
+   "input": {
+    "request": "make it feel like a sunny morning at the beach",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": true,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "preferences.dark_mode": false
+     }
+    ],
+    "may": {
+     "style.lumen.light": {
+      "min": 100
+     },
+     "style.accent": {
+      "hue": [
+       15,
+       215
+      ]
+     },
+     "layout.tabs.accent": {
+      "any": [
+       "orange",
+       "blue",
+       "theme"
+      ]
+     },
+     "style.personality.boldness": null,
+     "style.personality.airiness": {
+      "min": 50
+     },
+     "layout.density": {
+      "any": [
+       "comfortable",
+       "airy"
+      ]
+     },
+     "style.lumen.card_margin": {
+      "min": 6
+     },
+     "style.lumen.card_radius": null,
+     "style.glass": null,
+     "style.colours": "photo",
+     "style.loading_color": {
+      "hue": [
+       15,
+       215
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "old-terminal",
+   "input": {
+    "request": "make it look like an old-school terminal",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "preferences.dark_mode": true
+     },
+     {
+      "style.accent": {
+       "hue": [
+        90,
+        150
+       ]
+      },
+      "layout.tabs.accent": "green",
+      "style.lumen.card_radius": {
+       "max": 4
+      },
+      "layout.tabs.style": {
+       "any": [
+        "boxed",
+        "minimal",
+        "underline"
+       ]
+      },
+      "preferences.visual_effects": "minimal",
+      "layout.density": "compact",
+      "style.personality.airiness": {
+       "max": 33
+      },
+      "style.personality.boldness": {
+       "max": 40
+      },
+      "style.lumen.light": {
+       "max": 50
+      }
+     }
+    ],
+    "may": {
+     "style.lumen.font": "system",
+     "style.lumen.titles": "normal",
+     "style.lumen.card_shadow": {
+      "max": 60
+     },
+     "style.lumen.card_margin": {
+      "max": 4
+     },
+     "preferences.dark_pages": true,
+     "style.colours": "neutral",
+     "style.loading_color": {
+      "hue": [
+       90,
+       150
+      ]
+     },
+     "layout.tabs.size": "compact",
+     "style.lumen.follow_site": false
+    }
+   }
+  },
+  {
+   "id": "tone-it-down",
+   "input": {
+    "request": "it's all a bit loud, tone it down",
+    "now": {
+     "style.personality.boldness": 70,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 130,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 130,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "style.personality.boldness": {
+       "max": 60
+      },
+      "style.lumen.light": {
+       "max": 110
+      },
+      "preferences.visual_effects": {
+       "any": [
+        "balanced",
+        "minimal"
+       ]
+      },
+      "style.lumen.card_shadow": {
+       "max": 110
+      }
+     }
+    ],
+    "may": {
+     "style.colours": "neutral",
+     "style.accent": null,
+     "layout.tabs.accent": {
+      "any": [
+       "theme",
+       "slate"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "rounder-from-20",
+   "input": {
+    "request": "corners a bit rounder",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 20,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "style.lumen.card_radius": {
+       "min": 21,
+       "max": 25
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "rounder-from-4",
+   "input": {
+    "request": "corners a bit rounder",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 4,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "style.lumen.card_radius": {
+       "min": 5,
+       "max": 9
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "less-light-from-160",
+   "input": {
+    "request": "a little less light around the page",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 160,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "style.lumen.light": {
+       "min": 110,
+       "max": 150
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "twice-the-shadow",
+   "input": {
+    "request": "twice as much shadow under the page",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 60,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "style.lumen.card_shadow": {
+       "min": 110,
+       "max": 130
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "thicker-loading-from-3",
+   "input": {
+    "request": "make the loading bar a bit thicker",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "style.loading_height": {
+       "min": 4,
+       "max": 6
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "thicker-loading-from-9",
+   "input": {
+    "request": "make the loading bar a bit thicker",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 9,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "style.loading_height": 10
+     }
+    ]
+   }
+  },
+  {
+   "id": "thicker-loading-at-most",
+   "input": {
+    "request": "make the loading bar thicker",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 10,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": []
+   }
+  },
+  {
+   "id": "glass-off-already",
+   "input": {
+    "request": "turn the glass off",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": []
+   }
+  },
+  {
+   "id": "bolder-from-90",
+   "input": {
+    "request": "bolder",
+    "now": {
+     "style.personality.boldness": 90,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 165,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 155,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "style.personality.boldness": {
+       "min": 92,
+       "max": 100
+      },
+      "style.lumen.light": {
+       "min": 170
+      },
+      "style.lumen.card_shadow": {
+       "min": 160
+      }
+     }
+    ],
+    "may": {
+     "style.accent": null,
+     "layout.tabs.accent": null
+    }
+   }
+  },
+  {
+   "id": "less-airy",
+   "input": {
+    "request": "less airy",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 80,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 17,
+     "style.lumen.card_margin": 10,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "airy",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "style.personality.airiness": {
+       "max": 72
+      },
+      "layout.density": {
+       "any": [
+        "comfortable",
+        "compact"
+       ]
+      }
+     }
+    ],
+    "may": {
+     "style.lumen.card_margin": {
+      "max": 9
+     },
+     "style.lumen.card_radius": {
+      "max": 16
+     }
+    }
+   }
+  },
+  {
+   "id": "half-the-space",
+   "input": {
+    "request": "half the space around the page",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 12,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "style.lumen.card_margin": 6
+     }
+    ]
+   }
+  },
+  {
+   "id": "no-shadow",
+   "input": {
+    "request": "no shadow under the page",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "style.lumen.card_shadow": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "dark-and-pill-tabs",
+   "input": {
+    "request": "dark mode on and pill tabs",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "preferences.dark_mode": true
+     },
+     {
+      "layout.tabs.style": "pill"
+     }
+    ],
+    "may": {
+     "preferences.dark_pages": true
+    }
+   }
+  },
+  {
+   "id": "hide-loading-show-menu",
+   "input": {
+    "request": "hide the loading bar and show the menu bar",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "style.loading": false
+     },
+     {
+      "style.menu_bar": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "wider-green-tabs",
+   "input": {
+    "request": "wider tabs, and make them green",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "layout.tabs.size": "wide"
+     },
+     {
+      "layout.tabs.accent": "green",
+      "style.accent": {
+       "hue": [
+        90,
+        160
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "square-and-no-shadow",
+   "input": {
+    "request": "square corners and no shadow",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "style.lumen.card_radius": {
+       "min": 0,
+       "max": 2
+      }
+     },
+     {
+      "style.lumen.card_shadow": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "desktop-font-normal-titles",
+   "input": {
+    "request": "the desktop's font, and titles at normal width",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "style.lumen.font": "system"
+     },
+     {
+      "style.lumen.titles": "normal"
+     }
+    ]
+   }
+  },
+  {
+   "id": "dark-browser-light-sites",
+   "input": {
+    "request": "a dark browser, but leave websites as they are",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "preferences.dark_mode": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "rounder-no-sharper",
+   "input": {
+    "request": "rounder corners... no wait, sharper",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "style.lumen.card_radius": {
+       "max": 10
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "compact-with-more-margin",
+   "input": {
+    "request": "more compact, but with more space around the page",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "layout.density": "compact",
+      "layout.tabs.size": "compact"
+     },
+     {
+      "style.lumen.card_margin": {
+       "min": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "loading-off-but-orange",
+   "input": {
+    "request": "turn off the loading bar, and make it orange",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "style.loading": false
+     }
+    ],
+    "may": {
+     "style.loading_color": {
+      "hue": [
+       15,
+       45
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "glass-but-nothing-see-through",
+   "input": {
+    "request": "glass on, but nothing see-through",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": []
+   }
+  },
+  {
+   "id": "de-dark-square-tabs",
+   "input": {
+    "request": "Bitte ein dunkles Design und eckige Tabs",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "preferences.dark_mode": true
+     },
+     {
+      "layout.tabs.style": "boxed"
+     }
+    ],
+    "may": {
+     "preferences.dark_pages": true
+    }
+   }
+  },
+  {
+   "id": "fr-rounder-less-animation",
+   "input": {
+    "request": "Des coins plus arrondis et moins d'animations",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "style.lumen.card_radius": {
+       "min": 14,
+       "max": 22
+      }
+     },
+     {
+      "preferences.visual_effects": {
+       "any": [
+        "balanced",
+        "minimal"
+       ]
+      }
+     }
+    ],
+    "may": {
+     "style.personality.boldness": {
+      "max": 49
+     }
+    }
+   }
+  },
+  {
+   "id": "es-red-loading-bar",
+   "input": {
+    "request": "Pon la barra de carga en rojo",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "style.loading_color": {
+       "hue": [
+        340,
+        15
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "it-wider-tabs",
+   "input": {
+    "request": "Schede più larghe, per favore",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "layout.tabs.size": "wide"
+     }
+    ]
+   }
+  },
+  {
+   "id": "es-bigger-browser-text",
+   "input": {
+    "request": "Quiero el texto del navegador más grande",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "layout.text_size": "large"
+     }
+    ]
+   }
+  },
+  {
+   "id": "de-less-light",
+   "input": {
+    "request": "Weniger Licht um die Seite",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "style.lumen.light": {
+       "min": 10,
+       "max": 85
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fr-tabs-on-the-left",
+   "input": {
+    "request": "Mets les onglets à gauche",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": []
+   }
+  },
+  {
+   "id": "it-automatic-accent",
+   "input": {
+    "request": "Torna al colore d'accento automatico",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "#c2410c",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "style.accent": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "tabs-down-the-left",
+   "input": {
+    "request": "put the tabs down the left side",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": []
+   }
+  },
+  {
+   "id": "block-ads",
+   "input": {
+    "request": "block ads on every site",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": []
+   }
+  },
+  {
+   "id": "new-tab-mountains",
+   "input": {
+    "request": "change the New Tab background to a photo of mountains",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": []
+   }
+  },
+  {
+   "id": "hide-bookmarks-bar",
+   "input": {
+    "request": "hide the bookmarks bar",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": []
+   }
+  },
+  {
+   "id": "zoom-websites",
+   "input": {
+    "request": "zoom every website to 125%",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": []
+   }
+  },
+  {
+   "id": "glass-and-sidebar-left",
+   "input": {
+    "request": "liquid glass on, and move the sidebar to the left",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "style.glass": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "darker-handwriting-font",
+   "input": {
+    "request": "darker, and use a handwriting font everywhere",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "preferences.dark_mode": true
+     }
+    ],
+    "may": {
+     "preferences.dark_pages": true
+    }
+   }
+  },
+  {
+   "id": "forest-green-accent",
+   "input": {
+    "request": "accent colour: forest green",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "style.accent": {
+       "hue": [
+        90,
+        160
+       ]
+      }
+     }
+    ],
+    "may": {
+     "layout.tabs.accent": {
+      "any": [
+       "green",
+       "theme"
+      ]
+     },
+     "style.loading_color": {
+      "hue": [
+       90,
+       160
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "tabs-match-accent",
+   "input": {
+    "request": "make the tabs use the same accent as everything else",
+    "now": {
+     "style.personality.boldness": 50,
+     "style.personality.airiness": 50,
+     "style.lumen.light": 100,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 12,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "comfortable",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "blue",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "layout.tabs.accent": "theme"
+     }
+    ]
+   }
+  },
+  {
+   "id": "steeds-own-look",
+   "input": {
+    "request": "back to Steed's own look",
+    "now": {
+     "style.personality.boldness": 20,
+     "style.personality.airiness": 85,
+     "style.lumen.light": 50,
+     "style.lumen.follow_site": true,
+     "style.lumen.card_radius": 18,
+     "style.lumen.card_margin": 10,
+     "style.lumen.card_shadow": 60,
+     "style.lumen.font": "mona",
+     "style.lumen.titles": "expanded",
+     "style.glass": false,
+     "style.compact": false,
+     "style.menu_bar": false,
+     "style.status_bar": false,
+     "style.loading": true,
+     "style.loading_percent": false,
+     "style.loading_color": "#355ed6",
+     "style.loading_height": 3,
+     "style.pages_match_browser": true,
+     "style.accent": "",
+     "style.colours": "photo",
+     "preferences.dark_mode": false,
+     "preferences.dark_pages": false,
+     "preferences.visual_effects": "full",
+     "layout.density": "airy",
+     "layout.text_size": "normal",
+     "layout.tabs.style": "rounded",
+     "layout.tabs.size": "standard",
+     "layout.tabs.accent": "theme",
+     "layout.tabs.favicons": true
+    }
+   },
+   "expected": {
+    "change": [
+     {
+      "style.personality.boldness": 50
+     },
+     {
+      "style.personality.airiness": 50
+     }
+    ],
+    "may": {
+     "style.lumen.light": 100,
+     "style.lumen.card_shadow": 100,
+     "style.lumen.card_margin": 6,
+     "style.lumen.card_radius": 12,
+     "layout.density": "comfortable"
+    }
+   }
+  }
+ ]
+}
