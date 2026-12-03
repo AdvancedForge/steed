@@ -16,7 +16,8 @@ reaching past it):
 - Request and RequestFilter: every network request a profile or page makes,
   with its address, page, initiator, method and kind, to block, redirect or
   add a header to.
-- SchemeHandler and SchemeRequest: Steed's own steed:// pages.
+- SchemeHandler and SchemeRequest: Steed's own steed:// pages, and the
+  stand-ins ad blocking serves pages for what it blocks.
 - Scripts in two worlds (PAGE_WORLD, STEED_WORLD): run_script, page_script.
 - Frames, cookies, developer tools, permissions, downloads, saving pages,
   page actions, find, tab sleep states and crash reasons, as functions here.
@@ -28,7 +29,7 @@ import weakref
 from pathlib import Path
 
 from PyQt6 import QtWebEngineCore
-from PyQt6.QtCore import QBuffer, QIODevice, QUrl
+from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QUrl
 from PyQt6.QtWebChannel import QWebChannel
 from PyQt6.QtWebEngineCore import (
     QWebEngineDownloadRequest,
@@ -304,6 +305,25 @@ def register_scheme(name: bytes) -> None:
     QWebEngineUrlScheme.registerScheme(scheme)
 
 
+def register_stand_in_scheme(name: bytes) -> None:
+    """A scheme web pages' own requests can be sent to instead of the web
+    (ad blocking's stand-ins for what it blocks); register before the
+    application starts. Unlike steed:, any page may load from it, from
+    https pages too, past their Content-Security-Policy, as a redirected
+    request goes."""
+    if QWebEngineUrlScheme.schemeByName(name).name():
+        return
+    scheme = QWebEngineUrlScheme(name)
+    scheme.setSyntax(QWebEngineUrlScheme.Syntax.Path)
+    scheme.setFlags(
+        QWebEngineUrlScheme.Flag.SecureScheme
+        | QWebEngineUrlScheme.Flag.CorsEnabled
+        | QWebEngineUrlScheme.Flag.ContentSecurityPolicyIgnored
+        | QWebEngineUrlScheme.Flag.FetchApiAllowed
+    )
+    QWebEngineUrlScheme.registerScheme(scheme)
+
+
 class SchemeRequest:
     """A request for one of Steed's own pages, to answer or refuse."""
 
@@ -331,7 +351,12 @@ class SchemeRequest:
 
         return not sip.isdeleted(self._job)
 
-    def reply(self, mime: bytes, data: bytes) -> None:
+    def reply(self, mime: bytes, data: bytes, headers=None) -> None:
+        """Answer with data; headers (bytes to bytes) go with it."""
+        if headers:
+            self._job.setAdditionalResponseHeaders(
+                {QByteArray(name): QByteArray(value) for name, value in headers.items()}
+            )
         buffer = QBuffer(self._job)
         buffer.setData(data)
         buffer.open(QIODevice.OpenModeFlag.ReadOnly)
@@ -990,6 +1015,13 @@ def page_script(
 
 def add_profile_script(profile, name: str, source: str, **options) -> None:
     profile.scripts().insert(page_script(name, source, **options))
+
+
+def remove_profile_script(profile, name: str) -> None:
+    """Take a profile's scripts of that name out (pages loaded from now on)."""
+    scripts = profile.scripts()
+    for script in scripts.find(name):
+        scripts.remove(script)
 
 
 # Page actions by Steed name. find_text keeps search flags here too.

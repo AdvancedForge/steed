@@ -1,6 +1,7 @@
 """Native filtering with asynchronous last-known-good list updates."""
 
 import json
+import re
 import threading
 import time
 from collections import OrderedDict
@@ -9,7 +10,7 @@ import adblock
 from PyQt6.QtCore import QCoreApplication, QObject, QTimer, QUrl, pyqtSignal
 from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 
-from browser import extension_rules, webengine
+from browser import adblock_stand_ins, extension_rules, webengine
 from browser.utils import load_json, save_json
 
 SOURCES = (
@@ -147,18 +148,35 @@ def usable_list(payload):
     )
 
 
+# A $redirect's priority ("redirect=noop.js:5"), which the engine reads as
+# part of the name: dropped, so the stand-in is found.
+REDIRECT_PRIORITY = re.compile(r"(redirect(?:-rule)?=[^,:$]+):-?\d+")
+
+
 class FilterEngine:
     """Compile off the request path; serialize access to the Rust binding."""
 
     def __init__(self, rules):
         filters = adblock.FilterSet()
-        filters.add_filters(rules)
+        filters.add_filters(
+            [
+                REDIRECT_PRIORITY.sub(r"\1", rule) if "redirect" in rule else rule
+                for rule in rules
+            ]
+        )
         self.engine = adblock.Engine(filters, optimize=True)
+        # What $redirect= and $redirect-rule= rules may name instead.
+        adblock_stand_ins.add_to(self.engine)
         self.lock = threading.RLock()
 
     def blocked(self, url, source, resource):
+        """False to let a request go, True to block it, or the name of the
+        stand-in to serve instead (a $redirect rule's, adblock_stand_ins)."""
         with self.lock:
-            return self.engine.check_network_urls(url, source, resource).matched
+            result = self.engine.check_network_urls(url, source, resource)
+        if not result.matched:
+            return False
+        return adblock_stand_ins.name_in(result.redirect) or True
 
     def selectors(self, url, classes=(), ids=()):
         with self.lock:
@@ -208,8 +226,14 @@ class FilterInterceptor(webengine.RequestFilter):
         resource = {"main_frame": "document", "sub_frame": "subdocument"}.get(
             request.resource, request.resource
         )
-        if self.service.engine.blocked(request_url.toString(), source, resource):
-            request.block()
+        verdict = self.service.engine.blocked(request_url.toString(), source, resource)
+        if verdict:
+            if isinstance(verdict, str) and not request.main_frame:
+                # A stand-in the page can live with (an empty script, a
+                # see-through image), as the rule asks.
+                request.redirect(adblock_stand_ins.address(verdict))
+            else:
+                request.block()
             self.blocked.emit(request_url.host(), source)
 
 
@@ -394,6 +418,7 @@ class AdBlocker(QObject):
         threading.Thread(target=compile_rules, daemon=True).start()
 
     def attach(self, profile):
+        adblock_stand_ins.install(profile)
         interceptor = FilterInterceptor(self, profile)
         interceptor.blocked.connect(self.note_blocked)
         profile.adblock_interceptor = interceptor
