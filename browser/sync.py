@@ -14,7 +14,8 @@ others. On a computer's first sync its items count as oldest, so they never
 overwrite newer changes made elsewhere. Markers older than 90 days are dropped.
 
 Profiles sync by name, between profiles that exist on both computers; incognito
-never syncs. Passwords, passkeys, addresses and cards sync only with a sync
+never syncs. Open tabs are not merged: each computer writes the pages it has
+open, and the others list them under Tabs from other devices. Passwords, passkeys, addresses and cards sync only with a sync
 passphrase: each profile's are sealed with a key stretched from it (Argon2id,
 then XSalsa20-Poly1305), so
 the folder holds no readable password, and a computer syncs them only while
@@ -58,6 +59,7 @@ KINDS = {
     "extensions": "Extensions from the Chrome Web Store",
     "settings": "Settings",
     "style": "Style (each profile's colours, fonts and CSS)",
+    "tabs": "Open tabs (listed on the others under Tabs from other devices)",
 }
 DEFAULT_KINDS = (
     "bookmarks",
@@ -495,6 +497,76 @@ def _passkeys_of(vault):
     )
 
 
+# ------------------------------------------------------- tabs on other computers
+
+MAX_TAB_WINDOWS = 20
+MAX_TABS = 500
+
+
+def _tab(item):
+    """A tab as other computers see it: a web page's address and title."""
+    if not isinstance(item, dict):
+        return None
+    url, title = item.get("url"), item.get("title")
+    if not isinstance(url, str) or len(url) > 4096:
+        return None
+    if not url.lower().startswith(("https://", "http://")):
+        return None  # Steed's pages and files are this computer's.
+    title = " ".join(title.split())[:200] if isinstance(title, str) else ""
+    return {"url": url, "title": title}
+
+
+def tab_windows(raw):
+    """Windows of tabs, checked and bounded: [[{url, title}]]."""
+    windows, count = [], 0
+    for window in raw[:MAX_TAB_WINDOWS] if isinstance(raw, list) else []:
+        tabs = [t for t in map(_tab, window if isinstance(window, list) else []) if t]
+        tabs = tabs[: max(0, MAX_TABS - count)]
+        count += len(tabs)
+        if tabs:
+            windows.append(tabs)
+    return windows
+
+
+def open_tabs(directory):
+    """A profile's windows open now in this Steed (not those kept for later)."""
+    from browser.tab_manager import _OPEN, NOT_LIVE
+
+    windows = _OPEN.get(str(Path(directory) / "tabs.json"), {})
+    return tab_windows(
+        [
+            [{"url": s.url, "title": s.title} for s in states]
+            for key, states in list(windows.items())
+            if not key.startswith(NOT_LIVE)
+        ]
+    )
+
+
+def other_tabs(folder, device, profile):
+    """The other computers' open tabs in this profile, the latest first:
+    [{device, name, written, windows}]."""
+    found = []
+    for path in device_files(folder):
+        data = read_device(path)
+        if data is None or data["device"] == device:
+            continue
+        windows = tab_windows(_dict(data.get("tabs")).get(profile))
+        if windows:
+            written = data.get("written")
+            found.append(
+                {
+                    "device": data["device"],
+                    "name": str(data.get("name") or "Another computer")[:60],
+                    "written": float(written)
+                    if isinstance(written, (int, float))
+                    else 0.0,
+                    "windows": windows,
+                }
+            )
+    found.sort(key=lambda entry: entry["written"], reverse=True)
+    return found
+
+
 # ----------------------------------------------------------------- one sync
 
 
@@ -522,7 +594,8 @@ def sync_folder(folder, device, name, sources, *, key=None, now=None):
     """Merge this computer's items with the other computers' files.
 
     sources: {"global": {kind: Collection}, "profiles": {profile: {kind:
-    Collection}}, "vaults": {profile: vault or None}}. Returns a summary."""
+    Collection}}, "vaults": {profile: vault or None}, "tabs": {profile:
+    windows open here}, when open tabs sync}. Returns a summary."""
     now = time.time() if now is None else now
     folder = Path(folder)
     if not folder.is_dir():
@@ -597,6 +670,10 @@ def sync_folder(folder, device, name, sources, *, key=None, now=None):
             merged = one(f"{profile}: {kind}", collection(vault), mine, theirs)
             # Sealing again would differ (a new nonce); keep it while unchanged.
             section[kind] = sealed if merged == mine else seal(key, merged)
+    if "tabs" in sources:
+        # Not merged: each computer says what it has open.
+        tabs = {p: tab_windows(w) for p, w in sources["tabs"].items()}
+        out["tabs"] = {p: w for p, w in tabs.items() if w}
     if {**out, "written": None} != {**previous, "written": None}:
         save_json(own_path, out)
     return {"changed": changed, "devices": [d.get("name", "") for d in others]}
@@ -709,7 +786,18 @@ class SyncService(QObject):
             if "style" in kinds:
                 mine["style"] = style_collection(self.registry, name)
             collections[name] = {k: c for k, c in mine.items() if k in kinds}
-        return {"global": found, "profiles": collections, "vaults": vaults}
+        result = {"global": found, "profiles": collections, "vaults": vaults}
+        if "tabs" in kinds:
+            result["tabs"] = {name: open_tabs(path) for name, path in profiles.items()}
+        return result
+
+    def other_tabs(self, profile):
+        """Other computers' open tabs in profile, or None when open tabs
+        don't sync here (no folder, or not ticked)."""
+        folder = self.folder
+        if folder is None or "tabs" not in chosen_kinds(self.config):
+            return None
+        return other_tabs(folder, self.device(), profile)
 
     def run(self):
         """Sync now; returns the status shown in Tools → Import and Sync → Sync…."""

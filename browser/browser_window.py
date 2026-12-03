@@ -1190,6 +1190,9 @@ class BrowserWindow(QMainWindow):
         history_action = cookies_menu.addAction("Browsing history…")
         history_action.setShortcut(QKeySequence("Ctrl+H"))
         history_action.triggered.connect(lambda: self._open_management("history"))
+        # Your other computers' open tabs, through sync (ui/synced_tabs.py).
+        self.synced_tabs_menu = cookies_menu.addMenu("Tabs from other devices")
+        self.synced_tabs_menu.aboutToShow.connect(self._fill_synced_tabs_menu)
         clear_history_action = QAction("Clear browsing history…", self)
         clear_history_action.triggered.connect(self._clear_browsing_history)
         cookies_menu.addAction(clear_history_action)
@@ -8474,6 +8477,11 @@ class BrowserWindow(QMainWindow):
         dialog = ExtensionsDialog(self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         return self._present_dialog(dialog, modal=False)
+
+    def _fill_synced_tabs_menu(self):
+        from ui.synced_tabs import fill_menu
+
+        return fill_menu(self, self.synced_tabs_menu)
 
     def export_settings(self):
         """Tools → Import and sync → Export settings…"""

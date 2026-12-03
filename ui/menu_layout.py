@@ -106,6 +106,7 @@ GROUPS = {
         ("Bookmark this page…", "Manage bookmarks…"),
         (
             "Browsing history…",
+            "Tabs from other devices",
             "Search what you've read…",
             "Find a page I saw…",
             "Clear browsing history…",

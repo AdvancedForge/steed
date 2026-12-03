@@ -486,6 +486,66 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(styles.get(name)["accent"], "#aa3300")
         self.assertEqual(config.get("download_dir"), str(self.folder))
 
+    def test_tabs_from_other_devices(self):
+        from PyQt6.QtWidgets import QMenu
+
+        from ui.synced_tabs import fill_menu
+
+        name = self.window.profile_manager.current_profile_name
+        config = self.registry.config
+        self.window._new_tab(url="https://open.example/here")
+        menu = QMenu()
+        fill_menu(self.window, menu)
+        self.assertIn("Set up Sync", menu.actions()[0].text())
+        self.service.set_folder(self.folder)
+        fill_menu(self.window, menu)
+        self.assertIn("Tick Open tabs", menu.actions()[0].text())
+        config.set("sync_kinds", [*sync.DEFAULT_KINDS, "tabs"])
+        tabs = {
+            name: [
+                [
+                    {"url": "https://there.example/a", "title": "A there"},
+                    {"url": "steed:newtab", "title": "New tab"},
+                    {"url": "file:///home/someone/notes.txt", "title": "notes"},
+                ]
+            ]
+        }
+        sync.sync_folder(
+            self.folder, "f" * 32, "laptop", {"tabs": tabs}, now=time.time()
+        )
+        self.service.run()
+        own = json.loads(
+            (
+                self.folder / "steed-sync" / f"device-{self.service.device()}.json"
+            ).read_text()
+        )
+        mine = [t["url"] for w in own["tabs"][name] for t in w]
+        self.assertIn("https://open.example/here", mine)
+        (laptop,) = self.service.other_tabs(name)
+        self.assertEqual(laptop["name"], "laptop")
+        self.assertEqual(
+            laptop["windows"],
+            [[{"url": "https://there.example/a", "title": "A there"}]],
+        )
+        actions = fill_menu(self.window, menu)
+        texts = [a.text() for a in menu.actions()]
+        self.assertTrue(texts[0].startswith("laptop · as of "))
+        self.assertEqual([a.text() for a in actions], ["A there"])
+        before = len(self.window.tabs)
+        actions[0].trigger()
+        self.assertEqual(len(self.window.tabs), before + 1)
+        # Unticked: neither sent nor shown.
+        config.set("sync_kinds", list(sync.DEFAULT_KINDS))
+        self.service.run()
+        own = json.loads(
+            (
+                self.folder / "steed-sync" / f"device-{self.service.device()}.json"
+            ).read_text()
+        )
+        self.assertNotIn("tabs", own)
+        self.assertIsNone(self.service.other_tabs(name))
+        menu.deleteLater()
+
 
 if __name__ == "__main__":
     unittest.main()

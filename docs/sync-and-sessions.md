@@ -84,8 +84,8 @@ change, and with **Sync now**.
 **What syncs** is yours to tick, each on its own: **Bookmarks**, **Saved tab
 groups**, the **Reading list** (with its offline articles), **Search
 keywords** and **Extensions from the Chrome Web Store** (ticked from the
-start, as they synced before there was a choice), and **Settings** and
-**Style**, which wait for your tick. An unticked kind neither leaves this
+start, as they synced before there was a choice), and **Settings**, **Style**
+and **Open tabs**, which wait for your tick. An unticked kind neither leaves this
 computer nor arrives here; ticking it again later merges as a first sync does
 (below).
 
@@ -96,7 +96,18 @@ the system voice for Read aloud, and the service that indexes pages. A value
 this Steed would not accept (from a newer version, say) is left as it is here.
 **Style** syncs each profile's colours, fonts, CSS and theme, part by part, so
 an accent changed on one computer and CSS on another both stay. The layout
-(toolbar, sidebar width, density) stays with each computer's screen. **History** is not synced: it is private, and this
+(toolbar, sidebar width, density) stays with each computer's screen.
+
+**Open tabs**: each computer that ticks it writes the web pages its windows
+have open (addresses and titles; never incognito, Steed's own pages or files
+on that computer) at each sync, and **Bookmarks and history → Tabs from other
+devices** lists the other computers' tabs, each computer under its name with
+the time of its list ("laptop · as of 14:30"), to open here; one with more
+than 25 tabs offers **Open all in a new window**. These are not merged: each
+computer only says what it has open, and its list stays until its next sync.
+Like bookmarks, the addresses lie readable in the sync folder, so tick it only
+for a folder you trust. Unticked, this computer's tabs leave the folder at the
+next sync and the list stays empty. **History** is not synced: it is private, and this
 first version has no way to seal it (see below).
 
 Each computer writes only its own file, `steed-sync/device-<id>.json`, and
