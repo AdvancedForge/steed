@@ -607,6 +607,12 @@ process. Local access is off when the browser starts.
 
 2. Start Steed and select **Agents → Enable local agent access**. This enables
    local connections for the current browser run; it grants no site access.
+   It is what publishes `agent-access.json`, the run's shared token: chats in
+   Steed's sidebar don't turn it on. Each of them gets a credential of its own,
+   handed only to the adapter Steed starts for it; it opens one connection,
+   bound to that chat and its grants, within 60 seconds, and ends with the chat.
+   So a chat's agent, whose own shell can read your files, finds no token to
+   connect outside its chat with unless you turned local agent access on.
 3. Configure your MCP client to launch the adapter. **Agent setup → Copy
    settings** gives the exact `mcpServers` entry; with the default data folder
    it is:

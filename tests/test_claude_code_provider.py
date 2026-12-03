@@ -28,7 +28,7 @@ class ClaudeCodeProviderTests(unittest.TestCase):
         registry = SimpleNamespace(
             tasks=self.service,
             agent_gateway=self.gateway,
-            set_agent_access=lambda _: None,
+            set_agent_access=lambda *_, **__: None,
         )
         self.mode = "normal"
         self.drivers = []

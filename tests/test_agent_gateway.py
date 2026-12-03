@@ -109,6 +109,134 @@ class AgentGatewayTests(unittest.TestCase):
         self.assertEqual(len(self.service.store.list_tasks()), 1)
         self.assertEqual(self.service.store.grants(task.task_id), [])
 
+    def chat_connection(self, credential, gateway=None, *, accepted=True):
+        gateway = gateway or self.gateway
+        socket = QLocalSocket()
+        self.sockets.append(socket)
+        socket.connectToServer(gateway.socket_path)
+        self.wait_for(
+            lambda: socket.state() == QLocalSocket.LocalSocketState.ConnectedState
+        )
+        socket.write(json.dumps({"chat": credential}).encode() + b"\n")
+        if accepted:
+            self.assertEqual(self.receive(socket), {"connected": True})
+        else:
+            self.wait_for(
+                lambda: socket.state() == QLocalSocket.LocalSocketState.UnconnectedState
+            )
+        return socket
+
+    def test_each_chat_has_its_own_credential_and_no_shared_token(self):
+        self.gateway.close()
+        # Steed's own chats only: the run's shared token is not published,
+        # so a chat's agent (whose shell can read your files) has nothing to
+        # connect outside its chat with.
+        self.gateway = AgentGateway(self.service, self.directory.name, outside=False)
+        self.assertFalse(self.gateway.discovery.exists())
+        first = self.service._create("First chat")
+        second = self.service._create("Second chat")
+        credential = self.gateway.bind_task(first.task_id)
+        other = self.gateway.bind_task(second.task_id)
+        socket = self.chat_connection(credential)
+        self.assertEqual(
+            self.call(socket, "task.status")["result"]["task_id"], first.task_id
+        )
+        # Limited to its own chat: no other task, no new one.
+        self.assertIn("error", self.call(socket, "task.status", task_id=second.task_id))
+        self.assertIn("error", self.call(socket, "task.start", objective="Another"))
+        # Used once; a copy of it is refused.
+        self.chat_connection(credential, accepted=False)
+        # The other chat's credential works only for that chat.
+        elsewhere = self.chat_connection(other)
+        self.assertEqual(
+            self.call(elsewhere, "task.status")["result"]["task_id"], second.task_id
+        )
+        # Ending the chat ends its connection; the other chat goes on.
+        self.gateway.end_chat(first.task_id)
+        self.wait_for(
+            lambda: socket.state() == QLocalSocket.LocalSocketState.UnconnectedState
+        )
+        self.assertNotIn(first.task_id, self.service.external_tasks)
+        self.assertIn(second.task_id, self.service.external_tasks)
+        # A chat that ended before its agent connected: its credential too.
+        third = self.service._create("Third chat")
+        unused = self.gateway.bind_task(third.task_id)
+        self.gateway.end_chat(third.task_id)
+        self.chat_connection(unused, accepted=False)
+        # Letting outside agents in publishes the shared token, privately.
+        self.gateway.allow_outside()
+        published = json.loads(self.gateway.discovery.read_text())
+        self.assertEqual(published["token"], self.gateway.token)
+        self.assertEqual(self.gateway.discovery.stat().st_mode & 0o777, 0o600)
+
+    def test_the_adapter_connects_a_chat_with_its_own_credential(self):
+        import asyncio
+        import threading
+        from pathlib import Path
+
+        from agent_mcp import BrowserConnection
+        from browser.utils import save_json
+
+        self.gateway.close()
+        self.gateway = AgentGateway(self.service, self.directory.name, outside=False)
+        task = self.service._create("Adapter chat")
+        binding = Path(self.directory.name) / "task-binding.json"
+        save_json(
+            binding,
+            {
+                "version": 2,
+                "socket": self.gateway.socket_path,
+                "chat": self.gateway.bind_task(task.task_id),
+            },
+        )
+        # No agent-access.json to read: the binding file is all it has.
+        connection = BrowserConnection(self.gateway.discovery, binding_file=binding)
+        answers = []
+
+        def run():
+            async def talk():
+                await connection.connect()
+                answers.append(await connection._call("steed_task_status", {}))
+                await connection.close()
+
+            asyncio.run(talk())
+
+        thread = threading.Thread(target=run, daemon=True)
+        thread.start()
+        self.wait_for(lambda: not thread.is_alive())
+        self.assertEqual(answers[0]["result"]["task_id"], task.task_id)
+
+    def test_chats_alone_never_publish_the_shared_token(self):
+        from pathlib import Path
+
+        from browser.config import Config
+        from browser.profile_manager import ProfileManager
+
+        with patch.object(Path, "home", return_value=Path(self.directory.name)):
+            config = Config()
+            manager = ProfileManager(config)
+            registry = manager.registry
+            seen = []
+            registry.agent_access_changed.connect(seen.append)
+            discovery = config.config_dir / "agent-access.json"
+            try:
+                registry.set_agent_access(True, outside=False)
+                self.assertIsNotNone(registry.agent_gateway)
+                self.assertFalse(registry.outside_agent_access)
+                self.assertFalse(discovery.exists())
+                # The person turns local agent access on: outside agents too.
+                registry.set_agent_access(True)
+                self.assertTrue(registry.outside_agent_access)
+                self.assertTrue(discovery.exists())
+                # A chat starting later leaves it as it is.
+                registry.set_agent_access(True, outside=False)
+                self.assertTrue(discovery.exists())
+                registry.set_agent_access(False)
+                self.assertFalse(discovery.exists())
+                self.assertEqual(seen, [True, False])
+            finally:
+                manager.close()
+
     def test_expired_revoked_and_cancelled_bindings_fail_without_new_authority(self):
         for mode in ("expired", "revoked", "cancelled"):
             with self.subTest(mode=mode):

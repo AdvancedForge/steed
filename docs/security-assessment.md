@@ -31,7 +31,7 @@ through Steed.
 
 | Boundary | How it is enforced |
 | --- | --- |
-| Connecting to Steed | A private socket (0700 directory, owner-only), a per-run token in a 0600 file that refuses symlinks; HTTP is loopback-only with an exact Host check, no browser origins, and a bearer token. Chats get single-use, 60-second task bindings. |
+| Connecting to Steed | A private socket (0700 directory, owner-only). Each chat in the sidebar has its own credential: single use within 60 seconds, bound to that chat's task and grants, ended with the chat, and never the shared token. Outside agents use a per-run token in a 0600 file that refuses symlinks, written only while you turn local agent access on; HTTP is loopback-only with an exact Host check, no browser origins, and a bearer token. |
 | What a task may do | Exact origins, actions, profile, limits and file paths, approved by you (or by your access settings, saved rules or, if you turned it on, auto-approval). Checked again on every page action and network request. |
 | Agents and pages | Page reads come from Steed's own script world; values of form fields are never returned; the journal keeps origins, not page text. Restricted sessions run no site scripts. |
 | Passwords and cards | Agents cannot read, type into or submit password or card fields (by DOM action, by custom-button or keyboard activation, or by screenshot click and typing). Vault sign-in fills them without the agent seeing them, only on forms that look like signing in and that send to the same site in the same window. |
@@ -97,11 +97,13 @@ agents can do to and read from pages. Findings, most severe first:
   answering each lookup differently can slip through once; your own tabs are
   not checked (that needs Chromium's Local Network Access, not available in
   Qt WebEngine 6.11).
-- **The run token is readable by your own processes.** A coding agent's own
-  shell can read `agent-access.json` and open a connection outside its chat.
-  Such a connection still needs your approval for anything (unless "Always",
-  saved rules or auto-approval cover it). Giving chats a credential of their
-  own is planned.
+- **The run token is readable by your own processes while outside agents
+  may connect.** Chats have credentials of their own and no longer publish
+  `agent-access.json`; it exists only while you turn **Enable local agent
+  access** on (for MCP clients or a pairing link). Then a coding agent's own
+  shell can read it and open a connection outside its chat, which still needs
+  your approval for anything (unless "Always", saved rules or auto-approval
+  cover it).
 - **Connection slots.** Up to four connections; a process with the token can
   hold them. Turning agent access off and on frees them.
 - **Heuristics.** Card fields, sign-in forms and page text aimed at agents

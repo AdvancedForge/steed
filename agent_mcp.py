@@ -172,9 +172,9 @@ def input_problem(tool, arguments):
     return said[:PROBLEM_MOST]
 
 
-def read_browser_discovery(discovery):
-    """Read only private, user-owned gateway metadata; never expose its token."""
-    fd = os.open(discovery, os.O_RDONLY | os.O_NOFOLLOW)
+def read_private_json(path):
+    """A small JSON object from a private file owned by this user."""
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
     with os.fdopen(fd, "rb") as handle:
         metadata = os.fstat(handle.fileno())
         if (
@@ -189,9 +189,16 @@ def read_browser_discovery(discovery):
     if len(raw) > 4096:
         raise ValueError("Invalid agent discovery")
     config = json.loads(raw)
+    if not isinstance(config, dict):
+        raise ValueError("Invalid agent discovery")
+    return config
+
+
+def read_browser_discovery(discovery):
+    """Read only private, user-owned gateway metadata; never expose its token."""
+    config = read_private_json(discovery)
     if (
-        not isinstance(config, dict)
-        or config.get("version") != 1
+        config.get("version") != 1
         or not isinstance(config.get("token"), str)
         or len(config["token"]) > 128
         or not isinstance(config.get("socket"), str)
@@ -223,6 +230,11 @@ class BrowserConnection:
         self.remote = False
 
     async def connect(self):
+        if self.binding_file is not None:
+            binding = read_private_json(self.binding_file)
+            if binding.get("version") == 2:
+                await self._connect_chat(binding)
+                return
         config = read_browser_discovery(self.discovery)
         if self.expected_epoch is not None and not secrets.compare_digest(
             config["token"], self.expected_epoch
@@ -245,6 +257,22 @@ class BrowserConnection:
                 raise ValueError("Invalid task binding")
             auth["task_binding"] = value
         self.writer.write(json.dumps(auth).encode() + b"\n")
+        await self.writer.drain()
+        reply = await asyncio.wait_for(self.reader.readline(), 5)
+        if json.loads(reply) != {"connected": True}:
+            raise RuntimeError("Agent connection was not authenticated")
+
+    async def _connect_chat(self, binding):
+        """One of Steed's own chats: its own credential, no shared token."""
+        socket, value = binding.get("socket"), binding.get("chat")
+        if not isinstance(socket, str) or not isinstance(value, str):
+            raise ValueError("Invalid task binding")
+        if not 32 <= len(value) <= 128:
+            raise ValueError("Invalid task binding")
+        self.reader, self.writer = await asyncio.wait_for(
+            asyncio.open_unix_connection(socket, limit=RESPONSE_LIMIT), 5
+        )
+        self.writer.write(json.dumps({"chat": value}).encode() + b"\n")
         await self.writer.drain()
         reply = await asyncio.wait_for(self.reader.readline(), 5)
         if json.loads(reply) != {"connected": True}:
