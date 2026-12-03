@@ -1231,6 +1231,12 @@ class BrowserWindow(QMainWindow):
         sync_action = QAction("Sync…", self)
         sync_action.triggered.connect(self._open_sync)
         general_menu.addAction(sync_action)
+        export_settings = QAction("Export settings…", self)
+        export_settings.triggered.connect(self.export_settings)
+        general_menu.addAction(export_settings)
+        import_settings = QAction("Import settings…", self)
+        import_settings.triggered.connect(lambda: self.import_settings())
+        general_menu.addAction(import_settings)
         keywords_action = QAction("Search keywords…", self)
         keywords_action.triggered.connect(self._open_search_keywords)
         general_menu.addAction(keywords_action)
@@ -8461,6 +8467,39 @@ class BrowserWindow(QMainWindow):
         dialog = ExtensionsDialog(self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         return self._present_dialog(dialog, modal=False)
+
+    def export_settings(self):
+        """Tools → Import and sync → Export settings…"""
+        from ui.settings_transfer_dialog import ExportSettingsDialog
+
+        if self.profile_manager.is_search_profile():
+            QMessageBox.information(
+                self, "Export settings", "Switch to a regular profile to export it."
+            )
+            return None
+        return self._present_dialog(ExportSettingsDialog(self), modal=False)
+
+    def import_settings(self, path=None):
+        """Tools → Import and sync → Import settings…: a file's changes to tick."""
+        from ui.settings_transfer_dialog import FILTER, open_file
+
+        if self.profile_manager.is_search_profile():
+            QMessageBox.information(
+                self,
+                "Import settings",
+                "Switch to a regular profile to import into it.",
+            )
+            return None
+        if path is None:
+            path, _ = QFileDialog.getOpenFileName(self, "Import settings", "", FILTER)
+            if not path:
+                return None
+        review = open_file(self, path)
+        if isinstance(review, str):
+            QMessageBox.warning(self, "Import settings", review)
+            return None
+        self._present_dialog(review, modal=False)
+        return review
 
     def _open_sync(self):
         from ui.sync_dialog import SyncDialog

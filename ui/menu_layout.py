@@ -159,7 +159,10 @@ SUBMENUS = {
         # Bringing your things in, and keeping computers in step.
         (
             "Import and sync",
-            (("Import from another browser…", "Sync…", "Bitwarden…"),),
+            (
+                ("Import from another browser…", "Sync…", "Bitwarden…"),
+                ("Export settings…", "Import settings…"),
+            ),
         ),
         ("Help", (("Welcome to Steed", "Crash log…"),)),
     ),
