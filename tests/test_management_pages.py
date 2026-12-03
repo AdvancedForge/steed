@@ -464,6 +464,113 @@ class ManagementPageTests(unittest.TestCase):
             self.assertIn((True, address), loaded)
         self.assertTrue(tab.load_succeeded)
 
+    def test_back_and_forward_into_a_website_from_a_released_steed_page_finish(self):
+        # Qt 6.11: Back or Forward from a Steed page whose empty page had
+        # gone into a website often reported finishing as the old
+        # about:blank, never as the site (in most of eight tries), so what
+        # runs once a page has loaded (extensions' onCompleted, the password
+        # assistant, Reader View's check, focus) never ran for it. Back and
+        # Forward into a website wait the moment the empty page takes to
+        # load again; a Back and a Forward at once still end where they lead.
+        type(self).page_fixtures = {
+            "/first": b"<html><head><title>First</title></head>"
+            b"<body><p>First</p></body></html>",
+        }
+        window, tab, host = self.opened("watches")
+        self.wait_for(lambda: tab.page_released)  # Its empty page went.
+        first = self.origin + "/first"
+        window._navigate_tab_to_url(tab, first)
+        self.wait_for(lambda: tab.title() == "First" and not tab.is_loading)
+        finished, events, loaded = [], [], []
+        real_event = window._navigation_event
+        real_loaded = window.password_assistant.page_loaded
+
+        def event(target, name, *rest):
+            if target is tab:
+                events.append((name, target.url().toString()))
+            return real_event(target, name, *rest)
+
+        def page_loaded(target, ok):
+            if target is tab:
+                loaded.append((ok, target.url().toString()))
+            return real_loaded(target, ok)
+
+        def into_website(step):
+            del finished[:], events[:], loaded[:]
+            step()
+            self.wait_for(lambda: (True, first) in finished, timeout=8)
+            self.wait_for(lambda: ("onCompleted", first) in events)
+            self.assertIn((True, first), loaded)
+            self.assertIsNone(tab.workspace_name)
+            self.assertTrue(tab.load_succeeded)
+            text = []
+            tab.page().runJavaScript("document.body.innerText.trim()", text.append)
+            self.wait_for(lambda: text)
+            self.assertEqual(text[0], "First")
+
+        tab.loadFinished.connect(
+            lambda ok: finished.append((ok, tab.page().url().toString()))
+        )
+        with (
+            patch.object(window, "_navigation_event", event),
+            patch.object(window.password_assistant, "page_loaded", page_loaded),
+        ):
+            for _ in range(4):
+                # Forward from Watches, its empty page let go.
+                window._go_back()
+                self.wait_for(lambda: tab.workspace_name == "watches")
+                self.wait_for(lambda: tab.page_released)
+                into_website(window._go_forward)
+            window._navigate_tab_to_url(tab, "steed:downloads")
+            self.wait_for(lambda: tab.page_released)
+            into_website(window._go_back)
+            for _ in range(3):
+                # Back from Downloads over the website.
+                window._go_forward()
+                self.wait_for(lambda: tab.workspace_name == "downloads")
+                self.wait_for(lambda: tab.page_released)
+                into_website(window._go_back)
+        # Back and then Forward at once: Downloads again, never the empty
+        # page under it, nor the website the Back would have gone to.
+        window._go_forward()
+        self.wait_for(lambda: tab.workspace_name == "downloads")
+        self.wait_for(lambda: tab.page_released)
+        window._go_back()
+        window._go_forward()
+        self.assertEqual(tab.workspace_name, "downloads")
+        self.settle(1.5)
+        self.assertEqual(tab.workspace_name, "downloads")
+        self.assertEqual(window.address_bar.address_input.text(), "steed:downloads")
+        self.assertTrue(tab.workspace_controller.surface.isVisible())
+        self.assertEqual(tab.history().currentItemIndex(), 2)
+        self.wait_for(lambda: tab.page_released)  # It goes again.
+        # Forward and then Back at once, from Watches: Watches again.
+        window._go_back()
+        self.wait_for(lambda: tab.title() == "First" and not tab.is_loading)
+        window._go_back()
+        self.wait_for(lambda: tab.workspace_name == "watches")
+        self.wait_for(lambda: tab.page_released)
+        window._go_forward()
+        window._go_back()
+        self.settle(1.5)
+        self.assertEqual(tab.workspace_name, "watches")
+        self.assertEqual(tab.history().currentItemIndex(), 0)
+        self.assertFalse(window.address_bar.back_btn.isEnabled())
+        self.assertTrue(window.address_bar.forward_btn.isEnabled())
+        # Back and Back at once, from Downloads: the second counts from
+        # where the first went (Watches, past the website).
+        window._go_forward()
+        self.wait_for(lambda: tab.title() == "First" and not tab.is_loading)
+        window._go_forward()
+        self.wait_for(lambda: tab.workspace_name == "downloads")
+        self.wait_for(lambda: tab.page_released)
+        window._go_back()
+        window._go_back()
+        self.wait_for(lambda: tab.workspace_name == "watches")
+        self.settle(1.5)
+        self.assertEqual(tab.workspace_name, "watches")
+        self.assertEqual(tab.history().currentItemIndex(), 0)
+
     def test_back_to_settings_left_for_a_website_finds_where_you_were(self):
         # Settings at a section, a page shown in its place (Watches), then a
         # website: Back finds Watches, Back again Settings at that section.

@@ -181,11 +181,12 @@ One place to choose how much agents and your own pages may do, from the top:
 Ctrl+D, or the star at the end of the address bar, saves an HTTP(S) page at
 once, as Chrome's and Firefox's star does: the star fills, swelling a little
 and settling back (200 ms; it just fills with Motion: Minimal), and a small
-glass popover under it (**Bookmark Added**, 280 px) has its name and
+glass popover under it (**Bookmark added**, 280 px, as tall as what it
+holds, with the card padding all round) has its name and
 **Folder (optional)** to change (Enter in either saves, as in Firefox),
 **Done**, and **Remove** to take it away again; Escape keeps it. The star is
 filled on pages you have bookmarked
-(click it for the same popover, **Edit Bookmark**), also when the site sent you on from the bookmarked address
+(click it for the same popover, **Edit bookmark**), also when the site sent you on from the bookmarked address
 (a bookmark of theguardian.com that lands on /international). A page Steed
 can't keep as it is opens the full editor, with its address. **Bookmarks and History →
 Manage Bookmarks** shows your folders on the left, as in Chrome (All

@@ -380,8 +380,9 @@ window.steedUI = {render(next) {
   // A dialog is as tall as what it holds (Steed keeps it within the screen):
   // the whole page, its header, padding and the last row's margin included,
   // so its buttons never sit below a fold you have to scroll to (the 1px
-  // frame around the page is the 2 added).
-  if (!next.workspace && !next.compact && next.header !== false) requestAnimationFrame(() => {
+  // frame around the page is the 2 added). A popover (the bookmark star's)
+  // too: at a fixed height its Remove and Done were cut off at its foot.
+  if (!next.workspace && (!next.compact || next.popover) && next.header !== false) requestAnimationFrame(() => {
     const height = Math.ceil(document.querySelector('.dialog-main').getBoundingClientRect().height) + 2;
     if (Math.abs(height - (window.steedFitted || 0)) > 1) { window.steedFitted = height; command('fit', null, height); }
   });

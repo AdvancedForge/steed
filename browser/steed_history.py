@@ -68,14 +68,18 @@ def at(tab, index):
     return tab.steed_places.get(index)
 
 
-def step(tab, direction, shows=None):
+def step(tab, direction, shows=None, start=None):
     """Where Back (-1) or Forward (1) leads in the tab's own history: the
     index of the next website, or of a Steed page that shows there (shows:
     whether it can, now); empty places between are passed over. None when
-    there is nowhere to go."""
+    there is nowhere to go. start: the place a Back or Forward not gone yet
+    leads to (it waits for the tab's empty page: ui/page_sleep), counted
+    from instead of where the tab is."""
     history = tab.history()
     index, count = history.currentItemIndex(), history.count()
-    if _over(tab) and place(tab) is None:
+    if start is not None:
+        index = start
+    elif _over(tab) and place(tab) is None:
         # Its empty page is still on its way: Back is the page it took the
         # place of, and nothing is ahead.
         if direction > 0:
