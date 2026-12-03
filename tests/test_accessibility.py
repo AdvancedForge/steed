@@ -32,9 +32,7 @@ AUDIT = (Path(__file__).parent / "fixtures" / "accessibility_audit.js").read_tex
 # Gaps found and not fixed yet, by page: the kinds of issue the audit may
 # still find there. Take an entry out when its gap is fixed (a gap listed
 # here that the audit no longer finds fails too, so the list stays true).
-KNOWN = {
-    "menu": {"unnamed"},
-}
+KNOWN = {}
 DARK = "document.documentElement.dataset.theme === 'dark'"
 # Qt controls known to have no name yet (by class).
 KNOWN_QT = {"AddressInput", "QToolButton (Steed page)"}
