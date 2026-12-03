@@ -229,9 +229,11 @@ class TaskService(QObject):
                 "reading.status": lambda task_id, request_id: self._layout_action(
                     self.reading.status, task_id, request_id
                 ),
-                "browser.read_tab": lambda task_id, request_id, offset=0, url=None: (
+                "browser.read_tab": lambda task_id, request_id, offset=0, url=None, **more: (
                     self._layout_action(
-                        self.tab_reading.read, task_id, request_id, offset, url
+                        lambda: self.tab_reading.read(
+                            task_id, request_id, offset, url, **more
+                        )
                     )
                 ),
                 "browser.read_tab_status": lambda task_id, request_id: (

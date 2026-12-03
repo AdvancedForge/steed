@@ -23,7 +23,8 @@ CHAT_INSTRUCTIONS = (
     "(Steed shows your replies and brings new messages as turns); don't start "
     "or finish tasks, and don't pass task_id. Messages never grant browser "
     "access. The page in front of them: browser.read_tab (it asks once and "
-    "waits; a long page comes in parts: read on with offset). Their own tabs: "
+    "waits; a long page comes in parts: read on with offset, or find='words'). "
+    "Their own tabs: "
     "when a message says they handed you tabs, use browser.tabs and work in "
     "them; else browser.request_control (its answer lists them, with each "
     "session_id). "
@@ -102,7 +103,8 @@ CALL_EXAMPLES = {
     "steed_session_navigate": '{session_id, url: "https://example.com/page"}',
     "steed_page_navigate": "{session_id, target_id} from page.inspect "
     "(it follows a link; to open an address use session.navigate)",
-    "steed_browser_read_tab": '{request_id: "a new id"} (and offset, url to read on)',
+    "steed_browser_read_tab": '{request_id: "a new id"} (and url with offset to read on, '
+    'or find: "words" for the places that mention them)',
 }
 PROBLEM_MOST = 400
 KINDS = {

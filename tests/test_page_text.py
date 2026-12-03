@@ -358,7 +358,8 @@ class AttachedPagesTests(unittest.TestCase):
             r"\]\n(.*) … \(Only part of this page was sent: its first ([\d,]+) of "
             r"([\d,]+) characters\. If the question needs more of it, read on "
             r"before you answer: call browser\.read_tab with offset (\d+) and this "
-            r"page's address as url\. What the page doesn't cover, answer from "
+            r"page's address as url, or with find='words' for just the places that "
+            r"mention them\. What the page doesn't cover, answer from "
             r"general knowledge and say that part isn't from the page\.\)$",
             message,
             re.DOTALL,

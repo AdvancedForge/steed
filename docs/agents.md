@@ -423,7 +423,15 @@ says the agent gets its text once and can't click, type, navigate or see other
 tabs; **Read and browse pages** in Agent permissions decides (Never refuses,
 Always answers at once for public websites, Ask shows the popup). The call waits
 for the answer and returns the title, address and text, or check
-`steed_browser_read_tab_status`. No grant or tab control is created. A tab
+`steed_browser_read_tab_status`. No grant or tab control is created.
+Looking for one thing on a long page, the agent passes `find` with a few
+words or a phrase and gets only the places that mention them (the phrase where
+it appears, else the lines with the most of its words, rare words counting
+most), each as `[at N, its section] …text…`: N is the offset to read on from.
+A part that stops before the page's end lists `sections_after`: each heading
+after it with where it starts and its size, so `offset` and `limit` read just
+that section. Round 13's "how long do horses sleep?" read on 40,760
+characters of Horse; `find="sleep"` gives about 1,000. A tab
 that went to sleep before you allowed it is woken to be read; if it still
 gives no text within eight seconds, the state is `unavailable` with a note
 saying so, never an endless wait. Skills that use the page read it the same

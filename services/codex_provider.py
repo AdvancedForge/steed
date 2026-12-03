@@ -84,7 +84,9 @@ def calling_steed(server):
         " directly, without looking them up, with these arguments (only"
         " read_tab, request_control and their status take request_id):"
         f" {name}browser_read_tab({{request_id: <a new id>, url: <its address>,"
-        " offset: <the offset you were given>}) (url and offset to read on);"
+        " offset: <the offset you were given>, limit: <fewer characters>}) (url"
+        ' and offset to read on; find: "words" for just the places that mention'
+        " them);"
         " browser_request_control({request_id}), browser_control_status"
         "({request_id}), browser_tabs({}), session_adopt({tab_id});"
         " grant_request({scope}), session_open({profile}), session_navigate"

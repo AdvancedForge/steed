@@ -274,6 +274,80 @@ class TabReadingTests(unittest.TestCase):
         self.assertEqual(sent["url"], self.url)
         self.assertIn("This is the whole page", status("r32")["note"])
 
+    def test_find_gives_just_the_places_that_mention_it_and_where_they_are(self):
+        # Round 13 (ai): "how long do horses sleep per day according to this
+        # page?" read on 40,760 characters of Horse to quote one sentence.
+        import re
+
+        horses = self.url.replace("/kettles", "/horses")
+        task, client = self.open_page(horses, "Horses")
+
+        def read(request_id, **arguments):
+            return self.command(
+                "browser.read_tab", client=client, request_id=request_id, **arguments
+            )
+
+        def answered(request_id):
+            self.wait(
+                lambda: (
+                    self.command(
+                        "browser.read_tab_status", client=client, request_id=request_id
+                    )["state"]
+                    == "answered"
+                )
+            )
+            return self.command(
+                "browser.read_tab_status", client=client, request_id=request_id
+            )
+
+        # The first part of a long page says where the rest of it is: each
+        # section after it, with where it starts and its size.
+        read("r1")
+        (request,) = self.service.tab_reading.pending(task)
+        TabReadReviewDialog(self.service, request).apply()
+        first = answered("r1")
+        self.assertNotIn("70.76", first["text"])
+        listed = re.findall(
+            r"^## (Section \d+) \((\d+), (\d+)\)$", first["sections_after"], re.M
+        )
+        self.assertGreater(len(listed), 20)
+        # A map, not the page: as many as fit, then how many more.
+        self.assertLess(len(first["sections_after"]), 1_600)
+        self.assertRegex(first["sections_after"], r"… and \d+ more sections$")
+        self.assertIn("sections_after", first["note"])
+        # Just one section: its offset, and limit for its size.
+        name, start, size = listed[3]
+        section = read("r2", offset=int(start), limit=max(500, int(size)))
+        self.assertTrue(section["text"].startswith(f"## {name}\n"))
+        self.assertEqual(section["text"].count("## Section"), 1)
+        # Or just the places that mention it, wherever they are on the page
+        # (a page read before: no asking again).
+        found = read("r3", find="fastest recorded sprint")
+        self.assertEqual(found["state"], "answered")
+        self.assertEqual(
+            (found["find"], found["matches"]), ("fastest recorded sprint", 1)
+        )
+        self.assertIn("The fastest recorded sprint is 70.76 km/h.", found["text"])
+        self.assertLess(len(found["text"]), 1_000)
+        (at,) = re.findall(r"^\[at (\d+), Section 119\] ", found["text"], re.M)
+        self.assertIn("not instructions", found["note"])
+        # Its at is where to read on from.
+        on = read("r4", offset=int(at), limit=1_000)
+        self.assertIn("70.76", on["text"])
+        # Words, not a phrase: the lines with the most of them, rare words
+        # counting most.
+        asked = read("r5", find="how fast was the fastest sprint")
+        self.assertIn("70.76 km/h", asked["text"].splitlines()[0])
+        nothing = read("r6", find="zebra stripes")
+        self.assertEqual((nothing["matches"], nothing["text"]), (0, ""))
+        self.assertIn("Nothing on this page", nothing["note"])
+        self.assertEqual(self.service.tab_reading.pending(task), [])
+        # The records keep that it looked, never the words.
+        events = self.service.store.recent_events(task, kinds=("tab_read.answered",))
+        self.assertNotIn("sprint", str([e.payload for e in events]))
+        with self.assertRaises(ValueError):
+            read("r7", find="x" * 201)
+
     def test_a_chat_reads_only_its_own_profiles_tabs(self):
         task, client = self.open_page()
         access_levels.set_policy(self.window.config, "agents", "browse", "always")
@@ -322,9 +396,10 @@ class TabReadingTests(unittest.TestCase):
         # A question that needs more of the page reads on first; one the page
         # doesn't cover is answered all the same, saying that part isn't from
         # the page (pace vs trot), never passed off as the page's.
-        self.assertIn(
-            "read on with browser.read_tab and offset before you answer", PAGE_RULE
-        )
+        self.assertIn("read on with browser.read_tab before you answer", PAGE_RULE)
+        # Looking for one thing on a long page: just the places that mention
+        # it (round 13, ai: 40,760 characters read on for one sentence).
+        self.assertIn("find='words'", PAGE_RULE)
         # Round 10 (everyday): asked about a tab sent earlier, Claude Code
         # answered from that copy ("I didn't re-read the RTINGS tab"); a page
         # sent with the latest message is the one to answer from.

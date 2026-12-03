@@ -57,8 +57,9 @@ def trimmed(sent, total):
         f" … (Only part of this page was sent: its first {sent:,} of {total:,} "
         "characters. If the question needs more of it, read on before you "
         f"answer: call browser.read_tab with offset {sent} and this page's "
-        "address as url. What the page doesn't cover, answer from general "
-        "knowledge and say that part isn't from the page.)"
+        "address as url, or with find='words' for just the places that mention "
+        "them. What the page doesn't cover, answer from general knowledge and "
+        "say that part isn't from the page.)"
     )
 
 
