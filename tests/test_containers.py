@@ -13,7 +13,8 @@ from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 from PyQt6 import sip
-from PyQt6.QtCore import QCoreApplication, QEvent, QObject
+from PyQt6.QtCore import QCoreApplication, QEvent, QObject, QPoint, QUrl
+from PyQt6.QtWidgets import QMenu
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 import browser.tab_manager as tab_manager
@@ -480,3 +481,123 @@ class ContainerManagementTests(WindowHarness):
         self.assertEqual(results, [True])
         self.assertFalse(window._closing)
         self.assertEqual([t.container for t in window.tabs], [""])
+
+
+def choose(menu, *path):
+    """Trigger the row at path ("New tab in container", "Work") in menu."""
+    for name in path[:-1]:
+        menu = next(a.menu() for a in menu.actions() if a.text() == name)
+    action = next(a for a in menu.actions() if a.text() == path[-1])
+    action.trigger()
+
+
+class OpenInContainerTests(WindowHarness):
+    """A new tab or a link in a container: menus, the palette and a shortcut."""
+
+    def shown_menus(self):
+        shown = []
+        patcher = patch.object(
+            self.window,
+            "_show_html_menu",
+            side_effect=lambda menu, *a, **k: shown.append(menu),
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return shown
+
+    def front(self):
+        return self.window.tabs[self.window.current_tab_index]
+
+    def test_tabs_menu_palette_and_shortcut(self):
+        from ui import container_tabs
+        from ui.command_palette import menu_commands
+
+        window = self.window
+        listed = [(path, text) for path, text, _ in menu_commands(window._layout_menus)]
+        self.assertIn(("Tabs › Containers", "Work"), listed)
+        self.assertIn(("Tabs › Containers", "New tab in container…"), listed)
+        choose(window.containers_menu, "Banking")
+        self.assertEqual(self.front().container, "banking")
+        shortcut = next(
+            a
+            for _, text, a in menu_commands(window._layout_menus)
+            if text == "New tab in container…"
+        )
+        self.assertEqual(shortcut.shortcut().toString(), "Ctrl+.")
+        shown = self.shown_menus()
+        shortcut.trigger()
+        self.assertEqual(
+            [a.text() for a in shown[-1].actions() if a.text()][:4],
+            ["Personal", "Work", "Banking", "Shopping"],
+        )
+        choose(shown[-1], "Shopping")
+        self.assertEqual(self.front().container, "shopping")
+        # A new container made from the picker gets the tab.
+        with patch("ui.containers_dialog.ask", return_value=("Side job", "red")):
+            choose(container_tabs.pick(window), "New container…")
+        self.assertEqual(
+            window.profile_manager.registry.containers.get(
+                "global", self.front().container
+            )["name"],
+            "Side job",
+        )
+
+    def test_the_tab_menu_opens_beside_and_reopens_in_another(self):
+        window = self.window
+        page = self.open("/echo?reopen")
+        self.titled(page, "cookie none")
+        shown = self.shown_menus()
+        window._show_tab_menu(window.tabs.index(page), QPoint(0, 0))
+        choose(shown[-1], "New tab in container", "Banking")
+        beside = window.tabs[window.tabs.index(page) + 1]
+        self.assertEqual(beside.container, "banking")
+        window._show_tab_menu(window.tabs.index(page), QPoint(0, 0))
+        reopen = next(
+            a.menu() for a in shown[-1].actions() if a.text() == "Reopen in container"
+        )
+        # Not in one yet: no "No container" row.
+        self.assertNotIn("No container", [a.text() for a in reopen.actions()])
+        choose(reopen, "Personal")
+        self.assertNotIn(page, window.tabs)
+        again = self.front()
+        self.assertEqual(again.container, "personal")
+        self.assertEqual(window._tab_url(again), self.origin + "/echo?reopen")
+        # And back out of it from the address bar's label.
+        from ui import container_tabs
+
+        container_tabs.label_menu(window)
+        choose(shown[-1], "Reopen in container", "No container")
+        self.assertEqual(self.front().container, "")
+        self.assertEqual(window._tab_url(self.front()), self.origin + "/echo?reopen")
+
+    def test_a_link_opens_beside_in_a_container_and_the_page_stays_in_front(self):
+        from ui import container_tabs
+
+        window = self.window
+        page = self.open("/echo?from")
+        parent = QMenu()
+        choices = container_tabs.link_menu(
+            window, parent, page, QUrl(self.origin + "/echo?link")
+        )
+        choose(choices, "Work")
+        self.assertIs(self.front(), page)
+        opened = window.tabs[window.tabs.index(page) + 1]
+        self.assertEqual(opened.container, "work")
+        self.titled(opened, "cookie none")
+        self.assertEqual(opened.url().toString(), self.origin + "/echo?link")
+        self.assertIsNone(
+            container_tabs.link_menu(window, QMenu(), page, QUrl("mailto:a@b.example"))
+        )
+
+    def test_incognito_offers_none(self):
+        from ui import container_tabs
+
+        private = BrowserWindow(profile_name="search")
+        self.windows.append(private)
+        menu = QMenu()
+        container_tabs.add_tab_menu(private, menu, private.tabs[0], 0)
+        self.assertEqual(menu.actions(), [])
+        self.assertIsNone(container_tabs.pick(private))
+        self.assertIsNone(
+            container_tabs.link_menu(private, menu, private.tabs[0], QUrl(self.origin))
+        )

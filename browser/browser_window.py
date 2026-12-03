@@ -1098,6 +1098,10 @@ class BrowserWindow(QMainWindow):
         from ui import container_tabs
 
         self.containers_menu = tabs_menu.addMenu("Containers")
+        # As Firefox's containers add-on: Ctrl+. and the container's letter.
+        pick = self.pick_container_action = QAction("New tab in container…", self)
+        pick.setShortcut(QKeySequence("Ctrl+."))
+        pick.triggered.connect(lambda: container_tabs.pick(self))
         container_tabs.fill_menu(self)
         self.saved_groups_menu = tabs_menu.addMenu("Saved groups")
         self.workspaces_menu = tabs_menu.addMenu("Workspaces")
@@ -2021,6 +2025,7 @@ class BrowserWindow(QMainWindow):
         )
         self.address_bar.zoom_offer_accepted.connect(self._accept_zoom_offer)
         self.address_bar.site_menu_requested.connect(self._show_site_menu)
+        self.address_bar.container_requested.connect(self._container_label_clicked)
         self.address_bar.bookmark_requested.connect(self._bookmark_current)
         self.address_bar.reader_requested.connect(self._toggle_reader)
         self.address_bar.downloads_requested.connect(self._show_downloads_menu)
@@ -3467,6 +3472,16 @@ class BrowserWindow(QMainWindow):
             actions = menu.actions()
             after = actions.index(beside) + 1
             menu.insertAction(actions[after] if after < len(actions) else None, private)
+            from ui import container_tabs
+
+            # After it: a tab of one of this profile's containers.
+            choices = container_tabs.link_menu(self, menu, tab, link)
+            if choices is not None:
+                actions = menu.actions()
+                after = actions.index(private) + 1
+                menu.insertMenu(
+                    actions[after] if after < len(actions) else None, choices
+                )
         editable = request is not None and request.isContentEditable()
         selection = (request.selectedText() or "").strip() if request else ""
         navigation = [
@@ -6083,6 +6098,11 @@ class BrowserWindow(QMainWindow):
             from ui import container_tabs
 
             container_tabs.refresh(self)
+
+    def _container_label_clicked(self):
+        from ui import container_tabs
+
+        container_tabs.label_menu(self)
 
     def _container_engine(self, key):
         """The engine profile of this window's profile's container key, made
@@ -10881,6 +10901,9 @@ class BrowserWindow(QMainWindow):
         # Side tabs run downwards: "below", as in Edge's vertical tabs.
         after = "below" if self.tab_bar.vertical else "to the right"
         menu.addAction(f"New tab {after}", lambda: self._new_tab(index=index + 1))
+        from ui import container_tabs
+
+        container_tabs.add_tab_menu(self, menu, tab, index)
         menu.addSeparator()
         menu.addAction("Reload", lambda: self._reload_tab(tab))
         menu.addAction("Duplicate", lambda: self._duplicate_tab(tab))

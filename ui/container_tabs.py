@@ -66,8 +66,201 @@ def fill_menu(window):
     menu.menuAction().setVisible(not private)
     if private:
         return
+    picker = getattr(window, "pick_container_action", None)
+    if picker is not None:
+        menu.addAction(picker)
+        menu.addSeparator()
+    # Each container by its name (yours, as you wrote it): a new tab in it.
+    for item in containers(window):
+        action = menu.addAction(item["name"])
+        action.setStatusTip(f"New tab in {item['name']}")
+        action.setIcon(dot(color_hex(item["color"])))
+        action.triggered.connect(
+            lambda _=False, key=item["id"]: window._new_tab(
+                index=len(window.tabs), container=key
+            )
+        )
+    menu.addSeparator()
     menu.addAction("New container…", lambda: new_container(window))
     menu.addAction("Manage containers…", lambda: manage(window))
+
+
+def containers(window):
+    """This window's profile's containers ([] in incognito)."""
+    manager = window.profile_manager
+    if manager.is_search_profile():
+        return []
+    return manager.registry.containers.entries(manager.current_profile_name)
+
+
+def dot(color):
+    """A small round icon of a container's colour."""
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
+
+    pixmap = QPixmap(32, 32)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(QColor(color))
+    painter.drawEllipse(6, 6, 20, 20)
+    painter.end()
+    return QIcon(pixmap)
+
+
+def add_choices(window, menu, act, *, skip=None, none=None):
+    """A row per container in menu (a dot of its colour), act(id) when one
+    is chosen; none: a first row for no container (act("")); then New
+    container…, which makes one and acts on it."""
+    if none is not None:
+        menu.addAction(none, lambda: act(""))
+    for item in containers(window):
+        if item["id"] == skip:
+            continue
+        action = menu.addAction(item["name"])
+        action.setIcon(dot(color_hex(item["color"])))
+        action.triggered.connect(lambda _=False, key=item["id"]: act(key))
+    menu.addSeparator()
+
+    def made():
+        found = new_container(window, open_tab=False)
+        if found is not None:
+            act(found["id"])
+
+    menu.addAction("New container…", made)
+    return menu
+
+
+def open_beside(window, url, key, opener=None):
+    """A link opened in container key in a new tab beside opener (the tab in
+    front stays in front, as Open link in new tab does)."""
+    current = window.tabs[window.current_tab_index] if window.tabs else None
+    opener = opener if opener in window.tabs else current
+    tab = window._new_tab(
+        url=url,
+        return_tab=True,
+        index=window._background_tab_index(opener),
+        container=key,
+    )
+    if current in window.tabs:
+        window._switch_tab(window.tabs.index(current))
+    if tab is not None and opener is not None:
+        window._remember_opened(opener, tab)
+    found = window.profile_manager.registry.containers.get(
+        window.profile_manager.current_profile_name, key
+    )
+    if found is not None:
+        window.status_bar.showMessage(f"Opened in {found['name']}.", 3000)
+    return tab
+
+
+def reopen_in(window, tab, key):
+    """Reopen a tab's page in container key ("" for none) in its place, as
+    Firefox's Reopen in container: a new tab there, the old one closed."""
+    if tab not in window.tabs or tab.container == key:
+        return None
+    index = window.tabs.index(tab)
+    url = window._tab_url(tab)
+    group, pinned = tab.group, tab.pinned
+    opened = window._new_tab(
+        url=url, title=tab.title(), index=index + 1, return_tab=True, container=key
+    )
+    if opened is None:
+        return None
+    if pinned:
+        window._set_pinned(opened, True)
+    elif group:
+        window._set_tab_group_existing(window.tabs.index(opened), group)
+    if tab in window.tabs:
+        window._close_tab(window.tabs.index(tab), remember=False)
+    if opened in window.tabs:
+        window._switch_tab(window.tabs.index(opened))
+    return opened
+
+
+def pick(window):
+    """New tab in container… (Ctrl+.): the containers in a menu at the tab
+    strip; type a name's first letter and Enter, or click one."""
+    from PyQt6.QtCore import QPoint
+    from PyQt6.QtWidgets import QMenu
+
+    if window.profile_manager.is_search_profile():
+        window.status_bar.showMessage(
+            "Incognito windows have no containers: they keep nothing anyway.", 5000
+        )
+        return None
+    menu = QMenu("New tab in container", window)
+    add_choices(
+        window,
+        menu,
+        lambda key: window._new_tab(index=len(window.tabs), container=key),
+    )
+    strip = window.tab_bar
+    window._show_html_menu(
+        menu, strip.mapToGlobal(QPoint(0, strip.height())), context=True
+    )
+    return menu
+
+
+def add_tab_menu(window, menu, tab, index):
+    """The tab menu's container rows: a new tab beside in one, and this
+    tab's page reopened in another."""
+    if window.profile_manager.is_search_profile():
+        return
+    beside = menu.addMenu("New tab in container")
+    add_choices(
+        window, beside, lambda key: window._new_tab(index=index + 1, container=key)
+    )
+    if tab.url().scheme() in ("http", "https") and not tab.workspace_name:
+        reopen = menu.addMenu("Reopen in container")
+        add_choices(
+            window,
+            reopen,
+            lambda key: reopen_in(window, tab, key),
+            skip=tab.container,
+            none="No container" if tab.container else None,
+        )
+
+
+def link_menu(window, menu, tab, link):
+    """Open link in container ▸, for the page menu over a link."""
+    if window.profile_manager.is_search_profile() or link.scheme() not in (
+        "http",
+        "https",
+    ):
+        return None
+    from PyQt6.QtWidgets import QMenu
+
+    address = link.toString()
+    choices = QMenu("Open link in container", menu)
+    add_choices(window, choices, lambda key: open_beside(window, address, key, tab))
+    return choices
+
+
+def label_menu(window):
+    """The address bar's container label: this tab's container, and the rest."""
+    from PyQt6.QtWidgets import QMenu
+
+    tab = window.tabs[window.current_tab_index] if window.tabs else None
+    if tab is None:
+        return None
+    menu = QMenu(window)
+    reopen = menu.addMenu("Reopen in container")
+    add_choices(
+        window,
+        reopen,
+        lambda key: reopen_in(window, tab, key),
+        skip=tab.container,
+        none="No container",
+    )
+    menu.addSeparator()
+    menu.addAction("Manage containers…", lambda: manage(window))
+    button = window.address_bar.container_btn
+    window._show_html_menu(
+        menu, button.mapToGlobal(button.rect().bottomLeft()), context=True
+    )
+    return menu
 
 
 def windows_of(window):
