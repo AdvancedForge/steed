@@ -150,14 +150,13 @@ class TabMap(QWidget):
         self.later.stop()
         self.hide()
         self.backdrop = None
+        # Closed (not hidden with a minimized window): its page goes after
+        # a while, unless the memory mode keeps it.
+        if self.keep_ms >= 0:
+            self.idle.start(self.keep_ms)
         window = self.browser
         if focus and not window._closing and window.tabs:
             window.tabs[window.current_tab_index].setFocus()
-
-    def hideEvent(self, event):
-        if self.keep_ms >= 0:
-            self.idle.start(self.keep_ms)
-        super().hideEvent(event)
 
     def eventFilter(self, watched, event):
         if watched is self.browser and event.type() == QEvent.Type.Resize:

@@ -176,6 +176,25 @@ class TabMapTests(unittest.TestCase):
         window.show_tab_map()
         self.assertFalse(tab_map.isVisible())
 
+    def test_only_closing_the_map_frees_its_page_later(self):
+        from PyQt6.QtGui import QHideEvent
+
+        window = self.window
+        tab_map = self.opened()
+        # Hidden with its window (minimized), it stays: it freed itself a
+        # minute later and was gone when the window came back.
+        QCoreApplication.sendEvent(tab_map, QHideEvent())
+        self.assertFalse(tab_map.idle.isActive())
+        tab_map.keep_ms = 50
+        tab_map.dismiss()
+        self.assertTrue(tab_map.idle.isActive())
+        self.wait(lambda: window._tab_map is None)
+        self.assertTrue(tab_map.surface.disposed)
+        # The next opening builds a new one.
+        window.show_tab_map()
+        self.assertIsNotNone(window._tab_map)
+        self.assertIsNot(window._tab_map, tab_map)
+
     def test_a_card_goes_to_its_tab(self):
         window = self.window
         target = window._new_tab(url="about:blank", return_tab=True)
