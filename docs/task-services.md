@@ -2311,6 +2311,35 @@ network route as unverified. Allowing this flag still restricts requests to the
 listed origins; it does not add other sites or ports. There is no DNS pinning,
 OS/network sandbox, or control over tools used outside this application.
 
+**Where names resolve (DNS rebinding).** Agents' restricted task pages also
+check addresses (`services/host_addresses.py`): Steed resolves each public-looking
+name itself, off the Qt thread, and keeps the answer for 60 seconds (refreshed
+in the background after 40 while in use). The page's navigation check and
+request interceptor allow a request to a named host only on a fresh answer, and
+refuse it (`private_address_out_of_scope`) when any address is not public
+(loopback, private, link-local, unique-local, multicast, unspecified, IPv4-mapped
+forms of these) unless the grant lists that address itself as an origin. A name
+without a fresh answer is looked up first: `session.navigate` waits for it, a
+link the page follows is held and then loaded, and other requests are refused
+meanwhile (`address_unchecked`); a name that does not resolve is refused
+(`address_unresolved`). Names that say they are local (`localhost`, `.local`,
+`.lan`, `.home`, `.internal`, single labels) were approved as such and are not
+checked; `agent_local_names` lists more (`intranet.example.com`, or
+`.corp.example` for every name under it), and `agent_address_check=off` goes back
+to names only. Cost, measured: about 18 µs per request on a fresh answer; a
+lookup takes about 35 ms cold and under 1 ms from the system resolver's cache,
+off the Qt thread. Live sessions (your handed-over tabs) are not checked.
+
+What this cannot close: Chromium resolves the name again for its own connection,
+so a name whose answer changes between Steed's lookup and Chromium's (a server
+answering each query differently) can still pass once. Closing that needs a
+check where the connection is made: Chrome's Private Network Access, now Local
+Network Access, which compares the address a request actually connected to with
+the page's. It is not enabled in Qt WebEngine 6.11 and Qt offers no switch for it.
+For ordinary browsing that is the right fix rather than Steed resolving every
+name your tabs use (an extra lookup per new name, and the same gap); it is worth
+turning on once Qt exposes it.
+
 Approval installs an immutable live grant only after its journal transaction
 commits. Command checks happen at dispatch, and a profile or task-page
 [Qt request interceptor](https://doc.qt.io/qt-6.11/qwebengineurlrequestinterceptor.html)

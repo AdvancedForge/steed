@@ -45,6 +45,13 @@ _GUIDANCE = {
         "The agent needs approval for this exact site's origin.",
         "permissions",
     ),
+    "private_address_out_of_scope": (
+        "Site name points at your own network",
+        "The site's name resolves to this computer or your network, so the "
+        "agent's page was refused. Approve that address itself, or list the "
+        "name in steed:config (agent_local_names), if you meant it.",
+        "permissions",
+    ),
     "profile_out_of_scope": (
         "Profile outside approved access",
         "Use the profile selected in the approved grant.",

@@ -1536,7 +1536,7 @@ class BrowserWindow(QMainWindow):
         self.agent_access_action = QAction("Enable local agent access", self)
         self.agent_access_action.setCheckable(True)
         registry = self.profile_manager.registry
-        self.agent_access_action.setChecked(registry.agent_gateway is not None)
+        self.agent_access_action.setChecked(registry.outside_agent_access)
         registry.agent_access_changed.connect(self.agent_access_action.setChecked)
         self.agent_access_action.triggered.connect(self._set_agent_access)
         agents_menu.addAction(self.agent_access_action)

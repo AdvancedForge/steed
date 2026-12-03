@@ -145,7 +145,7 @@ class AgentSetupDialog(HtmlSettingsDialog):
         self.refresh()
 
     def refresh(self, enabled=None):
-        enabled = self.registry.agent_gateway is not None
+        enabled = self.registry.outside_agent_access
         self.status.setText(
             "Local access is enabled for this browser run."
             if enabled
