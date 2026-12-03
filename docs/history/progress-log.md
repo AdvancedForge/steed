@@ -7,6 +7,40 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**Limits nobody had hit yet — December 3, 2026.** Round 17 took on the
+limits found by reading Steed's own docs, roadmap and security notes:
+- *Windows*: every window of every open profile comes back after a restart
+  or a crash, at its own size and place; a new window on one of Steed's pages
+  starts in its colours (no white flash); side tabs appear without an empty
+  sidebar; a group's label stays at the row's edge; a GPU check to run on your
+  own desktop (python -m browser.gpu_check).
+- *Security*: a locked keyring no longer holds up page loads; each chat
+  connects with a one-time credential of its own (the shared token only when
+  you turn on local agent access); agents' pages check the address a public
+  name resolves to before reaching your computer or network.
+- *Extensions*: bookmarks, history and recently closed tabs for extensions
+  that ask for them; messages, frame lists and injected scripts reach frames
+  (Vimium's link hints).
+- *Ad blocking*: list scripts and harmless stand-ins, and uBlock Origin's
+  lists ("Also block video ads"), which block YouTube's video ads.
+- *Watches*: checked while Steed is closed if you choose (asked first, off by
+  default), with what was found shown when Steed opens.
+- *Accessibility*: names for every control, F6 between the parts of the
+  window, a Contrast setting, the desktop's reduce-motion followed, 4.5:1
+  text everywhere, and an audit test for new pages.
+- *Language*: a Language setting and translation for both the window and
+  Steed's pages; the menus, palette, Settings' headings and Welcome in
+  Canadian French; commands keep stable ids, so shortcuts survive.
+- *Signing in*: sign-in pop-ups close themselves, sites fall back from
+  one-tap (FedCM) to their pop-up, a provider's frame can ask for its cookies
+  with a note to allow them, and a passkey wait can be cancelled.
+- *Sync and sessions*: export and import settings by group; named sessions;
+  tick what syncs, now with settings, Style and other computers' open tabs,
+  conflicts shown and a deleted bookmark put back.
+- *Containers*: separate cookies and site data within one profile (Ctrl+.),
+  coloured tabs, "Always open this site in…", kept across restarts.
+- Tests stay silent.
+
 **Sentence case and a harder test for small models — December 3, 2026.**
 - *Sentence case*: about 430 labels (menus, the palette, right-click menus,
   dialogs, buttons, tips and Steed's pages) now read in sentence case ("Tab
