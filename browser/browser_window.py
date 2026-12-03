@@ -448,9 +448,11 @@ class BrowserTab(webengine.View):
     # and a page process of its own.
     page_released = False
     # Its empty page is loading again before the tab goes where it was sent
-    # (ui/page_sleep.keep_under); where it was sent waits (after_waking).
+    # (ui/page_sleep.keep_under); where it was sent waits (after_waking),
+    # and a Back or Forward waiting so, the place it goes to (waiting_place).
     waking = False
     after_waking = None
+    waiting_place = None
 
     def setUrl(self, url):
         if self.waking:
@@ -6963,12 +6965,26 @@ class BrowserWindow(QMainWindow):
         history = tab.history()
         from ui import page_sleep
 
-        # Back and Forward go at once, through an empty page coming back
-        # too: waiting for it, Back and then Forward at once ended at the
-        # empty page (the engine finished the Back last).
-        page_sleep.not_waiting(tab)
-        history.goToItem(history.itemAt(target))
         shown = steed_history.at(tab, target)
+        if target == history.currentItemIndex():
+            # Back and then Forward before the Back had gone (it waited for
+            # the empty page, below): the tab is still where it leads.
+            page_sleep.drop_step(tab)
+        elif shown is None and tab.waking:
+            # Into a website from a Steed page whose empty page had gone:
+            # once that page has loaded again (about 20 ms). Sent at once,
+            # Qt 6.11 often reported the step as finishing with the empty
+            # page, never the website, so nothing that runs once a page has
+            # loaded ran for it (page_sleep.keep_under). Back and Forward
+            # meanwhile count from where this one goes (waiting_place).
+            page_sleep.when_awake(
+                tab, lambda: history.goToItem(history.itemAt(target)), target
+            )
+        else:
+            # A Steed page kept there goes at once, through an empty page
+            # coming back too.
+            page_sleep.not_waiting(tab)
+            history.goToItem(history.itemAt(target))
         if shown is not None:
             # The Steed page kept there, at once: never the empty page.
             self._show_place(tab, shown)
@@ -6980,8 +6996,13 @@ class BrowserWindow(QMainWindow):
     def _history_step(self, tab, direction):
         """Where Back (-1) or Forward (1) leads in tab's own history (an
         index), or None (steed_history.step)."""
+        from ui import page_sleep
+
         return steed_history.step(
-            tab, direction, lambda shown: self._can_show_place(tab, shown)
+            tab,
+            direction,
+            lambda shown: self._can_show_place(tab, shown),
+            start=page_sleep.waiting_place(tab),
         )
 
     def _steed_section(self, tab):
