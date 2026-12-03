@@ -1562,7 +1562,13 @@ text around each place the words appear; `role` keeps one kind of control
 ticked). Measured on Wikipedia's Horse article: 59,370 characters in one
 answer before (Claude Code saved it to a file and asked to run commands to
 search it), about 18,900 now, and 2,800 for `find="Horse gait"`.
-`detail=full` still gives every field as JSON, unpaged.
+`detail=full` still gives every field as JSON, unpaged. `detail=text` gives
+only the page's words, by section (each heading on a line of its own, marked
+`## Heading`), in parts of 12,000 characters with no controls (they were
+54-73% of a compact look), and a part that stops early lists
+`sections_after` with where each starts, so `text_offset` reads just the one
+needed; with `find`, only the places that mention the words, each as
+`[at N, its section]`.
 
 `page.fill` fills a form in one call: every field from one `page.inspect`
 (text boxes and dates with `enter`, a native list with `select` and an option

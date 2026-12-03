@@ -158,7 +158,7 @@ class TaskClient:
                 "target_offset": arguments.pop("target_offset", 0),
             }
             if (
-                detail not in ("compact", "full")
+                detail not in ("compact", "full", "text")
                 or not isinstance(view["find"], str)
                 or len(view["find"]) > 200
                 or not isinstance(view["role"], str)
@@ -177,17 +177,26 @@ class TaskClient:
             source = self._broker.submit(
                 command, task_id=self.task_id, wide=bool(wide), **arguments
             )
-            return _compacted(source, view)
+            return _compacted(source, view, text_only=detail == "text")
         return self._broker.submit(command, task_id=self.task_id, **arguments)
 
 
-def _compacted(source, view):
-    from services.page_compact import compact_snapshot
+def _compacted(source, view, *, text_only=False):
+    from services.page_compact import compact_snapshot, text_snapshot
 
     result = Future()
 
     def done(future):
         try:
+            if text_only:
+                result.set_result(
+                    text_snapshot(
+                        future.result(),
+                        find=view["find"],
+                        text_offset=view["text_offset"],
+                    )
+                )
+                return
             result.set_result(compact_snapshot(future.result(), **view))
         except Exception as error:
             result.set_exception(error)

@@ -422,7 +422,8 @@
         // A wide look (a search, or reading on) goes further down a long page.
         let remainingText = request.wide ? 240000 : 32000, remainingTargets = request.wide ? 800 : 200;
         let remainingNodes = request.wide ? 60000 : 12000, remainingTargetText = request.wide ? 96000 : 16000;
-        let remainingOutline = 150, remainingOutlineText = 12000;
+        // A wide look also marks every section of a long page (text-only reads).
+        let remainingOutline = request.wide ? 1000 : 150, remainingOutlineText = request.wide ? 80000 : 12000;
         let remainingShadowRoots = 32;
         const shadowRoots = new WeakSet();
         const shadowFor = (node, depth) => {

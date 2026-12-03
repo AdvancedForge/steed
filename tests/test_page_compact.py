@@ -137,11 +137,64 @@ class CompactSnapshotTests(unittest.TestCase):
             ["Subscribe"],
         )
 
+    def test_text_only_reads_the_words_by_section_in_larger_parts(self):
+        # Round 14: controls were 54-73% of a compact look, and an agent
+        # reading a page (not acting on it) needs none of them.
+        import re
+
+        task, _, session, page = self.session(
+            actions=["navigate", "inspect", "read", "attach"]
+        )
+        long_page = (
+            "<html><title>Horses</title><body><h1>Horses</h1>"
+            + "".join(
+                f"<h2>Part {n}</h2><p>{'Horses graze on open grassland. ' * 12}"
+                f'<a href="/breed/{n}">Breed number {n}</a></p>'
+                + ("<p>The tolt is a fast four-beat gait.</p>" if n == 250 else "")
+                for n in range(300)
+            )
+            + "<button>Subscribe</button></body></html>"
+        )
+        self.load(session, page, long_page)
+        compact = self.client(task, session_id=session)
+        first = self.client(task, session_id=session, detail="text")
+        self.assertEqual(first["detail"], "text")
+        self.assertNotIn("frames", first)
+        self.assertNotIn("how_to_read", first)
+        self.assertNotIn("Subscribe", json.dumps(json_value(first)))
+        # Twice the words of a compact look, in an answer no bigger.
+        self.assertGreater(len(first["text"]), 1.9 * len(compact["frames"][0]["text"]))
+        self.assertLess(
+            len(json.dumps(json_value(first))), len(json.dumps(json_value(compact)))
+        )
+        # By section: each heading on its own line, marked as Markdown.
+        self.assertTrue(first["text"].startswith("# Horses\n## Part 0\nHorses graze"))
+        self.assertIn("\n## Part 1\n", first["text"])
+        # Where the rest is: each section after this part, where it starts
+        # and how long it is; text_offset reads on from one.
+        listed = re.findall(
+            r"^## (Part \d+) \((\d+), \d+\)$", first["sections_after"], re.M
+        )
+        self.assertGreater(len(listed), 10)
+        self.assertEqual(first["more"]["text_next_offset"], len(first["text"]))
+        name, start = listed[0]
+        on = self.client(
+            task, session_id=session, detail="text", text_offset=int(start)
+        )
+        self.assertTrue(on["text"].startswith(f"## {name}\n"))
+        # find: just the places that mention it, with where each starts.
+        found = self.client(task, session_id=session, detail="text", find="tolt")
+        self.assertRegex(found["text"], r"^\[at \d+, Part 250\] .*The tolt is a fast")
+        self.assertLess(len(json.dumps(json_value(found))), 1_500)
+        self.assertIn("1 places mention it", found["more"]["text"])
+
     def test_the_schema_offers_both(self):
         from services.agent_tools import TOOLS_BY_NAME
 
         schema = TOOLS_BY_NAME["steed_page_inspect"].input_schema
-        self.assertEqual(schema["properties"]["detail"]["enum"], ["compact", "full"])
+        self.assertEqual(
+            schema["properties"]["detail"]["enum"], ["compact", "full", "text"]
+        )
         for name in ("find", "role", "text_offset", "target_offset"):
             self.assertIn(name, schema["properties"])
 

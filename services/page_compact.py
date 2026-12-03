@@ -12,10 +12,16 @@ with where to read on (round 9: Wikipedia's Horse came to 59,370 characters,
 which Claude Code saved to a file and then asked the person to let it search
 with shell commands). find gives only the controls matching some words and
 the text around them; role, one kind of control.
+
+detail="text" is the page's words alone, by section (its headings marked as
+"## Heading"), in larger parts and without a control in sight: for reading,
+when controls (54-73% of a compact look) are not what the agent needs.
 """
 
 import re
 from urllib.parse import unquote, urlsplit
+
+from services.page_sections import outline, passages, passages_text
 
 HOW_TO_READ = (
     'targets: one line each: [target_id] role "label" then, when present: '
@@ -39,6 +45,8 @@ EXCERPTS, EXCERPT_REACH = 6, 180
 # fill in or tick).
 FIELD_KINDS = frozenset({"input", "textarea", "select", "checkbox", "radio"})
 WORD = re.compile(r"[^\W_]+", re.UNICODE)
+# Reading only the words: a part of this many characters (no controls beside it).
+TEXT_ONLY_PART = 12_000
 
 
 def _short(url, origin):
@@ -233,6 +241,98 @@ def compact_snapshot(snapshot, *, find="", role="", text_offset=0, target_offset
         "more": more,
         "frames": frames,
         "limitations": list(snapshot.limitations),
+        "guidance": list(snapshot.guidance),
+        "source": snapshot.source,
+    }
+
+
+def _marked(text, headings):
+    """A frame's text with its headings on lines of their own, marked as
+    Markdown ("## Gaits"), in the order the page has them; a heading whose
+    words are not found after the one before is left as it is."""
+    out, position = [], 0
+    for heading in headings:
+        name = " ".join((heading.text or "").split())
+        at = text.find(name, position) if name else -1
+        if at < 0:
+            continue
+        out.append(text[position:at].strip())
+        out.append(f"{'#' * max(1, heading.level)} {name}")
+        position = at + len(name)
+    out.append(text[position:].strip())
+    return "\n".join(piece for piece in out if piece)
+
+
+def sectioned_text(snapshot):
+    """The words of every frame read, by section: the main page first, each
+    other frame after a line naming it."""
+    pieces = []
+    for frame in snapshot.frames:
+        if not frame.text:
+            continue
+        marked = _marked(
+            frame.text, [item for item in frame.outline if item.kind == "heading"]
+        )
+        if frame.parent_frame_id is not None:
+            marked = f"[Frame: {frame.url}]\n{marked}"
+        pieces.append(marked)
+    return "\n\n".join(pieces)
+
+
+def text_snapshot(snapshot, *, find="", text_offset=0):
+    """A PageSnapshot as its words alone, by section: a part of
+    TEXT_ONLY_PART characters from text_offset, with the sections after it
+    when it stops before the end; or with find, the places that mention
+    those words, each with where it starts (the text_offset to read on
+    from)."""
+    text = sectioned_text(snapshot)
+    total = len(text)
+    limits = set(snapshot.limitations).union(
+        *(frame.limitations for frame in snapshot.frames)
+    )
+    cut = "+" if "text_truncated" in limits else ""
+    found = " ".join((find or "").split())
+    shown, more, sections = "", {}, ""
+    if found:
+        pieces, count, rest = passages(text, found, min(text_offset, total))
+        shown = passages_text(pieces)
+        more["text"] = (
+            f"{count} places mention it, each after [at N, its section]: "
+            "N is the text_offset to read on from"
+            if count
+            else "not in the text"
+        )
+        if rest is not None:
+            more["text_next_offset"] = rest
+    else:
+        start = min(text_offset, total)
+        shown = text[start : start + TEXT_ONLY_PART]
+        end = start + len(shown)
+        if end < total:
+            space = max(shown.rfind(" "), shown.rfind("\n"))
+            if space > len(shown) - 200:
+                shown = shown[: space + 1]
+                end = start + len(shown)
+            more["text_next_offset"] = end
+            sections = outline(text, end)
+        more["text"] = f"characters {start:,}–{end:,} of {total:,}{cut}"
+    if "outline_truncated" in limits:
+        more["sections"] = (
+            "only the first headings were read: sections further down are not "
+            "marked (a section named there may run on past its end)"
+        )
+    return {
+        "snapshot_id": snapshot.snapshot_id,
+        "session_id": snapshot.session_id,
+        "url": snapshot.url,
+        "title": snapshot.title,
+        "revision": snapshot.revision,
+        "detail": "text",
+        **({"find": found} if found else {}),
+        "more": more,
+        **({"sections_after": sections} if sections else {}),
+        "text": shown,
+        "limitations": sorted(limits),
         "guidance": list(snapshot.guidance),
         "source": snapshot.source,
     }
