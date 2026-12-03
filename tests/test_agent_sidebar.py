@@ -670,9 +670,24 @@ class AgentSidebarTests(unittest.TestCase):
         first_window.close()
         self.assertIn(task, providers.chats)
         self.assertTrue(second.state["active"])
-        self.assertTrue(second_window.agent_access_action.isChecked())
+        # The chat connects with its own credential: it doesn't turn on local
+        # agent access for outside agents, nor publish the shared token.
+        gateway = self.registry.agent_gateway
+        self.assertIsNotNone(gateway)
+        self.assertFalse(second_window.agent_access_action.isChecked())
+        self.assertFalse(gateway.discovery.exists())
+        # Turning it on lets outside agents in; the chat goes on as it was.
         second_window.agent_access_action.trigger()
+        self.assertTrue(second_window.agent_access_action.isChecked())
+        self.assertIs(self.registry.agent_gateway, gateway)
+        self.assertTrue(gateway.discovery.exists())
+        self.assertIn(task, providers.chats)
+        self.assertTrue(second.state["active"])
+        # Turning it off stops outside agents and the chat alike.
+        second_window.agent_access_action.trigger()
+        self.assertFalse(second_window.agent_access_action.isChecked())
         self.assertIsNone(self.registry.agent_gateway)
+        self.assertFalse(gateway.discovery.exists())
         self.assertEqual(providers.chats, {})
         # Steed closed the chat (access off); the person did not cancel it.
         self.assertEqual(self.service.store.get(task).status, "interrupted")
