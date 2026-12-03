@@ -272,6 +272,107 @@ class LiveTabsTests(unittest.TestCase):
         self.assertLess(new_calls * 8, old_calls)
         self.assertLess(new_bytes * 3, old_bytes)
 
+    def test_one_fill_ticks_a_sites_own_switch_and_sends_where_the_person_lets_it(
+        self,
+    ):
+        # Round 15: fill several fields, choose options, tick boxes and send
+        # in one call, each still checked as page.act and page.submit check
+        # it: in a tab handed over without Send forms the person presses.
+        switch = (
+            "const p = document.createElement('p'); p.innerHTML = '<span "
+            'role="switch" tabindex="0" aria-checked="false" aria-label='
+            '"Contactless delivery">Contactless</span>\'; document.forms[0]'
+            ".insertBefore(p, document.forms[0].lastElementChild); p.firstChild"
+            ".addEventListener('click', e => e.target.setAttribute('aria-checked',"
+            " 'true')); true"
+        )
+        labels = ("Customer name:", "Large", "Mushroom")
+        for send_forms in (True, False):
+            with self.subTest(send_forms=send_forms):
+                window, view = self.window()
+                self.page_fixtures["/pizza"] = PIZZA.encode()
+                view.setUrl(QUrl(self.origin + "/pizza"))
+                self.wait_for(
+                    lambda view=view: (
+                        view.title() == "Pizza order" and not view.page().isLoading()
+                    )
+                )
+                self.value(view.page(), switch)
+                task = self.task()
+                grant = window.delegate_tabs(task, send_forms=send_forms)
+                if grant.status == "requested":
+                    self.service.approve_grant(task, grant.grant_id)
+                session = self.service.backend.live_session(view)
+                client = self.service.client(task)
+
+                def call(name, client=client, **arguments):
+                    future = client.submit(name, **arguments)
+                    self.wait_for(future.done)
+                    return future.result()
+
+                snapshot = call("page.inspect", session_id=session)
+                ids = self.targets(snapshot)
+                fields = self.order(ids, labels)
+                toggle = {
+                    "target_id": ids["Contactless delivery"],
+                    "operation": "activate",
+                }
+                result = call(
+                    "page.fill",
+                    session_id=session,
+                    snapshot_id=snapshot["snapshot_id"],
+                    fields=[*fields, toggle] if send_forms else fields,
+                    submit=ids["Submit order"],
+                )
+                self.assertEqual(result["filled"], 4 if send_forms else 3)
+                values = json.loads(self.value(view.page(), VALUES))
+                self.assertEqual(
+                    (values[0], values[5], values[9]), ("Test Person", True, True)
+                )
+                if send_forms:
+                    self.assertTrue(result["sent"])
+                    self.assertEqual(result["submit"]["status"], "dispatched")
+                    self.assertEqual(
+                        self.value(
+                            view.page(),
+                            "document.querySelector('[role=switch]')"
+                            ".getAttribute('aria-checked')",
+                        ),
+                        "true",
+                    )
+                    self.assertEqual(self.value(view.page(), "window.sent"), 1)
+                    continue
+                # The person presses it: nothing sent, and the answer says how
+                # to hand it to them, with the button as it is now.
+                self.assertFalse(result["sent"])
+                self.assertEqual(
+                    (result["submit"]["status"], result["submit"]["error"]),
+                    ("refused", "action_out_of_scope"),
+                )
+                self.assertIn("browser.ask_person", result["next"])
+                self.assertEqual(self.value(view.page(), "window.sent"), 0)
+                button = self.service.backend.inspector.described(
+                    session,
+                    result["submit"]["snapshot_id"],
+                    result["submit"]["target_id"],
+                )
+                self.assertEqual(button.label, "Submit order")
+                fresh = call("page.inspect", session_id=session)
+                # A site's own switch is a click, as a button is: theirs too.
+                ticked = call(
+                    "page.fill",
+                    session_id=session,
+                    snapshot_id=fresh["snapshot_id"],
+                    fields=[
+                        {
+                            "target_id": self.targets(fresh)["Contactless delivery"],
+                            "operation": "activate",
+                        }
+                    ],
+                )
+                self.assertEqual(ticked["filled"], 0)
+                self.assertEqual(ticked["fields"][0]["error"], "action_out_of_scope")
+
     def test_fill_presses_no_buttons_and_stops_where_the_page_changed(self):
         view, session, call = self.pizza()
         snapshot = call("page.inspect", session_id=session)

@@ -2993,12 +2993,13 @@ class TaskService(QObject):
         self._note_step(task_id, session_id, snapshot_id, target_id, result, step)
         return result
 
-    def _fill(self, task_id, session_id, snapshot_id, fields):
-        """Several form fields at once, each as page.act does it."""
+    def _fill(self, task_id, session_id, snapshot_id, fields, submit=None):
+        """Several form fields at once, each as page.act does it, and the
+        form's button pressed last when asked (as page.submit would)."""
         from services.form_fill import fill
 
         self._action_authority(task_id, session_id, "edit")
-        return fill(self, task_id, session_id, snapshot_id, fields)
+        return fill(self, task_id, session_id, snapshot_id, fields, submit)
 
     def _act_on(
         self,

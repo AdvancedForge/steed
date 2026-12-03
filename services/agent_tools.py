@@ -1018,7 +1018,7 @@ TOOLS = (
     ),
     tool(
         "page.fill",
-        "Fill in a form in one call: every field you want from your latest page.inspect (its snapshot_id), in order. Each field: target_id and operation enter (text boxes; dates and times in the HTML format, 2026-12-24, 19:30) with text, select (a native list) with the option index, or activate (ticks or unticks a checkbox, picks a radio button: check its (checked) state first). Steed sets each one as page.act would and finds the next field again itself; it stops at a field it can't fill and lists the rest. It never presses buttons or links and never sends the form. Needs edit permission. Returns each field's result (text_matches, checked, selected_index)."
+        "Fill in a form in one call: every field you want from your latest page.inspect (its snapshot_id), in order. Each field: target_id and operation enter (text boxes; dates and times in the HTML format, 2026-12-24, 19:30) with text, select (a native list) with the option index, or activate (ticks or unticks a checkbox or a site's own checkbox or switch, picks a radio button: check its (checked) state first). Steed sets each one as page.act would, with its permissions, and finds the next field again itself; it stops at a field it can't fill and lists the rest. It sends the form only with submit: the form's button (its target_id), pressed last, once every field is in, as page.submit would; where the person presses buttons, nothing is sent and the answer says how to hand it to them. Needs edit permission. Returns each field's result (text_matches, checked, selected_index)."
         + THEN_SAID,
         {
             **SESSION,
@@ -1040,6 +1040,7 @@ TOOLS = (
                     ("target_id", "operation"),
                 ),
             },
+            "submit": string(),
             "then": THEN,
         },
         ("session_id", "snapshot_id", "fields"),
