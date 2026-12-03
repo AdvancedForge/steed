@@ -2232,7 +2232,49 @@ class BrowserWindow(QMainWindow):
         self._style_bookmarks_bar()
         self._apply_dark_mode()
 
+    def _page_base_color(self):
+        """The colour under Steed's own pages (root.css's --bg, or the page
+        background you chose in Style), in this window's theme."""
+        from PyQt6.QtGui import QColor
+
+        from services.page_style import palette
+
+        styles = self.profile_manager.registry.page_style
+        profile = self.profile_manager.current_profile_name
+        dark = styles.dark(profile)
+        try:
+            # As the pages wear them now: the New Tab photo's, then yours.
+            colors = {
+                **styles.base_palette(profile, dark),
+                **styles.own_colors(profile),
+            }
+        except (OSError, ValueError, KeyError):
+            colors = palette(dark)
+        color = QColor(colors.get("bg", ""))
+        return color if color.isValid() else QColor("white")
+
+    def _paint_page_base(self, tab, url):
+        """What a tab shows before its page draws, and under a page that
+        draws no background: Steed's colour for New Tab and Steed's pages,
+        the engine's white for websites (which expect it, as in Chrome)."""
+        from PyQt6.QtGui import QColor
+
+        page = tab.page()
+        if page is None or sip.isdeleted(page):
+            return
+        steed = (
+            url.isEmpty()
+            or url.scheme() == "steed"
+            or getattr(tab, "workspace_name", None)
+            or getattr(tab, "agent_panel", False)
+        )
+        color = self._page_base_color() if steed else QColor("white")
+        if page.backgroundColor() != color:
+            page.setBackgroundColor(color)
+
     def _apply_dark_mode(self):
+        for tab in getattr(self, "tabs", ()):
+            self._paint_page_base(tab, tab.url())
         styles = self.profile_manager.registry.page_style
         # The palette's fields and your own CSS's :root colours: the frame,
         # tabs and toolbar follow them as Steed's pages do (an accent alone
@@ -6025,6 +6067,9 @@ class BrowserWindow(QMainWindow):
 
         profile = self.profile_manager.current_profile
         tab = BrowserTab(profile, self.tab_container, self)
+        # Before its first page draws: Steed's colour under New Tab and
+        # Steed's pages (a new window flashed white first in a dark theme).
+        self._paint_page_base(tab, QUrl("steed:" + workspace) if workspace else qurl)
         tab.agent_source = source_tab if workspace else None
         self.tab_layout.addWidget(tab)
         self._connect_tab(tab)
@@ -9407,6 +9452,7 @@ class BrowserWindow(QMainWindow):
     def _on_tab_url_changed(self, tab: BrowserTab, url: QUrl):
         if self._closing:
             return
+        self._paint_page_base(tab, url)
         if tab in self.tabs and tab.workspace_name and steed_history.empty(url):
             # Its empty page has come, after the Steed page over it (Back to
             # where it was shown): it goes once loaded.

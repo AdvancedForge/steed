@@ -1351,7 +1351,10 @@ colour the pages wear now (yours, your CSS's, or the photo's). By default Steed'
 (New Tab, Welcome, Settings, Style and the other built-in pages) take their
 colours from the photo too; turn off *Steed pages take their colours from the
 New Tab photo* in Style to keep the plain theme. Theme colours you pick and
-custom CSS still win.
+custom CSS still win. A tab about to show New Tab or another of Steed's pages
+(a new window's first tab too) wears the page's background colour until the
+page draws, so nothing flashes white in a dark theme; websites start on the
+engine's white, as in Chrome, since many expect it.
 
 ### Menus
 
