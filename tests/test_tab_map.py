@@ -195,6 +195,18 @@ class TabMapTests(unittest.TestCase):
         self.assertIsNotNone(window._tab_map)
         self.assertIsNot(window._tab_map, tab_map)
 
+    def test_the_plain_interface_searches_tabs_instead(self):
+        # Settings → View → Simpler tabs and menus: no web pages for Steed's
+        # own parts, so the command opens the palette's tab search.
+        window = self.window
+        with (
+            patch("ui.interface_mode.native", return_value=True),
+            patch.object(window, "_open_palette") as palette,
+        ):
+            window.show_tab_map()
+        palette.assert_called_once_with("%")
+        self.assertIsNone(window._tab_map)
+
     def test_a_card_goes_to_its_tab(self):
         window = self.window
         target = window._new_tab(url="about:blank", return_tab=True)
