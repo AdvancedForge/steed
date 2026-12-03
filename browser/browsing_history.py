@@ -150,6 +150,21 @@ class BrowsingHistory(QObject):
             self.flush()
         return gone
 
+    def remove_between(self, start: float, end: float) -> list[str]:
+        """Forget pages last visited from start to end (seconds); their URLs."""
+        if self._closed:
+            return []
+        gone = [u for u, e in self._entries.items() if start <= e.time <= end]
+        forget = getattr(self.memory, "forget_url", None)
+        for url in gone:
+            del self._entries[url]
+            if forget is not None:
+                forget(url)
+        if gone:
+            self._changed()
+            self.flush()
+        return gone
+
     def _changed(self) -> None:
         if self.path is not None:
             self._dirty = True

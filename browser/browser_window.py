@@ -6245,6 +6245,12 @@ class BrowserWindow(QMainWindow):
         ) or (self._window_to_reopen() is not None)
         for window in (self, *self._same_profile_windows()):
             window.restore_tab_action.setEnabled(available)
+        # Extensions asking for recently closed tabs hear of it (onChanged).
+        extensions = getattr(self.profile_manager.registry, "extensions", None)
+        if extensions is not None:
+            extensions.bridges.data.sessions_changed(
+                self.profile_manager.current_profile_name
+            )
 
     def _profile_windows_changed(self, profile):
         """A window of profile closed or switched away: its other windows'

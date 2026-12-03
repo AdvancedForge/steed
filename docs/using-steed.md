@@ -1527,10 +1527,11 @@ about Chrome; Steed leaves Google's page as it is). Steed downloads the extensio
 Chrome itself uses, then shows what it is and asks, in one of Steed's own
 dialogs: its icon (small and crisp), "Add uBlock Origin Lite?", then first
 what it can do in plain words ("Read and change everything on all websites",
-"See the addresses and titles of your tabs"…) and, plainly, what Steed
+"See the addresses and titles of your tabs", "See and reopen your recently
+closed tabs"…) and, plainly, what Steed
 doesn't give extensions that it asks for ("Vimium will install and run. Steed
-doesn't give extensions your bookmarks, your history, recently closed tabs or
-your search engine yet, so only the parts of it that need them won't work"),
+doesn't give extensions your search engine yet, so only the parts of it that
+need it won't work"),
 then what it is, which profile it goes in and its version, with **Add
 extension** and Cancel. uBlock Origin Lite, for one, asks for user
 scripts: its built-in lists still block, and only its custom filters need
@@ -1577,7 +1578,13 @@ content scripts:
   `tabs.sendMessage` (to the content script's `runtime.onMessage`),
   `tabs.update` (to navigate) and the tab events work for those tabs. Messages
   and ports from content scripts carry `sender.tab` and `sender.frameId`,
-  which Qt leaves out. Popups ask the background. Before a popup opens or the
+  which Qt leaves out. Qt runs content scripts in frames too (`all_frames`,
+  and `match_about_blank` for empty and `srcdoc` frames); a frame learns its
+  tab from the extension's script in the page above it, which vouches that
+  the frame is really one of its own (the page cannot pose as one), so a
+  frame's first messages wait for that (at most five seconds).
+  `tabs.sendMessage` without a `frameId` reaches every frame of the tab, and
+  with one only that frame, as in Chrome. Popups ask the background. Before a popup opens or the
   toolbar button is clicked, Steed tells the background which tab the window
   shows, so an extension with no content script there (uBlock Origin Lite)
   still finds the active tab. Tab ids last one page load.
@@ -1624,9 +1631,15 @@ content scripts:
   Chrome keeps them.
 - **scripting**: `executeScript` (a function, also async, or files),
   `insertCSS`/`removeCSS` and `registerContentScripts` run in the tab, in a
-  script world of the extension's own (or the page's, for `world: "MAIN"`).
-  These worlds have no `chrome.*` APIs, unlike Chrome's, and only the top frame
-  is reached.
+  script world of the extension's own (or the page's, for `world: "MAIN"`):
+  in its top frame, in every frame with `allFrames`, or in the frames named
+  by `frameIds`. Steed finds a frame below the top one by its address, so
+  each result carries the id the extension's content scripts there have (-1
+  where it has none, or two frames show the same address). Registered
+  scripts with `allFrames` run in every frame, and with
+  `matchOriginAsFallback` in empty frames (`about:blank`, `srcdoc`) and
+  `blob:` pages of a site they match too. These worlds have no `chrome.*`
+  APIs, unlike Chrome's.
 - **action**: badge text, colour and title (for every tab or one) show on the
   extension's pinned button; an extension without a popup gets
   `action.onClicked` when its button or menu entry is clicked.
@@ -1635,17 +1648,43 @@ content scripts:
   `_execute_action` opens its popup. Pinned buttons also have Alt+Shift+1–9.
 - **userScripts, sidePanel, windows**: calls succeed without effect, so an
   extension using them still starts.
-- **bookmarks, history, sessions**: Steed doesn't give extensions these yet;
-  they answer that there is nothing (no bookmarks, no history), so an
-  extension using them still works otherwise. **search** fails.
+- **bookmarks, history, sessions**: for an extension asking for them in its
+  manifest (others have none of these, as in Chrome), Steed answers from the
+  extension's own profile, never another profile's or incognito's
+  (`extension_data.py`), and tells it what changed, in a Steed window, by sync
+  or by an extension: `onCreated`, `onRemoved`, `onChanged` and `onMoved`
+  for bookmarks (more than 100 changes at once, such as an import, come as
+  `onImportBegan` and `onImportEnded`), `onVisited` and `onVisitRemoved`
+  for history, `onChanged` for sessions. The extension's background and its
+  pages (popup, options, a tab of its own) have them.
+  - **bookmarks**: `getTree`, `getChildren`, `getSubTree`, `get`,
+    `getRecent`, `search`, `create`, `update`, `move`, `remove` and
+    `removeTree`. Steed keeps one list of bookmarks, all on its bookmarks bar,
+    so extensions find them under Bookmarks bar; Other bookmarks stays empty,
+    and what an extension adds there (Chrome's default place) goes on the bar.
+    As Steed keeps them: one bookmark per address (adding an address again
+    moves and renames the one there), web addresses only, no dates added, and
+    no empty folders (one an extension makes lasts until Steed quits unless
+    something is put in it). A folder's id comes from where it is; one renamed
+    or moved keeps its id until Steed quits.
+  - **history**: `search` (the last day unless asked for more), `getVisits`
+    (Steed keeps a page's last visit and how many there were, so it gives
+    one), `addUrl`, `deleteUrl`, `deleteRange` and `deleteAll`, as Steed's
+    own Clear browsing data does them.
+  - **sessions**: `getRecentlyClosed` (the tabs and windows Ctrl+Shift+T
+    brings back; their addresses and titles only for an extension with the
+    `tabs` permission, as in Chrome), `restore` (in the profile's window) and
+    `getDevices` (none: Steed's sync does not share open tabs).
+- **search** fails.
 
 Scripts Steed injects for an extension (`executeScript` and registered
 content scripts, outside `world: "MAIN"`) get a small `chrome` object:
 `runtime.id`, `getURL`, `getManifest`, `runtime.sendMessage` to the extension's
-background (which sees `sender.tab`, `sender.url` and `frameId` as in Chrome)
+background (which sees `sender.tab`, `sender.url` and `frameId` as in Chrome,
+though a frame below the top one passes as the top one)
 and `chrome.storage` (local, sync, session); `runtime.onMessage` receives
-`tabs.sendMessage` (along with the extension's content script there; the first
-answer from a listener wins). They reach Steed through the page's console with
+`tabs.sendMessage` in the top frame (along with the extension's content script
+there; the first answer from a listener wins). They reach Steed through the page's console with
 a token only that script world holds, so the page cannot pose as the
 extension.
 
@@ -1657,7 +1696,11 @@ extension.
 - **webNavigation**: before-navigate, committed, DOM-content-loaded,
   completed, history-state and error events for the top frame of Steed's tabs,
   for extensions that ask for the permission; `getAllFrames` and `getFrame`
-  give each tab's top frame (so Vimium's link hints appear there).
+  give each tab's top frame and the frames the extension's content scripts
+  run in, with their parent frames, so Vimium's link hints reach into
+  frames. A frame whose page above has none of the extension's scripts is
+  listed only when the top page has them. Navigation events are sent for top
+  frames only.
 - Errors: uncaught errors and `console.error` in the background, and errors in
   its pages, are kept (the latest 50); Manage extensions shows them under
   **Errors…**.
