@@ -34,7 +34,6 @@ AUDIT = (Path(__file__).parent / "fixtures" / "accessibility_audit.js").read_tex
 # here that the audit no longer finds fails too, so the list stays true).
 KNOWN = {
     "memory": {"contrast"},
-    "access": {"unnamed"},
     "newtab-settings": {"unnamed"},
     "packs": {"unnamed"},
     "menu": {"unnamed"},
