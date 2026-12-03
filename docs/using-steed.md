@@ -1995,6 +1995,16 @@ Each site keeps its zoom (in the profile's `site_settings.json`, so it lasts
 across restarts; incognito forgets it); a page with no zoom of its own opens at
 100%.
 
+### Language
+
+Settings → General → **Language**: the language of Steed's own menus and pages,
+your desktop's by default (the first of your desktop's languages Steed has, or
+English), or one you choose; it takes effect the next time Steed starts.
+Anything not yet translated shows in English. Websites' languages and the spell
+check dictionary are set on their own and never follow it. A language of your
+own, or your own words for some of Steed's, is a `.po` file in
+`~/.custom_browser/locale/` ([Translation](translation.md)).
+
 ### Spell check
 
 Settings → General → **Spell check**: choose a language and Steed downloads

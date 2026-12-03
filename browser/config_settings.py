@@ -185,6 +185,15 @@ def _spellcheck():
     return [("", "Off"), *LANGUAGES.items()]
 
 
+def _ui_languages():
+    from browser import i18n
+
+    return [
+        (i18n.SYSTEM, "Your desktop's language"),
+        *i18n.available(i18n.user_folder()),
+    ]
+
+
 def _clear_kinds():
     from browser.browser_window import BrowserWindow
 
@@ -290,6 +299,9 @@ SETTINGS = (
       "How often Steed notifies you.", choices=_choices(NOTIFY_OFTEN)),
     S("open_again", "choice", "front",
       "What opening Steed while it runs does.", choices=_choices(OPEN_AGAIN)),
+    S("language", "choice", "system",
+      "The language of Steed's menus and pages; not websites' or spell check's.",
+      choices=_ui_languages, restart="Takes effect the next time Steed starts."),
     S("spellcheck_language", "choice", "",
       "The language Steed checks your spelling in; empty: off.",
       choices=_spellcheck),

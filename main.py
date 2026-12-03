@@ -121,6 +121,11 @@ def main() -> int:
 
     # Prevent separate processes from corrupting the same Chromium stores.
     config = Config()
+    # Steed's words in the language chosen in Settings (or the desktop's),
+    # before any window or page is made (browser/i18n.py).
+    from browser import i18n
+
+    i18n.install(app, config)
     from browser import error_hook
 
     error_hook.install(config.config_dir)

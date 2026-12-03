@@ -350,6 +350,13 @@ describe, so a new setting gets its row.
   sends. Agents' own task pages send the same as your tabs. Settings warns when
   an override claims a different Chrome version: sites that compare the two
   (such as Discord and Google) may keep signing you out.
+- `language`: The language Steed's menus and pages are shown in: `"system"`
+  (the default) follows your desktop's languages, the first Steed has (else
+  English); or a language code such as `"fr-CA"`, or `"en-XA"` / `"ar-XB"`,
+  made-up languages for checking layouts and right to left. Settings → General
+  → Language lists Steed's languages and yours; it takes effect the next time
+  Steed starts. Separate from `page_languages` and `spellcheck_language`. See
+  [Translation](translation.md).
 - `page_languages`: The languages sites are asked for, in order, such as
   `"fr-CA, en"`; empty (the default) uses your desktop's languages. Steed sends
   them the way Chrome does (`fr-CA,fr;q=0.9,en;q=0.8`), without the scripts Qt

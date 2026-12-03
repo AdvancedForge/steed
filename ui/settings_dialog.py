@@ -33,6 +33,8 @@ DEFAULTS = {
     "dark_mode": False,
     "dark_pages": False,
     "spellcheck_language": "",
+    # Steed's own language (browser/i18n.py): your desktop's, or one chosen.
+    "language": "system",
     "safe_browsing": True,
     "check_updates": True,
     "open_again": "front",
@@ -291,7 +293,33 @@ class SettingsDialog(QDialog):
             "agent_off": self._agent_off(),
             # Agents → Website chats: [[name, address]].
             "web_chats": [[name, url] for name, url in WEB_CHATS.items()],
+            # General → Language: [[code, name]], your desktop's first.
+            "languages": self._languages(),
         }
+
+    def _language_notice(self):
+        """What saving the Language says: when it takes effect (Steed's words
+        are put in place as it starts), unless it is the one shown now."""
+        from browser import i18n
+
+        folder = i18n.user_folder(self.config)
+        chosen = i18n.choose(self._draft["language"], folder)
+        if chosen == i18n.language():
+            return "Saved."
+        name = dict(i18n.available(folder)).get(chosen, chosen)
+        return f"Saved. Steed is shown in {name} the next time it starts."
+
+    def _languages(self):
+        """The Language list: your desktop's (saying which that is now),
+        then every language Steed can be shown in (yours too)."""
+        from browser import i18n
+
+        folder = i18n.user_folder(self.config)
+        desktop = dict(i18n.available(folder)).get(i18n.choose(i18n.SYSTEM, folder))
+        return [
+            [i18n.SYSTEM, f"Your desktop's language ({desktop})"],
+            *([code, name] for code, name in i18n.available(folder)),
+        ]
 
     def _agent_off(self):
         """What turning agent features off would pause: how many watches and
@@ -832,6 +860,12 @@ class SettingsDialog(QDialog):
             raise ValueError("Choose where Developer tools open.")
         if values["visual_effects"] not in ("full", "balanced", "minimal"):
             raise ValueError("Choose how much animation Steed shows.")
+        from browser import i18n
+
+        if values["language"] != i18n.SYSTEM and not i18n.CODE.fullmatch(
+            values["language"]
+        ):
+            raise ValueError("Choose a language from the list.")
         from ui.reader_engines import AGENT_PAGE_TEXT, READER_ENGINES
 
         if values["reader_engine"] not in READER_ENGINES:
@@ -1070,6 +1104,8 @@ class SettingsDialog(QDialog):
                 )
                 self.apply(keys=(command["key"],))
                 self._notice = "Saved."
+                if command["key"] == "language":
+                    self._notice = self._language_notice()
                 if command["key"] == "agent_features" and self.window is not None:
                     from PyQt6.QtCore import QTimer
 

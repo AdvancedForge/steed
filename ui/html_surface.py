@@ -387,7 +387,14 @@ class HtmlSurface(QWidget):
         library.close()
         nonce = token_hex(16)
         try:
-            html = (assets / f"{self.asset}.html").read_text(encoding="utf-8")
+            from browser import i18n
+
+            # Its marked words in the language Steed is shown in, before
+            # anything else goes in (browser/i18n.py).
+            html = i18n.translate_html(
+                (assets / f"{self.asset}.html").read_text(encoding="utf-8")
+            )
+            script = (assets / f"{self.asset}.js").read_text(encoding="utf-8")
             html = html.replace("{{TITLE}}", escape(self.title or ""))
             html = html.replace(
                 "{{STYLE}}",
@@ -402,9 +409,7 @@ class HtmlSurface(QWidget):
                 html = html.replace(
                     "{{EXTRA_STYLE}}", extra_style.read_text(encoding="utf-8")
                 )
-            html = html.replace(
-                "{{SCRIPT}}", (assets / f"{self.asset}.js").read_text(encoding="utf-8")
-            )
+            html = html.replace("{{SCRIPT}}", script)
             # Lumen: how much motion and light (Settings → View) for CSS,
             # and the shared pointer light.
             from ui.lumen import level
@@ -421,7 +426,8 @@ class HtmlSurface(QWidget):
             html = (
                 html.replace(
                     '<html lang="en"',
-                    f'<html lang="en" data-effects="{level(Config())}"{theme}'
+                    f"<html {i18n.html_attributes()}"
+                    f' data-effects="{level(Config())}"{theme}'
                     + (
                         f' data-density="{look["density"]}"'
                         if look.get("density") in ("compact", "comfortable", "airy")
@@ -444,7 +450,10 @@ class HtmlSurface(QWidget):
                     "</head>",
                     '<style id="steed-root-overrides" nonce="{{NONCE}}">'
                     + colours
-                    + "</style></head>",
+                    + "</style>"
+                    # steedT() for the page's script, before it runs.
+                    + i18n.page_script(script, "{{NONCE}}")
+                    + "</head>",
                     1,
                 )
                 .replace(
