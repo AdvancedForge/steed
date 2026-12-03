@@ -393,6 +393,9 @@ SETTINGS = (
     S("quick_job_effort", "choice", "",
       "How hard quick jobs think; empty: as each agent is set.",
       choices=_module_choices("services.agent_once", "EFFORTS"), agents=True),
+    S("selection_answers", "choice", "margin",
+      "Where Explain, Define and Translate answer: beside the words on the page, or in the sidebar.",
+      choices=_module_choices("ui.margin_notes", "WHERE")),
     # Agent permissions (steed:access)
     S("agent_own_web_search", "choice", "on",
       "Whether Codex and Claude Code search the web with their own tools, outside Steed.",

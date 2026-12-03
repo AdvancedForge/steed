@@ -311,8 +311,11 @@ class AskAgentTests(unittest.TestCase):
         # A selected word offered "Fill a Form on This Page" (design review):
         # for a selection, Ask Agent ▸ is about the words: Explain, Define (a
         # term of a few words), Translate into your language, Find More Like
-        # This; each waits in the message box with the words quoted.
+        # This; each waits in the message box with the words quoted when
+        # answers go to the sidebar (Settings → Agents; beside the words:
+        # test_margin_notes).
         self.window.config.set("translate_language", "de")
+        self.window.config.set("selection_answers", "sidebar")
         menus = []
 
         def errands(request):

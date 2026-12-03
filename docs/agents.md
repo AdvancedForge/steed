@@ -1239,10 +1239,28 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   beside it (that click used to close the sub-menu only).
 - **Right-click a selection → Ask Agent ▸** is about the words: **Explain**,
   **Define** (for a term of up to four words), **Translate into …** (your
-  language, the one Translate Page uses) and **Find More Like This**, each a
-  draft in the message box with the words quoted, then **Extract This**,
-  **Run Automation ▸** and **Watch This…** (a form or Compare with Other Tabs
-  were beside the point for a selected word: design review).
+  language, the one Translate Page uses) and **Find More Like This**, then
+  **Extract This**, **Run Automation ▸** and **Watch This…** (a form or
+  Compare with Other Tabs were beside the point for a selected word: design
+  review). Find More Like This and Extract This wait in the message box with
+  the words quoted.
+- **Margin notes.** Explain, Define and Translate answer beside the words: a
+  soft note in the page's margin, in the agent's colour, the words underlined
+  and a thin line from them to it (below the words, like a popover, where the
+  page has no margin). It is asked at once of the assistant quick jobs use
+  (Settings → Agents → Quick jobs: your sidebar agent unless you chose
+  another, such as a model of your own) with only the words, the paragraph
+  they are in and the page's title and address; it answers with text and
+  gets no browser access. A click opens a long answer out; **Keep in chat**
+  puts your question and its answer in a chat about the page in the sidebar,
+  where they go with your next message (an answer not in yet: the question
+  waits in the message box as before); × or another page (not another part
+  of the same one) closes it and stops the question. The note lives in
+  Steed's own script world, in a closed shadow root: the page's scripts see
+  only an empty element, nothing on the page moves, and the note wears the
+  page's light or dark. A PDF, words in a frame and Steed's own pages answer
+  in the sidebar, as does **Settings → Agents → Explain, Define and Translate
+  answer: In the agent sidebar** (`selection_answers`).
 - **Right-click a page → Ask Agent ▸** also has ready-made requests: **Fill a
   Form on This Page** (**Fill This Form** on a form field: a draft asking the
   agent to fill the form from what it knows about you and ask about the rest,

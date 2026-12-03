@@ -2902,6 +2902,31 @@ class AgentSidebar(QDockWidget):
             return text
         return quote[0].rstrip() + ("\n\n" + text.strip() if text.strip() else "")
 
+    def keep_exchange(self, task_id, asked, answer, agent):
+        """A margin note kept in this chat (ui/margin_notes.py, Keep in
+        chat): your question and its answer shown in the conversation, and
+        carried with your next message so the agent knows them (it never
+        saw them). True once kept."""
+        from uuid import uuid4
+
+        messages = self.service.messages
+        try:
+            sent = messages.post_user(task_id, asked)
+            # Answered already: not one for the agent to read and answer.
+            messages.acknowledge(task_id, {"messages": [sent]})
+            messages.post_agent(task_id, "note-" + uuid4().hex[:24], answer)
+        except (*_ERRORS, KeyError) as error:
+            self._error = f"The note couldn't be kept in this chat ({error})."
+            self._publish()
+            return False
+        self._carried[task_id] = (
+            f"{agent} (a note beside the page)",
+            f"Me: {asked}\n\n{agent}: {answer}",
+        )
+        self.service.changed.emit()
+        self.refresh()
+        return True
+
     def attach_tab(self, task_id, tab):
         """Send this tab's title, address and text with the next message in
         that chat (the draft says so)."""

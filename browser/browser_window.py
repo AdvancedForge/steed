@@ -236,6 +236,12 @@ class BrowserPage(webengine.Page):
         if window is not None and message.startswith(SPEECH_PREFIX):
             window.web_speech.request(tab, message)
             return
+        from ui.margin_notes import PREFIX as NOTE_PREFIX
+
+        if window is not None and message.startswith(NOTE_PREFIX):
+            # A margin note's button (ui/margin_notes.py).
+            QTimer.singleShot(0, lambda: window.margin_notes.received(tab, message))
+            return
         from ui.link_hints import PREFIX as HINTS_PREFIX
         from ui.link_hints import parse as hinted
 
@@ -3610,14 +3616,18 @@ class BrowserWindow(QMainWindow):
         if selection and not in_field:
             # About a word or a passage: explain it, define a term, translate
             # it, find more like it.
-            def ask(question):
-                return lambda: self.ask_agent(
-                    tab, selection=selected(), question=question
-                )
+            def ask(question, label=None):
+                if label is None:
+                    return lambda: self.ask_agent(
+                        tab, selection=selected(), question=question
+                    )
+                # Answered beside the words (a margin note), where the page
+                # can show one and the setting says so.
+                return lambda: self.answer_beside(tab, selected(), question, label)
 
-            agent.addAction("Explain", ask(EXPLAIN_SELECTION))
+            agent.addAction("Explain", ask(EXPLAIN_SELECTION, "Explain"))
             if len(selection.split()) <= DEFINE_WORDS:
-                agent.addAction("Define", ask(DEFINE_SELECTION))
+                agent.addAction("Define", ask(DEFINE_SELECTION, "Define"))
             from PyQt6.QtCore import QLocale
 
             from browser.page_translation import target_language
@@ -3628,7 +3638,10 @@ class BrowserWindow(QMainWindow):
             )
             agent.addAction(
                 f"Translate into {language}",
-                ask(TRANSLATE_SELECTION.format(language=language)),
+                ask(
+                    TRANSLATE_SELECTION.format(language=language),
+                    f"Translate into {language}",
+                ),
             )
             if web:
                 agent.addAction("Find More Like This", ask(MORE_LIKE_SELECTION))
@@ -3680,6 +3693,45 @@ class BrowserWindow(QMainWindow):
             )
             watch.triggered.connect(lambda: self.watch_page(tab))
             agent.addAction(watch)
+
+    @property
+    def margin_notes(self):
+        """This window's margin notes (ui/margin_notes.py)."""
+        notes = self.__dict__.get("_margin_notes")
+        if notes is None:
+            from ui.margin_notes import MarginNotes
+
+            notes = self._margin_notes = MarginNotes(self)
+        return notes
+
+    def answer_beside(self, tab, words, question, label):
+        """Explain, Define, Translate: the answer as a note beside the words
+        where the page can show one (and Settings → Agents says so), else in
+        the sidebar, as Ask Agent's questions always went."""
+        if self._closing or self.profile_manager.current_profile_name == "search":
+            return
+        if not self.margin_notes.ask(tab, words, question, label):
+            self.ask_agent(tab, selection=words, question=question)
+
+    def keep_note_in_chat(self, tab, note):
+        """A margin note kept (Keep in chat): its question and answer in a
+        chat about the page, in the sidebar, to carry on there. True once
+        kept."""
+        from ui.page_text import quoted_selection
+
+        about = tab.url().adjusted(QUrl.UrlFormattingOption.RemoveFragment).toString()
+        task = self.agent_message("", about=about)
+        keep = getattr(self.agent_sidebar, "keep_exchange", None)
+        if task is None or keep is None:
+            return False
+        title = (note.title or tab.title() or "").strip()
+        short = title if len(title) <= 60 else title[:59].rstrip() + "…"
+        words, _ = quoted_selection(note.words)
+        quoted = "\n".join("> " + line for line in words.splitlines())
+        head = f"From “{short}”:" if short else "On the page:"
+        return keep(
+            task, f"{head}\n{quoted}\n\n{note.question}", note.answer, note.agent
+        )
 
     def run_automation_on_page(self, tab, automation_id):
         """An automation started from the page menu: the page is its {last}."""
@@ -12290,6 +12342,8 @@ class BrowserWindow(QMainWindow):
             event.accept()
             return
         self._closing = True
+        if self.__dict__.get("_margin_notes") is not None:
+            self._margin_notes.close()  # Their questions stop.
         if self._dictation is not None:
             self._dictation.cancel()
         if self._web_speech is not None:
