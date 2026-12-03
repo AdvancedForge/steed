@@ -101,8 +101,11 @@ def plain(label):
 
 
 def keywords(text):
-    """The words a command is also found by (see KEYWORDS)."""
-    return KEYWORDS.get(" ".join(text.split()), "")
+    """The words a command is also found by (see KEYWORDS), whatever the
+    case its label is written in."""
+    from ui.menu_layout import find
+
+    return find(KEYWORDS, text, "")
 
 
 SETTINGS_PAGE = Path(__file__).resolve().parent / "web" / "settings.html"

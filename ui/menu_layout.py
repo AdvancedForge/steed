@@ -3,12 +3,49 @@ ones people look for, and labels written one way.
 
 Menus are built where their actions live (browser_window); this only orders
 them. Anything not named here keeps its place at the end, before Exit.
+
+Labels are keys here (and for saved shortcuts): each is written once where
+its action is made, and found by key() whatever its case, so a table, a saved
+shortcut or a page naming it in another case ("Tab Map" for "Tab map") still
+finds it.
 """
 
 from PyQt6 import sip
 from PyQt6.QtWidgets import QMenu
 
 from ui import terms
+
+
+def label(action):
+    """The text as shown: "&&" is a literal "&", "..." is "…"."""
+    return shown(action.text())
+
+
+def shown(text):
+    """A label's text as shown: "&&" is a literal "&", "..." is "…"."""
+    text = text.replace("&&", "\0").replace("&", "").replace("\0", "&")
+    return text[:-3] + "…" if text.endswith("...") else text
+
+
+def key(text):
+    """A label as a key: as shown, whatever its case and spacing ("Tab Map",
+    "Tab map" and "&Tab map" are one key)."""
+    return " ".join(shown(text).split()).casefold()
+
+
+def find(table, text, default=None):
+    """table's entry for a label (a dict keyed by labels), whatever its case."""
+    folded = _FOLDED.get(id(table))
+    if folded is None or folded[0] != len(table):
+        folded = _FOLDED[id(table)] = (
+            len(table),
+            {key(k): v for k, v in table.items()},
+        )
+    return folded[1].get(key(text), default)
+
+
+_FOLDED = {}
+
 
 GROUPS = {
     # Tools: at most about seven items to a group, each group one kind (17
@@ -193,7 +230,7 @@ AGENT_PLACES = (
 
 
 def _place_tip(item):
-    words = next(words for name, _, words in AGENT_PLACES if name == item)
+    words = next(words for name, _, words in AGENT_PLACES if key(name) == key(item))
     return words[0].upper() + words[1:]
 
 
@@ -329,7 +366,7 @@ EVERYDAY_LAST = ("Quit Steed",)
 def everyday(menus, extra=None, groups=EVERYDAY):
     """groups' actions (EVERYDAY's by default), by group, found in the menus
     and their sub-menus; extra: {label: action} for items no menu holds."""
-    found = dict(extra or {})
+    found = {key(text): action for text, action in (extra or {}).items()}
     pending = [menu for menu in menus.values() if menu is not None]
     while pending:
         menu = pending.pop(0)
@@ -337,18 +374,17 @@ def everyday(menus, extra=None, groups=EVERYDAY):
             if action.menu() is not None:
                 pending.append(action.menu())
             elif not action.isSeparator():
-                found.setdefault(label(action), action)
+                found.setdefault(key(label(action)), action)
     return [
-        [found[text] for text in group if text in found]
+        [found[key(text)] for text in group if key(text) in found]
         for group in groups
-        if any(text in found for text in group)
+        if any(key(text) in found for text in group)
     ]
 
 
-def label(action):
-    """The text as shown: "&&" is a literal "&", "..." is "…"."""
-    text = action.text().replace("&&", "\0").replace("&", "").replace("\0", "&")
-    return text[:-3] + "…" if text.endswith("...") else text
+def _members(by_label, texts):
+    """The actions named by texts, in order: by_label is {key: action}."""
+    return [by_label[key(text)] for text in texts if key(text) in by_label]
 
 
 def tidy_separators(menu):
@@ -366,7 +402,7 @@ def tidy_separators(menu):
 
 def tip(action):
     """Give an item its line saying what it does, unless it has one."""
-    text = TIPS.get(label(action))
+    text = find(TIPS, label(action))
     if text and not action.statusTip():
         action.setStatusTip(text)
 
@@ -382,10 +418,11 @@ def arrange(menus):
             tip(action)
         by_label = {}
         for action in actions:
-            by_label.setdefault(label(action), action)
+            by_label.setdefault(key(label(action)), action)
+        last_keys = {key(text) for text in LAST}
         placed, ordered = set(), []
         for group in groups:
-            members = [by_label[text] for text in group if text in by_label]
+            members = _members(by_label, group)
             if members:
                 ordered.append(members)
                 placed.update(id(a) for a in members)
@@ -393,7 +430,7 @@ def arrange(menus):
         for title, sub_groups in SUBMENUS.get(name, ()):
             sub = QMenu(title, menu)
             for group in sub_groups:
-                members = [by_label[text] for text in group if text in by_label]
+                members = _members(by_label, group)
                 if members and sub.actions():
                     sub.addSeparator()
                 sub.addActions(members)
@@ -404,7 +441,7 @@ def arrange(menus):
         hidden = None
         if name in PALETTE_ONLY:
             title, texts = PALETTE_ONLY[name]
-            members = [by_label[text] for text in texts if text in by_label]
+            members = _members(by_label, texts)
             if members:
                 hidden = QMenu(title, menu)
                 hidden.addActions(members)
@@ -412,8 +449,12 @@ def arrange(menus):
                 # Not shown in the menu; the command palette still walks it.
                 hidden.menuAction().setVisible(False)
                 hidden.menuAction().setProperty("steed_palette", True)
-        rest = [a for a in actions if id(a) not in placed and label(a) not in LAST]
-        last = [a for a in actions if id(a) not in placed and label(a) in LAST]
+        rest = [
+            a for a in actions if id(a) not in placed and key(label(a)) not in last_keys
+        ]
+        last = [
+            a for a in actions if id(a) not in placed and key(label(a)) in last_keys
+        ]
         if rest:
             ordered.append(rest)
         if subs:

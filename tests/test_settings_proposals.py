@@ -123,6 +123,38 @@ class SettingsProposalTests(unittest.TestCase):
         site = self.registry.site_settings(profile).get("docs.example")
         self.assertEqual((site["zoom"], site["autoplay"]), (1.25, "block"))
 
+    def test_a_shortcut_named_in_another_case_is_its_commands(self):
+        # Labels went sentence case (round 16); an agent naming a command as
+        # the menus used to ("Command Palette…") or in any case still means
+        # it: shown and saved under the name the menu shows.
+        task, client = self.task()
+        palette = next(
+            name
+            for name in self.command("settings.capabilities", client=client)[
+                "shortcuts"
+            ]
+            if name.startswith("Command")
+        )
+        self.command(
+            "settings.propose",
+            client=client,
+            request_id="c",
+            shortcuts={palette.upper(): "Ctrl+K"},
+        )
+        (proposal,) = self.service.settings_proposals.pending(task)
+        dialog = SettingsReviewDialog(self.service, proposal)
+        try:
+            shown = [
+                dialog.table.item(r, 1).text() for r in range(dialog.table.rowCount())
+            ]
+            self.assertIn(palette, shown)
+            dialog.apply()
+        finally:
+            dialog.deleteLater()
+        saved = shortcuts.overrides(self.config)
+        self.assertEqual(saved[palette], "Ctrl+K")
+        self.assertNotIn(palette.upper(), saved)
+
     def test_denied_changes_nothing_and_unsafe_proposals_are_refused(self):
         task, client = self.task()
         self.command(

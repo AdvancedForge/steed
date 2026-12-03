@@ -73,6 +73,52 @@ class ShortcutTests(unittest.TestCase):
         third = window.new_window()
         self.assertEqual(keys(third, "Reload"), ["Ctrl+Alt+K"])
 
+    def test_a_shortcut_saved_in_another_case_finds_its_command(self):
+        # Labels are keys: menus went from Title Case to sentence case, and a
+        # shortcut saved under the old name ("Command Palette…") keeps
+        # working, saved again under the name the menu shows. Both ways: a
+        # name in either case finds its command; one no command has now (an
+        # automation's) is kept as it was.
+        window = self.window
+        palette = next(
+            name for name, _ in shortcuts.commands(window) if name.startswith("Command")
+        )
+        window.config.set(
+            "shortcuts",
+            {
+                "RELOAD": "Ctrl+Alt+K",
+                palette.swapcase(): "Ctrl+Alt+P",
+                "Run Automation: Morning": "Ctrl+Alt+M",
+            },
+        )
+        other = window.new_window()
+        self.assertEqual(keys(other, "Reload"), ["Ctrl+Alt+K"])
+        self.assertEqual(keys(other, palette), ["Ctrl+Alt+P"])
+        self.assertEqual(
+            window.config.get("shortcuts"),
+            {
+                "Reload": "Ctrl+Alt+K",
+                palette: "Ctrl+Alt+P",
+                "Run Automation: Morning": "Ctrl+Alt+M",
+            },
+        )
+        # Changed or reset by a name in any case.
+        self.assertIsNone(shortcuts.change(window, "reload", "Ctrl+Alt+J"))
+        self.assertEqual(keys(window, "Reload"), ["Ctrl+Alt+J"])
+        shortcuts.reset(window, "rELOAD")
+        self.assertNotIn("Reload", window.config.get("shortcuts"))
+        # Pages asking for a command's keys get them under the name they ask.
+        asked = palette.upper()
+        self.assertEqual(
+            shortcuts.keys_by_label(window, [asked]), {asked: "Ctrl+Alt+P"}
+        )
+        # The menus' tables, icons and the palette's words find labels so too.
+        from ui.command_palette import keywords
+        from ui.menu_layout import ICONS, find
+
+        self.assertEqual(find(ICONS, "PRINT…"), ICONS["Print…"])
+        self.assertIn("unpin", keywords("pin tab"))
+
     def test_the_tab_menus_actions_are_commands_that_take_a_shortcut(self):
         # A power user found Pin, Duplicate, Move to Window and Mute in the
         # tab's right-click menu but not in the palette or here ("duplicate"
